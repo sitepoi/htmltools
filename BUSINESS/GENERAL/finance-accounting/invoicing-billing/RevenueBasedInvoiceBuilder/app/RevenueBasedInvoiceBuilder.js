@@ -43,11 +43,30 @@
   var _companyProfiles = [];
   var _profilesLoading = false;
   var _profileAccessError = '';
+  var _profilesLoadError = '';
+  var _companyProfileObject = null;
+  var _companyProfileData = null;
+  var _companyProfileLoading = false;
+  var _companyProfileLoadError = '';
+  var _companyProfileSaving = false;
+  var _companyProfileSaveQueued = false;
+  var _companyProfileEditRevision = 0;
+  var _companyProfileSaveError = '';
+  var _companyProfileRetryCount = 0;
+  var _pendingInvoicingOverrides = null;
+  var _companyProfileSaveTimer = null;
+  var _companyProfileDirty = false;
+  var _companyProfileSavedAt = '';
+  var _companyProfileFieldKey = '';
+  var _companyProfileAsString = false;
 
   function el(id) { return document.getElementById(id); }
 
   /* ── Small helpers ── */
   function strOf(v) { return typeof v === 'string' ? v : ''; }
+  function isObjectConflictError(value) {
+    return /conflict|modified elsewhere|version unknown|reload it/i.test(strOf(value));
+  }
   function numOf(v) {
     var n = parseFloat(v);
     return isFinite(n) ? n : 0;
@@ -339,16 +358,9 @@
       version: 3,
       flags: (src.flags && typeof src.flags === 'object') ? src.flags : {},
       company: {
-        name: strOf(src.company && src.company.name),
-        taxId: strOf(src.company && src.company.taxId),
-        email: strOf(src.company && src.company.email),
-        phone: strOf(src.company && src.company.phone),
-        address: strOf(src.company && src.company.address),
-        logoUrl: strOf(src.company && src.company.logoUrl),
-        logoName: strOf(src.company && src.company.logoName),
-        profileId: strOf(src.company && src.company.profileId),
-        profileLabel: strOf(src.company && src.company.profileLabel),
-        profileSyncedAt: strOf(src.company && src.company.profileSyncedAt)
+        /* The tool stores only the link. Company and invoicing details live in
+           the CompanyProfile object and are never copied into this value. */
+        profileId: strOf(src.company && src.company.profileId)
       },
       customers: customers,
       settings: {
@@ -434,77 +446,147 @@
     else if (DB.settings.supportTypes.length) select.value = DB.settings.supportTypes[0].id;
   }
   function renderLogo() {
+    var details = companyDetails();
     var thumb = el('rbi-logo-thumb');
     var nameEl = el('rbi-logo-name');
     if (!thumb) return;
-    if (DB.company.logoUrl) {
-      thumb.innerHTML = '<img src="' + escHtml(DB.company.logoUrl) + '" alt="Company logo">';
+    if (details.logoUrl) {
+      thumb.innerHTML = '<img src="' + escHtml(details.logoUrl) + '" alt="Company logo">';
     } else {
       thumb.textContent = 'No logo';
     }
-    if (nameEl) nameEl.textContent = DB.company.logoName || '';
+    if (nameEl) nameEl.textContent = details.logoName || '';
     var removeButton = el('rbi-btn-remove-logo');
-    if (removeButton) removeButton.style.display = DB.company.logoUrl ? '' : 'none';
+    if (removeButton) removeButton.style.display = details.logoUrl ? '' : 'none';
   }
 
-  /* ── Company profile link ──
-     Company details are read from a CompanyProfile object
-     (company-profile-uniconbaseapps by default) and cached in DB.company so
-     print/PDF/email always work. Manual entry stays available as a fallback
-     when object access is not configured. */
+  /* ── Company profile ──
+     The only company value this tool stores is the id of the linked
+     CompanyProfile object (company-profile-uniconbaseapps by default).
+     Company and invoicing details are read from that object and every edit is
+     written back to it - there is no local copy. */
   var COMPANY_PROFILE_TYPE_DEFAULT = 'company-profile-uniconbaseapps';
 
   function hasObjectApi() { return typeof tool.requestObjects === 'function'; }
   function companyProfileType() {
     return strOf(tool.param('companyProfileType', '')) || COMPANY_PROFILE_TYPE_DEFAULT;
   }
+  /* Company profiles are shared across instances; the scope is also part of
+     the field's allowedObjectTypes entry. */
+  function companyProfileScope() {
+    return strOf(tool.param('companyProfileScope', '')) || 'shared';
+  }
+  function copyFieldBag(value) {
+    var copy = {};
+    if (value && typeof value === 'object') {
+      Object.keys(value).forEach(function (key) { copy[key] = value[key]; });
+    }
+    return copy;
+  }
+  function looksLikeCompanyProfile(value) {
+    return !!(value && typeof value === 'object' && !Array.isArray(value) &&
+      (value.basicInfo || value.headquarters || Array.isArray(value.salesTaxDefinitions)));
+  }
+  function extractObjectList(result) {
+    if (!result) return [];
+    if (Array.isArray(result)) return result;
+    if (Array.isArray(result.objects)) return result.objects;
+    if (result.data && Array.isArray(result.data.objects)) return result.data.objects;
+    if (result.result && Array.isArray(result.result.objects)) return result.result.objects;
+    return [];
+  }
+  /* The profile value is normally stored under the html-tool field id inside
+     productData.data_categoriesBased. Older or flat objects keep it at the top
+     level, so both shapes are resolved. */
+  function resolveCompanyProfileValue(object) {
+    var containers = [];
+    if (object && object.productData && object.productData.data_categoriesBased) containers.push(object.productData.data_categoriesBased);
+    if (object && object.objectData && object.objectData.data_categoriesBased) containers.push(object.objectData.data_categoriesBased);
+    if (object && object.data_categoriesBased) containers.push(object.data_categoriesBased);
+    if (object && object.productData) containers.push(object.productData);
+    if (object && object.objectData) containers.push(object.objectData);
+    for (var i = 0; i < containers.length; i++) {
+      var container = containers[i];
+      if (!container || typeof container !== 'object') continue;
+      if (looksLikeCompanyProfile(container)) {
+        return { data: container, fieldKey: '', asString: false };
+      }
+      var keys = Object.keys(container);
+      for (var j = 0; j < keys.length; j++) {
+        var candidate = container[keys[j]];
+        if (looksLikeCompanyProfile(candidate)) {
+          return { data: candidate, fieldKey: keys[j], asString: false };
+        }
+        if (typeof candidate === 'string') {
+          try {
+            var parsed = JSON.parse(candidate);
+            if (looksLikeCompanyProfile(parsed)) {
+              return { data: parsed, fieldKey: keys[j], asString: true };
+            }
+          } catch (err) { /* not a JSON field */ }
+        }
+      }
+    }
+    return null;
+  }
+  function profileData() { return _companyProfileData || {}; }
+  function hasLoadedCompanyProfile() { return !!(DB.company.profileId && _companyProfileData); }
   function joinAddressParts(parts) {
     return (parts || []).map(function (part) { return strOf(part).trim(); })
       .filter(function (part) { return part; }).join(', ');
   }
-  function companyFromProfileObject(object) {
-    var source = (object && object.productData && object.productData.data_categoriesBased) || {};
-    var basic = source.basicInfo || {};
-    var headquarters = source.headquarters || {};
-    var billing = source.billingAddress || {};
-    var weblinks = source.weblinks || {};
-    var taxes = Array.isArray(source.salesTaxDefinitions) ? source.salesTaxDefinitions : [];
+  function billingSameAsHeadquarters(data) {
+    var billing = (data || {}).billingAddress || {};
+    return billing.sameAsHQ !== false;
+  }
+  function invoiceAddressSource(data) {
+    return billingSameAsHeadquarters(data) ? ((data || {}).headquarters || {}) : ((data || {}).billingAddress || {});
+  }
+  function primaryTaxDefinition(data) {
+    var taxes = (data || {}).salesTaxDefinitions;
+    return (Array.isArray(taxes) && taxes.length) ? taxes[0] : null;
+  }
+  function companyDetails() {
+    var data = profileData();
+    var basic = data.basicInfo || {};
+    var headquarters = data.headquarters || {};
+    var billing = data.billingAddress || {};
+    var invoicing = data.invoicing || {};
+    var weblinks = data.weblinks || {};
+    var taxes = Array.isArray(data.salesTaxDefinitions) ? data.salesTaxDefinitions : [];
     var taxParts = taxes.filter(function (tax) { return tax && strOf(tax.taxNumber).trim(); }).map(function (tax) {
       var taxName = strOf(tax.name).trim();
       var taxNumber = strOf(tax.taxNumber).trim();
       return taxName ? taxName + ' ' + taxNumber : taxNumber;
     });
-    var headquartersAddress = joinAddressParts([headquarters.address, headquarters.city, headquarters.state, headquarters.postal, headquarters.country]);
-    var billingAddressLine = joinAddressParts([billing.address, billing.city, billing.state, billing.postal, billing.country]);
+    var addressSource = invoiceAddressSource(data);
+    var primaryTax = primaryTaxDefinition(data);
     return {
-      name: strOf(basic.legalName).trim() || strOf(basic.tradeName).trim() || strOf(object && object.name).trim(),
-      taxId: taxParts.join(' · '),
-      email: strOf(headquarters.email).trim() || strOf(billing.email).trim() || strOf(weblinks.email).trim(),
+      hasProfile: hasLoadedCompanyProfile(),
+      name: strOf(basic.legalName).trim() || strOf(basic.tradeName).trim() || strOf(_companyProfileObject && _companyProfileObject.name).trim(),
+      displayTaxId: taxParts.join(' · '),
+      primaryTaxNumber: strOf(primaryTax && primaryTax.taxNumber).trim(),
+      email: strOf(billing.email).trim() || strOf(headquarters.email).trim() || strOf(weblinks.email).trim(),
       phone: strOf(headquarters.phone).trim(),
-      address: headquartersAddress || billingAddressLine,
-      /* Forward compatible: the optional invoicing.logoUrl key is read when present. */
-      logoUrl: strOf(source.invoicing && source.invoicing.logoUrl).trim(),
-      logoName: strOf(source.invoicing && source.invoicing.logoName).trim()
+      address: joinAddressParts([addressSource.address, addressSource.city, addressSource.state, addressSource.postal, addressSource.country]),
+      logoUrl: strOf(invoicing.logoUrl).trim(),
+      logoName: strOf(invoicing.logoName).trim(),
+      paymentInstructions: strOf(invoicing.paymentInstructions).trim(),
+      invoiceFooterNote: strOf(invoicing.invoiceFooterNote).trim()
     };
   }
-  function applyCompanyProfileObject(object) {
-    var mapped = companyFromProfileObject(object);
-    DB.company.name = mapped.name;
-    DB.company.taxId = mapped.taxId;
-    DB.company.email = mapped.email;
-    DB.company.phone = mapped.phone;
-    DB.company.address = mapped.address;
-    DB.company.profileId = strOf(object && object.id);
-    DB.company.profileLabel = strOf(object && object.name) || mapped.name;
-    DB.company.profileSyncedAt = new Date().toISOString();
-    if (mapped.logoUrl) {
-      DB.company.logoUrl = mapped.logoUrl;
-      DB.company.logoName = mapped.logoName || 'Profile logo';
-    }
+  function profileDisplayName() {
+    if (_companyProfileObject && _companyProfileObject.name) return strOf(_companyProfileObject.name);
+    var listed = _companyProfiles.filter(function (profile) { return profile.id === DB.company.profileId; })[0];
+    return listed ? listed.name : DB.company.profileId;
   }
   function setProfileStatus(message) {
     var statusEl = el('rbi-profile-status');
     if (statusEl) statusEl.textContent = message;
+  }
+  function profileInputIds() {
+    return ['rbi-st-name', 'rbi-st-taxid', 'rbi-st-email', 'rbi-st-phone', 'rbi-st-addr1', 'rbi-st-city',
+      'rbi-st-state', 'rbi-st-postal', 'rbi-st-country', 'rbi-st-payment', 'rbi-st-footer'];
   }
   function renderSettingsProfilePicker() {
     var select = el('rbi-st-profile');
@@ -516,7 +598,7 @@
     });
     var linkedListed = _companyProfiles.some(function (profile) { return profile.id === linkedId; });
     if (linkedId && !linkedListed) {
-      options.push('<option value="' + escHtml(linkedId) + '">' + escHtml(DB.company.profileLabel || linkedId) + '</option>');
+      options.push('<option value="' + escHtml(linkedId) + '">' + escHtml(profileDisplayName()) + '</option>');
     }
     select.innerHTML = options.join('');
     if (linkedId) select.value = linkedId;
@@ -527,25 +609,44 @@
     if (linkButton) linkButton.disabled = !writable || select.value === linkedId;
     if (syncButton) syncButton.disabled = !writable || !linkedId;
     if (unlinkButton) unlinkButton.disabled = !writable || !linkedId;
-    ['rbi-st-name', 'rbi-st-taxid', 'rbi-st-email', 'rbi-st-phone', 'rbi-st-address'].forEach(function (inputId) {
+    var fieldsReady = writable && hasLoadedCompanyProfile();
+    profileInputIds().forEach(function (inputId) {
       var input = el(inputId);
-      if (input) input.disabled = !writable || !!linkedId;
+      if (input) input.disabled = !fieldsReady;
     });
+    var sameAsHeadquarters = el('rbi-st-billing-same');
+    if (sameAsHeadquarters) sameAsHeadquarters.disabled = !fieldsReady;
+    var queriedType = companyProfileType();
     if (_profileAccessError) {
-      setProfileStatus('Company profiles cannot be loaded here (' + _profileAccessError + '). Enable allowObjectCRUD in the field settings - manual company details below are used on invoices.');
+      setProfileStatus('Company profiles cannot be loaded (' + _profileAccessError + '). Set allowObjectCRUD: yes and add this allowedObjectTypes entry: { "mainObjectType": "' + queriedType + '", "role": "editor", "scope": "' + companyProfileScope() + '", "targetCollection": "private" }. Records in om_private_objects need "targetCollection": "private"; "scope" must stay "shared". The browser console shows the exact query.');
     } else if (_profilesLoading) {
       setProfileStatus('Loading company profiles…');
+    } else if (!DB.company.profileId) {
+      if (_profilesLoadError) {
+        setProfileStatus('The company profile list could not be loaded (' + _profilesLoadError + '). Another tab or tool may be saving the profile - save or close it, then reload this record. The browser console shows the exact query.');
+      } else if (!_companyProfiles.length) {
+        setProfileStatus('No profiles were returned for "' + queriedType + '" (0 records). If this type stores records in om_private_objects, its allowedObjectTypes entry must include "targetCollection": "private" while "scope" stays "shared" - "instance" filters the query to this record only. Fix the field setting, then reload this record. The browser console shows the exact query.');
+      } else {
+        setProfileStatus('No company profile linked. Pick one above.');
+      }
+    } else if (_companyProfileLoading) {
+      setProfileStatus('Loading the linked company profile…');
+    } else if (_companyProfileLoadError && _companyProfileData) {
+      setProfileStatus('Linked to ' + profileDisplayName() + ' - the last refresh failed: ' + _companyProfileLoadError + ' Showing the last loaded values. Click "Sync now" to retry.');
+    } else if (_companyProfileData) {
+      var savedSuffix = _companyProfileSavedAt ? ' Last saved ' + new Date(_companyProfileSavedAt).toTimeString().slice(0, 5) + '.' : '';
+      if (_companyProfileSaveError) {
+        setProfileStatus('Linked to ' + profileDisplayName() + ' - the last write to the profile failed: ' + _companyProfileSaveError + ' Edit a field again to retry.');
+      } else {
+        setProfileStatus('Linked to ' + profileDisplayName() + ' - details are saved directly to this profile; the CMS Save on this record is not needed for them.' + savedSuffix);
+      }
     } else if (!_companyProfiles.length) {
-      setProfileStatus('No company profiles found. Create one with the CompanyProfile tool, then reload this record.');
-    } else if (linkedId && DB.company.profileSyncedAt) {
-      setProfileStatus('Linked to ' + (DB.company.profileLabel || linkedId) + ' - synced ' + fmtDate(DB.company.profileSyncedAt.slice(0, 10)) + '. Company details come from the profile.');
-    } else if (linkedId) {
-      setProfileStatus('Linked to ' + (DB.company.profileLabel || linkedId) + ' - not synced yet. Click "Sync now".');
+      setProfileStatus('Linked to ' + profileDisplayName() + ', but the profile list was empty for "' + queriedType + '". The profile is loaded by id - click "Sync now".');
     } else {
-      setProfileStatus('Not linked - manual company details below are used on invoices.');
+      setProfileStatus('Linked to ' + profileDisplayName() + ' - the profile could not be loaded. Click "Sync now".');
     }
   }
-  function loadCompanyProfiles(callback) {
+  function loadCompanyProfiles(callback, retryCount) {
     if (!hasObjectApi()) {
       _profileAccessError = 'object access is not available';
       _profilesLoading = false;
@@ -555,42 +656,96 @@
     }
     _profilesLoading = true;
     _profileAccessError = '';
+    _profilesLoadError = '';
     renderSettingsProfilePicker();
-    tool.requestObjects('query', { mainObjectType: companyProfileType() }, function (err, result) {
+    var profileType = companyProfileType();
+    tool.requestObjects('query', { mainObjectType: profileType, scope: companyProfileScope() }, function (err, result) {
       _profilesLoading = false;
+      var objects = extractObjectList(result);
+      if (typeof console !== 'undefined' && console.info) {
+        console.info('[RBI] company profile query', { mainObjectType: profileType, scope: companyProfileScope(), error: err || null, count: objects.length });
+      }
       if (err) {
-        _profileAccessError = strOf(err);
+        if (isObjectConflictError(err) && (retryCount || 0) < 1) {
+          /* The profile tool or another tab is mid-save - read again shortly. */
+          setTimeout(function () { loadCompanyProfiles(callback, (retryCount || 0) + 1); }, 400);
+          return;
+        }
+        if (isObjectConflictError(err)) _profilesLoadError = strOf(err);
+        else _profileAccessError = strOf(err);
         renderSettingsProfilePicker();
         if (callback) callback();
         return;
       }
-      var objects = (result && Array.isArray(result.objects)) ? result.objects : [];
+      _profilesLoadError = '';
       _companyProfiles = objects.map(function (object) {
-        var data = (object && object.productData && object.productData.data_categoriesBased) || {};
-        var legalName = data.basicInfo && data.basicInfo.legalName;
+        var resolved = resolveCompanyProfileValue(object);
+        var legalName = resolved && resolved.data.basicInfo && resolved.data.basicInfo.legalName;
         return { id: strOf(object && object.id), name: strOf(object && object.name) || strOf(legalName) };
       }).filter(function (profile) { return !!profile.id; });
       renderSettingsProfilePicker();
       if (callback) callback();
     });
   }
-  function syncLinkedCompanyProfile(silent) {
+  function syncLinkedCompanyProfile(silent, retryCount) {
     var profileId = DB.company.profileId;
     if (!profileId) return;
+    /* A silent background refresh must not replace edits that are still
+       waiting to be written. An explicit Sync (silent=false) may reload. */
+    if (_companyProfileSaving || (_companyProfileDirty && silent)) return;
     if (!hasObjectApi()) {
       _profileAccessError = 'object access is not available';
       renderSettingsProfilePicker();
       return;
     }
-    tool.requestObjects('get', { mainObjectType: companyProfileType(), objectId: profileId }, function (err, result) {
-      if (err || !result || !result.object) {
-        if (!silent) tool.notify('Could not load the linked company profile: ' + (err || 'not found'), 'error');
+    _companyProfileLoading = true;
+    _companyProfileLoadError = '';
+    renderSettingsProfilePicker();
+    tool.requestObjects('get', { mainObjectType: companyProfileType(), objectId: profileId, scope: companyProfileScope() }, function (err, result) {
+      _companyProfileLoading = false;
+      if (err && isObjectConflictError(err) && (retryCount || 0) < 1) {
+        /* A save elsewhere still holds the object - read again shortly. */
+        setTimeout(function () { syncLinkedCompanyProfile(silent, (retryCount || 0) + 1); }, 400);
         return;
       }
-      applyCompanyProfileObject(result.object);
-      persistNow();
+      if (err || !result || !result.object) {
+        _companyProfileLoadError = strOf(err) || 'not found';
+        if (!_companyProfileData) {
+          _companyProfileObject = null;
+          _companyProfileFieldKey = '';
+          _companyProfileAsString = false;
+        }
+        renderSettings();
+        if (!silent) tool.notify('Could not load the linked company profile: ' + _companyProfileLoadError, 'error');
+        return;
+      }
+      var resolved = resolveCompanyProfileValue(result.object);
+      if (!resolved) {
+        _companyProfileObject = null;
+        _companyProfileData = null;
+        _companyProfileFieldKey = '';
+        _companyProfileAsString = false;
+        _companyProfileLoadError = 'the linked object does not contain a CompanyProfile value';
+        renderSettings();
+        if (!silent) tool.notify('The linked object does not contain a CompanyProfile value.', 'error');
+        return;
+      }
+      if (_companyProfileSaving || _companyProfileDirty) {
+        /* An edit started while this refresh was in flight - keep it. */
+        _companyProfileObject = result.object;
+        renderSettingsProfilePicker();
+        return;
+      }
+      _companyProfileObject = result.object;
+      _companyProfileData = resolved.data;
+      _companyProfileFieldKey = resolved.fieldKey;
+      _companyProfileAsString = resolved.asString;
+      _companyProfileDirty = false;
+      _companyProfileSaveError = '';
+      _companyProfileRetryCount = 0;
+      _companyProfileLoadError = '';
       renderSettings();
-      if (!silent) tool.notify('Company details synced from ' + (DB.company.profileLabel || profileId) + '.', 'success');
+      if (!silent) tool.notify('Company profile loaded - details are read from and saved to it.', 'success');
     });
   }
   function linkSelectedCompanyProfile() {
@@ -598,27 +753,239 @@
     var select = el('rbi-st-profile');
     var profileId = select ? select.value : '';
     if (!profileId) { tool.notify('Select a company profile first.', 'warning'); return; }
-    var profile = _companyProfiles.filter(function (item) { return item.id === profileId; })[0];
     DB.company.profileId = profileId;
-    DB.company.profileLabel = profile ? profile.name : '';
+    _companyProfileObject = null;
+    _companyProfileData = null;
+    _companyProfileFieldKey = '';
+    _companyProfileAsString = false;
+    _companyProfileDirty = false;
+    _companyProfileSavedAt = '';
+    _companyProfileSaveError = '';
+    _companyProfileRetryCount = 0;
+    _companyProfileLoadError = '';
+    _profilesLoadError = '';
     persistNow();
     syncLinkedCompanyProfile(false);
   }
   function unlinkCompanyProfile() {
     if (!canWrite()) return;
+    flushProfileSave();
     DB.company.profileId = '';
-    DB.company.profileLabel = '';
-    DB.company.profileSyncedAt = '';
+    _companyProfileObject = null;
+    _companyProfileData = null;
+    _companyProfileFieldKey = '';
+    _companyProfileAsString = false;
+    _companyProfileDirty = false;
+    _companyProfileSavedAt = '';
+    _companyProfileSaveError = '';
+    _companyProfileRetryCount = 0;
+    _companyProfileLoadError = '';
+    _profilesLoadError = '';
     persistNow();
     renderSettings();
-    tool.notify('Company profile unlinked - the current details stay as manual values.', 'info');
+    tool.notify('Company profile unlinked. The record no longer holds any company data.', 'info');
   }
   function applyProfileParam() {
     var seededProfileId = strOf(tool.param('companyProfileId', ''));
     if (!seededProfileId || DB.company.profileId) return;
     DB.company.profileId = seededProfileId;
-    DB.company.profileLabel = '';
     persistNow();
+  }
+
+  /* Every company edit writes back to the profile. The update merges the
+     sub-objects we send over the stored ones, so each one is complete. */
+  function buildCompanyProfilePatchFromForm() {
+    var data = profileData();
+    var basic = copyFieldBag(data.basicInfo);
+    var headquarters = copyFieldBag(data.headquarters);
+    var billing = copyFieldBag(data.billingAddress);
+    var invoicing = copyFieldBag(data.invoicing);
+    var taxes = (Array.isArray(data.salesTaxDefinitions) ? data.salesTaxDefinitions : []).map(copyFieldBag);
+
+    basic.legalName = strOf(el('rbi-st-name').value).trim();
+    var taxNumber = strOf(el('rbi-st-taxid').value).trim();
+    if (taxes.length) {
+      taxes[0].taxNumber = taxNumber;
+    } else if (taxNumber) {
+      taxes.push({ name: 'Tax', rate: '', taxNumber: taxNumber, notes: '' });
+    }
+    billing.email = strOf(el('rbi-st-email').value).trim();
+    headquarters.phone = strOf(el('rbi-st-phone').value).trim();
+
+    var useHeadquartersAddress = !!el('rbi-st-billing-same').checked;
+    var addressValues = {
+      address: strOf(el('rbi-st-addr1').value).trim(),
+      city: strOf(el('rbi-st-city').value).trim(),
+      state: strOf(el('rbi-st-state').value).trim(),
+      postal: strOf(el('rbi-st-postal').value).trim(),
+      country: strOf(el('rbi-st-country').value).trim()
+    };
+    if (useHeadquartersAddress) {
+      Object.keys(addressValues).forEach(function (key) { headquarters[key] = addressValues[key]; });
+      billing.sameAsHQ = true;
+    } else {
+      Object.keys(addressValues).forEach(function (key) { billing[key] = addressValues[key]; });
+      billing.sameAsHQ = false;
+    }
+    invoicing.paymentInstructions = strOf(el('rbi-st-payment').value);
+    invoicing.invoiceFooterNote = strOf(el('rbi-st-footer').value).slice(0, 160);
+
+    return {
+      basicInfo: basic,
+      headquarters: headquarters,
+      billingAddress: billing,
+      salesTaxDefinitions: taxes,
+      invoicing: invoicing
+    };
+  }
+  function applyProfilePatchToRuntime(patch) {
+    if (!_companyProfileData) return;
+    _companyProfileData.basicInfo = patch.basicInfo;
+    _companyProfileData.headquarters = patch.headquarters;
+    _companyProfileData.billingAddress = patch.billingAddress;
+    _companyProfileData.salesTaxDefinitions = patch.salesTaxDefinitions;
+    _companyProfileData.invoicing = patch.invoicing;
+  }
+  function buildProfileUpdatePayload(patch) {
+    if (_companyProfileFieldKey) {
+      /* The whole field value is replaced in its own key so nothing outside
+         the profile field is touched. */
+      var updatedProfile = copyFieldBag(_companyProfileData);
+      updatedProfile.basicInfo = patch.basicInfo;
+      updatedProfile.headquarters = patch.headquarters;
+      updatedProfile.billingAddress = patch.billingAddress;
+      updatedProfile.salesTaxDefinitions = patch.salesTaxDefinitions;
+      updatedProfile.invoicing = patch.invoicing;
+      var payload = {};
+      payload[_companyProfileFieldKey] = _companyProfileAsString ? JSON.stringify(updatedProfile) : updatedProfile;
+      return payload;
+    }
+    return patch;
+  }
+  function finishProfileSave(errorText, patch, silent) {
+    _companyProfileSaving = false;
+    if (errorText) {
+      _companyProfileSaveError = strOf(errorText);
+      _companyProfileSaveQueued = false;
+      if (typeof console !== 'undefined' && console.warn) console.warn('[RBI] company profile save failed', errorText);
+      /* Picker only: a full render would replace what the user just typed. */
+      renderSettingsProfilePicker();
+      if (!silent) tool.notify('Could not save the company profile: ' + errorText, 'error');
+      return;
+    }
+    _companyProfileDirty = false;
+    _companyProfileSaveQueued = false;
+    _companyProfileSaveError = '';
+    _companyProfileSavedAt = new Date().toISOString();
+    if (patch) applyProfilePatchToRuntime(patch);
+    if (silent) renderSettingsProfilePicker();
+    else renderSettings();
+  }
+  function saveCompanyProfileToCms(silent, invoicingOverrides, force) {
+    if (!canWrite() || !hasObjectApi()) return;
+    if (!DB.company.profileId || !_companyProfileData) return;
+    if (!_companyProfileDirty && !force) return;
+    if (invoicingOverrides) {
+      _pendingInvoicingOverrides = copyFieldBag(_pendingInvoicingOverrides || {});
+      Object.keys(invoicingOverrides).forEach(function (key) {
+        _pendingInvoicingOverrides[key] = invoicingOverrides[key];
+      });
+    }
+    if (_companyProfileSaving) {
+      /* Coalesce: the in-flight write re-runs once if the data moved on. */
+      _companyProfileSaveQueued = true;
+      return;
+    }
+    _companyProfileSaving = true;
+    var saveRevision = _companyProfileEditRevision;
+    /* Read the object first: update needs the current base version, and the
+       profile may have been edited in the CompanyProfile tool meanwhile. */
+    tool.requestObjects('get', {
+      mainObjectType: companyProfileType(),
+      objectId: DB.company.profileId,
+      scope: companyProfileScope()
+    }, function (getErr, getResult) {
+      if (getErr) {
+        if (isObjectConflictError(getErr) && _companyProfileRetryCount < 1) {
+          _companyProfileRetryCount += 1;
+          _companyProfileSaving = false;
+          setTimeout(function () { saveCompanyProfileToCms(silent); }, 300);
+          return;
+        }
+        finishProfileSave(getErr, null, silent);
+        return;
+      }
+      if (!getResult || !getResult.object) {
+        finishProfileSave('the profile could not be reloaded', null, silent);
+        return;
+      }
+      var resolved = resolveCompanyProfileValue(getResult.object);
+      if (!resolved) {
+        finishProfileSave('the linked object does not contain a CompanyProfile value', null, silent);
+        return;
+      }
+      _companyProfileObject = getResult.object;
+      _companyProfileData = resolved.data;
+      _companyProfileFieldKey = resolved.fieldKey;
+      _companyProfileAsString = resolved.asString;
+
+      var patch = buildCompanyProfilePatchFromForm();
+      if (_pendingInvoicingOverrides) {
+        Object.keys(_pendingInvoicingOverrides).forEach(function (key) {
+          patch.invoicing[key] = _pendingInvoicingOverrides[key];
+        });
+      }
+      var updatePayload = buildProfileUpdatePayload(patch);
+      /* Optimistic: print and the form use the new values at once. */
+      applyProfilePatchToRuntime(patch);
+      tool.requestObjects('update', {
+        mainObjectType: companyProfileType(),
+        objectId: DB.company.profileId,
+        productData: { data_categoriesBased: updatePayload }
+      }, function (updateErr) {
+        if (updateErr) {
+          var errorText = strOf(updateErr);
+          _companyProfileSaving = false;
+          if (isObjectConflictError(errorText) && _companyProfileRetryCount < 1) {
+            _companyProfileRetryCount += 1;
+            setTimeout(function () { saveCompanyProfileToCms(silent); }, 300);
+            return;
+          }
+          finishProfileSave(errorText, null, silent);
+          return;
+        }
+        _companyProfileRetryCount = 0;
+        _pendingInvoicingOverrides = null;
+        var revisionsMovedOn = _companyProfileEditRevision !== saveRevision;
+        if (typeof console !== 'undefined' && console.info) {
+          console.info('[RBI] company profile saved', {
+            objectId: DB.company.profileId,
+            fieldKey: _companyProfileFieldKey,
+            keys: Object.keys(updatePayload)
+          });
+        }
+        finishProfileSave('', patch, silent);
+        if (revisionsMovedOn) saveCompanyProfileToCms(true, null, true);
+      });
+    });
+  }
+  function queueProfileSave() {
+    if (!canWrite() || !DB.company.profileId || !_companyProfileData) return;
+    _companyProfileEditRevision += 1;
+    _companyProfileRetryCount = 0;
+    _companyProfileDirty = true;
+    if (_companyProfileSaveTimer) clearTimeout(_companyProfileSaveTimer);
+    _companyProfileSaveTimer = setTimeout(function () {
+      _companyProfileSaveTimer = null;
+      saveCompanyProfileToCms(true);
+    }, 700);
+  }
+  function flushProfileSave() {
+    if (_companyProfileSaveTimer) {
+      clearTimeout(_companyProfileSaveTimer);
+      _companyProfileSaveTimer = null;
+    }
+    saveCompanyProfileToCms(true);
   }
 
   /* ── Identity and permissions ── */
@@ -708,8 +1075,13 @@
     var shell = el('rbi-shell');
     if (shell) {
       shell.classList.toggle('rbi-ro', !writable);
+      shell.classList.toggle('rbi-readonly-view', !writable);
       shell.classList.toggle('rbi-admin-mode', admin);
     }
+    ['rbi-backdrop', 'rbi-cu-backdrop'].forEach(function (backdropId) {
+      var backdrop = el(backdropId);
+      if (backdrop) backdrop.classList.toggle('rbi-readonly-view', !writable);
+    });
     var banner = el('rbi-lock-banner');
     if (banner) banner.style.display = writable ? 'none' : 'block';
     var inputs = document.querySelectorAll('.rbi-input');
@@ -811,37 +1183,51 @@
   function renderPricing() {
     var brackets = DB.pricing.brackets;
     var cumulative = cumulativeMaxes(brackets);
-    var writable = canWrite();
     var admin = canAdmin();
+    var currency = DB.settings.currency;
     var rowsHtml = brackets.map(function (b, index) {
       if (b.kind === 'minimum') {
+        var minimumFeeCell = admin
+          ? '<input type="number" min="0" step="0.01" id="rbi-px-fee-' + index + '" class="rbi-input rbi-px-input" value="' + b.fee + '">'
+          : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.fee, currency) + '</span>';
         return '<tr>' +
           '<td>' + escHtml(b.label) + '</td>' +
           '<td><span class="rbi-bd-capped">Minimum fee</span></td>' +
-          '<td><input type="number" min="0" step="0.01" id="rbi-px-fee-' + index + '" class="rbi-input rbi-px-input" value="' + b.fee + '"' + (admin ? '' : ' disabled') + '></td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], DB.settings.currency) + '</td>' +
+          '<td>' + minimumFeeCell + '</td>' +
+          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
       if (b.kind === 'rate') {
+        var rateCell = admin
+          ? '<div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-px-rate-' + index + '" class="rbi-input rbi-px-input" value="' + b.ratePct + '"><span class="rbi-unit-suffix">%</span></div>'
+          : '<span class="rbi-ro-value">' + b.ratePct + '%</span>';
+        var capCell = admin
+          ? '<input type="number" min="0" step="0.01" id="rbi-px-cap-' + index + '" class="rbi-input rbi-px-input" value="' + b.cap + '">'
+          : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.cap, currency) + '</span>';
         return '<tr>' +
           '<td>' + escHtml(b.label) + '</td>' +
-          '<td><input type="number" min="0" step="0.01" id="rbi-px-rate-' + index + '" class="rbi-input rbi-px-input" value="' + b.ratePct + '"' + (admin ? '' : ' disabled') + '> %</td>' +
-          '<td><input type="number" min="0" step="0.01" id="rbi-px-cap-' + index + '" class="rbi-input rbi-px-input" value="' + b.cap + '"' + (admin ? '' : ' disabled') + '></td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], DB.settings.currency) + '</td>' +
+          '<td>' + rateCell + '</td>' +
+          '<td>' + capCell + '</td>' +
+          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
+      var negotiatedCell = admin
+        ? '<input type="text" id="rbi-px-note" class="rbi-input rbi-px-input rbi-px-input-wide" placeholder="Custom - agreed per contract" value="' + escHtml(DB.pricing.negotiatedNote) + '">'
+        : '<span class="rbi-ro-value">' + escHtml(DB.pricing.negotiatedNote || 'Custom - agreed per contract') + '</span>';
       return '<tr>' +
         '<td>' + escHtml(b.label) + '</td>' +
         '<td><span class="rbi-bd-capped">Negotiated</span></td>' +
-        '<td colspan="1"><input type="text" id="rbi-px-note" class="rbi-input rbi-px-input rbi-px-input-wide" placeholder="Custom - agreed per contract" value="' + escHtml(DB.pricing.negotiatedNote) + '"' + (admin ? '' : ' disabled') + '></td>' +
+        '<td colspan="1">' + negotiatedCell + '</td>' +
         '<td class="rbi-num-right">-</td>' +
       '</tr>';
     }).join('');
     el('rbi-price-body').innerHTML = rowsHtml;
     var customCount = customWaterfallCustomerCount();
     el('rbi-pricing-saved').textContent = customCount
-      ? 'default waterfall - ' + customCount + ' customer(s) use their own waterfall (see the Customers tab)'
+      ? 'default waterfall - ' + (customCount === 1 ? '1 customer uses' : customCount + ' customers use') + ' their own waterfall (see the Customers tab)'
       : 'default waterfall - all customers use it';
+    var currencyLabel = el('rbi-pricing-currency');
+    if (currencyLabel) currencyLabel.textContent = currency;
   }
 
   function renderCustomers() {
@@ -849,6 +1235,7 @@
       return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1;
     });
     var admin = canAdmin();
+    var writable = canWrite();
     el('rbi-cu-list').innerHTML = customers.map(function (customer) {
       var custom = !customer.useDefaultPricing && customer.pricing;
       var badge = custom
@@ -861,7 +1248,7 @@
         '</div>' +
         badge +
         '<div class="rbi-row-actions">' +
-          '<button type="button" class="rbi-rowbtn" data-act="cu-edit" data-id="' + escHtml(customer.id) + '">✏️ Edit</button>' +
+          '<button type="button" class="rbi-rowbtn" data-act="cu-edit" data-id="' + escHtml(customer.id) + '">' + (writable ? '✏️ Edit' : '👁 View') + '</button>' +
           (admin
             ? '<button type="button" class="rbi-rowbtn rbi-rowbtn-danger" data-act="cu-delete" data-id="' + escHtml(customer.id) + '">' + (_armDeleteCustomerId === customer.id ? 'Confirm?' : '🗑 Delete') + '</button>'
             : '') +
@@ -888,11 +1275,20 @@
   }
 
   function renderSettings() {
-    el('rbi-st-name').value = DB.company.name;
-    el('rbi-st-taxid').value = DB.company.taxId;
-    el('rbi-st-email').value = DB.company.email;
-    el('rbi-st-phone').value = DB.company.phone;
-    el('rbi-st-address').value = DB.company.address;
+    var details = companyDetails();
+    var addressSource = invoiceAddressSource(profileData());
+    el('rbi-st-name').value = details.name;
+    el('rbi-st-taxid').value = details.primaryTaxNumber;
+    el('rbi-st-email').value = details.email;
+    el('rbi-st-phone').value = details.phone;
+    el('rbi-st-addr1').value = strOf(addressSource.address);
+    el('rbi-st-city').value = strOf(addressSource.city);
+    el('rbi-st-state').value = strOf(addressSource.state);
+    el('rbi-st-postal').value = strOf(addressSource.postal);
+    el('rbi-st-country').value = strOf(addressSource.country);
+    el('rbi-st-billing-same').checked = billingSameAsHeadquarters(profileData());
+    el('rbi-st-payment').value = details.paymentInstructions;
+    el('rbi-st-footer').value = details.invoiceFooterNote;
     renderLogo();
     renderSettingsProfilePicker();
     renderSettingsDefaultCustomer();
@@ -921,10 +1317,11 @@
 
   function renderSettingsSupportTypes() {
     var supportTypes = DB.settings.supportTypes;
+    var currency = DB.settings.currency;
     el('rbi-support-types').innerHTML = supportTypes.map(function (supportType, index) {
       return '<div class="rbi-sup-row">' +
         '<input type="text" class="rbi-input rbi-sup-name" id="rbi-sup-name-' + index + '" placeholder="Support type name" value="' + escHtml(supportType.name) + '">' +
-        '<input type="number" min="0" step="0.01" class="rbi-input rbi-sup-fee" id="rbi-sup-fee-' + index + '" placeholder="Monthly fee" value="' + supportType.fee + '">' +
+        '<div class="rbi-unit-field rbi-sup-fee-field"><input type="number" min="0" step="0.01" class="rbi-input rbi-sup-fee" id="rbi-sup-fee-' + index + '" placeholder="Monthly fee" value="' + supportType.fee + '"><span class="rbi-unit-suffix">' + escHtml(currency) + '</span></div>' +
         '<button type="button" class="rbi-rowbtn rbi-rowbtn-danger" data-act="sup-remove" data-idx="' + index + '">✕</button>' +
       '</div>';
     }).join('');
@@ -995,7 +1392,28 @@
     renderSettingsDefaultSupport();
   }
 
+  function saveProfileLogo(logoUrl, logoName) {
+    if (!hasLoadedCompanyProfile()) {
+      tool.notify('Link and load a company profile first.', 'warning');
+      return false;
+    }
+    var invoicing = copyFieldBag(profileData().invoicing);
+    invoicing.logoUrl = logoUrl;
+    invoicing.logoName = logoName;
+    _companyProfileData.invoicing = invoicing;
+    _companyProfileEditRevision += 1;
+    _companyProfileRetryCount = 0;
+    _companyProfileDirty = true;
+    saveCompanyProfileToCms(false, { logoUrl: logoUrl, logoName: logoName });
+    renderSettings();
+    return true;
+  }
+
   function uploadCompanyLogo() {
+    if (!hasLoadedCompanyProfile()) {
+      tool.notify('Link and load a company profile first.', 'warning');
+      return;
+    }
     if (typeof tool.requestUpload !== 'function') {
       tool.notify('Uploads are not enabled - set allowUpload: yes in the field settings.', 'warning');
       return;
@@ -1003,20 +1421,16 @@
     tool.requestUpload('image/*', function (err, file) {
       if (err) { tool.notify('Logo upload failed: ' + err, 'error'); return; }
       if (!file || !file.url) { tool.notify('No logo file selected.', 'warning'); return; }
-      DB.company.logoUrl = file.url;
-      DB.company.logoName = file.name || '';
-      persistNow();
-      renderSettings();
-      tool.notify('Logo saved - it appears on printed invoices and emails.', 'success');
+      if (saveProfileLogo(file.url, file.name || '')) {
+        tool.notify('Logo saved to the company profile.', 'success');
+      }
     });
   }
 
   function removeCompanyLogo() {
-    DB.company.logoUrl = '';
-    DB.company.logoName = '';
-    persistNow();
-    renderSettings();
-    tool.notify('Logo removed.', 'info');
+    if (saveProfileLogo('', '')) {
+      tool.notify('Logo removed from the company profile.', 'info');
+    }
   }
 
   /* ── Breakdown (shared by the live form and saved invoices) ── */
@@ -1078,11 +1492,25 @@
   }
 
   /* ── Custom invoice lines (in-memory while the modal is open) ── */
+  function invoiceFormCurrency() {
+    return validCurrency(el('rbi-inv-currency').value || DB.settings.currency);
+  }
+
+  /* Keeps the currency code attached to money fields that have no other unit. */
+  function syncInvoiceCurrencyUnits() {
+    var currency = invoiceFormCurrency();
+    var revenueCurrency = el('rbi-inv-revenue-currency');
+    if (revenueCurrency) revenueCurrency.textContent = currency;
+    var negotiatedCurrency = el('rbi-inv-negotiated-currency');
+    if (negotiatedCurrency) negotiatedCurrency.textContent = currency;
+  }
+
   function renderLineRows() {
+    var lineCurrency = invoiceFormCurrency();
     el('rbi-inv-lines').innerHTML = _formLines.map(function (line, index) {
       return '<div class="rbi-line-row">' +
         '<input type="text" class="rbi-input rbi-line-desc" id="rbi-line-desc-' + index + '" placeholder="Description (e.g. POS integration setup)" value="' + escHtml(line.description) + '">' +
-        '<input type="number" min="0" step="0.01" class="rbi-input rbi-line-amt" id="rbi-line-amt-' + index + '" placeholder="0.00" value="' + line.amount + '">' +
+        '<div class="rbi-unit-field rbi-line-amt-field"><input type="number" min="0" step="0.01" class="rbi-input rbi-line-amt" id="rbi-line-amt-' + index + '" placeholder="0.00" value="' + line.amount + '"><span class="rbi-unit-suffix">' + escHtml(lineCurrency) + '</span></div>' +
         '<button type="button" class="rbi-rowbtn rbi-rowbtn-danger" data-act="inv-line-remove" data-idx="' + index + '">✕</button>' +
       '</div>';
     }).join('');
@@ -1131,6 +1559,7 @@
     el('rbi-inv-month').value = currentMonth();
     el('rbi-inv-revenue').value = '';
     el('rbi-inv-currency').value = DB.settings.currency;
+    syncInvoiceCurrencyUnits();
     el('rbi-inv-taxrate').value = DB.settings.taxRate;
     el('rbi-inv-due').value = monthEndDate(currentMonth());
     el('rbi-inv-minimum').checked = true;
@@ -1169,6 +1598,7 @@
     el('rbi-inv-month').value = inv.month;
     el('rbi-inv-revenue').value = inv.revenue;
     el('rbi-inv-currency').value = inv.currency;
+    syncInvoiceCurrencyUnits();
     el('rbi-inv-taxrate').value = inv.taxRate;
     el('rbi-inv-due').value = inv.dueDate;
     el('rbi-inv-minimum').checked = inv.applyMinimum;
@@ -1234,8 +1664,9 @@
 
   /* Recompute the waterfall live from the form as the user types. */
   function liveRecalc() {
+    syncInvoiceCurrencyUnits();
     var revenue = numOf(el('rbi-inv-revenue').value);
-    var currency = validCurrency(el('rbi-inv-currency').value);
+    var currency = invoiceFormCurrency();
     var applyMinimum = el('rbi-inv-minimum').checked;
     var negotiatedInput = el('rbi-inv-negotiated').value.trim();
     var negotiatedFee = negotiatedInput === '' ? null : numOf(negotiatedInput);
@@ -1463,7 +1894,7 @@
           negotiatedNote: customer.pricing ? customer.pricing.negotiatedNote : ''
         }
       : { useDefault: true, brackets: copyBrackets(DB.pricing.brackets), negotiatedNote: '' };
-    el('rbi-cu-modal-title').textContent = customer ? 'Edit Customer' : 'Add Customer';
+    el('rbi-cu-modal-title').textContent = customer ? (canWrite() ? 'Edit Customer' : 'Customer') : 'Add Customer';
     el('rbi-cu-name').value = customer ? customer.name : '';
     el('rbi-cu-email').value = customer ? customer.email : '';
     el('rbi-cu-address').value = customer ? customer.address : '';
@@ -1491,33 +1922,48 @@
   function renderCustomerBracketRows() {
     var brackets = _customerPricingDraft.brackets;
     var cumulative = cumulativeMaxes(brackets);
+    var writable = canWrite();
+    var currency = DB.settings.currency;
     el('rbi-cu-price-body').innerHTML = brackets.map(function (b, index) {
       if (b.kind === 'minimum') {
+        var minimumFeeCell = writable
+          ? '<input type="number" min="0" step="0.01" id="rbi-cux-fee-' + index + '" class="rbi-input rbi-cux-input" value="' + b.fee + '">'
+          : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.fee, currency) + '</span>';
         return '<tr>' +
           '<td>' + escHtml(b.label) + '</td>' +
           '<td><span class="rbi-bd-capped">Minimum fee</span></td>' +
-          '<td><input type="number" min="0" step="0.01" id="rbi-cux-fee-' + index + '" class="rbi-input rbi-cux-input" value="' + b.fee + '"></td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], DB.settings.currency) + '</td>' +
+          '<td>' + minimumFeeCell + '</td>' +
+          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
       if (b.kind === 'rate') {
+        var rateCell = writable
+          ? '<div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-cux-rate-' + index + '" class="rbi-input rbi-cux-input" value="' + b.ratePct + '"><span class="rbi-unit-suffix">%</span></div>'
+          : '<span class="rbi-ro-value">' + b.ratePct + '%</span>';
+        var capCell = writable
+          ? '<input type="number" min="0" step="0.01" id="rbi-cux-cap-' + index + '" class="rbi-input rbi-cux-input" value="' + b.cap + '">'
+          : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.cap, currency) + '</span>';
         return '<tr>' +
           '<td>' + escHtml(b.label) + '</td>' +
-          '<td><input type="number" min="0" step="0.01" id="rbi-cux-rate-' + index + '" class="rbi-input rbi-cux-input" value="' + b.ratePct + '"> %</td>' +
-          '<td><input type="number" min="0" step="0.01" id="rbi-cux-cap-' + index + '" class="rbi-input rbi-cux-input" value="' + b.cap + '"></td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], DB.settings.currency) + '</td>' +
+          '<td>' + rateCell + '</td>' +
+          '<td>' + capCell + '</td>' +
+          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
+      var negotiatedCell = writable
+        ? '<input type="text" id="rbi-cux-note" class="rbi-input rbi-cux-input rbi-px-input-wide" placeholder="Custom - agreed per contract" value="' + escHtml(_customerPricingDraft.negotiatedNote) + '">'
+        : '<span class="rbi-ro-value">' + escHtml(_customerPricingDraft.negotiatedNote || 'Custom - agreed per contract') + '</span>';
       return '<tr>' +
         '<td>' + escHtml(b.label) + '</td>' +
         '<td><span class="rbi-bd-capped">Negotiated</span></td>' +
-        '<td><input type="text" id="rbi-cux-note" class="rbi-input rbi-cux-input rbi-px-input-wide" placeholder="Custom - agreed per contract" value="' + escHtml(_customerPricingDraft.negotiatedNote) + '"></td>' +
+        '<td>' + negotiatedCell + '</td>' +
         '<td class="rbi-num-right">-</td>' +
       '</tr>';
     }).join('');
-    var writable = canWrite();
     var customerPriceInputs = document.querySelectorAll('.rbi-cux-input');
     for (var k = 0; k < customerPriceInputs.length; k++) customerPriceInputs[k].disabled = !writable;
+    var currencyLabel = el('rbi-cu-pricing-currency');
+    if (currencyLabel) currencyLabel.textContent = currency;
   }
 
   function readCustomerBracketInputs() {
@@ -1589,7 +2035,8 @@
 
   /* ── Print and email ── */
   function companyMonogramHtml() {
-    var initials = (DB.company.name || 'Co')
+    var companyName = companyDetails().name || 'Co';
+    var initials = companyName
       .split(/\s+/)
       .filter(function (word) { return word; })
       .slice(0, 2)
@@ -1645,7 +2092,7 @@
 
   function buildInvoicePrintHtml(inv) {
     var currency = inv.currency;
-    var company = DB.company;
+    var company = companyDetails();
     var customerName = inv.customerName || (findCustomerById(inv.customerId) || {}).name || 'Customer';
     var customerAddress = inv.customerAddress || (findCustomerById(inv.customerId) || {}).address || '';
     var customerEmail = inv.customerEmail || (findCustomerById(inv.customerId) || {}).email || '';
@@ -1657,10 +2104,10 @@
       : companyMonogramHtml();
     var contactLine = [company.address, company.email, company.phone]
       .filter(function (part) { return part && String(part).trim(); })
-      .join(' &nbsp;·&nbsp; ');
+      .join(' · ');
     var questionLine = [company.email ? 'Questions? ' + company.email : '', company.phone || '']
       .filter(function (part) { return part && String(part).trim(); })
-      .join(' &nbsp;·&nbsp; ');
+      .join(' · ');
     return '<html><head><meta charset="utf-8"><title>Invoice ' + escHtml(inv.number || 'Draft') + '</title><style>' +
       'body{font-family:Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:#0f172a;margin:0;background:#eef1f6;font-size:12.5px;line-height:1.6}' +
       '.page{max-width:720px;min-height:297mm;margin:0 auto;background:#ffffff;padding:54px 54px 40px;display:flex;flex-direction:column}' +
@@ -1703,7 +2150,8 @@
       '.t-row .t-val{font-variant-numeric:tabular-nums}' +
       '.t-row.t-total{margin-top:9px;padding-top:13px;border-top:1.5px solid #0f172a;font-size:15px;font-weight:700;color:#0f172a}' +
       '.t-row.t-total .t-val{font-size:19px;letter-spacing:-.4px}' +
-      '.notes{margin-top:26px;max-width:540px;font-size:11.5px;color:#64748b}' +
+      '.notes{margin-top:26px;max-width:540px;font-size:11.5px;color:#64748b;white-space:pre-line}' +
+      '.footer-note{margin-top:8px;font-size:10.5px;color:#94a3b8}' +
       '.foot{margin-top:auto;padding-top:36px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:16px;font-size:10.5px;color:#64748b}' +
       '.foot .accent{color:#4f46e5;font-weight:600}' +
       '@media print{body{background:#ffffff}.page{min-height:auto}.lines tr{break-inside:avoid}}' +
@@ -1714,7 +2162,7 @@
           '<div class="co-sub">' + escHtml(contactLine) + '</div></div>' +
         '</div>' +
         '<div class="head-right"><div class="doc-title">Invoice</div>' +
-        (company.taxId ? '<div class="doc-no">Tax / GST ID ' + escHtml(company.taxId) + '</div>' : '') +
+        (company.displayTaxId ? '<div class="doc-no">Tax / GST ID ' + escHtml(company.displayTaxId) + '</div>' : '') +
         printStatusPillHtml(inv.status) + '</div>' +
       '</div>' +
       '<div class="rule"></div>' +
@@ -1744,7 +2192,8 @@
       (inv.taxAmount > 0 ? '<div class="t-row"><span>Tax (' + inv.taxRate + '%)</span><span class="t-val">' + fmtMoneyPlain(inv.taxAmount, currency) + '</span></div>' : '') +
       '<div class="t-row t-total"><span>Total due</span><span class="t-val">' + fmtMoneyPlain(inv.total, currency) + '</span></div>' +
       '</div></div>' +
-      (inv.notes ? '<p class="notes">' + escHtml(inv.notes) + '</p>' : '') +
+      ((company.paymentInstructions || inv.notes) ? '<p class="notes">' + escHtml(company.paymentInstructions || inv.notes) + '</p>' : '') +
+      (company.invoiceFooterNote ? '<p class="footer-note">' + escHtml(company.invoiceFooterNote) + '</p>' : '') +
       '<div class="foot"><span>' + escHtml(company.name || '') + ' &nbsp;·&nbsp; Invoice <span class="accent">' + escHtml(inv.number || 'Draft') + '</span></span>' +
       (questionLine ? '<span>' + escHtml(questionLine) + '</span>' : '') +
       '</div>' +
@@ -1753,7 +2202,7 @@
 
   function buildEmailHtml(inv) {
     var currency = inv.currency;
-    var company = DB.company;
+    var company = companyDetails();
     var customerName = inv.customerName || (findCustomerById(inv.customerId) || {}).name || 'Customer';
     var emailRows = (printWaterfallRowsHtml(inv) + printExtrasRowsHtml(inv))
       .replace(/class="desc"/g, 'style="padding:8px 10px;font-size:13px;color:#334155;border-bottom:1px solid #eef2f7"')
@@ -1774,10 +2223,30 @@
       '<tr style="border-top:2px solid #0f172a"><td align="right" style="padding:10px 10px 0"><strong>Total due</strong></td><td align="right" style="padding:10px 10px 0"><strong>' + fmtMoneyPlain(inv.total, currency) + '</strong></td></tr>' +
       '</table>' +
       (inv.dueDate ? '<p>Due date: ' + fmtDate(inv.dueDate) + '</p>' : '') +
-      '<p>' + escHtml(DB.settings.paymentTerms) + '. Thank you for your business.</p>';
+      '<p>' + escHtml(DB.settings.paymentTerms) + '.</p>' +
+      (company.paymentInstructions
+        ? '<p style="white-space:pre-line">' + escHtml(company.paymentInstructions) + '</p>'
+        : '<p>Thank you for your business.</p>') +
+      (company.invoiceFooterNote ? '<p style="font-size:12px;color:#64748b">' + escHtml(company.invoiceFooterNote) + '</p>' : '');
+  }
+
+  /* Print and email need the linked profile loaded, because company and
+     invoicing details are read from it and never stored in this record. */
+  function requireCompanyProfile() {
+    if (!DB.company.profileId) {
+      tool.notify('Link a company profile in Settings before printing or emailing an invoice.', 'warning');
+      return false;
+    }
+    if (!_companyProfileData) {
+      tool.notify('The company profile is still loading. Try again in a moment.', 'warning');
+      syncLinkedCompanyProfile(true);
+      return false;
+    }
+    return true;
   }
 
   function printInvoice(invoiceId) {
+    if (!requireCompanyProfile()) return;
     var inv = findInvoiceById(invoiceId);
     if (!inv) return;
     tool.requestExportPdf({
@@ -1791,6 +2260,7 @@
   }
 
   function emailInvoice(invoiceId) {
+    if (!requireCompanyProfile()) return;
     var inv = findInvoiceById(invoiceId);
     if (!inv) return;
     var customer = findCustomerById(inv.customerId);
@@ -1812,19 +2282,9 @@
 
   /* ── Settings ── */
   /* ── Settings ──
-     Every control writes straight into the tool value, which the host saves
-     like any other html-tool field: there is no separate Save button. */
-  function readCompanyDetailsFromForm() {
-    /* Company details come from the linked profile; the inputs are read-only
-       while linked and manual entry is only a fallback when no link exists. */
-    if (DB.company.profileId) return;
-    DB.company.name = strOf(el('rbi-st-name').value);
-    DB.company.taxId = strOf(el('rbi-st-taxid').value);
-    DB.company.email = strOf(el('rbi-st-email').value);
-    DB.company.phone = strOf(el('rbi-st-phone').value);
-    DB.company.address = strOf(el('rbi-st-address').value);
-  }
-
+     Company and invoicing fields write back to the linked CompanyProfile
+     object. The invoice defaults stay in this record and are saved by the host
+     like any other html-tool field - there is no separate Save button. */
   function readInvoiceDefaultsFromForm() {
     var defaultCustomerId = el('rbi-st-defaultcustomer').value;
     DB.settings.defaultCustomerId = findCustomerById(defaultCustomerId) ? defaultCustomerId : '';
@@ -1839,7 +2299,6 @@
 
   function autoSaveSettings(immediate) {
     if (!canWrite()) return;
-    readCompanyDetailsFromForm();
     readInvoiceDefaultsFromForm();
     if (immediate) persistNow();
     else persist();
@@ -1889,9 +2348,6 @@
   function seedFromParams() {
     if (DB.flags.seeded) return;
     var seeds = [
-      { param: 'companyName', setter: function (v) { if (!DB.company.name && v) DB.company.name = v; } },
-      { param: 'companyTaxId', setter: function (v) { if (!DB.company.taxId && v) DB.company.taxId = v; } },
-      { param: 'companyEmail', setter: function (v) { if (!DB.company.email && v) DB.company.email = v; } },
       { param: 'customerName', setter: function (v) {
           if (!v) return;
           var firstCustomer = DB.customers[0] || { id: uid('cust'), createdAt: new Date().toISOString(), useDefaultPricing: true, pricing: null };
@@ -1944,14 +2400,24 @@
       if (!canWrite()) return;
       openCustomerModal(null);
     });
-    /* Settings autosave: text fields persist while typing, and every control
-       normalises its value when it loses focus or the selection changes. */
-    ['rbi-st-name', 'rbi-st-taxid', 'rbi-st-email', 'rbi-st-phone', 'rbi-st-address', 'rbi-st-taxrate', 'rbi-st-prefix', 'rbi-st-nextseq'].forEach(function (id) {
+    /* Invoice defaults autosave in this record. */
+    ['rbi-st-taxrate', 'rbi-st-prefix', 'rbi-st-nextseq'].forEach(function (id) {
       el(id).addEventListener('input', function () { autoSaveSettings(false); });
       el(id).addEventListener('change', autoSaveSettingsAndRefresh);
     });
     ['rbi-st-defaultcustomer', 'rbi-st-defaultsupport', 'rbi-st-currency', 'rbi-st-terms'].forEach(function (id) {
       el(id).addEventListener('change', autoSaveSettingsAndRefresh);
+    });
+    /* Company and invoicing fields write back to the linked profile. */
+    profileInputIds().forEach(function (id) {
+      el(id).addEventListener('input', queueProfileSave);
+      el(id).addEventListener('change', flushProfileSave);
+    });
+    el('rbi-st-billing-same').addEventListener('change', function () {
+      _companyProfileEditRevision += 1;
+      _companyProfileRetryCount = 0;
+      _companyProfileDirty = true;
+      flushProfileSave();
     });
     el('rbi-btn-save-pricing').addEventListener('click', savePricing);
     el('rbi-btn-reset-pricing').addEventListener('click', resetPricingToAgreement);
@@ -1983,6 +2449,7 @@
     el('rbi-inv-customer').addEventListener('change', liveRecalc);
     el('rbi-inv-support').addEventListener('change', liveRecalc);
     el('rbi-inv-minimum').addEventListener('change', liveRecalc);
+    el('rbi-inv-currency').addEventListener('change', renderLineRows);
     el('rbi-inv-negotiated').addEventListener('input', liveRecalc);
     el('rbi-btn-add-line').addEventListener('click', function () {
       if (!canWrite()) return;
@@ -2034,6 +2501,11 @@
     DB.ui.tab = tab;
     renderTabs();
     persist();
+    /* Opening Settings refreshes the profile so edits made in the
+       CompanyProfile tool are visible without a reload. */
+    if (tab === 'settings' && DB.company.profileId && !_companyProfileDirty && !_companyProfileLoading) {
+      syncLinkedCompanyProfile(true);
+    }
     tool.resize();
   }
 
@@ -2041,18 +2513,8 @@
   window.loadSample = function () {
     var currentTab = DB ? DB.ui.tab : 'invoices';
     var sample = emptyDatabase();
-    sample.company = {
-      name: 'Acme Software Inc.',
-      taxId: 'HST 123456789 RT0001',
-      email: 'billing@acmesoftware.ca',
-      phone: '+1 (416) 555-0142',
-      address: '100 King St W, Toronto, ON, M5X 1A9, Canada',
-      logoUrl: '',
-      logoName: '',
-      profileId: 'cp_acme',
-      profileLabel: 'Acme Software Inc.',
-      profileSyncedAt: new Date().toISOString()
-    };
+    /* Only the link is stored; the mock company profile supplies every detail. */
+    sample.company = { profileId: 'cp_acme' };
     var harbourBrackets = copyBrackets(AGREEMENT_BRACKETS);
     harbourBrackets[0].fee = 400;          /* minimum */
     harbourBrackets[1].ratePct = 1.0;      /* 20k-75k */
@@ -2170,6 +2632,7 @@
     _lastStagedJson = sampleJson;
     if (typeof tool.requestSave === 'function') tool.requestSave(function () {});
     renderAll();
+    syncLinkedCompanyProfile(true);
     applyDemoHooks();
     tool.notify('Sample data loaded - 2 customers (default + custom waterfall) and 4 invoices.', 'info');
   };
@@ -2228,9 +2691,6 @@
     applyDemoHooks();
 
     tool.declareParams([
-      { name: 'companyName', label: 'Company Name', type: 'text', default: '', hint: 'Provider name shown on invoice headers.', severity: 'optional' },
-      { name: 'companyTaxId', label: 'Company Tax / GST ID', type: 'text', default: '', hint: 'Tax registration number shown on invoices.', severity: 'optional' },
-      { name: 'companyEmail', label: 'Company Email', type: 'text', default: '', hint: 'Contact email shown on invoices.', severity: 'optional' },
       { name: 'customerName', label: 'First Customer Name', type: 'text', default: '', hint: 'Seeds the first customer in the Customers tab.', severity: 'optional' },
       { name: 'customerEmail', label: 'First Customer Email', type: 'text', default: '', hint: 'Seeds the first customer\'s email - where their invoices are emailed.', severity: 'optional' },
       { name: 'defaultCurrency', label: 'Default Currency', type: 'select', default: 'CAD', hint: 'Currency for new invoices (CAD, USD, EUR, GBP, TRY).', severity: 'optional' },
@@ -2239,6 +2699,7 @@
       { name: 'paymentTerms', label: 'Payment Terms', type: 'select', default: 'Net 15', hint: 'Shown on invoices: Due on receipt, Net 7, Net 15, Net 30.', severity: 'optional' },
       { name: 'companyProfileId', label: 'Company Profile ID', type: 'text', default: '', hint: 'Optional: link this record to a CompanyProfile object by ID on first load.', severity: 'optional' },
       { name: 'companyProfileType', label: 'Company Profile Object Type', type: 'text', default: 'company-profile-uniconbaseapps', hint: 'CMS object type that stores company profiles.', severity: 'optional' },
+      { name: 'companyProfileScope', label: 'Company Profile Scope', type: 'text', default: 'shared', hint: 'Scope used in allowedObjectTypes: shared (default) or instance.', severity: 'optional' },
       { name: 'allowObjectCRUD', label: 'Allow Object Access', type: 'toggle', default: 'yes', hint: 'Must be yes in the field settings so the tool can read the linked CompanyProfile object.', severity: 'goodToHave' }
     ]);
 
@@ -2246,8 +2707,22 @@
       if (newValue === null || newValue === undefined) return;
       var incomingJson = JSON.stringify(newValue);
       if (incomingJson === _lastStagedJson) return;
+      var previousProfileId = DB ? DB.company.profileId : '';
       DB = normalizeValue(newValue);
       _lastStagedJson = incomingJson;
+      if (DB.company.profileId !== previousProfileId) {
+        _companyProfileObject = null;
+        _companyProfileData = null;
+        _companyProfileFieldKey = '';
+        _companyProfileAsString = false;
+        _companyProfileDirty = false;
+        _companyProfileSavedAt = '';
+        _companyProfileSaveError = '';
+        _companyProfileRetryCount = 0;
+        _companyProfileLoadError = '';
+        _profilesLoadError = '';
+        if (DB.company.profileId) syncLinkedCompanyProfile(true);
+      }
       renderAll();
       tool.notify('Reloaded - the value changed elsewhere.', 'info');
     });

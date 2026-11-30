@@ -41,52 +41,38 @@
 		<main class="cp-main" id="cp-main">
 
 			<!-- BASIC INFORMATION -->
-						<section class="cp-section" data-section="basic" id="sec-basic">
-<div class="cp-section-header">
-					<div class="cp-section-icon" data-icon="building"></div>
-					<div class="cp-section-title-group">
-						<h2 class="cp-section-title">Basic Information</h2>
-						<p class="cp-section-desc">Core company identity and classification</p>
-					</div>
-					<div class="cp-section-toggle">▾</div>
-				</div>
+			<section class="cp-section cp-section-flush" data-section="basic" id="sec-basic">
 				<div class="cp-section-body">
-					
-					<div class="cp-setup">
-						<div class="cp-setup-head">
-							<span class="cp-step">1</span>
-							<div class="cp-setup-head-text">
-								<h3 class="cp-block-title">Company identity</h3>
-								<p class="cp-block-sub">Legal details reused across tenders, contracts and invoices. The profile setup below decides which sections appear.</p>
-							</div>
-						</div>
-						<div class="cp-record-stack" id="cp-company-identity"></div>
-					</div>
-					
-					<div class="cp-setup">
-						<div class="cp-setup-head">
-							<span class="cp-step">2</span>
+
+					<div class="cp-record-stack" id="cp-company-identity"></div>
+
+					<div class="cp-setup cp-profile-setup" id="cp-profile-setup">
+						<div class="cp-setup-head cp-profile-setup-head">
 							<div class="cp-setup-head-text">
 								<h3 class="cp-block-title">Profile setup</h3>
-								<p class="cp-block-sub">Choose the industry and the areas this profile covers. The sidebar adapts - no saved data is ever removed.</p>
+								<p class="cp-block-sub">Industry and areas this profile covers. The sidebar adapts - no saved data is ever removed.</p>
 							</div>
+							<button type="button" class="cp-btn cp-btn-sm cp-card-edit" id="cp-profile-setup-toggle">Edit setup</button>
 						</div>
-						<div class="cp-template-row">
-							<span class="cp-template-label">Start from a template</span>
-							<div class="cp-template-chips" id="cp-template-chips"></div>
-						</div>
-						<div class="cp-field-row">
-							<div class="cp-field cp-field-full">
-								<label class="cp-label" for="f-profile-industry">Primary Industry <span class="cp-required">*</span></label>
-								<select class="cp-input cp-select" id="f-profile-industry"></select>
+						<div class="cp-profile-summary" id="cp-profile-summary"></div>
+						<div class="cp-profile-editor" id="cp-profile-editor">
+							<div class="cp-template-row">
+								<span class="cp-template-label">Start from a template</span>
+								<div class="cp-template-chips" id="cp-template-chips"></div>
 							</div>
+							<div class="cp-field-row">
+								<div class="cp-field cp-field-full">
+									<label class="cp-label" for="f-profile-industry">Primary Industry <span class="cp-required">*</span></label>
+									<select class="cp-input cp-select" id="f-profile-industry"></select>
+								</div>
+							</div>
+							<div class="cp-focus-head">
+								<span class="cp-label">What this profile covers</span>
+								<span class="cp-focus-hint" id="cp-focus-hint"></span>
+							</div>
+							<div class="cp-focus-grid" id="cp-focus-grid"></div>
+							<p class="cp-note" id="cp-profile-note"></p>
 						</div>
-						<div class="cp-focus-head">
-							<span class="cp-label">What this profile covers</span>
-							<span class="cp-focus-hint" id="cp-focus-hint"></span>
-						</div>
-						<div class="cp-focus-grid" id="cp-focus-grid"></div>
-						<p class="cp-note" id="cp-profile-note"></p>
 					</div>
 				</div>
 			</section>
@@ -103,6 +89,7 @@
 				</div>
 				<div class="cp-section-body">
 					<p class="cp-section-intro">These statements are shown as cards so you can read the profile at a glance. Open one card to write it - the others stay readable.</p>
+					<div class="cp-ai-slot" id="cp-brand-ai"></div>
 					<div class="cp-stmt-grid" id="cp-stmts"></div>
 					<div class="cp-subsection">
 						<div class="cp-subsection-head">
@@ -110,6 +97,7 @@
 							<span class="cp-subsection-note">Logo, icon and company images used on documents and listings</span>
 						</div>
 						<div class="cp-brand-grid" id="cp-brand-assets"></div>
+						<div class="cp-website-images" id="cp-brand-website"></div>
 						<button class="cp-btn cp-btn-add" data-action="add-brand-asset">+ Add a brand image</button>
 					</div>
 				</div>
@@ -269,9 +257,25 @@
 						<div class="cp-array-container" id="cp-otherweb-container"></div>
 						<button class="cp-btn cp-btn-add" data-action="add-otherweb">+ Add a web source</button>
 					</div>
+					<div class="cp-research-slot" id="cp-company-research"></div>
 				</div>
 			</section>
 
+			<!-- RESEARCH DATA -->
+			<section class="cp-section" data-section="research" id="sec-research">
+				<div class="cp-section-header" data-section-toggle="research">
+					<div class="cp-section-icon">✨</div>
+					<div class="cp-section-title-group">
+						<h2 class="cp-section-title">Research Data</h2>
+						<p class="cp-section-desc">Every researched value, its source and target section</p>
+					</div>
+					<div class="cp-section-state" id="cp-state-research"></div>
+					<div class="cp-section-toggle">▾</div>
+				</div>
+				<div class="cp-section-body">
+					<div id="cp-research-table"></div>
+				</div>
+			</section>
 			<!-- INDUSTRY & OPERATIONS -->
 			<section class="cp-section" data-section="industry" id="sec-industry">
 				<div class="cp-section-header" data-section-toggle="industry">
@@ -443,6 +447,7 @@
 				<button class="cp-btn cp-btn-primary" id="cp-modal-save">Save</button>
 			</div>
 		</div>
+	<div class="cp-activity-dock" id="cp-activity-dock" hidden aria-live="polite" aria-atomic="false"></div>
 	</div>
 
 </div>

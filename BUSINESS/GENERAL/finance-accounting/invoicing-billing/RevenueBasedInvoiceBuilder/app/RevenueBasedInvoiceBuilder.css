@@ -79,6 +79,22 @@
 }
 .rbi-input:focus { border-color: var(--rbi-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
 .rbi-input:disabled, .rbi-select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+textarea.rbi-input { min-height: 86px; resize: vertical; line-height: 1.5; }
+
+/* Percentage inputs keep their % sign attached to the value, so a number
+   like 1.1 can never be mistaken for a flat fee. */
+.rbi-unit-field { display: flex; align-items: center; gap: 6px; }
+.rbi-unit-field .rbi-input { flex: 1 1 auto; min-width: 0; }
+.rbi-unit-suffix { flex: 0 0 auto; font-size: 12.5px; font-weight: 700; color: var(--rbi-muted); line-height: 1; }
+.rbi-price-table .rbi-unit-field { display: inline-flex; }
+.rbi-price-table .rbi-unit-field .rbi-input { width: 92px; flex: 0 0 auto; }
+
+/* Read-only number shown as plain text (larger and darker than a disabled input). */
+.rbi-ro-value { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 650; color: var(--rbi-ink); line-height: 1.35; }
+.rbi-ro-value.rbi-ro-value-money { white-space: nowrap; }
+.rbi-check { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--rbi-ink-soft); }
+.rbi-check input { width: 14px; height: 14px; accent-color: var(--rbi-primary); }
+.rbi-hint { font-size: 11px; color: var(--rbi-muted); line-height: 1.4; }
 .rbi-select { appearance: auto; }
 
 /* ── Buttons ── */
@@ -108,6 +124,55 @@
 .rbi-ro .rbi-btn-primary, .rbi-ro .rbi-btn-danger, .rbi-ro .rbi-btn-ghost { display: none; }
 .rbi-ro .rbi-rowbtn.rbi-rowbtn-danger { display: none; }
 .rbi-shell:not(.rbi-admin-mode) .rbi-admin { display: none; }
+
+/* Read-only view: values are the only content, so give them a readable scale
+   instead of leaving them at compact editor sizes and pale disabled colours. */
+.rbi-readonly-view { font-size: 15px; }
+.rbi-readonly-view .rbi-lockbanner { font-size: 14.5px; padding: 10px 16px; }
+.rbi-readonly-view .rbi-stat-label { font-size: 11.5px; }
+.rbi-readonly-view .rbi-stat-value { font-size: 25px; margin-top: 4px; }
+.rbi-readonly-view .rbi-tab-btn { font-size: 14.5px; padding: 11px 16px; }
+.rbi-readonly-view .rbi-toolbar-hint { font-size: 13.5px; }
+.rbi-readonly-view .rbi-card { padding: 18px; }
+.rbi-readonly-view .rbi-card-title { font-size: 17px; }
+.rbi-readonly-view .rbi-card-sub { font-size: 13px; }
+.rbi-readonly-view .rbi-note { font-size: 14px; line-height: 1.6; }
+.rbi-readonly-view .rbi-label { font-size: 13px; }
+.rbi-readonly-view .rbi-input { font-size: 15px; padding: 9px 11px; }
+.rbi-readonly-view .rbi-input:disabled,
+.rbi-readonly-view .rbi-select:disabled {
+  background: #f1f5f9; color: var(--rbi-ink); opacity: 1;
+  -webkit-text-fill-color: var(--rbi-ink); font-weight: 600; cursor: default;
+}
+.rbi-readonly-view .rbi-unit-suffix { font-size: 15px; color: var(--rbi-ink); }
+.rbi-readonly-view .rbi-row { padding: 14px 16px; }
+.rbi-readonly-view .rbi-row-title { font-size: 16.5px; }
+.rbi-readonly-view .rbi-row-sub { font-size: 13.5px; }
+.rbi-readonly-view .rbi-row-total { font-size: 18px; }
+.rbi-readonly-view .rbi-rowbtn { font-size: 13.5px; padding: 6px 12px; }
+.rbi-readonly-view .rbi-status { font-size: 12px; padding: 4px 11px; }
+.rbi-readonly-view .rbi-cu-badge { font-size: 11.5px; padding: 3px 10px; }
+.rbi-readonly-view .rbi-empty-title { font-size: 17px; }
+.rbi-readonly-view .rbi-empty-sub { font-size: 14px; }
+.rbi-readonly-view .rbi-table { font-size: 15.5px; }
+.rbi-readonly-view .rbi-table th { font-size: 11.5px; padding: 10px 12px; }
+.rbi-readonly-view .rbi-table td { padding: 11px 12px; }
+.rbi-readonly-view .rbi-table td.rbi-num-right { font-weight: 600; }
+.rbi-readonly-view .rbi-ro-value { font-size: 16px; font-weight: 650; color: var(--rbi-ink); }
+.rbi-readonly-view .rbi-bd-label,
+.rbi-readonly-view .rbi-bd-amount,
+.rbi-readonly-view .rbi-bd-applied { font-size: 14px; }
+.rbi-readonly-view .rbi-bd-capped { font-size: 12px; }
+.rbi-readonly-view .rbi-total-label { font-size: 13px; }
+.rbi-readonly-view .rbi-total-value { font-size: 26px; }
+.rbi-readonly-view .rbi-view-number { font-size: 17px; }
+.rbi-readonly-view .rbi-view-dates { font-size: 13.5px; }
+.rbi-readonly-view .rbi-modal-title { font-size: 19px; }
+.rbi-readonly-view .rbi-check-row { font-size: 14px; }
+.rbi-readonly-view .rbi-hint { font-size: 12.5px; }
+/* Read-only modals keep viewing actions (print/email/cancel) but not writes. */
+.rbi-backdrop.rbi-readonly-view #rbi-cu-save,
+.rbi-backdrop.rbi-readonly-view #rbi-cu-copy-default { display: none; }
 
 /* ── List ── */
 .rbi-list { display: flex; flex-direction: column; gap: 8px; }
@@ -160,6 +225,7 @@
 .rbi-card-sub { font-size: 11.5px; color: var(--rbi-muted); }
 .rbi-card-foot { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
 .rbi-note { font-size: 12.5px; color: var(--rbi-muted); line-height: 1.55; margin: 6px 0 10px; }
+.rbi-note-tight { margin-top: -4px; }
 .rbi-cu-pricing-card { background: var(--rbi-bg); border: 1px solid var(--rbi-line); margin: 12px 0 4px; }
 
 /* ── Form grid ── */
@@ -248,11 +314,15 @@
 .rbi-line-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .rbi-line-row .rbi-input.rbi-line-desc { flex: 1; }
 .rbi-line-row .rbi-input.rbi-line-amt { width: 140px; flex: 0 0 auto; }
+.rbi-line-row .rbi-line-amt-field { flex: 0 0 auto; width: 190px; }
+.rbi-line-row .rbi-line-amt-field .rbi-input.rbi-line-amt { width: 100%; flex: 1 1 auto; }
 
 /* ── Support type manager (settings) ── */
 .rbi-sup-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .rbi-sup-row .rbi-input.rbi-sup-name { flex: 1; }
 .rbi-sup-row .rbi-input.rbi-sup-fee { width: 130px; flex: 0 0 auto; }
+.rbi-sup-row .rbi-sup-fee-field { flex: 0 0 auto; width: 172px; }
+.rbi-sup-row .rbi-sup-fee-field .rbi-input.rbi-sup-fee { width: 100%; flex: 1 1 auto; }
 
 /* ── Company logo ── */
 .rbi-logo-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

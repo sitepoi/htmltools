@@ -141,6 +141,144 @@ body { padding-top: 28px !important; margin: 0; }
     };
   }
 
+  // Deterministic mocks for the company research and brand copy flows.
+  // The homepage mirrors a Next.js site: the body is only a login/menu shell
+  // and every real sentence sits in __NEXT_DATA__ as HTML strings. The nav
+  // links to /features, /applications and /contact-us, the sitemap adds
+  // /about, and /about, /company and /who-we-are all return the same generic
+  // fallback page so duplicate detection can be tested. Social hosts refuse
+  // automated reading.
+  window.tool.requestFileBinary = function(options, callback) {
+    var failMode = (new URLSearchParams(window.location.search)).get('failfetch');
+    if (failMode === '1') { callback('network', { detail: 'Mock network failure.' }); return; }
+    var requestUrl = String(options && options.url || '');
+    var parsedUrl = null;
+    try { parsedUrl = new URL(requestUrl); } catch (error) { parsedUrl = null; }
+    var host = parsedUrl ? parsedUrl.hostname : '';
+    var path = parsedUrl ? parsedUrl.pathname.replace(/\/+$/, '') : '';
+    if (/linkedin|facebook|instagram|x\.com|twitter|youtube|tiktok/i.test(host)) {
+      setTimeout(function() { callback('blocked_host', { detail: 'Mock: social sites block automated reading.' }); }, 40);
+      return;
+    }
+    function documentHtml(title, bodyHtml, headExtra) {
+      return '<!doctype html><html><head><title>' + title + '</title>' +
+        '<meta name="description" content="Mock company page">' + (headExtra || '') +
+        '</head><body>' + bodyHtml + '</body></html>';
+    }
+    var embeddedHome = '<nav><a href="/features">Features</a><a href="/applications">Applications</a><a href="/contact-us">Contact</a></nav>' +
+      '<h1>UniconHub</h1>' +
+      '<p>UniconHub is a platform of browser based business tools that share one company record. Service companies collect their company profile once and reuse it in tenders, contracts and documents.</p>' +
+      '<p>The platform includes a company profile tool, a quotation builder, invoicing, document automation and operational records. Teams can install ready applications or ask for custom development.</p>' +
+      '<p>Built in AI capabilities read the saved company data, answer questions about it and prepare draft texts for review before anything is saved.</p>';
+    var embeddedData = { props: { pageProps: { ssr_majorContent: { name: 'Home Page', blocks: [ { id: 'block-1', value: embeddedHome } ] } } } };
+    var homeHtml = documentHtml('UniconHub', '<div id="root">Login MENU</div>' +
+      '<script id="__NEXT_DATA__" type="application/json">' + JSON.stringify(embeddedData) + '<\/script>');
+    var featuresHtml = documentHtml('UniconHub - Features',
+      '<h1>Platform Capabilities</h1><h2>One platform, every business tool</h2>' +
+      '<p>Build custom applications as easily as spreadsheets, with shared company data behind every tool. The platform keeps the company profile, contacts, assets and documents in one record that every application reads.</p>' +
+      '<p>Applications cover company profiles, quotations, invoicing, task tracking, document generation and analytics. Each application can be installed in minutes and configured for the way the business works.</p>' +
+      '<p>AI features read the saved record to draft statements, summaries and document text. Every suggestion is reviewed before it is written to the company profile.</p>');
+    var applicationsHtml = documentHtml('UniconHub - Applications',
+      '<h1>App Store</h1><h2>Ready to install</h2>' +
+      '<p>Browse production ready applications for company profiles, invoicing, quotations, document control, timesheets, attendance and operational logs. Install an application and it immediately uses the saved company profile.</p>' +
+      '<p>Teams can also request custom development. Custom applications follow the same data contract, so a new tool reads the same company record as every installed application.</p>');
+    var contactHtml = documentHtml('UniconHub - Contact',
+      '<h1>Get in touch</h1>' +
+      '<p>Questions about the platform, custom development or the app store can be sent to the team.</p>' +
+      '<p>Email: hello@uniconhub.example.com</p>' +
+      '<p>Support hours are Monday to Friday, 9:00 to 17:00 Pacific time. The team answers within one business day.</p>');
+    var fallbackHtml = documentHtml('UniconHub',
+      '<h1>Page fallback</h1>' +
+      '<p>This placeholder page is returned for any address that has no dedicated content. It describes the platform in general terms and repeats the same sentences for every unknown address.</p>');
+    var sitemapIndex = '<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      '<sitemap><loc>https://www.apexcon.example.com/p/sitemap/pages.sitemap.xml</loc></sitemap></sitemapindex>';
+    var pagesSitemap = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
+      '<url><loc>https://www.apexcon.example.com/</loc></url>' +
+      '<url><loc>https://www.apexcon.example.com/about</loc></url></urlset>';
+    var responseText;
+    if (path === '/sitemap.xml') responseText = sitemapIndex;
+    else if (path === '/p/sitemap/pages.sitemap.xml') responseText = pagesSitemap;
+    else if (path === '' || path === '/') responseText = homeHtml;
+    else if (path === '/features') responseText = featuresHtml;
+    else if (path === '/applications') responseText = applicationsHtml;
+    else if (path === '/contact-us') responseText = contactHtml;
+    else responseText = fallbackHtml;
+    var bytes = new TextEncoder().encode(responseText).buffer;
+    setTimeout(function() {
+      callback(null, { status: 200, contentType: path === '/sitemap.xml' || path.indexOf('sitemap') !== -1 ? 'application/xml' : 'text/html', fileName: 'index.html', byteLength: bytes.byteLength, bytes: bytes, encoding: 'arraybuffer' });
+    }, 60);
+  };
+
+  window.tool.requestAI = function(prompt, context, callback) {
+    setTimeout(function() {
+      if (String(prompt).indexOf('COMPANY_RESEARCH') > -1) {
+        window.__lastResearchContext = String(context || '');
+        callback(null, JSON.stringify({
+          summary: 'Apex Construction & Engineering Ltd. is a general contractor and engineering firm that has delivered bridges, highways and water projects since 2005. It works across British Columbia and Alberta with in-house engineering and self-perform construction.',
+          industry: 'Construction and engineering',
+          subIndustries: 'Bridge construction, Highway widening, Water infrastructure',
+          productsServices: [
+            { name: 'Seismic bridge retrofit', description: 'Bearing replacement and column jacketing on operating bridges.' },
+            { name: 'Highway widening', description: 'Staged widening under live traffic.' }
+          ],
+          differentiators: 'In-house engineering combined with self-perform construction keeps design and field work in one team.',
+          targetCustomers: 'Provincial ministries, municipalities and private developers',
+          keywords: 'bridge, highway, seismic retrofit, general contractor',
+          locations: 'British Columbia, Alberta',
+          foundedYear: '2005',
+          employeeCount: '350',
+          certifications: 'ISO 9001, WorkSafeBC',
+          tone: 'Practical, confident, safety-first',
+          fieldSources: {
+            summary: ['Website', 'Website page /about'],
+            industry: ['Website page /about'],
+            subIndustries: ['Website page /features'],
+            productsServices: [['Website page /features'], ['Website page /applications']],
+            differentiators: ['Website page /about', 'Website page /features'],
+            targetCustomers: ['Website page /about'],
+            keywords: ['Website page /features'],
+            locations: ['Website page /about', 'Website page /contact-us'],
+            foundedYear: ['Website page /about'],
+            employeeCount: ['Website page /about'],
+            certifications: ['Website page /about'],
+            tone: ['Website']
+          }
+        }));
+        return;
+      }
+      if (String(prompt).indexOf('BRAND_COPY') > -1) {
+        window.__lastBrandCopyContext = String(context || '');
+        window.__brandCopyCalls = (window.__brandCopyCalls || 0) + 1;
+        callback(null, JSON.stringify({
+          mission: 'To build resilient infrastructure that keeps communities connected, safely and on schedule.',
+          vision: 'To be the most trusted partner for complex bridge and highway work in Western Canada.',
+          values: 'Safety first\nIntegrity in every commitment\nEngineering excellence\nRespect for communities',
+          targets: 'Deliver every project without a lost-time incident\nGrow self-perform capacity by 20% by 2028\nReach carbon-neutral site operations by 2030',
+          about: 'Apex Construction & Engineering Ltd. has delivered bridges, highways and water projects across Western Canada since 2005.\n\nThe team combines in-house engineering with self-perform construction, so design decisions and field delivery stay in one place.'
+        }));
+        return;
+      }
+      callback(null, '{}');
+    }, 80);
+  };
+
+  window.tool.requestAIStream = function(prompt, context, callbacks) {
+    callbacks = callbacks || {};
+    window.tool.requestAI(prompt, context, function(error, responseText) {
+      if (error) { if (callbacks.onError) callbacks.onError(String(error)); return; }
+      var fullText = String(responseText || '');
+      var chunks = fullText.match(/[\s\S]{1,24}/g) || [];
+      var index = 0;
+      function emit() {
+        if (index >= chunks.length) { if (callbacks.onComplete) callbacks.onComplete(fullText); return; }
+        if (callbacks.onToken) callbacks.onToken(chunks[index]);
+        index++;
+        setTimeout(emit, 45);
+      }
+      emit();
+    });
+  };
+
   document.addEventListener('keydown', function(e) {
     if (e.ctrlKey && e.shiftKey && e.key === 'R') { e.preventDefault(); window.tool._toggleReadOnly(); window.tool.notify(window.tool.isReadOnly() ? 'READ-ONLY MODE' : 'EDIT MODE', 'info'); }
     if (e.ctrlKey && e.shiftKey && e.key === 'D') { e.preventDefault(); window.tool._dump(); window.tool.notify('Database dumped to console', 'info'); }
@@ -192,52 +330,38 @@ body { padding-top: 28px !important; margin: 0; }
 		<main class="cp-main" id="cp-main">
 
 			<!-- BASIC INFORMATION -->
-						<section class="cp-section" data-section="basic" id="sec-basic">
-<div class="cp-section-header">
-					<div class="cp-section-icon" data-icon="building"></div>
-					<div class="cp-section-title-group">
-						<h2 class="cp-section-title">Basic Information</h2>
-						<p class="cp-section-desc">Core company identity and classification</p>
-					</div>
-					<div class="cp-section-toggle">▾</div>
-				</div>
+			<section class="cp-section cp-section-flush" data-section="basic" id="sec-basic">
 				<div class="cp-section-body">
-					
-					<div class="cp-setup">
-						<div class="cp-setup-head">
-							<span class="cp-step">1</span>
-							<div class="cp-setup-head-text">
-								<h3 class="cp-block-title">Company identity</h3>
-								<p class="cp-block-sub">Legal details reused across tenders, contracts and invoices. The profile setup below decides which sections appear.</p>
-							</div>
-						</div>
-						<div class="cp-record-stack" id="cp-company-identity"></div>
-					</div>
-					
-					<div class="cp-setup">
-						<div class="cp-setup-head">
-							<span class="cp-step">2</span>
+
+					<div class="cp-record-stack" id="cp-company-identity"></div>
+
+					<div class="cp-setup cp-profile-setup" id="cp-profile-setup">
+						<div class="cp-setup-head cp-profile-setup-head">
 							<div class="cp-setup-head-text">
 								<h3 class="cp-block-title">Profile setup</h3>
-								<p class="cp-block-sub">Choose the industry and the areas this profile covers. The sidebar adapts - no saved data is ever removed.</p>
+								<p class="cp-block-sub">Industry and areas this profile covers. The sidebar adapts - no saved data is ever removed.</p>
 							</div>
+							<button type="button" class="cp-btn cp-btn-sm cp-card-edit" id="cp-profile-setup-toggle">Edit setup</button>
 						</div>
-						<div class="cp-template-row">
-							<span class="cp-template-label">Start from a template</span>
-							<div class="cp-template-chips" id="cp-template-chips"></div>
-						</div>
-						<div class="cp-field-row">
-							<div class="cp-field cp-field-full">
-								<label class="cp-label" for="f-profile-industry">Primary Industry <span class="cp-required">*</span></label>
-								<select class="cp-input cp-select" id="f-profile-industry"></select>
+						<div class="cp-profile-summary" id="cp-profile-summary"></div>
+						<div class="cp-profile-editor" id="cp-profile-editor">
+							<div class="cp-template-row">
+								<span class="cp-template-label">Start from a template</span>
+								<div class="cp-template-chips" id="cp-template-chips"></div>
 							</div>
+							<div class="cp-field-row">
+								<div class="cp-field cp-field-full">
+									<label class="cp-label" for="f-profile-industry">Primary Industry <span class="cp-required">*</span></label>
+									<select class="cp-input cp-select" id="f-profile-industry"></select>
+								</div>
+							</div>
+							<div class="cp-focus-head">
+								<span class="cp-label">What this profile covers</span>
+								<span class="cp-focus-hint" id="cp-focus-hint"></span>
+							</div>
+							<div class="cp-focus-grid" id="cp-focus-grid"></div>
+							<p class="cp-note" id="cp-profile-note"></p>
 						</div>
-						<div class="cp-focus-head">
-							<span class="cp-label">What this profile covers</span>
-							<span class="cp-focus-hint" id="cp-focus-hint"></span>
-						</div>
-						<div class="cp-focus-grid" id="cp-focus-grid"></div>
-						<p class="cp-note" id="cp-profile-note"></p>
 					</div>
 				</div>
 			</section>
@@ -254,6 +378,7 @@ body { padding-top: 28px !important; margin: 0; }
 				</div>
 				<div class="cp-section-body">
 					<p class="cp-section-intro">These statements are shown as cards so you can read the profile at a glance. Open one card to write it - the others stay readable.</p>
+					<div class="cp-ai-slot" id="cp-brand-ai"></div>
 					<div class="cp-stmt-grid" id="cp-stmts"></div>
 					<div class="cp-subsection">
 						<div class="cp-subsection-head">
@@ -261,6 +386,7 @@ body { padding-top: 28px !important; margin: 0; }
 							<span class="cp-subsection-note">Logo, icon and company images used on documents and listings</span>
 						</div>
 						<div class="cp-brand-grid" id="cp-brand-assets"></div>
+						<div class="cp-website-images" id="cp-brand-website"></div>
 						<button class="cp-btn cp-btn-add" data-action="add-brand-asset">+ Add a brand image</button>
 					</div>
 				</div>
@@ -420,9 +546,25 @@ body { padding-top: 28px !important; margin: 0; }
 						<div class="cp-array-container" id="cp-otherweb-container"></div>
 						<button class="cp-btn cp-btn-add" data-action="add-otherweb">+ Add a web source</button>
 					</div>
+					<div class="cp-research-slot" id="cp-company-research"></div>
 				</div>
 			</section>
 
+			<!-- RESEARCH DATA -->
+			<section class="cp-section" data-section="research" id="sec-research">
+				<div class="cp-section-header" data-section-toggle="research">
+					<div class="cp-section-icon">✨</div>
+					<div class="cp-section-title-group">
+						<h2 class="cp-section-title">Research Data</h2>
+						<p class="cp-section-desc">Every researched value, its source and target section</p>
+					</div>
+					<div class="cp-section-state" id="cp-state-research"></div>
+					<div class="cp-section-toggle">▾</div>
+				</div>
+				<div class="cp-section-body">
+					<div id="cp-research-table"></div>
+				</div>
+			</section>
 			<!-- INDUSTRY & OPERATIONS -->
 			<section class="cp-section" data-section="industry" id="sec-industry">
 				<div class="cp-section-header" data-section-toggle="industry">
@@ -595,6 +737,8 @@ body { padding-top: 28px !important; margin: 0; }
 			</div>
 		</div>
 	</div>
+
+	<div class="cp-activity-dock" id="cp-activity-dock" hidden aria-live="polite" aria-atomic="false"></div>
 
 </div>
 </script>

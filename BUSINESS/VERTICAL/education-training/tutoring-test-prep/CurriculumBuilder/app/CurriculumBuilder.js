@@ -1,4 +1,4 @@
-/* js build 2026-11-18-132 */
+/* js build 2026-11-18-133 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-11-18-132';
+var TOOL_BUILD = '2026-11-18-133';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -5212,6 +5212,8 @@ function populateEditorFromLesson(les) {
   }
   // Show lesson doc link if available
   updateLessonEditorDocLink(les);
+  // Guided pipeline: lock the Generate buttons until the material is ours.
+  renderLessonGenerationState();
 }
 
 function editLesson(idx) {
@@ -5835,6 +5837,353 @@ function deleteLessonDirect(sectionId, lessonIdx) {
    Each generator is skipped when its target field is already filled.
    ═══════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════
+   GUIDED PIPELINE - MATERIAL STATUS AND GATES (G1, SSOT T-01..T-04)
+   Invariant MAT-01: a lesson generator reads ONLY Ready lesson documents and
+   the generated content of the reference parts linked to that lesson. Raw
+   reference PDFs are never read. See docs/ssot.html section 8.
+   ═══════════════════════════════════════════ */
+
+/** Visible text inside generated HTML (tags removed, entities folded) */
+function generatedContentPlainText(generatedHtml) {
+  return String(generatedHtml || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** 'rewritten' when the entry holds a usable generated document, else 'raw' */
+function referencePartRewriteState(partEntry) {
+  if (!partEntry) return 'raw';
+  return generatedContentPlainText(partEntry.generatedHtml).length >= 20 ? 'rewritten' : 'raw';
+}
+
+/** Human label of a lesson reference entry: "Manual part 2 (pages 3-4)" */
+function referenceEntryLabel(referenceEntry) {
+  if (!referenceEntry) return 'reference part';
+  var baseLabel = referenceEntry.name || 'reference part';
+  var firstPage = parseInt(referenceEntry.fromPage, 10) || 0;
+  var lastPage = parseInt(referenceEntry.toPage, 10) || firstPage;
+  if (firstPage && lastPage) return baseLabel + ' (pages ' + firstPage + '-' + lastPage + ')';
+  return baseLabel;
+}
+
+/** The URL that opens a lesson reference entry in the Studio ('' when unknown) */
+function referenceEntryStudioUrl(referenceEntry) {
+  if (!referenceEntry) return '';
+  if (referenceEntry.url) return referenceEntry.url;
+  if (!referenceEntry.partId) return '';
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var entryParts = (mainDocuments[documentIndex] && mainDocuments[documentIndex].parts) || [];
+    for (var partIndex = 0; partIndex < entryParts.length; partIndex++) {
+      if (entryParts[partIndex] && entryParts[partIndex].partId === referenceEntry.partId && entryParts[partIndex].url) {
+        return entryParts[partIndex].url;
+      }
+    }
+  }
+  return '';
+}
+
+/** Every reference entry a lesson carries (heavy list, else the light id index) */
+function lessonReferenceEntries(lessonDraft) {
+  var draft = lessonDraft || {};
+  if (Array.isArray(draft.referenceDocs)) return draft.referenceDocs;
+  if (Array.isArray(draft.referencePartIds)) {
+    var entriesFromIds = [];
+    for (var idIndex = 0; idIndex < draft.referencePartIds.length; idIndex++) {
+      entriesFromIds.push({ partId: draft.referencePartIds[idIndex] });
+    }
+    return entriesFromIds;
+  }
+  return [];
+}
+
+/** Ready (ours) documents of the lesson editor state; reference URLs never pass */
+function readyLessonDocumentUrls(lessonDraft) {
+  var draft = lessonDraft || {};
+  var combinedUrls = []
+    .concat(draft.presentationPdfUrls || [])
+    .concat(draft.studyDocPdfUrls || [])
+    .concat(draft.worksheetPdfUrls || [])
+    .concat(draft.answerKeyPdfUrls || []);
+  var uniqueUrls = [];
+  for (var urlIndex = 0; urlIndex < combinedUrls.length; urlIndex++) {
+    var documentUrl = combinedUrls[urlIndex];
+    if (typeof documentUrl !== 'string' || !documentUrl.trim()) continue;
+    if (isSourceDocumentUrl(documentUrl)) continue;
+    if (isReferenceLibraryUrl(documentUrl)) continue;
+    if (uniqueUrls.indexOf(documentUrl) !== -1) continue;
+    uniqueUrls.push(documentUrl);
+  }
+  return uniqueUrls;
+}
+
+/** Status of one lesson against the material boundary (SSOT 8.2) */
+function buildLessonMaterialStatus(lessonDraft) {
+  var draft = lessonDraft || lessonGenerationDraft();
+  var readyDocumentUrls = readyLessonDocumentUrls(draft);
+  var referenceEntries = lessonReferenceEntries(draft);
+  var rewrittenParts = [];
+  var waitingParts = [];
+  var ignoredParts = [];
+  for (var entryIndex = 0; entryIndex < referenceEntries.length; entryIndex++) {
+    var referenceEntry = referenceEntries[entryIndex];
+    if (!referenceEntry) continue;
+    if (referenceEntry.useInGeneration === false) { ignoredParts.push(referenceEntry); continue; }
+    var generatedReference = findReferenceGeneratedContent(referenceEntry);
+    var generatedHtml = generatedReference ? generatedReference.html : '';
+    if (referencePartRewriteState({ generatedHtml: generatedHtml }) === 'rewritten') rewrittenParts.push(referenceEntry);
+    else waitingParts.push(referenceEntry);
+  }
+  var materialStatus;
+  if (referenceEntries.length && !referenceLibraryLoadCompleted) materialStatus = 'checking';
+  else if (waitingParts.length) materialStatus = 'needs-rewrite';
+  else if (readyDocumentUrls.length + rewrittenParts.length > 0) materialStatus = 'ready';
+  else materialStatus = 'empty';
+  var nextAction = 'none';
+  if (materialStatus === 'needs-rewrite') nextAction = 'rewrite';
+  else if (materialStatus === 'empty') nextAction = 'add-material';
+  else if (materialStatus === 'ready') nextAction = 'generate';
+  return {
+    status: materialStatus,
+    readyDocumentUrls: readyDocumentUrls,
+    readyDocumentCount: readyDocumentUrls.length,
+    attachedReferenceParts: referenceEntries,
+    rewrittenReferenceParts: rewrittenParts,
+    waitingParts: waitingParts,
+    ignoredParts: ignoredParts,
+    canGenerate: materialStatus === 'ready',
+    nextAction: nextAction
+  };
+}
+
+/** Status of the reference library pipeline (SSOT 8.2; rendered by T-06) */
+function buildReferencePipelineStatus() {
+  var documentCount = mainDocuments.length;
+  var partCount = 0;
+  var partsWaitingForRewrite = [];
+  var partsSentToLessons = [];
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var entryParts = (mainDocuments[documentIndex] && mainDocuments[documentIndex].parts) || [];
+    for (var partIndex = 0; partIndex < entryParts.length; partIndex++) {
+      var partEntry = entryParts[partIndex];
+      if (!partEntry) continue;
+      partCount++;
+      if (referencePartRewriteState(partEntry) === 'raw') partsWaitingForRewrite.push(partEntry);
+      if (referencePartUsage(partEntry.partId).lessonCount > 0) partsSentToLessons.push(partEntry);
+    }
+  }
+  var nextStage = 'upload';
+  if (documentCount > 0) nextStage = 'split';
+  if (partCount > 0) nextStage = partsWaitingForRewrite.length ? 'rewrite' : 'send';
+  if (partCount > 0 && !partsWaitingForRewrite.length && partsSentToLessons.length === partCount) nextStage = 'lesson-content';
+  return {
+    referenceDocumentCount: documentCount,
+    partCount: partCount,
+    partsWaitingForRewrite: partsWaitingForRewrite,
+    partsSentToLessons: partsSentToLessons,
+    nextStage: nextStage
+  };
+}
+
+/** Reference text for a lesson: generated content only, 40k budget (T-02) */
+function buildLessonReferenceContext(lessonReferenceDocs, characterBudget) {
+  var budget = parseInt(characterBudget, 10) || 40000;
+  if (budget < 1000) budget = 40000;
+  var referenceEntries = Array.isArray(lessonReferenceDocs) ? lessonReferenceDocs : [];
+  var contextPieces = [];
+  var usedParts = [];
+  var waitingParts = [];
+  var ignoredParts = [];
+  var usedCharacters = 0;
+  for (var entryIndex = 0; entryIndex < referenceEntries.length; entryIndex++) {
+    var referenceEntry = referenceEntries[entryIndex];
+    if (!referenceEntry) continue;
+    if (referenceEntry.useInGeneration === false) { ignoredParts.push(referenceEntry); continue; }
+    var generatedReference = findReferenceGeneratedContent(referenceEntry);
+    var generatedHtml = generatedReference ? generatedReference.html : '';
+    if (referencePartRewriteState({ generatedHtml: generatedHtml }) === 'raw') {
+      waitingParts.push(referenceEntry);
+      continue;
+    }
+    usedParts.push(referenceEntry);
+    if (usedCharacters >= budget) continue;
+    var plainText = generatedContentPlainText(generatedHtml);
+    var sliceLength = Math.min(plainText.length, budget - usedCharacters);
+    contextPieces.push('REFERENCE MATERIAL: ' + referenceEntryLabel(referenceEntry) + '\n' + plainText.substring(0, sliceLength));
+    usedCharacters += sliceLength;
+  }
+  return {
+    text: contextPieces.join('\n\n'),
+    usedParts: usedParts,
+    waitingParts: waitingParts,
+    ignoredParts: ignoredParts
+  };
+}
+
+/** The only input builder the four lesson generators may use (T-03) */
+function buildLessonGenerationInput(lessonDraft) {
+  var draft = lessonDraft || lessonGenerationDraft();
+  var readyDocumentUrls = readyLessonDocumentUrls(draft);
+  var referenceContext = buildLessonReferenceContext(lessonReferenceEntries(draft));
+  return {
+    documentUrls: readyDocumentUrls,
+    referenceText: referenceContext.text,
+    usedParts: referenceContext.usedParts,
+    waitingParts: referenceContext.waitingParts,
+    ignoredParts: referenceContext.ignoredParts,
+    hasAnyInput: readyDocumentUrls.length + referenceContext.usedParts.length > 0
+  };
+}
+
+/** The lesson editor state as a plain lesson draft (no DOM reads) */
+function lessonGenerationDraft() {
+  return {
+    presentationPdfUrls: editingPresentationPdfUrls,
+    studyDocPdfUrls: editingStudyDocPdfUrls,
+    worksheetPdfUrls: editingWorksheetPdfUrls,
+    answerKeyPdfUrls: editingAnswerKeyPdfUrls,
+    referenceDocs: editingReferenceDocs
+  };
+}
+
+/** Appended to every generator prompt after the documents (T-03) */
+function combineDocumentTextWithReferenceContext(documentText, generationInput) {
+  var combinedText = documentText || '';
+  if (generationInput && generationInput.referenceText) {
+    combinedText += '\n\n--- MATERIAL REWRITTEN FROM THE REFERENCE LIBRARY ---\n\n' + generationInput.referenceText;
+  }
+  return combinedText;
+}
+
+/** Gate in front of every lesson generator (T-04) */
+function evaluateLessonGenerationGate() {
+  var materialStatus = buildLessonMaterialStatus(lessonGenerationDraft());
+  return {
+    allowed: materialStatus.status === 'ready' || materialStatus.status === 'empty',
+    materialStatus: materialStatus
+  };
+}
+
+/** One-line reason used in the button title and the blocked dialog */
+function lessonGenerationBlockReason(materialStatus) {
+  if (!materialStatus) return '';
+  if (materialStatus.status === 'checking') return 'Checking the reference library - try again in a moment.';
+  if (materialStatus.waitingParts.length) {
+    return materialStatus.waitingParts.length + ' raw reference part' +
+      (materialStatus.waitingParts.length === 1 ? '' : 's') + ' must be rewritten first.';
+  }
+  return '';
+}
+
+/** Shared blocked dialog: lists the raw parts and offers the fix (T-04) */
+function showRawReferenceBlocker(materialStatus, actionLabel) {
+  if (!materialStatus) return;
+  if (materialStatus.status === 'empty') {
+    tool.notify('Add material first: a Ready document or a rewritten reference part.', 'warning');
+    return;
+  }
+  if (materialStatus.status === 'checking') {
+    openStudioModal('⏳ Checking the reference library',
+      '<div class="sd-modal-builtin">The reference library is still being checked, so this action is locked. Try again in a moment.</div>' +
+      '<div class="sd-modal-actions"><button type="button" class="btn btn-outline" data-sd-close>Close</button></div>');
+    return;
+  }
+  var listHtml = '';
+  for (var partIndex = 0; partIndex < materialStatus.waitingParts.length; partIndex++) {
+    var waitingPart = materialStatus.waitingParts[partIndex];
+    var partUrl = referenceEntryStudioUrl(waitingPart);
+    listHtml += '<li class="sd-blocker-row"><span>' + esc(referenceEntryLabel(waitingPart)) + '</span>' +
+      (partUrl
+        ? '<button type="button" class="btn btn-sm btn-outline" data-rewrite-part="' + esc(partUrl) + '">Rewrite this part</button>'
+        : '') +
+      '</li>';
+  }
+  openStudioModal('⚠️ Rewrite the reference material first',
+    '<div class="sd-modal-builtin" style="margin-bottom:10px">The AI never reads a raw reference PDF. Rewrite the part(s) below once, then generate ' +
+      esc(actionLabel || 'the content') + ' again.</div>' +
+    '<ul class="sd-blocker-list">' + listHtml + '</ul>' +
+    '<div class="sd-modal-actions">' +
+      '<button type="button" class="btn btn-outline" data-sd-close>Close</button>' +
+      '<button type="button" class="btn btn-primary" id="sd-blocker-open-reference">📚 Open Reference Docs</button>' +
+    '</div>');
+  var rewriteButtons = document.querySelectorAll('#sd-modal-body [data-rewrite-part]');
+  for (var rewriteIndex = 0; rewriteIndex < rewriteButtons.length; rewriteIndex++) {
+    rewriteButtons[rewriteIndex].addEventListener('click', function() {
+      var partUrl = this.getAttribute('data-rewrite-part');
+      closeStudioModal();
+      if (partUrl) openStudioDrawerForDoc(partUrl);
+    });
+  }
+  var openReferenceButton = el('sd-blocker-open-reference');
+  if (openReferenceButton) openReferenceButton.addEventListener('click', function() {
+    closeStudioModal();
+    cancelLessonEditor();
+    showMainTab('reference');
+  });
+}
+
+/** True when a Generate action may proceed; otherwise shows the blocker (T-04) */
+function guardLessonGenerationAction(actionLabel) {
+  var generationGate = evaluateLessonGenerationGate();
+  if (generationGate.allowed) return true;
+  showRawReferenceBlocker(generationGate.materialStatus, actionLabel);
+  return false;
+}
+
+/** Start a lesson generator only when the material boundary allows it (T-04) */
+function beginLessonGeneration(actionLabel, onDone) {
+  var generationGate = evaluateLessonGenerationGate();
+  if (generationGate.allowed) return buildLessonGenerationInput(lessonGenerationDraft());
+  showRawReferenceBlocker(generationGate.materialStatus, actionLabel);
+  if (onDone) onDone('blocked');
+  return null;
+}
+
+/** One line describing what a generation will read (T-04 button hint) */
+function lessonGenerationInputSummary(materialStatus) {
+  if (!materialStatus) return 'no material yet';
+  var summaryParts = [];
+  if (materialStatus.readyDocumentCount) {
+    summaryParts.push(materialStatus.readyDocumentCount + ' Ready document' + (materialStatus.readyDocumentCount === 1 ? '' : 's'));
+  }
+  var rewrittenCount = materialStatus.rewrittenReferenceParts.length;
+  if (rewrittenCount) summaryParts.push(rewrittenCount + ' rewritten part' + (rewrittenCount === 1 ? '' : 's'));
+  return summaryParts.length ? summaryParts.join(' + ') : 'no material yet';
+}
+
+var LESSON_GENERATE_BUTTON_SPECS = [
+  { buttonId: 'btn-generate-html-from-pdf-v2', hintId: 'generate-html-hint', actionLabel: 'the Study Content' },
+  { buttonId: 'btn-generate-presentation', hintId: 'generate-presentation-hint', actionLabel: 'the presentation' },
+  { buttonId: 'btn-generate-flashcards-v2', hintId: 'generate-flashcards-hint', actionLabel: 'the flashcards' },
+  { buttonId: 'btn-generate-quiz-from-pdf-2', hintId: 'generate-quiz-hint', actionLabel: 'the quiz' }
+];
+
+/** Refresh the four Generate buttons: locked state, reason and input summary */
+function renderLessonGenerationState() {
+  if (!el('lesson-editor-panel')) return;
+  var materialStatus = buildLessonMaterialStatus(lessonGenerationDraft());
+  var isLocked = materialStatus.status === 'needs-rewrite' || materialStatus.status === 'checking';
+  var lockReason = lessonGenerationBlockReason(materialStatus);
+  var hintText = isLocked ? ('🔒 Locked: ' + lockReason) : ('✓ Uses ' + lessonGenerationInputSummary(materialStatus));
+  for (var specIndex = 0; specIndex < LESSON_GENERATE_BUTTON_SPECS.length; specIndex++) {
+    var spec = LESSON_GENERATE_BUTTON_SPECS[specIndex];
+    var generateButton = el(spec.buttonId);
+    if (generateButton) {
+      generateButton.disabled = isLocked;
+      generateButton.title = isLocked ? ('🔒 ' + lockReason + ' Generate ' + spec.actionLabel + ' after the rewrite.') : '';
+      if (generateButton.classList) generateButton.classList.toggle('is-material-locked', isLocked);
+    }
+    var hintElement = el(spec.hintId);
+    if (hintElement) {
+      hintElement.textContent = hintText;
+      hintElement.className = 'lesson-generate-hint' + (isLocked ? ' is-locked' : '');
+    }
+  }
+}
+
 var BULK_GEN_STEPS = [
   { name: 'Study Content', filled: function() {
       return !!((editingHtmlCode && editingHtmlCode.length > 20) ||
@@ -5905,14 +6254,24 @@ function runBulkGeneration(refs, scopeLabel) {
   var total = queue.length;
   var done = 0;
   var skipped = 0;
+  var skippedLessons = [];
 
   function finishAll() {
     bulkGenRunning = false;
     cancelLessonEditor();
     renderSections();
     var msg = '✅ Bulk generation finished: ' + done + ' of ' + total + ' lesson(s) processed';
-    if (skipped > 0) msg += ' — ' + skipped + ' skipped (no base PDFs)';
-    tool.notify(msg + '.', 'success');
+    if (skipped > 0) msg += ' — ' + skipped + ' skipped';
+    tool.notify(msg + '.', skipped > 0 ? 'warning' : 'success');
+    if (skippedLessons.length) {
+      var skippedPreview = [];
+      for (var skippedIndex = 0; skippedIndex < skippedLessons.length && skippedIndex < 5; skippedIndex++) {
+        skippedPreview.push(skippedLessons[skippedIndex].title + ' (' + skippedLessons[skippedIndex].reason + ')');
+      }
+      tool.notify('⏭️ Skipped: ' + skippedPreview.join('; ') +
+        (skippedLessons.length > 5 ? ' and ' + (skippedLessons.length - 5) + ' more' : '') + '.', 'info');
+      if (typeof console.table === 'function') console.table(skippedLessons);
+    }
   }
 
   function nextLesson() {
@@ -5935,8 +6294,12 @@ function runBulkGeneration(refs, scopeLabel) {
     var basePdfs = (lesson.presentationPdfUrls || []).length +
                    (lesson.studyDocPdfUrls || []).length +
                    (lesson.worksheetPdfUrls || []).length;
-    if (basePdfs === 0) {
-      tool.notify('⏭️ ' + (lesson.title || 'Lesson') + ' has no PDFs to generate from — skipped.', 'info');
+    // Material guard: the AI needs either a Ready document or a rewritten
+    // reference part. A lesson with neither never enters the run.
+    var referencePartCount = Array.isArray(lesson.referencePartIds) ? lesson.referencePartIds.length : (Number(lesson.referenceDocCount) || 0);
+    if (basePdfs === 0 && referencePartCount === 0) {
+      tool.notify('⏭️ ' + (lesson.title || 'Lesson') + ' has no material to generate from — skipped.', 'info');
+      skippedLessons.push({ title: lesson.title || 'Lesson', reason: 'no material' });
       skipped++;
       done++;
       nextLesson();
@@ -5945,6 +6308,20 @@ function runBulkGeneration(refs, scopeLabel) {
 
     loadLessonDoc(lesson, function(err, enriched) {
       populateEditorFromLesson(enriched || lesson);
+      var bulkMaterialStatus = buildLessonMaterialStatus(lessonGenerationDraft());
+      if (!bulkMaterialStatus.canGenerate) {
+        var bulkBlockReason = bulkMaterialStatus.status === 'checking'
+          ? 'the reference library is still loading'
+          : (bulkMaterialStatus.waitingParts.length
+            ? 'raw reference part(s): ' + bulkMaterialStatus.waitingParts.map(referenceEntryLabel).join(', ')
+            : 'no material');
+        skippedLessons.push({ title: lesson.title || 'Lesson', reason: bulkBlockReason });
+        skipped++;
+        done++;
+        tool.notify('⏭️ ' + (lesson.title || 'Lesson') + ' skipped: ' + bulkBlockReason + '.', 'info');
+        nextLesson();
+        return;
+      }
       if (el('lesson-editor-heading')) {
         el('lesson-editor-heading').textContent = '🤖 Auto-generating: ' + (lesson.title || 'Lesson') + ' (' + (done + 1) + '/' + total + ')';
       }
@@ -5991,6 +6368,7 @@ function switchLessonEditorTab(tabName) {
   if (tabName === 'studyHtml') updateStudyHtmlTabRoles();
   if (tabName === 'presentation') updatePresentationPreview();
   if (tabName === 'flashcards') renderFlashcardsEditorList();
+  renderLessonGenerationState();
   tool.resize();
 }
 
@@ -7048,6 +7426,13 @@ function showGenerateInfo(show) {
  *  cap) and read its text in the browser, falling back to the CMS text
  *  service. callback(errorText, fileResult | null) */
 function readDocumentTextForAi(sourceUrl, callback) {
+  // Defense in depth (SSOT MAT-01): a raw reference part is never read for AI.
+  if (isReferenceLibraryUrl(sourceUrl)) {
+    console.warn('[AI:INPUT] refused a raw reference part: ' + sourceUrl);
+    callback('Reference material is never read directly - rewrite the part first.', null);
+    return;
+  }
+
   function useCmsTextService() {
     if (typeof tool.requestFileContent !== 'function') {
       callback('The document text could not be read on this host.', null);
@@ -7077,30 +7462,32 @@ function readDocumentTextForAi(sourceUrl, callback) {
 }
 
 function generateQuizFromPdf(onDone) {
-  var allUrls = [];
-  allUrls = allUrls.concat(editingPresentationPdfUrls);
-  allUrls = allUrls.concat(editingStudyDocPdfUrls);
-  allUrls = allUrls.concat(editingWorksheetPdfUrls);
-  allUrls = allUrls.concat(referenceDocumentUrls());
-  allUrls = allUrls.filter(function(u) { return u && u.trim(); });
-  // Sources are sample inputs - AI generators only ever read Real documents.
-  allUrls = allUrls.filter(function(u) { return !isSourceDocumentUrl(u); });
+  var generationInput = beginLessonGeneration('the quiz', onDone);
+  if (!generationInput) return;
+  var allUrls = generationInput.documentUrls;
 
-  if (allUrls.length === 0) {
+  if (!allUrls.length && !generationInput.referenceText) {
     showGenerateInfo(true);
-    tool.notify('No PDFs added yet. Add PDFs to Presentation, Study Documents, or Worksheets first.', 'warning');
+    tool.notify('No material yet. Add a Ready document or a rewritten reference part first.', 'warning');
     if (onDone) onDone('no-pdfs');
     return;
   }
 
-  updateGenerateButtons({ disabled: true, text: '⏳ Reading ' + allUrls.length + ' PDF(s)...' });
-  tool.notify('Reading ' + allUrls.length + ' PDF(s)...', 'info');
+  var readingLabel = allUrls.length + ' PDF(s)' + (generationInput.referenceText ? ' + reference material' : '');
+  updateGenerateButtons({ disabled: true, text: '⏳ Reading ' + readingLabel + '...' });
+  tool.notify('Reading ' + readingLabel + '...', 'info');
 
   var combinedText = '';
   var remaining = allUrls.length;
 
-  // Fire ALL PDF reads in parallel — each callback decrements the shared counter.
-  // When the last one completes (remaining === 0), we hand the combined text to AI.
+  if (!remaining) {
+    // Only rewritten reference material: there are no document bytes to read.
+    generateWithAI(generationInput.referenceText);
+    return;
+  }
+
+  // Fire ALL PDF reads in parallel - each callback decrements the shared counter.
+  // When the last one completes (remaining === 0), the combined text goes to AI.
   for (var ri = 0; ri < allUrls.length; ri++) {
     (function(idx) {
       readDocumentTextForAi(allUrls[idx], function(err, fileResult) {
@@ -7112,9 +7499,10 @@ function generateQuizFromPdf(onDone) {
           }
         }
         if (remaining === 0) {
+          combinedText = combineDocumentTextWithReferenceContext(combinedText, generationInput);
           if (!combinedText || combinedText.length < 50) {
             updateGenerateButtons({ disabled: false, text: '🤖 Generate Quiz Questions from PDFs' });
-            tool.notify('Could not extract enough text from the PDFs.', 'warning');
+            tool.notify('Could not extract enough text from the material.', 'warning');
             if (onDone) onDone('no-text');
             return;
           }
@@ -7175,17 +7563,12 @@ function generateQuizFromPdf(onDone) {
 }
 
 function generateHtmlFromPdf(onDone) {
-  var allUrls = [];
-  allUrls = allUrls.concat(editingPresentationPdfUrls);
-  allUrls = allUrls.concat(editingStudyDocPdfUrls);
-  allUrls = allUrls.concat(editingWorksheetPdfUrls);
-  allUrls = allUrls.concat(referenceDocumentUrls());
-  allUrls = allUrls.filter(function(u) { return u && u.trim(); });
-  // Sources are sample inputs - AI generators only ever read Real documents.
-  allUrls = allUrls.filter(function(u) { return !isSourceDocumentUrl(u); });
+  var generationInput = beginLessonGeneration('the Study Content', onDone);
+  if (!generationInput) return;
+  var allUrls = generationInput.documentUrls;
 
-  if (allUrls.length === 0) {
-    tool.notify('No PDFs added yet. Add PDFs to Presentation, Study Documents, or Worksheets first.', 'warning');
+  if (!allUrls.length && !generationInput.referenceText) {
+    tool.notify('No material yet. Add a Ready document or a rewritten reference part first.', 'warning');
     var infoEl = el('generate-html-info-v2');
     if (infoEl) { infoEl.style.display = ''; setTimeout(function() { infoEl.style.display = 'none'; }, 4000); }
     if (onDone) onDone('no-pdfs');
@@ -7193,11 +7576,18 @@ function generateHtmlFromPdf(onDone) {
   }
 
   var genBtn = el('btn-generate-html-from-pdf-v2');
-  if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ Reading ' + allUrls.length + ' PDF(s)...'; }
-tool.notify('Reading ' + allUrls.length + ' PDF(s) for study content generation...', 'info');
+  var readingLabel = allUrls.length + ' PDF(s)' + (generationInput.referenceText ? ' + reference material' : '');
+  if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ Reading ' + readingLabel + '...'; }
+  tool.notify('Reading ' + readingLabel + ' for study content generation...', 'info');
 
   var combinedText = '';
   var remaining = allUrls.length;
+
+  if (!remaining) {
+    // Only rewritten reference material: there are no document bytes to read.
+    generateHtmlWithAI(generationInput.referenceText);
+    return;
+  }
 
   for (var ri = 0; ri < allUrls.length; ri++) {
     (function(idx) {
@@ -7210,17 +7600,12 @@ tool.notify('Reading ' + allUrls.length + ' PDF(s) for study content generation.
           }
         }
         if (remaining === 0) {
+          combinedText = combineDocumentTextWithReferenceContext(combinedText, generationInput);
           if (!combinedText || combinedText.length < 50) {
             if (genBtn) { genBtn.disabled = false; genBtn.textContent = '🤖 Generate from PDFs'; }
-            tool.notify('Could not extract enough text from the PDFs.', 'warning');
+            tool.notify('Could not extract enough text from the material.', 'warning');
             if (onDone) onDone('no-text');
             return;
-          }
-          // Reference documents are processed separately; the parts sent to
-          // THIS lesson are the context for its real content.
-          var referenceContext = referenceLibraryGeneratedContext(null, editingReferenceDocs);
-          if (referenceContext) {
-            combinedText += '\n\n--- MATERIAL GENERATED FROM THE REFERENCE LIBRARY ---\n\n' + referenceContext;
           }
           generateHtmlWithAI(combinedText);
         }
@@ -7593,17 +7978,12 @@ function showFlashcardInlineEditor(idx, rowEl) {
 
 /** AI: Generate flashcards from PDFs */
 function generateFlashcardsFromPdf(onDone) {
-  var allUrls = [];
-  allUrls = allUrls.concat(editingPresentationPdfUrls);
-  allUrls = allUrls.concat(editingStudyDocPdfUrls);
-  allUrls = allUrls.concat(editingWorksheetPdfUrls);
-  allUrls = allUrls.concat(referenceDocumentUrls());
-  allUrls = allUrls.filter(function(u) { return u && u.trim(); });
-  // Sources are sample inputs - AI generators only ever read Real documents.
-  allUrls = allUrls.filter(function(u) { return !isSourceDocumentUrl(u); });
+  var generationInput = beginLessonGeneration('the flashcards', onDone);
+  if (!generationInput) return;
+  var allUrls = generationInput.documentUrls;
 
-  if (allUrls.length === 0) {
-    tool.notify('No PDFs added yet. Add PDFs first.', 'warning');
+  if (!allUrls.length && !generationInput.referenceText) {
+    tool.notify('No material yet. Add a Ready document or a rewritten reference part first.', 'warning');
     if (onDone) onDone('no-pdfs');
     return;
   }
@@ -7615,6 +7995,72 @@ function generateFlashcardsFromPdf(onDone) {
 
   var combinedText = '';
   var remaining = allUrls.length;
+
+  function restoreFlashcardsButton() {
+    if (genBtn) { genBtn.disabled = false; genBtn.textContent = '🃏 Generate Flashcards'; }
+    if (genBtn2 && genBtn2 !== genBtn) { genBtn2.disabled = false; genBtn2.textContent = '🃏 Generate Flashcards from PDFs'; }
+  }
+
+  function generateFlashcardsWithAI(text) {
+    var prompt = 'You are an expert flashcard creator. Generate 15-25 high-quality flashcards from the document content below. Return ONLY a JSON array — no markdown, no intro.\n\nEach flashcard must have this structure:\n{\n  "front": "Question, term, or prompt",\n  "back": "Answer, definition, or explanation",\n  "type": "term|question|code|concept|image",\n  "difficulty": "easy|medium|hard",\n  "category": "short category label (e.g. Aerodynamics, Regulations, Weather)",\n  "hint": "brief memory hint (optional, omit if not helpful)"\n}\n\nRULES:\n• Vary types: ~40% term (vocabulary definitions), ~30% question (test understanding), ~15% concept (big ideas), ~10% code (if applicable), ~5% image (visual identification)\n• Vary difficulty: ~30% easy, ~40% medium, ~30% hard\n• Group related cards under the same category label (3-5 categories)\n• Back answers must be thorough — complete definitions/explanations, not one word\n• Use hints only for genuinely tricky cards where a small clue helps without giving away the answer\n• Professional/educational tone matching the source material\n\nDocument:\n"""\n' + text.substring(0, 12000) + '\n"""\n\nSTART WITH: [{"front":';
+    var fullResponse = '';
+    var _fcStreamState = { tokenCount: 0 };
+    var statusEl = el('flashcards-status');
+    if (statusEl) { statusEl.style.display = ''; statusEl.textContent = '⏳ Generating flashcards...'; }
+    tool.requestAIStream(prompt, null, {
+      onToken: function(t) {
+        fullResponse += t;
+        _fcStreamState.tokenCount++;
+        if (_fcStreamState.tokenCount % 25 === 0) {
+          var partialCount = (fullResponse.match(/"front"/gi) || []).length;
+          if (statusEl) statusEl.textContent = '⏳ Generated ~' + partialCount + ' cards so far (' + fullResponse.length + ' chars)';
+        }
+      },
+      onComplete: function() {
+        restoreFlashcardsButton();
+        if (statusEl) statusEl.style.display = 'none';
+        try {
+          var json = fullResponse.trim().replace(/^```[\s\S]*?\n?/i, '').replace(/\n?```\s*$/i, '');
+          var arrMatch = json.match(/\[[\s\S]*\]/);
+          if (arrMatch) json = arrMatch[0];
+          var cards = JSON.parse(json);
+          if (!Array.isArray(cards)) throw new Error('Not an array');
+          editingFlashcards = cards;
+          renderFlashcardsEditorList();
+          autoSaveCurrentLesson();
+          tool.notify('✅ Generated ' + cards.length + ' flashcards & auto-saved!', 'success');
+          if (onDone) onDone(null);
+        } catch(e) {
+          tool.notify('Could not parse flashcards. Try again.', 'error');
+          console.error('Flashcard parse error:', e, fullResponse);
+          if (onDone) onDone(e);
+        }
+      },
+      onError: function(err) {
+        restoreFlashcardsButton();
+        tool.notify('Generation failed: ' + describeAiChannelFailure(err), 'error');
+        if (onDone) onDone(err);
+      }
+    });
+  }
+
+  function finishReading() {
+    combinedText = combineDocumentTextWithReferenceContext(combinedText, generationInput);
+    if (!combinedText || combinedText.length < 50) {
+      restoreFlashcardsButton();
+      tool.notify('Could not extract enough text from the material.', 'warning');
+      if (onDone) onDone('no-text');
+      return;
+    }
+    generateFlashcardsWithAI(combinedText);
+  }
+
+  if (!remaining) {
+    // Only rewritten reference material: there are no document bytes to read.
+    finishReading();
+    return;
+  }
+
   for (var ri = 0; ri < allUrls.length; ri++) {
     (function(idx) {
       readDocumentTextForAi(allUrls[idx], function(err, fileResult) {
@@ -7623,57 +8069,7 @@ function generateFlashcardsFromPdf(onDone) {
           var text = typeof fileResult === 'string' ? fileResult : (fileResult.text || fileResult.content || '');
           if (text && text.length > 50) combinedText += '\n\n--- Doc ' + (idx+1) + ' ---\n\n' + text;
         }
-        if (remaining === 0) {
-          if (!combinedText || combinedText.length < 50) {
-            if (genBtn) { genBtn.disabled = false; genBtn.textContent = '🃏 Generate Flashcards'; }
-            tool.notify('Could not extract enough text.', 'warning');
-            if (onDone) onDone('no-text');
-            return;
-          }
-          var prompt = 'You are an expert flashcard creator. Generate 15-25 high-quality flashcards from the document content below. Return ONLY a JSON array — no markdown, no intro.\n\nEach flashcard must have this structure:\n{\n  "front": "Question, term, or prompt",\n  "back": "Answer, definition, or explanation",\n  "type": "term|question|code|concept|image",\n  "difficulty": "easy|medium|hard",\n  "category": "short category label (e.g. Aerodynamics, Regulations, Weather)",\n  "hint": "brief memory hint (optional, omit if not helpful)"\n}\n\nRULES:\n• Vary types: ~40% term (vocabulary definitions), ~30% question (test understanding), ~15% concept (big ideas), ~10% code (if applicable), ~5% image (visual identification)\n• Vary difficulty: ~30% easy, ~40% medium, ~30% hard\n• Group related cards under the same category label (3-5 unique categories)\n• Back answers must be thorough — complete definitions/explanations, not one word\n• Use hints only for genuinely tricky cards where a small clue helps without giving away the answer\n• Professional/educational tone matching the source material\n\nDocument:\n"""\n' + combinedText.substring(0, 12000) + '\n"""\n\nSTART WITH: [{"front":';
-          var fullResponse = '';
-          var _fcStreamState = { tokenCount: 0 };
-          // Update status during generation
-          var statusEl = el('flashcards-status');
-          if (statusEl) { statusEl.style.display = ''; statusEl.textContent = '⏳ Generating flashcards...'; }
-          tool.requestAIStream(prompt, null, {
-            onToken: function(t) {
-              fullResponse += t;
-              _fcStreamState.tokenCount++;
-              // Every 25 tokens, update the status + try to show partial card count
-              if (_fcStreamState.tokenCount % 25 === 0) {
-                var partialCount = (fullResponse.match(/"front"/gi) || []).length;
-                if (statusEl) statusEl.textContent = '⏳ Generated ~' + partialCount + ' cards so far (' + fullResponse.length + ' chars)';
-              }
-            },
-            onComplete: function() {
-              if (genBtn) { genBtn.disabled = false; genBtn.textContent = '🃏 Generate Flashcards'; }
-              if (genBtn2 && genBtn2 !== genBtn) { genBtn2.disabled = false; genBtn2.textContent = '🃏 Generate Flashcards from PDFs'; }
-              if (statusEl) statusEl.style.display = 'none';
-              try {
-                var json = fullResponse.trim().replace(/^```[\\s\\S]*?\n?/i, '').replace(/\n?```\s*$/i, '');
-                var arrMatch = json.match(/\[[\s\S]*\]/);
-                if (arrMatch) json = arrMatch[0];
-                var cards = JSON.parse(json);
-                if (!Array.isArray(cards)) throw new Error('Not an array');
-                editingFlashcards = cards;
-                renderFlashcardsEditorList();
-                autoSaveCurrentLesson();
-                tool.notify('✅ Generated ' + cards.length + ' flashcards & auto-saved!', 'success');
-                if (onDone) onDone(null);
-              } catch(e) {
-                tool.notify('Could not parse flashcards. Try again.', 'error');
-                console.error('Flashcard parse error:', e, fullResponse);
-                if (onDone) onDone(e);
-              }
-            },
-            onError: function(err) {
-              if (genBtn) { genBtn.disabled = false; genBtn.textContent = '🃏 Generate Flashcards'; }
-              tool.notify('Generation failed: ' + describeAiChannelFailure(err), 'error');
-              if (onDone) onDone(err);
-            }
-          });
-        }
+        if (remaining === 0) finishReading();
       });
     })(ri);
   }
@@ -7681,27 +8077,30 @@ function generateFlashcardsFromPdf(onDone) {
 
 /** AI: Generate presentation slides from PDFs */
 function generatePresentationFromPdf(onDone) {
-  var allUrls = [];
-  allUrls = allUrls.concat(editingPresentationPdfUrls);
-  allUrls = allUrls.concat(editingStudyDocPdfUrls);
-  // Reference extracts from the lesson's References tab are AI inputs too.
-  allUrls = allUrls.concat(referenceDocumentUrls());
-  allUrls = allUrls.filter(function(u) { return u && u.trim(); });
-  // Sources are sample inputs - AI generators only ever read Real documents.
-  allUrls = allUrls.filter(function(u) { return !isSourceDocumentUrl(u); });
+  var generationInput = beginLessonGeneration('the presentation', onDone);
+  if (!generationInput) return;
+  var allUrls = generationInput.documentUrls;
 
-  if (allUrls.length === 0) {
-    tool.notify('No PDFs added yet. Add PDFs to Presentation Slides or Study Documents first.', 'warning');
+  if (!allUrls.length && !generationInput.referenceText) {
+    tool.notify('No material yet. Add a Ready document or a rewritten reference part first.', 'warning');
     if (onDone) onDone('no-pdfs');
     return;
   }
 
   var genBtn = el('btn-generate-presentation');
-  if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ Reading ' + allUrls.length + ' PDF(s)...'; }
-  tool.notify('Reading ' + allUrls.length + ' PDF(s) for presentation generation...', 'info');
+  var readingLabel = allUrls.length + ' PDF(s)' + (generationInput.referenceText ? ' + reference material' : '');
+  if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ Reading ' + readingLabel + '...'; }
+  tool.notify('Reading ' + readingLabel + ' for presentation generation...', 'info');
 
   var combinedText = '';
   var remaining = allUrls.length;
+
+  if (!remaining) {
+    // Only rewritten reference material: there are no document bytes to read.
+    generatePresWithAI(generationInput.referenceText);
+    return;
+  }
+
   for (var ri = 0; ri < allUrls.length; ri++) {
     (function(idx) {
       readDocumentTextForAi(allUrls[idx], function(err, fileResult) {
@@ -7711,9 +8110,10 @@ function generatePresentationFromPdf(onDone) {
           if (text && text.length > 50) combinedText += '\n\n--- Document ' + (idx+1) + ' ---\n\n' + text;
         }
         if (remaining === 0) {
+          combinedText = combineDocumentTextWithReferenceContext(combinedText, generationInput);
           if (!combinedText || combinedText.length < 50) {
             if (genBtn) { genBtn.disabled = false; genBtn.textContent = '🎞️ Generate Presentation'; }
-            tool.notify('Could not extract enough text from the PDFs.', 'warning');
+            tool.notify('Could not extract enough text from the material.', 'warning');
             if (onDone) onDone('no-text');
             return;
           }
@@ -15636,6 +16036,7 @@ function undoStudioGeneratedVersion() {
 }
 
 function closeStudioDrawer() {
+  renderLessonGenerationState();
   flushPendingReferenceImagesSave();
   persistStudioImages();
   studioCurrentDocUrl = '';
@@ -17118,7 +17519,7 @@ function decodeAndStorePdfImages(candidates, onDone) {
     else if (scanInfo.encrypted) scanAdvice = ' The PDF is encrypted - the browser cannot read its images.';
     else if (scanInfo.filters.jpx > 0 || scanInfo.jp2Signature) scanAdvice = ' Its images are JPEG2000 (JPX) - Chrome cannot decode that format. Export the pages as standard JPEG/PNG or re-save the PDF as a standard PDF.';
     else if (scanInfo.filters.jbig2 > 0 || scanInfo.filters.ccitt > 0) scanAdvice = ' Its images are scanned fax/JBIG2 - the browser cannot decode them. Convert the scanned pages to JPEG/PNG first.';
-    else if (scanInfo.imageMentions === 0) scanAdvice = ' No raster image objects exist in this file - the pictures are vector drawings. Use "� Get Pictures" to capture them as cropped images, or "⬇ Download File" to check the file.';
+    else if (scanInfo.imageMentions === 0) scanAdvice = ' No raster image objects exist in this file - the pictures are vector drawings. Use "🧩 Get Pictures" to capture them as cropped images, or "⬇ Download File" to check the file.';
     setStudioStatus('No images found in this document (' + scanSummary + ').' + scanAdvice + ' Use "⬇ Download File" to check the file.', 'warn');
     if (onDone) onDone();
     return;
@@ -17261,6 +17662,8 @@ function normalizeMainDocumentList(rawList) {
    stays in the curriculum value (legacy behaviour) - nothing breaks. */
 var REFERENCE_DOC_TYPE = 'curriculum-reference-docs-uniconbaseapps';
 var referenceLibraryStoreReady = false;
+/** True once the library query finished (success or failure) - gates unlock on a definite answer only */
+var referenceLibraryLoadCompleted = false;
 
 /** True when the reference library can live in CMS objects */
 function canUseReferenceStore() {
@@ -17395,15 +17798,18 @@ function referenceEntryFromObject(referenceObject) {
 
 /** Load the whole library from CMS objects */
 function loadReferenceLibrary(onDone) {
-  if (!canUseReferenceStore()) { referenceLibraryStoreReady = false; if (onDone) onDone(false); return; }
+  if (!canUseReferenceStore()) { referenceLibraryStoreReady = false; referenceLibraryLoadCompleted = true; if (onDone) onDone(false); return; }
   tool.requestObjects('query', { mainObjectType: REFERENCE_DOC_TYPE }, function(queryError, queryResult) {
     if (queryError) {
       referenceLibraryStoreReady = false;
+      referenceLibraryLoadCompleted = true;
       console.warn('[REF:LIBRARY] reference objects are not readable (' + queryError + ') - the library stays in the curriculum value');
       if (onDone) onDone(false);
       return;
     }
     referenceLibraryStoreReady = true;
+    referenceLibraryLoadCompleted = true;
+    renderLessonGenerationState();
     var storedObjects = (queryResult && queryResult.objects) ? queryResult.objects : [];
     var loadedEntries = [];
     for (var objectIndex = 0; objectIndex < storedObjects.length; objectIndex++) {
@@ -19983,15 +20389,7 @@ function addReferenceDocToLesson(referenceEntry) {
   renderReferenceDocsEditorList();
 }
 
-/** URLs of the lesson's reference extracts (used by the AI generators) */
-function referenceDocumentUrls() {
-  var referenceUrls = [];
-  for (var referenceIndex = 0; referenceIndex < editingReferenceDocs.length; referenceIndex++) {
-    var referenceEntry = editingReferenceDocs[referenceIndex];
-    if (referenceEntry && referenceEntry.url) referenceUrls.push(referenceEntry.url);
-  }
-  return referenceUrls;
-}
+
 
 /** "📚 Manual 2026 · Part #2" for one lesson reference entry */
 function referenceDocDisplayLabel(referenceEntry) {
@@ -22237,18 +22635,21 @@ function bindEvents() {
   var btnGenQuiz = el('btn-generate-quiz-from-pdf');
   if (btnGenQuiz) {
     btnGenQuiz.addEventListener('click', function() {
+      if (!guardLessonGenerationAction('the quiz')) return;
       sandboxConfirm('🤖 Generate 15 quiz questions with AI from your Ready documents? The AI reads the documents and replaces the current questions. It may take about a minute.', function() { generateQuizFromPdf(); }, 'Yes, Generate');
     });
   }
   var btnGen2 = el('btn-generate-quiz-from-pdf-2');
   if (btnGen2) {
     btnGen2.addEventListener('click', function() {
+      if (!guardLessonGenerationAction('the quiz')) return;
       sandboxConfirm('🤖 Generate 15 quiz questions with AI from your Ready documents? The AI reads the documents and replaces the current questions. It may take about a minute.', function() { generateQuizFromPdf(); }, 'Yes, Generate');
     });
   }
   var btnGenHtmlV2 = el('btn-generate-html-from-pdf-v2');
   if (btnGenHtmlV2) {
     btnGenHtmlV2.addEventListener('click', function() {
+      if (!guardLessonGenerationAction('the Study Content')) return;
       sandboxConfirm('🤖 Generate the study guide with AI from your Ready documents? The AI reads the documents and replaces the current lesson Study Content. It may take a few minutes.', function() { generateHtmlFromPdf(); }, 'Yes, Generate');
     });
   }
@@ -22257,18 +22658,21 @@ function bindEvents() {
   var btnGenFlashcards = el('btn-generate-flashcards');
   if (btnGenFlashcards) {
     btnGenFlashcards.addEventListener('click', function() {
+      if (!guardLessonGenerationAction('the flashcards')) return;
       sandboxConfirm('🃏 Generate flashcards with AI from your Ready documents? The AI reads the documents and replaces the current flashcards. It may take about a minute.', function() { generateFlashcardsFromPdf(); }, 'Yes, Generate');
     });
   }
   var btnGenFlashcardsV2 = el('btn-generate-flashcards-v2');
   if (btnGenFlashcardsV2) {
     btnGenFlashcardsV2.addEventListener('click', function() {
+      if (!guardLessonGenerationAction('the flashcards')) return;
       sandboxConfirm('🃏 Generate flashcards with AI from your Ready documents? The AI reads the documents and replaces the current flashcards. It may take about a minute.', function() { generateFlashcardsFromPdf(); }, 'Yes, Generate');
     });
   }
   var btnGenPres = el('btn-generate-presentation');
   if (btnGenPres) {
     btnGenPres.addEventListener('click', function() {
+      if (!guardLessonGenerationAction('the presentation')) return;
       sandboxConfirm('🎞️ Generate the presentation slides with AI from your Ready documents? The AI reads the documents and replaces the current presentation. It may take about a minute.', function() { generatePresentationFromPdf(); }, 'Yes, Generate');
     });
   }

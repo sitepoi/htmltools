@@ -5,74 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Curriculum Builder - Technical Source of Truth</title>
   <!--
-  ────────────────────────────────────────────────────────────────────────────
-  SSOT TOOL TEMPLATE - _docs/templates/_ssot-template.html
-
-  HOW TO USE THIS TEMPLATE
-  1. This template is copied into every tool folder as docs/ssot.html by
-     scripts/init-docs.js - never create a tool SSOT by hand.
-  2. Replace every [PLACEHOLDER] in the document.
-  3. Pick a UNIQUE decision ID prefix for this tool (e.g. D-AICPB, D-RTM).
-     Every decision row uses <prefix>-NN in order (01, 02, ...).
-  4. Remove all TEMPLATE comments (like this one) before the first publish.
-  5. Bump "Document version" on EVERY update, with "Last updated" date.
-  6. Never inline styles or scripts - the design lives in
-     _docs/assets/ssot.css and the shared behavior in _docs/assets/ssot.js,
-     linked below through ../../../../../../_docs/assets/.
-  7. Task management (section 15): group tasks into RELEASE GROUPS. A group
-     marked ONE PUSH must ship in a single push and must never be split; a
-     RELATED group must not be broken across releases either. Each task
-     shows its main name collapsed and full details on click; the done
-     checkbox is remembered by the browser per document.
-  8. The right task panel (always visible on wide screens) is generated from
-     section 15 - never write tasks twice. Edit the board in section 15 and
-     the panel, progress bars, and sidebar counter follow automatically.
-  9. Task statuses: give a task `data-task-status` - `not-started` (default),
-     `in-progress`, or `ignored` (excluded from the statistics). Ticking the
-     done checkbox switches the task to done; unticking returns it to the
-     previous status. Browser ticks stay in that browser only. PERMANENT
-     DONE is written into the file: set `data-task-status="done"` on the
-     task div (or `checked` on its checkbox) - `npm run rel` writes this
-     automatically for every pushed group.
- 10. Ideas (section 16): future ideas are discussed there before they become
-     work. An agreed idea moves to the task list (section 15); a rejected one
-     is marked `data-idea-status="ignored"` with the reason in its details.
-     Done / waiting / ignored statistics update automatically.
- 11. Push gate (section 18): every risk or side effect of a NOT-yet-pushed
-     change is written in the risk register and linked to its release group
-     (`data-group`). Before every push, re-evaluate every OPEN risk of the
-     groups being pushed: solve them one by one (tick the checkbox), or mark
-     the risk Accepted (`data-risk-status="accepted"`) with a reason and the
-     date, and update the `Last re-evaluation` line. Risk levels:
-     `critical` (mandatory - blocks every push until solved), `high` (blocks
-     unless accepted), `medium` (warns), `low` (nice-to-have, reported only).
-     A group shows PUSH READY in the task panel only when its tasks are done
-     AND it has no open risks.
- 12. Push provenance: when running `npm run rel`, set
-     RELEASE_SSOT_GROUPS=all (or a comma-separated list of group keys) - every
-     task in the shipped groups is stamped with the version, commit and
-     date-time of that push, and the groups move to "pushed".
- 13. Satellite documents: docs/webpage.html, docs/help.html,
-     docs/presentation.html, docs/social.html are GENERATED from this file +
-     the code by scripts/generate-docs.js (run by npm run rel). They are
-     satellites - when they disagree with this SSOT, this SSOT wins.
-     docs/updates.html is maintained automatically by npm run rel.
-
-  GOVERNANCE RULES (apply to every tool SSOT in this repo)
-  - A tool SSOT is the REAL single source of truth for one tool (app,
-    listing, or reporting). There is exactly one SSOT per tool folder.
-  - No tool code change is made without updating the related document in
-    the SAME change. A decision that is not in section 11 did not happen.
-  - The decision register is APPEND-ONLY. Never delete rows; reverse a
-    decision by marking it "Reversed (date)" with a reason.
-  - When the code and the document disagree, the document is updated first to
-    capture the final decision, then the code follows. Never silently leave
-    them divergent.
-  - Names must be self-explanatory. No cryptic abbreviations; acronyms are
-    always expanded next to their use.
-  - Keep the table structure of section 11 (ID, Date, Decision, Rationale,
-    Status) - the automated change-documentation reads these rows.
-  ────────────────────────────────────────────────────────────────────────────
+  <!--
+  MAINTENANCE NOTE
+  This document is the filled single source of truth of the Curriculum
+  Builder. Every decision is appended to section 11, every finished task is
+  moved to done in section 15, and the build stamps are updated in the same
+  change as the code. Never rewrite the task board by hand outside section 15
+  - the right-hand panel, the progress bars and the push gate read it.
   -->
   <!-- Optional: nicer webfont (Inter) when online; falls back to the system
        font stack in ssot.css when offline. Remove this line to stay fully offline. -->
@@ -92,7 +31,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.1</span>
+      <span>v1.1</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -128,24 +67,21 @@
   <div id="view-document" class="view">
   <h1>Curriculum Builder</h1>
   <p class="meta">
-    SINGLE SOURCE OF TRUTH for every decision about [short description of what
-    this tool owns - e.g. report rendering, AI chat memory, file upload
-    storage]. Every decision made for this tool is logged in section 11 and
-    this document is updated in the same change as the code. When this
-    document or the code disagree, this document is the tiebreaker - it is
-    updated to capture the final decision, never silently left divergent.
-    [Optional: Companion document: <code>other-document.html</code> - explain
-    the relationship and which sections are superseded here.]
+    SINGLE SOURCE OF TRUTH for the Curriculum Builder content pipeline: how a
+    reference document becomes a part, how a part becomes our own document, and
+    which material the lesson generators are allowed to read. Every decision
+    made for this tool is logged in section 11 and this document is updated in
+    the same change as the code. When this document or the code disagree, this
+    document is the tiebreaker - it is updated to capture the final decision,
+    never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.1</td></tr>
-    <tr><th>Last updated</th><td>2026-09-21</td></tr>
-    <!-- TEMPLATE: pick one class - status-active (work in progress),
-         status-implemented (shipped), status-proposal (plan not approved). -->
+    <tr><th>Document version</th><td>1.1</td></tr>
+    <tr><th>Last updated</th><td>2026-11-30</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (CurriculumBuilder).</td></tr>
     <tr><th>Primary code areas</th><td><code>app/CurriculumBuilder.css</code>, <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>app/test-harness.html</code></td></tr>
-    <tr><th>Explicitly out of scope</th><td>[what this document does NOT decide - UI styling, other features, etc.]</td></tr>
+    <tr><th>Explicitly out of scope</th><td>Visual styling of individual screens, AI model choice and provider limits, CMS platform permissions, and the marketing/help satellite content generated by scripts. This document decides the content pipeline order, the material boundary and the guided UI states.</td></tr>
     <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel)</td></tr>
   </table>
 
@@ -170,434 +106,1036 @@
   </div>
 
   <h2 id="sec-purpose">1. Purpose and governance</h2>
-  <p>This document defines one tool and one set of invariants around
-  [what the tool does] - and it is the <strong>single source of truth for
-  every decision we make</strong> about this tool, now and in the future.
-  No decision is considered made until it is written here. Rules of use:</p>
+  <p>This document defines the Curriculum Builder tool and the invariants that
+  keep its content pipeline trustworthy. It is the <strong>single source of
+  truth for every decision we make</strong> about this tool, now and in the
+  future.</p>
+  <p>The tool exists to turn outside reference material into a course we own:
+  a reference document is uploaded once, split into parts, every part is
+  rewritten into our own document, and only then are Study Content,
+  presentations, flashcards and quizzes produced for a lesson.</p>
+  <p>No decision is considered made until it is written here. Rules of use:</p>
   <ul>
-    <li><strong>Every decision is logged here.</strong> Before or together
-    with any change to this tool, the decision is added to section 11 with
-    a date, and the affected section is updated in the same change.</li>
-    <li><strong>The register is append-only.</strong> Decision rows are never
-    deleted. A reversed decision is marked "Reversed (date)" with a reason -
-    the original row stays for history.</li>
-    <li><strong>This document wins ties.</strong> If this document or the
-    code disagree, the discrepancy is resolved in this document first (with a
-    dated decision), then applied to the code - never the other way around,
-    and never silently left divergent.</li>
-    <li><strong>Check before changing.</strong> Before changing any behavior
-    covered here, read the relevant section and the register; after the
-    change, update this document in the same change as the code.</li>
+    <li><strong>Every decision is logged here.</strong> Before or together with
+    any change to this tool, the decision is added to section 11 with a date,
+    and the affected section is updated in the same change.</li>
+    <li><strong>The register is append-only.</strong> A reversed decision is
+    marked "Reversed (date)" with a reason - the original row stays.</li>
+    <li><strong>This document wins ties.</strong> A disagreement between this
+    document and the code is resolved here first (with a dated decision), then
+    applied to the code - never the other way around.</li>
+    <li><strong>Check before changing.</strong> Before changing behavior
+    covered here, read the relevant section and the register; after the change,
+    update this document in the same change as the code.</li>
     <li><strong>Names must be self-explanatory.</strong> Every variable,
-    function, and code snippet in any update uses understandable names. No
-    cryptic abbreviations. Short names are allowed only for loop indexes and
-    universally known abbreviations (id, url, api).</li>
-    <li><strong>Acronyms are always expanded</strong> next to every use - in
-    prose, tables, and headings. Literal identifiers stay as they are.</li>
+    function and UI string uses understandable names. No cryptic
+    abbreviations; acronyms are expanded next to their use.</li>
   </ul>
-  <p class="ok"><strong>Core guarantee.</strong> [One sentence: the property
-  this document exists to protect - e.g. "A stale browser session can NEVER
-  silently revert a record to an older state." Everything below serves this
-  one sentence.]</p>
+  <p class="ok"><strong>Core guarantee.</strong> No AI content that a student
+  can reach is ever generated from raw reference material. The lesson
+  generators read only our own material: Ready lesson documents and the
+  rewritten (generated) content of reference parts. A lesson that still points
+  at a raw reference part cannot generate anything until that part is
+  rewritten.</p>
 
   <h2 id="sec-files">2. Related files</h2>
-  <p>Every file involved in this tool: what it is for, and exactly which
-  parts of it belong to this tool (write "whole file" when everything
-  applies). Links open the file in VS Code. Keep this block in sync with the
-  <code>Primary code areas</code> row above.</p>
+  <p>Every file involved in the guided content pipeline, what it is for, and
+  which parts belong to this document.</p>
   <table>
-    <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
-    <!-- TEMPLATE: one row per file. Link format:
-         vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/[path]  (append
-         #L123 to jump to a specific line). -->
+    <tr><th>File</th><th>What it is for</th><th>Parts related to this document</th></tr>
     <tr>
-      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/[path/to/file.js]"><code>[path/to/file.js]</code></a></td>
-      <td>[What this file does overall - one line]</td>
-      <td>[Which function or section belongs to this tool - "whole file" when everything applies]</td>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html"><code>app/CurriculumBuilder.html</code></a></td>
+      <td>All markup of the tool: main tabs, reference library, splitter drawer, Document Studio, lesson editor.</td>
+      <td>Reference Docs card (`#ref-docs-card`), splitter drawer (`#ref-split-drawer`), Studio drawer (`#sd-studio-drawer`), lesson drawer (`#lesson-editor-panel`), Study Content and Presentation toolbars, Generate buttons.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js"><code>app/CurriculumBuilder.js</code></a></td>
+      <td>All tool logic: reference library store, splitter, Studio generation, the four lesson generators, bulk generation, payload guards.</td>
+      <td>Reference library (`mainDocuments`, `loadReferenceLibrary`, `saveReferenceDocumentToCms`), splitter (`startReferenceSplit`, `renderReferenceSplitterParts`), Studio (`generateStudyGuideFromStudioDoc`, `finishStudioHtmlGeneration`), lesson generators (`generateHtmlFromPdf`, `generatePresentationFromPdf`, `generateFlashcardsFromPdf`, `generateQuizFromPdf`), reference context (`referenceLibraryGeneratedContext`, `findReferenceGeneratedContent`).</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css"><code>app/CurriculumBuilder.css</code></a></td>
+      <td>Layout and visual states of the tool.</td>
+      <td>Pipeline strip, step chips, readiness banner, blocked and warning states, disabled buttons. New classes are listed in section 13.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/help.html"><code>docs/help.html</code></a></td>
+      <td>User help page.</td>
+      <td>The five-step quick start (T-17).</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html"><code>docs/ssot.html</code></a></td>
+      <td>This document - the single source of truth.</td>
+      <td>Whole file.</td>
     </tr>
   </table>
 
   <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
-  <p>The starting picture of this tool: what is <strong>already
-  developed, shipped and in effect right now</strong>, before any new work.
-  This section is the factual baseline - when a planned change (sections
-  5-8) ships, its result moves here, and the release log (section 19) keeps
-  the full history. Planned work never appears in this table - planned work
-  belongs in the task list (section 15) and the ideas backlog (section 16).</p>
+  <p>The factual baseline before the guided-flow work. Planned behavior never
+  appears here - planned work belongs in section 15.</p>
   <table>
     <tr><th>ID</th><th>Capability</th><th>Where it lives</th><th>In effect since</th><th>Known from</th></tr>
-    <!-- TEMPLATE: one row per capability that is ALREADY developed and in
-         effect today. "Where it lives" = the code path or file that
-         implements it. "In effect since" = the version or date it shipped.
-         "Known from" = the evidence - decision ID (section 11), release-log
-         row (section 19), or code verified on a date. When a capability
-         ships, move its finished task here from section 15. -->
-    <tr>
-      <td>C-01</td>
-      <td>[What already works - a user-visible or system behavior]</td>
-      <td><code>[file-or-function that implements it]</code></td>
-      <td>[vX.Y.Z or YYYY-MM-DD]</td>
-      <td>D-CB-NN / release-log row / verified in code on YYYY-MM-DD]</td>
-    </tr>
+    <tr><td>C-01</td><td>Reference library: upload or link PDFs, split into parts, ignore pages, focus notes, parts sent to lessons.</td><td><code>mainDocuments</code>, <code>startReferenceSplit</code>, <code>renderReferenceSplitterParts</code></td><td>build 2026-11-18-115 and later</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-02</td><td>Per-document Studio rewrite: the generated HTML of a document or part is stored on that reference entry.</td><td><code>generateStudyGuideFromStudioDoc</code>, <code>saveGeneratedContentForReferenceDocument</code></td><td>build 2026-11-18-127 and later</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-03</td><td>Picture pipeline per document: reference, accepted and candidate versions, per-picture chat, storage URLs only.</td><td><code>studioImageAcceptedSrc</code>, <code>applyCandidateVersionToStudioImage</code>, <code>openStudioImageChat</code></td><td>build 2026-11-18-131/132</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-04</td><td>Send parts to lessons: each lesson keeps <code>referenceDocs</code> entries with <code>useInGeneration</code> and part ids.</td><td><code>applyReferencePartDistribution</code>, <code>findReferenceGeneratedContent</code></td><td>build 2026-11-18-115</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-05</td><td>Lesson documents with a Ready / Sample role and a copyright confirmation before a document is added.</td><td><code>toggleStudioDocRole</code>, <code>confirmLessonDocumentCopyright</code></td><td>before build 120</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-06</td><td>Four lesson generators (Study Content, Presentation, Flashcards, Quiz) plus a bulk run over the whole curriculum.</td><td><code>generateHtmlFromPdf</code>, <code>generatePresentationFromPdf</code>, <code>generateFlashcardsFromPdf</code>, <code>generateQuizFromPdf</code>, <code>startBulkForCurriculum</code></td><td>before build 120</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-07</td><td>Studio review: similarity report, editor chat and regeneration with the feedback.</td><td><code>regenerateStudioFromReview</code>, <code>buildStudioRevisionBrief</code></td><td>build 2026-11-18-121 and later</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-08</td><td>1 MB guards: pictures are storage URLs, inline bytes are stripped, lesson docs hold the heavy fields.</td><td><code>cleanStudioImagesForSave</code>, <code>extractHeavyLessonData</code>, <code>cleanLessonDocPayload</code></td><td>build 2026-11-18-123 and later</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-09</td><td>Editable per-curriculum prompt contracts for rewriting and picture regeneration.</td><td><code>curriculumRephrasePrompt</code>, <code>curriculumImagePrompt</code>, Settings tab</td><td>build 2026-11-18-130/131</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-10</td><td>Guided material boundary: lessons read only rewritten reference content, and every blocked action explains the next step.</td><td><code>buildLessonMaterialStatus</code>, <code>buildLessonGenerationInput</code>, <code>guardLessonGenerationAction</code>, <code>showRawReferenceBlocker</code></td><td>build 2026-11-18-133</td><td>verified in code 2026-11-30</td></tr>
   </table>
-  <p class="note">When adopting this template for an existing tool, fill
-  this section first: the current behavior is the baseline that the next
-  sections verify and improve. Capabilities listed here are in effect and
-  must keep working unless a decision in section 11 reverses them.</p>
 
   <h2 id="sec-glossary">4. Glossary</h2>
-  <p>Terms used in this document, with the exact meaning used here. Add a row
-  whenever a discussion introduces a term - one meaning per term, so every
-  reader and every AI sees the same definition.</p>
+  <p>One meaning per term, used everywhere in the UI, help page and code.</p>
   <table>
-    <tr><th>Term</th><th>Meaning</th></tr>
-    <!-- TEMPLATE: one row per term. -->
-    <tr><td>[Term]</td><td>[Exact meaning used in this document]</td></tr>
+    <tr><th>Term</th><th>Meaning used in this tool</th></tr>
+    <tr><td>Reference document</td><td>An outside PDF uploaded once to the curriculum reference library. It is not ours and is never shown to students.</td></tr>
+    <tr><td>Reference part</td><td>A page range cut from one reference document. It has its own file URL, page numbers, focus note and generated content.</td></tr>
+    <tr><td>Raw material</td><td>Any reference document or reference part whose generated content is empty. Raw material is input to a rewrite, never to student-facing content.</td></tr>
+    <tr><td>Rewrite</td><td>The Studio generation that turns one raw document or part into our own document (the generated content). Uses the rephrasing contract from Settings.</td></tr>
+    <tr><td>Our own document</td><td>The generated content (<code>generatedHtml</code>) of a reference document or part, or a Ready lesson document confirmed by the author. Only our own documents may feed lesson generation.</td></tr>
+    <tr><td>Generated content</td><td>The stored HTML produced by a rewrite, kept on the reference entry so every lesson that receives the part uses the same rewritten version.</td></tr>
+    <tr><td>Accepted picture</td><td>The generated picture version the author accepted. The reference picture is always kept separately.</td></tr>
+    <tr><td>Lesson material</td><td>Everything a lesson can generate from: Ready documents plus the generated content of its reference parts.</td></tr>
+    <tr><td>Pipeline stage</td><td>One of the four reference stages (upload, split, rewrite, send) or the lesson content stages (Study Content, Presentation, Flashcards, Quiz).</td></tr>
+    <tr><td>Gate</td><td>A blocking check in front of an action. A gate always explains which item blocks it and what to do next; it never fails silently.</td></tr>
+    <tr><td>Focus note</td><td>A short instruction stored on a part that says which part of a shared page the rewrite must teach.</td></tr>
+    <tr><td>Ready document</td><td>A lesson document confirmed as ours (copyright gate) and used directly by the lesson generators.</td></tr>
+    <tr><td>Sample document</td><td>A lesson document marked as outside source material. It may be used to create a Ready document but never feeds student-facing generation.</td></tr>
   </table>
 
   <h2 id="sec-problem">5. Verified problem and root cause</h2>
   <h3>5.1 Verified evidence</h3>
-  <!-- TEMPLATE: list concrete observed behaviors with dates, NOT guesses. -->
   <ul>
-    <li>[Observed behavior 1 - with where/when it was seen]</li>
-    <li>[Observed behavior 2]</li>
-    <li>[Result of the behavior - what the user experiences]</li>
+    <li>On 2026-11-30 the intended workflow (upload, split, prepare pictures, rewrite, then produce lesson content) existed nowhere in the UI: the user had to describe it in a separate note for the developer to follow.</li>
+    <li>All four lesson generators read raw reference part PDFs: <code>referenceDocumentUrls()</code> is concatenated into the input in <code>generateQuizFromPdf</code>, <code>generateHtmlFromPdf</code>, <code>generateFlashcardsFromPdf</code> and <code>generatePresentationFromPdf</code> (verified in code 2026-11-30).</li>
+    <li>The rewritten content already exists and is stored per part (<code>generatedHtml</code>), and a helper that returns it (<code>referenceLibraryGeneratedContext</code>) exists, but only the Studio rewrite uses it.</li>
+    <li>Nothing on a part or in a lesson shows whether material is raw or rewritten, so a developer cannot tell which step is missing.</li>
+    <li>Bulk generation ("Generate All AI Content") runs the same generators for every lesson, so a single raw part silently produces raw-derived content.</li>
+    <li>Vocabulary is inconsistent: the Studio says Reference / Ours, the lesson documents say Ready / Sample, and the pipeline says rewrite / generate.</li>
   </ul>
   <h3>5.2 Current implementation (verified in code)</h3>
-  <!-- TEMPLATE: paste the exact current code that causes the problem. -->
   <pre>
-// [file path] - [function name], current logic
-[the actual code]
+// app/CurriculumBuilder.js - generateHtmlFromPdf (the same pattern in all four generators)
+allUrls = allUrls.concat(editingPresentationPdfUrls);
+allUrls = allUrls.concat(editingStudyDocPdfUrls);
+allUrls = allUrls.concat(editingWorksheetPdfUrls);
+allUrls = allUrls.concat(referenceDocumentUrls());   // raw reference part PDFs
+allUrls = allUrls.filter(function (url) { return !isSourceDocumentUrl(url); });
+
+// referenceLibraryGeneratedContext(maxCharacters, lessonReferenceDocs)
+// already returns ONLY the generated content of the linked parts -
+// it is called by the Studio rewrite and by no lesson generator.
   </pre>
   <h3>5.3 Structural flaws</h3>
-  <!-- TEMPLATE: numbered list - each flaw explains WHY the current code
-       fails, not just that it fails. -->
   <ol>
-    <li><strong>[Flaw name].</strong> [Why this flaw allows the bad outcome.]</li>
+    <li><strong>No material boundary.</strong> The generators accept every URL they are handed and the raw reference list is handed to them; nothing distinguishes source material from our own document.</li>
+    <li><strong>No status model.</strong> Raw or rewritten exists only implicitly in <code>generatedHtml</code>; no single function answers "is this lesson ready to generate?".</li>
+    <li><strong>Guidance lives outside the app.</strong> The correct order is written in chat and memory notes, not in the screen the developer is on.</li>
+    <li><strong>Actions do not state prerequisites.</strong> Generate buttons look ready even when the material is raw; nothing says which part must be rewritten first.</li>
+    <li><strong>Bulk bypasses the pipeline.</strong> A long run can produce content from raw parts for many lessons before anyone notices.</li>
+    <li><strong>Inconsistent vocabulary.</strong> Two names for the same thing make every explanation ambiguous.</li>
   </ol>
-  <p class="risk"><strong>Root cause:</strong> [one paragraph that reduces all
-  the flaws to the single underlying cause].</p>
+  <p class="risk"><strong>Root cause:</strong> the pipeline exists as a sequence of features, not as a state machine. Because no component owns the state "raw material / our own document / ready to generate", the UI cannot guide the author and the generators cannot refuse raw input.</p>
 
   <h2 id="sec-requirements">6. Requirements</h2>
   <ol>
-    <li>[Requirement 1 - measurable, testable]</li>
-    <li>[Requirement 2]</li>
-    <li>[Requirement 3 - e.g. multi-tenant, no custom security rules, cost]</li>
-    <li>[Requirement 4 - UX behavior on failure]</li>
-    <li>[Requirement 5 - no loops, no unbounded growth, no polling]</li>
+    <li><strong>R-01 Material boundary.</strong> No lesson generator may send a raw reference document or part to the AI. Test: for every generator, the captured prompt contains no reference part URL and no text read from a raw part PDF.</li>
+    <li><strong>R-02 Single status model.</strong> One pure function per side (reference pipeline, lesson material) returns every state the UI needs; every badge, banner and gate reads it and nothing recomputes its own truth.</li>
+    <li><strong>R-03 Blocking gates with a reason.</strong> A blocked action lists the exact blocking items (part name and pages) and offers the action that fixes them. No silent failure and no generic "not available".</li>
+    <li><strong>R-04 Next-step guidance.</strong> On every reference and lesson screen the developer sees the current stage, what is done, what is next, and one primary button for that next action.</li>
+    <li><strong>R-05 Rewrite is per part, once.</strong> Rewriting a part produces one stored generated document that every lesson receiving the part uses; the generated content is never copied into the lesson record.</li>
+    <li><strong>R-06 Pictures are advisory.</strong> Unreplaced reference pictures never block content generation; they are reported as a warning with a link to the Pictures tab.</li>
+    <li><strong>R-07 Bulk respects the gates.</strong> A bulk run skips blocked lessons, never partially generates from raw material, and ends with a report of what was skipped and why.</li>
+    <li><strong>R-08 Legacy safety.</strong> Curricula created before this change keep working: parts without generated content are shown as raw and block generation until rewritten; nothing is auto-generated from them.</li>
+    <li><strong>R-09 No new storage burden.</strong> All state is derived from existing fields; the only new stored value is the dismissed onboarding flag, and it stays inside the 1 MB curriculum record.</li>
+    <li><strong>R-10 Plain language.</strong> Every step uses one verb and one noun from the glossary (section 4), in short sentences a non-technical author can follow.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
   <table>
     <tr><th>Option</th><th>Description</th><th>Fixes the problem?</th><th>Churn</th><th>Verdict</th></tr>
-    <!-- TEMPLATE: one row per considered option; keep the VERDICT cells with
-         one of: ADOPTED / REJECTED (reason) / DEFERRED (decision ID). -->
-    <tr>
-      <td><strong>A. [Option name]</strong></td>
-      <td>[How it works]</td>
-      <td>[Yes / Partially / No - why]</td>
-      <td>[Low / Medium / High - what it touches]</td>
-      <td class="status-adopted">ADOPTED</td>
-    </tr>
-    <tr>
-      <td><strong>B. [Option name]</strong></td>
-      <td>[How it works]</td>
-      <td>[Yes / Partially / No - why]</td>
-      <td>[Low / Medium / High - what it touches]</td>
-      <td class="status-rejected">REJECTED ([reason or decision ID])</td>
-    </tr>
+    <tr><td><strong>A. UI guidance only</strong></td><td>Add a checklist and better labels, leave the generators unchanged.</td><td>No - the raw reads remain and bulk bypasses the checklist.</td><td>Low</td><td class="status-rejected">REJECTED - guidance without enforcement still allows wrong content.</td></tr>
+    <tr><td><strong>B. Boundary only</strong></td><td>Remove raw URLs from the generators, no new UI.</td><td>Partially - safe but the author still cannot see why a lesson generates nothing.</td><td>Low</td><td class="status-rejected">REJECTED - a safe tool that silently blocks is still confusing.</td></tr>
+    <tr><td><strong>C. Status model + hard boundary + guided UI</strong></td><td>One status model, generators read only our own material, every screen shows the stage and the next action, gates explain themselves.</td><td>Yes - the wrong outcome becomes impossible and the right steps are visible.</td><td>Medium - one JS model, four generators, three screens.</td><td class="status-adopted">ADOPTED</td></tr>
+    <tr><td><strong>D. Replace the screens with a wizard</strong></td><td>A linear wizard that owns the whole flow.</td><td>Yes, but it removes the existing workspace and breaks power users.</td><td>High</td><td class="status-rejected">REJECTED - the existing tabs stay; guidance is added inside them.</td></tr>
   </table>
-  <p><strong>Decision: [chosen option(s) and why].</strong> [What happens to
-  the rejected ideas - dropped, deferred, or reused in a smaller role.]</p>
+  <p><strong>Decision: C.</strong> The status model and the material boundary ship first and together; the guided UI is built on top of that single truth. A wizard is not introduced.</p>
   <h3>7.1 Answers to open questions</h3>
-  <!-- TEMPLATE: every open question raised during evaluation becomes a dated
-       answer here, and later a row in section 11. -->
   <table>
     <tr><th>Question</th><th>Answer</th></tr>
-    <tr><td>[Question]</td><td>[Answer with decision ID when logged]</td></tr>
+    <tr><td>Should sending a raw part to a lesson be blocked?</td><td>No. Sending is allowed and the lesson is marked "needs rewrite". Blocking the send would force a strict order and break existing work (D-CB-04).</td></tr>
+    <tr><td>Do unreplaced pictures block generation?</td><td>No. They are reported as a warning (R-06, D-CB-08).</td></tr>
+    <tr><td>Is the rewritten content copied into the lesson?</td><td>No. The lesson points at the part and reads its stored generated content, so one rewrite feeds every lesson (R-05).</td></tr>
+    <tr><td>What happens to lessons already generated from raw parts?</td><td>They are not deleted. The lesson shows a warning and the author re-runs the generator after rewriting the part (R-08, risk R-01).</td></tr>
   </table>
 
   <h2 id="sec-design">8. Solution design</h2>
-  <!-- TEMPLATE: the core of the document. Split into sub-sections as the
-       tool needs - invariants, server logic, client contract, callers
-       table, edge cases. Use <h3> per topic. -->
   <h3>8.1 Core invariant</h3>
-  <p class="note"><strong>Invariant [short-code].</strong> [The most important
-  rule of the tool - stated so precisely that a code reviewer can check any
-  call site against it in one look.]</p>
-  <h3>8.2 [Main implementation piece]</h3>
+  <p class="note"><strong>Invariant MAT-01.</strong> A lesson generator may read (a) Ready lesson documents and (b) the generated content of the reference parts linked to that lesson. It may never read the PDF bytes or the extracted text of a reference document or part. Every generator builds its input through one function, so a reviewer checks one call site instead of four.</p>
+  <h3>8.2 Status model (pure functions, no DOM)</h3>
   <pre>
-// [file path] - [function name], new logic
-[the authoritative code snippet]
+// app/CurriculumBuilder.js - the only source of truth for the guided UI
+function referencePartRewriteState(partEntry) {
+  // "rewritten" when generatedHtml has visible text, otherwise "raw"
+}
+
+function buildReferencePipelineStatus() {
+  return {
+    referenceDocumentCount: 0,      // mainDocuments.length
+    partCount: 0,                   // every part of every document
+    partsWaitingForRewrite: [],     // parts with empty generatedHtml
+    partsSentToLessons: [],         // parts with referencePartUsage > 0
+    nextStage: "upload"             // upload | split | rewrite | send | lesson-content
+  };
+}
+
+function buildLessonMaterialStatus(lessonOrDraft) {
+  return {
+    readyDocumentCount: 0,          // Ready documents of the lesson
+    attachedReferenceParts: [],     // referenceDocs entries
+    rewrittenReferenceParts: [],    // entries with generated content
+    waitingParts: [],               // raw entries that are used in generation
+    ignoredParts: [],               // useInGeneration === false
+    status: "checking",             // checking | ready | needs-rewrite | empty
+    canGenerate: false,             // ready + at least one own document
+    nextAction: "rewrite"           // rewrite | add-material | generate | none
+  };
+}
   </pre>
   <ul>
-    <li>[Key behavior bullet]</li>
-    <li>[Key behavior bullet]</li>
+    <li><code>checking</code> is used until the reference library is loaded: gates stay LOCKED while the state is unknown (never optimistically open).</li>
+    <li><code>waitingParts</code> excludes entries with <code>useInGeneration === false</code> - the author already switched them off.</li>
+    <li>A part whose generated HTML contains only whitespace or tags without text counts as raw.</li>
+    <li>Both functions are re-run by one <code>renderLessonGenerationState()</code> after upload, split, rewrite, send and drawer close.</li>
   </ul>
-  <h3>8.3 Caller contract table</h3>
+  <h3>8.3 Generation input contract</h3>
+  <pre>
+// app/CurriculumBuilder.js - used by all four lesson generators
+function buildLessonGenerationInput(lessonDraft) {
+  var documentUrls = readyDocumentsOnly(lessonDraft);      // Ready documents
+  var reference = buildLessonReferenceContext(              // generated content only
+    lessonDraft.referenceDocs, 40000);
+  return {
+    documentUrls: documentUrls,
+    referenceText: reference.text,        // appended as its own prompt section
+    waitingParts: reference.waitingParts, // used by the gate, never sent to AI
+    canGenerate: documentUrls.length + reference.usedParts.length > 0
+  };
+}
+  </pre>
+  <ul>
+    <li>The four generators stop calling <code>referenceDocumentUrls()</code>; the function is removed from their input path.</li>
+    <li>Defense in depth: before any URL is read, <code>isReferenceLibraryUrl(url)</code> rejects reference parts and logs one warning.</li>
+    <li>The reference text is appended under a clear heading ("MATERIAL REWRITTEN FROM THE REFERENCE LIBRARY") so the model does not mistake it for the main document.</li>
+    <li>Character budget stays 40,000 (same as the Studio) so prompt size never grows unbounded.</li>
+  </ul>
+  <h3>8.4 Guides and gates</h3>
+  <table>
+    <tr><th>Element</th><th>Where</th><th>Behavior</th></tr>
+    <tr><td>Pipeline strip (4 steps)</td><td>Reference Docs tab, top of the card</td><td>Step name, one-line description, count chip, state (done / current / waiting), one primary CTA for the current step.</td></tr>
+    <tr><td>Part state chip</td><td>Part rows in step 2</td><td><code>⏳ Raw - rewrite first</code> or <code>✅ Our document</code>; a <code>✨ Rewrite</code> button opens the part in the Studio.</td></tr>
+    <tr><td>Send-step warning</td><td>Step 3 (Send to lessons)</td><td>"N part(s) are still raw - the lessons that receive them will be blocked until they are rewritten." Sending stays possible.</td></tr>
+    <tr><td>Lesson readiness banner</td><td>Top of the lesson editor</td><td>Rows: 1 Material, 2 Rewrite, 3 Study Content, 4 Presentation / Flashcards / Quiz, each with state and next action.</td></tr>
+    <tr><td>Generate buttons</td><td>Study Content, Presentation, Flashcards, Questions</td><td>Sub-label states the inputs ("Uses 2 Ready documents + 1 rewritten part"). Disabled with a reason when blocked.</td></tr>
+    <tr><td>Blocked dialog</td><td>Any blocked Generate click</td><td>Lists each waiting part (name + pages) and offers "Open Reference Docs" and "Rewrite this part".</td></tr>
+    <tr><td>Bulk report</td><td>End of "Generate All AI Content"</td><td>Counts done / skipped, lists skipped lessons with the blocking part names.</td></tr>
+  </table>
+  <h3>8.5 Step-by-step guided flow (what the developer sees at every stage)</h3>
+  <table>
+    <tr><th>#</th><th>Screen</th><th>The developer sees</th><th>They do</th><th>The app prevents</th></tr>
+    <tr><td>1</td><td>Reference Docs (empty)</td><td>"Start here - Step 1 of 4: add the source material" with four plain sentences describing the whole flow and the Upload button.</td><td>Upload a PDF (or paste a URL).</td><td>Splitting before a document exists; generating anything from nothing.</td></tr>
+    <tr><td>2</td><td>Process drawer - Split</td><td>The pipeline strip marks step 1 done and step 2 current; the page grid explains that shared pages may be split again.</td><td>Click pages, then "Split ... &amp; upload".</td><td>Splitting with no page selected; silently reusing an ignored page.</td></tr>
+    <tr><td>3</td><td>Process drawer - Parts</td><td>Every part shows <code>⏳ Raw - rewrite first</code>; the strip says "Step 3 of 4: rewrite 3 parts".</td><td>Open a part, prepare pictures (optional), press Generate, review, close.</td><td>The part cannot count as our own without generated content.</td></tr>
+    <tr><td>4</td><td>Process drawer - Send</td><td>Ticked parts with their rewrite state; a warning counts the raw ones.</td><td>Tick lessons and send.</td><td>Nothing silently: a raw part is sent but the lesson is marked "needs rewrite".</td></tr>
+    <tr><td>5</td><td>Lesson editor</td><td>Readiness banner: Material (2 Ready, 1 part) -> Rewrite (1 of 2) -> Study Content -> Presentation / Flashcards / Quiz.</td><td>Rewrite the remaining part or generate the unlocked content.</td><td>Generate buttons stay disabled and explain exactly which part blocks them.</td></tr>
+    <tr><td>6</td><td>Course structure</td><td>Lesson card status: <code>Raw material</code>, <code>Ready to generate</code> or <code>Content complete</code>.</td><td>Pick the next lesson to work on.</td><td>Starting lesson work without seeing the material state.</td></tr>
+  </table>
+  <h3>8.6 Exact UI copy (source of truth for the wording)</h3>
+  <ul>
+    <li><strong>Strip title:</strong> "Your reference pipeline" - subtitle "Outside material becomes our own document before any lesson content is generated."</li>
+    <li><strong>Step 1:</strong> "Add the reference document" - "Upload the PDF once. It stays outside the course and is never shown to students."</li>
+    <li><strong>Step 2:</strong> "Split it into lesson-sized parts" - "One part per topic. A page may be split again when it holds two topics."</li>
+    <li><strong>Step 3:</strong> "Rewrite every part" - "The rewrite creates our own document. Lessons can read only this version."</li>
+    <li><strong>Step 4:</strong> "Send the parts to lessons" - "A part that is not rewritten blocks the lesson content it was sent to."</li>
+    <li><strong>Raw chip:</strong> "⏳ Raw - rewrite first" - tooltip "This is outside material. Rewrite it once; every lesson that uses the part gets the rewrite."</li>
+    <li><strong>Blocked dialog title:</strong> "Rewrite the reference material first".</li>
+    <li><strong>Blocked dialog body:</strong> "The AI never reads a raw reference PDF. Rewrite the parts below once, then generate again."</li>
+    <li><strong>Blocked dialog actions:</strong> "Open Reference Docs" and "Rewrite this part".</li>
+    <li><strong>Lesson banner warning:</strong> "1 reference part is raw. Generate is locked until it is rewritten."</li>
+    <li><strong>Bulk report:</strong> "24 lessons generated, 3 skipped because they still use raw reference material."</li>
+    <li><strong>Turkish quick start (help page only):</strong> "1 Referans yükle - 2 Parçala - 3 Her parçayı yeniden yaz (resimleri hazırla) - 4 Derslere gönder - 5 Study Content / Presentation üret."</li>
+  </ul>
+  <h3>8.7 Caller contract</h3>
   <table>
     <tr><th>Caller</th><th>Required change</th></tr>
-    <tr><td><code>[file path]</code> ([call site])</td>
-    <td>[exact obligation of this caller]</td></tr>
+    <tr><td><code>generateHtmlFromPdf</code></td><td>Use <code>buildLessonGenerationInput</code>; ready documents only; append the reference context; gate before reading.</td></tr>
+    <tr><td><code>generatePresentationFromPdf</code></td><td>Same contract as Study Content; the same waiting parts block it.</td></tr>
+    <tr><td><code>generateFlashcardsFromPdf</code></td><td>Same contract; never read reference part URLs.</td></tr>
+    <tr><td><code>generateQuizFromPdf</code></td><td>Same contract; never read reference part URLs.</td></tr>
+    <tr><td><code>startBulkForCurriculum</code></td><td>Evaluate <code>buildLessonMaterialStatus</code> per lesson; skip blocked lessons; report them at the end.</td></tr>
+    <tr><td><code>renderReferenceSplitterParts</code></td><td>Render the raw/rewritten chip and the <code>✨ Rewrite</code> action from <code>referencePartRewriteState</code>.</td></tr>
+    <tr><td><code>renderMainDocumentsList</code></td><td>Render the pipeline strip from <code>buildReferencePipelineStatus</code>.</td></tr>
+    <tr><td><code>openLessonEditor</code> / <code>populateEditorFromLesson</code></td><td>Render the readiness banner and set the disabled state of the four Generate buttons.</td></tr>
+  </table>
+  <h3>8.8 Vocabulary map</h3>
+  <table>
+    <tr><th>Old string</th><th>New string</th><th>Where</th></tr>
+    <tr><td>Source / Real (pictures)</td><td>Reference / Ours</td><td>Studio Pictures tab (already renamed in build 131)</td></tr>
+    <tr><td>Sample / Ready (documents)</td><td>Keep Ready / Sample, but explain: Sample = outside material, Ready = our document</td><td>Lesson Documents tab</td></tr>
+    <tr><td>Generate (on a reference part)</td><td>Rewrite</td><td>Parts list, Studio Generate button for a reference part</td></tr>
+    <tr><td>Generated content</td><td>Our own document (generated content)</td><td>Part chip, lesson banner, help</td></tr>
   </table>
 
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
   <table>
     <tr><th>Scenario</th><th>Outcome</th></tr>
-    <!-- TEMPLATE: every scenario has exactly ONE outcome. "Sometimes" is not
-         an acceptable cell value. -->
-    <tr><td>[Scenario]</td><td>[Deterministic outcome]</td></tr>
-    <tr><td>[Failure scenario]</td><td>[How it resolves - which dialog, which retry, which log]</td></tr>
+    <tr><td>A lesson has a raw reference part and the author presses any Generate button</td><td>Nothing is sent to the AI. The blocked dialog opens with the part names and pages, plus the two fix actions.</td></tr>
+    <tr><td>The author rewrites the part and closes the Studio</td><td>The lesson banner and all four buttons refresh without a reload; the blocker count drops to zero.</td></tr>
+    <tr><td>A part has generated HTML that contains only whitespace</td><td>Treated as raw: blocked and listed like any other waiting part.</td></tr>
+    <tr><td>A part is switched off with <code>useInGeneration = false</code></td><td>Excluded from the gate and from the AI input; it is listed as ignored, never as a blocker.</td></tr>
+    <tr><td>The reference library is still loading</td><td>Status is <code>checking</code> and the Generate buttons stay locked; they unlock only after a definitive answer.</td></tr>
+    <tr><td>The lesson has only Ready documents</td><td>Generation is allowed; the banner shows "Ready documents only" and no reference step.</td></tr>
+    <tr><td>A bulk run reaches a blocked lesson</td><td>That lesson is skipped (no partial generation), the run continues, and the final report lists it with the blocking parts.</td></tr>
+    <tr><td>Rewritten reference text exceeds the context budget</td><td>It is cut at 40,000 characters with a visible note in the prompt; the run continues.</td></tr>
+    <tr><td>The prompt builder receives a reference part URL</td><td>The URL is rejected with one console warning and excluded; no bytes are read.</td></tr>
+    <tr><td>Existing lesson content was generated before this rule</td><td>It is kept, the lesson is marked with the raw-material warning, and the author can regenerate it after rewriting.</td></tr>
+    <tr><td>A part references a deleted library entry</td><td><code>findReferenceGeneratedContent</code> returns null; the part is treated as raw and the lesson is blocked (never silently ignored).</td></tr>
   </table>
 
   <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
   <table>
     <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
-    <tr><td>L-01</td><td>[What is NOT covered]</td><td>[What can go wrong because of it]</td><td>[Accepted / deferred to task T-xx / decision ID]</td></tr>
+    <tr><td>L-01</td><td>Parts sent before this change usually have no generated content.</td><td>Those lessons stay blocked until the parts are rewritten once.</td><td>Accepted - the banner explains it; no silent auto-generation.</td></tr>
+    <tr><td>L-02</td><td>"Our own document" is recognised by the existence of generated content, not by a legal review.</td><td>A generated document still needs the author’s review (the Review tab).</td><td>Accepted - the rephrasing contract and review remain the quality gate.</td></tr>
+    <tr><td>L-03</td><td>No bulk "rewrite all parts" action.</td><td>Many parts must be opened one by one (see open question Q-01).</td><td>Deferred - T-15 optional follow-up.</td></tr>
+    <tr><td>L-04</td><td>The tool UI stays English; only the help page carries a Turkish quick start.</td><td>Turkish authors read the help once, then follow the guided UI.</td><td>Deferred - a full translation is a separate decision.</td></tr>
+    <tr><td>L-05</td><td>Content generated before the rule cannot be proven free of raw text.</td><td>It may contain wording close to the source.</td><td>Accepted - regenerating after the rewrite replaces it.</td></tr>
   </table>
 
   <h2 id="sec-decisions">11. Decision register</h2>
-  <!-- TEMPLATE: replace D-CB below with the tool's unique prefix once,
-       then number rows 01, 02, 03... forever. Rows are APPEND-ONLY. -->
   <table>
     <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
-    <!--
-    <tr>
-      <td>D-CB-01</td><td>YYYY-MM-DD</td>
-      <td>[The decision - what is decided and how it will be implemented]</td>
-      <td>[Why this choice; what risk it trades away]</td>
-      <td class="status-adopted">Adopted</td>
-    </tr>
-    -->
+    <tr><td>D-CB-01</td><td>2026-11-30</td><td>Raw reference material never enters lesson generation; only the generated content of a reference part and Ready lesson documents may be read.</td><td>The tool exists to create our own course; reading raw outside material defeats it and creates a copyright risk.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-02</td><td>2026-11-30</td><td>One status model (<code>buildReferencePipelineStatus</code>, <code>buildLessonMaterialStatus</code>) is the only source for every guided element and gate.</td><td>Duplicated truth is how the old UI let screens disagree.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-03</td><td>2026-11-30</td><td>Gates block the action and explain the blocking items; no warning-only gate for raw material.</td><td>A warning can be ignored; the rule must hold for every author.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-04</td><td>2026-11-30</td><td>Sending a raw part to a lesson is allowed; the lesson is marked "needs rewrite" until the part is rewritten.</td><td>Preserves existing workflows and lets authors send first, rewrite later.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-05</td><td>2026-11-30</td><td>The reference pipeline has four stages (upload, split, rewrite, send); the lesson has content stages; both use one vocabulary.</td><td>A single mental model is what makes the tool learnable.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-06</td><td>2026-11-30</td><td>Bulk generation skips blocked lessons and reports them; it never partially generates from raw material.</td><td>Bulk is the easiest way to bypass a per-screen gate.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-07</td><td>2026-11-30</td><td>All state is derived from existing fields; only the onboarding dismissal is stored (<code>guidedTourDismissed</code> in the curriculum value).</td><td>No new CMS object types and no migration; the 1 MB budget stays safe.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-08</td><td>2026-11-30</td><td>Pictures never block content generation; they are reported as a warning with a link to the Pictures tab.</td><td>Picture quality is a review decision, not a precondition for the rewrite.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-09</td><td>2026-11-30</td><td>The four lesson generators share one input builder; the raw reference URL concatenation is removed from all of them.</td><td>One contract is testable and cannot drift between generators.</td><td class="status-adopted">Adopted</td></tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
   <ol>
-    <li><strong>This document is the single source of truth for every decision
-    about this tool.</strong> Every decision is recorded in section 11 with
-    a date, and the affected section is updated in the same change as the
-    code. A decision that is not in the register did not happen.</li>
-    <li>Rollback of a decision = mark it "Reversed (date)" with reason; never
-    delete rows.</li>
-    <li>[Tool-specific rule: the invariant from section 8.1 - review every
-    new call site against it.]</li>
-    <li>Never introduce a path that bypasses [the tool's core mechanism].</li>
-    <li>Global naming rule: any update - code or documentation - MUST use
-    understandable, self-explanatory names. No cryptic abbreviations. Existing
-    misleading names are renamed when their code is touched.</li>
+    <li><strong>This document is the single source of truth for every decision about this tool.</strong> Every decision is recorded in section 11 with a date, and the affected section is updated in the same change as the code.</li>
+    <li>Rollback of a decision = mark it "Reversed (date)" with a reason; never delete rows.</li>
+    <li>Review every new generator call against invariant MAT-01 (section 8.1). A generator that builds its own input list is a defect.</li>
+    <li>Never add a path that reads a reference document or part URL for AI content. The only allowed read is <code>buildLessonReferenceContext</code> over the stored generated content.</li>
+    <li>Every new guided element reads the status model. Never compute "is this raw?" in a render function.</li>
+    <li>Global naming rule: any update - code or documentation - uses understandable names; acronyms are expanded next to their use.</li>
   </ol>
 
   <h2 id="sec-checklist">13. Implementation checklist</h2>
   <table>
     <tr><th>#</th><th>Change</th><th>File</th></tr>
-    <tr><td>1</td><td>[Change description]</td><td><code>[file]</code> - DONE / PENDING</td></tr>
-    <tr><td>2</td><td>[Change description]</td><td><code>[file]</code> - DONE / PENDING</td></tr>
+    <tr><td>1</td><td>Add <code>referencePartRewriteState</code>, <code>buildReferencePipelineStatus</code>, <code>buildLessonMaterialStatus</code>, <code>renderLessonGenerationState</code>.</td><td><code>app/CurriculumBuilder.js</code> - DONE (build 2026-11-18-133)</td></tr>
+    <tr><td>2</td><td>Add <code>buildLessonGenerationInput</code> + <code>buildLessonReferenceContext</code> and switch the four generators to it.</td><td><code>app/CurriculumBuilder.js</code> - DONE (build 2026-11-18-133)</td></tr>
+    <tr><td>3</td><td>Add the defensive <code>isReferenceLibraryUrl</code> rejection before every AI document read.</td><td><code>app/CurriculumBuilder.js</code> - DONE (build 2026-11-18-133)</td></tr>
+    <tr><td>4</td><td>Add the blocked-generation dialog and the disabled/reason states of the four Generate buttons.</td><td><code>app/CurriculumBuilder.js</code> + <code>.html</code> + <code>.css</code> - DONE (build 2026-11-18-133)</td></tr>
+    <tr><td>5</td><td>Make bulk generation evaluate and skip blocked lessons, with a final report.</td><td><code>app/CurriculumBuilder.js</code> - DONE (build 2026-11-18-133)</td></tr>
+    <tr><td>6</td><td>Add the pipeline strip container in the Reference Docs card and its renderer.</td><td><code>.html</code> + <code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>7</td><td>Add the first-run "Start here" card and the per-state empty guidance.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>8</td><td>Add the part state chip, picture/focus indicators and the <code>✨ Rewrite</code> action.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>9</td><td>Add the raw-part warning in the send step (send stays allowed).</td><td><code>.js</code> - PENDING</td></tr>
+    <tr><td>10</td><td>Add the lesson readiness banner container and renderer.</td><td><code>.html</code> + <code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>11</td><td>Add the raw/rewritten chip to the lesson reference list.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>12</td><td>Add the input summary under every Generate button.</td><td><code>.js</code> + <code>.html</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>13</td><td>Add the lesson card status badge in the course structure.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>14</td><td>Add the dismissible "How it works" panel and store <code>guidedTourDismissed</code> in the curriculum value.</td><td><code>.html</code> + <code>.js</code> + <code>.css</code> - PENDING</td></tr>
+    <tr><td>15</td><td>Apply the vocabulary map to every touched string.</td><td><code>.html</code> + <code>.js</code> - PENDING</td></tr>
+    <tr><td>16</td><td>Update the help page with the five-step quick start (English + Turkish line).</td><td><code>docs/help.html</code> - PENDING</td></tr>
+    <tr><td>17</td><td>Run the JS/CSS/HTML validation, the behaviour harness and the headless UI check.</td><td>temporary harness - PENDING</td></tr>
+    <tr><td>18</td><td>Bump the build stamps, update this SSOT and regenerate the control-tower index.</td><td>all app files + <code>docs/ssot.html</code> - PENDING</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
-  <p>Decision points we resolve together before or during implementation.
-  Every answer becomes a dated row in section 11.</p>
+  <p>Decision points that need the product owner before the matching task. A
+  proposed default is written next to each so work can continue if no answer
+  arrives.</p>
   <ol>
-    <li><strong>[Question].</strong> [Context and options under discussion.]</li>
+    <li><strong>Q-01 - bulk rewrite.</strong> Do we want one "Rewrite all raw parts" action that opens each part in turn (a queue), or is one part at a time enough? <em>Proposed default: one at a time; a queue is a separate task (L-03).</em></li>
+    <li><strong>Q-02 - strip placement.</strong> Should the reference pipeline strip also appear on the course-structure page? <em>Proposed default: no; the course structure shows lesson status badges only, the strip stays in Reference Docs.</em></li>
+    <li><strong>Q-03 - already generated lessons.</strong> Should lessons whose content predates the rule be marked with a banner that asks for a regeneration? <em>Proposed default: yes, one warning row in the readiness banner with a "Regenerate" button.</em></li>
   </ol>
 
   <h2 id="sec-tasklist">15. Development task list</h2>
-  <p>Ordered backlog, developed one by one. Tasks are grouped into
-  <strong>release groups</strong>: a group either ships in ONE push (the badge
-  says so) or is a related set that must not be broken across releases.
-  Click a task to expand its full details. Tick the checkbox when a task is
-  done - progress is remembered by the browser per document and shown in the
-  sidebar.</p>
+  <p>Ordered backlog for the guided content pipeline. Tasks are grouped into
+  <strong>release groups</strong>: a group either ships in ONE push or is a
+  related set that must not be broken across releases. Click a task to open
+  its full plan, then tick it when it is done.</p>
 
   <div class="dor-dod-grid">
     <div class="dor-dod-box">
       <strong>Definition of READY</strong> - a task starts only when:
       <ul>
         <li>Its requirement is written in section 6.</li>
-        <li>Options are evaluated and the decision is logged (section 11).</li>
+        <li>Its decision is logged in section 11.</li>
         <li>It belongs to exactly one release group.</li>
       </ul>
     </div>
     <div class="dor-dod-box">
       <strong>Definition of DONE</strong> - a group is done only when:
       <ul>
-        <li>All its tasks are checked.</li>
+        <li>All its tasks are checked and their acceptance tests pass.</li>
         <li>Its open risks are solved or accepted (section 18).</li>
-        <li>Tests you chose to track pass (if any).</li>
-        <li>The document version is bumped and PUSH READY shows.</li>
+        <li>The build stamps and this document are updated in the same change.</li>
       </ul>
     </div>
   </div>
 
   <ul>
-    <li><strong class="status-mandatory">Mandatory</strong> - required for the
-    core guarantee; do first.</li>
-    <li><strong class="status-valuable">Very valuable</strong> - strong
-    benefit; schedule soon.</li>
-    <li><strong class="status-small">Very small thing</strong> - cheap
-    cleanup; do when touching the area.</li>
-    <li><strong class="status-optional">Optional - needs decision</strong> -
-    unclear benefit or a product decision is required; see section 14.</li>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the core guarantee; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> - see section 14.</li>
   </ul>
 
-  <!-- Auto-updated by ssot.js: done / waiting percentages of ALL tasks below. -->
   <div class="task-stats-bar">
     <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
     <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
   </div>
 
-  <!-- TEMPLATE: copy one .task-group block per release group. The group name,
-       the "ships together" reason, and the tasks inside form one unit.
-       Badge variants: "ONE PUSH - do not split" for groups that must ship in
-       a single push, or "RELATED - do not split" for groups that must not be
-       broken across releases.
-       data-group-status: planned | in-progress | testing | pushed.
-       PUSH READY is computed automatically by ssot.js. -->
-  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy a sample,
-       uncomment it, and edit).
-  <section class="task-group" data-release-group="[GROUP-KEY]" data-group-status="planned">
+  <!-- G1: the truth model and the hard material boundary. These must ship
+       together: the boundary, the gates and the bulk skip read the same model. -->
+  <section class="task-group" data-release-group="G1-TRUTH" data-group-status="testing">
     <header class="task-group-header">
-      <span class="task-group-name">Group: [Group name]</span>
+      <span class="task-group-name">Group: G1 - Truth model and material boundary</span>
       <span class="group-status-chip" data-group-status-chip></span>
       <span class="task-group-badge">ONE PUSH - do not split</span>
-      <span class="task-group-progress" data-group-progress="[GROUP-KEY]">0/0</span>
+      <span class="task-group-progress" data-group-progress="G1-TRUTH">0/0</span>
     </header>
-    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="[GROUP-KEY]"></div></div>
-    <p class="task-group-note">Why these belong together: [the shared dependency -
-    e.g. "T-01 changes the protocol; T-02 and T-03 adapt every caller.
-    Publishing T-01 alone breaks all writers."]</p>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G1-TRUTH"></div></div>
+    <p class="task-group-note">Why these belong together: T-01 defines the statuses; T-02..T-05 consume them in every generator and in bulk. Publishing the boundary without the model leaves the UI guessing, and publishing the model without the boundary leaves raw material reachable.</p>
 
-    TEMPLATE (inside the commented sample): one .task-item block per task.
-    data-task-id must be unique across the whole document; data-group matches
-    the group key above. data-task-status: not-started | in-progress | ignored.
-    Done is the checkbox. The status chip is rendered by ssot.js.
-    PERMANENT DONE: write data-task-status="done" on the task div (or
-    checked="checked" on the checkbox) to mark it done for every browser;
-    npm run rel does this for pushed groups.
-    <div class="task-item" data-task-id="T-01" data-group="[GROUP-KEY]" data-task-status="not-started">
+    <div class="task-item" data-task-id="T-01" data-group="G1-TRUTH" data-task-status="done">
       <details>
         <summary>
           <span class="task-id">T-01</span>
-          <span class="task-title">[Short task name - the main name]</span>
+          <span class="task-title">Pipeline status model (single source of truth)</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-mandatory">Mandatory</span>
-          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" checked="checked" />
         </summary>
         <div class="task-details">
-          <p><strong>Problem it solves:</strong> [why this task exists]</p>
-          <p><strong>How we will solve it:</strong> [approach, files]</p>
-          <p><strong>Benefit:</strong> [what the user or system gains]</p>
-          <p><strong>Files:</strong> <code>[file paths]</code></p>
-          <p><strong>Status:</strong> [edit data-task-status above - the chip updates automatically]</p>
+          <p><strong>Problem it solves:</strong> No component knows whether material is raw or ours. Every screen would otherwise rebuild its own guess, which is how badges, banners and gates started disagreeing.</p>
+          <p><strong>How we will solve it:</strong> Add pure functions to <code>app/CurriculumBuilder.js</code>: <code>referencePartRewriteState(partEntry)</code> returns <code>rewritten</code> when the generated content has visible text (strip tags and whitespace), otherwise <code>raw</code>. <code>buildReferencePipelineStatus()</code> returns the document count, the part count, the parts waiting for a rewrite, the parts already sent to lessons and the next stage (<code>upload</code>, <code>split</code>, <code>rewrite</code>, <code>send</code>, <code>lesson-content</code>). <code>buildLessonMaterialStatus(lessonOrDraft)</code> returns the Ready document count, attached reference parts, rewritten parts, waiting parts (raw and not switched off), ignored parts (<code>useInGeneration === false</code>), a status (<code>checking</code>, <code>ready</code>, <code>needs-rewrite</code>, <code>empty</code>), <code>canGenerate</code> and <code>nextAction</code>. While the reference library is not loaded the status is <code>checking</code> and every gate stays locked. When the lesson object has no heavy list, use <code>lesson.referencePartIds</code> with the library lookup.</p>
+          <p><strong>Benefit:</strong> One truth for the strip, the part chips, the lesson banner, the four buttons and bulk. A reviewer checks one model instead of six render functions.</p>
+          <p><strong>Acceptance test:</strong> A VM harness with eight fixtures (no library, empty library, raw part, rewritten part, whitespace-only part, opted-out part, Ready documents only, mixed) returns the expected status fields in every case.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
         </div>
       </details>
     </div>
-
-    TEMPLATE (inside the commented sample): duplicate the .task-item block above for T-02, T-03, ...
+    <div class="task-item" data-task-id="T-02" data-group="G1-TRUTH" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-02</span>
+          <span class="task-title">Reference context builder for lessons</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-02 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The stored generated content already exists, but there is no single builder that turns a lesson reference list into AI context and reports the parts that are still raw.</p>
+          <p><strong>How we will solve it:</strong> Add <code>buildLessonReferenceContext(lessonReferenceDocs, characterBudget)</code>: walk the lesson list in order, skip entries with <code>useInGeneration === false</code>, look up the generated content with <code>findReferenceGeneratedContent</code>, collect it under a clear heading ("MATERIAL REWRITTEN FROM THE REFERENCE LIBRARY"), respect the 40,000 character budget, and return <code>{ text, usedParts, waitingParts }</code>. A missing library entry counts as waiting, never as silently empty.</p>
+          <p><strong>Benefit:</strong> Every lesson generator gets the same reference context and the same waiting list, so the gate and the prompt can never disagree.</p>
+          <p><strong>Acceptance test:</strong> Text contains only generated content; waitingParts lists every raw part with its name and pages; the order follows the lesson list; the budget is respected exactly.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-03" data-group="G1-TRUTH" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-03</span>
+          <span class="task-title">Hard boundary in all four lesson generators</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-03 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> All four generators concatenate <code>referenceDocumentUrls()</code> into the input, so raw reference part PDFs are read and sent to the AI.</p>
+          <p><strong>How we will solve it:</strong> Add <code>buildLessonGenerationInput(lessonDraft)</code> and switch <code>generateHtmlFromPdf</code>, <code>generatePresentationFromPdf</code>, <code>generateFlashcardsFromPdf</code> and <code>generateQuizFromPdf</code> to it: Ready document URLs only, plus the T-02 reference text appended as its own prompt section. Remove the <code>referenceDocumentUrls()</code> concatenation from all four. Add a defensive check before reading any URL: <code>isReferenceLibraryUrl(url)</code> rejects the read and logs one warning. Update the busy label to show documents and reference material separately.</p>
+          <p><strong>Benefit:</strong> A raw reference PDF can never reach the AI, even if a future caller hands it over by mistake.</p>
+          <p><strong>Acceptance test:</strong> Captured prompts for all four generators contain no reference part URL and no text read from a raw part; they contain the rewritten text; an intentionally injected part URL is rejected with one warning and does not break the run.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-04" data-group="G1-TRUTH" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-04</span>
+          <span class="task-title">Blocked-generation dialog and button states</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-04 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Today the Generate buttons look ready in every state; pressing one either produces raw-derived content or fails without telling the author which part blocks it.</p>
+          <p><strong>How we will solve it:</strong> Add <code>evaluateLessonGenerationGate(actionLabel)</code> using <code>buildLessonMaterialStatus</code>. When blocked, open one shared dialog ("Rewrite the reference material first") that lists every waiting part with name and pages and offers <strong>Open Reference Docs</strong> and <strong>Rewrite this part</strong> (opens that part in the Studio). When allowed but empty, show the existing add-material guidance instead. Set <code>disabled</code>, a reason <code>title</code> and the new input sub-label on all four buttons.</p>
+          <p><strong>Benefit:</strong> The author always knows why an action is unavailable and has a one-click path to fix it.</p>
+          <p><strong>Acceptance test:</strong> With one raw part, all four buttons are disabled with the part name in the title and the dialog lists it; after the part is rewritten the buttons unlock without a reload.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-05" data-group="G1-TRUTH" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-05</span>
+          <span class="task-title">Bulk generation respects the boundary</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-05 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> "Generate All AI Content" runs the four generators for every lesson and does not evaluate the material state, so one raw part silently produces raw-derived content for a whole curriculum.</p>
+          <p><strong>How we will solve it:</strong> In <code>startBulkForCurriculum</code>, evaluate <code>buildLessonMaterialStatus</code> for every lesson <em>before</em> the run starts and freeze the plan. Skip blocked lessons (no partial generation), continue the run, and finish with a report listing the skipped lessons and their waiting parts. Add a "Show skipped lessons" action that opens the course structure filtered to them.</p>
+          <p><strong>Benefit:</strong> A long unattended run can no longer produce content from raw material.</p>
+          <p><strong>Acceptance test:</strong> A fixture curriculum with one raw part generates every other lesson, skips exactly the blocked one, and the final summary reports the correct counts and the part name.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
   </section>
-  END OF TEMPLATE SAMPLE -->
+  <section class="task-group" data-release-group="G2-REFGUIDE" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G2 - Reference-side guided flow</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G2-REFGUIDE">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G2-REFGUIDE"></div></div>
+    <p class="task-group-note">Why these belong together: T-06..T-10 build one pipeline strip and one vocabulary on the reference side; a strip without live part states, or live states without the strip, would leave the developer without the next action.</p>
 
+    <div class="task-item" data-task-id="T-06" data-group="G2-REFGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-06</span>
+          <span class="task-title">Pipeline strip in the Reference Docs tab</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-06 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The correct order (upload, split, rewrite, send) is not visible anywhere in the reference library.</p>
+          <p><strong>How we will solve it:</strong> Add a container at the top of <code>#ref-docs-card</code> and a renderer <code>renderReferencePipelineStrip()</code> driven by <code>buildReferencePipelineStatus</code>. Four steps with icon, title, one-line description, count chip and state (done, current, waiting); the current step carries one primary CTA (Upload PDF, Open Process, Rewrite next part, Send parts). Clicking a finished step opens the matching view.</p>
+          <p><strong>Benefit:</strong> The developer always sees where they are and what to do next, on the screen where they work.</p>
+          <p><strong>Acceptance test:</strong> Five state fixtures (no document, document without parts, parts with raw ones, all rewritten but not sent, all sent) render the correct states, counts and CTA.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-07" data-group="G2-REFGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-07</span>
+          <span class="task-title">Start-here card and per-state empty guidance</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> An empty reference library shows a single line of text; a new author does not know that this is step one of a four-step job.</p>
+          <p><strong>How we will solve it:</strong> Replace the empty state with a "Start here - Step 1 of 4" card: four plain sentences describing the pipeline, the Upload PDF and Add URL buttons, and one line explaining what will be possible after the upload. When documents exist but no parts exist, the card becomes "Step 2 - split the first document" with a Process action. When parts exist with raw ones, it becomes "Step 3 - rewrite N parts".</p>
+          <p><strong>Benefit:</strong> The first screen answers "what is this tool and what do I do first".</p>
+          <p><strong>Acceptance test:</strong> Each of the three states shows the correct copy and CTA; the card disappears once step 4 is complete.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-08" data-group="G2-REFGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-08</span>
+          <span class="task-title">Part state chip and Rewrite action</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-08 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Part rows show a name and a page range only; a raw part looks identical to a rewritten one.</p>
+          <p><strong>How we will solve it:</strong> Render <code>referencePartRewriteState</code> as a chip: <code>Raw - rewrite first</code> or <code>Our document</code>. Add the focus note (already stored) and a picture count. Replace the current Generate label with <strong>Rewrite</strong> (or "Open rewrite" when the content exists) and open the part in the Studio. After the Studio closes, call <code>renderLessonGenerationState()</code> so the chip and the strip update.</p>
+          <p><strong>Benefit:</strong> A raw part is unmistakable, and the fix is one click away.</p>
+          <p><strong>Acceptance test:</strong> Each state renders the correct chip, the description text, and the rewrite action opens the right part URL; the chip updates after a rewrite without a reload.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-09" data-group="G2-REFGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-09</span>
+          <span class="task-title">Raw-part warning in the send step</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-09 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Parts can be sent while still raw; nothing warns that the receiving lessons will be blocked.</p>
+          <p><strong>How we will solve it:</strong> In the send step, show a warning line above the lesson picker: "N part(s) are not rewritten yet - the lessons that receive them cannot generate content until they are." Ticking a raw part shows the same state on its row. Sending stays allowed (D-CB-04).</p>
+          <p><strong>Benefit:</strong> The author understands the consequence at the moment of sending, without losing the ability to send first and rewrite later.</p>
+          <p><strong>Acceptance test:</strong> The warning count matches the raw parts in the selection; sending a raw part still succeeds and the lesson status becomes <code>needs-rewrite</code>.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-10" data-group="G2-REFGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-10</span>
+          <span class="task-title">Live pipeline refresh after every action</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-small">Very small thing</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-10 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A strip that only updates on reload would show stale counts right after an upload, split, rewrite or send.</p>
+          <p><strong>How we will solve it:</strong> Add <code>renderLessonGenerationState()</code> that recomputes the status and repaints the strip, the part chips and the visible lesson banner. Call it after upload, split upload completion, <code>saveGeneratedContentForReferenceDocument</code>, the send action and <code>closeStudioDrawer</code>.</p>
+          <p><strong>Benefit:</strong> The screen always reflects what just happened.</p>
+          <p><strong>Acceptance test:</strong> A manual sequence (upload, split, rewrite, send) updates the strip and the chips at every step with no reload.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G3-LESSONGUIDE" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G3 - Lesson-side guided flow</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G3-LESSONGUIDE">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G3-LESSONGUIDE"></div></div>
+    <p class="task-group-note">Why these belong together: T-11..T-14 render the same lesson status in the editor, the reference list, the buttons and the course structure; showing it in only one of them would let the author miss the blocker.</p>
+
+    <div class="task-item" data-task-id="T-11" data-group="G3-LESSONGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-11</span>
+          <span class="task-title">Lesson readiness banner</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-11 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The lesson editor opens on tabs of content with no hint that the material is unusable for generation.</p>
+          <p><strong>How we will solve it:</strong> Add a compact banner between the lesson drawer header and the tabs, rendered by <code>renderLessonReadinessBanner()</code> from <code>buildLessonMaterialStatus</code>: row 1 Material (n Ready, m reference parts), row 2 Rewrite (x of y rewritten, or "all rewritten"), row 3 Study Content (empty/ready), row 4 Presentation, Flashcards and Quiz. Each row shows a state icon and, when blocked, one action ("Rewrite this part", "Add material"). The banner collapses when everything is ready.</p>
+          <p><strong>Benefit:</strong> The author sees the whole lesson state and the exact next action before opening any tab.</p>
+          <p><strong>Acceptance test:</strong> Four fixture states render the correct rows and actions; a rewrite from the banner refreshes it without a reload.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-12" data-group="G3-LESSONGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-12</span>
+          <span class="task-title">Raw/rewritten chip in the lesson reference list</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-12 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The lesson reference list shows only the part name; the author cannot tell which entries still block generation.</p>
+          <p><strong>How we will solve it:</strong> Render the same chip as T-08 on every reference entry in the lesson (using <code>findReferenceGeneratedContent</code>), with a tooltip explaining the consequence and a click that opens the part in the Studio.</p>
+          <p><strong>Benefit:</strong> The blocker is visible exactly where the author looks for it.</p>
+          <p><strong>Acceptance test:</strong> Chips match the library state; clicking opens the correct part; the list refreshes after the rewrite.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-13" data-group="G3-LESSONGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-13</span>
+          <span class="task-title">Generate buttons state their inputs</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-13 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The four Generate buttons do not say what they will read, so a blocked button looks like a bug.</p>
+          <p><strong>How we will solve it:</strong> Add a sub-label under each button rendered from the status: "Uses 2 Ready documents + 1 rewritten part" or "Locked: 1 raw reference part". Set <code>disabled</code> and the reason in the title when locked; keep the T-04 dialog for the click on a locked button (the button stays focusable so the dialog can explain).</p>
+          <p><strong>Benefit:</strong> The author can predict what a generation will use before spending AI time.</p>
+          <p><strong>Acceptance test:</strong> Labels match the fixture statuses for all four buttons; no label ever promises a raw part.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-14" data-group="G3-LESSONGUIDE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-14</span>
+          <span class="task-title">Lesson status badge in the course structure</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-small">Very small thing</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-14 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The course structure lists lessons without any material state, so the next lesson to fix is invisible.</p>
+          <p><strong>How we will solve it:</strong> Render one badge per lesson card: <code>Raw material</code> (a waiting part), <code>Ready to generate</code> (own material present, no blocker), <code>Content complete</code> (Study Content and Presentation exist). The badge tooltip lists the blocking part names. Status comes from the same model, with the summary fields available in the main record.</p>
+          <p><strong>Benefit:</strong> The author can plan the work from the course overview instead of opening every lesson.</p>
+          <p><strong>Acceptance test:</strong> Badges match the fixtures; a lesson with no material shows "No material yet" and links to the lesson editor.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G4-ONBOARD" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G4 - Onboarding, wording and help</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G4-ONBOARD">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G4-ONBOARD"></div></div>
+    <p class="task-group-note">Why these belong together: T-15..T-17 make the pipeline learnable; they must use the vocabulary fixed in section 8.8, otherwise the guided screens would reintroduce the synonyms the plan removes.</p>
+
+    <div class="task-item" data-task-id="T-15" data-group="G4-ONBOARD" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-15</span>
+          <span class="task-title">Dismissible "How it works" panel</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-15 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A new author needs the four-step model once, in plain language, before the detailed screens make sense.</p>
+          <p><strong>How we will solve it:</strong> Add a collapsible panel at the top of the Reference Docs tab: the four stages with one sentence each and a Start button that focuses the upload action. Dismiss stores <code>guidedTourDismissed: true</code> in the curriculum value (loaded in <code>applyCurriculumValue</code>, written in <code>buildCurriculumValueForCms</code>); no localStorage. A "Show the guide" link in the pipeline strip brings it back.</p>
+          <p><strong>Benefit:</strong> The model is taught once, then never in the way.</p>
+          <p><strong>Acceptance test:</strong> First load shows the panel; dismissing it hides it and it stays hidden after reload; the strip link restores it.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-16" data-group="G4-ONBOARD" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-16</span>
+          <span class="task-title">Apply the vocabulary map</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-small">Very small thing</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-16 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Reference/Ours, Ready/Sample and rewrite/generate are used inconsistently across the Studio, the lesson editor and the reference library.</p>
+          <p><strong>How we will solve it:</strong> Apply section 8.8 everywhere: "Rewrite" for a reference document or part, "Generate" for lesson content; "Raw" and "Our document" as the states; keep the stored data values unchanged. Add the one-line explanation of Ready and Sample next to the lesson document switch.</p>
+          <p><strong>Benefit:</strong> One word per action in every screen and in the help page.</p>
+          <p><strong>Acceptance test:</strong> A string inventory of the touched screens shows no contradictory label; the stored data values are unchanged.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>docs/help.html</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-17" data-group="G4-ONBOARD" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-17</span>
+          <span class="task-title">Help page five-step quick start</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-17 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The help page does not describe the pipeline, so the model lives only in the app.</p>
+          <p><strong>How we will solve it:</strong> Add a "Five steps" section to <code>docs/help.html</code> with the exact UI labels and one screenshot-free example, plus the Turkish one-line summary from section 8.6. Include a "What can go wrong" list: raw part blocks generation, picture warnings are advisory, bulk skips blocked lessons.</p>
+          <p><strong>Benefit:</strong> A new author can read the whole job once, in two minutes, in both languages.</p>
+          <p><strong>Acceptance test:</strong> The page lists the five steps with the same labels as the UI; the Turkish summary is present; every caveat in section 9 is covered.</p>
+          <p><strong>Files:</strong> <code>docs/help.html</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G5-VERIFY" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G5 - Verification and documentation</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="G5-VERIFY">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G5-VERIFY"></div></div>
+    <p class="task-group-note">Why these belong together: T-18..T-20 prove the boundary and the guides, then record the result. A release without the harness evidence would ship the most important rule untested.</p>
+
+    <div class="task-item" data-task-id="T-18" data-group="G5-VERIFY" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-18</span>
+          <span class="task-title">Behaviour harness for the boundary and the gates</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-18 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The rule "no raw reference material" is the core guarantee; it needs executable proof instead of a manual promise.</p>
+          <p><strong>How we will solve it:</strong> Build a temporary VM harness (same pattern as the earlier CurriculumBuilder harnesses) with fixtures for: status model cases, gate decisions, prompt content for all four generators, bulk skip and report, library-not-loaded, whitespace-only generated content, opted-out part and legacy lessons. Assert that no captured prompt contains a reference part URL or raw part text.</p>
+          <p><strong>Benefit:</strong> The guarantee is proven on every change, not just reviewed by eye.</p>
+          <p><strong>Acceptance test:</strong> At least 30 assertions pass; the prompt inspection covers all four generators; the bulk fixture reports the exact skipped lesson.</p>
+          <p><strong>Files:</strong> temporary harness under a git-ignored temp folder (not committed)</p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-19" data-group="G5-VERIFY" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-19</span>
+          <span class="task-title">Headless UI verification</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-19 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The guided states are visual; a passing logic harness does not prove that the strip, banner and dialog render correctly.</p>
+          <p><strong>How we will solve it:</strong> Render a static harness page with the real stylesheet and assert the DOM for: the four strip states, the lesson banner rows, the blocked dialog content, the disabled button labels and the raw chips. Capture screenshots at 1280 px and 820 px width.</p>
+          <p><strong>Benefit:</strong> The guided UI is verified as the author sees it, including narrow widths.</p>
+          <p><strong>Acceptance test:</strong> DOM assertions pass for every state; screenshots show no clipped or overlapping element.</p>
+          <p><strong>Files:</strong> temporary harness + screenshots (not committed)</p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-20" data-group="G5-VERIFY" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-20</span>
+          <span class="task-title">Build stamps, SSOT and control-tower index</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-small">Very small thing</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-20 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A shipped behavior that is not recorded makes the next session repeat the analysis.</p>
+          <p><strong>How we will solve it:</strong> Bump the JS/CSS/HTML build stamps, move the finished tasks to "done" in this section, append the release-log row (only when the author says SHIP), regenerate <code>_docs/index.html</code> with <code>npm run ssot:index</code> and add the build number to section 3 when capabilities change.</p>
+          <p><strong>Benefit:</strong> The documentation matches what is deployed.</p>
+          <p><strong>Acceptance test:</strong> Build stamps match the code; the task chips show done; the index lists this SSOT; the release log has one row per release.</p>
+          <p><strong>Files:</strong> all three app files, <code>docs/ssot.html</code>, <code>_docs/index.html</code></p>
+          <p><strong>Status:</strong> not started - edit <code>data-task-status</code> on this task div; the chip and the progress bars update automatically.</p>
+        </div>
+      </details>
+    </div>
+</section>
   <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
-  <p>Future ideas live here until they are decided. We discuss each idea and
-  write the outcome inside its details. An agreed idea moves to the task list
-  (section 15) with a priority; a rejected idea is marked Ignored with the
-  reason. Tick the checkbox when an idea is done - progress is remembered by
-  the browser per document.</p>
-
-  <!-- Auto-updated by ssot.js: done / waiting / ignored percentages. -->
+  <p>Ideas are discussed here before they become work. An agreed idea moves to
+  section 15; a rejected one is marked ignored with the reason.</p>
   <div class="idea-stats-bar">
     <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
     <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
   </div>
-
-  <!-- TEMPLATE: one .idea-item per idea. data-idea-id must be unique;
-       data-idea-status: new | discussing | ignored. Done = the checkbox. -->
-  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
   <div class="idea-item" data-idea-id="I-01" data-idea-status="new">
     <details>
       <summary>
         <span class="idea-id">I-01</span>
-        <span class="idea-title">[Short idea name]</span>
-        <span class="idea-status-chip" data-idea-status-chip></span>
+        <span class="idea-title">Rewrite all raw parts in one queue</span>
         <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
       </summary>
       <div class="idea-details">
-        <p><strong>Idea:</strong> [what the idea is]</p>
-        <p><strong>Why:</strong> [what it would improve]</p>
-        <p><strong>Discussion / outcome:</strong> [notes and decisions; or "Ignored - reason"]</p>
+        <p>Open each raw part in the Studio one after another, with the same picture settings, and record the result. Saves many manual open/close cycles on a long reference document. Discussed as Q-01; the default plan keeps one part at a time (L-03).</p>
       </div>
     </details>
   </div>
-  END OF TEMPLATE SAMPLE -->
+  <div class="idea-item" data-idea-id="I-02" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-02</span>
+        <span class="idea-title">Turkish interface language</span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-02 as done" />
+      </summary>
+      <div class="idea-details">
+        <p>The tool UI is English; the team writes in Turkish. A full translation is a separate decision (L-04). The help page carries a Turkish quick start meanwhile.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-03" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-03</span>
+        <span class="idea-title">Regenerate lessons created before the rule</span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-03 as done" />
+      </summary>
+      <div class="idea-details">
+        <p>Content generated from raw parts before this change is kept but may contain close wording. A one-time sweep can list those lessons and regenerate them after the parts are rewritten. Proposed as the Q-03 default: one warning row with a Regenerate button, not an automatic rewrite.</p>
+      </div>
+    </details>
+  </div>
 
   <h2 id="sec-testplan">17. Test plan - step by step</h2>
-  <p>[Preparation: what accounts, tenants, browsers, and test data the pass
-  needs. Keep the browser console open and filter by [trace keyword] - every
-  [operation] writes a trace line.]</p>
+  <p>Preparation: one curriculum with at least two reference documents, one
+  lesson with Ready documents only, one lesson with a rewritten part and one
+  lesson with a raw part. Keep the browser console open - the tool logs
+  <code>[REF:LIBRARY]</code> and <code>[LESSON:DOC]</code> lines for every
+  library and lesson-doc action.</p>
   <h3>17.1 Scenarios</h3>
   <ol>
-    <li><strong>[Scenario ID] - [name].</strong> Steps: [exact clicks].
-    PASS if: [observable result].</li>
-    <li><strong>[Scenario ID] - [name].</strong> Steps: [exact clicks].
-    PASS if: [observable result].</li>
+    <li><strong>TP-01 - happy path.</strong> Upload a reference document, split it, rewrite one part, send it to a lesson, generate Study Content. <em>PASS if:</em> the strip advances at each step and the generated content appears without a reload.</li>
+    <li><strong>TP-02 - raw part blocks all four generators.</strong> Send a raw part to a lesson and press each Generate button. <em>PASS if:</em> all four are disabled with the part name in the title, and the dialog lists that part with its pages.</li>
+    <li><strong>TP-03 - rewrite unlocks.</strong> Rewrite the part from the dialog, close the Studio, return to the lesson. <em>PASS if:</em> the banner and all four buttons unlock without a reload.</li>
+    <li><strong>TP-04 - no raw text in prompts.</strong> Run each generator with a rewritten part and inspect the captured prompt. <em>PASS if:</em> the prompt contains the rewritten text and no reference part URL.</li>
+    <li><strong>TP-05 - bulk skip.</strong> Run Generate All AI Content on a curriculum with one blocked lesson. <em>PASS if:</em> that lesson is skipped, the rest complete, and the report lists it.</li>
+    <li><strong>TP-06 - legacy lesson.</strong> Open a lesson created before this change with a raw part. <em>PASS if:</em> it is blocked and the banner says which part to rewrite, with no automatic generation.</li>
+    <li><strong>TP-07 - opted-out part.</strong> Switch a raw part off with <code>useInGeneration = false</code>. <em>PASS if:</em> it is listed as ignored, does not block, and does not enter the prompt.</li>
+    <li><strong>TP-08 - library still loading.</strong> Open a lesson while the library query is pending. <em>PASS if:</em> the status is checking and the buttons stay locked until the query resolves.</li>
+    <li><strong>TP-09 - pictures are advisory.</strong> Leave an unreplaced picture on a part and rewrite it. <em>PASS if:</em> generation is allowed and the picture warning is shown, not a block.</li>
+    <li><strong>TP-10 - narrow layout.</strong> Repeat TP-01 and TP-02 at 820 px width. <em>PASS if:</em> the strip wraps, the banner collapses and the dialog fits without horizontal scroll.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
     <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
-    <tr><td>[Group of scenarios]</td><td></td><td></td></tr>
+    <tr><td>TP-01 - TP-05 (core)</td><td></td><td></td></tr>
+    <tr><td>TP-06 - TP-10 (edge and layout)</td><td></td><td></td></tr>
   </table>
-  <p><strong>Publish gate:</strong> [the exact condition under which this
-  tool is allowed to be published - e.g. "publish only when every MUST
-  scenario PASSES and T-01..T-03 ship in the same release"].</p>
-  <p><strong>Progress log:</strong> [append one line per completed scenario
-  with the date and the observed evidence - keep this a running history.]</p>
+  <p><strong>Publish gate:</strong> publish only when TP-01, TP-02, TP-03 and TP-04 PASS and G1-TRUTH ships in the same release as the first guided screen (G2 or G3).</p>
+  <p><strong>Progress log:</strong> append one line per completed scenario with the date and the observed evidence.</p>
 
   <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
-  <p>Every risk or side effect of a change that is NOT pushed yet lives here,
-  linked to its release group (section 15). <strong>Before every push</strong>
-  re-evaluate every OPEN risk of the groups being pushed: solve them one by
-  one (tick the checkbox), or mark the risk Accepted
-  (<code>data-risk-status="accepted"</code>) with a reason and the date, and
-  update the <code>Last re-evaluation</code> line inside the risk. A group is
-  push-ready when its tasks are done AND it has no OPEN risks - the task
-  panel shows a PUSH READY badge per group and the open-risk count.</p>
-
-  <!-- Auto-updated by ssot.js: open / solved / accepted counts. -->
+  <p>Every risk of the guided-pipeline change, linked to its release group.
+  Re-evaluate each open risk before every push.</p>
   <div class="risk-stats-bar">
     <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
     <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
   </div>
-
-  <!-- TEMPLATE: one .risk-item per risk or side effect. data-risk-id unique;
-       data-group = the release group it belongs to (must match a
-       data-release-group in section 15; leave empty for cross-cutting risks).
-       data-risk-level: critical (mandatory - blocks every push until solved)
-       | high (blocks unless accepted) | medium (warns) | low (nice-to-have,
-       reported only).
-       data-risk-status: open | accepted. Solved = the checkbox. -->
-  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
-  <div class="risk-item" data-risk-id="R-01" data-group="[GROUP-KEY]" data-risk-level="high" data-risk-status="open">
+  <div class="risk-item" data-risk-id="R-01" data-group="G1-TRUTH" data-risk-level="high" data-risk-status="open">
     <details>
       <summary>
         <span class="risk-id">R-01</span>
-        <span class="risk-title">[Risk or side effect name]</span>
+        <span class="risk-title">Content generated before the rule may contain raw wording</span>
         <span class="risk-severity-chip" data-risk-severity-chip></span>
         <span class="risk-status-chip" data-risk-status-chip></span>
         <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" />
       </summary>
       <div class="risk-details">
-        <p><strong>Applies to:</strong> [task T-xx / whole group]</p>
-        <p><strong>What can go wrong:</strong> [the side effect if this ships wrong]</p>
-        <p><strong>Likelihood / impact:</strong> [how likely, how bad]</p>
-        <p><strong>Mitigation:</strong> [what we do about it]</p>
-        <p><strong>Last re-evaluation:</strong> [date + result - update before every push]</p>
+        <p><strong>Applies to:</strong> G3-LESSONGUIDE (T-11, T-14), G4-ONBOARD (T-17).</p>
+        <p><strong>What can go wrong:</strong> lessons generated before the boundary keep content that may be close to the original source; the new gate cannot detect it.</p>
+        <p><strong>Likelihood / impact:</strong> High likelihood on older curricula / high impact (copyright risk).</p>
+        <p><strong>Mitigation:</strong> the lesson banner marks lessons whose material is raw; Q-03 proposes one Regenerate action; the help page explains the re-run.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, mitigation planned.</p>
       </div>
     </details>
   </div>
-  END OF TEMPLATE SAMPLE -->
-
-  <p class="ok"><strong>Overall verdict.</strong> [One paragraph: is it safe to
-  test locally, is it safe to publish, and under which condition.]</p>
+  <div class="risk-item" data-risk-id="R-02" data-group="G1-TRUTH" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-02</span>
+        <span class="risk-title">False block from whitespace-only generated content</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-01, T-04.</p>
+        <p><strong>What can go wrong:</strong> a stored generated document that contains only markup would be treated as rewritten and unlock generation with no real content.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high (an empty or raw-derived document reaches the AI).</p>
+        <p><strong>Mitigation:</strong> the rewrite state strips tags and whitespace before deciding; the harness includes the whitespace-only fixture.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, test planned.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-03" data-group="G1-TRUTH" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-03</span>
+        <span class="risk-title">Library not loaded while a lesson is open</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-03 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-01, T-04, T-11.</p>
+        <p><strong>What can go wrong:</strong> before the library query resolves, the app cannot know if a part is rewritten; an optimistic unlock would let raw material through.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high.</p>
+        <p><strong>Mitigation:</strong> the status is <code>checking</code> until the query resolves and every gate stays locked; a visible line says "Checking the reference library".</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, default locked.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-04" data-group="G1-TRUTH" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-04</span>
+        <span class="risk-title">Longer prompts after adding reference context</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-04 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-02, T-03.</p>
+        <p><strong>What can go wrong:</strong> adding generated reference text to lesson prompts increases token use and may hit model limits.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / low.</p>
+        <p><strong>Mitigation:</strong> the 40,000 character budget, the truncation note, and the per-run counter in the busy label.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, budget fixed.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-05" data-group="G1-TRUTH" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-05</span>
+        <span class="risk-title">A part is rewritten while a bulk run is executing</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-05 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-05.</p>
+        <p><strong>What can go wrong:</strong> the material state changes mid-run; a lesson evaluated as blocked at the start could be generated with new content, or the reverse.</p>
+        <p><strong>Likelihood / impact:</strong> Low / medium.</p>
+        <p><strong>Mitigation:</strong> the bulk plan is frozen at the start and the document URL is re-checked before each lesson, exactly like the existing generation guard.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, plan frozen.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-06" data-group="G4-ONBOARD" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-06</span>
+        <span class="risk-title">Wording changes confuse existing authors</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-06 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-16, T-17.</p>
+        <p><strong>What can go wrong:</strong> an author who learned "Real/Source" or "Generate" may look for the old words.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / low.</p>
+        <p><strong>Mitigation:</strong> the help page lists the old and the new word side by side; the tour repeats the model once.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, help planned.</p>
+      </div>
+    </details>
+  </div>
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test locally when G1-TRUTH ships
+  together with T-18. Safe to publish when TP-01..TP-04 pass, R-01 and R-02
+  are mitigated, and the help page (T-17) describes the new vocabulary.</p>
 
   <h2 id="sec-releases">19. Release log</h2>
   <p>One row per published release. The <code>npm run rel</code> script appends
@@ -612,7 +1150,7 @@
 
   <div class="footer">
     Curriculum Builder - single source of truth for all decisions about this
-    tool. Version 0.1, 2026-09-21.
+    tool. Version 1.1, 2026-11-30.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

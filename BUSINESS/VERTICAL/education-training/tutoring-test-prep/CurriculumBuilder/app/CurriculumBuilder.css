@@ -1,4 +1,4 @@
-/* css build 2026-11-18-93 */
+/* css build 2026-11-18-94 */
 /* ── Curriculum Builder ── */
 /* ── Reset & Base ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2861,3 +2861,31 @@ body.drawer-scroll-locked {
   .sd-crop-side { flex: 0 0 auto; max-height: 34%; border-left: 0; border-top: 1px solid var(--border); }
   .sd-crop-help { top: auto; bottom: 10px; right: 10px; }
 }
+
+/* ── Guided pipeline (G1): generation lock and input summary ── */
+.lesson-generate-hint {
+  flex: 1 1 100%;
+  display: block;
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #64748b;
+}
+.lesson-generate-hint.is-locked { color: #b45309; font-weight: 600; }
+.btn.is-material-locked { opacity: 0.55; cursor: not-allowed; }
+.sd-blocker-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sd-blocker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #1e293b;
+}
+.sd-blocker-row .btn { flex: 0 0 auto; }

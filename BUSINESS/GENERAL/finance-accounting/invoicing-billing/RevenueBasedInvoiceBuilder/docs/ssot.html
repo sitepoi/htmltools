@@ -74,8 +74,8 @@
     updated to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.7</td></tr>
-    <tr><th>Last updated</th><td>2026-11-04</td></tr>
+    <tr><th>Document version</th><td>0.10</td></tr>
+    <tr><th>Last updated</th><td>2026-11-29</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (RevenueBasedInvoiceBuilder).</td></tr>
     <tr><th>Primary code areas</th><td><code>app/RevenueBasedInvoiceBuilder.css</code>, <code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.js</code>, <code>app/test-harness.html</code></td></tr>
@@ -317,17 +317,24 @@
     </tr>
     <tr>
       <td>C-21</td>
-      <td>Company identity linked to a CompanyProfile object: pick a profile once in Settings, the tool reads legal name, tax numbers, email, phone and address from that object and caches them for invoice output. Manual company fields remain a fallback when object access is not configured.</td>
-      <td><code>loadCompanyProfiles</code>, <code>syncLinkedCompanyProfile</code>, <code>companyFromProfileObject</code></td>
-      <td>2026-11-04</td>
-      <td>D-RBIB-28 / verified with mock objects and in headless browser on 2026-11-04</td>
+      <td>Company and invoicing details live only in the linked CompanyProfile object: the record stores the profile id and nothing else. Settings reads legal name, tax numbers, email, phone, invoice address, payment instructions, footer note and logo from the profile, and every edit is written back to it. Print and email require the profile to be loaded. The picker queries with the shared scope (configurable with the companyProfileScope param) and names the queried type when the list is empty. The profile records live in om_private_objects, so the field's allowedObjectTypes entry must include targetCollection: private; scope stays shared, because instance filters the query to the current record.</td>
+      <td><code>resolveCompanyProfileValue</code>, <code>companyDetails</code>, <code>buildCompanyProfilePatchFromForm</code>, <code>saveCompanyProfileToCms</code>, <code>syncLinkedCompanyProfile</code></td>
+      <td>2026-11-29</td>
+      <td>D-RBIB-31 and D-RBIB-32 / verified with a nested mock profile, a scripted read-write run and an overlapping-save run on 2026-11-29</td>
     </tr>
     <tr>
       <td>C-22</td>
-      <td>Settings save automatically: every company, default and support-type control writes straight into the tool value, which the CMS host saves like any other html-tool field. There is no Save Settings button and no per-change toast.</td>
-      <td><code>autoSaveSettings</code>, <code>readInvoiceDefaultsFromForm</code>, <code>renderSettingsSupportTypes</code></td>
+      <td>Invoice defaults autosave in this record without a Save button: default customer and support type, support types, currency, tax rate, prefix, next number and payment terms. Company and invoicing fields instead autosave to the linked profile.</td>
+      <td><code>autoSaveSettings</code>, <code>readInvoiceDefaultsFromForm</code>, <code>renderSettingsSupportTypes</code>, <code>queueProfileSave</code></td>
       <td>2026-11-04</td>
-      <td>D-RBIB-29 / verified with a scripted settings run on 2026-11-04</td>
+      <td>D-RBIB-29 and D-RBIB-31 / verified with scripted settings runs</td>
+    </tr>
+    <tr>
+      <td>C-24</td>
+      <td>The profile value is resolved wherever the CMS stores it: top-level keys, a nested html-tool field key (object or JSON string), or the productData bag. Updates write to the same key, so fields outside the profile value are never touched.</td>
+      <td><code>resolveCompanyProfileValue</code></td>
+      <td>2026-11-29</td>
+      <td>D-RBIB-31 / verified with the nested companyProfile mock on 2026-11-29</td>
     </tr>
     <tr>
       <td>C-23</td>
@@ -690,28 +697,16 @@ total      = round2(subtotal + taxAmount)
       <td>The document must print cleanly with minimal ink and be reusable by any company; the template is the visual reference. Line rows stay tight (8px vertical padding) so a normal month fits on one page.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
-    <tr>
+        <tr>
       <td>D-RBIB-28</td><td>2026-11-04</td>
-      <td>Company identity is not maintained in this tool. The Settings tab lists CompanyProfile objects (mainObjectType <code>company-profile-uniconbaseapps</code> by default, override with the <code>companyProfileType</code> param), the user links one profile, and the tool reads the legal name, tax numbers, email, phone and address from it. The mapped values are cached in <code>DB.company</code> so print/PDF/email work offline and keep working if the profile is later unreadable. A <code>Sync now</code> button refreshes the cache; manual fields stay editable only while no profile is linked.</td>
-      <td>One company identity across tools; invoices, profiles and future documents must not drift. The link requires <code>allowObjectCRUD: yes</code> in the field settings; when object access is unavailable the tool falls back to manual company details instead of breaking.       <td class="status-adopted">Adopted</td>
-    </tr>
-    <tr>
-    <tr>
-      <td>D-RBIB-29</td><td>2026-11-04</td>
-      <td>Settings save automatically. Every company field, default and support type writes into <code>DB</code> as it changes (<code>persist()</code> while typing, <code>persistNow()</code> when a control settles) and the CMS host saves the field value like any other html-tool. The Save Settings button, its action row and the per-save success toast are removed. Change events also normalise what is on screen: prefix falls back to INV, sequence to 1, and the tax rate is clamped to 0-100.</td>
-      <td>A second save button duplicates the CMS Save and makes the user think the tool owns persistence. Typing is saved after the 350 ms debounce, so a value is not lost on a tab switch. Risk: a rapid edit followed by an immediate tab switch can save the newest draft only after the debounce; the value is still written because the debounce is not cancelled by rendering.</td>
-      <td class="status-adopted">Adopted</td>
-    </tr>
-    <tr>
-      <td>D-RBIB-30</td><td>2026-11-04</td>
-      <td>The danger zone is removed: no Delete All Data button, no two-step arm timer and no empty-database reset. The tool keeps only per-record removal (delete an invoice, delete a customer, reset pricing to the agreement defaults).</td>
-      <td>No user asked for a wholesale reset, and the button risked destroying the whole record from one screen. Removing the affected records one by one is the supported path.</td>
-      <td class="status-adopted">Adopted</td>
+      <td>Company identity was linked to a CompanyProfile object and cached in <code>DB.company</code> so print/PDF/email kept working offline; a Sync now button refreshed the cache and manual fields were the fallback.</td>
+      <td>One company identity across tools; invoices and profiles must not drift. This row is history: the cache and manual fallback were removed on 2026-11-29 so the profile is the only place company data lives.</td>
+      <td class="status-rejected">Superseded (2026-11-29) by D-RBIB-31</td>
     </tr>
     <tr>
       <td>D-RBIB-29</td><td>2026-11-04</td>
-      <td>Settings save automatically. Every company field, default and support type writes into <code>DB</code> as it changes (<code>persist()</code> while typing, <code>persistNow()</code> when a control settles) and the CMS host saves the field value like any other html-tool. The Save Settings button, its action row and the per-save success toast are removed. Change events also normalise what is on screen (prefix falls back to INV, sequence to 1, tax rate clamped to 0-100).</td>
-      <td>A second save button duplicates the CMS Save and invites the user to think the tool owns persistence. Risk: a typing pause is saved after the 350 ms debounce, so a value is never lost on a tab switch; change events re-render only the Settings tab and the stats ribbon, never the whole app.</td>
+      <td>Settings save automatically: every control writes into the tool value as it changes (<code>persist()</code> while typing, <code>persistNow()</code> when a control settles) and the CMS host saves the field like any other html-tool. The Save Settings button, its action row and the per-save success toast are removed. Change events also normalise the prefix (INV fallback), the sequence (minimum 1) and the tax rate (0-100).</td>
+      <td>A second save button duplicates the CMS Save and makes the user think the tool owns persistence. Company and invoicing fields now write to the profile instead (D-RBIB-31).</td>
       <td class="status-adopted">Adopted</td>
     </tr>
     <tr>
@@ -720,15 +715,22 @@ total      = round2(subtotal + taxAmount)
       <td>No user asked for a wholesale reset and the button risked destroying the whole record from one screen. Removing the affected records one by one is the supported path.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
-      <td>D-RBIB-29</td><td>2026-11-04</td>
-      <td>Settings save automatically. Every company field, default and support type writes into <code>DB</code> as it changes (<code>persist()</code> while typing, <code>persistNow()</code> when a control settles) and the CMS host saves the field value like any other html-tool. The Save Settings button, its action row and the per-save success toast are removed. Change events also normalise what is on screen: prefix falls back to INV, sequence to 1, and the tax rate is clamped to 0-100.</td>
-      <td>A second save button duplicates the CMS Save and makes the user think the tool owns persistence. Typing is saved after the 350 ms debounce, so a value is not lost on a tab switch. Risk: a rapid edit followed by an immediate tab switch can save the newest draft only after the debounce; the value is still written because the debounce is not cancelled by rendering.</td>
+    <tr>
+      <td>D-RBIB-31</td><td>2026-11-29</td>
+      <td>Company and invoicing data live only in the linked CompanyProfile object. This record stores only the profile id. Every company and invoicing field in Settings reads from the profile on load and writes back with <code>requestObjects('update')</code> to the same resolved field key; the tool never persists a copy of the legal name, tax numbers, email, phone, address, logo, payment instructions or footer note. Print and email require the profile to be loaded.</td>
+      <td>The profile is the single source of truth across the CMS and the CompanyProfile tool; the cached copy drifted and forced duplicate edits. The resolver handles the real record shape, where the tool value sits under its html-tool field id inside <code>data_categoriesBased</code>, and writes back to that key so neighbouring fields stay untouched. Risk: the field needs <code>allowObjectCRUD: yes</code> and an <code>allowedObjectTypes</code> editor entry; without it the fields are read-only and the screen says what to enable. A simultaneous save in the CompanyProfile tool can still conflict; the tool retries once and then reports the error (D-RBIB-32). Every save re-reads the object immediately before the update so the bridge has the current base version, and the Settings labels reuse the CompanyProfile field names: Legal company name, Tax number / ID, Billing email, Phone, Use the headquarters address, Street address, City, State / province, Postal / ZIP code, Country, Payment instructions, Footer note, Invoice Logo.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
     <tr>
-      <td>D-RBIB-30</td><td>2026-11-04</td>
-      <td>The danger zone is removed: no Delete All Data button, no two-step arm timer and no empty-database reset. The tool keeps only per-record removal (delete an invoice, delete a customer, reset pricing to the agreement defaults).</td>
-      <td>No user asked for a wholesale reset, and the button risked destroying the whole record from one screen. Removing the affected records one by one is the supported path.</td>
+      <td>D-RBIB-32</td><td>2026-11-29</td>
+      <td>Profile writes are serialized and self-healing: one <code>requestObjects('update')</code> is in flight at a time, an edit made during a write schedules a single follow-up write, every write starts with a fresh <code>get</code>, and a version conflict is retried once after 300 ms. A background refresh (boot, tab switch) never replaces pending edits. A conflict on the profile list query or on the profile get is retried once and shown as a transient refresh warning, not as allowedObjectTypes guidance. After each write the Settings line reports "details are saved directly to this profile; the CMS Save on this record is not needed for them" plus the saved time, or the exact write error.</td>
+      <td>The CompanyProfile object is shared with the CompanyProfile tool, so overlapping writes produced "Save conflict: the object was modified elsewhere", and the previous message made that look like a field-setup problem. The record's own CMS Save stays inactive after a company edit because the record value only holds <code>profileId</code> - the company data was already written to the profile, so there is genuinely nothing in this record to save. Load conflicts are retried because another tab can still be finishing a write; a real permission problem still shows the configuration entry.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-33</td><td>2026-11-29</td>
+      <td>Money and percentage fields carry visible units. The pricing tables label the rate column <code>Rate (%)</code> and state that rates are percentages and fee/cap amounts are in the active currency. Tax rate, support fee, invoice revenue, negotiated fee and additional-line amounts show a <code>%</code> or currency suffix. Read-only pricing replaces inputs with formatted static values such as <code>1.1%</code> and <code>$550.00</code>, and a larger type scale is applied through <code>rbi-readonly-view</code> on the shell and both modal backdrops. Write actions stay hidden in read-only customer and invoice modals.</td>
+      <td>A bare <code>1.1</code> or <code>550</code> forced readers to infer the unit from a distant column header, and disabled inputs at 13.5px were hard to read. Attaching the unit to the field and increasing the read-only scale makes percentages and money unambiguous without changing the calculation.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
   </table>

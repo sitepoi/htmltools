@@ -24,15 +24,15 @@
 
 <h2 id="before">2. Before you start</h2>
 <ul>
-  <li>Editors can create invoices and manage customers; only admins can edit the default pricing agreement, delete customers or invoices, or reset data.</li>
+  <li>Editors can create invoices and manage customers; only admins can edit the default pricing agreement or delete customers and invoices.</li>
   <li>One tool instance is one vendor record with many customers - add them in the Customers tab.</li>
-  <li>Fill Settings first: your company details, currency, tax rate, invoice prefix and the default customer.</li>
+  <li>Link a <strong>company profile</strong> in Settings first. The company and invoicing details (legal name, tax numbers, address, payment instructions, footer note and logo) are read from that profile and saved back to it; this record stores only the link. Then set the currency, tax rate, invoice prefix and the default customer.</li>
 </ul>
 
 <h2 id="howto">3. Step by step</h2>
 <ol>
   <li>Add your customers in the <strong>Customers</strong> tab - each one uses the default waterfall unless you give them their own rates.</li>
-  <li>In Settings, define your <strong>support types</strong> (name + optional monthly fee), pick the default, and <strong>upload your company logo</strong>.</li>
+  <li>In Settings, review the <strong>company and invoicing details</strong> taken from the linked profile, define your <strong>support types</strong> (name + optional monthly fee) and pick the default.</li>
   <li>Click <strong>+ New Invoice</strong>, pick the <strong>customer</strong>, the <strong>support type</strong> and the billing month.</li>
   <li>Enter the <strong>monthly ticket revenue</strong> - the waterfall breakdown updates on every keystroke using that customer's rates.</li>
   <li>Add <strong>additional lines</strong> for custom work, integrations or new agreements from this month.</li>
@@ -49,7 +49,11 @@
   <tr><td>How do I add extra work to an invoice?</td><td>Use the Additional lines box on the invoice: a description and an amount per line (integrations, custom work, one-time agreements).</td></tr>
   <tr><td>How does the support type work?</td><td>Each support type has a name and an optional monthly fee. The invoice uses the default from Settings unless you pick another one; the fee is added as its own line.</td></tr>
   <tr><td>Why does my printed invoice only show some bracket rows?</td><td>Only the brackets that actually contributed to the fee are printed - zero rows are omitted so the invoice stays clean. The in-app breakdown still shows the full waterfall.</td></tr>
-  <tr><td>How do I get my logo on invoices?</td><td>Settings &gt; Company logo &gt; Upload. The field needs allowUpload: yes in the CMS field settings; the logo then appears on printed and emailed invoices.</td></tr>
+  <tr><td>How do I get my logo on invoices?</td><td>Settings &gt; Invoicing &gt; Invoice Logo &gt; Upload. The logo is written to the linked company profile, so the profile tool shows it too; the field needs allowUpload: yes in the CMS field settings.</td></tr>
+  <tr><td>Why is the company profile list empty?</td><td>The type is stored in om_private_objects, so the field needs allowObjectCRUD: yes and this allowedObjectTypes entry: { "mainObjectType": "company-profile-uniconbaseapps", "role": "editor", "scope": "shared", "targetCollection": "private" }. Private is targetCollection, not scope - scope must stay shared; instance filters the query to this record only. After changing the field setting, reload the record.</td></tr>
+  <tr><td>I changed a field here but the company profile still shows the old value</td><td>Changes save when the field loses focus (or after a 0.7 s pause); every save re-reads the profile before writing and overlapping saves queue behind each other. If the CompanyProfile tool is open in another tab, reload that record - it keeps its own in-memory copy. The Settings status shows the last saved time and the browser console logs each save.</td></tr>
+  <tr><td>I clicked the CMS Save after changing the Tax number / ID and it said there was nothing to save</td><td>That is correct for company and invoicing fields: they are written straight to the linked profile as soon as they settle, and this record itself stores only the profile id - so there is nothing left in this record to save. The Settings line says "details are saved directly to this profile" and shows the last saved time. Open the profile in the CompanyProfile tool to see the new value.</td></tr>
+  <tr><td>I get "Save conflict: the object was modified elsewhere"</td><td>The profile was being written by another tool or tab at the same moment. Writes are serialized, every write re-reads the object first and a conflict is retried once; if it still fails, the Settings line shows the write error and editing the field again retries. Close or reload the CompanyProfile tool if it has unsaved changes. A conflict while the list or profile loads is retried once too and is not an allowedObjectTypes problem.</td></tr>
   <tr><td>How do I give one customer different rates?</td><td>Open the customer in the Customers tab, uncheck "Use the default waterfall" and edit their brackets (or copy the default first).</td></tr>
   <tr><td>What happens when revenue is above CA $3,000,000?</td><td>The standard brackets apply up to $3,000,000 and the form asks for the negotiated fee for the rest - you cannot save without it.</td></tr>
   <tr><td>Can a rate change later?</td><td>Admins edit the default waterfall in the Pricing Agreement tab and editors edit per-customer waterfalls; already saved invoices keep the amounts they were issued with.</td></tr>

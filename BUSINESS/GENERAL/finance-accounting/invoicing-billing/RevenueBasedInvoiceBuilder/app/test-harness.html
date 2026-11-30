@@ -109,14 +109,15 @@ body.th-bare #app-container { min-height: 100vh; }
         <span class="rbi-card-sub" id="rbi-pricing-saved">changes apply to new invoices only</span>
       </div>
       <p class="rbi-note">The subscription fee is computed from the customer's <strong>monthly ticket revenue</strong> with a waterfall: each rate applies only to the revenue inside its bracket, never to the whole amount. Values below are the agreement defaults.</p>
+      <p class="rbi-note rbi-note-tight">Rates are percentages (%). Fee and cap amounts are in <strong id="rbi-pricing-currency">CAD</strong>.</p>
       <div class="rbi-price-wrap">
         <table class="rbi-table rbi-price-table">
           <thead>
             <tr>
               <th>Monthly ticket revenue</th>
-              <th>Rate</th>
+              <th>Rate (%)</th>
               <th>Fee on this portion (max)</th>
-              <th>Cumulative max</th>
+              <th>Cumulative max fee</th>
             </tr>
           </thead>
           <tbody id="rbi-price-body"></tbody>
@@ -140,11 +141,11 @@ body.th-bare #app-container { min-height: 100vh; }
   </section>
 
   <section class="rbi-pane" id="pane-settings">
-    <p class="rbi-note">Changes save automatically to this CMS record - there is no separate save button.</p>
+    <p class="rbi-note">Company and invoicing details are read from and saved to the linked company profile - this record stores only the link. Edits are written directly to the profile, so the CMS Save on this record is not needed for them.</p>
     <div class="rbi-card">
       <div class="rbi-card-head">
-        <span class="rbi-card-title">🏢 Provider - your company</span>
-        <span class="rbi-card-sub">linked to a CompanyProfile object and used on every invoice</span>
+        <span class="rbi-card-title">🏢 Company identity</span>
+        <span class="rbi-card-sub">read from and saved to the linked company profile</span>
       </div>
       <div class="rbi-form-grid">
         <div class="rbi-fld rbi-fld-full">
@@ -157,13 +158,35 @@ body.th-bare #app-container { min-height: 100vh; }
           </div>
           <p class="rbi-note" id="rbi-profile-status">Loading company profiles…</p>
         </div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-name">Company name</label><input type="text" id="rbi-st-name" class="rbi-input" placeholder="Acme Software Inc."></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-taxid">Tax / GST ID</label><input type="text" id="rbi-st-taxid" class="rbi-input" placeholder="123456789 RT0001"></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-email">Email</label><input type="text" id="rbi-st-email" class="rbi-input" placeholder="billing@company.com"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-name">Legal company name</label><input type="text" id="rbi-st-name" class="rbi-input" placeholder="Acme Software Inc."></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-taxid">Tax number / ID</label><input type="text" id="rbi-st-taxid" class="rbi-input" placeholder="123456789 RT0001"><span class="rbi-hint">Edits the first Sales Tax Registration in the profile.</span></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-email">Billing email</label><input type="text" id="rbi-st-email" class="rbi-input" placeholder="billing@company.com"><span class="rbi-hint">Stored in the Billing Address section of the profile.</span></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-phone">Phone</label><input type="text" id="rbi-st-phone" class="rbi-input" placeholder="+1 …"></div>
-        <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-st-address">Address</label><input type="text" id="rbi-st-address" class="rbi-input" placeholder="Street, city, province, postal code"></div>
         <div class="rbi-fld rbi-fld-full">
-          <label class="rbi-label">Company logo</label>
+          <label class="rbi-check"><input type="checkbox" id="rbi-st-billing-same"> Use the headquarters address</label>
+          <span class="rbi-hint">The address below is written to the company profile and printed on invoices.</span>
+        </div>
+        <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-st-addr1">Street address</label><input type="text" id="rbi-st-addr1" class="rbi-input" placeholder="100 King St W"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-city">City</label><input type="text" id="rbi-st-city" class="rbi-input" placeholder="Toronto"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-state">State / province</label><input type="text" id="rbi-st-state" class="rbi-input" placeholder="ON"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-postal">Postal / ZIP code</label><input type="text" id="rbi-st-postal" class="rbi-input" placeholder="M5X 1A9"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-country">Country</label><input type="text" id="rbi-st-country" class="rbi-input" placeholder="Canada"></div>
+      </div>
+    </div>
+
+    <div class="rbi-card">
+      <div class="rbi-card-head">
+        <span class="rbi-card-title">🧾 Invoicing</span>
+        <span class="rbi-card-sub">payment instructions and invoice branding</span>
+      </div>
+      <div class="rbi-form-grid">
+        <div class="rbi-fld rbi-fld-full">
+          <label class="rbi-label" for="rbi-st-payment">Payment instructions</label>
+          <textarea id="rbi-st-payment" class="rbi-input" rows="4" placeholder="Bank name, account or IBAN, e-transfer address, reference format"></textarea>
+        </div>
+        <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-st-footer">Footer note</label><input type="text" maxlength="160" id="rbi-st-footer" class="rbi-input" placeholder="Thank you for your business."><span class="rbi-hint">One optional line under the invoice total.</span></div>
+        <div class="rbi-fld rbi-fld-full">
+          <label class="rbi-label">Invoice Logo</label>
           <div class="rbi-logo-row">
             <span class="rbi-logo-thumb" id="rbi-logo-thumb">No logo</span>
             <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-upload-logo">⬆ Upload logo</button>
@@ -188,7 +211,7 @@ body.th-bare #app-container { min-height: 100vh; }
           <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-support-type">＋ Add support type</button>
         </div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-currency">Default currency</label><select id="rbi-st-currency" class="rbi-input rbi-select"></select></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-taxrate">Default tax rate %</label><input type="number" min="0" max="100" step="0.01" id="rbi-st-taxrate" class="rbi-input"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-taxrate">Default tax rate</label><div class="rbi-unit-field"><input type="number" min="0" max="100" step="0.01" id="rbi-st-taxrate" class="rbi-input"><span class="rbi-unit-suffix">%</span></div></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-prefix">Invoice prefix</label><input type="text" id="rbi-st-prefix" class="rbi-input" placeholder="INV"></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-nextseq">Next invoice number</label><input type="number" min="1" step="1" id="rbi-st-nextseq" class="rbi-input"></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-terms">Payment terms</label><select id="rbi-st-terms" class="rbi-input rbi-select"></select></div>
@@ -217,16 +240,16 @@ body.th-bare #app-container { min-height: 100vh; }
         <div class="rbi-form-grid">
           <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-inv-customer">Customer</label><select id="rbi-inv-customer" class="rbi-input rbi-select"></select></div>
           <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-month">Billing month</label><input type="month" id="rbi-inv-month" class="rbi-input"></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-revenue">Monthly ticket revenue</label><input type="number" min="0" step="0.01" id="rbi-inv-revenue" class="rbi-input" placeholder="160000"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-revenue">Monthly ticket revenue</label><div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-inv-revenue" class="rbi-input" placeholder="160000"><span class="rbi-unit-suffix" id="rbi-inv-revenue-currency">CAD</span></div></div>
           <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-currency">Currency</label><select id="rbi-inv-currency" class="rbi-input rbi-select"></select></div>
           <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-support">Support type</label><select id="rbi-inv-support" class="rbi-input rbi-select"></select></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-taxrate">Tax rate %</label><input type="number" min="0" max="100" step="0.01" id="rbi-inv-taxrate" class="rbi-input"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-taxrate">Tax rate</label><div class="rbi-unit-field"><input type="number" min="0" max="100" step="0.01" id="rbi-inv-taxrate" class="rbi-input"><span class="rbi-unit-suffix">%</span></div></div>
           <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-due">Due date</label><input type="date" id="rbi-inv-due" class="rbi-input"></div>
           <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-notes">Notes</label><input type="text" id="rbi-inv-notes" class="rbi-input" placeholder="Optional note on the invoice"></div>
         </div>
         <label class="rbi-check-row"><input type="checkbox" id="rbi-inv-minimum"> Charge the minimum fee on the first $20,000 of revenue</label>
         <div class="rbi-negotiated" id="rbi-negotiated-block" style="display:none">
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-negotiated">Negotiated fee for the revenue above CA $3,000,000</label><input type="number" min="0" step="0.01" id="rbi-inv-negotiated" class="rbi-input"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-negotiated">Negotiated fee for the revenue above CA $3,000,000</label><div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-inv-negotiated" class="rbi-input"><span class="rbi-unit-suffix" id="rbi-inv-negotiated-currency">CAD</span></div></div>
           <p class="rbi-note" id="rbi-negotiated-hint"></p>
         </div>
         <div class="rbi-lines-block">
@@ -282,14 +305,15 @@ body.th-bare #app-container { min-height: 100vh; }
             <span class="rbi-card-title">💧 Custom waterfall for this customer</span>
             <span class="rbi-card-sub">each rate applies only to the revenue inside its bracket</span>
           </div>
+          <p class="rbi-note rbi-note-tight">Rates are percentages (%). Fee and cap amounts are in <strong id="rbi-cu-pricing-currency">CAD</strong>.</p>
           <div class="rbi-price-wrap">
             <table class="rbi-table rbi-price-table">
               <thead>
                 <tr>
                   <th>Monthly ticket revenue</th>
-                  <th>Rate</th>
+                  <th>Rate (%)</th>
                   <th>Fee on this portion (max)</th>
-                  <th>Cumulative max</th>
+                  <th>Cumulative max fee</th>
                 </tr>
               </thead>
               <tbody id="rbi-cu-price-body"></tbody>
@@ -332,20 +356,23 @@ body.th-bare #app-container { min-height: 100vh; }
   var _role = initialRole;
   _readOnly = qp.get('ro') === '1';
 
-  /* Sample CompanyProfile objects (same schema the real tool saves). */
+  /* Sample CompanyProfile objects: the tool value lives under the html-tool
+     field id inside data_categoriesBased, exactly like the real record. */
   var SAMPLE_COMPANY_PROFILES = [
-    { id: 'cp_acme', name: 'Acme Software Inc.', productData: { data_categoriesBased: {
+    { id: 'cp_acme', name: 'Acme Software Inc.', productData: { data_categoriesBased: { companyProfile: {
       basicInfo: { legalName: 'Acme Software Inc.', tradeName: 'Acme', businessNumber: '123456789 RT0001' },
       headquarters: { address: '100 King St W', city: 'Toronto', state: 'ON', postal: 'M5X 1A9', country: 'Canada', email: 'billing@acmesoftware.ca', phone: '+1 (416) 555-0142' },
       billingAddress: { sameAsHQ: true, address: '', city: '', state: '', postal: '', country: '', email: 'billing@acmesoftware.ca' },
-      salesTaxDefinitions: [ { name: 'HST', rate: '13', taxNumber: '123456789 RT0001', notes: '' } ]
-    } } },
-    { id: 'cp_northwind', name: 'Northwind Labs Ltd.', productData: { data_categoriesBased: {
+      salesTaxDefinitions: [ { name: 'HST', rate: '13', taxNumber: '123456789 RT0001', notes: '' } ],
+      invoicing: { paymentInstructions: 'Interac e-Transfer: billing@acmesoftware.ca\nReference: the invoice number.', invoiceFooterNote: 'Thank you for your business.', logoUrl: '', logoName: '' }
+    } } } },
+    { id: 'cp_northwind', name: 'Northwind Labs Ltd.', productData: { data_categoriesBased: { companyProfile: {
       basicInfo: { legalName: 'Northwind Labs Ltd.', tradeName: 'Northwind', businessNumber: '987654321 RT0001' },
       headquarters: { address: '200 Bay St', city: 'Toronto', state: 'ON', postal: 'M5J 2J1', country: 'Canada', email: 'accounts@northwindlabs.ca', phone: '+1 (416) 555-0199' },
       billingAddress: { sameAsHQ: true, address: '', city: '', state: '', postal: '', country: '', email: '' },
-      salesTaxDefinitions: [ { name: 'HST', rate: '13', taxNumber: '987654321 RT0001', notes: '' } ]
-    } } }
+      salesTaxDefinitions: [ { name: 'HST', rate: '13', taxNumber: '987654321 RT0001', notes: '' } ],
+      invoicing: { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '' }
+    } } } }
   ];
 
   window.tool = {
@@ -376,7 +403,10 @@ body.th-bare #app-container { min-height: 100vh; }
     requestSave: function (cb) { console.log('[mock] requestSave'); if (cb) cb(null, true); },
     requestObjects: function (action, params, cb) {
       setTimeout(function () {
-        if (action === 'query') { cb(null, { objects: SAMPLE_COMPANY_PROFILES }); return; }
+        if (action === 'query') {
+          cb(null, { objects: qp.get('profilesEmpty') === '1' ? [] : SAMPLE_COMPANY_PROFILES });
+          return;
+        }
         if (action === 'get') {
           var found = null;
           for (var i = 0; i < SAMPLE_COMPANY_PROFILES.length; i++) {
@@ -384,6 +414,18 @@ body.th-bare #app-container { min-height: 100vh; }
           }
           if (found) cb(null, { object: found });
           else cb('Company profile not found');
+          return;
+        }
+        if (action === 'update') {
+          var target = null;
+          for (var j = 0; j < SAMPLE_COMPANY_PROFILES.length; j++) {
+            if (SAMPLE_COMPANY_PROFILES[j].id === params.objectId) { target = SAMPLE_COMPANY_PROFILES[j]; break; }
+          }
+          if (!target) { cb('Company profile not found'); return; }
+          var incoming = (params.productData && params.productData.data_categoriesBased) || {};
+          var stored = target.productData.data_categoriesBased;
+          Object.keys(incoming).forEach(function (key) { stored[key] = incoming[key]; });
+          cb(null, { ok: true });
           return;
         }
         cb('Unsupported requestObjects action: ' + action);
