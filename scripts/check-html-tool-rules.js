@@ -177,9 +177,6 @@ function checkTool(tool) {
   var buildUsageCount = (jsCode.match(/TOOL_BUILD/g) || []).length;
   var badgeUiPattern = /(textContent|innerHTML)\s*=\s*[^;\n]*TOOL_BUILD|TOOL_BUILD\s*\+[^;\n]*(textContent|innerHTML)/;
   var badgeFound = /tool-build-badge|toolBuildBadge|build-badge|tool build\s/i.test(html + '\n' + jsCode) || badgeUiPattern.test(jsCode);
-  if (buildMatch && (!badgeFound || buildUsageCountL)\s*=\s*[^;\n]*TOOL_BUILD|TOOL_BUILD\s*\+[^;\n]*(textContent|innerHTML)/;
-  var badgeFound = /tool-build-badge|toolBuildBadge|build-badge|tool build\s/i.test(html + '\n' + jsCode) || badgeUiPattern.test(jsCode);
-  if (buildMatch && (!badgeFound || buildUsageCountdBadge|build-badge|tool build\s/i.test(html + '\n' + jsCode) || badgeUiPattern.test(jsCode);
   if (buildMatch && (!badgeFound || buildUsageCount < 2)) {
     findings.push({ rule: 'BUILD_BADGE', file: rel(tool.htmlPath), line: 1, snippet: 'No visible build badge shows TOOL_BUILD', suggestion: 'Render "tool build <TOOL_BUILD>" in the tool header.' });
   }
@@ -306,7 +303,7 @@ function checkTool(tool) {
   /* R20 new API probes */
   ['requestUploadBinary', 'requestGenerateImage'].forEach(function (apiName) {
     var usedRegex = new RegExp('tool\\.' + apiName + '\\s*\\(');
-    if (!usedRegex.test(jsCode)) return;b
+    if (!usedRegex.test(jsCode)) return;
     var probeRegex = new RegExp('typeof\\s+tool\\.' + apiName + '\\b');
     if (!probeRegex.test(jsCode)) {
       findings.push({ rule: 'API_PROBE', file: rel(tool.jsPath), line: lineOfIndex(jsCode, jsCode.search(usedRegex)), snippet: 'tool.' + apiName + ' used without a typeof probe', suggestion: 'Probe the method and degrade gracefully on older hosts.' });

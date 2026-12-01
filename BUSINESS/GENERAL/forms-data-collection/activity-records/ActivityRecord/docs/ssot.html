@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Activity Record - Technical Source of Truth</title>
+  <!--
+  ────────────────────────────────────────────────────────────────────────────
+  SSOT TOOL TEMPLATE - _docs/templates/_ssot-template.html
+
+  HOW TO USE THIS TEMPLATE
+  0. The canonical rules entry point is _docs/DOCUMENTATION-RULES.md. This
+     template is the STRUCTURE; the rules document is the GOVERNANCE.
+  1. This template is copied into every tool folder as docs/ssot.html by
+     scripts/init-docs.js - never create a tool SSOT by hand.
+  2. Replace every [PLACEHOLDER] in the document.
+  3. Pick a UNIQUE decision ID prefix for this tool (e.g. D-AICPB, D-RTM).
+     Every decision row uses <prefix>-NN in order (01, 02, ...).
+  4. Remove all TEMPLATE comments (like this one) before the first publish.
+  5. Bump "Document version" on EVERY update, with "Last updated" date.
+  6. Never inline styles or scripts - the design lives in
+     _docs/assets/ssot.css and the shared behavior in _docs/assets/ssot.js,
+     linked below through ../../../../../../_docs/assets/.
+  7. Task management (section 15): group tasks into RELEASE GROUPS. A group
+     marked ONE PUSH must ship in a single push and must never be split; a
+     RELATED group must not be broken across releases either. Each task
+     shows its main name collapsed and full details on click; the done
+     checkbox is remembered by the browser per document.
+  8. The right task panel (always visible on wide screens) is generated from
+     section 15 - never write tasks twice. Edit the board in section 15 and
+     the panel, progress bars, and sidebar counter follow automatically.
+  9. Task statuses: give a task `data-task-status` - `not-started` (default),
+     `in-progress`, or `ignored` (excluded from the statistics). Ticking the
+     done checkbox switches the task to done; unticking returns it to the
+     previous status. Browser ticks stay in that browser only. PERMANENT
+     DONE is written into the file: set `data-task-status="done"` on the
+     task div (or `checked` on its checkbox) - `npm run rel` writes this
+     automatically for every pushed group.
+ 10. Ideas (section 16): future ideas are discussed there before they become
+     work. An agreed idea moves to the task list (section 15); a rejected one
+     is marked `data-idea-status="ignored"` with the reason in its details.
+     Done / waiting / ignored statistics update automatically.
+ 11. Push gate (section 18): every risk or side effect of a NOT-yet-pushed
+     change is written in the risk register and linked to its release group
+     (`data-group`). Before every push, re-evaluate every OPEN risk of the
+     groups being pushed: solve them one by one (tick the checkbox), or mark
+     the risk Accepted (`data-risk-status="accepted"`) with a reason and the
+     date, and update the `Last re-evaluation` line. Risk levels:
+     `critical` (mandatory - blocks every push until solved), `high` (blocks
+     unless accepted), `medium` (warns), `low` (nice-to-have, reported only).
+     A group shows PUSH READY in the task panel only when its tasks are done
+     AND it has no open risks.
+ 12. Push provenance: when running `npm run rel`, set
+     RELEASE_SSOT_GROUPS=all (or a comma-separated list of group keys) - every
+     task in the shipped groups is stamped with the version, commit and
+     date-time of that push, and the groups move to "pushed".
+ 13. Satellite documents: docs/webpage.html, docs/help.html,
+     docs/presentation.html, docs/social.html are GENERATED from this file +
+     the code by scripts/generate-docs.js (run by npm run rel). They are
+     satellites - when they disagree with this SSOT, this SSOT wins.
+     docs/updates.html is maintained automatically by npm run rel.
+
+  GOVERNANCE RULES (apply to every tool SSOT in this repo)
+  - A tool SSOT is the REAL single source of truth for one tool (app,
+    listing, or reporting). There is exactly one SSOT per tool folder.
+  - No tool code change is made without updating the related document in
+    the SAME change. A decision that is not in section 11 did not happen.
+  - The decision register is APPEND-ONLY. Never delete rows; reverse a
+    decision by marking it "Reversed (date)" with a reason.
+  - When the code and the document disagree, the document is updated first to
+    capture the final decision, then the code follows. Never silently leave
+    them divergent.
+  - Names must be self-explanatory. No cryptic abbreviations; acronyms are
+    always expanded next to their use.
+  - Keep the table structure of section 11 (ID, Date, Decision, Rationale,
+    Status) - the automated change-documentation reads these rows.
+  - When a tool exposes a profileConfig parameter or a profiles/ preset
+    library, section 4.1 (Profile configuration usage) is MANDATORY and the
+    profile-usage task type in section 15 must be used. The Profiles copy
+    page (docs/profiles.html) is a convenience; section 4.1 is the
+    authoritative statement of which profile an application uses.
+  ────────────────────────────────────────────────────────────────────────────
+  -->
+  <!-- Optional: nicer webfont (Inter) when online; falls back to the system
+       font stack in ssot.css when offline. Remove this line to stay fully offline. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+  <script src="../../../../../../_docs/assets/ssot.js" defer="defer"></script>
+</head>
+<body>
+
+  <!-- ── Table of contents - a CLOSED drawer opened with the ☰ button ── -->
+  <div id="sidebar-overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebar-close" class="sidebar-close" aria-label="Close table of contents">&#10005;</button>
+      <div class="sidebar-doc-name">SSOT - single source of truth</div>
+      <div class="sidebar-doc-title">Activity Record</div>
+    </div>
+    <nav id="sidebar-toc" aria-label="Table of contents"></nav>
+    <div class="sidebar-footer">
+      <span>v0.1</span>
+      <span id="sidebar-progress"></span>
+    </div>
+  </aside>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open table of contents">&#9776;</button>
+
+  <!-- ── Task list - ALWAYS visible on the right on wide screens; on narrow
+       screens it becomes a drawer opened with the Tasks button. The list is
+       generated by ssot.js from section 15 - edit tasks ONLY in section 15. ── -->
+  <aside id="task-panel">
+    <header class="task-panel-header">
+      <span class="task-panel-title">Task list</span>
+      <button id="task-panel-show-all" class="task-panel-show-all">Show all groups</button>
+      <span class="task-panel-header-right">
+        <span id="task-panel-risk-count" class="task-panel-risk-count" title="Open risks - click to open the risk register"></span>
+        <span id="task-panel-progress" class="task-panel-progress">0/0</span>
+      </span>
+    </header>
+    <div class="task-panel-progress-bar"><div id="task-panel-progress-fill"></div></div>
+    <div id="task-panel-groups"></div>
+    <div class="task-panel-footer">Progress is saved in this browser. Click a task to jump to its details.</div>
+  </aside>
+  <button id="task-panel-toggle" class="task-panel-toggle" aria-label="Open task list">Tasks</button>
+
+  <div id="content">
+
+  <nav id="tab-bar">
+    <button class="tab-button active" data-tab="document">Document</button>
+    <button class="tab-button" data-tab="tasks">Tasks</button>
+    <button class="tab-button" data-tab="push">Push</button>
+    <button class="tab-button" data-tab="risks">Risks</button>
+  </nav>
+
+  <div id="view-document" class="view">
+  <h1>Activity Record</h1>
+  <p class="meta">
+    SINGLE SOURCE OF TRUTH for the Activity Record tool: one CMS record holds
+    one activity of a company or non-profit, with its name, schedule,
+    location, people, budget, outcomes, image gallery, links and custom
+    details. Every decision made for this tool is logged in section 11 and
+    this document is updated in the same change as the code. When this
+    document or the code disagree, this document is the tiebreaker - it is
+    updated to capture the final decision, never silently left divergent.
+  </p>
+  <table>
+    <tr><th>Document version</th><td>0.1</td></tr>
+    <tr><th>Last updated</th><td>2026-11-30</td></tr>
+    <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
+    <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (ActivityRecord).</td></tr>
+    <tr><th>Primary code areas</th><td><code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code></td></tr>
+    <tr><th>Explicitly out of scope</th><td>Organization-wide reporting, public website rendering, accounting exports and multi-activity portfolios. Styling of the CMS host page around the tool is also out of scope.</td></tr>
+    <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel). Optional profile companion: <code>profiles.html</code> (copy presets; usage truth stays section 4.1).</td></tr>
+  </table>
+
+  <!-- ── At-a-glance summary (auto-filled by ssot.js) ── -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-decisions">0</div>
+      <div class="summary-label">Decisions logged</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-tasks">0/0</div>
+      <div class="summary-label">Tasks done <span id="kpi-tasks-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-ideas">0/0</div>
+      <div class="summary-label">Ideas done <span id="kpi-ideas-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-status">-</div>
+      <div class="summary-label">Document status</div>
+    </div>
+  </div>
+
+  <h2 id="sec-purpose">1. Purpose and governance</h2>
+  <p>This document defines one tool and one set of invariants around
+  [what the tool does] - and it is the <strong>single source of truth for
+  every decision we make</strong> about this tool, now and in the future.
+  No decision is considered made until it is written here. Rules of use:</p>
+  <ul>
+    <li><strong>Every decision is logged here.</strong> Before or together
+    with any change to this tool, the decision is added to section 11 with
+    a date, and the affected section is updated in the same change.</li>
+    <li><strong>The register is append-only.</strong> Decision rows are never
+    deleted. A reversed decision is marked "Reversed (date)" with a reason -
+    the original row stays for history.</li>
+    <li><strong>This document wins ties.</strong> If this document or the
+    code disagree, the discrepancy is resolved in this document first (with a
+    dated decision), then applied to the code - never the other way around,
+    and never silently left divergent.</li>
+    <li><strong>Check before changing.</strong> Before changing any behavior
+    covered here, read the relevant section and the register; after the
+    change, update this document in the same change as the code.</li>
+    <li><strong>Names must be self-explanatory.</strong> Every variable,
+    function, and code snippet in any update uses understandable names. No
+    cryptic abbreviations. Short names are allowed only for loop indexes and
+    universally known abbreviations (id, url, api).</li>
+    <li><strong>Acronyms are always expanded</strong> next to every use - in
+    prose, tables, and headings. Literal identifiers stay as they are.</li>
+  </ul>
+  <p class="ok"><strong>Core guarantee.</strong> One CMS record always
+  describes exactly one activity, and no value the user entered is silently
+  lost: every change is staged to the tool value, and a read-only session can
+  never alter the record.</p>
+
+  <h2 id="sec-files">2. Related files</h2>
+  <p>Every file involved in this tool: what it is for, and exactly which
+  parts of it belong to this tool (write "whole file" when everything
+  applies). Links open the file in VS Code. Keep this block in sync with the
+  <code>Primary code areas</code> row above.</p>
+  <table>
+    <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
+    <tr>
+      <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/ActivityRecord.html"><code>app/ActivityRecord.html</code></a></td>
+      <td>Body markup of the tool: header, section navigation and the nine form sections.</td>
+      <td>Whole file</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/ActivityRecord.css"><code>app/ActivityRecord.css</code></a></td>
+      <td>All visual styles, responsive rules and print rules, scoped to <code>.ar-app</code>.</td>
+      <td>Whole file</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/ActivityRecord.js"><code>app/ActivityRecord.js</code></a></td>
+      <td>Data model, persistence, validation, gallery, links and custom fields.</td>
+      <td>Whole file (IIFE, entry point <code>tool.onReady</code>)</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/test-harness.html"><code>app/test-harness.html</code></a></td>
+      <td>Local harness with a mock SDK, sample activity, read-only toggle and <code>?inlinejs=1</code> mode.</td>
+      <td>Whole file</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
+  <p>The starting picture of this tool: what is <strong>already
+  developed, shipped and in effect right now</strong>, before any new work.
+  This section is the factual baseline - when a planned change (sections
+  5-8) ships, its result moves here, and the release log (section 19) keeps
+  the full history. Planned work never appears in this table - planned work
+  belongs in the task list (section 15) and the ideas backlog (section 16).</p>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Where it lives</th><th>In effect since</th><th>Known from</th></tr>
+    <tr><td>C-01</td><td>One CMS record captures one activity with name, type, status, summary, description and tags.</td><td><code>app/ActivityRecord.js</code> - <code>blankActivity</code>, section <code>overview</code></td><td>2026-11-30</td><td>D-AR-01, verified in code 2026-11-30</td></tr>
+    <tr><td>C-02</td><td>Schedule section records start/end dates and times, registration deadline and recurrence, with a live duration hint.</td><td><code>renderHints</code>, section <code>schedule</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
+    <tr><td>C-03</td><td>Location section supports in-person, online and hybrid formats and hides the meeting link for in-person activities.</td><td><code>applyFormatVisibility</code>, section <code>location</code></td><td>2026-11-30</td><td>D-AR-04</td></tr>
+    <tr><td>C-04</td><td>People &amp; partners section records organizer, lead, contact details, audience, partner chips and participant counts with an attendance hint.</td><td>Section <code>people</code>, <code>renderHints</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
+    <tr><td>C-05</td><td>Budget section records planned budget, actual spend, funding source, in-kind support and a remaining/over-budget hint.</td><td>Section <code>budget</code>, <code>renderHints</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
+    <tr><td>C-06</td><td>Outcomes section records objectives, results, highlights, challenges, lessons and follow-up actions.</td><td>Section <code>outcomes</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
+    <tr><td>C-07</td><td>Image gallery accepts CMS uploads, camera photos and image URLs, stores captions and credits, and uses the first image as the cover.</td><td><code>pickLocalImages</code>, <code>queueLocalImages</code>, <code>renderGallery</code></td><td>2026-11-30</td><td>D-AR-03</td></tr>
+    <tr><td>C-08</td><td>Links list stores labeled URLs and opens them through the CMS host.</td><td>Section <code>links</code>, <code>onClick</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
+    <tr><td>C-09</td><td>Custom fields and internal notes capture anything the standard sections do not cover, plus a JSON download of the record.</td><td>Section <code>extra</code>, <code>exportJson</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
+    <tr><td>C-10</td><td>Read-only mode disables every input and hides every write action while navigation and image viewing stay available.</td><td><code>applyReadonly</code>, <code>onReadonlyChange</code></td><td>2026-11-30</td><td>D-AR-06</td></tr>
+    <tr><td>C-11</td><td>Completion ring and per-section markers report progress over seven core sections.</td><td><code>renderCompletion</code>, <code>renderSectionStates</code></td><td>2026-11-30</td><td>D-AR-07</td></tr>
+    <tr><td>C-12</td><td>Every change is staged to <code>tool.setValue</code> with a 450 ms debounce, and external updates are merged only when they differ from the last staged value.</td><td><code>persistNow</code>, <code>persistDebounced</code>, <code>onValueChange</code></td><td>2026-11-30</td><td>D-AR-05</td></tr>
+    <tr><td>C-13</td><td>Legacy CMS JSON can be pasted into an import dialog; the tool previews the parsed counts and sections, then distributes <code>productData.data_categoriesBased</code> into the matching fields, gallery, links and custom details.</td><td><code>buildLegacyImport</code>, <code>parseImportPayload</code>, <code>applyParsedImport</code></td><td>2026-11-30</td><td>D-AR-09</td></tr>
+    <tr><td>C-14</td><td>Basic Information opens with a cover-image hero that displays the first gallery image with the activity name, dates, venue and format over the image.</td><td><code>renderHero</code>, <code>#ar-hero</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
+    <tr><td>C-15</td><td>The cover can be changed from the hero or the Images section through a picker that lists the gallery images; choosing one moves it to the front.</td><td><code>renderCoverGrid</code>, <code>openCoverPicker</code>, <code>chooseCover</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
+    <tr><td>C-16</td><td>Every section has its own layout: identity/story cards, a start/end timeline, a segmented format control, people cards with large number tiles, money tiles with a spend bar, and plan/result pairs.</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
+    <tr><td>C-17</td><td>Typography follows the SSOT documents: 16 px base, Inter/Segoe UI stack, 1.55 line height, 13.5 px labels and 15-16 px inputs.</td><td>Professional pass layer in <code>app/ActivityRecord.css</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
+  </table>
+  <p class="note">Capabilities listed here are in effect and must keep working unless a decision in section 11 reverses them.</p>
+
+  <h2 id="sec-glossary">4. Glossary</h2>
+  <p>Terms used in this document, with the exact meaning used here.</p>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Activity</td><td>One program, event, workshop, campaign or service run by a company or non-profit. One CMS record holds one activity.</td></tr>
+    <tr><td>Record</td><td>The value of the html-tool field: <code>{ schemaVersion, activity, meta }</code>.</td></tr>
+    <tr><td>Core section</td><td>One of the seven sections counted by the completion indicator: overview, schedule, location, people, budget, outcomes and gallery.</td></tr>
+    <tr><td>Cover image</td><td>The first image in <code>activity.images</code>; the gallery labels it and the activity card can use it.</td></tr>
+    <tr><td>Linked name field</td><td>An optional sibling CMS field configured with the <code>activityNameField</code> parameter. Its value overrides the activity name.</td></tr>
+    <tr><td>Read-only mode</td><td>The host reports <code>tool.isReadOnly() === true</code>. Inputs are disabled and write actions are hidden.</td></tr>
+    <tr><td>Staged value</td><td>The value passed to <code>tool.setValue</code>. The parent CMS form commits it on Save unless autosave is configured.</td></tr>
+  </table>
+
+  <h2 id="sec-problem">5. Verified problem and root cause</h2>
+  <h3>5.1 Verified evidence</h3>
+  <ul>
+    <li>Companies and non-profits record activities (workshops, events, campaigns, volunteer days) across spreadsheets, chat threads and personal folders; there is no single record per activity.</li>
+    <li>Photos and posters arrive in different channels and are disconnected from the activity details (dates, venue, count, budget, outcomes).</li>
+    <li>Reporting on participation, spending and outcomes requires manual re-collection because the underlying data is free text.</li>
+  </ul>
+  <h3>5.2 Current implementation (verified in code)</h3>
+  <p>No previous tool exists for this purpose in the workspace. The baseline is the CMS html-tool contract: one field value per record, <code>tool.setValue</code> / <code>tool.getValue</code>, and the read-only and parameter rules in <code>html-tool-rules.txt</code>.</p>
+  <h3>5.3 Structural flaws</h3>
+  <ol>
+    <li><strong>Scattered records.</strong> Details, images and outcomes live in different places, so no single source can be reviewed.</li>
+    <li><strong>Unstructured input.</strong> Free-text notes cannot answer questions such as how many people attended or what was spent.</li>
+    <li><strong>No permission boundary.</strong> Shared folders do not separate editors from viewers; the CMS record does.</li>
+  </ol>
+  <p class="risk"><strong>Root cause:</strong> an activity has no owner record that combines structured fields, media and outcomes, so every review or report starts again from disconnected sources.</p>
+
+  <h2 id="sec-requirements">6. Requirements</h2>
+  <ol>
+    <li>One tool instance stores exactly one activity; a new activity is a new CMS record, not a new entry inside the same value.</li>
+    <li>The activity name is mandatory; <code>tool.reportValid</code> blocks the parent save until it is present.</li>
+    <li>All details are stored in one JSON value under the html-tool field; no separate CMS object types, no direct network calls.</li>
+    <li>Images are stored as reachable CMS storage URLs (or an explicit image URL) and never as raw files inside the record; camera images are compressed before upload.</li>
+    <li>Every field saves without a submit button, using a debounced staged value; an external update never overwrites a value this session just wrote.</li>
+    <li>Read-only mode disables editing and hides write actions while keeping navigation and image viewing usable.</li>
+    <li>The tool works with no admin parameters and adapts when optional parameters are configured.</li>
+    <li>The tool must comply with the html-tool tokenizer rules: no external resources, no raw script sequences, build badge and per-file stamps.</li>
+    <li>A pasted legacy CMS record must be previewed before it writes, and its legacy values must be distributed into the matching sections without replacing unrelated existing values.</li>
+    <li>The form must be readable at the same typographic scale as the SSOT documents: 16 px base, Inter / Segoe UI stack, 1.55 line height, and larger labels and inputs than the first build.</li>
+    <li>Basic Information must open with a cover-image hero that shows the selected cover, and the cover must be changeable without leaving the Overview section.</li>
+  </ol>
+
+  <h2 id="sec-options">7. Option evaluation and decision</h2>
+  <table>
+    <tr><th>Option</th><th>Description</th><th>Fixes the problem?</th><th>Churn</th><th>Verdict</th></tr>
+    <tr>
+      <td><strong>A. Spreadsheet</strong></td>
+      <td>One row per activity with columns and a folder of images.</td>
+      <td>Partially - structure exists, but media and permissions are separate.</td>
+      <td>Low</td>
+      <td class="status-rejected">REJECTED (no CMS record, no read-only control)</td>
+    </tr>
+    <tr>
+      <td><strong>B. Generic form builder</strong></td>
+      <td>Configure fields per activity in a form tool.</td>
+      <td>Partially - flexible, but no gallery, cover image or completion model.</td>
+      <td>Medium</td>
+      <td class="status-rejected">REJECTED (no dedicated image workflow)</td>
+    </tr>
+    <tr>
+      <td><strong>C. Dedicated Activity Record tool</strong></td>
+      <td>One CMS record per activity with structured sections, image gallery, computed hints and read-only mode.</td>
+      <td>Yes - one record owns details, media and outcomes.</td>
+      <td>Low - one tool folder, no new object types.</td>
+      <td class="status-adopted">ADOPTED</td>
+    </tr>
+  </table>
+  <p><strong>Decision: Option C.</strong> The spreadsheet and generic form options are dropped; their ideas survive as the structured sections and the custom-field list.</p>
+  <h3>7.1 Answers to open questions</h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Should one tool instance list several activities?</td><td>No. One record holds one activity; a list or program portfolio is a separate reporting concern (D-AR-01).</td></tr>
+    <tr><td>Should images be stored inside the record?</td><td>No. Store CMS storage URLs; the 1 MiB document limit makes embedded images unsafe (D-AR-03).</td></tr>
+    <tr><td>Should the tool depend on external libraries?</td><td>No. No CDN scripts or fonts; charts are hints only, so no chart library is needed (D-AR-06).</td></tr>
+  </table>
+
+  <h2 id="sec-design">8. Solution design</h2>
+  <h3>8.1 Core invariant</h3>
+  <p class="note"><strong>Invariant AR-ONE.</strong> The field value is always the record of exactly one activity. Any code path that writes to <code>tool.setValue</code> must pass a snapshot created by <code>buildSnapshot()</code> from the current <code>DB.activity</code>; no path may replace the record with a list of activities or with data for another activity.</p>
+  <h3>8.2 Data shape</h3>
+  <pre>
+{
+  schemaVersion: 1,
+  activity: {
+    name, type, status, summary, description, tags[],
+    startDate, endDate, startTime, endTime, registrationDeadline, recurrence,
+    programFlow, implementationPlan,
+    format, venue, address, city, region, country, onlineUrl, accessibility,
+    organizer, lead, contactEmail, contactPhone, audience, ageGroup, partners[],
+    registeredCount, attendedCount, volunteerCount, staffCount,
+    currency, budget, spent, fundingSource, inKind, costNotes,
+    objectives, outcomesSummary, highlights, challenges, lessons, followUps,
+    images[{id, url, name, caption, credit, addedAt}],
+    links[{id, label, url}],
+    details[{id, label, value}],
+    notes, createdAt, updatedAt
+  },
+  meta: { updatedAt }
+}
+  </pre>
+  <ul>
+    <li><code>normalizeActivity</code> merges a stored value over <code>blankActivity()</code>, so older or partial values load without losing fields.</li>
+    <li>Strings stay strings, including counts and money, so an input being cleared is preserved as an empty value.</li>
+    <li>Arrays are normalized with generated stable ids when a stored item lacks one.</li>
+  </ul>
+  <h3>8.3 Image pipeline</h3>
+  <ol>
+    <li>Upload button: hidden file input, compressed with a canvas to max 1600 px JPEG at quality 0.85, then <code>tool.requestUploadBinary</code> when available.</li>
+    <li>Fallback: <code>tool.requestUpload('image/*')</code>; if neither API exists, the tool asks for an image URL instead of failing silently.</li>
+    <li>External URL: accepted only with an http(s) or data:image scheme; other schemes are rejected.</li>
+    <li>The first image is the cover. Making another image the cover moves it to index 0 and persists the record.</li>
+  </ol>
+  <h3>8.4 Save and update model</h3>
+  <ul>
+    <li>Field input updates <code>DB.activity</code>, then <code>persistDebounced()</code> stages a snapshot after 450 ms.</li>
+    <li>List actions (image, link, custom field, chip) persist immediately.</li>
+    <li><code>lastStagedJson</code> identifies this session's own writes; <code>onValueChange</code> ignores an identical value and re-renders only for an external change.</li>
+    <li>The tool never persists on boot. A fresh record is created in memory; the first user action stages it.</li>
+  </ul>
+  <h3>8.5 Caller contract table</h3>
+  <table>
+    <tr><th>Caller</th><th>Required change</th></tr>
+    <tr><td>CMS html-tool field</td><td>Enable upload (<code>allowUpload</code>) for image uploads and <code>allowBinaryUpload</code> for camera photos. Without them the tool falls back to URL input and says so.</td></tr>
+    <tr><td>Parent form</td><td>Commit the staged value with Save, or enable <code>saveFormOnChange</code> for automatic commits.</td></tr>
+    <tr><td>Sibling field</td><td>When <code>activityNameField</code> is configured, that field must contain the activity name; it overrides the local name field on change.</td></tr>
+  </table>
+
+  <h3>8.6 Legacy import mapping</h3>
+  <p>The import accepts a full CMS record export, a bare <code>productData.data_categoriesBased</code> object, or this tool's own export. Legacy values map as follows:</p>
+  <table>
+    <tr><th>Legacy source</th><th>Tool destination</th></tr>
+    <tr><td><code>name</code> (outer record) or <code>data.name</code></td><td>Activity name. <code>data.name</code> also becomes the activity type and a tag.</td></tr>
+    <tr><td><code>projectDescription</code></td><td>Description; its first paragraph is shortened to 220 characters for the summary.</td></tr>
+    <tr><td><code>date.seconds</code> (UTC)</td><td>Start date, formatted as YYYY-MM-DD.</td></tr>
+    <tr><td><code>text</code></td><td>Venue and street address, split at the first comma; format becomes in-person.</td></tr>
+    <tr><td><code>programFlow</code>, <code>implementationPlan</code></td><td>Schedule section textareas.</td></tr>
+    <tr><td><code>highLevelRequirements</code></td><td>Objectives.</td></tr>
+    <tr><td><code>measurableSuccess</code> + <code>conclusion</code></td><td>Results &amp; outcomes.</td></tr>
+    <tr><td><code>keyTakeaways</code>, <code>recommendationForFuture</code></td><td>Success highlights and lessons learned.</td></tr>
+    <tr><td><code>targetTotalBudget</code>, <code>realTotalBudget</code>, <code>costItems</code></td><td>Planned budget, actual spend and cost notes.</td></tr>
+    <tr><td><code>targetAudienceCount</code>, <code>attendantCount</code></td><td>Registered participants and attended count when the numbers are consistent; otherwise the attendant count is kept as a custom field.</td></tr>
+    <tr><td><code>approvalAuthorityList</code></td><td>Custom fields named <code>Approval: &lt;title&gt;</code> with the person and date.</td></tr>
+    <tr><td><code>activityPhotos[].photo</code> (array or object)</td><td>Image entries with URLs go to the gallery; PDFs, videos and other files become links. Captions use <code>imageDescription</code>.</td></tr>
+    <tr><td><code>activityId</code>, <code>activityType</code>, <code>slug</code>, <code>id</code></td><td>Custom fields, and the full legacy metadata is stored under <code>meta.legacy</code>.</td></tr>
+  </table>
+  <ul>
+    <li>Import is a merge: a pasted value replaces the field only when it is non-empty, and images, links and custom fields are appended without duplicates.</li>
+    <li>Any change to the pasted text immediately disables the Import button and clears the parsed result, so stale JSON can never be imported.</li>
+  </ul>
+
+  <h3>8.7 Visual system and cover hero</h3>
+  <ul>
+    <li><strong>Typography:</strong> the tool uses the SSOT document stack (<code>'Inter', 'Segoe UI', system-ui</code>), 16 px base, 1.55 line height, 13.5 px labels, 15-16 px inputs and 22 px section headings. No external font is loaded.</li>
+    <li><strong>Cover hero:</strong> Basic Information begins with a 320 px hero (230-270 px on smaller screens). It shows the first gallery image, a dark gradient shade, the activity name and a meta line of dates, venue and format. With no image it shows a dashed placeholder and an Add cover image button.</li>
+    <li><strong>Cover sources:</strong> any image added to the gallery is eligible. Choosing a cover from the picker moves that image to index 0; the hero and the Images cover strip re-render from the same source.</li>
+    <li><strong>Section hierarchy:</strong> primary cards use solid borders; secondary narrative fields (implementation plan, accessibility, cost notes, follow-ups, record tools) use the muted card style. Money and participation figures use oversized numeric tiles so they are readable at a glance.</li>
+  </ul>
+
+  <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
+  <table>
+    <tr><th>Scenario</th><th>Outcome</th></tr>
+    <tr><td>Activity name empty</td><td><code>tool.reportValid(false, 'Add an activity name.')</code> runs; the parent form refuses to save and shows the message.</td></tr>
+    <tr><td>End date before start date</td><td>The schedule hint shows the warning and <code>reportValid</code> blocks the save with the same message.</td></tr>
+    <tr><td>End time before start time</td><td>The schedule hint shows the warning and <code>reportValid</code> blocks the save with the same message.</td></tr>
+    <tr><td>Image upload permission missing</td><td>The tool calls <code>requestUploadBinary</code> only if the function exists; otherwise it calls <code>requestUpload</code>, then falls back to a URL prompt with a warning toast.</td></tr>
+    <tr><td>Selected file is not an image</td><td>It is filtered out before upload and ignored.</td></tr>
+    <tr><td>Upload fails</td><td>An error toast names the failure; the record is unchanged and the queue continues with the next file.</td></tr>
+    <tr><td>Image URL has a script scheme</td><td><code>normalizeUrl</code> returns an empty string; nothing is added.</td></tr>
+    <tr><td>Image URL cannot be loaded</td><td>The card shows "Image could not be loaded"; caption and credit remain editable.</td></tr>
+    <tr><td>External update from another user</td><td>If the incoming JSON differs from <code>lastStagedJson</code>, the record is re-hydrated and rendered, and an info toast names the change.</td></tr>
+    <tr><td>Read-only mode</td><td>Inputs are disabled, write buttons are hidden, the banner is shown, and no <code>setValue</code> is staged.</td></tr>
+    <tr><td>Stored value is a partial or older shape</td><td><code>normalizeActivity</code> fills missing keys from <code>blankActivity()</code>; the record opens without data loss.</td></tr>
+    <tr><td>Host has no <code>reportValid</code> or <code>resize</code></td><td>Calls are wrapped in try/catch; the tool keeps working in the harness and in older hosts.</td></tr>
+    <tr><td>Pasted JSON is invalid</td><td>The preview shows the parser error and the Import button stays disabled.</td></tr>
+    <tr><td>Pasted JSON has no legacy data object</td><td>The preview explains that <code>productData.data_categoriesBased</code> was not found; nothing is written.</td></tr>
+    <tr><td>The legacy attendant count is implausible against the target</td><td>The number is kept as a custom field instead of producing a false attendance percentage.</td></tr>
+  </table>
+
+  <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
+  <table>
+    <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
+    <tr><td>L-01</td><td>One activity per field value; there is no list, search or portfolio view inside the tool.</td><td>Comparing activities needs a separate reporting tool or CMS object list.</td><td>Accepted (D-AR-01)</td></tr>
+    <tr><td>L-02</td><td>Binary uploads are capped by the host at 5 MB per file.</td><td>Very large photos must be resized before upload; the tool already compresses camera photos.</td><td>Accepted (host limit)</td></tr>
+    <tr><td>L-03</td><td>Images are links, not managed CMS objects.</td><td>Deleting the storage file outside the CMS leaves a broken image placeholder.</td><td>Accepted (D-AR-03)</td></tr>
+    <tr><td>L-04</td><td>No offline editing or conflict-free merge of two simultaneous editors.</td><td>The last staged write wins; the external-update toast tells the other editor to re-check.</td><td>Deferred - needs per-field storage</td></tr>
+    <tr><td>L-05</td><td>Completion counts seven core sections only; links and custom details do not raise the percentage.</td><td>A record can be "complete" with optional sections empty.</td><td>Accepted (D-AR-07)</td></tr>
+    <tr><td>L-06</td><td>Legacy text is mapped heuristically (venue/address split, summary excerpt, type from the legacy name).</td><td>Some imported values may need a manual correction after import.</td><td>Accepted (D-AR-09)</td></tr>
+  </table>
+
+  <h2 id="sec-decisions">11. Decision register</h2>
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
+    <tr>
+      <td>D-AR-01</td><td>2026-11-30</td>
+      <td>One CMS record holds exactly one activity; programs and portfolios are out of scope.</td>
+      <td>Keeps the record small, makes permissions per activity, and matches the record-oriented CMS model. Risk: no built-in comparison view.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-02</td><td>2026-11-30</td>
+      <td>Store the whole record in one tool value: <code>{schemaVersion, activity, meta}</code>.</td>
+      <td>No new CMS object types and no extra reads. Risk: the 1 MiB document limit applies, so images stay outside the value.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-03</td><td>2026-11-30</td>
+      <td>Images are CMS storage URLs (or explicit image URLs), compressed to JPEG before binary upload; the first image is the cover.</td>
+      <td>Keeps the record small and images reachable. Risk: storage files deleted outside the CMS leave a broken placeholder.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-04</td><td>2026-11-30</td>
+      <td>Nine tabbed sections with sidebar navigation; only the active section is rendered in the main area.</td>
+      <td>Avoids an extremely long single page and gives a clear completion model. Risk: users must use the navigation instead of scrolling.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-05</td><td>2026-11-30</td>
+      <td>Autosave by staged <code>setValue</code> with a 450 ms debounce; immediate persist for list actions; ignore echo updates via <code>lastStagedJson</code>.</td>
+      <td>Prevents lost typing without a save button, and stops external-update re-renders during typing. Risk: last-write-wins under simultaneous editing.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-06</td><td>2026-11-30</td>
+      <td>No external libraries or fonts; all icons are inline SVG built in the three files.</td>
+      <td>Removes CDN and tokenizer risk in the sandbox. Risk: no PDF export library - JSON download is the only export.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-07</td><td>2026-11-30</td>
+      <td>Completion is measured over seven core sections: overview, schedule, location, people, budget, outcomes, gallery.</td>
+      <td>Gives a stable 100% target; links and custom details stay optional so a record is never held back by them.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-08</td><td>2026-11-30</td>
+      <td>Optional parameters: <code>activityTypes</code>, <code>currency</code>, <code>activityNameField</code>; every parameter has a working default.</td>
+      <td>Works with no admin configuration, yet adapts to the tenant's vocabulary and an existing name field.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-09</td><td>2026-11-30</td>
+      <td>Add a paste-import dialog that reads legacy CMS records, distributes <code>productData.data_categoriesBased</code> into the sections, and merges arrays without duplicates after a preview.</td>
+      <td>Lets old activities move into the new application without retyping. Risk: the heuristic mapping (venue split, summary excerpt, attendance sanity rule) may need manual correction; the original legacy values remain available under <code>meta.legacy</code>.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-10</td><td>2026-11-30</td>
+      <td>Adopt the SSOT reading scale (16 px base, Inter/Segoe UI) and give every section its own layout, with a cover-image hero on Basic Information and a cover picker shared with the gallery.</td>
+      <td>Makes the long record comfortable to read and gives each section a visual purpose. Risk: the hero depends on the first gallery image, so a missing or broken image falls back to the placeholder; no extra storage is introduced.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-maintenance">12. Maintenance rules</h2>
+  <ol>
+    <li><strong>This document is the single source of truth for every decision
+    about this tool.</strong> Every decision is recorded in section 11 with
+    a date, and the affected section is updated in the same change as the
+    code. A decision that is not in the register did not happen.</li>
+    <li>Rollback of a decision = mark it "Reversed (date)" with reason; never
+    delete rows.</li>
+    <li>Review every new <code>setValue</code> call site against invariant AR-ONE (section 8.1): the value is one activity snapshot from <code>buildSnapshot()</code>.</li>
+    <li>Never introduce a path that bypasses <code>normalizeActivity</code> or that embeds image bytes in the record.</li>
+    <li>Keep the build badge, boot log and per-file stamps current on every change (see <code>html-tool-rules.txt</code>).</li>
+    <li>After changing the markup or logic, boot the harness in <code>?inlinejs=1</code> mode, because the CMS inlines the JS and tokenizer mistakes only appear there.</li>
+    <li>Global naming rule: any update - code or documentation - MUST use
+    understandable, self-explanatory names. No cryptic abbreviations. Existing
+    misleading names are renamed when their code is touched.</li>
+  </ol>
+
+  <h2 id="sec-checklist">13. Implementation checklist</h2>
+  <table>
+    <tr><th>#</th><th>Change</th><th>File</th></tr>
+    <tr><td>1</td><td>Nine-section form markup and header/build badge</td><td><code>app/ActivityRecord.html</code> - DONE</td></tr>
+    <tr><td>2</td><td>Data model, validation, persistence and gallery logic</td><td><code>app/ActivityRecord.js</code> - DONE</td></tr>
+    <tr><td>3</td><td>Responsive layout, read-only and print styles</td><td><code>app/ActivityRecord.css</code> - DONE</td></tr>
+    <tr><td>4</td><td>Mock SDK, sample activity and inline-JS harness mode</td><td><code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>5</td><td>Documentation scaffold and filled SSOT</td><td><code>docs/</code> - DONE</td></tr>
+    <tr><td>6</td><td>Legacy JSON import dialog, preview and section mapping</td><td><code>app/ActivityRecord.js</code>, <code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code> - DONE</td></tr>
+    <tr><td>7</td><td>Professional visual pass: SSOT typography, card-based section layouts, cover hero and cover picker</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.js</code> - DONE</td></tr>
+  </table>
+
+  <h2 id="sec-questions">14. Open questions</h2>
+  <p>No open questions block this version. New questions are logged here and answered in a dated decision row in section 11.</p>
+
+  <h2 id="sec-tasklist">15. Development task list</h2>
+  <p>Ordered backlog, developed one by one. Tasks are grouped into
+  <strong>release groups</strong>: a group either ships in ONE push (the badge
+  says so) or is a related set that must not be broken across releases.
+  Click a task to expand its full details. Tick the checkbox when a task is
+  done - progress is remembered by the browser per document and shown in the
+  sidebar.</p>
+
+  <p class="note"><strong>Profile usage management task type.</strong> When
+  this tool exposes a <code>profileConfig</code> parameter or a
+  <code>profiles/</code> preset library, add a release group with
+  <code>data-release-group="profile-usage"</code> and put
+  <code>data-task-type="profile-usage"</code> on every task in that group.
+  The group covers: registering selected profiles in section 4.1, keeping
+  <code>docs/profiles.html</code> and the test-harness preset selector in
+  sync, and testing segment switching plus answer preservation. See the
+  commented sample below.</p>
+
+  <div class="dor-dod-grid">
+    <div class="dor-dod-box">
+      <strong>Definition of READY</strong> - a task starts only when:
+      <ul>
+        <li>Its requirement is written in section 6.</li>
+        <li>Options are evaluated and the decision is logged (section 11).</li>
+        <li>It belongs to exactly one release group.</li>
+      </ul>
+    </div>
+    <div class="dor-dod-box">
+      <strong>Definition of DONE</strong> - a group is done only when:
+      <ul>
+        <li>All its tasks are checked.</li>
+        <li>Its open risks are solved or accepted (section 18).</li>
+        <li>Tests you chose to track pass (if any).</li>
+        <li>The document version is bumped and PUSH READY shows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <ul>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the
+    core guarantee; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong
+    benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap
+    cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> -
+    unclear benefit or a product decision is required; see section 14.</li>
+  </ul>
+
+  <!-- Auto-updated by ssot.js: done / waiting percentages of ALL tasks below. -->
+  <div class="task-stats-bar">
+    <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
+    <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
+  </div>
+
+  <!-- TEMPLATE: copy one .task-group block per release group. The group name,
+       the "ships together" reason, and the tasks inside form one unit.
+       Badge variants: "ONE PUSH - do not split" for groups that must ship in
+       a single push, or "RELATED - do not split" for groups that must not be
+       broken across releases.
+       data-group-status: planned | in-progress | testing | pushed.
+       PUSH READY is computed automatically by ssot.js. -->
+  <!-- PROFILE USAGE TASK TYPE SAMPLE (commented out - uncomment only when
+       this tool has profileConfig or profiles/). Keep the data-task-type
+       attribute on each task so reports can find profile-usage work.
+  <section class="task-group" data-release-group="profile-usage" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Profile usage management</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="profile-usage">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="profile-usage"></div></div>
+    <p class="task-group-note">Why these belong together: the profile register,
+    the copy page, the harness preset and the application configuration must
+    tell the same story.</p>
+    <div class="task-item" data-task-id="T-PU-01" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-01</span><span class="task-title">Register profile usage in section 4.1</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-01 as done" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> nobody can tell which preset an application uses.</p><p><strong>How we will solve it:</strong> fill every row in section 4.1 with mode, segments, status and decision id.</p><p><strong>Files:</strong> <code>docs/ssot.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-PU-02" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-02</span><span class="task-title">Keep profiles page and harness preset in sync</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-02 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> run <code>npm run docs:profiles -- &lt;Tool&gt;</code> and <code>node app/build-harness-presets.js</code> after every preset change.</p><p><strong>Files:</strong> <code>profiles/index.json</code>, <code>docs/profiles.html</code>, <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-PU-03" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-03</span><span class="task-title">Test segment switching and answer preservation</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-03 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> load the preset in the harness, switch every segment, verify the visible form and that saved values remain in the record.</p><p><strong>Files:</strong> <code>app/qa-segments.js</code>, <code>app/qa-presets.js</code></p></div></details>
+    </div>
+  </section>
+  END PROFILE USAGE TASK TYPE SAMPLE -->
+
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy a sample,
+       uncomment it, and edit).
+  <section class="task-group" data-release-group="[GROUP-KEY]" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: [Group name]</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="[GROUP-KEY]">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="[GROUP-KEY]"></div></div>
+    <p class="task-group-note">Why these belong together: [the shared dependency -
+    e.g. "T-01 changes the protocol; T-02 and T-03 adapt every caller.
+    Publishing T-01 alone breaks all writers."]</p>
+
+    TEMPLATE (inside the commented sample): one .task-item block per task.
+    data-task-id must be unique across the whole document; data-group matches
+    the group key above. data-task-status: not-started | in-progress | ignored.
+    Done is the checkbox. The status chip is rendered by ssot.js.
+    PERMANENT DONE: write data-task-status="done" on the task div (or
+    checked="checked" on the checkbox) to mark it done for every browser;
+    npm run rel does this for pushed groups.
+    <div class="task-item" data-task-id="T-01" data-group="[GROUP-KEY]" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">[Short task name - the main name]</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> [why this task exists]</p>
+          <p><strong>How we will solve it:</strong> [approach, files]</p>
+          <p><strong>Benefit:</strong> [what the user or system gains]</p>
+          <p><strong>Files:</strong> <code>[file paths]</code></p>
+          <p><strong>Status:</strong> [edit data-task-status above - the chip updates automatically]</p>
+        </div>
+      </details>
+    </div>
+
+    TEMPLATE (inside the commented sample): duplicate the .task-item block above for T-02, T-03, ...
+  </section>
+  END OF TEMPLATE SAMPLE -->
+
+  <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
+  <p>Future ideas live here until they are decided. We discuss each idea and
+  write the outcome inside its details. An agreed idea moves to the task list
+  (section 15) with a priority; a rejected idea is marked Ignored with the
+  reason. Tick the checkbox when an idea is done - progress is remembered by
+  the browser per document.</p>
+
+  <!-- Auto-updated by ssot.js: done / waiting / ignored percentages. -->
+  <div class="idea-stats-bar">
+    <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
+    <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
+  </div>
+
+  <!-- TEMPLATE: one .idea-item per idea. data-idea-id must be unique;
+       data-idea-status: new | discussing | ignored. Done = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-01</span>
+        <span class="idea-title">[Short idea name]</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> [what the idea is]</p>
+        <p><strong>Why:</strong> [what it would improve]</p>
+        <p><strong>Discussion / outcome:</strong> [notes and decisions; or "Ignored - reason"]</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <h2 id="sec-testplan">17. Test plan - step by step</h2>
+  <p>Run in the harness with the console open. Test both the normal page and <code>test-harness.html?inlinejs=1</code>.</p>
+  <h3>17.1 Scenarios</h3>
+  <ol>
+    <li><strong>T-EMPTY - first open.</strong> Steps: open the harness with no stored value. PASS if: no error in the console, name is empty, completion 0%, validation asks for an activity name, and nothing is written until the user acts.</li>
+    <li><strong>T-NAME - name and summary.</strong> Steps: type a name and summary. PASS if: header, chip and completion update, <code>reportValid</code> turns valid, and the staged value contains both values.</li>
+    <li><strong>T-SCHEDULE - hints.</strong> Steps: set dates and times spanning three days. PASS if: the hint shows the day span and duration; an end date before the start date shows the warning and blocks the save.</li>
+    <li><strong>T-FORMAT - online link.</strong> Steps: switch format to Online, then back to In person. PASS if: the meeting link shows only for online and hybrid.</li>
+    <li><strong>T-CHIPS - tags and partners.</strong> Steps: type a tag, press Enter; press Backspace in an empty tag box. PASS if: the chip appears and the last chip is removed, both persisted.</li>
+    <li><strong>T-IMAGE - upload.</strong> Steps: choose an image file. PASS if: it is compressed, uploaded through <code>requestUploadBinary</code>, shown with a Cover badge, and the stored value holds its URL.</li>
+    <li><strong>T-URL - image URL.</strong> Steps: paste a URL and add it; add a <code>javascript:</code> URL. PASS if: the valid URL is added and the script URL is rejected.</li>
+    <li><strong>T-COVER - cover change.</strong> Steps: add a second image and click Make cover on it. PASS if: it moves to index 0, gets the Cover badge and the order is persisted.</li>
+    <li><strong>T-LINK-DETAIL - lists.</strong> Steps: add a link and a custom field. PASS if: rows render, edits persist, and Open calls <code>tool.openUrl</code>.</li>
+    <li><strong>T-READONLY - view mode.</strong> Steps: press Ctrl+Shift+R. PASS if: inputs are disabled, write actions hidden, the banner is visible, and image viewing and navigation still work.</li>
+    <li><strong>T-EXTERNAL - another user.</strong> Steps: call <code>tool.setValue</code> with a different value from the console. PASS if: the record re-renders and an info toast appears; an identical echo does not re-render.</li>
+    <li><strong>T-BUILD - build proof.</strong> Steps: check the header and console. PASS if: the badge and the first console line show the current <code>TOOL_BUILD</code>.</li>
+    <li><strong>T-IMPORT - legacy JSON.</strong> Steps: open Import old JSON, paste an export with <code>productData.data_categoriesBased</code>, review the preview and press Import data. PASS if: name, type, summary, description, date, venue, program flow, plan, outcomes, budget, images, links and custom details are populated; the same JSON imported twice adds no duplicate images, links or custom fields; invalid JSON disables the Import button and shows the parser error.</li>
+    <li><strong>T-HERO - cover hero.</strong> Steps: open a record with images, then clear it. PASS if: the hero shows the first image with name, date, venue and format; with no images it shows the placeholder; Add cover image switches to Images and opens the picker; uploading an image updates the hero and the cover strip.</li>
+    <li><strong>T-COVER - cover picker.</strong> Steps: press Change cover, choose the second image. PASS if: the picker lists every gallery image, the chosen image moves to index 0, the hero and cover strip update, and the order persists.</li>
+    <li><strong>T-SECTIONS - designed layouts.</strong> Steps: visit every section at desktop and mobile widths. PASS if: cards render without overlap, the timeline stacks on mobile, the number and money tiles are readable, the format control sets the format, and the spend bar reflects spend against budget.</li>
+  </ol>
+  <h3>17.2 Recording and publish gate</h3>
+  <table>
+    <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
+    <tr><td>T-EMPTY, T-NAME, T-SCHEDULE, T-CHIPS</td><td>PASS</td><td>Executed in the harness on 2026-11-30.</td></tr>
+    <tr><td>T-IMAGE, T-COVER, T-LINK-DETAIL, T-READONLY</td><td>PASS</td><td>Executed in the harness on 2026-11-30; upload mock returned a data URL.</td></tr>
+    <tr><td>T-URL, T-FORMAT, T-EXTERNAL, T-BUILD</td><td>PASS</td><td>Executed in the harness and in <code>?inlinejs=1</code> mode on 2026-11-30.</td></tr>
+    <tr><td>T-IMPORT</td><td>PASS</td><td>Legacy export and native export both imported; repeated import added no duplicates; invalid JSON left the button disabled.</td></tr>
+    <tr><td>T-HERO, T-COVER, T-SECTIONS</td><td>PASS</td><td>Verified at 1024 px and 500 px widths: cover hero, picker, format control, budget bar, mobile stacking and import-created cover all work.</td></tr>
+  </table>
+  <p><strong>Publish gate:</strong> publish only when every scenario above PASSES in the harness and the CMS field settings enable image upload (<code>allowUpload</code> / <code>allowBinaryUpload</code>).</p>
+  <p><strong>Progress log:</strong> 2026-11-30 - harness run covered all scenarios; no console errors, build badge matched <code>2026-11-30-1</code>.</p>
+
+  <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
+  <p>Every risk or side effect of a change that is NOT pushed yet lives here,
+  linked to its release group (section 15). <strong>Before every push</strong>
+  re-evaluate every OPEN risk of the groups being pushed: solve them one by
+  one (tick the checkbox), or mark the risk Accepted
+  (<code>data-risk-status="accepted"</code>) with a reason and the date, and
+  update the <code>Last re-evaluation</code> line inside the risk. A group is
+  push-ready when its tasks are done AND it has no OPEN risks - the task
+  panel shows a PUSH READY badge per group and the open-risk count.</p>
+
+  <!-- Auto-updated by ssot.js: open / solved / accepted counts. -->
+  <div class="risk-stats-bar">
+    <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
+    <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
+  </div>
+
+  <!-- TEMPLATE: one .risk-item per risk or side effect. data-risk-id unique;
+       data-group = the release group it belongs to (must match a
+       data-release-group in section 15; leave empty for cross-cutting risks).
+       data-risk-level: critical (mandatory - blocks every push until solved)
+       | high (blocks unless accepted) | medium (warns) | low (nice-to-have,
+       reported only).
+       data-risk-status: open | accepted. Solved = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="risk-item" data-risk-id="R-01" data-group="[GROUP-KEY]" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">[Risk or side effect name]</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> [task T-xx / whole group]</p>
+        <p><strong>What can go wrong:</strong> [the side effect if this ships wrong]</p>
+        <p><strong>Likelihood / impact:</strong> [how likely, how bad]</p>
+        <p><strong>Mitigation:</strong> [what we do about it]</p>
+        <p><strong>Last re-evaluation:</strong> [date + result - update before every push]</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and
+  safe to publish after the CMS field settings allow image uploads. The tool
+  has no server component, makes no direct network calls and creates no CMS
+  objects, so its side effects stay inside the one record it owns.</p>
+
+  <h2 id="sec-releases">19. Release log</h2>
+  <p>One row per published release. The <code>npm run rel</code> script appends
+  a row here automatically after every successful push - do not edit or remove
+  the marker comment below.</p>
+  <table>
+    <tr><th>Date</th><th>Version</th><th>Commit</th><th>What shipped</th></tr>
+    <tbody id="release-log-rows">
+    <!-- RELEASE-LOG-ROWS - release.js appends new rows before this marker -->
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Activity Record - single source of truth for all decisions about this
+    tool. Version 0.1, 2026-11-30.
+    Keep in sync with code; when in doubt, update this document in the same
+    change as the code.
+  </div>
+  </div><!-- /#view-document -->
+
+  <div id="view-tasks" class="view" style="display:none">
+    <h1>Task board</h1>
+    <p>Every task of every release group with full details, generated live
+    from section 15. Tick a checkbox here or in the Document view - both stay
+    in sync. Tasks stamped by <code>npm run rel</code> show the push version
+    they shipped in.</p>
+    <div id="task-board-view" class="task-board-view"></div>
+  </div>
+
+  <div id="view-push" class="view" style="display:none">
+    <h1>Push management</h1>
+    <p>Generated live from the task groups (section 15) and the risk register
+    (section 18). Gate rule: a group is PUSH READY when all tasks are done and
+    it has no open risks. Critical risks block every push until solved; high
+    risks block unless accepted; medium risks warn; low risks are reported
+    only.</p>
+    <div id="push-gate-summary" class="push-gate-summary"></div>
+    <div id="push-group-cards" class="push-group-cards"></div>
+  </div>
+
+  <div id="view-risks" class="view" style="display:none">
+    <h1>Risk dashboard</h1>
+    <p>All risks of this tool by level, with open / accepted / solved
+    state. Tick the checkbox here or in section 18 - both stay in sync.</p>
+    <div id="risk-dashboard" class="risk-dashboard"></div>
+  </div>
+
+  </div><!-- /#content -->
+</body>
+</html>

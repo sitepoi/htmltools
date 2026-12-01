@@ -1,5 +1,5 @@
-/* js build 2026-11-28-6 */
-var TOOL_BUILD = '2026-11-28-6';
+/* js build 2026-11-30-2 */
+var TOOL_BUILD = '2026-11-30-2';
 console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
 (function () {
@@ -1436,10 +1436,69 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
      SDK wrappers
      ═══════════════════════════════════════════════════════════ */
 
+  /* The base application is the CMS record this tool is mounted on. Any
+     application type can host the tool, so the entry type comes from that
+     record at runtime. The entryObjectType param is only an explicit
+     override for setups that must store entries in a different type. */
+  var _hostTypeCache = '';
+
+  function typeLooksValid(value) {
+    return /^[A-Za-z0-9][A-Za-z0-9._-]{1,119}$/.test(trimmed(value));
+  }
+
+  function hostTypeFromFields(fields) {
+    if (!fields || typeof fields !== 'object') return '';
+    var keys = ['cmsObjectType', 'mainObjectType', 'objectType', 'cmsType'];
+    for (var i = 0; i < keys.length; i++) {
+      var value = trimmed(fields[keys[i]]);
+      if (typeLooksValid(value)) return value;
+    }
+    return '';
+  }
+
+  function hostTypeFromPageUrl() {
+    var url = '';
+    try { url = typeof tool.getParentPageUrl === 'function' ? String(tool.getParentPageUrl() || '') : ''; } catch (e) { url = ''; }
+    if (!url) return '';
+    var path = url.split('?')[0].split('#')[0];
+    var match = path.match(/\/objects\/([^/]+)(?:\/|$)/);
+    if (!match) return '';
+    var decoded = '';
+    try { decoded = decodeURIComponent(match[1]); } catch (e) { decoded = match[1]; }
+    return typeLooksValid(decoded) ? trimmed(decoded) : '';
+  }
+
+  function hostObjectType() {
+    if (_hostTypeCache) return _hostTypeCache;
+    var fromFields = hostTypeFromFields(_fields);
+    if (!fromFields && typeof tool.getFields === 'function') {
+      try {
+        var live = tool.getFields();
+        if (live && typeof live === 'object') {
+          var merged = {};
+          var key;
+          for (key in _fields) { if (has(_fields, key)) merged[key] = _fields[key]; }
+          for (key in live) { if (has(live, key)) merged[key] = live[key]; }
+          _fields = merged;
+          fromFields = hostTypeFromFields(live);
+        }
+      } catch (e) { /* keep the boot snapshot */ }
+    }
+    if (!fromFields) fromFields = hostTypeFromPageUrl();
+    if (fromFields) {
+      _hostTypeCache = fromFields;
+      try { document.body.setAttribute('data-csj-host-type', fromFields); } catch (e) { /* ignore */ }
+    }
+    return fromFields;
+  }
+
   function entryObjectType() {
-    var value = '';
-    try { value = tool.param('entryObjectType', DEFAULT_ENTRY_TYPE); } catch (e) { value = DEFAULT_ENTRY_TYPE; }
-    return trimmed(value) || DEFAULT_ENTRY_TYPE;
+    var configured = '';
+    try { configured = trimmed(tool.param('entryObjectType', '')); } catch (e) { configured = ''; }
+    /* A stored legacy default is not an override: hosts that copied the old
+       defaults in must still follow the active application type. */
+    if (configured && configured !== DEFAULT_ENTRY_TYPE) return configured;
+    return hostObjectType() || DEFAULT_ENTRY_TYPE;
   }
 
   function parentRecordId() {
@@ -1654,6 +1713,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       for (var i = 0; i < list.length; i++) {
         var record = recordFromObject(list[i]);
         if (!record.entryType) continue;
+        if (parentId && record.hostRecordId && record.hostRecordId !== parentId) continue;
         if (parentId && record._parentObjectId && record._parentObjectId !== parentId) continue;
         records.push(normalizeRecord(record));
       }
@@ -1934,6 +1994,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     var prepared = normalizeRecord(clone(record));
     applyStamp(prepared);
     prepared.revision = 1;
+    var hostId = parentRecordId();
+    if (hostId) prepared.hostRecordId = hostId;
     var bytes = dataSizeBytes(prepared);
     if (bytes > MAX_ENTRY_BYTES) {
       callback('This entry would be ' + fmtBytes(bytes) + '. The safe limit per entry is ' + fmtBytes(MAX_ENTRY_BYTES) + '. Shorten the text before saving.', null);
@@ -2279,6 +2341,17 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     });
   }
 
+  var _bootFieldRetry = 0;
+
+  function startBootWhenHostKnown() {
+    if (hostObjectType() || _bootFieldRetry >= 3) {
+      bootLoad();
+      return;
+    }
+    _bootFieldRetry++;
+    setTimeout(startBootWhenHostKnown, _bootFieldRetry === 1 ? 250 : 800);
+  }
+
   function bootLoad() {
     if (typeof tool.requestObjects !== 'function') {
       startLocalMode('This CMS field does not have object storage enabled.');
@@ -2306,10 +2379,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     console.warn('[CSJ] storage error:', raw);
     try { document.body.setAttribute('data-csj-storage-error', raw.slice(0, 300)); } catch (e) { /* ignore */ }
     if (/not enabled|Object CRUD|permission|not allowed|allowObjectCRUD/i.test(raw)) {
-      return 'Object storage is not enabled for this field. Enable Object CRUD and allow the entry type in the field settings.';
+      return 'Object storage is not enabled for this field. Enable Object CRUD and allow the application object type in the field settings.';
     }
     if (/type|collection|not found/i.test(raw)) {
-      return 'The entry object type is not available. Check the allowed object types in the field settings.';
+      return 'The application object type is not available. Check the allowed object types in the field settings.';
     }
     return 'The CMS could not load the application entries. Reload the page or contact the administrator.';
   }
@@ -2332,10 +2405,16 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   function showStorageBanner(message) {
     var banner = byId('csjStorageBanner');
     if (!banner) return;
+    var hostType = hostObjectType();
+    var typeNote = hostType
+      ? ' The tool stores every entry as an object of the active application type <code>' + esc(hostType) +
+        '</code>. Add it to the field allowed object types with role editor and scope instance.'
+      : ' The tool could not detect the active application type on this record. It expects the type <code>' +
+        esc(entryObjectType()) + '</code> in the field allowed object types, or set the entry object type parameter.';
     banner.hidden = !message;
     banner.innerHTML = '<strong>Storage is not connected.</strong> ' + esc(message) +
-      ' Your work stays in this browser session only. Use Export JSON before closing. The tool expects the type <code>' +
-      esc(entryObjectType()) + '</code> in the field allowed object types.';
+      ' Your work stays in this browser session only. Use Export JSON before closing.' + typeNote +
+      ' Tool build ' + esc(TOOL_BUILD) + '.';
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -6368,11 +6447,11 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
         tool.declareParams([
           {
             name: 'entryObjectType',
-            label: 'Entry object type',
+            label: 'Entry object type (optional override)',
             type: 'text',
-            default: DEFAULT_ENTRY_TYPE,
-            severity: 'goodToHave',
-            hint: 'One CMS object per application entry. Add it to the field allowed object types with role editor and scope instance.'
+            default: '',
+            severity: 'optional',
+            hint: 'Leave blank to store every entry as an object of the active application type (the cmsObjectType of the record this tool is mounted on); a stored legacy default is ignored. Set a different value only when entries must live in another type; that type must be in allowedObjectTypes with role editor and scope instance.'
           },
           {
             name: 'applicationTitle',
@@ -6452,10 +6531,16 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   declareMetadata();
 
-  tool.onReady(function (value) {
+  tool.onReady(function (value, readyFields) {
     appRoot = byId('csjApp');
     _fields = {};
-    try { if (typeof tool.getFields === 'function') _fields = tool.getFields() || {}; } catch (e) { _fields = {}; }
+    try { if (readyFields && typeof readyFields === 'object') _fields = readyFields; } catch (e) { _fields = {}; }
+    try {
+      if (typeof tool.getFields === 'function') {
+        var liveFields = tool.getFields();
+        if (liveFields && typeof liveFields === 'object') _fields = liveFields;
+      }
+    } catch (e) { /* keep the ready snapshot */ }
     _db = normalizeDb(value);
     _activeSection = _db.ui.section || 'dashboard';
     _readOnly = (function () { try { return !!tool.isReadOnly(); } catch (e) { return false; } })();
@@ -6468,7 +6553,23 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     renderHeader();
 
     try {
-      bootLoad();
+      if (typeof tool.onFieldsChange === 'function') {
+        tool.onFieldsChange(function (fields) {
+          if (!fields || typeof fields !== 'object') return;
+          _fields = fields;
+          _hostTypeCache = '';
+        });
+      }
+    } catch (e) { /* optional SDK listener */ }
+
+    if (!hostObjectType()) {
+      console.warn('[CSJ] active application type not found. getFields keys: ' +
+        Object.keys(_fields || {}).slice(0, 30).join(', ') + ' | parent page: ' +
+        (function () { try { return tool.getParentPageUrl ? tool.getParentPageUrl() : ''; } catch (e) { return ''; } })());
+    }
+
+    try {
+      startBootWhenHostKnown();
     } catch (e) {
       console.error('[CSJ] boot failed', e);
       startLocalMode('The tool could not start the CMS load. ' + (e && e.message ? e.message : ''));

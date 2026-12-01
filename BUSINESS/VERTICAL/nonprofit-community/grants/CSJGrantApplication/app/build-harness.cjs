@@ -156,6 +156,9 @@ const template = `<!DOCTYPE html>
   var aiAuthorized = params.get('ai') !== 'noauth';
   var storageOff = params.get('storage') === 'off';
   var strict = params.get('strict') === '1';
+  /* ?notype=1 hides cmsObjectType from getFields so the tool must read the
+     type from the CMS object page URL instead. */
+  var noType = params.get('notype') === '1';
 
   function userForRole(r) {
     if (r === 'admin') {
@@ -172,7 +175,9 @@ const template = `<!DOCTYPE html>
 
   var user = noIdentity ? null : userForRole(role);
   var listeners = { value: [], readonly: [], user: [], fields: [] };
-  var fields = { id: PARENT_ID, cmsObjectType: 'csj-applications', name: 'CSJ application 2027', productData: {} };
+  /* The mocked host record is the active application: the tool resolves its
+     storage type from fields.cmsObjectType and no entryObjectType param is set. */
+  var fields = { id: PARENT_ID, cmsObjectType: noType ? '' : TOOL_TYPE, name: 'CSJ application 2027', productData: {} };
   var _lastOpened = '';
 
   function notify(kind, data) {
@@ -479,9 +484,12 @@ const template = `<!DOCTYPE html>
     setFields: function () {},
     watchField: function () {},
     onFieldsChange: function (callback) { listeners.fields.push(callback); },
+    getParentPageUrl: function () {
+      /* Mirrors the CMS object detail route: /admin/objects/<type>/<id>. */
+      return 'https://cms.example.org/admin/objects/' + TOOL_TYPE + '/' + PARENT_ID;
+    },
     param: function (name, fallback) {
       if (params.get(name) !== null) return params.get(name);
-      if (name === 'entryObjectType') return TOOL_TYPE;
       if (name === 'programYear') return '2027';
       if (name === 'liveSyncSeconds') return '20';
       if (name === 'allowAi') return aiEnabled ? 'yes' : 'no';
