@@ -1,4 +1,4 @@
-<!-- html build 2026-11-18-97 -->
+<!-- html build 2026-11-30-1 -->
 <div id="app">
   <!-- HEADER -->
   <header class="app-header">
@@ -50,8 +50,10 @@
           <button type="button" class="btn btn-sm btn-primary" id="btn-upload-ref-doc">⬆ Upload PDF</button>
         </div>
       </div>
+      <div class="ref-pipeline" id="ref-pipeline-strip"></div>
+      <div class="ref-start-here" id="ref-start-here" hidden></div>
       <div class="ref-docs-list" id="ref-docs-list">
-        <div class="ref-docs-empty">No reference documents yet. Upload a PDF once, then any lesson can use a page range of it.</div>
+        <div class="ref-docs-empty">No reference documents yet.</div>
       </div>
     </div>
   </section>
@@ -231,11 +233,11 @@
     </div>
   </section>
 
-  <!-- LIBRARY PAGE-RANGE MODAL -->
+  <!-- LIBRARY PART PICKER MODAL (opens above the lesson drawer) -->
   <div class="modal-overlay" id="library-ref-overlay" style="display:none">
-    <div class="modal" style="max-width:560px">
+    <div class="modal" style="max-width:640px">
       <div class="modal-header">
-        <h3>📎 Add pages from a reference document</h3>
+        <h3>📎 Add a reference part to this lesson</h3>
         <button class="btn-icon modal-close" id="btn-library-ref-close">✕</button>
       </div>
       <div class="modal-body">
@@ -243,22 +245,16 @@
           <label class="form-label" for="library-ref-document">Reference document</label>
           <select class="form-input" id="library-ref-document"></select>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="library-ref-start">Start page</label>
-            <input class="form-input" type="number" id="library-ref-start" min="1" value="1">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="library-ref-end">End page</label>
-            <input class="form-input" type="number" id="library-ref-end" min="1" value="1">
-          </div>
+        <div class="ref-pick-head">
+          <span id="library-ref-parts-title">Parts of this document</span>
+          <button type="button" class="btn btn-xs btn-outline" id="btn-library-ref-process" title="Split this document into parts - the same tool as Reference documents → ⚙️ Process">⚙️ Process this document</button>
         </div>
-        <div class="form-hint">Only the selected pages are copied (text and images stay original) and the split file is uploaded once to CMS storage. A document larger than the CMS download limit must be split first: use ⚙️ Process on the Reference documents tab and send a part to this lesson.</div>
+        <div class="ref-pick-list" id="library-ref-parts"></div>
         <div class="form-hint" id="library-ref-status" style="margin-top:10px"></div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline" id="btn-library-ref-cancel">Cancel</button>
-        <button class="btn btn-primary" id="btn-library-ref-create">Create split copy</button>
+        <button class="btn btn-primary" id="btn-library-ref-create" disabled>📎 Add part to lesson</button>
       </div>
     </div>
   </div>
@@ -379,6 +375,7 @@
       </div>
 
       <div class="ref-split-step-panel" id="ref-split-step-panel-send">
+        <div class="ref-send-warning" id="ref-split-send-warning" hidden></div>
         <div class="ref-split-send">
           <div class="ref-split-send-col">
             <div class="ref-split-send-head">
@@ -469,17 +466,20 @@
       <h4 class="lesson-editor-heading" id="lesson-editor-heading">Add Lesson</h4>
       <button type="button" class="lesson-drawer-close" id="btn-lesson-drawer-close" title="Close (Esc)">✕</button>
     </div>
-    <div class="lesson-tabs">
-      <button class="lesson-tab active" data-lesson-tab="info">📋 Main Info</button>
-      <button class="lesson-tab" data-lesson-tab="videos">🎬 Videos</button>
-      <button class="lesson-tab" data-lesson-tab="documents">📄 Documents</button>
-      <button class="lesson-tab" data-lesson-tab="references">📎 References</button>
-      <button class="lesson-tab" data-lesson-tab="studyHtml">🌐 Study Content</button>
-      <button class="lesson-tab" data-lesson-tab="presentation">🎞️ Presentation</button>
-      <button class="lesson-tab" data-lesson-tab="flashcards">🃏 Flashcards</button>
-      <button class="lesson-tab" data-lesson-tab="questions">❓ Questions</button>
+    <div class="lesson-tabs lesson-main-tabs">
+      <button class="lesson-tab active" data-lesson-tab="settings">📋 Lesson Settings</button>
+      <button class="lesson-tab" data-lesson-tab="references">📚 Reference Documents<span class="lesson-tab-step">1</span></button>
+      <button class="lesson-tab" data-lesson-tab="documents">📄 Our Documents<span class="lesson-tab-step">2</span></button>
+      <button class="lesson-tab" data-lesson-tab="content">🎓 Real Training Content<span class="lesson-tab-step">3</span></button>
     </div>
-    <div class="lesson-tab-panel active" data-lesson-panel="info">
+    <div class="lesson-content-tabs" id="lesson-content-tabs" hidden>
+      <button class="lesson-content-tab active" data-lesson-content-tab="videos">🎬 Videos</button>
+      <button class="lesson-content-tab" data-lesson-content-tab="studyHtml">🌐 Study Content</button>
+      <button class="lesson-content-tab" data-lesson-content-tab="presentation">🎞️ Presentation</button>
+      <button class="lesson-content-tab" data-lesson-content-tab="flashcards">🃏 Flashcards</button>
+      <button class="lesson-content-tab" data-lesson-content-tab="questions">❓ Questions</button>
+    </div>
+    <div class="lesson-tab-panel active" data-lesson-panel="settings">
       <div class="main-info-card">
         <label class="form-label">Lesson Title <span class="required">*</span></label>
         <input class="form-input main-info-title" id="edit-lesson-title" placeholder="e.g. Introduction to Fractions">
@@ -540,26 +540,44 @@
       </div>
     </div>
     <div class="lesson-tab-panel" data-lesson-panel="documents">
+      <div class="lesson-step-note">
+        <strong>Step 2 - the documents every content generator reads.</strong>
+        Rewritten reference parts and your own files are listed here. Study Content, Presentation, Flashcards and Questions are generated from these documents only - switch one off with its AI switch when it must not feed the generators.
+      </div>
       <div class="form-group">
         <div class="managed-list-header">
-          <span id="pdf-count-all">0 document(s)</span>
+          <span class="doc-section-head"><span id="generated-docs-count">0 generated document(s)</span>
+          <span class="doc-section-chip">From reference parts</span></span>
+        </div>
+        <div class="managed-list-items" id="generated-docs-list"></div>
+        <span class="form-hint">Each rewritten reference part becomes one generated document for this lesson - the row title is <strong>our</strong> document, not the source. 👁 shows our document (the rewritten HTML the generators read), 📄 opens the original source part, and ✨ opens the rewrite. The AI switch decides whether this document feeds the Real Training Content generators. A raw part shows ✨ Rewrite first. Nothing is copied: the lesson links to the rewritten document.</span>
+      </div>
+      <div class="doc-section-sep"></div>
+      <div class="form-group">
+        <div class="managed-list-header">
+          <span class="doc-section-head"><span id="pdf-count-all">0 document(s)</span>
+          <span class="doc-section-chip">Uploaded / ready files</span></span>
           <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
             <button type="button" class="btn btn-sm btn-outline" id="btn-upload-document" title="Upload a file to CMS storage and add it as a document">⬆ Upload</button>
             <button type="button" class="btn btn-sm btn-primary" id="btn-add-document" title="Add a document by URL">+ Add URL</button>
           </div>
         </div>
         <div class="managed-list-items" id="pdf-list-all"></div>
-        <span class="form-hint">✅ Ready = your processed file, shown to students and used for AI content generation. Outside or third-party source material belongs in 📚 Reference documents (curriculum level): upload it there once, prepare the parts with ✨ Generate, then send them to this lesson. ✏️ edits a document, ⚙️ processes it, and deleting never affects content already generated.</span>
+        <span class="form-hint">✅ Ready = your own processed file, shown to students and read by the generators. Outside or third-party material belongs in 📚 Reference Documents: upload it once there, rewrite the parts, and the rewritten documents appear above. ✏️ edits a document, ⚙️ processes it, and deleting never affects content already generated.</span>
       </div>
     </div>
     <div class="lesson-tab-panel" data-lesson-panel="references">
+      <div class="lesson-step-note">
+        <strong>Step 1 - choose the reference parts for this lesson.</strong>
+        A reference part is rewritten once; the rewritten document is what 📄 Our Documents lists, and the content generators read it from there.
+      </div>
       <div class="form-group">
         <div class="managed-list-header">
           <span id="reference-docs-count">0 reference document(s)</span>
-          <button type="button" class="btn btn-sm btn-primary" id="btn-add-reference-doc" title="Copy a page range of a main reference document into this lesson">➕ Add from Reference Library</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-add-reference-doc" title="Pick one part of a reference document for this lesson - the lesson links to that part, so its rewritten content is reused everywhere">➕ Add reference part</button>
         </div>
         <div class="managed-list-items" id="reference-docs-list"></div>
-        <span class="form-hint">Reference parts sent from the curriculum reference library (⚙️ Process → Parts → 📤 Send … to lessons) appear here. They are AI context only: the ✓ AI switch decides whether a part feeds this lesson's generation. The PDFs stay in CMS storage - nothing is copied into the lesson.</span>
+        <span class="form-hint">Pick a part with ➕ Add reference part, or send parts from the curriculum reference library (⚙️ Process → Parts → 📤 Send … to lessons). A raw part blocks the content generators until it is rewritten once - this is why the AI never reads a copyrighted PDF. The ✓ AI switch decides whether a part feeds generation.</span>
       </div>
     </div>
     <div class="lesson-tab-panel" data-lesson-panel="studyHtml">
@@ -622,6 +640,7 @@
       </div>
     </div>
     <div class="lesson-editor-actions">
+      <span class="lesson-autosave-status" id="lesson-autosave-status" title="Every major edit (documents, reference parts, videos, quiz questions, resource links) is saved into this lesson and into the CMS object as soon as you make it."></span>
       <button class="btn btn-outline" id="btn-lesson-editor-cancel">Cancel</button>
       <button class="btn btn-primary" id="btn-lesson-editor-save">Save Lesson</button>
     </div>

@@ -31,7 +31,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v1.1</span>
+      <span>v1.2</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -76,7 +76,7 @@
     never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>1.1</td></tr>
+    <tr><th>Document version</th><td>1.2</td></tr>
     <tr><th>Last updated</th><td>2026-11-30</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (CurriculumBuilder).</td></tr>
@@ -185,6 +185,9 @@
     <tr><td>C-08</td><td>1 MB guards: pictures are storage URLs, inline bytes are stripped, lesson docs hold the heavy fields.</td><td><code>cleanStudioImagesForSave</code>, <code>extractHeavyLessonData</code>, <code>cleanLessonDocPayload</code></td><td>build 2026-11-18-123 and later</td><td>verified in code 2026-11-30</td></tr>
     <tr><td>C-09</td><td>Editable per-curriculum prompt contracts for rewriting and picture regeneration.</td><td><code>curriculumRephrasePrompt</code>, <code>curriculumImagePrompt</code>, Settings tab</td><td>build 2026-11-18-130/131</td><td>verified in code 2026-11-30</td></tr>
     <tr><td>C-10</td><td>Guided material boundary: lessons read only rewritten reference content, and every blocked action explains the next step.</td><td><code>buildLessonMaterialStatus</code>, <code>buildLessonGenerationInput</code>, <code>guardLessonGenerationAction</code>, <code>showRawReferenceBlocker</code></td><td>build 2026-11-18-133</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-11</td><td>Reference pipeline guidance: a four-step strip with live counts, a start-here card, and part chips that make a raw part unmistakable.</td><td><code>renderReferencePipelineStrip</code>, <code>renderReferenceGuidance</code>, <code>referencePartRewriteState</code> chips, send-step warning</td><td>build 2026-11-18-134</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-12</td><td>Data safety: Save Lesson writes the curriculum and asks the CMS object to auto-save, and every major edit (document, reference part, video, quiz question, resource link, AI switch) auto-saves the open lesson with a footer status line.</td><td><code>commitCurriculumToCmsNow</code>, <code>autoSaveEditingLesson</code>, <code>requestParentSave(doneCallback)</code>, <code>#lesson-autosave-status</code></td><td>build 2026-11-30-1</td><td>verified in code 2026-11-30</td></tr>
+    <tr><td>C-13</td><td>Our Documents lists our generated documents: the row title is the rewritten document, 👁 previews that HTML, 📄 opens the original source part and the AI switch excludes a document from the content generators.</td><td><code>renderGeneratedDocumentsList</code>, <code>openGeneratedDocumentPreview</code>, <code>referenceEntrySourceLabel</code></td><td>build 2026-11-30-1</td><td>verified in code 2026-11-30</td></tr>
   </table>
 
   <h2 id="sec-glossary">4. Glossary</h2>
@@ -388,6 +391,41 @@ function buildLessonGenerationInput(lessonDraft) {
     <tr><td>Generate (on a reference part)</td><td>Rewrite</td><td>Parts list, Studio Generate button for a reference part</td></tr>
     <tr><td>Generated content</td><td>Our own document (generated content)</td><td>Part chip, lesson banner, help</td></tr>
   </table>
+  <h3>8.9 Persistence contract (Save Lesson and auto-save)</h3>
+  <pre>
+// One write path, one commit request, one visible result
+function commitCurriculumToCmsNow(saveReason, doneCallback) {
+  if (!writeCurriculumValueToCms(saveReason)) { doneCallback('the value was not written'); return false; }
+  requestParentSave(doneCallback);   // tool.requestSave -> the CMS object auto-saves
+  renderSections();
+  return true;
+}
+
+function autoSaveEditingLesson(reasonLabel) {
+  // every major edit: document added/edited/deleted, reference part added /
+  // removed / switched for AI, video, quiz question, resource link, AI switch
+  autoSaveCurrentLesson(function (commitErrorMessage) { /* footer status */ });
+}
+  </pre>
+  <ul>
+    <li><code>requestParentSave(doneCallback)</code> reports <code>''</code> when the commit was dispatched and a short reason when the CMS refused it (missing <code>requestSave</code>, <code>allowRequestSave</code> off, read-only, exception).</li>
+    <li>Save Lesson finishes with a toast that says whether the CMS object was saved too; a refusal tells the author to press the CMS Save button instead of pretending it worked.</li>
+    <li>Auto-save never closes the drawer, never changes placement (section and order stay a Save Lesson decision) and also writes the typed title and duration so a Cancel cannot lose them.</li>
+    <li>The drawer footer (<code>#lesson-autosave-status</code>) shows <code>💾 Saving …</code>, then <code>💾 Saved &lt;reason&gt; · HH:MM</code> or an amber warning with the CMS reason.</li>
+  </ul>
+  <h3>8.10 Our Documents row contract</h3>
+  <table>
+    <tr><th>Element</th><th>Shows</th><th>Never shows</th></tr>
+    <tr><td>Row title</td><td>The generated document name (the rewritten part name).</td><td>The library file name as the title.</td></tr>
+    <tr><td>Meta line</td><td><code>from 📎 driver-full.pdf · Part #2 · pages 23-29 · read by the content generators</code>, or <code>not readable by the generators yet</code> for a raw part.</td><td>A page range with no source.</td></tr>
+    <tr><td>👁 view</td><td>A popup with OUR generated HTML in a sandboxed frame, plus the source line and ✨ Open in Studio.</td><td>The source PDF.</td></tr>
+    <tr><td>📄 source</td><td>The original reference part PDF in a new tab, labelled as the input.</td><td>-</td></tr>
+    <tr><td>AI switch</td><td>On or off for <code>useInGeneration</code>; off dims the row and adds 🚫 not used for generation.</td><td>A hidden exclusion.</td></tr>
+  </table>
+  <ul>
+    <li>The switch writes the same <code>useInGeneration</code> field as the References tab, so both lists always agree; the count line reads <code>N generated documents · M used for generation</code>.</li>
+    <li>A raw part has no 👁 button (there is nothing of ours to show) and keeps <code>✨ Rewrite</code>.</li>
+  </ul>
 
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
   <table>
@@ -403,6 +441,9 @@ function buildLessonGenerationInput(lessonDraft) {
     <tr><td>The prompt builder receives a reference part URL</td><td>The URL is rejected with one console warning and excluded; no bytes are read.</td></tr>
     <tr><td>Existing lesson content was generated before this rule</td><td>It is kept, the lesson is marked with the raw-material warning, and the author can regenerate it after rewriting.</td></tr>
     <tr><td>A part references a deleted library entry</td><td><code>findReferenceGeneratedContent</code> returns null; the part is treated as raw and the lesson is blocked (never silently ignored).</td></tr>
+    <tr><td>Save Lesson and the CMS refuses the immediate save</td><td>The lesson is in the tool value, the toast says the CMS object was not auto-saved and names the reason, the footer turns amber - the author knows to press the CMS Save button.</td></tr>
+    <tr><td>An edit happens while auto-save is running</td><td>The lesson-doc write queue coalesces the writes per lesson and the newest state is written once; the footer shows the last completed save.</td></tr>
+    <tr><td>The author presses 👁 on a raw part</td><td>No empty popup: a message says the part has not been rewritten yet and points at <code>✨ Rewrite</code>.</td></tr>
   </table>
 
   <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
@@ -427,6 +468,10 @@ function buildLessonGenerationInput(lessonDraft) {
     <tr><td>D-CB-07</td><td>2026-11-30</td><td>All state is derived from existing fields; only the onboarding dismissal is stored (<code>guidedTourDismissed</code> in the curriculum value).</td><td>No new CMS object types and no migration; the 1 MB budget stays safe.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CB-08</td><td>2026-11-30</td><td>Pictures never block content generation; they are reported as a warning with a link to the Pictures tab.</td><td>Picture quality is a review decision, not a precondition for the rewrite.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CB-09</td><td>2026-11-30</td><td>The four lesson generators share one input builder; the raw reference URL concatenation is removed from all of them.</td><td>One contract is testable and cannot drift between generators.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-10</td><td>2026-11-30</td><td>A lesson links to an existing reference part; the lesson drawer never cuts new page-range copies. The “Add a reference part” popup lists the parts of a document and offers ⛙ Process for a document that has none.</td><td>The part is created once, rewritten once, and reused by every lesson, so the AI context always resolves the same rewritten text.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-11</td><td>2026-11-30</td><td>The lesson drawer has four steps: Lesson Settings, Reference Documents (step 1), Our Documents (step 2) and Real Training Content (step 3: Videos, Study Content, Presentation, Flashcards, Questions). A rewritten reference part is the lesson’s generated document; the real content generators read the lesson documents only.</td><td>The authoring order is visible in the tabs, and one document list is the single input contract every generator reads.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-12</td><td>2026-11-30</td><td>Closing a drawer never decides whether data survives: Save Lesson and every major edit write the record and call <code>tool.requestSave</code>. A refused commit is reported to the author, never swallowed.</td><td>Data loss was silent before: the value was staged but the CMS object stayed unsaved, and only the console knew.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-13</td><td>2026-11-30</td><td>In Our Documents the row is OUR document: the title is the rewritten document name, the meta line names the source part, 👁 shows the generated HTML, 📄 opens the source PDF, and the AI switch turns a document off for the content generators.</td><td>The eye opened the source PDF, so the output and the input looked the same and the author could not see what the generators read.</td><td class="status-adopted">Adopted</td></tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -447,10 +492,10 @@ function buildLessonGenerationInput(lessonDraft) {
     <tr><td>3</td><td>Add the defensive <code>isReferenceLibraryUrl</code> rejection before every AI document read.</td><td><code>app/CurriculumBuilder.js</code> - DONE (build 2026-11-18-133)</td></tr>
     <tr><td>4</td><td>Add the blocked-generation dialog and the disabled/reason states of the four Generate buttons.</td><td><code>app/CurriculumBuilder.js</code> + <code>.html</code> + <code>.css</code> - DONE (build 2026-11-18-133)</td></tr>
     <tr><td>5</td><td>Make bulk generation evaluate and skip blocked lessons, with a final report.</td><td><code>app/CurriculumBuilder.js</code> - DONE (build 2026-11-18-133)</td></tr>
-    <tr><td>6</td><td>Add the pipeline strip container in the Reference Docs card and its renderer.</td><td><code>.html</code> + <code>.js</code> + <code>.css</code> - PENDING</td></tr>
-    <tr><td>7</td><td>Add the first-run "Start here" card and the per-state empty guidance.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
-    <tr><td>8</td><td>Add the part state chip, picture/focus indicators and the <code>✨ Rewrite</code> action.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
-    <tr><td>9</td><td>Add the raw-part warning in the send step (send stays allowed).</td><td><code>.js</code> - PENDING</td></tr>
+    <tr><td>6</td><td>Add the pipeline strip container in the Reference Docs card and its renderer.</td><td><code>.html</code> + <code>.js</code> + <code>.css</code> - DONE (build 2026-11-18-134)</td></tr>
+    <tr><td>7</td><td>Add the first-run "Start here" card and the per-state empty guidance.</td><td><code>.js</code> + <code>.css</code> - DONE (build 2026-11-18-134)</td></tr>
+    <tr><td>8</td><td>Add the part state chip, picture/focus indicators and the <code>✨ Rewrite</code> action.</td><td><code>.js</code> + <code>.css</code> - DONE (build 2026-11-18-134)</td></tr>
+    <tr><td>9</td><td>Add the raw-part warning in the send step (send stays allowed).</td><td><code>.js</code> - DONE (build 2026-11-18-134)</td></tr>
     <tr><td>10</td><td>Add the lesson readiness banner container and renderer.</td><td><code>.html</code> + <code>.js</code> + <code>.css</code> - PENDING</td></tr>
     <tr><td>11</td><td>Add the raw/rewritten chip to the lesson reference list.</td><td><code>.js</code> + <code>.css</code> - PENDING</td></tr>
     <tr><td>12</td><td>Add the input summary under every Generate button.</td><td><code>.js</code> + <code>.html</code> + <code>.css</code> - PENDING</td></tr>
@@ -460,6 +505,9 @@ function buildLessonGenerationInput(lessonDraft) {
     <tr><td>16</td><td>Update the help page with the five-step quick start (English + Turkish line).</td><td><code>docs/help.html</code> - PENDING</td></tr>
     <tr><td>17</td><td>Run the JS/CSS/HTML validation, the behaviour harness and the headless UI check.</td><td>temporary harness - PENDING</td></tr>
     <tr><td>18</td><td>Bump the build stamps, update this SSOT and regenerate the control-tower index.</td><td>all app files + <code>docs/ssot.html</code> - PENDING</td></tr>
+    <tr><td>19</td><td>Save Lesson and every major edit write the record and call <code>tool.requestSave</code>; the footer reports the result.</td><td><code>app/CurriculumBuilder.js</code> + <code>.html</code> + <code>.css</code> - DONE (build 2026-11-30-1)</td></tr>
+    <tr><td>20</td><td>Our Documents rows show our generated document: title, source meta, 👁 HTML preview, 📄 source PDF, AI switch.</td><td><code>app/CurriculumBuilder.js</code> + <code>.css</code> - DONE (build 2026-11-30-1)</td></tr>
+    <tr><td>21</td><td>Behaviour harness for the save paths, the auto-save hooks and the Our Documents row (61 checks) plus a refreshed build stamp.</td><td>temporary harness - DONE (build 2026-11-30-1)</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -511,7 +559,7 @@ function buildLessonGenerationInput(lessonDraft) {
 
   <!-- G1: the truth model and the hard material boundary. These must ship
        together: the boundary, the gates and the bulk skip read the same model. -->
-  <section class="task-group" data-release-group="G1-TRUTH" data-group-status="testing">
+  <section class="task-group" data-release-group="G1-TRUTH" data-group-status="pushed">
     <header class="task-group-header">
       <span class="task-group-name">Group: G1 - Truth model and material boundary</span>
       <span class="group-status-chip" data-group-status-chip></span>
@@ -617,7 +665,7 @@ function buildLessonGenerationInput(lessonDraft) {
       </details>
     </div>
   </section>
-  <section class="task-group" data-release-group="G2-REFGUIDE" data-group-status="planned">
+  <section class="task-group" data-release-group="G2-REFGUIDE" data-group-status="testing">
     <header class="task-group-header">
       <span class="task-group-name">Group: G2 - Reference-side guided flow</span>
       <span class="group-status-chip" data-group-status-chip></span>
@@ -627,14 +675,14 @@ function buildLessonGenerationInput(lessonDraft) {
     <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G2-REFGUIDE"></div></div>
     <p class="task-group-note">Why these belong together: T-06..T-10 build one pipeline strip and one vocabulary on the reference side; a strip without live part states, or live states without the strip, would leave the developer without the next action.</p>
 
-    <div class="task-item" data-task-id="T-06" data-group="G2-REFGUIDE" data-task-status="not-started">
+    <div class="task-item" data-task-id="T-06" data-group="G2-REFGUIDE" data-task-status="done">
       <details>
         <summary>
           <span class="task-id">T-06</span>
           <span class="task-title">Pipeline strip in the Reference Docs tab</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-mandatory">Mandatory</span>
-          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-06 as done" />
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-06 as done" checked="checked" />
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> The correct order (upload, split, rewrite, send) is not visible anywhere in the reference library.</p>
@@ -646,14 +694,14 @@ function buildLessonGenerationInput(lessonDraft) {
         </div>
       </details>
     </div>
-    <div class="task-item" data-task-id="T-07" data-group="G2-REFGUIDE" data-task-status="not-started">
+    <div class="task-item" data-task-id="T-07" data-group="G2-REFGUIDE" data-task-status="done">
       <details>
         <summary>
           <span class="task-id">T-07</span>
           <span class="task-title">Start-here card and per-state empty guidance</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-valuable">Very valuable</span>
-          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" />
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" checked="checked" />
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> An empty reference library shows a single line of text; a new author does not know that this is step one of a four-step job.</p>
@@ -665,14 +713,14 @@ function buildLessonGenerationInput(lessonDraft) {
         </div>
       </details>
     </div>
-    <div class="task-item" data-task-id="T-08" data-group="G2-REFGUIDE" data-task-status="not-started">
+    <div class="task-item" data-task-id="T-08" data-group="G2-REFGUIDE" data-task-status="done">
       <details>
         <summary>
           <span class="task-id">T-08</span>
           <span class="task-title">Part state chip and Rewrite action</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-mandatory">Mandatory</span>
-          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-08 as done" />
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-08 as done" checked="checked" />
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> Part rows show a name and a page range only; a raw part looks identical to a rewritten one.</p>
@@ -684,14 +732,14 @@ function buildLessonGenerationInput(lessonDraft) {
         </div>
       </details>
     </div>
-    <div class="task-item" data-task-id="T-09" data-group="G2-REFGUIDE" data-task-status="not-started">
+    <div class="task-item" data-task-id="T-09" data-group="G2-REFGUIDE" data-task-status="done">
       <details>
         <summary>
           <span class="task-id">T-09</span>
           <span class="task-title">Raw-part warning in the send step</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-valuable">Very valuable</span>
-          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-09 as done" />
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-09 as done" checked="checked" />
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> Parts can be sent while still raw; nothing warns that the receiving lessons will be blocked.</p>
@@ -703,14 +751,14 @@ function buildLessonGenerationInput(lessonDraft) {
         </div>
       </details>
     </div>
-    <div class="task-item" data-task-id="T-10" data-group="G2-REFGUIDE" data-task-status="not-started">
+    <div class="task-item" data-task-id="T-10" data-group="G2-REFGUIDE" data-task-status="done">
       <details>
         <summary>
           <span class="task-id">T-10</span>
           <span class="task-title">Live pipeline refresh after every action</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-small">Very small thing</span>
-          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-10 as done" />
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-10 as done" checked="checked" />
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> A strip that only updates on reload would show stale counts right after an upload, split, rewrite or send.</p>
@@ -946,6 +994,74 @@ function buildLessonGenerationInput(lessonDraft) {
       </details>
     </div>
 </section>
+  <section class="task-group" data-release-group="G6-DATASAFE" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G6 - Data safety and Our Documents semantics</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G6-DATASAFE">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G6-DATASAFE"></div></div>
+    <p class="task-group-note">Why these belong together: T-21..T-23 all answer the same complaint - the author cannot tell whether the work is saved, and cannot tell whether the row in Our Documents is our output or the source. Saving and showing are one change: every switch and preview in the row also has to persist.</p>
+
+    <div class="task-item" data-task-id="T-21" data-group="G6-DATASAFE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-21</span>
+          <span class="task-title">Save Lesson commits the CMS object and reports the result</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-21 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Save Lesson closed the drawer while the CMS object stayed unsaved unless the author also pressed the form Save button; a refused <code>requestSave</code> was only logged in the console.</p>
+          <p><strong>How we will solve it:</strong> <code>requestParentSave(doneCallback)</code> reports <code>''</code> or a reason; <code>commitCurriculumToCmsNow(reason, doneCallback)</code> writes the value, asks the CMS to save and reports; <code>saveLessonFromEditor</code> ends with <code>reportLessonSaveResult</code>, which toasts "The CMS object was saved too." or names the reason and tells the author to press the CMS Save button.</p>
+          <p><strong>Benefit:</strong> Closing a drawer can no longer be the reason a lesson is lost, and a refused commit is visible.</p>
+          <p><strong>Acceptance test:</strong> Harness: accepted commit writes once and calls <code>requestSave</code> once with a success toast; denied commit produces the amber footer and the "press the CMS Save button" warning; a throwing CMS is reported, not crashed.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code></p>
+          <p><strong>Status:</strong> done in build 2026-11-30-1.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-22" data-group="G6-DATASAFE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-22</span>
+          <span class="task-title">Auto-save after every major edit</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-22 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Documents, reference parts, videos, quiz questions and resource links were stored in memory until Save Lesson, so a Cancel or a reload lost them.</p>
+          <p><strong>How we will solve it:</strong> <code>autoSaveEditingLesson(reasonLabel)</code> wraps <code>autoSaveCurrentLesson</code> with a read-only guard, a footer status and a result callback. It runs after reference part add/remove/AI switch, document add/edit/delete/role change/upload, video save/delete, quiz question save/delete, resource link save/delete and the generated-document AI switch. It also writes the typed title and duration, and never changes section or order.</p>
+          <p><strong>Benefit:</strong> The author can close the drawer at any moment and keep the work.</p>
+          <p><strong>Acceptance test:</strong> Harness: auto-save writes the curriculum once, calls <code>requestSave</code>, stores the reference part plus the typed title and duration, and shows "Saved …" in the footer; read-only and no-open-lesson states return false without touching the CMS.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> + <code>.html</code> + <code>.css</code></p>
+          <p><strong>Status:</strong> done in build 2026-11-30-1.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-23" data-group="G6-DATASAFE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-23</span>
+          <span class="task-title">Our Documents row shows our generated document</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-23 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The row was titled with the library label (<code>📎 driver-full.pdf · Part #2 · driver-full</code>) and 👁 opened the source PDF, so the generated document behind the row was invisible and the AI switch was missing.</p>
+          <p><strong>How we will solve it:</strong> Title = the rewritten document name; meta line = <code>from 📎 library · Part #N · pages x-y</code> plus the readability state; 👁 opens <code>openGeneratedDocumentPreview</code> (sandboxed frame with the stored generated HTML, an ✨ Open in Studio action and a "not rewritten yet" message for raw parts); 📄 opens the source PDF; the AI switch writes <code>useInGeneration</code>, dims the row, updates the count and auto-saves.</p>
+          <p><strong>Benefit:</strong> The list means what its heading says: what the generators read.</p>
+          <p><strong>Acceptance test:</strong> Harness: row markup carries our document name, the source meta, the view/source/rewrite actions and the AI switch state; the preview popup title and frame contain our generated HTML; a raw part opens no popup.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> + <code>.css</code></p>
+          <p><strong>Status:</strong> done in build 2026-11-30-1.</p>
+        </div>
+      </details>
+    </div>
+  </section>
   <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
   <p>Ideas are discussed here before they become work. An agreed idea moves to
   section 15; a rejected one is marked ignored with the reason.</p>
@@ -1008,6 +1124,8 @@ function buildLessonGenerationInput(lessonDraft) {
     <li><strong>TP-08 - library still loading.</strong> Open a lesson while the library query is pending. <em>PASS if:</em> the status is checking and the buttons stay locked until the query resolves.</li>
     <li><strong>TP-09 - pictures are advisory.</strong> Leave an unreplaced picture on a part and rewrite it. <em>PASS if:</em> generation is allowed and the picture warning is shown, not a block.</li>
     <li><strong>TP-10 - narrow layout.</strong> Repeat TP-01 and TP-02 at 820 px width. <em>PASS if:</em> the strip wraps, the banner collapses and the dialog fits without horizontal scroll.</li>
+    <li><strong>TP-11 - Save Lesson commits the CMS object.</strong> Edit a lesson title, add a document, press Save Lesson. <em>PASS if:</em> the toast says the CMS object was saved too, and a reload shows the change without pressing the CMS Save button. Repeat with <code>allowRequestSave</code> off. <em>PASS if:</em> the toast says the object was not auto-saved and the footer is amber.</li>
+    <li><strong>TP-12 - Our Documents semantics.</strong> Open a lesson with one rewritten part and one raw part. <em>PASS if:</em> the rewritten row is titled with our document, 👁 shows the generated HTML (not the PDF), 📄 opens the source PDF, the raw row has no 👁, and switching the AI switch off dims the row, updates the count and excludes the document from the next generation.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -1150,7 +1268,7 @@ function buildLessonGenerationInput(lessonDraft) {
 
   <div class="footer">
     Curriculum Builder - single source of truth for all decisions about this
-    tool. Version 1.1, 2026-11-30.
+    tool. Version 1.2, 2026-11-30.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

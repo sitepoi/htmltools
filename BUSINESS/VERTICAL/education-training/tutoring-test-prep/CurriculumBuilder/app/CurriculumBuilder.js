@@ -1,4 +1,4 @@
-/* js build 2026-11-18-133 */
+/* js build 2026-11-30-1 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-11-18-133';
+var TOOL_BUILD = '2026-11-30-1';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -3435,22 +3435,41 @@ function loadCurriculum(val) {
 }
 
 /** Ask the parent form to commit the record to Firestore now (if the CMS
- *  supports it via the allowRequestSave field setting). Silent otherwise. */
-function requestParentSave() {
-  try {
-    if (typeof tool.requestSave === 'function') {
-      tool.requestSave(function(err, ok) {
-        if (err || !ok) {
-          // One line per page load: the value is still staged and saved by the form.
-          if (!window._requestSaveRejectedLogged) {
-            window._requestSaveRejectedLogged = true;
-            console.warn('[SAVE] the CMS did not accept the immediate save (' + (err || 'denied') +
-              ') - allowRequestSave: yes is not enabled, so the staged value is saved with the form. Logged once.');
-          }
-        }
-      });
+ *  supports it via the allowRequestSave field setting). Silent otherwise.
+ *  The optional doneCallback receives '' when the commit was dispatched, or a
+ *  short reason when the CMS did not take it - callers that must tell the
+ *  author (Save Lesson) pass a callback, everything else keeps the quiet default. */
+function requestParentSave(doneCallback) {
+  function reportCommitResult(commitErrorMessage) {
+    if (typeof doneCallback !== 'function') return;
+    try {
+      doneCallback(commitErrorMessage || '');
+    } catch (callbackError) {
+      console.warn('[SAVE] the save-result callback failed:', callbackError);
     }
-  } catch(e) {}
+  }
+  try {
+    if (typeof tool.requestSave !== 'function') {
+      reportCommitResult('this CMS does not expose requestSave');
+      return;
+    }
+    tool.requestSave(function(err, ok) {
+      if (err || !ok) {
+        // One line per page load: the value is still staged and saved by the form.
+        if (!window._requestSaveRejectedLogged) {
+          window._requestSaveRejectedLogged = true;
+          console.warn('[SAVE] the CMS did not accept the immediate save (' + (err || 'denied') +
+            ') - allowRequestSave: yes is not enabled, so the staged value is saved with the form. Logged once.');
+        }
+        reportCommitResult(String(err || 'allowRequestSave is not enabled for this field'));
+        return;
+      }
+      lastSaveRequestedAt = Date.now();
+      reportCommitResult('');
+    });
+  } catch(e) {
+    reportCommitResult(String((e && e.message) ? e.message : e));
+  }
 }
 
 /** No inline picture bytes are ever saved. Unhosted pictures stay in memory
@@ -4619,6 +4638,21 @@ function saveCurriculum(callback) {
   if (callback) callback(null);
 }
 
+/** Save-button path: write the tool value AND ask the CMS object to auto-save
+ *  right away, then report the commit result. Closing a drawer must never be
+ *  the reason a lesson is lost, so every explicit save uses this. */
+function commitCurriculumToCmsNow(saveReason, doneCallback) {
+  if (!writeCurriculumValueToCms(saveReason)) {
+    if (typeof doneCallback === 'function') doneCallback('the curriculum value could not be written');
+    return false;
+  }
+  lastSaveRequestedAt = Date.now();
+  requestParentSave(doneCallback);
+  // Re-render immediately (onValueChange may only fire for external changes)
+  renderSections();
+  return true;
+}
+
 function updateIdBadge() {
   var badge = el('curriculum-id-badge');
   if (!badge) return;
@@ -5130,7 +5164,7 @@ function startAddLesson() {
   var modalSection = (editingSectionParent && editingSectionIdx !== null) ? editingSectionParent[editingSectionIdx] : null;
   populateLessonSectionSelect(modalSection ? modalSection.id : '', false);
   showSubModal('lesson-editor-panel');
-  switchLessonEditorTab('info');
+  switchLessonEditorTab('settings');
   updateAllVisToggles();
   updateLessonEditorDocLink(null);  // clear doc link for new lesson
   var modalAddSection = (editingSectionParent && editingSectionIdx !== null) ? editingSectionParent[editingSectionIdx] : null;
@@ -5202,7 +5236,7 @@ function populateEditorFromLesson(les) {
   var currentSectionForPicker = editingDirectSection || ((editingSectionParent && editingSectionIdx !== null) ? editingSectionParent[editingSectionIdx] : null);
   populateLessonSectionSelect(currentSectionForPicker ? currentSectionForPicker.id : '', !!editingDirectSection);
   showSubModal('lesson-editor-panel');
-  switchLessonEditorTab('info');
+  switchLessonEditorTab('settings');
   var editorContext = currentEditingLessonContext();
   var editorLessonLabel = lessonNumberLabelOf(editorContext.section, editorContext.lesson);
   var headingElement = el('lesson-editor-heading');
@@ -5534,9 +5568,10 @@ function saveLessonFromEditor() {
     editingDirectSection = null;
 
     if (!canUseLessonDocs()) {
-      saveCurriculum();
       tool.notify('⚠️ Lesson doc storage unavailable — lesson content stays in the main document.', 'warning');
-      tool.notify(targetSectionId !== savedSectionId ? ('Lesson moved ✅') : 'Lesson saved! ✅', 'success');
+      commitCurriculumToCmsNow('lesson saved without lesson docs', function(commitErrorMessage) {
+        reportLessonSaveResult(commitErrorMessage, targetSectionId !== savedSectionId, targetSection);
+      });
       return;
     }
 
@@ -5561,12 +5596,9 @@ function saveLessonFromEditor() {
         }
         if (!found) insertLessonIntoSectionAt(secNow, lessonData, order);
       }
-      saveCurriculum();
-      if (targetSectionId !== savedSectionId) {
-        tool.notify('Lesson moved to "' + ((targetSection && targetSection.title) || 'Section') + '" ✅', 'success');
-      } else {
-        tool.notify('Lesson saved! ✅', 'success');
-      }
+      commitCurriculumToCmsNow('lesson saved', function(commitErrorMessage) {
+        reportLessonSaveResult(commitErrorMessage, targetSectionId !== savedSectionId, targetSection);
+      });
     });
     return;
   }
@@ -5608,6 +5640,21 @@ function saveLessonFromEditor() {
   tool.notify('Lesson saved! ✅', 'success');
 }
 
+/** One place that says whether "Save Lesson" really reached the CMS object */
+function reportLessonSaveResult(commitErrorMessage, lessonWasMoved, targetSection) {
+  var savedMessage = lessonWasMoved
+    ? 'Lesson moved to "' + ((targetSection && targetSection.title) || 'Section') + '" ✅'
+    : 'Lesson saved! ✅';
+  if (!commitErrorMessage) {
+    showLessonAutoSaveStatus('saved', '💾 ' + savedMessage.replace(' ✅', '') + ' · ' + lessonAutoSaveTimeLabel());
+    tool.notify(savedMessage + ' The CMS object was saved too.', 'success');
+    return;
+  }
+  showLessonAutoSaveStatus('warning', '⚠️ Saved in the tool - the CMS object was not auto-saved');
+  tool.notify(savedMessage + ' But the CMS object was not auto-saved (' + commitErrorMessage +
+    '). Click the CMS Save button to keep it.', 'warning');
+}
+
 function cancelLessonEditor() {
   hideSubModal('lesson-editor-panel');
   editingDirectSection = null;
@@ -5645,24 +5692,70 @@ function updateAllVisToggles() {
 
 /** Toggle a single section's visibility */
 
+/** 💾 One line in the lesson drawer footer: what was saved and when. */
+function showLessonAutoSaveStatus(statusKind, messageText) {
+  var statusElement = el('lesson-autosave-status');
+  if (!statusElement) return;
+  statusElement.textContent = messageText || '';
+  statusElement.className = 'lesson-autosave-status' + (statusKind ? ' is-' + statusKind : '');
+}
+
+/** "14:32" - when the last auto-save was dispatched */
+function lessonAutoSaveTimeLabel() {
+  var nowTime = new Date();
+  return ('0' + nowTime.getHours()).slice(-2) + ':' + ('0' + nowTime.getMinutes()).slice(-2);
+}
+
+/** Auto-save the open lesson after a major edit (document added or edited, a
+ *  reference part related, a video/quiz question/resource link saved...).
+ *  The drawer stays open and nothing is ever thrown away: the typed title and
+ *  duration are written as well, so a Cancel cannot lose them.
+ *  The optional doneCallback receives '' when the CMS object was asked to save. */
+function autoSaveEditingLesson(reasonLabel, doneCallback) {
+  if (tool.isReadOnly()) return false;
+  if (!editingDirectSection && editingSectionIdx === null) return false;
+  var reasonText = reasonLabel || 'lesson edit';
+  showLessonAutoSaveStatus('saving', '💾 Saving ' + reasonText + '…');
+  autoSaveCurrentLesson(function(commitErrorMessage) {
+    if (commitErrorMessage) {
+      showLessonAutoSaveStatus('warning', '⚠️ ' + reasonText + ' kept in the tool - the CMS object was not auto-saved (' + commitErrorMessage + ')');
+    } else {
+      showLessonAutoSaveStatus('saved', '💾 Saved ' + reasonText + ' · ' + lessonAutoSaveTimeLabel());
+    }
+    if (typeof doneCallback === 'function') doneCallback(commitErrorMessage || '');
+  });
+  return true;
+}
+
 /** Auto-save the current lesson state to CMS without closing the editor.
- *  Called after AI generation (quiz, flashcards, study content) and flashcard edits.
- *  If this is a new (unsaved) lesson, it creates the lesson first. */
-function autoSaveCurrentLesson() {
-  if (tool.isReadOnly()) return;
+ *  Called after AI generation (quiz, flashcards, study content), flashcard
+ *  edits and every major document / reference / link event.
+ *  If this is a new (unsaved) lesson, it creates the lesson first.
+ *  The optional doneCallback receives '' when the CMS object was asked to save,
+ *  or a short reason when it was not. */
+function autoSaveCurrentLesson(doneCallback) {
+  function finishAutoSave(writeErrorMessage) {
+    if (typeof doneCallback !== 'function') return;
+    try {
+      doneCallback(writeErrorMessage || '');
+    } catch (callbackError) {
+      console.warn('[SAVE] the autosave callback failed:', callbackError);
+    }
+  }
+  if (tool.isReadOnly()) { finishAutoSave('the form is read-only'); return; }
   // Determine which lesson and where it lives
   var targetLesson = null;
   var targetArray = null;
   if (editingDirectSection) {
     var foundSec = findSectionById(editingDirectSection.id);
     var sec = foundSec ? foundSec.section : editingDirectSection;
-    if (!sec) return;
+    if (!sec) { finishAutoSave('the lesson section is not available'); return; }
     if (!sec.lessons) sec.lessons = [];
     targetArray = sec.lessons;
   } else if (editingSectionIdx !== null) {
     targetArray = editingLessons;
   }
-  if (!targetArray) return;
+  if (!targetArray) { finishAutoSave('no lesson is open'); return; }
 
   // If this is a new lesson (no idx yet), create it in the array
   if (editingLessonIdx === null) {
@@ -5681,11 +5774,19 @@ function autoSaveCurrentLesson() {
   }
 
   targetLesson = targetArray[editingLessonIdx];
-  if (!targetLesson) return;
+  if (!targetLesson) { finishAutoSave('no lesson is open'); return; }
 
   // Pasted AI component JSON is rendered to HTML before persisting.
   normalizeStudyContentInput(false);
   persistStudioImages();
+
+  // The author types a title, then adds a document: the typed title and
+  // duration belong to the saved state too. Placement (section + order) stays
+  // a Save Lesson decision, so an autosave never moves a lesson silently.
+  var typedLessonTitle = el('edit-lesson-title') ? el('edit-lesson-title').value.trim() : '';
+  if (typedLessonTitle) targetLesson.title = typedLessonTitle;
+  var typedLessonMinutes = el('edit-lesson-minutes') ? parseInt(el('edit-lesson-minutes').value, 10) : 0;
+  if (typedLessonMinutes) targetLesson.estimatedMinutes = typedLessonMinutes;
 
   // Sync current editor state into the lesson object
   targetLesson.htmlCode = editingHtmlCode || null;
@@ -5715,8 +5816,12 @@ function autoSaveCurrentLesson() {
   // limit. If lesson docs are unavailable or the write fails, the heavy
   // content stays in the main document as a fallback.
   if (!canUseLessonDocs()) {
-    if (!writeCurriculumValueToCms('lesson autosave without lesson docs')) { updateAllVisToggles(); return; }
-    requestParentSave();
+    if (!writeCurriculumValueToCms('lesson autosave without lesson docs')) {
+      updateAllVisToggles();
+      finishAutoSave('the curriculum value was not written');
+      return;
+    }
+    requestParentSave(finishAutoSave);
     updateAllVisToggles();
     return;
   }
@@ -5734,7 +5839,12 @@ function autoSaveCurrentLesson() {
     } else {
       stripHeavyLessonFields(targetLesson);
     }
-    if (writeCurriculumValueToCms('lesson autosave')) requestParentSave();
+    if (!writeCurriculumValueToCms('lesson autosave')) {
+      updateAllVisToggles();
+      finishAutoSave('the curriculum value was not written');
+      return;
+    }
+    requestParentSave(finishAutoSave);
     updateAllVisToggles();
   });
 }
@@ -5743,8 +5853,7 @@ function autoSaveCurrentLesson() {
 
 /** Documents, links and gallery images are lesson data - persist them at once. */
 function autoSaveLessonAfterDocumentChange(reasonLabel) {
-  if (tool.isReadOnly()) return;
-  autoSaveCurrentLesson();
+  autoSaveEditingLesson(reasonLabel || 'document change');
 }
 
 function startAddLessonDirect(sectionId) {
@@ -5790,7 +5899,7 @@ function startAddLessonDirect(sectionId) {
   hideSubModal('quiz-question-editor-panel');
   populateLessonSectionSelect(editingDirectSection.id, true);
   showSubModal('lesson-editor-panel');
-  switchLessonEditorTab('info');
+  switchLessonEditorTab('settings');
   updateAllVisToggles();
   updateLessonEditorDocLink(null);  // clear doc link for new lesson
   var addSectionLabel = sectionNumberLabelOf(editingDirectSection);
@@ -6163,6 +6272,19 @@ var LESSON_GENERATE_BUTTON_SPECS = [
 
 /** Refresh the four Generate buttons: locked state, reason and input summary */
 function renderLessonGenerationState() {
+  // G2: one repaint covers the strip, the start card, the part chips and the lesson buttons.
+  refreshReferencePipeline();
+  var splitterDrawer = el('ref-split-drawer');
+  var splitterIsOpen = false;
+  if (splitterDrawer && splitterDrawer.classList) {
+    splitterIsOpen = (typeof splitterDrawer.classList.contains === 'function')
+      ? splitterDrawer.classList.contains('sd-drawer-open')
+      : String(splitterDrawer.className || '').indexOf('sd-drawer-open') !== -1;
+  }
+  if (splitterIsOpen && referenceSplitterDocumentId) {
+    var splitterDocument = findMainDocumentById(referenceSplitterDocumentId);
+    if (splitterDocument && el('ref-split-parts-list')) renderReferenceSplitterParts(splitterDocument);
+  }
   if (!el('lesson-editor-panel')) return;
   var materialStatus = buildLessonMaterialStatus(lessonGenerationDraft());
   var isLocked = materialStatus.status === 'needs-rewrite' || materialStatus.status === 'checking';
@@ -6355,21 +6477,210 @@ function runBulkGeneration(refs, scopeLabel) {
    LESSON EDITOR TABS
    ═══════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════
+   LESSON DRAWER STEPS (G3)
+   Four main tabs, and the last one groups the five content views:
+     settings -> references (step 1) -> documents (step 2) -> content (step 3)
+   switchLessonEditorTab() accepts either a main tab name or one of the content
+   view names, so every existing caller keeps working.
+   ═══════════════════════════════════════════ */
+
+var LESSON_TAB_GROUPS = {
+  settings: { main: 'settings', panel: 'settings' },
+  info: { main: 'settings', panel: 'settings' },
+  references: { main: 'references', panel: 'references' },
+  documents: { main: 'documents', panel: 'documents' },
+  content: { main: 'content', panel: '' },
+  videos: { main: 'content', panel: 'videos' },
+  studyHtml: { main: 'content', panel: 'studyHtml' },
+  presentation: { main: 'content', panel: 'presentation' },
+  flashcards: { main: 'content', panel: 'flashcards' },
+  questions: { main: 'content', panel: 'questions' }
+};
+var lessonActiveMainTab = 'settings';
+var lessonActiveContentTab = 'videos';
+var LESSON_CONTENT_TAB_NAMES = ['videos', 'studyHtml', 'presentation', 'flashcards', 'questions'];
+
+/** Show one lesson tab; content view names open Real Training Content */
 function switchLessonEditorTab(tabName) {
+  var tabGroup = LESSON_TAB_GROUPS[tabName] || LESSON_TAB_GROUPS.settings;
+  if (tabGroup.main === 'content') {
+    if (tabGroup.panel && LESSON_CONTENT_TAB_NAMES.indexOf(tabGroup.panel) !== -1) lessonActiveContentTab = tabGroup.panel;
+    lessonActiveMainTab = 'content';
+  } else {
+    lessonActiveMainTab = tabGroup.main;
+  }
+  var panelName = (lessonActiveMainTab === 'content') ? lessonActiveContentTab : tabGroup.panel;
+
   var tabs = document.querySelectorAll('.lesson-tab');
-  for (var i = 0; i < tabs.length; i++) {
-    tabs[i].classList.toggle('active', tabs[i].getAttribute('data-lesson-tab') === tabName);
+  for (var tabIndex = 0; tabIndex < tabs.length; tabIndex++) {
+    tabs[tabIndex].classList.toggle('active', tabs[tabIndex].getAttribute('data-lesson-tab') === lessonActiveMainTab);
   }
+  var contentTabs = document.querySelectorAll('.lesson-content-tab');
+  for (var contentIndex = 0; contentIndex < contentTabs.length; contentIndex++) {
+    contentTabs[contentIndex].classList.toggle('active', contentTabs[contentIndex].getAttribute('data-lesson-content-tab') === lessonActiveContentTab);
+  }
+  var contentTabsBar = el('lesson-content-tabs');
+  if (contentTabsBar) contentTabsBar.hidden = lessonActiveMainTab !== 'content';
+
   var panels = document.querySelectorAll('.lesson-tab-panel');
-  for (var j = 0; j < panels.length; j++) {
-    panels[j].classList.toggle('active', panels[j].getAttribute('data-lesson-panel') === tabName);
+  for (var panelIndex = 0; panelIndex < panels.length; panelIndex++) {
+    panels[panelIndex].classList.toggle('active', panels[panelIndex].getAttribute('data-lesson-panel') === panelName);
   }
+
   // Role-based: hide Code sub-tab in Study Content for non-admin users
-  if (tabName === 'studyHtml') updateStudyHtmlTabRoles();
-  if (tabName === 'presentation') updatePresentationPreview();
-  if (tabName === 'flashcards') renderFlashcardsEditorList();
+  if (panelName === 'studyHtml') updateStudyHtmlTabRoles();
+  if (panelName === 'presentation') updatePresentationPreview();
+  if (panelName === 'flashcards') renderFlashcardsEditorList();
+  if (panelName === 'documents') renderPdfEditorList();
   renderLessonGenerationState();
   tool.resize();
+}
+
+/** 📄 Our Documents -> "From reference parts": the rewritten documents the
+ *  real training content is generated from. Nothing is copied - each row is a
+ *  link to the rewritten reference part. */
+function renderGeneratedDocumentsList() {
+  var list = el('generated-docs-list');
+  var count = el('generated-docs-count');
+  if (!list) return;
+  var referenceEntries = editingReferenceDocs || [];
+  var usedForGenerationCount = 0;
+  for (var countIndex = 0; countIndex < referenceEntries.length; countIndex++) {
+    if (referenceEntries[countIndex] && referenceEntries[countIndex].useInGeneration !== false) usedForGenerationCount++;
+  }
+  if (count) {
+    count.textContent = referenceEntries.length
+      ? referenceEntries.length + ' generated document' + (referenceEntries.length === 1 ? '' : 's') +
+        ' · ' + usedForGenerationCount + ' used for generation'
+      : '0 generated document(s)';
+  }
+  if (!referenceEntries.length) {
+    list.innerHTML = '<div class="doc-generated-empty">No generated documents yet. Add a part in 📚 Reference Documents and press ✨ Rewrite - the rewritten document appears here and becomes the source for the content generators.</div>';
+    return;
+  }
+  var rowsHtml = '';
+  for (var entryIndex = 0; entryIndex < referenceEntries.length; entryIndex++) {
+    var referenceEntry = referenceEntries[entryIndex];
+    if (!referenceEntry) continue;
+    var generatedContent = findReferenceGeneratedContent(referenceEntry);
+    var generatedHtml = generatedContent ? generatedContent.html : '';
+    var rewriteState = referencePartRewriteState({ generatedHtml: generatedHtml });
+    var partUrl = referenceEntryStudioUrl(referenceEntry);
+    var usedForGeneration = referenceEntry.useInGeneration !== false;
+    // The row title is OUR document. Where it came from (library + part +
+    // pages) is the meta line, so nobody mistakes the source for the output.
+    var ourDocumentName = referenceEntry.name || referenceDocDisplayLabel(referenceEntry);
+    var sourceLabel = referenceEntrySourceLabel(referenceEntry);
+    var pageLabel = referenceEntry.fromPage ? ('pages ' + referenceEntry.fromPage + '-' + referenceEntry.toPage) : '';
+    var metaPieces = [];
+    if (sourceLabel) metaPieces.push('from ' + sourceLabel);
+    if (pageLabel) metaPieces.push(pageLabel);
+    var stateChip = rewriteState === 'rewritten'
+      ? '<span class="ref-part-state is-ready">✓ Our document</span>'
+      : '<span class="ref-part-state is-raw">Raw - rewrite first</span>';
+    var viewButton = rewriteState === 'rewritten'
+      ? '<button type="button" class="btn btn-sm btn-outline doc-icon-btn" data-generated-view="' + entryIndex + '" title="View our document - the rewritten HTML the content generators read">👁</button>'
+      : '';
+    var sourceButton = referenceEntry.url
+      ? '<button type="button" class="btn btn-sm btn-outline doc-icon-btn" data-generated-source="' + esc(referenceEntry.url) + '" title="Open the original source part (PDF) - this is the input, not our document">📄</button>'
+      : '';
+    var rewriteLabel = rewriteState === 'rewritten' ? '✨ Open rewrite' : '✨ Rewrite';
+    var rewriteButton = partUrl
+      ? '<button type="button" class="btn btn-sm btn-outline" data-generated-rewrite="' + esc(partUrl) + '" title="Open this part in the Studio - the rewritten document is stored once and reused by every lesson">' + rewriteLabel + '</button>'
+      : '';
+    var useToggle = '<label class="ref-doc-use" title="Use this document when the Real Training Content generators (Study Content, Presentation, Flashcards, Questions) write content for this lesson.">' +
+      '<input type="checkbox" data-generated-use="' + entryIndex + '"' + (usedForGeneration ? ' checked' : '') + '> AI</label>';
+    rowsHtml += '<div class="doc-generated-item' + (usedForGeneration ? '' : ' is-ai-off') + '">' +
+      '<div class="doc-generated-info">' +
+        '<div class="doc-generated-name">' + esc(ourDocumentName) + '</div>' +
+        '<div class="doc-generated-meta">' + esc(metaPieces.join(' · ')) +
+          (metaPieces.length ? ' · ' : '') +
+          (rewriteState === 'rewritten' ? 'read by the content generators' : 'not readable by the generators yet') +
+          (usedForGeneration ? '' : ' · 🚫 not used for generation') + '</div>' +
+        stateChip +
+      '</div>' +
+      '<div class="doc-generated-actions">' + useToggle + viewButton + sourceButton + rewriteButton + '</div>' +
+    '</div>';
+  }
+  list.innerHTML = rowsHtml;
+  var rewriteButtons = list.querySelectorAll('[data-generated-rewrite]');
+  for (var rewriteIndex = 0; rewriteIndex < rewriteButtons.length; rewriteIndex++) {
+    rewriteButtons[rewriteIndex].addEventListener('click', function() {
+      openStudioDrawerForDoc(this.getAttribute('data-generated-rewrite'));
+    });
+  }
+  var viewButtons = list.querySelectorAll('[data-generated-view]');
+  for (var viewIndex = 0; viewIndex < viewButtons.length; viewIndex++) {
+    viewButtons[viewIndex].addEventListener('click', function() {
+      openGeneratedDocumentPreview(editingReferenceDocs[parseInt(this.getAttribute('data-generated-view'), 10)]);
+    });
+  }
+  var sourceButtons = list.querySelectorAll('[data-generated-source]');
+  for (var sourceIndex = 0; sourceIndex < sourceButtons.length; sourceIndex++) {
+    sourceButtons[sourceIndex].addEventListener('click', function() {
+      tool.openUrl(this.getAttribute('data-generated-source'));
+    });
+  }
+  var useCheckboxes = list.querySelectorAll('[data-generated-use]');
+  for (var useIndex = 0; useIndex < useCheckboxes.length; useIndex++) {
+    useCheckboxes[useIndex].addEventListener('change', function() {
+      var toggleIndex = parseInt(this.getAttribute('data-generated-use'), 10);
+      if (!editingReferenceDocs[toggleIndex]) return;
+      editingReferenceDocs[toggleIndex].useInGeneration = !!this.checked;
+      renderReferenceDocsEditorList();
+      renderLessonGenerationState();
+      autoSaveEditingLesson(this.checked ? 'document used for generation' : 'document excluded from generation');
+    });
+  }
+}
+
+/** The preview document of one generated document inside an iframe */
+function buildGeneratedDocumentPreviewDocument(generatedHtml) {
+  var generatedText = String(generatedHtml || '');
+  if (/<html[\s>]/i.test(generatedText)) return generatedText;
+  return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<style>body{margin:0;padding:18px;background:#fff;color:#1e293b;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.65}img{max-width:100%;height:auto}table{max-width:100%}</style>' +
+    '</head><body>' + generatedText + '</body></html>';
+}
+
+/** 👁 Our Documents: show OUR generated document (the rewritten HTML the
+ *  generators read), never the source PDF. The source stays one click away
+ *  with the 📄 button on the same row. */
+function openGeneratedDocumentPreview(referenceEntry) {
+  if (!referenceEntry) return;
+  var generatedContent = findReferenceGeneratedContent(referenceEntry);
+  var generatedHtml = generatedContent ? generatedContent.html : '';
+  var ourDocumentName = referenceEntry.name || 'Our document';
+  if (referencePartRewriteState({ generatedHtml: generatedHtml }) !== 'rewritten') {
+    tool.notify('"' + ourDocumentName + '" has not been rewritten yet. Press ✨ Rewrite to create our document from this reference part.', 'info');
+    return;
+  }
+  var sourceLabel = referenceEntrySourceLabel(referenceEntry);
+  var pageLabel = referenceEntry.fromPage ? ('pages ' + referenceEntry.fromPage + '-' + referenceEntry.toPage) : '';
+  var metaPieces = [];
+  if (sourceLabel) metaPieces.push('from ' + sourceLabel);
+  if (pageLabel) metaPieces.push(pageLabel);
+  metaPieces.push('read by the content generators');
+  var partUrl = referenceEntryStudioUrl(referenceEntry);
+  var bodyHtml =
+    '<div class="sd-generated-meta">' +
+      '<span>' + esc(metaPieces.join(' · ')) + '</span>' +
+      (partUrl ? '<button type="button" class="btn btn-sm btn-outline" data-generated-preview-rewrite="' + esc(partUrl) + '">✨ Open in Studio</button>' : '') +
+    '</div>' +
+    '<iframe class="sd-write-preview" id="generated-doc-preview-frame" sandbox="allow-scripts allow-same-origin allow-modals" title="Our document"></iframe>';
+  openStudioModal('📄 ' + ourDocumentName, bodyHtml, 'sd-generated-preview-modal');
+  var previewFrame = el('generated-doc-preview-frame');
+  if (previewFrame) previewFrame.srcdoc = buildGeneratedDocumentPreviewDocument(generatedHtml);
+  var previewRewriteButton = document.querySelector ? document.querySelector('[data-generated-preview-rewrite]') : null;
+  if (previewRewriteButton) {
+    previewRewriteButton.addEventListener('click', function() {
+      var rewritePartUrl = previewRewriteButton.getAttribute('data-generated-preview-rewrite');
+      closeStudioModal();
+      openStudioDrawerForDoc(rewritePartUrl);
+    });
+  }
 }
 
 /** Hide Code sub-tab in Study HTML for non-admin/developer users */
@@ -6457,6 +6768,7 @@ function renderQuizEditorList() {
         sandboxConfirm('Delete quiz question "' + (delQuizQuestion.length > 60 ? delQuizQuestion.substring(0, 60) + '…' : delQuizQuestion) + '"? Students will no longer answer it.', function() {
           editingQuizQuestions.splice(delQuizIdx, 1);
           renderQuizEditorList();
+          autoSaveEditingLesson('quiz question removed');
         }, 'Yes, Delete');
       });
     }
@@ -6539,6 +6851,7 @@ function saveQuizQuestion() {
   closeQuizQuestionEditor();
   renderQuizEditorList();
   tool.notify('Question saved!', 'success');
+  autoSaveEditingLesson('quiz question saved');
 }
 
 /* ═══════════════════════════════════════════
@@ -6567,6 +6880,7 @@ function renderSourceLinksEditorList() {
         sandboxConfirm('Delete the resource link "' + delSlLabel + '"? Students will no longer see it.', function() {
           editingSourceLinks.splice(delSlIdx, 1);
           renderSourceLinksEditorList();
+          autoSaveEditingLesson('resource link removed');
         }, 'Yes, Delete');
       });
     }
@@ -6599,6 +6913,7 @@ function saveSourceLink() {
   closeSourceLinkEditor();
   renderSourceLinksEditorList();
   tool.notify('Source link saved!', 'success');
+  autoSaveEditingLesson('resource link saved');
 }
 
 /* ═══════════════════════════════════════════
@@ -6629,6 +6944,7 @@ function renderYoutubeEditorList() {
         sandboxConfirm('Delete this video? Students will no longer see it in the study flow: ' + delYtUrl, function() {
           editingYoutubeUrls.splice(delYtIdx, 1);
           renderYoutubeEditorList();
+          autoSaveEditingLesson('video removed');
         }, 'Yes, Delete');
       });
     }
@@ -6675,6 +6991,7 @@ function saveYoutubeUrl() {
   closeYoutubeEditor();
   renderYoutubeEditorList();
   tool.notify('Video saved!', 'success');
+  autoSaveEditingLesson('video saved');
 }
 
 /* ═══════════════════════════════════════════
@@ -6722,6 +7039,7 @@ function removeRealDocumentUrl(url) {
 
 /** Unified documents list: every Ready and Sample document in one list */
 function renderPdfEditorList() {
+  renderGeneratedDocumentsList();
   var list = el('pdf-list-all');
   var count = el('pdf-count-all');
   if (!list) return;
@@ -18071,13 +18389,251 @@ function syncReferenceLibraryAfterLoad() {
   });
 }
 
+/* ═══════════════════════════════════════════
+   GUIDED PIPELINE - REFERENCE SIDE (G2, SSOT T-06..T-10)
+   One strip shows the four steps (upload, split, rewrite, send) with live
+   counts and exactly one primary action; a start card explains the same
+   pipeline while it is unfinished. Both are painted by
+   renderReferencePipelineStrip() / renderReferenceGuidance(), and every
+   upload, split, rewrite and send repaints them through
+   refreshReferencePipeline().
+   ═══════════════════════════════════════════ */
+
+var REFERENCE_PIPELINE_STEPS = [
+  { stage: 'upload', icon: '⬆', title: 'Upload', description: 'Add the source PDF once.' },
+  { stage: 'split', icon: '✂️', title: 'Split', description: 'Cut it into parts of a few pages.' },
+  { stage: 'rewrite', icon: '✨', title: 'Rewrite', description: 'Write each part in our own words.' },
+  { stage: 'send', icon: '📤', title: 'Send', description: 'Give the parts to lessons.' }
+];
+
+/** Pipeline stage as a step index: upload 0, split 1, rewrite 2, send 3, done 4 */
+function referencePipelineStageIndex(nextStage) {
+  if (nextStage === 'split') return 1;
+  if (nextStage === 'rewrite') return 2;
+  if (nextStage === 'send') return 3;
+  if (nextStage === 'lesson-content') return 4;
+  return 0;
+}
+
+/** First reference document (list order) that satisfies the predicate */
+function firstReferenceDocumentWhere(predicate) {
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var documentEntry = mainDocuments[documentIndex];
+    if (documentEntry && predicate(documentEntry)) return documentEntry;
+  }
+  return null;
+}
+
+/** First rewritten part no lesson holds yet: { documentEntry, partEntry } or null */
+function firstReferencePartWaitingToBeSent() {
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var documentEntry = mainDocuments[documentIndex];
+    var orderedParts = referenceOrderedParts(documentEntry);
+    for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+      var partEntry = orderedParts[partIndex];
+      if (!partEntry || referencePartRewriteState(partEntry) !== 'rewritten') continue;
+      if (referencePartUsage(partEntry.partId).lessonCount) continue;
+      return { documentEntry: documentEntry, partEntry: partEntry };
+    }
+  }
+  return null;
+}
+
+/** Pictures stored with one split part (0 when the part has none) */
+function referencePartPictureCount(documentEntry, partEntry) {
+  if (!partEntry || !partEntry.url) return 0;
+  var imageMap = (documentEntry && documentEntry.documentImages) || {};
+  var partPictures = imageMap[partEntry.url];
+  return Array.isArray(partPictures) ? partPictures.length : 0;
+}
+
+/** Count text of one pipeline step ("3 parts", "2 of 5 rewritten", ...) */
+function referencePipelineStepCount(stepIndex, pipelineStatus) {
+  var partCount = pipelineStatus.partCount;
+  if (stepIndex === 0) {
+    return pipelineStatus.referenceDocumentCount
+      ? pipelineStatus.referenceDocumentCount + ' document' + (pipelineStatus.referenceDocumentCount === 1 ? '' : 's')
+      : 'nothing yet';
+  }
+  if (stepIndex === 1) return partCount ? partCount + ' part' + (partCount === 1 ? '' : 's') : 'no parts yet';
+  if (stepIndex === 2) {
+    if (!partCount) return 'no parts yet';
+    return (partCount - pipelineStatus.partsWaitingForRewrite.length) + ' of ' + partCount + ' rewritten';
+  }
+  if (!partCount) return 'no parts yet';
+  return pipelineStatus.partsSentToLessons.length + ' of ' + partCount + ' with lessons';
+}
+
+/** Document name short enough for a toolbar button */
+function shortReferenceDocumentName(documentEntry) {
+  var documentName = (documentEntry && documentEntry.name) ? String(documentEntry.name) : 'the document';
+  if (documentName.length > 28) documentName = documentName.substring(0, 25) + '…';
+  return documentName;
+}
+
+/** The single primary action of the current step: { key, label } or null */
+function referencePipelineActionFor(pipelineStatus) {
+  var stage = pipelineStatus.nextStage;
+  if (stage === 'upload') return { key: 'upload', label: '⬆ Upload', title: 'Upload a reference PDF' };
+  if (stage === 'split') {
+    var splitDocument = firstReferenceDocumentWhere(function(documentEntry) { return !(documentEntry.parts || []).length; });
+    if (!splitDocument) splitDocument = mainDocuments[0] || null;
+    if (!splitDocument) return { key: 'upload', label: '⬆ Upload PDF' };
+    return { key: 'split', label: '⚙ Process', title: 'Process ' + shortReferenceDocumentName(splitDocument) };
+  }
+  if (stage === 'rewrite') return { key: 'rewrite', label: '✨ Rewrite', title: 'Rewrite the next raw part' };
+  if (stage === 'send') return { key: 'send', label: '📤 Send', title: 'Send parts to lessons' };
+  return null;
+}
+
+/** Paint the four-step strip in the Reference Docs tab (T-06) */
+function renderReferencePipelineStrip() {
+  var container = el('ref-pipeline-strip');
+  if (!container) return;
+  if (!referenceLibraryLoadCompleted) {
+    container.innerHTML = '<div class="ref-pipeline-checking">⏳ Checking the reference library…</div>';
+    return;
+  }
+  var pipelineStatus = buildReferencePipelineStatus();
+  var stageIndex = referencePipelineStageIndex(pipelineStatus.nextStage);
+  var currentAction = referencePipelineActionFor(pipelineStatus);
+  var stepsHtml = '';
+  for (var stepIndex = 0; stepIndex < REFERENCE_PIPELINE_STEPS.length; stepIndex++) {
+    var step = REFERENCE_PIPELINE_STEPS[stepIndex];
+    var stepState = 'is-waiting';
+    if (stepIndex < stageIndex) stepState = 'is-done';
+    else if (stepIndex === stageIndex) stepState = 'is-current';
+    stepsHtml += '<div class="ref-step ' + stepState + '" data-ref-step-wrap="' + step.stage + '">' +
+      '<button type="button" class="ref-step-main" data-ref-step="' + step.stage + '" title="' +
+        esc(step.title + ' - ' + step.description) + '">' +
+        '<span class="ref-step-num">' + (stepIndex < stageIndex ? '✓' : String(stepIndex + 1)) + '</span>' +
+        '<span class="ref-step-text"><strong>' + step.icon + ' ' + esc(step.title) + '</strong>' +
+          '<em>' + esc(step.description) + '</em></span>' +
+      '</button>' +
+      '<span class="ref-step-count">' + esc(referencePipelineStepCount(stepIndex, pipelineStatus)) + '</span>' +
+      (stepIndex === stageIndex && currentAction
+        ? '<button type="button" class="btn btn-xs btn-outline ref-step-cta" data-ref-step-cta="' + currentAction.key + '" title="' + esc(currentAction.title || currentAction.label) + '">' + esc(currentAction.label) + '</button>'
+        : '') +
+      '</div>';
+  }
+  container.innerHTML = stepsHtml;
+}
+
+/** "Start here" card while the pipeline is unfinished (T-07) */
+function renderReferenceGuidance() {
+  var container = el('ref-start-here');
+  if (!container) return;
+  if (!referenceLibraryLoadCompleted) {
+    container.hidden = true;
+    container.innerHTML = '';
+    return;
+  }
+  var pipelineStatus = buildReferencePipelineStatus();
+  var stageIndex = referencePipelineStageIndex(pipelineStatus.nextStage);
+  if (stageIndex >= 4) {
+    container.hidden = true;
+    container.innerHTML = '';
+    return;
+  }
+  var titleText = '';
+  var bodyHtml = '';
+  var actionsHtml = '';
+  if (stageIndex === 0) {
+    titleText = 'Start here · Step 1 of 4 - upload the source PDF';
+    bodyHtml = '<p class="ref-start-lead">One PDF becomes lesson material in four steps:</p>' +
+      '<ol class="ref-start-list">' +
+        '<li><strong>Upload</strong> the book or exam pack once.</li>' +
+        '<li><strong>Split</strong> it into parts of a few pages.</li>' +
+        '<li><strong>Rewrite</strong> each part once, in our own words.</li>' +
+        '<li><strong>Send</strong> the parts to the lessons that need them.</li>' +
+      '</ol>' +
+      '<p class="ref-start-note">After the upload you can read the document, pick pages by picture, and reuse any part in many lessons.</p>';
+    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="upload">⬆ Upload PDF</button>' +
+      '<button type="button" class="btn btn-sm btn-outline" data-ref-step-cta="add-url">+ Add URL</button>';
+  } else if (stageIndex === 1) {
+    titleText = 'Step 2 of 4 - split the first document';
+    bodyHtml = '<p class="ref-start-lead">Split "' + esc(shortReferenceDocumentName(mainDocuments[0])) +
+      '" into parts of a few pages, so each lesson receives only the pages it needs.</p>';
+    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="split">⚙ Process the document</button>';
+  } else if (stageIndex === 2) {
+    var rawPartCount = pipelineStatus.partsWaitingForRewrite.length;
+    titleText = 'Step 3 of 4 - rewrite ' + rawPartCount + ' part' + (rawPartCount === 1 ? '' : 's');
+    bodyHtml = '<p class="ref-start-lead">The AI never reads a raw reference PDF. Rewrite each part once: the rewritten document is stored with the part and reused by every lesson that receives it.</p>';
+    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="rewrite">✨ Rewrite next part</button>' +
+      '<button type="button" class="btn btn-sm btn-outline" data-ref-step-cta="split">⚙ Open the parts</button>';
+  } else {
+    var unsentCount = pipelineStatus.partCount - pipelineStatus.partsSentToLessons.length;
+    titleText = 'Step 4 of 4 - send ' + unsentCount + ' part' + (unsentCount === 1 ? '' : 's') + ' to lessons';
+    bodyHtml = '<p class="ref-start-lead">Tick the parts, choose the lessons that should receive them, then send. Sending stays allowed while a part is still raw - those lessons stay locked until the rewrite is done.</p>';
+    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="send">📤 Send parts to lessons</button>';
+  }
+  container.hidden = false;
+  container.innerHTML = '<strong class="ref-start-title">' + esc(titleText) + '</strong>' +
+    '<div class="ref-start-body">' + bodyHtml + '</div>' +
+    '<div class="ref-start-actions">' + actionsHtml + '</div>';
+}
+
+/** Repaint every reference-side guidance surface (T-10) */
+function refreshReferencePipeline() {
+  renderReferencePipelineStrip();
+  renderReferenceGuidance();
+}
+
+/** Run one strip / start-card action */
+function runReferencePipelineAction(actionKey) {
+  if (actionKey === 'upload') { uploadMainDocument(); return; }
+  if (actionKey === 'add-url') { addMainDocumentByUrl(); return; }
+  if (actionKey === 'split') {
+    var splitDocument = firstReferenceDocumentWhere(function(documentEntry) { return !(documentEntry.parts || []).length; });
+    if (!splitDocument) splitDocument = mainDocuments[0] || null;
+    if (!splitDocument) { tool.notify('Upload a reference PDF first.', 'warning'); return; }
+    openReferenceSplitter(splitDocument.id);
+    return;
+  }
+  if (actionKey === 'rewrite') {
+    var pipelineStatus = buildReferencePipelineStatus();
+    var waitingPart = pipelineStatus.partsWaitingForRewrite[0] || null;
+    var waitingUrl = waitingPart ? referenceEntryStudioUrl(waitingPart) : '';
+    if (!waitingUrl) { tool.notify('Every reference part is rewritten already.', 'info'); return; }
+    openStudioDrawerForDoc(waitingUrl);
+    return;
+  }
+  if (actionKey === 'send') { openReferenceSendForUnsentParts(); return; }
+}
+
+/** Open the send step with the first part no lesson holds ticked */
+function openReferenceSendForUnsentParts() {
+  var waitingPart = firstReferencePartWaitingToBeSent();
+  if (!waitingPart) {
+    if (mainDocuments.length) openReferenceSplitter(mainDocuments[0].id);
+    else tool.notify('Every rewritten part is already with lessons.', 'info');
+    return;
+  }
+  openReferenceSplitter(waitingPart.documentEntry.id);
+  referenceSplitterSelectedPartIds = {};
+  referenceSplitterSelectedPartIds[waitingPart.partEntry.partId] = true;
+  openReferenceSendStep(waitingPart.documentEntry, [waitingPart.partEntry.partId]);
+}
+
+/** A finished step opens the view it belongs to (T-06) */
+function openReferencePipelineStage(stage) {
+  if (stage === 'upload') {
+    var uploadButton = el('btn-upload-ref-doc');
+    if (uploadButton && uploadButton.focus) uploadButton.focus();
+    return;
+  }
+  if (stage === 'rewrite') { runReferencePipelineAction('rewrite'); return; }
+  if (stage === 'send') { runReferencePipelineAction('send'); return; }
+  runReferencePipelineAction('split');
+}
+
 function renderMainDocumentsList() {
   var container = el('ref-docs-list');
   if (!container) return;
   var countElement = el('ref-docs-count');
   if (countElement) countElement.textContent = mainDocuments.length + ' document(s)';
   if (!mainDocuments.length) {
-    container.innerHTML = '<div class="ref-docs-empty">No reference documents yet. Upload a PDF once, then any lesson can use a page range of it.</div>';
+    container.innerHTML = '<div class="ref-docs-empty">No reference documents yet.</div>';
     return;
   }
   var listHtml = '';
@@ -18106,6 +18662,7 @@ function renderMainDocumentsList() {
       '</div></div>';
   }
   container.innerHTML = listHtml;
+  refreshReferencePipeline();
 }
 
 function addMainDocumentEntry(documentName, documentUrl, documentSizeKb) {
@@ -18248,6 +18805,22 @@ function bindReferenceDocumentEvents() {
       }
       var removeButton = event.target && event.target.closest ? event.target.closest('[data-ref-del]') : null;
       if (removeButton) deleteMainDocument(removeButton.getAttribute('data-ref-del'));
+    });
+  }
+  // G2: the strip and the start card are re-rendered on every change, so their
+  // clicks are handled once here instead of being rebound after each render.
+  var referenceCard = el('ref-docs-card');
+  if (referenceCard) {
+    referenceCard.addEventListener('click', function(event) {
+      var clickTarget = event.target;
+      if (!clickTarget || !clickTarget.closest) return;
+      var actionButton = clickTarget.closest('[data-ref-step-cta]');
+      if (actionButton) {
+        runReferencePipelineAction(actionButton.getAttribute('data-ref-step-cta'));
+        return;
+      }
+      var stageButton = clickTarget.closest('[data-ref-step]');
+      if (stageButton) openReferencePipelineStage(stageButton.getAttribute('data-ref-step'));
     });
   }
 }
@@ -19710,6 +20283,14 @@ function renderReferenceSplitterParts(documentEntry) {
     var partNumber = numberByPartId[partEntry.partId] || (partIndex + 1);
     var isSelected = !!referenceSplitterSelectedPartIds[partEntry.partId];
     var partUsage = referencePartUsage(partEntry.partId);
+    var partRewriteState = referencePartRewriteState(partEntry);
+    var partStateHtml = partRewriteState === 'rewritten'
+      ? '<span class="ref-part-state is-ready" title="A rewritten document is stored with this part - this is what the lessons read">✓ Our document</span>'
+      : '<span class="ref-part-state is-raw" title="Raw PDF - rewrite this part once before a lesson can generate from it">Raw - rewrite first</span>';
+    var partPictureCount = referencePartPictureCount(documentEntry, partEntry);
+    var partPictureHtml = partPictureCount
+      ? '<span class="ref-part-pics" title="Pictures kept with this part">🖼 ' + partPictureCount + '</span>'
+      : '';
     var usageHtml = partUsage.lessonCount
       ? '<span class="ref-split-part-used" title="' + esc(partUsage.labels.join('\n')) + '">📚 ' + partUsage.lessonCount +
         ' lesson' + (partUsage.lessonCount === 1 ? '' : 's') + '</span>'
@@ -19722,19 +20303,21 @@ function renderReferenceSplitterParts(documentEntry) {
       '<div class="ref-split-part-main">' +
         '<div class="ref-split-part-name">' + esc(partEntry.name) + '</div>' +
         '<div class="ref-split-part-meta">' + esc(referencePartMetaText(partEntry)) + '</div>' +
+        partStateHtml + partPictureHtml +
         (partEntry.focusNote ? '<div class="ref-split-part-focus" title="' + esc(partEntry.focusNote) + '">🎯 ' + esc(partEntry.focusNote) + '</div>' : '') +
       '</div>' +
       usageHtml +
       '<div class="ref-split-part-actions">' +
         '<button type="button" class="btn btn-xs btn-outline" data-ref-part-open="' + esc(partEntry.partId) + '" title="Open the part file">👁</button>' +
         '<button type="button" class="btn btn-xs btn-outline" data-ref-part-generate="' + esc(partEntry.partId) + '" title="Open this part in the Document Studio and generate content from it - the content is stored here, once, and used as reference context everywhere">' +
-          (partEntry.generatedHtml ? '✨ Generate again' : '✨ Generate') + '</button>' +
+          (partRewriteState === 'rewritten' ? '✨ Open rewrite' : '✨ Rewrite') + '</button>' +
         '<button type="button" class="btn btn-xs btn-outline" data-ref-part-focus="' + esc(partEntry.partId) + '" title="' + (partEntry.focusNote ? 'Edit the focus note' : 'Use only one half/part of this page - describe it here') + '">🎯' + (partEntry.focusNote ? '' : ' Focus') + '</button>' +
         '<button type="button" class="btn btn-xs btn-danger" data-ref-part-delete="' + esc(partEntry.partId) + '" title="Delete this part">🗑</button>' +
       '</div>' +
     '</div>';
   }
   listElement.innerHTML = rowsHtml;
+  refreshReferencePipeline();
 }
 
 /** The focus note of the reference part that owns a URL ('' when none) */
@@ -20056,6 +20639,20 @@ function renderReferenceSendStep() {
       partEntries.push(orderedParts[partIndex]);
     }
   }
+  var rawPartCount = 0;
+  for (var rawPartIndex = 0; rawPartIndex < partEntries.length; rawPartIndex++) {
+    if (referencePartRewriteState(partEntries[rawPartIndex]) === 'raw') rawPartCount++;
+  }
+  var warningElement = el('ref-split-send-warning');
+  if (warningElement) {
+    if (rawPartCount) {
+      warningElement.hidden = false;
+      warningElement.textContent = '⚠️ ' + rawPartCount + ' part(s) are not rewritten yet - the lessons that receive them cannot generate content until they are.';
+    } else {
+      warningElement.hidden = true;
+      warningElement.textContent = '';
+    }
+  }
   if (partsContainer) {
     if (!partEntries.length) {
       partsContainer.innerHTML = '<div class="ref-split-send-part"><div class="ref-split-send-part-main">' +
@@ -20067,11 +20664,15 @@ function renderReferenceSendStep() {
       for (var rowIndex = 0; rowIndex < partEntries.length; rowIndex++) {
         var partEntry = partEntries[rowIndex];
         var partNumber = numberByPartId[partEntry.partId] || (rowIndex + 1);
+        var sendStateHtml = referencePartRewriteState(partEntry) === 'rewritten'
+          ? '<span class="ref-part-state is-ready">✓ Our document</span>'
+          : '<span class="ref-part-state is-raw">Raw - rewrite first</span>';
         rowsHtml += '<div class="ref-split-send-part">' +
           '<span class="ref-split-part-index ref-split-part-index-sm"><b>' + partNumber + '</b><em>part</em></span>' +
           '<div class="ref-split-send-part-main">' +
             '<div class="ref-split-send-part-name">' + esc(partEntry.name) + '</div>' +
             '<div class="ref-split-send-part-meta">' + esc(referencePartMetaText(partEntry)) + '</div>' +
+            sendStateHtml +
           '</div>' +
           '<button type="button" class="btn btn-sm btn-outline" data-ref-send-remove="' + esc(partEntry.partId) + '" title="Do not send this part">✕</button>' +
         '</div>';
@@ -20297,6 +20898,7 @@ function applyReferencePartDistribution() {
         syncOpenLessonReferenceEditor(documentEntry, partEntries, updatedLessonIds);
         // The parts list now shows which lessons hold each part.
         renderReferenceSplitterParts(documentEntry);
+        renderLessonGenerationState();
         var summaryText = updatedLessons + ' lesson(s) updated' +
           (skippedLessons ? ', ' + skippedLessons + ' already had these parts' : '') +
           (failedLessons ? ', ' + failedLessons + ' failed' : '');
@@ -20356,6 +20958,117 @@ function setLibraryRefStatus(messageText, statusKind) {
   else statusElement.style.color = '';
 }
 
+/** Part picked in the "Add a reference part" popup (partId, '' when none) */
+var libraryRefSelectedPartId = '';
+
+/** True when the lesson being edited already holds this part (by id, else by URL) */
+function lessonHoldsReferencePart(partId, partUrl) {
+  for (var referenceIndex = 0; referenceIndex < editingReferenceDocs.length; referenceIndex++) {
+    var lessonReference = editingReferenceDocs[referenceIndex];
+    if (!lessonReference) continue;
+    if (partId && lessonReference.partId === partId) return true;
+    if (!partId && partUrl && lessonReference.url === partUrl) return true;
+  }
+  return false;
+}
+
+/** The document currently chosen in the popup (null when none is chosen) */
+function currentLibraryRefDocument() {
+  var documentSelect = el('library-ref-document');
+  return documentSelect ? findMainDocumentById(documentSelect.value) : null;
+}
+
+/** The Add button only works once a part is picked */
+function updateLibraryRefAddState() {
+  var addButton = el('btn-library-ref-create');
+  if (!addButton) return;
+  addButton.disabled = !libraryRefSelectedPartId;
+  addButton.style.opacity = libraryRefSelectedPartId ? '' : '0.55';
+}
+
+/** Paint the parts of the chosen document as pickable rows.
+ *  A lesson stores a LINK to a part, so the rewritten document is reused and
+ *  no new PDF has to be cut or uploaded here. */
+function renderLibraryRefParts(documentEntry) {
+  var container = el('library-ref-parts');
+  var titleElement = el('library-ref-parts-title');
+  var processButton = el('btn-library-ref-process');
+  libraryRefSelectedPartId = '';
+  if (processButton) processButton.disabled = !documentEntry;
+  if (!container) return;
+  if (!documentEntry) {
+    container.innerHTML = '<div class="ref-pick-empty">Choose a reference document.</div>';
+    updateLibraryRefAddState();
+    return;
+  }
+  var orderedParts = referenceOrderedParts(documentEntry);
+  var numberByPartId = referencePartNumberMap(documentEntry);
+  if (titleElement) {
+    titleElement.textContent = 'Parts of "' + shortReferenceDocumentName(documentEntry) + '" (' + orderedParts.length + ')';
+  }
+  if (!orderedParts.length) {
+    container.innerHTML = '<div class="ref-pick-empty">This document has no parts yet. Use <strong>⚙️ Process this document</strong> to cut it into parts, then come back and pick the part this lesson needs.</div>';
+    setLibraryRefStatus('A lesson reads parts, not whole documents - create the parts first.');
+    updateLibraryRefAddState();
+    return;
+  }
+  var rowsHtml = '';
+  for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+    var partEntry = orderedParts[partIndex];
+    if (!partEntry) continue;
+    var partNumber = numberByPartId[partEntry.partId] || (partIndex + 1);
+    var rewriteState = referencePartRewriteState(partEntry);
+    var pictureCount = referencePartPictureCount(documentEntry, partEntry);
+    var alreadyAdded = lessonHoldsReferencePart(partEntry.partId, partEntry.url);
+    rowsHtml += '<label class="ref-pick-row' + (alreadyAdded ? ' is-added' : '') + '">' +
+      '<input type="radio" name="library-ref-part" data-ref-pick="' + esc(partEntry.partId) + '"' +
+        (alreadyAdded ? ' disabled' : '') + '>' +
+      '<span class="ref-split-part-index ref-split-part-index-sm"><b>' + partNumber + '</b><em>part</em></span>' +
+      '<span class="ref-pick-main">' +
+        '<span class="ref-pick-name">' + esc(partEntry.name || ('Part ' + partNumber)) + '</span>' +
+        '<span class="ref-pick-meta">' + esc(referencePartMetaText(partEntry)) + '</span>' +
+        '<span class="ref-pick-chips">' +
+          (rewriteState === 'rewritten'
+            ? '<span class="ref-part-state is-ready">✓ Our document</span>'
+            : '<span class="ref-part-state is-raw">Raw - rewrite first</span>') +
+          (pictureCount ? '<span class="ref-part-pics">🖼 ' + pictureCount + '</span>' : '') +
+          (alreadyAdded ? '<span class="ref-pick-added">Already in this lesson</span>' : '') +
+        '</span>' +
+      '</span>' +
+    '</label>';
+  }
+  container.innerHTML = rowsHtml;
+  setLibraryRefStatus('Pick one part. The lesson stores a link to it, so the rewritten document is reused everywhere.');
+  updateLibraryRefAddState();
+}
+
+/** 📎 Add the picked part to the lesson being edited */
+function confirmLibraryRefSelection() {
+  var documentEntry = currentLibraryRefDocument();
+  if (!documentEntry) { setLibraryRefStatus('❌ Choose a reference document.', 'error'); return; }
+  var partEntry = findReferenceSplitPart(documentEntry, libraryRefSelectedPartId);
+  if (!partEntry) { setLibraryRefStatus('❌ Pick one part first.', 'error'); return; }
+  if (lessonHoldsReferencePart(partEntry.partId, partEntry.url)) {
+    setLibraryRefStatus('❌ This part is already in this lesson.', 'error');
+    return;
+  }
+  addReferenceDocToLesson({
+    id: genId(),
+    libraryId: documentEntry.id,
+    partId: partEntry.partId,
+    name: partEntry.name || 'Reference part',
+    fromPage: partEntry.fromPage,
+    toPage: partEntry.toPage,
+    url: partEntry.url,
+    sizeKb: partEntry.sizeKb || 0,
+    addedAt: new Date().toISOString()
+  });
+  closeLibraryRefDialog();
+  renderLessonGenerationState();
+  tool.notify('"' + (partEntry.name || 'reference part') + '" added to this lesson ✅', 'success');
+  autoSaveEditingLesson('reference part added');
+}
+
 function openLibraryRefDialog() {
   if (!mainDocuments.length) {
     tool.notify('Upload a reference document on the main page first.', 'warning');
@@ -20364,16 +21077,22 @@ function openLibraryRefDialog() {
   var overlay = el('library-ref-overlay');
   if (!overlay) return;
   var documentSelect = el('library-ref-document');
+  var preferredDocument = firstReferenceDocumentWhere(function(documentEntry) {
+    return (documentEntry.parts || []).length > 0;
+  }) || mainDocuments[0];
   if (documentSelect) {
     var optionHtml = '';
     for (var optionIndex = 0; optionIndex < mainDocuments.length; optionIndex++) {
-      optionHtml += '<option value="' + esc(mainDocuments[optionIndex].id) + '">' + esc(mainDocuments[optionIndex].name) + '</option>';
+      var optionDocument = mainDocuments[optionIndex];
+      var optionPartCount = (optionDocument.parts || []).length;
+      optionHtml += '<option value="' + esc(optionDocument.id) + '">' +
+        esc(optionDocument.name) + (optionPartCount ? ' · ' + optionPartCount + ' part(s)' : ' · no parts yet') +
+      '</option>';
     }
     documentSelect.innerHTML = optionHtml;
+    documentSelect.value = preferredDocument.id;
   }
-  if (el('library-ref-start')) el('library-ref-start').value = 1;
-  if (el('library-ref-end')) el('library-ref-end').value = 1;
-  setLibraryRefStatus('Choose the document and the page range to copy into this lesson.');
+  renderLibraryRefParts(preferredDocument);
   overlay.style.display = 'flex';
 }
 
@@ -20381,6 +21100,7 @@ function closeLibraryRefDialog() {
   var overlay = el('library-ref-overlay');
   if (overlay) overlay.style.display = 'none';
   libraryRefBusy = false;
+  libraryRefSelectedPartId = '';
 }
 
 /** One reference extract: { id, libraryId, name, fromPage, toPage, url, sizeKb } */
@@ -20393,10 +21113,20 @@ function addReferenceDocToLesson(referenceEntry) {
 
 /** "📚 Manual 2026 · Part #2" for one lesson reference entry */
 function referenceDocDisplayLabel(referenceEntry) {
-  var displayLabel = '📎 ';
+  var sourceLabel = referenceEntrySourceLabel(referenceEntry);
+  var partName = referenceEntry.name || 'Reference extract';
+  return (sourceLabel ? sourceLabel + ' · ' : '📎 ') + partName;
+}
+
+/** "📎 Manual 2026 · Part #2" - the library document and part behind a
+ *  lesson reference entry ('' when that library document is gone) */
+function referenceEntrySourceLabel(referenceEntry) {
+  if (!referenceEntry) return '';
   var libraryEntry = referenceEntry.libraryId ? findMainDocumentById(referenceEntry.libraryId) : null;
+  var sourcePieces = [];
   var partNumber = 0;
   if (libraryEntry) {
+    if (libraryEntry.name) sourcePieces.push(libraryEntry.name);
     var numberByPartId = referencePartNumberMap(libraryEntry);
     if (referenceEntry.partId && numberByPartId[referenceEntry.partId]) partNumber = numberByPartId[referenceEntry.partId];
     if (!partNumber && referenceEntry.url) {
@@ -20405,10 +21135,10 @@ function referenceDocDisplayLabel(referenceEntry) {
         if (orderedParts[partIndex] && orderedParts[partIndex].url === referenceEntry.url) { partNumber = partIndex + 1; break; }
       }
     }
-    if (libraryEntry.name) displayLabel += libraryEntry.name + ' · ';
   }
-  if (partNumber) displayLabel += 'Part #' + partNumber + ' · ';
-  return displayLabel + (referenceEntry.name || 'Reference extract');
+  if (partNumber) sourcePieces.push('Part #' + partNumber);
+  if (!sourcePieces.length) return '';
+  return '📎 ' + sourcePieces.join(' · ');
 }
 
 /** List of the lesson's reference extracts */
@@ -20420,11 +21150,11 @@ function renderReferenceDocsEditorList() {
   // without opening the tab.
   var referencesTab = document.querySelector ? document.querySelector('.lesson-tab[data-lesson-tab="references"]') : null;
   if (referencesTab) {
-    referencesTab.textContent = '📎 References' + (editingReferenceDocs.length ? ' (' + editingReferenceDocs.length + ')' : '');
+    referencesTab.textContent = '📚 Reference Documents' + (editingReferenceDocs.length ? ' (' + editingReferenceDocs.length + ')' : '');
   }
   if (!listContainer) return;
   if (!editingReferenceDocs.length) {
-    listContainer.innerHTML = '<div style="padding:12px;text-align:center;color:var(--text-muted);font-size:13px">No reference extracts yet. Send them from the curriculum reference library (⚙️ Process → Parts → 📤 Send … to lessons), or use "➕ Add from Reference Library".</div>';
+    listContainer.innerHTML = '<div style="padding:12px;text-align:center;color:var(--text-muted);font-size:13px">No reference parts yet. Pick one with ➕ Add reference part, or send parts from the curriculum reference library (⚙️ Process → Parts → 📤 Send … to lessons).</div>';
     return;
   }
   listContainer.innerHTML = editingReferenceDocs.map(function(referenceEntry, referenceIndex) {
@@ -20447,6 +21177,8 @@ function renderReferenceDocsEditorList() {
       '</div>' +
     '</div>';
   }).join('');
+
+  renderGeneratedDocumentsList();
 }
 
 /** Open/delete buttons inside the reference list */
@@ -20462,6 +21194,8 @@ function bindReferenceDocsEditorEvents() {
       if (!editingReferenceDocs[useIndex]) return;
       editingReferenceDocs[useIndex].useInGeneration = !!event.target.checked;
       renderReferenceDocsEditorList();
+      renderLessonGenerationState();
+      autoSaveEditingLesson('generated document switched for generation');
     });
     listContainer.addEventListener('click', function(event) {
       var openButton = event.target && event.target.closest ? event.target.closest('[data-ref-doc-open]') : null;
@@ -20478,6 +21212,8 @@ function bindReferenceDocsEditorEvents() {
         sandboxConfirm('Remove the reference extract "' + (deleteEntry.name || '') + '" (pages ' + deleteEntry.fromPage + '-' + deleteEntry.toPage + ') from this lesson?', function() {
           editingReferenceDocs.splice(deleteIndex, 1);
           renderReferenceDocsEditorList();
+          renderLessonGenerationState();
+          autoSaveEditingLesson('reference part removed');
         }, 'Yes, Remove');
       }
     });
@@ -20604,98 +21340,45 @@ function splitLibraryPageRange(pdfBytes, firstPage, lastPage, onDone) {
   }
 }
 
-function confirmLibraryRefSplit() {
-  if (libraryRefBusy) return;
-  var documentSelect = el('library-ref-document');
-  var selectedDocumentId = documentSelect ? documentSelect.value : '';
-  var selectedDocument = null;
-  for (var findIndex = 0; findIndex < mainDocuments.length; findIndex++) {
-    if (mainDocuments[findIndex].id === selectedDocumentId) selectedDocument = mainDocuments[findIndex];
-  }
-  if (!selectedDocument) { setLibraryRefStatus('❌ Choose a reference document.', 'error'); return; }
-  var startPage = parseInt((el('library-ref-start') || {}).value, 10);
-  var endPage = parseInt((el('library-ref-end') || {}).value, 10);
-  if (!startPage || startPage < 1 || !endPage || endPage < startPage) {
-    setLibraryRefStatus('❌ Enter a valid page range (start 1 or more, end after the start).', 'error');
-    return;
-  }
-  if (typeof tool.requestUploadBinary !== 'function') {
-    setLibraryRefStatus('❌ Uploading is not enabled for this tool (allowBinaryUpload).', 'error');
-    return;
-  }
-  function uploadSplitLibraryPages(splitResult) {
-    setLibraryRefStatus('Uploading pages ' + splitResult.firstPage + '-' + splitResult.lastPage + ' to CMS storage…');
-    var baseName = String(selectedDocument.name || 'document.pdf').replace(/\.pdf$/i, '');
-    var splitFileName = baseName + '-p' + splitResult.firstPage + '-' + splitResult.lastPage + '.pdf';
-    tool.requestUploadBinary({
-      dataUrl: 'data:application/pdf;base64,' + bytesToBase64(splitResult.bytes),
-      name: splitFileName,
-      contentType: 'application/pdf'
-    }, function(uploadError, uploadResult) {
-      libraryRefBusy = false;
-      if (uploadError || !uploadResult || !uploadResult.url) {
-        setLibraryRefStatus('❌ Upload failed: ' + (uploadError || 'unknown error'), 'error');
-        return;
-      }
-      addReferenceDocToLesson({
-        id: genId(),
-        libraryId: selectedDocument.id,
-        name: (selectedDocument.name || 'Reference extract') + ' · pages ' + splitResult.firstPage + '-' + splitResult.lastPage,
-        fromPage: splitResult.firstPage,
-        toPage: splitResult.lastPage,
-        url: uploadResult.url,
-        sizeKb: uploadResult.sizeKb || Math.max(1, Math.round(splitResult.bytes.length / 1024)),
-        addedAt: new Date().toISOString()
-      });
-      closeLibraryRefDialog();
-      tool.notify('Pages ' + splitResult.firstPage + '-' + splitResult.lastPage + ' added to this lesson ✅', 'success');
-    });
-  }
-  libraryRefBusy = true;
-  setLibraryRefStatus('Downloading the reference document…');
-  fetchDocumentBytes(selectedDocument.url, { purpose: 'library-reference' }, function(fetchError, documentBytes, documentMeta) {
-    if (fetchError || !documentBytes || !documentBytes.length) {
-      libraryRefBusy = false;
-      var readFailureText = describeDocumentDownloadFailure(fetchError, documentMeta, selectedDocument.url);
-      if (fetchError === 'too_large') {
-        readFailureText += ' Split it into parts first: Reference documents → ⚙️ Process, then send a part to this lesson.';
-      }
-      setLibraryRefStatus('❌ ' + readFailureText, 'error');
-      return;
-    }
-    // The host PDF toolkit knows the real page count and writes the extract
-    // with pdf-lib; the built-in splitter is the fallback for older hosts.
-    countLibraryDocumentPages(documentBytes, function(documentPageCount) {
-      if (documentPageCount && endPage > documentPageCount) {
-        libraryRefBusy = false;
-        setLibraryRefStatus('❌ This document has ' + documentPageCount + ' page(s). Set the end page to ' + documentPageCount + ' or less.', 'error');
-        return;
-      }
-      setLibraryRefStatus('✂️ Copying pages ' + startPage + '-' + (documentPageCount ? Math.min(endPage, documentPageCount) : endPage) + '…');
-      splitLibraryPageRange(documentBytes, startPage, endPage, function(splitError, splitResult) {
-        if (splitError || !splitResult) {
-          libraryRefBusy = false;
-          setLibraryRefStatus('❌ ' + (splitError || 'The page range could not be copied.'), 'error');
-          return;
-        }
-        if (splitResult.bytes.length > 5 * 1024 * 1024) {
-          libraryRefBusy = false;
-          setLibraryRefStatus('❌ Pages ' + splitResult.firstPage + '-' + splitResult.lastPage + ' are larger than 5 MB. Choose a smaller range.', 'error');
-          return;
-        }
-        uploadSplitLibraryPages(splitResult);
-      });
-    });
-  });
-}
-
 function bindLibraryRefEvents() {
   var closeButton = el('btn-library-ref-close');
   if (closeButton) closeButton.addEventListener('click', closeLibraryRefDialog);
   var cancelButton = el('btn-library-ref-cancel');
   if (cancelButton) cancelButton.addEventListener('click', closeLibraryRefDialog);
-  var createButton = el('btn-library-ref-create');
-  if (createButton) createButton.addEventListener('click', confirmLibraryRefSplit);
+  var addButton = el('btn-library-ref-create');
+  if (addButton) addButton.addEventListener('click', confirmLibraryRefSelection);
+  var documentSelect = el('library-ref-document');
+  if (documentSelect) documentSelect.addEventListener('change', function() {
+    renderLibraryRefParts(currentLibraryRefDocument());
+  });
+  var partsContainer = el('library-ref-parts');
+  if (partsContainer) {
+    partsContainer.addEventListener('change', function(event) {
+      var pickedPartId = (event.target && event.target.getAttribute) ? event.target.getAttribute('data-ref-pick') : null;
+      if (!pickedPartId) return;
+      libraryRefSelectedPartId = pickedPartId;
+      var pickRows = (typeof document.querySelectorAll === 'function')
+        ? document.querySelectorAll('#library-ref-parts .ref-pick-row') : [];
+      for (var rowIndex = 0; rowIndex < pickRows.length; rowIndex++) {
+        var pickRow = pickRows[rowIndex];
+        var pickInput = pickRow.querySelector ? pickRow.querySelector('input[data-ref-pick]') : null;
+        var rowIsPicked = !!(pickInput && pickInput.getAttribute('data-ref-pick') === pickedPartId);
+        if (pickRow.classList) pickRow.classList[rowIsPicked ? 'add' : 'remove']('is-selected');
+      }
+      var pickedPart = findReferenceSplitPart(currentLibraryRefDocument(), pickedPartId);
+      if (!pickedPart) setLibraryRefStatus('');
+      else if (referencePartRewriteState(pickedPart) === 'rewritten') setLibraryRefStatus('✓ Our document is ready - the AI reads this rewritten text.');
+      else setLibraryRefStatus('− This part is still raw: the lessons that receive it stay locked until it is rewritten once in the Studio.');
+      updateLibraryRefAddState();
+    });
+  }
+  var processButton = el('btn-library-ref-process');
+  if (processButton) processButton.addEventListener('click', function() {
+    var documentEntry = currentLibraryRefDocument();
+    if (!documentEntry) return;
+    closeLibraryRefDialog();
+    openReferenceSplitter(documentEntry.id);
+  });
   var overlay = el('library-ref-overlay');
   if (overlay) overlay.addEventListener('click', function(event) { if (event.target === overlay) closeLibraryRefDialog(); });
 }
@@ -22329,6 +23012,14 @@ function bindEvents() {
       var tab = e.target.closest('.lesson-tab');
       if (!tab) return;
       switchLessonEditorTab(tab.getAttribute('data-lesson-tab'));
+    });
+  }
+  var lessonContentTabs = el('lesson-content-tabs');
+  if (lessonContentTabs) {
+    lessonContentTabs.addEventListener('click', function(e) {
+      var contentTab = e.target.closest('.lesson-content-tab');
+      if (!contentTab) return;
+      switchLessonEditorTab(contentTab.getAttribute('data-lesson-content-tab'));
     });
   }
 
