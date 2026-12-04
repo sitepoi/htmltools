@@ -138,8 +138,8 @@
     capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>2.2</td></tr>
-    <tr><th>Last updated</th><td>2026-11-29</td></tr>
+    <tr><th>Document version</th><td>2.3</td></tr>
+    <tr><th>Last updated</th><td>2026-12-01</td></tr>
     <!-- TEMPLATE: pick one class - status-active (work in progress),
          status-implemented (shipped), status-proposal (plan not approved). -->
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
@@ -988,6 +988,12 @@
       <td>D-CP-28</td><td>2026-11-29</td>
       <td>Every display value uses one shared scale instead of per-section font sizes. Base values are 20px (titles 18px, labels 12px, notes 16px, links 20px, statements 16px); read-only values are 22px (titles 20px, labels 13px, notes 17px). Record cards in Tax, Offices, Contacts, Projects and the other generic sections render their facts through the same <code>cp-card-fact-value</code> and <code>cp-card-fact-label</code> classes, so they all grow together. Card padding, avatar size, fact spacing and supporting controls were raised in the same pass.</td>
       <td>The Tax card screenshot still showed 9px labels and 11.5px values because the previous pass changed the hero and read-only card rules, while the record cards were viewed outside read-only mode and kept the compact editing scale. A shared CSS variable set makes every similar visual use the same size and removes the need to patch sections one by one; the trade-off is taller cards, which is acceptable for a profile meant to be read.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-CP-29</td><td>2026-12-01</td>
+      <td>Product source attribution is stored as an object keyed by product index, <code>companyResearch.fieldSources.productsServices = { "0": [{label,url}], "1": [...] }</code>, never as an array of arrays. <code>normalizeResearchProductSources</code> migrates legacy <code>[[...], [...]]</code> data on load, before every save, and immediately after an AI research result. <code>researchProductSourceRefs</code> reads both the object shape and legacy arrays, so old records keep their sources.</td>
+      <td>The CMS document store rejects nested arrays. A research run created <code>fieldSources.productsServices[p] = [sourceRefs]</code>, which made the field an array of arrays and caused the save error "Nested arrays are not supported". Arrays of maps and arrays inside map fields are allowed; only a direct array-inside-array is rejected. Moving the product index into object keys preserves every source without the forbidden shape. Staff skills and custom-section fields are arrays inside map objects, not direct nested arrays, so they are not affected.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
   </table>

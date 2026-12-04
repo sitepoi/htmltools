@@ -1,4 +1,4 @@
-/* css build 2026-11-28-6 */
+/* css build 2026-12-01-8 */
 /* ═══════════════════════════════════════════════════════════
    CSJ Grant Application
    One application per record. Job descriptions and every
@@ -32,9 +32,9 @@
   --csj-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.1);
   --csj-shadow-lg: 0 24px 70px rgba(15, 23, 42, 0.24);
 
-  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
-  line-height: 1.55;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--csj-text);
   background: var(--csj-bg);
   min-height: 100vh;
@@ -362,15 +362,6 @@
 .csj-nav-count.is-zero { display: none; }
 .csj-nav.is-active .csj-nav-count { background: var(--csj-blue-soft); color: var(--csj-blue-dark); }
 
-.csj-rail-foot {
-  margin-top: auto;
-  padding: 10px 10px 4px;
-  border-top: 1px solid var(--csj-line);
-}
-.csj-rail-foot-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--csj-faint); }
-.csj-rail-foot-value { margin-top: 2px; font-size: 12px; font-weight: 700; color: #334155; }
-.csj-rail-foot-note { margin-top: 1px; font-size: 10px; color: var(--csj-faint); }
-
 /* ── Main / panels ──────────────────────────────────────── */
 .csj-main {
   flex: 1 1 auto;
@@ -578,21 +569,6 @@
 .csj-activity-what { color: var(--csj-muted); }
 .csj-activity-when { flex: 0 0 auto; font-size: 10px; color: var(--csj-faint); white-space: nowrap; }
 
-.csj-size-guard { display: flex; flex-wrap: wrap; gap: 10px; }
-.csj-size-box {
-  flex: 1 1 160px;
-  padding: 10px 12px;
-  border: 1px solid var(--csj-line);
-  border-radius: 9px;
-  background: #fbfcfe;
-}
-.csj-size-box.is-ok { border-color: #a7f3d0; background: var(--csj-green-soft); }
-.csj-size-box.is-warn { border-color: #fde68a; background: var(--csj-amber-soft); }
-.csj-size-box.is-danger { border-color: #fecaca; background: var(--csj-red-soft); }
-.csj-size-box-label { font-size: 9.5px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--csj-faint); }
-.csj-size-box-value { margin-top: 2px; font-size: 15px; font-weight: 800; color: var(--csj-ink); }
-.csj-size-box-note { margin-top: 1px; font-size: 10px; color: var(--csj-muted); }
-
 /* ── Forms ──────────────────────────────────────────────── */
 .csj-form-grid {
   display: grid;
@@ -753,6 +729,59 @@
 .csj-strip-chip.is-warn { border-color: #fde68a; background: var(--csj-amber-soft); color: #92400e; }
 .csj-strip-chip.is-bad { border-color: #fecaca; background: var(--csj-red-soft); color: #b91c1c; }
 
+.csj-job-toolbar {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) repeat(3, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--csj-line);
+  border-radius: var(--csj-radius);
+  background: #fff;
+  box-shadow: var(--csj-shadow);
+}
+.csj-job-toolbar .csj-field { margin: 0; }
+.csj-job-search-field { min-width: 0; }
+@media (max-width: 980px) {
+  .csj-job-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .csj-job-search-field { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .csj-job-toolbar { grid-template-columns: 1fr; }
+}
+
+.csj-person-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dbe3ef;
+  border-radius: 9px;
+  background: #fbfdff;
+}
+.csj-person-main { flex: 1 1 auto; min-width: 0; }
+.csj-person-actions { display: flex; gap: 6px; flex-wrap: wrap; flex: 0 0 auto; }
+.csj-person-card .csj-person-role {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--csj-blue-soft);
+  color: var(--csj-blue-dark);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.csj-person-card .csj-person-contact { margin-top: 4px; font-size: 12.5px; color: var(--csj-muted); }
+.csj-person-card .csj-person-notes { margin-top: 5px; font-size: 13px; color: #475569; line-height: 1.5; }
+@media (max-width: 640px) {
+  .csj-person-card { flex-direction: column; }
+}
+
 .csj-jobs-list { display: flex; flex-direction: column; gap: 10px; }
 .csj-job-card {
   display: grid;
@@ -853,6 +882,16 @@
 .csj-policy-actions { flex: 0 0 auto; display: flex; gap: 4px; }
 
 /* ── Review ─────────────────────────────────────────────── */
+.csj-export-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.csj-export-group { padding: 13px 14px; border: 1px solid var(--csj-line); border-radius: 10px; background: #fbfcfe; }
+.csj-export-group-head { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.csj-export-group-head h4 { font-size: 14px; font-weight: 800; color: var(--csj-ink); }
+.csj-export-group-head .csj-muted { font-size: 12px; line-height: 1.45; }
+.csj-export-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 640px) {
+  .csj-export-groups { grid-template-columns: minmax(0, 1fr); }
+}
+
 .csj-review-head {
   display: grid;
   grid-template-columns: 160px minmax(0, 1fr);
@@ -1543,7 +1582,6 @@
   .csj-nav { padding: 6px 9px; border-radius: 8px; font-size: 11.5px; }
   .csj-nav.is-active { box-shadow: inset 0 -3px 0 var(--csj-blue); }
   .csj-nav-count { margin-left: 2px; }
-  .csj-rail-foot { display: none; }
   .csj-main { padding: 14px 14px 32px; }
   .csj-header { flex-wrap: wrap; }
   .csj-header-right { width: 100%; justify-content: flex-end; }
@@ -1572,4 +1610,165 @@
   .csj-drawer-head { padding: 11px 12px; }
   .csj-drawer-body { padding: 12px 12px 20px; }
   .csj-drawer-tabs { padding: 0 6px; }
+}
+
+/* ── Typography scale ───────────────────────────────────────
+   Matches the SSOT reading size and keeps every section legible.
+   Keep labels one step smaller than body text, never tiny. */
+.csj-app {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.csj-app h1,
+.csj-app h2,
+.csj-app h3,
+.csj-app h4 { line-height: 1.25; }
+
+.csj-title { font-size: 20px; }
+.csj-subline { font-size: 13px; }
+.csj-brand-mark { font-size: 13px; }
+.csj-build-badge { font-size: 11px; }
+.csj-user-chip { font-size: 12px; }
+.csj-status-pill,
+.csj-live-chip { font-size: 12px; }
+
+.csj-btn { padding: 9px 15px; font-size: 14px; }
+.csj-btn-sm { padding: 6px 11px; font-size: 13px; }
+.csj-btn-xs { padding: 4px 9px; font-size: 12px; }
+
+.csj-rail-label,
+.csj-kicker,
+.csj-card-label,
+.csj-stat-label,
+.csj-review-score-label,
+.csj-ai-score-label,
+.csj-jd-eyebrow,
+.csj-drawer-kicker,
+.csj-priority-item-num { font-size: 11px; }
+.csj-nav { padding: 9px 10px; font-size: 14px; }
+.csj-nav-icon { font-size: 16px; }
+.csj-nav-count { font-size: 11px; }
+
+.csj-page-title { font-size: 27px; }
+.csj-page-sub { font-size: 15px; }
+.csj-card-head h3 { font-size: 17px; }
+.csj-card-sub { font-size: 14px; }
+.csj-muted { font-size: 13px; }
+.csj-chip { font-size: 12px; }
+
+.csj-score-value { font-size: 21px; }
+.csj-score-title { font-size: 18px; }
+.csj-score-note { font-size: 13px; }
+.csj-stat-value { font-size: 31px; }
+.csj-stat-sub { font-size: 12.5px; }
+
+.csj-check { font-size: 14px; }
+.csj-check-mark { font-size: 11px; }
+.csj-check-section { font-size: 12px; }
+.csj-check-go { font-size: 12.5px; }
+.csj-empty-line { font-size: 13px; }
+.csj-activity-row { font-size: 13px; }
+.csj-activity-when { font-size: 11.5px; }
+
+.csj-field-label { font-size: 13.5px; }
+.csj-hint { font-size: 12.5px; }
+.csj-input,
+.csj-select,
+.csj-textarea { padding: 10px 12px; font-size: 15px; }
+.csj-check-option { font-size: 14px; }
+.csj-check-option em { font-size: 12.5px; }
+.csj-radio { font-size: 13px; }
+.csj-save-state { font-size: 12px; }
+
+.csj-row-title { font-size: 16px; }
+.csj-row-meta { font-size: 12.5px; }
+.csj-row-note { font-size: 13.5px; }
+.csj-empty { font-size: 14px; }
+.csj-avatar { font-size: 12px; }
+.csj-strip-chip { font-size: 12.5px; }
+.csj-job-num { font-size: 16px; }
+.csj-job-title { font-size: 16px; }
+.csj-job-sub { font-size: 12.5px; }
+.csj-job-chip { font-size: 11.5px; }
+.csj-job-who { font-size: 11.5px; }
+.csj-doc-title { font-size: 14.5px; }
+.csj-doc-hint { font-size: 12.5px; }
+.csj-doc-file { font-size: 12.5px; }
+.csj-doc-file-size { font-size: 11px; }
+.csj-doc-empty { font-size: 12px; }
+.csj-policy-row { font-size: 13px; }
+.csj-policy-file { font-size: 12px; }
+
+.csj-review-head-title { font-size: 17px; }
+.csj-review-head-note { font-size: 13.5px; }
+.csj-review-group-title { font-size: 12.5px; }
+.csj-snapshot-row { font-size: 13px; }
+.csj-snapshot-meta { font-size: 11.5px; }
+
+.csj-drawer-title { font-size: 20px; }
+.csj-drawer-meta { font-size: 12px; }
+.csj-drawer-owner { font-size: 12px; }
+.csj-drawer-owner strong { font-size: 12.5px; }
+.csj-dtab { font-size: 13px; }
+.csj-drawer-remote { font-size: 13px; }
+.csj-tab-title { font-size: 14px; }
+.csj-tab-note { font-size: 13px; }
+
+.csj-rte-btn { font-size: 12.5px; }
+.csj-rte-content { font-size: 15px; line-height: 1.7; }
+.csj-rte-content h3,
+.csj-rte-content h4 { font-size: 15px; }
+.csj-rte-meta { font-size: 11.5px; }
+
+.csj-noc-result-title { font-size: 14.5px; }
+.csj-noc-result-code,
+.csj-noc-result-match { font-size: 12px; }
+.csj-noc-empty { font-size: 13px; }
+.csj-noc-status { font-size: 12.5px; }
+
+.csj-ai-title { font-size: 15px; }
+.csj-ai-sub { font-size: 12.5px; }
+.csj-ai-status { font-size: 11.5px; }
+.csj-ai-empty,
+.csj-ai-warning { font-size: 12.5px; }
+.csj-ai-msg { font-size: 14px; }
+.csj-ai-raw { font-size: 11.5px; }
+.csj-ai-msg-meta { font-size: 11px; }
+.csj-ai-hint { font-size: 11.5px; }
+.csj-jd-card-title { font-size: 16px; }
+.csj-jd-card-sub { font-size: 12.5px; }
+
+.csj-branch-name { font-size: 14.5px; }
+.csj-branch-meta { font-size: 12.5px; }
+.csj-priority-chip { font-size: 11.5px; }
+.csj-priority-empty { font-size: 13px; }
+.csj-priority-remove { font-size: 11.5px; }
+.csj-branch-summary { font-size: 12.5px; }
+.csj-score-big { font-size: 30px; }
+.csj-priority-score-caption { font-size: 12.5px; }
+.csj-priority-label,
+.csj-priority-value { font-size: 12.5px; }
+.csj-priority-matched { font-size: 11.5px; }
+.csj-priority-suggest { font-size: 12.5px; }
+.csj-priority-dash-title { font-size: 13.5px; }
+.csj-priority-dash-meta { font-size: 12px; }
+.csj-priority-dash-score { font-size: 17px; }
+.csj-ai-score-loading p { font-size: 13px; }
+.csj-ai-score-error { font-size: 12.5px; }
+.csj-ai-score-columns h4,
+.csj-ai-score-columns ul { font-size: 12.5px; }
+
+.csj-modal-head h3 { font-size: 18px; }
+.csj-modal-note,
+.csj-modal-list { font-size: 14px; }
+.csj-modal-pre { font-size: 12px; }
+.csj-toast { font-size: 13.5px; }
+
+@media (max-width: 640px) {
+  .csj-title { font-size: 18px; }
+  .csj-page-title { font-size: 23px; }
+  .csj-nav { font-size: 13px; }
+  .csj-score-title { font-size: 17px; }
+  .csj-drawer-title { font-size: 18px; }
 }

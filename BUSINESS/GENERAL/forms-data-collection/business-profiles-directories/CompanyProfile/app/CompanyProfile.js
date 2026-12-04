@@ -111,6 +111,26 @@ var CURRENT_SCHEMA_VERSION = 3;
 var INVOICE_LOGO_MAX_BYTES = 1024 * 1024;
 var editingStatementKey = null;
 
+/* ── Payment methods ──
+   Stored under invoicing.paymentMethods. All values are primitives, so the
+   saved document stays CMS-safe (no nested arrays). */
+var PAYMENT_METHOD_TYPES = [
+	{ id: 'bank-transfer', label: 'Bank transfer' },
+	{ id: 'interac-e-transfer', label: 'Interac e-Transfer' },
+	{ id: 'credit-card-link', label: 'Credit-card payment link' },
+	{ id: 'cheque', label: 'Cheque' },
+	{ id: 'cash', label: 'Cash' },
+	{ id: 'other', label: 'Other' }
+];
+var PAYMENT_METHOD_STRING_FIELDS = [
+	'payeeName', 'bankName', 'accountHolder', 'accountNumber',
+	'transitNumber', 'institutionNumber', 'routingNumber', 'iban', 'swift',
+	'branchAddress', 'interacEmail', 'interacPhone', 'paymentUrl', 'chequePayableTo',
+	'instructions', 'notes', 'updatedAt'
+];
+var PAYMENT_METHOD_DEFAULT_CURRENCY = 'CAD';
+var paymentMethodDraft = null;
+
 function newId(prefix) {
 	return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
 }
@@ -257,7 +277,7 @@ function emptyDB() {
 		assets:          { owned:[], partnerAccessible:[] },
 		humanResources:  { staffCapabilities:[] },
 		financials:      { annualRevenues:[], currentAssets:'', currentLiabilities:'', workingCapital:'' },
-		invoicing:       { paymentInstructions:'', invoiceFooterNote:'', logoUrl:'', logoName:'' },
+		invoicing:       { paymentInstructions:'', invoiceFooterNote:'', logoUrl:'', logoName:'', paymentMethods:[] },
 		referenceProjects: [],
 		brandAssets: [],
 		companyResearch: defaultCompanyResearch(),
@@ -283,6 +303,7 @@ function saveDB() {
 	var indicator = el('cp-save-indicator');
 	if (indicator) { indicator.className = 'cp-save-indicator saving'; }
 	saveTimeout = setTimeout(function() {
+		normalizeResearchProductSources(DB.companyResearch);
 		selfSaving = true;
 		tool.setValue(DB);
 		selfSaving = false;
@@ -347,7 +368,7 @@ function normalizeDB() {
 	if (!Array.isArray(DB.companyResearch.productsServices)) DB.companyResearch.productsServices = [];
 	if (!Array.isArray(DB.companyResearch.images)) DB.companyResearch.images = [];
 	if (!DB.companyResearch.fieldSources || typeof DB.companyResearch.fieldSources !== 'object' || Array.isArray(DB.companyResearch.fieldSources)) DB.companyResearch.fieldSources = {};
-	if (!Array.isArray(DB.companyResearch.fieldSources.productsServices)) DB.companyResearch.fieldSources.productsServices = [];
+	normalizeResearchProductSources(DB.companyResearch);
 	if (!Array.isArray(DB.companyResearch.dismissedImages)) DB.companyResearch.dismissedImages = [];
 	DB.companyResearch.dismissedImages = DB.companyResearch.dismissedImages.map(String).filter(function(imageUrl, index, list) { return !!imageUrl && list.indexOf(imageUrl) === index; });
 	DB.companyResearch.sourceUrls = DB.companyResearch.sourceUrls.map(String).slice(0, 12);
@@ -370,12 +391,13 @@ function normalizeDB() {
 		return !!brandAsset.url;
 	});
 	if (!DB.invoicing || typeof DB.invoicing !== 'object' || Array.isArray(DB.invoicing)) {
-		DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '' };
+		DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
 	}
 	DB.invoicing.paymentInstructions = String(DB.invoicing.paymentInstructions || '');
 	DB.invoicing.invoiceFooterNote = String(DB.invoicing.invoiceFooterNote || '').slice(0, 160);
 	DB.invoicing.logoUrl = String(DB.invoicing.logoUrl || '');
 	DB.invoicing.logoName = String(DB.invoicing.logoName || '').slice(0, 160);
+	DB.invoicing.paymentMethods = normalizePaymentMethods(DB.invoicing.paymentMethods);
 }
 
 function normalizeCustomFields(fields) {
@@ -1899,8 +1921,8 @@ var FIELD_GROUPS = {
 		id: 'invoice-payment',
 		containerId: 'cp-invoice-payment-card',
 		icon: 'receipt',
-		title: 'Payment instructions',
-		hint: 'Printed on the invoice as written',
+		title: 'Fallback payment instructions',
+		hint: 'Used only when no enabled payment method exists',
 		target: function() { return DB.invoicing; },
 		savedMessage: 'Payment instructions saved.',
 		note: function(data) { return data.paymentInstructions || 'No payment instructions recorded yet.'; },
@@ -2281,6 +2303,11 @@ function wireAppControls() {
 		}
 		if (e.target.closest('#cp-add-custom-section')) {
 			if (!isReadOnly) openCustomSectionModal(null);
+			return;
+		}
+		var paymentAction = e.target.closest('[data-payment-action]');
+		if (paymentAction) {
+			if (!isReadOnly) handlePaymentAction(paymentAction);
 			return;
 		}
 		var invoiceAction = e.target.closest('[data-invoice-action]');
@@ -3062,7 +3089,7 @@ function ensureCompanyResearch() {
 	if (!Array.isArray(DB.companyResearch.productsServices)) DB.companyResearch.productsServices = [];
 	if (!Array.isArray(DB.companyResearch.images)) DB.companyResearch.images = [];
 	if (!DB.companyResearch.fieldSources || typeof DB.companyResearch.fieldSources !== 'object' || Array.isArray(DB.companyResearch.fieldSources)) DB.companyResearch.fieldSources = {};
-	if (!Array.isArray(DB.companyResearch.fieldSources.productsServices)) DB.companyResearch.fieldSources.productsServices = [];
+	normalizeResearchProductSources(DB.companyResearch);
 	if (!Array.isArray(DB.companyResearch.dismissedImages)) DB.companyResearch.dismissedImages = [];
 	DB.companyResearch.dismissedImages = DB.companyResearch.dismissedImages.map(String).filter(function(imageUrl, index, list) { return !!imageUrl && list.indexOf(imageUrl) === index; });
 	var keys = ['generatedAt','summary','industry','subIndustries','differentiators','targetCustomers','keywords','locations','foundedYear','employeeCount','certifications','tone'];
@@ -3171,6 +3198,59 @@ function researchSourceRefs(research, key) {
 	return Array.isArray(sources) ? sources : [];
 }
 
+/* Firestore rejects arrays that directly contain another array. Product sources
+   used to be stored as [ [ref], [ref] ]. They are now an object keyed by the
+   product index: { "0": [ref], "1": [ref] }. This keeps source attribution
+   without a nested array in the saved document. */
+function normalizeResearchSourceRefs(value) {
+	var list = Array.isArray(value) ? value : (value && Array.isArray(value.sources) ? value.sources : []);
+	var refs = [];
+	for (var i = 0; i < list.length; i++) {
+		var ref = list[i];
+		if (!ref || typeof ref !== 'object' || Array.isArray(ref)) continue;
+		var label = String(ref.label || '').trim();
+		var url = String(ref.url || '').trim();
+		if (!label && !url) continue;
+		refs.push({ label: label || url, url: url });
+	}
+	return refs;
+}
+
+function normalizeResearchProductSources(research) {
+	if (!research || typeof research !== 'object') return;
+	if (!research.fieldSources || typeof research.fieldSources !== 'object' || Array.isArray(research.fieldSources)) {
+		research.fieldSources = {};
+	}
+	var productSources = research.fieldSources.productsServices;
+	if (Array.isArray(productSources)) {
+		var converted = {};
+		for (var i = 0; i < productSources.length; i++) {
+			converted[String(i)] = normalizeResearchSourceRefs(productSources[i]);
+		}
+		research.fieldSources.productsServices = converted;
+	} else if (!productSources || typeof productSources !== 'object') {
+		research.fieldSources.productsServices = {};
+	} else {
+		Object.keys(productSources).forEach(function (key) {
+			productSources[key] = normalizeResearchSourceRefs(productSources[key]);
+		});
+	}
+}
+
+function researchProductSourceRefs(research, productIndex) {
+	var productSources = research && research.fieldSources ? research.fieldSources.productsServices : null;
+	if (!productSources) return [];
+	var value = null;
+	if (Array.isArray(productSources)) {
+		value = productSources[productIndex];
+	} else if (typeof productSources === 'object') {
+		value = productSources[String(productIndex)];
+	}
+	if (Array.isArray(value)) return normalizeResearchSourceRefs(value);
+	if (value && Array.isArray(value.sources)) return normalizeResearchSourceRefs(value.sources);
+	return [];
+}
+
 function uniqueResearchSourceRefs(list) {
 	var refs = [];
 	var seen = {};
@@ -3188,9 +3268,8 @@ function uniqueResearchSourceRefs(list) {
 function researchAllProductSourceRefs(research) {
 	var all = [];
 	var products = research && research.productsServices ? research.productsServices : [];
-	var productSources = research && research.fieldSources && Array.isArray(research.fieldSources.productsServices) ? research.fieldSources.productsServices : [];
 	for (var i = 0; i < products.length; i++) {
-		var refs = Array.isArray(productSources[i]) ? productSources[i] : [];
+		var refs = researchProductSourceRefs(research, i);
 		for (var r = 0; r < refs.length; r++) all.push(refs[r]);
 	}
 	return uniqueResearchSourceRefs(all);
@@ -3279,10 +3358,9 @@ function researchJsonSnapshot(research) {
 		snapshot.fields[row.key] = entry;
 	}
 	var capabilityMeta = researchSectionMeta('industry');
-	var capabilitySources = research.fieldSources && Array.isArray(research.fieldSources.productsServices) ? research.fieldSources.productsServices : [];
 	for (var p = 0; p < (research.productsServices || []).length; p++) {
 		var product = research.productsServices[p];
-		var productRefs = Array.isArray(capabilitySources[p]) ? capabilitySources[p] : [];
+		var productRefs = researchProductSourceRefs(research, p);
 		snapshot.records.capabilities.push({
 			name: product.name,
 			description: product.description || '',
@@ -3352,14 +3430,13 @@ function researchReviewRows(research) {
 			kind: 'field'
 		});
 	}
-	var productSources = research.fieldSources && Array.isArray(research.fieldSources.productsServices) ? research.fieldSources.productsServices : [];
 	for (var p = 0; p < (research.productsServices || []).length; p++) {
 		var product = research.productsServices[p];
 		rows.push({
 			label: 'Capability',
 			value: product.name + (product.description ? ' - ' + product.description : ''),
 			sectionId: 'industry',
-			sources: uniqueResearchSourceRefs(Array.isArray(productSources[p]) ? productSources[p] : []),
+			sources: uniqueResearchSourceRefs(researchProductSourceRefs(research, p)),
 			contextOnly: false,
 			contextNote: '',
 			kind: 'capability'
@@ -3730,7 +3807,7 @@ function renderCompanyResearch() {
 			var productsHtml = '';
 			for (var p = 0; p < research.productsServices.length; p++) {
 				var product = research.productsServices[p];
-				var productRefs = research.fieldSources && Array.isArray(research.fieldSources.productsServices) && Array.isArray(research.fieldSources.productsServices[p]) ? research.fieldSources.productsServices[p] : [];
+				var productRefs = researchProductSourceRefs(research, p);
 				var productSourceText = uniqueResearchSourceRefs(productRefs).map(function(ref) { return ref.label; }).join(', ');
 				productsHtml += '<div class="cp-card-skill">' +
 					'<span class="cp-card-skill-name">' + esc(product.name) + '</span>' +
@@ -4052,9 +4129,13 @@ function researchFieldSourcesFromAi(aiSources, results, productCount) {
 	var fieldSources = {};
 	var sourceMap = (aiSources && typeof aiSources === 'object' && !Array.isArray(aiSources)) ? aiSources : {};
 	for (var i = 0; i < fieldKeys.length; i++) fieldSources[fieldKeys[i]] = researchSourceRefsFromAi(sourceMap[fieldKeys[i]], results);
-	fieldSources.productsServices = [];
+	/* Store by product index in an object, not [ [refs], [refs] ], because the
+	   CMS document store rejects arrays nested directly inside arrays. */
+	fieldSources.productsServices = {};
 	var productSources = Array.isArray(sourceMap.productsServices) ? sourceMap.productsServices : [];
-	for (var p = 0; p < productCount; p++) fieldSources.productsServices.push(researchSourceRefsFromAi(productSources[p], results));
+	for (var p = 0; p < productCount; p++) {
+		fieldSources.productsServices[String(p)] = researchSourceRefsFromAi(productSources[p], results);
+	}
 	return fieldSources;
 }
 
@@ -4119,6 +4200,7 @@ function finishCompanyResearch(results, failures) {
 				});
 			}
 			research.fieldSources = researchFieldSourcesFromAi(parsed.fieldSources, results, research.productsServices.length);
+			normalizeResearchProductSources(research);
 			var images = mergeResearchImages(results);
 			var dismissedUrls = {};
 			for (var dismissedIndex = 0; dismissedIndex < (research.dismissedImages || []).length; dismissedIndex++) dismissedUrls[research.dismissedImages[dismissedIndex]] = true;
@@ -4749,12 +4831,11 @@ function openResearchApplyModal() {
 			for (var i = 0; i < proposals.length; i++) body += researchProposalRowHtml(proposals[i]);
 			body += '</div>';
 		}
-		var capabilitySources = research.fieldSources && Array.isArray(research.fieldSources.productsServices) ? research.fieldSources.productsServices : [];
 		if (capabilities.length) {
 			body += '<div class="cp-apply-group"><span class="cp-label">Capabilities to add</span>';
 			for (var p = 0; p < capabilities.length; p++) {
 				var product = capabilities[p];
-				var productRefs = Array.isArray(capabilitySources[p]) ? capabilitySources[p] : [];
+				var productRefs = researchProductSourceRefs(research, p);
 				body += researchRecordRowHtml('data-research-capability="' + p + '"', product.name, product.description, capabilityExists(product.name), productRefs, 'industry');
 			}
 			body += '</div>';
@@ -5565,10 +5646,580 @@ function readBilling() {
 	b.email = val('f-billing-email');
 }
 
+/* ── Payment methods ──
+   A payment method is a small object with only primitive values. Invoice tools
+   read invoicing.paymentMethods, filter enabled === true and sort by
+   displayOrder. paymentInstructions stays as the legacy fallback. */
+function paymentMethodTypeLabel(type) {
+	for (var i = 0; i < PAYMENT_METHOD_TYPES.length; i++) {
+		if (PAYMENT_METHOD_TYPES[i].id === type) return PAYMENT_METHOD_TYPES[i].label;
+	}
+	return 'Other';
+}
+
+function paymentMethodIcon(type) {
+	if (type === 'interac-e-transfer') return 'mail';
+	if (type === 'credit-card-link') return 'card';
+	if (type === 'cheque') return 'receipt';
+	if (type === 'cash') return 'receipt';
+	return 'building';
+}
+
+function validPaymentCurrency(value) {
+	var code = String(value || '').trim().toUpperCase();
+	return /^[A-Z]{3}$/.test(code) ? code : PAYMENT_METHOD_DEFAULT_CURRENCY;
+}
+
+function paymentMethodDefaults() {
+	return {
+		id: newId('pm'),
+		type: 'bank-transfer',
+		label: 'Bank transfer',
+		enabled: true,
+		isDefault: false,
+		currency: PAYMENT_METHOD_DEFAULT_CURRENCY,
+		displayOrder: 0,
+		payeeName: '',
+		bankName: '',
+		accountHolder: '',
+		accountNumber: '',
+		transitNumber: '',
+		institutionNumber: '',
+		routingNumber: '',
+		iban: '',
+		swift: '',
+		branchAddress: '',
+		interacEmail: '',
+		interacPhone: '',
+		paymentUrl: '',
+		chequePayableTo: '',
+		instructions: '',
+		notes: '',
+		updatedAt: ''
+	};
+}
+
+/* Normalizes every stored method and preserves unknown keys. It never writes
+   updatedAt, so loading an old record does not silently change it. */
+function normalizePaymentMethods(value) {
+	if (!Array.isArray(value)) return [];
+	var methods = [];
+	var seenIds = {};
+	for (var i = 0; i < value.length; i++) {
+		var raw = value[i];
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+		var method = {};
+		Object.keys(raw).forEach(function (key) { method[key] = raw[key]; });
+		method.id = String(raw.id || '').trim();
+		if (!method.id || seenIds[method.id]) method.id = newId('pm');
+		seenIds[method.id] = true;
+		var validType = false;
+		for (var t = 0; t < PAYMENT_METHOD_TYPES.length; t++) {
+			if (PAYMENT_METHOD_TYPES[t].id === raw.type) validType = true;
+		}
+		method.type = validType ? raw.type : 'other';
+		method.label = String(raw.label || '').trim() || paymentMethodTypeLabel(method.type);
+		method.enabled = !(raw.enabled === false || raw.enabled === 'false');
+		method.isDefault = raw.isDefault === true || raw.isDefault === 'true';
+		method.currency = validPaymentCurrency(raw.currency);
+		var order = Number(raw.displayOrder);
+		method.displayOrder = isFinite(order) ? order : methods.length;
+		for (var s = 0; s < PAYMENT_METHOD_STRING_FIELDS.length; s++) {
+			var key = PAYMENT_METHOD_STRING_FIELDS[s];
+			method[key] = String(raw[key] === undefined || raw[key] === null ? '' : raw[key]).trim();
+		}
+		methods.push(method);
+	}
+	methods.sort(function (a, b) { return a.displayOrder - b.displayOrder; });
+	methods.forEach(function (method, index) { method.displayOrder = index; });
+	var hadDefault = false;
+	methods.forEach(function (method) {
+		if (method.isDefault) {
+			hadDefault = true;
+			if (!method.enabled) method.isDefault = false;
+		}
+	});
+	var enabledMethods = methods.filter(function (method) { return method.enabled; });
+	var defaultMethods = enabledMethods.filter(function (method) { return method.isDefault; });
+	if (defaultMethods.length > 1) {
+		for (var d = 1; d < defaultMethods.length; d++) defaultMethods[d].isDefault = false;
+	}
+	if (hadDefault && !defaultMethods.length && enabledMethods.length) enabledMethods[0].isDefault = true;
+	return methods;
+}
+
+function paymentMethods() {
+	if (!DB.invoicing) {
+		DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
+	}
+	if (!Array.isArray(DB.invoicing.paymentMethods)) DB.invoicing.paymentMethods = [];
+	return DB.invoicing.paymentMethods;
+}
+
+function findPaymentMethod(methodId) {
+	var methods = paymentMethods();
+	for (var i = 0; i < methods.length; i++) {
+		if (methods[i].id === methodId) return methods[i];
+	}
+	return null;
+}
+
+function maskPaymentValue(value) {
+	var text = String(value || '').replace(/\s+/g, ' ').trim();
+	if (!text) return '';
+	if (text.length <= 4) return '••••';
+	return '•••• ' + text.slice(-4);
+}
+
+function paymentMethodFacts(method) {
+	var facts = [];
+	function add(label, value) {
+		if (String(value || '').trim()) facts.push({ label: label, value: value });
+	}
+	if (method.type === 'bank-transfer') {
+		add('Payee', method.payeeName);
+		add('Bank', method.bankName);
+		add('Account holder', method.accountHolder);
+		add('Account', maskPaymentValue(method.accountNumber));
+		add('Transit', method.transitNumber);
+		add('Institution', method.institutionNumber);
+		add('Routing', maskPaymentValue(method.routingNumber));
+		add('IBAN', maskPaymentValue(method.iban));
+		add('SWIFT / BIC', method.swift);
+		add('Branch', method.branchAddress);
+	} else if (method.type === 'interac-e-transfer') {
+		add('Payee', method.payeeName);
+		add('Email', method.interacEmail);
+		add('Phone', method.interacPhone);
+	} else if (method.type === 'credit-card-link') {
+		add('Payment link', method.paymentUrl);
+	} else if (method.type === 'cheque') {
+		add('Payable to', method.chequePayableTo);
+	}
+	return facts;
+}
+
+function paymentMethodCardHtml(method, index, total) {
+	var badges = method.enabled
+		? '<span class="cp-tag cp-tag-success">Enabled</span>'
+		: '<span class="cp-tag">Disabled</span>';
+	if (method.isDefault) badges += '<span class="cp-tag cp-tag-accent">Default</span>';
+	var actions = '';
+	if (!isReadOnly) {
+		actions = '<div class="cp-payment-actions">' +
+			'<button type="button" class="cp-btn cp-btn-sm" data-payment-action="edit" data-payment-id="' + esc(method.id) + '">' + iconSvg('pencil') + 'Edit</button>' +
+			(method.enabled && !method.isDefault ? '<button type="button" class="cp-btn cp-btn-sm" data-payment-action="default" data-payment-id="' + esc(method.id) + '">' + iconSvg('check') + 'Set default</button>' : '') +
+			'<button type="button" class="cp-btn cp-btn-sm" data-payment-action="toggle" data-payment-id="' + esc(method.id) + '">' + (method.enabled ? 'Disable' : 'Enable') + '</button>' +
+			'<button type="button" class="cp-btn cp-btn-sm" data-payment-action="up" data-payment-id="' + esc(method.id) + '"' + (index === 0 ? ' disabled' : '') + ' title="Move up" aria-label="Move up">↑</button>' +
+			'<button type="button" class="cp-btn cp-btn-sm" data-payment-action="down" data-payment-id="' + esc(method.id) + '"' + (index === total - 1 ? ' disabled' : '') + ' title="Move down" aria-label="Move down">↓</button>' +
+			'<button type="button" class="cp-btn cp-btn-sm cp-btn-danger" data-payment-action="delete" data-payment-id="' + esc(method.id) + '">Delete</button>' +
+		'</div>';
+	}
+	var noteParts = [];
+	if (method.instructions) noteParts.push(method.instructions);
+	if (method.notes) noteParts.push(method.notes);
+	var note = noteParts.length ? '<p class="cp-card-note">' + esc(noteParts.join('\n')) + '</p>' : '';
+	return '<article class="cp-card cp-payment-card">' +
+		'<header class="cp-card-head">' +
+			'<span class="cp-card-avatar">' + iconSvg(paymentMethodIcon(method.type)) + '</span>' +
+			'<div class="cp-card-titles">' +
+				'<h4 class="cp-card-title">' + esc(method.label) + '</h4>' +
+				'<p class="cp-card-sub">' + esc(paymentMethodTypeLabel(method.type)) + ' · ' + esc(method.currency) + '</p>' +
+			'</div>' +
+			'<div class="cp-card-tags">' + badges + '</div>' +
+			actions +
+		'</header>' +
+		recordFactsHtml(paymentMethodFacts(method)) +
+		note +
+	'</article>';
+}
+
+function renderPaymentMethods() {
+	var container = el('cp-payment-methods');
+	if (!container) return;
+	var methods = paymentMethods().slice().sort(function (a, b) { return a.displayOrder - b.displayOrder; });
+	var enabledMethods = methods.filter(function (method) { return method.enabled; });
+	var html = '';
+	if (!methods.length) {
+		html = '<div class="cp-record-empty cp-payment-empty">' +
+			'<span class="cp-record-empty-icon">' + iconSvg('card') + '</span>' +
+			'<div class="cp-record-empty-text"><strong>No payment methods yet</strong>' +
+			'<span>Add bank transfer, Interac or another way clients can pay.</span></div>' +
+		'</div>';
+	} else {
+		html = '<div class="cp-payment-list">';
+		for (var i = 0; i < methods.length; i++) html += paymentMethodCardHtml(methods[i], i, methods.length);
+		html += '</div>';
+	}
+	if (!enabledMethods.length) {
+		var fallback = String((DB.invoicing && DB.invoicing.paymentInstructions) || '').trim();
+		html += '<p class="cp-payment-fallback">' + (fallback
+			? 'No enabled payment method yet. Invoice tools will use the fallback payment instructions below.'
+			: 'No enabled payment method yet. Add and enable one so invoices can show how to pay.') + '</p>';
+	}
+	container.innerHTML = html;
+	var addButton = el('cp-payment-add');
+	if (addButton) addButton.style.display = isReadOnly ? 'none' : '';
+}
+
+function commitPaymentMethods(message) {
+	if (!DB.invoicing) paymentMethods();
+	DB.invoicing.paymentMethods = normalizePaymentMethods(paymentMethods());
+	saveDB();
+	renderPaymentMethods();
+	if (message && tool.notify) tool.notify(message, 'success');
+}
+
+function handlePaymentAction(button) {
+	var action = button.getAttribute('data-payment-action');
+	if (action === 'add') {
+		openPaymentMethodModal(null);
+		return;
+	}
+	var methodId = button.getAttribute('data-payment-id');
+	var methods = paymentMethods();
+	var index = -1;
+	for (var i = 0; i < methods.length; i++) {
+		if (methods[i].id === methodId) { index = i; break; }
+	}
+	if (index === -1) return;
+	var method = methods[index];
+	if (action === 'edit') {
+		openPaymentMethodModal(methodId);
+		return;
+	}
+	if (action === 'toggle') {
+		method.enabled = !method.enabled;
+		if (!method.enabled) method.isDefault = false;
+		if (method.enabled) {
+			var hasDefault = methods.some(function (candidate) { return candidate.enabled && candidate.isDefault; });
+			if (!hasDefault) method.isDefault = true;
+		}
+		commitPaymentMethods(method.enabled ? 'Payment method enabled.' : 'Payment method disabled.');
+		return;
+	}
+	if (action === 'default') {
+		if (!method.enabled) return;
+		methods.forEach(function (candidate) { candidate.isDefault = false; });
+		method.isDefault = true;
+		commitPaymentMethods('Default payment method updated.');
+		return;
+	}
+	if (action === 'up' || action === 'down') {
+		var targetIndex = action === 'up' ? index - 1 : index + 1;
+		if (targetIndex < 0 || targetIndex >= methods.length) return;
+		var targetOrder = methods[targetIndex].displayOrder;
+		methods[targetIndex].displayOrder = method.displayOrder;
+		method.displayOrder = targetOrder;
+		commitPaymentMethods('Payment method order updated.');
+		return;
+	}
+	if (action === 'delete') {
+		if (button.getAttribute('data-armed') !== '1') {
+			button.setAttribute('data-armed', '1');
+			button.textContent = 'Confirm delete';
+			return;
+		}
+		methods.splice(index, 1);
+		DB.invoicing.paymentMethods = normalizePaymentMethods(methods);
+		saveDB();
+		renderPaymentMethods();
+		if (tool.notify) tool.notify('Payment method removed.', 'info');
+	}
+}
+
+function paymentFieldHtml(key, label, options) {
+	options = options || {};
+	var value = paymentMethodDraft && paymentMethodDraft.method ? paymentMethodDraft.method[key] : '';
+	var required = options.required ? ' <span class="cp-required">*</span>' : '';
+	var help = options.help ? '<span class="cp-field-help">' + esc(options.help) + '</span>' : '';
+	var control = '';
+	if (options.textarea) {
+		control = '<textarea class="cp-input cp-textarea" id="pm-' + key + '" data-payment-field="' + key + '" rows="' + (options.rows || 3) + '" placeholder="' + esc(options.placeholder || '') + '">' + esc(value) + '</textarea>';
+	} else if (options.options) {
+		var optionHtml = '';
+		for (var i = 0; i < options.options.length; i++) {
+			var option = options.options[i];
+			var optionValue = typeof option === 'object' ? option.id : option;
+			var optionLabel = typeof option === 'object' ? option.label : option;
+			optionHtml += '<option value="' + esc(optionValue) + '"' + (optionValue === value ? ' selected' : '') + '>' + esc(optionLabel) + '</option>';
+		}
+		control = '<select class="cp-input cp-select" id="pm-' + key + '" data-payment-field="' + key + '">' + optionHtml + '</select>';
+	} else {
+		control = '<input type="' + (options.type || 'text') + '" class="cp-input" id="pm-' + key + '" data-payment-field="' + key + '" value="' + esc(value) + '"' +
+			(options.placeholder ? ' placeholder="' + esc(options.placeholder) + '"' : '') +
+			(options.maxlength ? ' maxlength="' + options.maxlength + '"' : '') +
+			(options.list ? ' list="' + esc(options.list) + '"' : '') + '>';
+	}
+	return '<div class="cp-field' + (options.full || options.textarea ? ' cp-field-full' : '') + '">' +
+		'<label class="cp-label" for="pm-' + key + '">' + esc(label) + required + '</label>' +
+		control + help +
+		'<span class="cp-field-error" data-payment-error="' + key + '"></span>' +
+	'</div>';
+}
+
+function paymentMethodFormHtml(method) {
+	var type = method.type;
+	var typeFields = '';
+	if (type === 'bank-transfer') {
+		typeFields += '<div class="cp-field-row">' +
+			paymentFieldHtml('payeeName', 'Payee name', { required: true, placeholder: 'Name shown on the account' }) +
+			paymentFieldHtml('bankName', 'Bank name', { placeholder: 'e.g. Royal Bank of Canada' }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('accountHolder', 'Account holder', { placeholder: 'Legal account holder' }) +
+			paymentFieldHtml('accountNumber', 'Account number', { placeholder: 'Business account number' }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('transitNumber', 'Transit number', { placeholder: 'e.g. 00123' }) +
+			paymentFieldHtml('institutionNumber', 'Institution number', { placeholder: 'e.g. 003' }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('routingNumber', 'Routing number', { placeholder: 'Routing / ABA number' }) +
+			paymentFieldHtml('iban', 'IBAN', { placeholder: 'International bank account number' }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('swift', 'SWIFT / BIC', { placeholder: 'e.g. ROYCCAT2' }) +
+			paymentFieldHtml('branchAddress', 'Branch address', { placeholder: 'Bank branch address' }) +
+		'</div>';
+	} else if (type === 'interac-e-transfer') {
+		typeFields += '<div class="cp-field-row">' +
+			paymentFieldHtml('payeeName', 'Payee name', { required: true, placeholder: 'Account holder name' }) +
+			paymentFieldHtml('interacEmail', 'Interac email', { type: 'email', placeholder: 'billing@company.com' }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('interacPhone', 'Interac phone', { type: 'tel', placeholder: 'Phone registered with Interac' }) +
+		'</div>';
+	} else if (type === 'credit-card-link') {
+		typeFields += paymentFieldHtml('paymentUrl', 'HTTPS payment link', {
+			required: true, type: 'url', full: true, placeholder: 'https://pay.example.com/company',
+			help: 'Use a public HTTPS payment page. Never store card numbers or CVV.'
+		});
+	} else if (type === 'cheque') {
+		typeFields += paymentFieldHtml('chequePayableTo', 'Cheque payable to', { required: true, full: true, placeholder: 'Legal company name' });
+	}
+	typeFields += '<div class="cp-field-row">' +
+		paymentFieldHtml('instructions', 'Payment instructions', { textarea: true, rows: 3, full: true, placeholder: 'How the client should pay, reference to include, and anything else they need.' }) +
+		paymentFieldHtml('notes', 'Internal notes (optional)', { textarea: true, rows: 2, full: true, placeholder: 'Optional internal note - also shown on invoices as a note.' }) +
+	'</div>';
+	return '<div class="cp-payment-form-error" id="cp-payment-form-error" hidden></div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('label', 'Method label', { required: true, placeholder: 'e.g. Bank transfer' }) +
+			paymentFieldHtml('type', 'Method type', { required: true, options: PAYMENT_METHOD_TYPES }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
+			paymentFieldHtml('currency', 'Currency', { placeholder: 'CAD', maxlength: 3, list: 'pm-currency-list', help: 'Three-letter ISO code, e.g. CAD or USD.' }) +
+			'<div class="cp-field"><label class="cp-label">Availability</label><div class="cp-payment-checkrow">' +
+				'<label class="cp-checkbox-label"><input type="checkbox" data-payment-field="enabled" id="pm-enabled"' + (method.enabled ? ' checked' : '') + '> Enabled</label>' +
+				'<label class="cp-checkbox-label"><input type="checkbox" data-payment-field="isDefault" id="pm-isDefault"' + (method.isDefault ? ' checked' : '') + '> Default</label>' +
+			'</div><span class="cp-field-error" data-payment-error="isDefault"></span></div>' +
+		'</div>' +
+		typeFields +
+		'<div class="cp-note cp-payment-security-note">Never store card numbers, CVV codes, online-banking passwords or Interac security answers. Only save the company\'s own payment details and instructions.</div>' +
+		'<datalist id="pm-currency-list"><option value="CAD"></option><option value="USD"></option><option value="EUR"></option><option value="GBP"></option><option value="AUD"></option><option value="NZD"></option><option value="CHF"></option><option value="JPY"></option><option value="INR"></option><option value="TRY"></option></datalist>';
+}
+
+function collectPaymentMethodModalFields() {
+	if (!paymentMethodDraft) return;
+	var body = el('cp-modal-body');
+	if (!body) return;
+	body.querySelectorAll('[data-payment-field]').forEach(function (input) {
+		var key = input.getAttribute('data-payment-field');
+		paymentMethodDraft.method[key] = input.type === 'checkbox' ? input.checked : input.value;
+	});
+}
+
+function renderPaymentMethodForm() {
+	var body = el('cp-modal-body');
+	if (!body || !paymentMethodDraft) return;
+	body.innerHTML = paymentMethodFormHtml(paymentMethodDraft.method);
+	var typeSelect = el('pm-type');
+	if (typeSelect) {
+		typeSelect.addEventListener('change', function () {
+			var previousType = paymentMethodDraft.method.type;
+			var previousLabel = paymentMethodDraft.method.label;
+			collectPaymentMethodModalFields();
+			paymentMethodDraft.method.type = this.value;
+			if (!previousLabel || previousLabel === paymentMethodTypeLabel(previousType)) {
+				paymentMethodDraft.method.label = paymentMethodTypeLabel(this.value);
+			}
+			renderPaymentMethodForm();
+		});
+	}
+	var enabled = el('pm-enabled');
+	if (enabled) {
+		enabled.addEventListener('change', function () {
+			var defaultBox = el('pm-isDefault');
+			if (!this.checked && defaultBox) defaultBox.checked = false;
+		});
+	}
+	var currency = el('pm-currency');
+	if (currency) {
+		currency.addEventListener('input', function () {
+			this.value = this.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+		});
+	}
+	var labelInput = el('pm-label');
+	if (labelInput) labelInput.focus();
+}
+
+function openPaymentMethodModal(methodId) {
+	var existing = methodId ? findPaymentMethod(methodId) : null;
+	paymentMethodDraft = {
+		isNew: !existing,
+		method: existing ? Object.assign({}, existing) : paymentMethodDefaults()
+	};
+	if (!existing) {
+		paymentMethodDraft.method.displayOrder = paymentMethods().length;
+		paymentMethodDraft.method.enabled = true;
+		paymentMethodDraft.method.isDefault = paymentMethods().filter(function (method) { return method.enabled; }).length === 0;
+	}
+	el('cp-modal-title').textContent = existing ? 'Edit payment method' : 'Add payment method';
+	el('cp-modal-save').textContent = existing ? 'Save method' : 'Add method';
+	renderPaymentMethodForm();
+	modalCb = function () { return savePaymentMethodFromModal(); };
+	el('cp-modal-overlay').classList.add('open');
+}
+
+function isValidEmail(value) {
+	return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+}
+
+function isValidHttpsUrl(value) {
+	try {
+		var url = new URL(String(value || '').trim());
+		return url.protocol === 'https:';
+	} catch (error) {
+		return false;
+	}
+}
+
+function isValidIban(value) {
+	var iban = String(value || '').replace(/[\s-]/g, '').toUpperCase();
+	if (!/^[A-Z]{2}[0-9A-Z]{13,32}$/.test(iban)) return false;
+	var rearranged = iban.slice(4) + iban.slice(0, 4);
+	var remainder = 0;
+	for (var i = 0; i < rearranged.length; i++) {
+		var code = rearranged.charCodeAt(i);
+		var numeric = code >= 65 ? code - 55 : code - 48;
+		if (numeric < 0 || numeric > 35) return false;
+		var digits = String(numeric);
+		for (var d = 0; d < digits.length; d++) remainder = (remainder * 10 + Number(digits.charAt(d))) % 97;
+	}
+	return remainder === 1;
+}
+
+function isValidSwift(value) {
+	return /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(String(value || '').trim().toUpperCase());
+}
+
+function paymentMethodValidationErrors(method) {
+	var errors = {};
+	var label = String(method.label || '').trim();
+	if (!label) errors.label = 'Enter a label for this payment method.';
+	var validType = false;
+	for (var i = 0; i < PAYMENT_METHOD_TYPES.length; i++) {
+		if (PAYMENT_METHOD_TYPES[i].id === method.type) validType = true;
+	}
+	if (!validType) errors.type = 'Choose a payment method type.';
+	if (!/^[A-Z]{3}$/.test(String(method.currency || '').trim().toUpperCase())) {
+		errors.currency = 'Use a three-letter currency code such as CAD.';
+	}
+	if (String(method.interacEmail || '').trim() && !isValidEmail(method.interacEmail)) {
+		errors.interacEmail = 'Enter a valid email address.';
+	}
+	if (String(method.paymentUrl || '').trim() && !isValidHttpsUrl(method.paymentUrl)) {
+		errors.paymentUrl = 'Use a full HTTPS payment link, for example https://pay.example.com/company.';
+	}
+	if (String(method.iban || '').trim() && !isValidIban(method.iban)) {
+		errors.iban = 'Enter a valid IBAN.';
+	}
+	if (String(method.swift || '').trim() && !isValidSwift(method.swift)) {
+		errors.swift = 'Enter a valid SWIFT / BIC code.';
+	}
+	if (method.enabled) {
+		if (method.type === 'bank-transfer') {
+			if (!String(method.payeeName || '').trim()) errors.payeeName = 'Enter the payee name.';
+			if (!String(method.accountNumber || '').trim() && !String(method.iban || '').trim()) {
+				errors.accountNumber = 'Enter an account number or an IBAN.';
+			}
+		} else if (method.type === 'interac-e-transfer') {
+			if (!String(method.payeeName || '').trim()) errors.payeeName = 'Enter the Interac payee name.';
+			if (!String(method.interacEmail || '').trim() && !String(method.interacPhone || '').trim()) {
+				errors.interacEmail = 'Enter an Interac email or phone number.';
+			}
+		} else if (method.type === 'credit-card-link') {
+			if (!String(method.paymentUrl || '').trim()) errors.paymentUrl = 'Enter the HTTPS payment link.';
+		} else if (method.type === 'cheque') {
+			if (!String(method.chequePayableTo || '').trim()) errors.chequePayableTo = 'Enter who the cheque is payable to.';
+		} else if (!String(method.instructions || '').trim()) {
+			errors.instructions = 'Add payment instructions.';
+		}
+	}
+	if (method.isDefault && !method.enabled) errors.isDefault = 'A default method must be enabled.';
+	return errors;
+}
+
+function showPaymentMethodErrors(errors) {
+	var body = el('cp-modal-body');
+	if (!body) return;
+	body.querySelectorAll('[data-payment-field]').forEach(function (input) { input.classList.remove('is-invalid'); });
+	body.querySelectorAll('[data-payment-error]').forEach(function (span) { span.textContent = ''; });
+	var keys = Object.keys(errors);
+	var summary = el('cp-payment-form-error');
+	if (summary) {
+		summary.hidden = !keys.length;
+		summary.textContent = keys.length ? 'Fix the highlighted fields before saving.' : '';
+	}
+	keys.forEach(function (key) {
+		var input = body.querySelector('[data-payment-field="' + key + '"]');
+		if (input) input.classList.add('is-invalid');
+		var errorNode = body.querySelector('[data-payment-error="' + key + '"]');
+		if (errorNode) errorNode.textContent = errors[key];
+	});
+	var firstInvalid = body.querySelector('.is-invalid');
+	if (firstInvalid) firstInvalid.focus();
+}
+
+function savePaymentMethodFromModal() {
+	if (!paymentMethodDraft) return false;
+	collectPaymentMethodModalFields();
+	var method = paymentMethodDraft.method;
+	var errors = paymentMethodValidationErrors(method);
+	if (Object.keys(errors).length) {
+		showPaymentMethodErrors(errors);
+		return false;
+	}
+	for (var i = 0; i < PAYMENT_METHOD_STRING_FIELDS.length; i++) {
+		var key = PAYMENT_METHOD_STRING_FIELDS[i];
+		method[key] = String(method[key] === undefined || method[key] === null ? '' : method[key]).trim();
+	}
+	method.label = String(method.label || '').trim() || paymentMethodTypeLabel(method.type);
+	method.currency = validPaymentCurrency(method.currency);
+	method.enabled = !!method.enabled;
+	method.isDefault = !!method.isDefault;
+	method.updatedAt = new Date().toISOString();
+	var methods = paymentMethods();
+	if (paymentMethodDraft.isNew) {
+		method.displayOrder = methods.length;
+		methods.push(method);
+	} else {
+		for (var m = 0; m < methods.length; m++) {
+			if (methods[m].id === method.id) { methods[m] = method; break; }
+		}
+	}
+	DB.invoicing.paymentMethods = normalizePaymentMethods(methods);
+	saveDB();
+	renderPaymentMethods();
+	if (tool.notify) tool.notify('Payment method saved.', 'success');
+	return true;
+}
+
 /* ── Invoicing ── */
 function renderInvoicing() {
-	if (!DB.invoicing) DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '' };
+	if (!DB.invoicing) DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
 	renderInvoiceSummary();
+	renderPaymentMethods();
 	renderFieldGroup('invoice-payment');
 	renderFieldGroup('invoice-footer');
 	renderInvoiceLogoField();
@@ -5577,7 +6228,7 @@ function renderInvoicing() {
 function readInvoicing() {
 	// Invoicing is edited through its cards; legacy inputs may still exist.
 	if (!el('f-invoice-payment')) return;
-	if (!DB.invoicing) DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '' };
+	if (!DB.invoicing) DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
 	DB.invoicing.paymentInstructions = val('f-invoice-payment');
 	DB.invoicing.invoiceFooterNote = val('f-invoice-footer').slice(0, 160);
 	var logoUrlInput = el('f-invoice-logo-url');

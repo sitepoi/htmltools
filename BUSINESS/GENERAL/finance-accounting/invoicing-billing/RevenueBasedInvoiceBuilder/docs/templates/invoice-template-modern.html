@@ -18,7 +18,7 @@
   via buildInvoicePrintHtml() in app/RevenueBasedInvoiceBuilder.js.
 
   FIELD MAPPING (template -> tool data)
-  - Brand mark / company name / tagline  -> DB.company.name + logoUrl or monogram
+  - Brand mark / company name / tagline  -> company.name + enabled invoicing.logos by placement, or monogram
   - Invoice title / number / status      -> invoice.number / invoice.status
   - Meta strip (issue / due / period)    -> invoice.issueDate / dueDate / billing period
   - Billed To                           -> customer.name / email / address

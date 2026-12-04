@@ -489,6 +489,7 @@ body {
 .lesson-autosave-status.is-saving { color: #475569; }
 .lesson-autosave-status.is-saved { color: #047857; }
 .lesson-autosave-status.is-warning { color: #b45309; }
+.lesson-autosave-status.is-draft { color: #334155; }
 
 /* ── Modal ── */
 .modal-overlay {

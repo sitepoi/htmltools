@@ -92,7 +92,9 @@ const template = `<!DOCTYPE html>
   var VALUE_KEY = 'csj_harness_value_v3';
   var READONLY_KEY = 'csj_harness_readonly_v3';
   var ROLE_KEY = 'csj_harness_role_v3';
-  var TOOL_TYPE = 'canada-summer-jobs-grant-application-entry-uniconbaseapps';
+  var HOST_TYPE = 'canada-summer-jobs-grant-management-tools';
+  var JOB_TYPE = 'csj-job-description-uniconbaseapps';
+  var TOOL_TYPE = JOB_TYPE;
   var PARENT_ID = 'rec_csj_application_2027';
 
   function readJson(key, fallback) {
@@ -156,8 +158,9 @@ const template = `<!DOCTYPE html>
   var aiAuthorized = params.get('ai') !== 'noauth';
   var storageOff = params.get('storage') === 'off';
   var strict = params.get('strict') === '1';
-  /* ?notype=1 hides cmsObjectType from getFields so the tool must read the
-     type from the CMS object page URL instead. */
+  /* ?notype=1 hides cmsObjectType from getFields. The tool no longer needs the
+     host type to store entries, so this mode proves storage still works when
+     the host record shell is incomplete. */
   var noType = params.get('notype') === '1';
 
   function userForRole(r) {
@@ -175,9 +178,9 @@ const template = `<!DOCTYPE html>
 
   var user = noIdentity ? null : userForRole(role);
   var listeners = { value: [], readonly: [], user: [], fields: [] };
-  /* The mocked host record is the active application: the tool resolves its
-     storage type from fields.cmsObjectType and no entryObjectType param is set. */
-  var fields = { id: PARENT_ID, cmsObjectType: noType ? '' : TOOL_TYPE, name: 'CSJ application 2027', productData: {} };
+  /* The mocked host record is the parent application. Job objects use the
+     dedicated JOB_TYPE; the host application type is never stored as an object. */
+  var fields = { id: PARENT_ID, cmsObjectType: noType ? '' : HOST_TYPE, name: 'CSJ application 2027', productData: {} };
   var _lastOpened = '';
 
   function notify(kind, data) {
@@ -195,10 +198,13 @@ const template = `<!DOCTYPE html>
       id: entry.id,
       _id: entry.id,
       name: entry.name || '',
-      cmsObjectType: TOOL_TYPE,
+      cmsObjectType: JOB_TYPE,
       _parentObjectId: PARENT_ID,
       productData: { data_categoriesBased: clone(entry.data) }
     };
+  }
+  function allowedObjectType(value) {
+    return value === JOB_TYPE;
   }
   function findEntry(id) {
     for (var i = 0; i < store.length; i++) if (store[i].id === id) return store[i];
@@ -213,6 +219,17 @@ const template = `<!DOCTYPE html>
     record.updatedByUserId = 'u_alex';
     record.updatedByEmail = 'alex@example.org';
     return { id: id, type: TOOL_TYPE, name: name, data: record };
+  }
+
+  function valueRecord(record, minutes) {
+    var copy = clone(record);
+    copy.schemaVersion = 1;
+    copy.revision = 1;
+    copy.updatedAt = minutesAgo(minutes || 30);
+    copy.updatedByName = 'Alex Morgan';
+    copy.updatedByUserId = 'u_alex';
+    copy.updatedByEmail = 'alex@example.org';
+    return copy;
   }
 
   function seedSample() {
@@ -282,6 +299,7 @@ const template = `<!DOCTYPE html>
 
     var branchOne = {
       entryType: 'branch',
+      valueId: 'mock_branch_1',
       sortOrder: 5,
       branchName: 'Main office',
       constituency: 'New Westminster—Burnaby—Maillardville',
@@ -295,6 +313,7 @@ const template = `<!DOCTYPE html>
     };
     var branchTwo = {
       entryType: 'branch',
+      valueId: 'mock_branch_2',
       sortOrder: 10,
       branchName: 'Outreach office',
       constituency: 'Vancouver East',
@@ -304,6 +323,51 @@ const template = `<!DOCTYPE html>
       localPriorities: [
         { id: 'lp-community-outreach', label: 'Community outreach', description: 'Events, partners and community engagement.', keywords: ['outreach', 'events', 'community', 'partners', 'engagement'] }
       ]
+    };
+
+    var personOne = {
+      entryType: 'person',
+      valueId: 'mock_person_supervisor_1',
+      sortOrder: 10,
+      personRole: 'supervisor',
+      fullName: 'Jordan Lee',
+      jobTitle: 'Program manager',
+      email: 'jordan.lee@example.org',
+      phone: '604-555-0111',
+      notes: 'Available on weekdays at the main office.'
+    };
+    var personTwo = {
+      entryType: 'person',
+      valueId: 'mock_person_supervisor_2',
+      sortOrder: 20,
+      personRole: 'supervisor',
+      fullName: 'Morgan Chen',
+      jobTitle: 'Outreach lead',
+      email: 'morgan.chen@example.org',
+      phone: '604-555-0122',
+      notes: ''
+    };
+    var personThree = {
+      entryType: 'person',
+      valueId: 'mock_person_mentor_1',
+      sortOrder: 30,
+      personRole: 'mentor',
+      fullName: 'Taylor Kim',
+      jobTitle: 'Youth program coordinator',
+      email: 'taylor.kim@example.org',
+      phone: '604-555-0133',
+      notes: 'Provides weekly one-on-one mentoring.'
+    };
+    var personFour = {
+      entryType: 'person',
+      valueId: 'mock_person_mentor_2',
+      sortOrder: 40,
+      personRole: 'mentor',
+      fullName: 'Riley Singh',
+      jobTitle: 'Community engagement specialist',
+      email: 'riley.singh@example.org',
+      phone: '',
+      notes: ''
     };
 
     var jobOne = {
@@ -339,6 +403,10 @@ const template = `<!DOCTYPE html>
       hoursPerWeek: 35,
       intendToHireLater: true,
       levelOfEducation: 'noPreference',
+      supervisorPersonId: 'mock_person_supervisor_1',
+      supervisorName: 'Jordan Lee',
+      mentorPersonId: 'mock_person_mentor_1',
+      mentorName: 'Taylor Kim',
       supervisorJobTitle: 'manager',
       supervisorTitleIfOther: '',
       supervisionType: 'combination',
@@ -399,6 +467,10 @@ const template = `<!DOCTYPE html>
       hoursPerWeek: 35,
       intendToHireLater: false,
       levelOfEducation: 'postSecondary',
+      supervisorPersonId: 'mock_person_supervisor_2',
+      supervisorName: 'Morgan Chen',
+      mentorPersonId: 'mock_person_mentor_2',
+      mentorName: 'Riley Singh',
       supervisorJobTitle: '',
       supervisorTitleIfOther: '',
       supervisionType: '',
@@ -443,24 +515,28 @@ const template = `<!DOCTYPE html>
     }
 
     store = [
-      entry('mock_app', 'CSJ application 2027', app, 5),
-      entry('mock_contact_1', 'Alex Morgan', contactOne, 40),
-      entry('mock_contact_2', 'Priya Shah', contactTwo, 60),
-      entry('mock_address_1', 'Mailing - New Westminster', addressOne, 70),
-      entry('mock_address_2', 'Proposed job activity - New Westminster', addressTwo, 80),
-      entry('mock_branch_1', 'Main office', branchOne, 50),
-      entry('mock_branch_2', 'Outreach office', branchTwo, 55),
       entry('mock_job_1', 'Program Assistant', jobOne, 15),
-      entry('mock_job_2', 'Community Outreach Coordinator', jobTwo, 25),
-      { id: 'mock_doc_reg', type: TOOL_TYPE, name: 'certificate-of-incorporation.pdf', data: doc('reg', 'Certificate of incorporation', 'proofOfBusinessRegistration', '', 'certificate-of-incorporation.pdf') },
-      { id: 'mock_doc_addr', type: TOOL_TYPE, name: 'utility-bill.pdf', data: doc('addr', 'Utility bill', 'proofOfAddress', '', 'utility-bill.pdf') },
-      { id: 'mock_doc_cheque', type: TOOL_TYPE, name: 'void-cheque.pdf', data: doc('cheque', 'Void cheque', 'voidCheque', '', 'void-cheque.pdf') },
-      { id: 'mock_doc_safety', type: TOOL_TYPE, name: 'health-and-safety-policy.pdf', data: doc('safety', 'Health and safety policy', 'healthAndSafetyPolicy', '', 'health-and-safety-policy.pdf') },
-      { id: 'mock_doc_hiring', type: TOOL_TYPE, name: 'hiring-policy.pdf', data: doc('hiring', 'Hiring policy', 'policy', 'hiringPolicy', 'hiring-policy.pdf') },
-      { id: 'mock_doc_disc', type: TOOL_TYPE, name: 'discrimination-policy.pdf', data: doc('disc', 'Discrimination policy', 'policy', 'discriminationPolicy', 'discrimination-policy.pdf') },
-      { id: 'mock_snapshot_1', type: TOOL_TYPE, name: 'Initial snapshot', data: { entryType: 'snapshot', label: 'Initial snapshot', payloadJson: '{"note":"Sample snapshot - replace by submitting the application."}', entryCount: 14, createdAt: minutesAgo(120) } }
+      entry('mock_job_2', 'Community Outreach Coordinator', jobTwo, 25)
     ];
-    value = { schemaVersion: 1, applicationEntryId: 'mock_app', ui: { section: 'dashboard' } };
+    value = {
+      schemaVersion: 2,
+      application: valueRecord(app, 5),
+      contacts: [valueRecord(contactOne, 40), valueRecord(contactTwo, 60)],
+      addresses: [valueRecord(addressOne, 70), valueRecord(addressTwo, 80)],
+      branches: [valueRecord(branchOne, 50), valueRecord(branchTwo, 55)],
+      people: [valueRecord(personOne, 45), valueRecord(personTwo, 45), valueRecord(personThree, 45), valueRecord(personFour, 45)],
+      documents: [
+        valueRecord(doc('reg', 'Certificate of incorporation', 'proofOfBusinessRegistration', '', 'certificate-of-incorporation.pdf'), 90),
+        valueRecord(doc('addr', 'Utility bill', 'proofOfAddress', '', 'utility-bill.pdf'), 90),
+        valueRecord(doc('cheque', 'Void cheque', 'voidCheque', '', 'void-cheque.pdf'), 90),
+        valueRecord(doc('safety', 'Health and safety policy', 'healthAndSafetyPolicy', '', 'health-and-safety-policy.pdf'), 90),
+        valueRecord(doc('hiring', 'Hiring policy', 'policy', 'hiringPolicy', 'hiring-policy.pdf'), 90),
+        valueRecord(doc('disc', 'Discrimination policy', 'policy', 'discriminationPolicy', 'discrimination-policy.pdf'), 90)
+      ],
+      snapshots: [valueRecord({ entryType: 'snapshot', label: 'Initial snapshot', payloadJson: '{"note":"Sample snapshot - replace by submitting the application."}', entryCount: 14, createdAt: minutesAgo(120) }, 120)],
+      aiChats: {},
+      ui: { section: 'dashboard' }
+    };
     writeJson(STORE_KEY, store);
     writeJson(VALUE_KEY, value);
   }
@@ -485,8 +561,8 @@ const template = `<!DOCTYPE html>
     watchField: function () {},
     onFieldsChange: function (callback) { listeners.fields.push(callback); },
     getParentPageUrl: function () {
-      /* Mirrors the CMS object detail route: /admin/objects/<type>/<id>. */
-      return 'https://cms.example.org/admin/objects/' + TOOL_TYPE + '/' + PARENT_ID;
+      /* Mirrors the CMS object detail route for the host application record. */
+      return 'https://cms.example.org/admin/objects/' + HOST_TYPE + '/' + PARENT_ID;
     },
     param: function (name, fallback) {
       if (params.get(name) !== null) return params.get(name);
@@ -544,6 +620,10 @@ const template = `<!DOCTYPE html>
       setTimeout(function () {
         if (storageOff) { callback('Object CRUD is not enabled for this field.', null); return; }
         try {
+          if (payload && payload.mainObjectType && !allowedObjectType(payload.mainObjectType)) {
+            callback('Object type not allowed: ' + payload.mainObjectType, null);
+            return;
+          }
           if (action === 'query') {
             var requestedType = payload.mainObjectType || TOOL_TYPE;
             if (requestedType === 'ai-chat-sessions-uniconbaseapps' && !aiAuthorized) {
@@ -666,7 +746,13 @@ const template = `<!DOCTYPE html>
       }, 30);
     },
 
-    requestSave: function (callback) { setTimeout(function () { callback(null, true); }, 30); },
+    requestSave: function (callback) {
+      setTimeout(function () {
+        window.__csjHarnessSaves = (window.__csjHarnessSaves || 0) + 1;
+        document.body.setAttribute('data-harness-saves', String(window.__csjHarnessSaves));
+        callback(null, true);
+      }, 30);
+    },
 
     _harness: {
       setRole: function (nextRole) {
@@ -700,18 +786,14 @@ const template = `<!DOCTYPE html>
         status('No job entry to edit.', 'warning');
       },
       remoteAppEdit: function () {
-        for (var i = 0; i < store.length; i++) {
-          if (store[i].data && store[i].data.entryType === 'application') {
-            store[i].data.phone = '604-555-0199';
-            store[i].data.revision = (Number(store[i].data.revision) || 1) + 1;
-            store[i].data.updatedAt = new Date().toISOString();
-            store[i].data.updatedByName = 'Remote User';
-            writeJson(STORE_KEY, store);
-            status('Simulated remote organization edit.', 'warning');
-            return;
-          }
-        }
-        status('No application entry to edit.', 'warning');
+        if (!value || !value.application) { status('No application value to edit.', 'warning'); return; }
+        value.application.phone = '604-555-0199';
+        value.application.revision = (Number(value.application.revision) || 1) + 1;
+        value.application.updatedAt = new Date().toISOString();
+        value.application.updatedByName = 'Remote User';
+        writeJson(VALUE_KEY, value);
+        notify('value', clone(value));
+        status('Simulated remote organization edit.', 'warning');
       },
       lastOpenedUrl: function () { return _lastOpened; },
       dump: function () { console.log('STORE', store); console.log('VALUE', value); }
@@ -755,6 +837,7 @@ const template = `<!DOCTYPE html>
   }, 1400);
 
   if (params.get('test') === 'save') {
+    var saveProbe = {};
     setTimeout(function () {
       var input = document.getElementById('csjOrgLegalName');
       if (input) {
@@ -763,6 +846,40 @@ const template = `<!DOCTYPE html>
         status('Test: organization field changed, waiting for autosave.', 'warning');
       }
     }, 1600);
+    setTimeout(function () {
+      saveProbe.legalNameInValue = value && value.application ? value.application.legalName : '';
+      saveProbe.saveRequests = window.__csjHarnessSaves || 0;
+      document.body.setAttribute('data-save-test', JSON.stringify(saveProbe));
+    }, 3200);
+  }
+
+  if (params.get('test') === 'storage') {
+    var storageProbe = {};
+    setTimeout(function () {
+      var addJob = document.getElementById('csjBtnAddJob');
+      if (addJob) addJob.click();
+    }, 1500);
+    setTimeout(function () {
+      var titleInput = document.querySelector('[data-drawer-field="jobTitle"]');
+      if (titleInput) {
+        titleInput.value = 'Storage Test Job';
+        titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, 1900);
+    setTimeout(function () {
+      var saveJob = document.getElementById('csjDrawerSave');
+      if (saveJob) saveJob.click();
+    }, 2200);
+    setTimeout(function () {
+      var jobRecords = store.filter(function (item) { return item.data && item.data.entryType === 'job'; });
+      storageProbe.jobsInStore = jobRecords.length;
+      storageProbe.jobTitles = jobRecords.map(function (item) { return item.data.jobTitle; });
+      storageProbe.jobTypes = jobRecords.map(function (item) { return item.type; });
+      storageProbe.appInValue = !!(value && value.application);
+      storageProbe.branchesInValue = value && Array.isArray(value.branches) ? value.branches.length : 0;
+      storageProbe.contactsInValue = value && Array.isArray(value.contacts) ? value.contacts.length : 0;
+      document.body.setAttribute('data-storage-test', JSON.stringify(storageProbe));
+    }, 3400);
   }
 
   if (params.get('test') === 'conflict') {
@@ -882,9 +999,10 @@ const template = `<!DOCTYPE html>
     }, 2200);
     setTimeout(function () {
       aiProbe.messages = document.querySelectorAll('#csjAiMessages .csj-ai-msg').length;
-      var sessions = store.filter(function (item) { return item.type === 'ai-chat-sessions-uniconbaseapps'; });
-      aiProbe.sessions = sessions.length;
-      aiProbe.sessionMessages = sessions.length && sessions[0].data.messages ? sessions[0].data.messages.length : 0;
+      var chats = (value && value.aiChats) || {};
+      var chatKeys = Object.keys(chats);
+      aiProbe.sessions = chatKeys.length;
+      aiProbe.sessionMessages = chatKeys.length && chats[chatKeys[0]].messages ? chats[chatKeys[0]].messages.length : 0;
       var apply = document.querySelector('[data-act="ai-apply"][data-mode="replace"]');
       aiProbe.applyFound = !!apply;
       if (apply) apply.click();
@@ -1007,9 +1125,9 @@ const template = `<!DOCTYPE html>
     }, 3700);
     setTimeout(function () {
       adminProbe.branchesAfter = document.querySelectorAll('.csj-branch-card').length;
-      var branchRecords = store.filter(function (item) { return item.data && item.data.entryType === 'branch'; });
+      var branchRecords = (value && Array.isArray(value.branches)) ? value.branches : [];
       adminProbe.storeBranches = branchRecords.length;
-      adminProbe.lastLocalPriorities = branchRecords.length && Array.isArray(branchRecords[branchRecords.length - 1].data.localPriorities) ? branchRecords[branchRecords.length - 1].data.localPriorities.length : 0;
+      adminProbe.lastLocalPriorities = branchRecords.length && Array.isArray(branchRecords[branchRecords.length - 1].localPriorities) ? branchRecords[branchRecords.length - 1].localPriorities.length : 0;
       document.body.setAttribute('data-admin-test', JSON.stringify(adminProbe));
     }, 4500);
     setTimeout(function () {
@@ -1031,10 +1149,191 @@ const template = `<!DOCTYPE html>
     }, 5000);
     setTimeout(function () {
       adminProbe.nationalAfter = document.querySelectorAll('#csjNationalPreview .csj-priority-chip').length;
-      var appRecords = store.filter(function (item) { return item.data && item.data.entryType === 'application'; });
-      adminProbe.storeNational = appRecords.length && Array.isArray(appRecords[0].data.nationalPriorities) ? appRecords[0].data.nationalPriorities.length : 0;
+      var appRecord = value && value.application;
+      adminProbe.storeNational = appRecord && Array.isArray(appRecord.nationalPriorities) ? appRecord.nationalPriorities.length : 0;
       document.body.setAttribute('data-admin-test', JSON.stringify(adminProbe));
     }, 6000);
+  }
+
+  if (params.get('test') === 'people') {
+    var peopleProbe = { peopleInValue: 0, supervisorCards: 0, mentorCards: 0, allJobs: 0 };
+    setTimeout(function () {
+      var nav = document.querySelector('.csj-nav[data-section="people"]');
+      if (nav) nav.click();
+    }, 1400);
+    setTimeout(function () {
+      peopleProbe.peopleInValue = value && Array.isArray(value.people) ? value.people.length : 0;
+      peopleProbe.supervisorCards = document.querySelectorAll('#csjPeopleSupervisors .csj-person-card').length;
+      peopleProbe.mentorCards = document.querySelectorAll('#csjPeopleMentors .csj-person-card').length;
+      peopleProbe.supervisorNames = Array.prototype.map.call(document.querySelectorAll('#csjPeopleSupervisors .csj-branch-name'), function (element) { return element.textContent; });
+      peopleProbe.mentorNames = Array.prototype.map.call(document.querySelectorAll('#csjPeopleMentors .csj-branch-name'), function (element) { return element.textContent; });
+      var jobsNav = document.querySelector('.csj-nav[data-section="jobs"]');
+      if (jobsNav) jobsNav.click();
+    }, 2200);
+    setTimeout(function () {
+      peopleProbe.allJobs = document.querySelectorAll('#csjJobsList .csj-job-card').length;
+      peopleProbe.supervisorFilterOptions = Array.prototype.map.call(document.querySelectorAll('#csjJobFilterSupervisor option'), function (option) { return option.textContent; });
+      peopleProbe.mentorFilterOptions = Array.prototype.map.call(document.querySelectorAll('#csjJobFilterMentor option'), function (option) { return option.textContent; });
+      var supervisorFilter = document.getElementById('csjJobFilterSupervisor');
+      if (supervisorFilter) {
+        supervisorFilter.value = 'mock_person_supervisor_1';
+        supervisorFilter.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }, 2800);
+    setTimeout(function () {
+      peopleProbe.filteredJobs = document.querySelectorAll('#csjJobsList .csj-job-card').length;
+      peopleProbe.filteredTitle = document.querySelector('#csjJobsList .csj-job-title') ? document.querySelector('#csjJobsList .csj-job-title').textContent : '';
+      peopleProbe.filteredChips = document.querySelector('#csjJobsList .csj-job-chips') ? document.querySelector('#csjJobsList .csj-job-chips').textContent : '';
+      var search = document.getElementById('csjJobSearch');
+      if (search) {
+        search.value = 'Taylor';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }, 3400);
+    setTimeout(function () {
+      peopleProbe.searchJobs = document.querySelectorAll('#csjJobsList .csj-job-card').length;
+      var searchReset = document.getElementById('csjJobSearch');
+      if (searchReset) {
+        searchReset.value = '';
+        searchReset.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      var supervisorReset = document.getElementById('csjJobFilterSupervisor');
+      if (supervisorReset) {
+        supervisorReset.value = '';
+        supervisorReset.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var sort = document.getElementById('csjJobSort');
+      if (sort) {
+        sort.value = 'title';
+        sort.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      peopleProbe.sortedFirstTitle = document.querySelector('#csjJobsList .csj-job-title') ? document.querySelector('#csjJobsList .csj-job-title').textContent : '';
+      document.body.setAttribute('data-people-test', JSON.stringify(peopleProbe));
+    }, 4000);
+  }
+
+  if (params.get('test') === 'person-save') {
+    var personSaveProbe = {};
+    setTimeout(function () {
+      var nav = document.querySelector('.csj-nav[data-section="people"]');
+      if (nav) nav.click();
+    }, 1400);
+    setTimeout(function () {
+      var add = document.getElementById('csjBtnAddPerson');
+      if (add) add.click();
+    }, 2000);
+    setTimeout(function () {
+      var nameInput = document.querySelector('[data-modal-field="fullName"]');
+      var roleSelect = document.querySelector('[data-modal-field="personRole"]');
+      var titleInput = document.querySelector('[data-modal-field="jobTitle"]');
+      if (nameInput) { nameInput.value = 'Casey Brooks'; nameInput.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (roleSelect) { roleSelect.value = 'mentor'; roleSelect.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (titleInput) { titleInput.value = 'Youth mentor'; titleInput.dispatchEvent(new Event('input', { bubbles: true })); }
+      var save = document.querySelector('[data-act="save-person"]');
+      if (save) save.click();
+    }, 2600);
+    setTimeout(function () {
+      var saved = value && Array.isArray(value.people) ? value.people.filter(function (person) { return person.fullName === 'Casey Brooks'; }) : [];
+      personSaveProbe.peopleInValue = value && Array.isArray(value.people) ? value.people.length : 0;
+      personSaveProbe.savedName = saved.length ? saved[0].fullName : '';
+      personSaveProbe.savedRole = saved.length ? saved[0].personRole : '';
+      personSaveProbe.mentorCards = document.querySelectorAll('#csjPeopleMentors .csj-person-card').length;
+      document.body.setAttribute('data-person-save-test', JSON.stringify(personSaveProbe));
+    }, 4000);
+  }
+
+  if (params.get('test') === 'person-assign') {
+    var personAssignProbe = {};
+    setTimeout(function () {
+      var open = document.querySelector('[data-act="open-job"]');
+      if (open) open.click();
+    }, 1400);
+    setTimeout(function () {
+      var supervisionTab = document.querySelector('.csj-dtab[data-tab="supervision"]');
+      if (supervisionTab) supervisionTab.click();
+    }, 2000);
+    setTimeout(function () {
+      var supervisor = document.querySelector('[data-drawer-field="supervisorPersonId"]');
+      if (supervisor) {
+        personAssignProbe.supervisorOptions = Array.prototype.map.call(supervisor.options, function (option) { return option.textContent; });
+        supervisor.value = 'mock_person_supervisor_2';
+        supervisor.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var mentorTab = document.querySelector('.csj-dtab[data-tab="mentorship"]');
+      if (mentorTab) mentorTab.click();
+    }, 2600);
+    setTimeout(function () {
+      var mentor = document.querySelector('[data-drawer-field="mentorPersonId"]');
+      if (mentor) {
+        personAssignProbe.mentorOptions = Array.prototype.map.call(mentor.options, function (option) { return option.textContent; });
+        mentor.value = 'mock_person_mentor_2';
+        mentor.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var save = document.getElementById('csjDrawerSave');
+      if (save) save.click();
+    }, 3200);
+    setTimeout(function () {
+      var saved = store.filter(function (item) { return item.id === 'mock_job_1'; })[0];
+      personAssignProbe.supervisorId = saved && saved.data ? saved.data.supervisorPersonId : '';
+      personAssignProbe.supervisorName = saved && saved.data ? saved.data.supervisorName : '';
+      personAssignProbe.mentorId = saved && saved.data ? saved.data.mentorPersonId : '';
+      personAssignProbe.mentorName = saved && saved.data ? saved.data.mentorName : '';
+      document.body.setAttribute('data-person-assign-test', JSON.stringify(personAssignProbe));
+    }, 4400);
+  }
+
+  if (params.get('test') === 'exports') {
+    setTimeout(function () {
+      var probe = { buttons: document.querySelectorAll('[data-act^="export-"]').length };
+      var api = window.__csjTest;
+      if (!api) {
+        probe.error = 'export API not available';
+        document.body.setAttribute('data-export-test', JSON.stringify(probe));
+        return;
+      }
+      try {
+        var fullPayload = api.buildFullExportPayload();
+        var jobsPayload = api.buildJobsExportPayload();
+        var fullCsv = api.buildFullCsv();
+        var jobsCsv = api.buildJobsCsv();
+        var fullSheets = api.allSheets();
+        var jobsRows = api.jobsSheetRows();
+        probe.fullJobs = fullPayload.jobs ? fullPayload.jobs.length : 0;
+        probe.jobsOnlyJobs = jobsPayload.jobs ? jobsPayload.jobs.length : 0;
+        probe.fullHasPeople = Array.isArray(fullPayload.people) && fullPayload.people.length === 4;
+        probe.fullHasSnapshots = Array.isArray(fullPayload.snapshots);
+        probe.fullCsvHasContacts = fullCsv.indexOf('Contacts') >= 0;
+        probe.fullCsvHasJobs = fullCsv.indexOf('Program Assistant') >= 0;
+        probe.jobsCsvHasSupervisor = jobsCsv.indexOf('Supervisor') >= 0 && jobsCsv.indexOf('Jordan Lee') >= 0;
+        probe.fullSheetNames = fullSheets.map(function (sheet) { return sheet.name; });
+        probe.jobsRows = jobsRows.length;
+        probe.fullPdfHasOrganization = api.buildPackageHtml().indexOf('<h2>Organization</h2>') >= 0;
+        probe.jobsPdfHasOrganization = api.buildJobsPackageHtml().indexOf('<h2>Organization</h2>') >= 0;
+        var blob = api.buildXlsxBlob(fullSheets);
+      } catch (exportError) {
+        probe.error = String(exportError && exportError.message ? exportError.message : exportError);
+        probe.errorStack = String(exportError && exportError.stack ? exportError.stack : '').slice(0, 500);
+        document.body.setAttribute('data-export-test', JSON.stringify(probe));
+        return;
+      }
+      probe.xlsxType = blob.type;
+      probe.xlsxSize = blob.size;
+      blob.arrayBuffer().then(function (buffer) {
+        var bytes = new Uint8Array(buffer);
+        probe.xlsxSignature = String.fromCharCode(bytes[0], bytes[1]) === 'PK';
+        var names = [];
+        for (var i = 0; i < bytes.length - 4; i++) {
+          if (bytes[i] === 0x50 && bytes[i + 1] === 0x4b && bytes[i + 2] === 0x01 && bytes[i + 3] === 0x02) {
+            var nameLength = bytes[i + 28] | (bytes[i + 29] << 8);
+            var name = '';
+            for (var j = 0; j < nameLength; j++) name += String.fromCharCode(bytes[i + 46 + j]);
+            names.push(name);
+          }
+        }
+        probe.xlsxFiles = names;
+        document.body.setAttribute('data-export-test', JSON.stringify(probe));
+      });
+    }, 2600);
   }
 
   if (params.get('test') === 'editorperms') {
@@ -1131,6 +1430,9 @@ const template = `<!DOCTYPE html>
       }));
     }, 2600);
   }
+
+  /* Expose the export builders to the harness only. */
+  window.__CSJ_HARNESS__ = true;
 
   /* Load the tool JS as an external file, or as an INLINE script for tokenizer checks. */
   if (params.get('inlinejs') === '1') {

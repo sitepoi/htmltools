@@ -5716,8 +5716,12 @@ function autoSaveEditingLesson(reasonLabel, doneCallback) {
   if (!editingDirectSection && editingSectionIdx === null) return false;
   var reasonText = reasonLabel || 'lesson edit';
   showLessonAutoSaveStatus('saving', '💾 Saving ' + reasonText + '…');
-  autoSaveCurrentLesson(function(commitErrorMessage) {
-    if (commitErrorMessage) {
+  autoSaveCurrentLesson(function(commitErrorMessage, resultKind) {
+    if (resultKind === 'draft') {
+      // The section editor keeps its lessons in a draft until Save Section:
+      // the work is safe in memory, but nothing reached the record yet.
+      showLessonAutoSaveStatus('draft', '💾 ' + reasonText + ' kept in this draft - press Save Section to write it');
+    } else if (commitErrorMessage) {
       showLessonAutoSaveStatus('warning', '⚠️ ' + reasonText + ' kept in the tool - the CMS object was not auto-saved (' + commitErrorMessage + ')');
     } else {
       showLessonAutoSaveStatus('saved', '💾 Saved ' + reasonText + ' · ' + lessonAutoSaveTimeLabel());
@@ -5734,15 +5738,15 @@ function autoSaveEditingLesson(reasonLabel, doneCallback) {
  *  The optional doneCallback receives '' when the CMS object was asked to save,
  *  or a short reason when it was not. */
 function autoSaveCurrentLesson(doneCallback) {
-  function finishAutoSave(writeErrorMessage) {
+  function finishAutoSave(writeErrorMessage, resultKind) {
     if (typeof doneCallback !== 'function') return;
     try {
-      doneCallback(writeErrorMessage || '');
+      doneCallback(writeErrorMessage || '', resultKind || (writeErrorMessage ? 'error' : 'saved'));
     } catch (callbackError) {
       console.warn('[SAVE] the autosave callback failed:', callbackError);
     }
   }
-  if (tool.isReadOnly()) { finishAutoSave('the form is read-only'); return; }
+  if (tool.isReadOnly()) { finishAutoSave('the form is read-only', 'error'); return; }
   // Determine which lesson and where it lives
   var targetLesson = null;
   var targetArray = null;
@@ -5815,10 +5819,18 @@ function autoSaveCurrentLesson(doneCallback) {
   // copy so the main curriculum document never approaches the 1MB Firestore
   // limit. If lesson docs are unavailable or the write fails, the heavy
   // content stays in the main document as a fallback.
+  // The section editor keeps its lessons in a draft array; the record only
+  // receives them on Save Section, so an auto-save here must say so.
+  var lessonIsSectionDraft = editingDirectSection ? false : true;
   if (!canUseLessonDocs()) {
+    if (lessonIsSectionDraft) {
+      updateAllVisToggles();
+      finishAutoSave('the lesson is a draft in the section editor', 'draft');
+      return;
+    }
     if (!writeCurriculumValueToCms('lesson autosave without lesson docs')) {
       updateAllVisToggles();
-      finishAutoSave('the curriculum value was not written');
+      finishAutoSave('the curriculum value was not written', 'error');
       return;
     }
     requestParentSave(finishAutoSave);
@@ -5839,9 +5851,14 @@ function autoSaveCurrentLesson(doneCallback) {
     } else {
       stripHeavyLessonFields(targetLesson);
     }
+    if (lessonIsSectionDraft) {
+      updateAllVisToggles();
+      finishAutoSave('the lesson is a draft in the section editor', 'draft');
+      return;
+    }
     if (!writeCurriculumValueToCms('lesson autosave')) {
       updateAllVisToggles();
-      finishAutoSave('the curriculum value was not written');
+      finishAutoSave('the curriculum value was not written', 'error');
       return;
     }
     requestParentSave(finishAutoSave);

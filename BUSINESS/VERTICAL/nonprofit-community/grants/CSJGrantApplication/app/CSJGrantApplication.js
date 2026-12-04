@@ -1,5 +1,5 @@
-/* js build 2026-11-30-2 */
-var TOOL_BUILD = '2026-11-30-2';
+/* js build 2026-12-01-8 */
+var TOOL_BUILD = '2026-12-01-8';
 console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
 (function () {
@@ -9,8 +9,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
      Constants
      ═══════════════════════════════════════════════════════════ */
 
-  var DEFAULT_ENTRY_TYPE = 'canada-summer-jobs-grant-application-entry-uniconbaseapps';
+  var TOOL_VALUE_SCHEMA_VERSION = 2;
   var SCHEMA_VERSION = 1;
+  var MAX_TOOL_VALUE_BYTES = 800 * 1024;
+  var JOB_OBJECT_TYPE = 'csj-job-description-uniconbaseapps';
 
   var ENTRY_APPLICATION = 'application';
   var ENTRY_JOB = 'job';
@@ -19,6 +21,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   var ENTRY_DOCUMENT = 'document';
   var ENTRY_SNAPSHOT = 'snapshot';
   var ENTRY_BRANCH = 'branch';
+  var ENTRY_PERSON = 'person';
 
   var MAX_ENTRY_BYTES = 400 * 1024;
   var WARN_ENTRY_BYTES = 200 * 1024;
@@ -26,7 +29,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   var MAX_DESCRIPTION_CHARS = 20000;
   var DESCRIPTION_WARN_CHARS = 15000;
   var LIVE_SYNC_DEFAULT_SECONDS = 20;
-  var AI_CHAT_TYPE_DEFAULT = 'ai-chat-sessions-uniconbaseapps';
   var AI_MAX_MESSAGES = 120;
   var AI_MAX_MESSAGE_CHARS = 4000;
   var AI_MAX_SESSION_BYTES = 300 * 1024;
@@ -961,6 +963,11 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     { id: 'other', label: 'Other' }
   ];
 
+  var PERSON_ROLE_OPTIONS = [
+    { id: 'supervisor', label: 'Supervisor' },
+    { id: 'mentor', label: 'Mentor' }
+  ];
+
   var SUPERVISION_TYPE_OPTIONS = [
     { id: 'onSite', label: 'On-site' },
     { id: 'remote', label: 'Remote' },
@@ -1114,7 +1121,18 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   var appRoot = null;
   var _fields = {};
-  var _db = { schemaVersion: SCHEMA_VERSION, applicationEntryId: '', ui: { section: 'dashboard' } };
+  var _db = {
+    schemaVersion: TOOL_VALUE_SCHEMA_VERSION,
+    application: null,
+    contacts: [],
+    addresses: [],
+    branches: [],
+    people: [],
+    documents: [],
+    snapshots: [],
+    aiChats: {},
+    ui: { section: 'dashboard' }
+  };
 
   var _user = null;
   var _noIdentity = false;
@@ -1123,6 +1141,9 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   var _storageReady = true;
   var _storageError = '';
+  var _valueReady = true;
+  var _bootRetries = 0;
+  var _bootFinished = false;
 
   var _entries = [];
   var _appEntry = null;
@@ -1132,6 +1153,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   var _documents = [];
   var _snapshots = [];
   var _branches = [];
+  var _people = [];
+  var _jobListView = { query: '', supervisorId: '', mentorId: '', sort: 'manual' };
 
   var _activeSection = 'dashboard';
   var _appDirty = false;
@@ -1168,7 +1191,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   var _ai = {
     jobId: '',
-    sessionId: '',
     createdAt: '',
     createdBy: null,
     messages: [],
@@ -1436,10 +1458,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
      SDK wrappers
      ═══════════════════════════════════════════════════════════ */
 
-  /* The base application is the CMS record this tool is mounted on. Any
-     application type can host the tool, so the entry type comes from that
-     record at runtime. The entryObjectType param is only an explicit
-     override for setups that must store entries in a different type. */
+  /* The application data lives inside this tool's value on the host record.
+     Job descriptions are separate child objects of the dedicated job
+     description type, attached to the host record with instance scope. The
+     host application type is the parent record only and needs no allowlist. */
   var _hostTypeCache = '';
 
   function typeLooksValid(value) {
@@ -1492,13 +1514,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     return fromFields;
   }
 
-  function entryObjectType() {
-    var configured = '';
-    try { configured = trimmed(tool.param('entryObjectType', '')); } catch (e) { configured = ''; }
-    /* A stored legacy default is not an override: hosts that copied the old
-       defaults in must still follow the active application type. */
-    if (configured && configured !== DEFAULT_ENTRY_TYPE) return configured;
-    return hostObjectType() || DEFAULT_ENTRY_TYPE;
+  function jobObjectType() {
+    return JOB_OBJECT_TYPE;
   }
 
   function parentRecordId() {
@@ -1705,17 +1722,18 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function queryEntries(callback) {
     if (typeof tool.requestObjects !== 'function') { callback('Object CRUD is not available.', []); return; }
-    callObjects('query', { mainObjectType: entryObjectType() }, function (error, result) {
+    var jobType = jobObjectType();
+    callObjects('query', { mainObjectType: jobType }, function (error, result) {
       if (error) { callback(error, []); return; }
       var list = (result && result.objects) || [];
       var parentId = parentRecordId();
       var records = [];
       for (var i = 0; i < list.length; i++) {
         var record = recordFromObject(list[i]);
-        if (!record.entryType) continue;
+        if (record.entryType !== ENTRY_JOB) continue;
         if (parentId && record.hostRecordId && record.hostRecordId !== parentId) continue;
         if (parentId && record._parentObjectId && record._parentObjectId !== parentId) continue;
-        records.push(normalizeRecord(record));
+        records.push(normalizeJob(record));
       }
       callback(null, records);
     });
@@ -1792,6 +1810,20 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     return record;
   }
 
+  function normalizePerson(record) {
+    record.entryType = ENTRY_PERSON;
+    record.schemaVersion = SCHEMA_VERSION;
+    record.revision = Number(record.revision) || 1;
+    record.sortOrder = Number(record.sortOrder) || Date.now();
+    record.personRole = record.personRole === 'mentor' ? 'mentor' : 'supervisor';
+    record.fullName = text(record.fullName);
+    record.jobTitle = text(record.jobTitle);
+    record.email = text(record.email);
+    record.phone = text(record.phone);
+    record.notes = text(record.notes);
+    return record;
+  }
+
   function normalizeApplication(record) {
     record.entryType = ENTRY_APPLICATION;
     record.schemaVersion = SCHEMA_VERSION;
@@ -1851,6 +1883,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     record.hoursPerWeek = normalizeNumber(record.hoursPerWeek);
     record.intendToHireLater = record.intendToHireLater === true;
     record.levelOfEducation = text(record.levelOfEducation);
+    record.supervisorPersonId = text(record.supervisorPersonId);
+    record.supervisorName = text(record.supervisorName);
+    record.mentorPersonId = text(record.mentorPersonId);
+    record.mentorName = text(record.mentorName);
     record.supervisorJobTitle = text(record.supervisorJobTitle);
     record.supervisorTitleIfOther = text(record.supervisorTitleIfOther);
     record.supervisionType = text(record.supervisionType);
@@ -1941,6 +1977,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (record.entryType === ENTRY_DOCUMENT) return normalizeDocument(record);
     if (record.entryType === ENTRY_SNAPSHOT) return normalizeSnapshot(record);
     if (record.entryType === ENTRY_BRANCH) return normalizeBranch(record);
+    if (record.entryType === ENTRY_PERSON) return normalizePerson(record);
     return record;
   }
 
@@ -1983,15 +2020,71 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     });
   }
 
-  function createEntry(record, callback) {
-    var allowed = record && record.entryType === ENTRY_JOB
-      ? canCreateJob()
-      : (record && record.entryType === ENTRY_APPLICATION && !_appEntry ? canWrite() : canEditApplication());
-    if (!allowed) {
-      callback('You do not have permission to create this entry.', null);
+  function valueCollectionFor(entryType) {
+    if (entryType === ENTRY_CONTACT) return _contacts;
+    if (entryType === ENTRY_ADDRESS) return _addresses;
+    if (entryType === ENTRY_BRANCH) return _branches;
+    if (entryType === ENTRY_PERSON) return _people;
+    if (entryType === ENTRY_DOCUMENT) return _documents;
+    if (entryType === ENTRY_SNAPSHOT) return _snapshots;
+    return null;
+  }
+
+  function addValueEntry(record) {
+    assignValueIdentity(record, record.entryType);
+    if (record.entryType === ENTRY_APPLICATION) {
+      _appEntry = record;
       return;
     }
+    var list = valueCollectionFor(record.entryType);
+    if (list) list.push(record);
+  }
+
+  function replaceValueEntry(record) {
+    assignValueIdentity(record, record.entryType);
+    if (record.entryType === ENTRY_APPLICATION) {
+      _appEntry = record;
+      return;
+    }
+    var list = valueCollectionFor(record.entryType);
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].objectId === record.objectId) { list[i] = record; return; }
+    }
+    list.push(record);
+  }
+
+  function removeValueEntry(record) {
+    if (!record) return;
+    if (record.entryType === ENTRY_APPLICATION) { _appEntry = null; return; }
+    var list = valueCollectionFor(record.entryType);
+    if (list) removeFromArray(list, record.objectId);
+  }
+
+  function createEntry(record, callback) {
     var prepared = normalizeRecord(clone(record));
+    if (prepared.entryType !== ENTRY_JOB) {
+      var allowedValue = prepared.entryType === ENTRY_APPLICATION && !_appEntry ? canWrite() : canEditApplication();
+      if (!allowedValue) { callback('You do not have permission to create this entry.', null); return; }
+      applyStamp(prepared);
+      prepared.revision = 1;
+      var valueBytes = dataSizeBytes(prepared);
+      if (valueBytes > MAX_ENTRY_BYTES) {
+        callback('This entry would be ' + fmtBytes(valueBytes) + '. The safe limit per entry is ' + fmtBytes(MAX_ENTRY_BYTES) + '. Shorten the text before saving.', null);
+        return;
+      }
+      addValueEntry(prepared);
+      persistDb(true, function (error) {
+        if (error) { removeValueEntry(prepared); callback(error, null); return; }
+        callback(null, prepared, { created: true, valueBacked: true });
+      });
+      return;
+    }
+
+    if (!canCreateJob()) {
+      callback('You do not have permission to create this job.', null);
+      return;
+    }
     applyStamp(prepared);
     prepared.revision = 1;
     var hostId = parentRecordId();
@@ -2006,6 +2099,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       showToast('This entry is ' + fmtBytes(bytes) + '. It is still far below the 1 MiB document limit, but keep an eye on it.', 'warning');
     }
 
+    var jobType = jobObjectType();
     if (!_storageReady || typeof tool.requestObjects !== 'function') {
       prepared.objectId = 'local-' + uid('x');
       prepared._localOnly = true;
@@ -2016,14 +2110,14 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
     var label = prepared.name || entryLabel(prepared);
     callObjects('create', {
-      mainObjectType: entryObjectType(),
+      mainObjectType: jobType,
       name: label,
       productData: { data_categoriesBased: cleanForWrite(prepared) }
     }, function (error, result) {
       if (error) { callback(error, null); return; }
       var object = result && result.object;
-      if (!object) { callback('The CMS did not return the created entry.', null); return; }
-      var saved = recordFromObject(object);
+      if (!object) { callback('The CMS did not return the created job.', null); return; }
+      var saved = normalizeJob(recordFromObject(object));
       saved._baseline = clone(dataOfObject(object));
       saved.name = text(object.name || label);
       callback(null, saved, { created: true });
@@ -2032,40 +2126,54 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function updateEntry(record, options, callback) {
     options = options || {};
-    var allowed = record && record.entryType === ENTRY_JOB ? canEditJob(record) : canEditApplication();
-    if (!allowed && !options.allowLocked) { callback('This entry is read-only for your role or owner.', null); return; }
-    var keys = options.changed || changedKeys(record, record._baseline);
-    var keyCount = Object.keys(keys).length;
-    if (!keyCount) { callback(null, record, { noop: true }); return; }
+    var prepared = normalizeRecord(clone(record));
+    if (prepared.entryType !== ENTRY_JOB) {
+      if (!canEditApplication() && !options.allowLocked) { callback('This entry is read-only for your role.', null); return; }
+      applyStamp(prepared);
+      prepared.revision = (Number(prepared.revision) || 1) + 1;
+      replaceValueEntry(prepared);
+      persistDb(true, function (error) {
+        if (error) { callback(error, null); return; }
+        prepared._baseline = clone(cleanForWrite(prepared));
+        callback(null, prepared, { updated: true, valueBacked: true });
+      });
+      return;
+    }
 
-    var bytes = dataSizeBytes(record);
+    if (!canEditJob(prepared) && !options.allowLocked) { callback('This entry is read-only for your role or owner.', null); return; }
+    var keys = options.changed || changedKeys(prepared, prepared._baseline);
+    var keyCount = Object.keys(keys).length;
+    if (!keyCount) { callback(null, prepared, { noop: true }); return; }
+
+    var bytes = dataSizeBytes(prepared);
     if (bytes > MAX_ENTRY_BYTES) {
       callback('This entry would be ' + fmtBytes(bytes) + '. The safe limit per entry is ' + fmtBytes(MAX_ENTRY_BYTES) + '. Shorten the text before saving.', null);
       return;
     }
 
     if (!_storageReady || typeof tool.requestObjects !== 'function') {
-      record.revision = (Number(record.revision) || 1) + 1;
-      applyStamp(record);
-      record._baseline = clone(cleanForWrite(record));
-      record._localOnly = true;
-      callback(null, record, { localOnly: true });
+      prepared.revision = (Number(prepared.revision) || 1) + 1;
+      applyStamp(prepared);
+      prepared._baseline = clone(cleanForWrite(prepared));
+      prepared._localOnly = true;
+      callback(null, prepared, { localOnly: true });
       return;
     }
 
-    callObjects('get', { mainObjectType: entryObjectType(), objectId: record.objectId }, function (getError, getResult) {
+    var jobType = jobObjectType();
+
+    callObjects('get', { mainObjectType: jobType, objectId: prepared.objectId }, function (getError, getResult) {
       if (getError) { callback(getError, null); return; }
       var freshObject = getResult && getResult.object;
-      if (!freshObject) { callback('This entry no longer exists in the CMS. Reload the application.', null); return; }
-      var fresh = recordFromObject(freshObject);
-      normalizeRecord(fresh);
-      var baseline = record._baseline || {};
+      if (!freshObject) { callback('This job no longer exists in the CMS. Reload the application.', null); return; }
+      var fresh = normalizeJob(recordFromObject(freshObject));
+      var baseline = prepared._baseline || {};
       var conflicts = [];
 
-      if (!options.overwrite && Number(fresh.revision) > Number(record.revision)) {
+      if (!options.overwrite && Number(fresh.revision) > Number(prepared.revision)) {
         for (var key in keys) {
           if (!has(keys, key)) continue;
-          if (!same(fresh[key], baseline[key]) && !same(fresh[key], record[key])) conflicts.push(key);
+          if (!same(fresh[key], baseline[key]) && !same(fresh[key], prepared[key])) conflicts.push(key);
         }
         if (conflicts.length) {
           callback('conflict', null, { conflicts: conflicts, remote: fresh });
@@ -2077,9 +2185,9 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       for (var changeKey in keys) {
         if (has(keys, changeKey)) merged[changeKey] = keys[changeKey];
       }
-      merged.objectId = record.objectId;
-      merged.name = record.name || fresh.name;
-      merged.revision = Math.max(Number(fresh.revision) || 1, Number(record.revision) || 1) + 1;
+      merged.objectId = prepared.objectId;
+      merged.name = prepared.name || fresh.name;
+      merged.revision = Math.max(Number(fresh.revision) || 1, Number(prepared.revision) || 1) + 1;
       applyStamp(merged);
 
       var send = {};
@@ -2094,22 +2202,22 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       send.updatedByEmail = merged.updatedByEmail;
 
       callObjects('update', {
-        mainObjectType: entryObjectType(),
-        objectId: record.objectId,
+        mainObjectType: jobType,
+        objectId: prepared.objectId,
         productData: { data_categoriesBased: send }
       }, function (updateError) {
         if (updateError) {
           var message = String(updateError || '');
           if (!options.retried && /version|stale|changed|order/i.test(message)) {
             options.retried = true;
-            setTimeout(function () { updateEntry(record, options, callback); }, 120);
+            setTimeout(function () { updateEntry(prepared, options, callback); }, 120);
             return;
           }
           callback(updateError, null);
           return;
         }
         merged._baseline = clone(cleanForWrite(merged));
-        merged.name = record.name || fresh.name;
+        merged.name = prepared.name || fresh.name;
         callback(null, merged, { updated: true });
       });
     });
@@ -2137,11 +2245,19 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function deleteEntry(record, callback) {
     if (!isAdmin()) { callback('Only an administrator can delete entries.'); return; }
-    if (!_storageReady || typeof tool.requestObjects !== 'function' || record._localOnly) {
+    if (record.entryType !== ENTRY_JOB) {
+      removeValueEntry(record);
+      persistDb(true, function (error) { callback(error || null); });
+      return;
+    }
+    if (record._localOnly || !_storageReady || typeof tool.requestObjects !== 'function') {
+      removeFromArray(_jobs, record.objectId);
+      splitEntries();
       callback(null);
       return;
     }
-    callObjects('delete', { mainObjectType: entryObjectType(), objectId: record.objectId }, function (error) {
+    var jobType = jobObjectType();
+    callObjects('delete', { mainObjectType: jobType, objectId: record.objectId }, function (error) {
       if (!error) _lastWriteAt = nowIso();
       callback(error || null);
     });
@@ -2163,6 +2279,9 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (record.entryType === ENTRY_BRANCH) {
       return (trimmed(record.branchName) || 'Branch') + (record.constituency ? ' - ' + record.constituency : '');
     }
+    if (record.entryType === ENTRY_PERSON) {
+      return trimmed(record.fullName) || (record.personRole === 'mentor' ? 'Mentor' : 'Supervisor');
+    }
     if (record.entryType === ENTRY_DOCUMENT) {
       return trimmed(record.fileName) || labelOf(POLICY_TYPE_OPTIONS, record.policyType) || 'Document';
     }
@@ -2177,6 +2296,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (record.entryType === ENTRY_CONTACT) return 'Contact';
     if (record.entryType === ENTRY_ADDRESS) return 'Address';
     if (record.entryType === ENTRY_BRANCH) return 'Branch';
+    if (record.entryType === ENTRY_PERSON) return record.personRole === 'mentor' ? 'Mentor' : 'Supervisor';
     if (record.entryType === ENTRY_DOCUMENT) return 'Document';
     if (record.entryType === ENTRY_SNAPSHOT) return 'Snapshot';
     return 'Entry';
@@ -2186,27 +2306,104 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
      Boot
      ═══════════════════════════════════════════════════════════ */
 
+  function normalizeRecordList(list, normalizer) {
+    var out = [];
+    var source = Array.isArray(list) ? list : [];
+    for (var i = 0; i < source.length; i++) {
+      if (!source[i] || typeof source[i] !== 'object') continue;
+      out.push(normalizer(clone(source[i])));
+    }
+    return out;
+  }
+
+  function assignValueIdentity(record, entryType) {
+    if (!record) return record;
+    if (!record.valueId) record.valueId = 'v-' + entryType + '-' + uid('');
+    record.objectId = record.valueId;
+    record._baseline = clone(cleanForWrite(record));
+    return record;
+  }
+
+  function assignValueIdentities(list, entryType) {
+    for (var i = 0; i < list.length; i++) assignValueIdentity(list[i], entryType);
+  }
+
   function normalizeDb(value) {
     var source = value && typeof value === 'object' ? value : {};
     var ui = source.ui && typeof source.ui === 'object' ? source.ui : {};
-    return {
-      schemaVersion: SCHEMA_VERSION,
-      applicationEntryId: text(source.applicationEntryId || ''),
+    var db = {
+      schemaVersion: TOOL_VALUE_SCHEMA_VERSION,
+      application: source.application && typeof source.application === 'object' ? normalizeApplication(clone(source.application)) : null,
+      contacts: normalizeRecordList(source.contacts, normalizeContact),
+      addresses: normalizeRecordList(source.addresses, normalizeAddress),
+      branches: normalizeRecordList(source.branches, normalizeBranch),
+      people: normalizeRecordList(source.people, normalizePerson),
+      documents: normalizeRecordList(source.documents, normalizeDocument),
+      snapshots: normalizeRecordList(source.snapshots, normalizeSnapshot),
+      aiChats: source.aiChats && typeof source.aiChats === 'object' ? clone(source.aiChats) : {},
       ui: { section: text(ui.section || 'dashboard') }
     };
+    if (db.application) assignValueIdentity(db.application, ENTRY_APPLICATION);
+    assignValueIdentities(db.contacts, ENTRY_CONTACT);
+    assignValueIdentities(db.addresses, ENTRY_ADDRESS);
+    assignValueIdentities(db.branches, ENTRY_BRANCH);
+    assignValueIdentities(db.people, ENTRY_PERSON);
+    assignValueIdentities(db.documents, ENTRY_DOCUMENT);
+    assignValueIdentities(db.snapshots, ENTRY_SNAPSHOT);
+    return db;
   }
 
-  function persistDb() {
+  function hydrateFromDb() {
+    _appEntry = _db.application || null;
+    _contacts = _db.contacts || [];
+    _addresses = _db.addresses || [];
+    _branches = _db.branches || [];
+    _people = _db.people || [];
+    _documents = _db.documents || [];
+    _snapshots = _db.snapshots || [];
+    splitEntries();
+  }
+
+  function persistDb(commit, callback) {
+    callback = callback || function () {};
     var value = {
-      schemaVersion: SCHEMA_VERSION,
-      applicationEntryId: text(_appEntry && _appEntry.objectId),
+      schemaVersion: TOOL_VALUE_SCHEMA_VERSION,
+      application: _appEntry ? cleanForWrite(_appEntry) : null,
+      contacts: _contacts.map(cleanForWrite),
+      addresses: _addresses.map(cleanForWrite),
+      branches: _branches.map(cleanForWrite),
+      people: _people.map(cleanForWrite),
+      documents: _documents.map(cleanForWrite),
+      snapshots: _snapshots.map(cleanForWrite),
+      aiChats: _db.aiChats || {},
       ui: { section: _activeSection }
     };
-    _db = value;
     var json = JSON.stringify(value);
-    if (json === _lastStagedValue) return;
-    _lastStagedValue = json;
-    try { tool.setValue(value); } catch (e) { console.warn('[CSJ] setValue failed', e); }
+    var bytes = utf8Size(json);
+    if (bytes > MAX_TOOL_VALUE_BYTES) {
+      callback('This record would be ' + fmtBytes(bytes) + '. The safe limit is ' + fmtBytes(MAX_TOOL_VALUE_BYTES) + '. Remove an old snapshot or shorten the text.');
+      return;
+    }
+    _db = value;
+    if (json !== _lastStagedValue) {
+      _lastStagedValue = json;
+      try { tool.setValue(value); } catch (e) { callback(String(e && e.message ? e.message : e)); return; }
+    }
+    if (!commit) { callback(null); return; }
+    if (typeof tool.requestSave !== 'function') {
+      callback('The CMS save request channel is not available on this field.');
+      return;
+    }
+    try {
+      tool.requestSave(function (error, ok) {
+        if (error) { callback(String(error)); return; }
+        if (ok === false) { callback('The CMS did not accept the save request.'); return; }
+        _lastWriteAt = nowIso();
+        callback(null);
+      });
+    } catch (e) {
+      callback(String(e && e.message ? e.message : e));
+    }
   }
 
   function setBootText(message) {
@@ -2215,45 +2412,28 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   }
 
   function splitEntries() {
-    _jobs = [];
-    _contacts = [];
-    _addresses = [];
-    _documents = [];
-    _snapshots = [];
-    _branches = [];
-    for (var i = 0; i < _entries.length; i++) {
-      var record = _entries[i];
-      if (record.entryType === ENTRY_JOB) _jobs.push(record);
-      else if (record.entryType === ENTRY_CONTACT) _contacts.push(record);
-      else if (record.entryType === ENTRY_ADDRESS) _addresses.push(record);
-      else if (record.entryType === ENTRY_DOCUMENT) _documents.push(record);
-      else if (record.entryType === ENTRY_SNAPSHOT) _snapshots.push(record);
-      else if (record.entryType === ENTRY_BRANCH) _branches.push(record);
+    var combined = [];
+    if (_appEntry) combined.push(_appEntry);
+    combined = combined.concat(_contacts, _addresses, _documents, _branches, _people, _snapshots, _jobs);
+    var seen = {};
+    _entries = [];
+    for (var i = 0; i < combined.length; i++) {
+      var record = combined[i];
+      if (!record || !record.objectId || seen[record.objectId]) continue;
+      seen[record.objectId] = true;
+      _entries.push(record);
     }
     _jobs.sort(bySortOrder);
     _contacts.sort(bySortOrder);
     _addresses.sort(bySortOrder);
     _branches.sort(bySortOrder);
+    _people.sort(bySortOrder);
     _documents.sort(function (a, b) {
       return text(b.uploadedAt).localeCompare(text(a.uploadedAt));
     });
     _snapshots.sort(function (a, b) {
       return text(b.createdAt).localeCompare(text(a.createdAt));
     });
-  }
-
-  function findApplicationEntry() {
-    if (_db.applicationEntryId) {
-      for (var i = 0; i < _entries.length; i++) {
-        if (_entries[i].objectId === _db.applicationEntryId && _entries[i].entryType === ENTRY_APPLICATION) return _entries[i];
-      }
-    }
-    var apps = entriesOfType(ENTRY_APPLICATION);
-    if (!apps.length) return null;
-    apps.sort(function (a, b) {
-      return text(a.createdAt).localeCompare(text(b.createdAt));
-    });
-    return apps[0];
   }
 
   function newApplicationRecord() {
@@ -2297,6 +2477,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     setSection(_activeSection);
     startLiveSync();
     try { tool.reportValid(true); } catch (e) { /* ignore */ }
+    _bootFinished = true;
   }
 
   function capitalise(value) {
@@ -2306,114 +2487,106 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function afterApplicationReady() {
     if (!_appEntry) return;
-    _db.applicationEntryId = _appEntry.objectId || '';
-    persistDb();
     splitEntries();
-    finishBoot();
+    loadJobsAndFinish();
   }
 
   function createFirstApplication() {
-    /* A second look reduces the chance of two users creating two header entries at once. */
-    queryEntries(function (recheckError, rechecked) {
-      if (!recheckError && rechecked && rechecked.length) {
-        var existing = null;
-        for (var i = 0; i < rechecked.length; i++) {
-          if (rechecked[i].entryType === ENTRY_APPLICATION) { existing = rechecked[i]; break; }
-        }
-        if (existing) {
-          _entries = rechecked;
-          _appEntry = existing;
-          afterApplicationReady();
-          return;
-        }
-      }
-      var record = newApplicationRecord();
-      record.name = 'CSJ application ' + record.programYear;
-      createEntry(record, function (error, saved) {
-        if (error) {
-          startLocalMode('The application header could not be created. ' + friendlyStorageError(error));
-          return;
-        }
-        _entries.push(saved);
-        _appEntry = saved;
-        afterApplicationReady();
-      });
-    });
-  }
-
-  var _bootFieldRetry = 0;
-
-  function startBootWhenHostKnown() {
-    if (hostObjectType() || _bootFieldRetry >= 3) {
-      bootLoad();
-      return;
-    }
-    _bootFieldRetry++;
-    setTimeout(startBootWhenHostKnown, _bootFieldRetry === 1 ? 250 : 800);
-  }
-
-  function bootLoad() {
-    if (typeof tool.requestObjects !== 'function') {
-      startLocalMode('This CMS field does not have object storage enabled.');
-      return;
-    }
-    setBootText('Loading application entries...');
-    queryEntries(function (error, records) {
+    var record = newApplicationRecord();
+    record.name = 'CSJ application ' + record.programYear;
+    record.valueId = 'v-application-' + uid('');
+    record.objectId = record.valueId;
+    record._baseline = clone(cleanForWrite(record));
+    _appEntry = record;
+    _db.application = record;
+    persistDb(true, function (error) {
       if (error) {
-        startLocalMode(friendlyStorageError(error));
+        startLocalMode('The application header could not be saved inside this record. ' + error);
         return;
       }
-      _entries = records.map(normalizeRecord);
-      var app = findApplicationEntry();
-      if (app) {
-        _appEntry = normalizeApplication(app);
-        afterApplicationReady();
-      } else {
-        createFirstApplication();
-      }
+      afterApplicationReady();
     });
+  }
+
+  function loadJobsAndFinish() {
+    if (typeof tool.requestObjects !== 'function') {
+      _storageReady = false;
+      showStorageBanner('Object CRUD is not available in this field. Job descriptions cannot be saved.');
+      finishBoot();
+      return;
+    }
+    queryEntries(function (error, jobs) {
+      if (error) {
+        _storageReady = false;
+        showStorageBanner(friendlyStorageError(error));
+        finishBoot();
+        return;
+      }
+      _storageReady = true;
+      _jobs = jobs;
+      splitEntries();
+      finishBoot();
+    });
+  }
+
+  function startBoot(initialValue) {
+    var storedValue = initialValue;
+    if (storedValue == null) {
+      try { storedValue = typeof tool.getValue === 'function' ? tool.getValue() : null; } catch (e) { storedValue = null; }
+    }
+    _db = normalizeDb(storedValue);
+    hydrateFromDb();
+    if (_appEntry) {
+      afterApplicationReady();
+      return;
+    }
+    setBootText('Creating the application record...');
+    createFirstApplication();
   }
 
   function friendlyStorageError(error) {
     var raw = String(error || 'Unknown storage error');
     console.warn('[CSJ] storage error:', raw);
     try { document.body.setAttribute('data-csj-storage-error', raw.slice(0, 300)); } catch (e) { /* ignore */ }
-    if (/not enabled|Object CRUD|permission|not allowed|allowObjectCRUD/i.test(raw)) {
-      return 'Object storage is not enabled for this field. Enable Object CRUD and allow the application object type in the field settings.';
+    if (/not enabled|Object CRUD|allowObjectCRUD/i.test(raw)) {
+      return 'Object CRUD is not enabled for this field. Job descriptions cannot be saved.';
     }
-    if (/type|collection|not found/i.test(raw)) {
-      return 'The application object type is not available. Check the allowed object types in the field settings.';
+    if (/permission|forbidden|unauthorized|insufficient/i.test(raw)) {
+      return 'The CMS denied access to the job objects. Check the signed-in user, the allowed object types and the target collection.';
     }
-    return 'The CMS could not load the application entries. Reload the page or contact the administrator.';
+    if (/not allowed|type|collection|not found/i.test(raw)) {
+      return 'The job description object type is not allowed for object CRUD. Add csj-job-description-uniconbaseapps to the allowed object types with role editor and scope instance.';
+    }
+    return 'The CMS could not load the job descriptions. Reload the page or contact the administrator.';
   }
 
   function startLocalMode(message) {
+    _valueReady = false;
     _storageReady = false;
     _storageError = message;
     showStorageBanner(message);
     if (!_appEntry) {
       _appEntry = newApplicationRecord();
-      _appEntry.objectId = 'local-' + uid('app');
+      _appEntry.valueId = 'local-application-' + uid('');
+      _appEntry.objectId = _appEntry.valueId;
       _appEntry._localOnly = true;
       _appEntry._baseline = clone(cleanForWrite(_appEntry));
-      _entries = [_appEntry];
     }
-    setLiveChip('Local only - not saved', 'off');
-    afterApplicationReady();
+    splitEntries();
+    setLiveChip('Not saved - keep this page open', 'off');
+    finishBoot();
   }
 
   function showStorageBanner(message) {
     var banner = byId('csjStorageBanner');
     if (!banner) return;
-    var hostType = hostObjectType();
-    var typeNote = hostType
-      ? ' The tool stores every entry as an object of the active application type <code>' + esc(hostType) +
-        '</code>. Add it to the field allowed object types with role editor and scope instance.'
-      : ' The tool could not detect the active application type on this record. It expects the type <code>' +
-        esc(entryObjectType()) + '</code> in the field allowed object types, or set the entry object type parameter.';
+    var heading = _valueReady ? 'Job descriptions are not connected.' : 'This record cannot be saved.';
+    var workNote = _valueReady
+      ? ' The application details are saved inside this record; job descriptions stay in this browser session only.'
+      : ' Your work stays in this browser session only. Use Export JSON before closing.';
+    var typeNote = ' Job descriptions are stored as separate objects of type <code>' + esc(JOB_OBJECT_TYPE) + '</code> with <code>scope: instance</code>. That is the only type the field must allow for object CRUD.';
     banner.hidden = !message;
-    banner.innerHTML = '<strong>Storage is not connected.</strong> ' + esc(message) +
-      ' Your work stays in this browser session only. Use Export JSON before closing.' + typeNote +
+    banner.innerHTML = '<strong>' + esc(heading) + '</strong> ' + esc(message) + workNote + typeNote +
       ' Tool build ' + esc(TOOL_BUILD) + '.';
   }
 
@@ -2437,6 +2610,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (section === 'contacts') return 'Contacts';
     if (section === 'addresses') return 'Addresses';
     if (section === 'branches') return 'Branches and priorities';
+    if (section === 'people') return 'Supervisors and mentors';
     if (section === 'jobs') return 'Jobs';
     if (section === 'documents') return 'Documents';
     return section;
@@ -2454,6 +2628,56 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (!wanted) return null;
     for (var i = 0; i < _branches.length; i++) if (_branches[i].objectId === wanted) return _branches[i];
     return null;
+  }
+
+  function findPerson(objectId, role) {
+    var wanted = trimmed(objectId);
+    if (!wanted) return null;
+    for (var i = 0; i < _people.length; i++) {
+      if (_people[i].objectId !== wanted) continue;
+      if (role && _people[i].personRole !== role) continue;
+      return _people[i];
+    }
+    return null;
+  }
+
+  function comparePeopleByName(firstPerson, secondPerson) {
+    var firstName = text(firstPerson && firstPerson.fullName);
+    var secondName = text(secondPerson && secondPerson.fullName);
+    var byName = firstName.localeCompare(secondName, undefined, { sensitivity: 'base' });
+    if (byName) return byName;
+    return text(firstPerson && firstPerson.objectId).localeCompare(text(secondPerson && secondPerson.objectId));
+  }
+
+  function sortedPeople() {
+    return _people.slice().sort(comparePeopleByName);
+  }
+
+  function peopleForRole(role) {
+    var out = [];
+    for (var i = 0; i < _people.length; i++) {
+      if (!role || _people[i].personRole === role) out.push(_people[i]);
+    }
+    return out.sort(comparePeopleByName);
+  }
+
+  function personNameForJob(job, role) {
+    if (!job) return '';
+    var person = findPerson(role === 'mentor' ? job.mentorPersonId : job.supervisorPersonId, role);
+    if (person) return person.fullName;
+    return role === 'mentor' ? text(job.mentorName) : text(job.supervisorName);
+  }
+
+  function personOptions(role) {
+    var list = peopleForRole(role);
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      out.push({
+        id: list[i].objectId,
+        label: list[i].fullName + (list[i].jobTitle ? ' - ' + list[i].jobTitle : '')
+      });
+    }
+    return out;
   }
 
   function priorityScoreText(job) {
@@ -2692,12 +2916,12 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     renderContacts();
     renderAddresses();
     renderBranches();
+    renderPeople();
     renderJobs();
     renderDocuments();
     renderReview();
     if (options.org) renderOrgForm();
     applyPermissionState();
-    updateRailSize();
     try { tool.resize(); } catch (e) { /* ignore */ }
   }
 
@@ -2744,6 +2968,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     setNavCount('csjNavContacts', _contacts.length);
     setNavCount('csjNavAddresses', _addresses.length);
     setNavCount('csjNavBranches', _branches.length);
+    setNavCount('csjNavPeople', _people.length);
     setNavCount('csjNavJobs', _jobs.length);
     setNavCount('csjNavDocuments', _documents.length);
     var summary = readinessSummary();
@@ -2808,7 +3033,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     renderStatusActions(byId('csjStatusActions'));
     renderActivity(byId('csjDashActivity'), 6);
     renderPriorityDashboard(overall);
-    renderSizeGuard();
   }
 
   function renderPriorityDashboard(overall) {
@@ -2894,7 +3118,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   function renderActivity(container, limit) {
     if (!container) return;
     var records = [];
-    var types = [ENTRY_APPLICATION, ENTRY_JOB, ENTRY_CONTACT, ENTRY_ADDRESS, ENTRY_BRANCH, ENTRY_DOCUMENT, ENTRY_SNAPSHOT];
+    var types = [ENTRY_APPLICATION, ENTRY_JOB, ENTRY_CONTACT, ENTRY_ADDRESS, ENTRY_BRANCH, ENTRY_PERSON, ENTRY_DOCUMENT, ENTRY_SNAPSHOT];
     for (var t = 0; t < types.length; t++) {
       for (var i = 0; i < _entries.length; i++) {
         if (_entries[i].entryType === types[t]) records.push(_entries[i]);
@@ -3003,8 +3227,87 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   }
 
   function renderJobs() {
+    renderJobToolbar();
+    renderJobResults();
+  }
+
+  function jobListFilterActive() {
+    return !!(trimmed(_jobListView.query) || _jobListView.supervisorId || _jobListView.mentorId);
+  }
+
+  function jobMatchesListFilters(job) {
+    var query = trimmed(_jobListView.query).toLowerCase();
+    if (query) {
+      var haystack = [
+        job.jobTitle,
+        job.nocCode,
+        job.nocTitle,
+        job.branchName,
+        job.constituency,
+        personNameForJob(job, 'supervisor'),
+        personNameForJob(job, 'mentor'),
+        job.ownerUserName
+      ].join(' ').toLowerCase();
+      if (haystack.indexOf(query) < 0) return false;
+    }
+    if (_jobListView.supervisorId && job.supervisorPersonId !== _jobListView.supervisorId) return false;
+    if (_jobListView.mentorId && job.mentorPersonId !== _jobListView.mentorId) return false;
+    return true;
+  }
+
+  function sortedJobsForList(list) {
+    var out = list.slice();
+    var sort = _jobListView.sort;
+    if (sort === 'updated') {
+      out.sort(function (a, b) { return text(b.updatedAt).localeCompare(text(a.updatedAt)); });
+    } else if (sort === 'title') {
+      out.sort(function (a, b) { return text(a.jobTitle).localeCompare(text(b.jobTitle)); });
+    } else if (sort === 'priority') {
+      out.sort(function (a, b) { return scoreJobPriorities(b).score - scoreJobPriorities(a).score; });
+    } else if (sort === 'startDate') {
+      out.sort(function (a, b) {
+        var aDate = trimmed(a.startDate);
+        var bDate = trimmed(b.startDate);
+        if (!aDate && !bDate) return 0;
+        if (!aDate) return 1;
+        if (!bDate) return -1;
+        return aDate.localeCompare(bDate);
+      });
+    } else if (sort === 'supervisor') {
+      out.sort(function (a, b) { return personNameForJob(a, 'supervisor').localeCompare(personNameForJob(b, 'supervisor')); });
+    } else if (sort === 'mentor') {
+      out.sort(function (a, b) { return personNameForJob(a, 'mentor').localeCompare(personNameForJob(b, 'mentor')); });
+    }
+    return out;
+  }
+
+  function personFilterOptionsHtml(role, selectedId, allLabel) {
+    var html = '<option value="">' + esc(allLabel) + '</option>';
+    var list = peopleForRole(role);
+    for (var i = 0; i < list.length; i++) {
+      html += '<option value="' + esc(list[i].objectId) + '"' + (list[i].objectId === selectedId ? ' selected' : '') + '>' +
+        esc(list[i].fullName) + '</option>';
+    }
+    return html;
+  }
+
+  function renderJobToolbar() {
+    var supervisorSelect = byId('csjJobFilterSupervisor');
+    var mentorSelect = byId('csjJobFilterMentor');
+    var sortSelect = byId('csjJobSort');
+    var searchInput = byId('csjJobSearch');
+    if (_jobListView.supervisorId && !findPerson(_jobListView.supervisorId, 'supervisor')) _jobListView.supervisorId = '';
+    if (_jobListView.mentorId && !findPerson(_jobListView.mentorId, 'mentor')) _jobListView.mentorId = '';
+    if (supervisorSelect) supervisorSelect.innerHTML = personFilterOptionsHtml('supervisor', _jobListView.supervisorId, 'All supervisors');
+    if (mentorSelect) mentorSelect.innerHTML = personFilterOptionsHtml('mentor', _jobListView.mentorId, 'All mentors');
+    if (sortSelect) sortSelect.value = _jobListView.sort;
+    if (searchInput && document.activeElement !== searchInput) searchInput.value = _jobListView.query;
+  }
+
+  function renderJobResults() {
     var container = byId('csjJobsList');
     var summary = byId('csjJobsSummary');
+    var filtered = sortedJobsForList(_jobs.filter(jobMatchesListFilters));
     if (summary) {
       var totalStaff = 0;
       var complete = 0;
@@ -3019,6 +3322,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       }
       summary.innerHTML =
         '<span class="csj-strip-chip"><strong>' + _jobs.length + '</strong> jobs</span>' +
+        (jobListFilterActive() ? '<span class="csj-strip-chip is-warn"><strong>' + filtered.length + '</strong> shown by filters</span>' : '') +
         '<span class="csj-strip-chip"><strong>' + totalStaff + '</strong> planned staff</span>' +
         '<span class="csj-strip-chip ' + (withBlockers ? 'is-warn' : 'is-ok') + '"><strong>' + withBlockers + '</strong> with blocking items</span>' +
         '<span class="csj-strip-chip ' + (complete === _jobs.length && _jobs.length ? 'is-ok' : 'is-warn') + '"><strong>' + complete + '</strong> complete</span>';
@@ -3028,9 +3332,14 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       container.innerHTML = '<div class="csj-empty"><strong>No job descriptions yet.</strong><br>Add the first position for this application.</div>';
       return;
     }
+    if (!filtered.length) {
+      container.innerHTML = '<div class="csj-empty"><strong>No jobs match these filters.</strong><br>Change the search or clear the supervisor and mentor filters.' +
+        '<div class="csj-page-actions" style="justify-content:center;margin-top:12px"><button type="button" class="csj-btn csj-btn-sm" data-act="clear-job-filters">Clear filters</button></div></div>';
+      return;
+    }
     var html = '';
-    for (var j = 0; j < _jobs.length; j++) {
-      var job = _jobs[j];
+    for (var j = 0; j < filtered.length; j++) {
+      var job = filtered[j];
       var jobChecksList = jobChecks(job);
       var blockerCount = 0, warningCount = 0;
       for (var k = 0; k < jobChecksList.length; k++) {
@@ -3041,6 +3350,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       var wage = trimmed(job.hourlyWageRate) ? '$' + esc(job.hourlyWageRate) + '/hour' : 'Wage not set';
       var priorityResult = scoreJobPriorities(job);
       var priorityTone = priorityResult.score >= 70 ? 'is-ok' : (priorityResult.score >= 40 ? 'is-warn' : 'is-bad');
+      var supervisorName = personNameForJob(job, 'supervisor');
+      var mentorName = personNameForJob(job, 'mentor');
       html += '<div class="csj-job-card">' +
         '<div class="csj-job-num">' + (j + 1) + '</div>' +
         '<div class="csj-job-main">' +
@@ -3053,6 +3364,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
         '<span class="csj-job-chip ' + priorityTone + '">Priority ' + priorityResult.score + '%</span>' +
         '<span class="csj-job-chip ' + (blockerCount ? 'is-bad' : 'is-ok') + '">' + (blockerCount ? blockerCount + ' blocking' : 'Core fields ready') + '</span>' +
         (warningCount ? '<span class="csj-job-chip is-warn">' + warningCount + ' warning(s)</span>' : '<span class="csj-job-chip is-ok">No warnings</span>') +
+        '<span class="csj-job-chip ' + (supervisorName ? 'is-ok' : 'is-warn') + '">Supervisor: ' + esc(supervisorName || 'Not assigned') + '</span>' +
+        '<span class="csj-job-chip ' + (mentorName ? 'is-ok' : 'is-warn') + '">Mentor: ' + esc(mentorName || 'Not assigned') + '</span>' +
         '<span class="csj-job-chip ' + (job.ownerUserId && job.ownerUserId === currentUserId() ? 'is-ok' : '') + '">' +
         (job.ownerUserId ? (job.ownerUserId === currentUserId() ? 'Mine' : 'Owner: ' + esc(job.ownerUserName || 'another user')) : 'Unassigned') +
         '</span>' +
@@ -3207,54 +3520,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     container.innerHTML = html;
   }
 
-  function renderSizeGuard() {
-    var stats = sizeStats();
-    var container = byId('csjSizeGuard');
-    if (container) {
-      container.innerHTML =
-        sizeBox('Largest entry', fmtBytes(stats.largestBytes), stats.largestName, stats.largestBytes > MAX_ENTRY_BYTES ? 'danger' : stats.largestBytes > WARN_ENTRY_BYTES ? 'warn' : 'ok') +
-        sizeBox('Total stored', fmtBytes(stats.totalBytes), stats.count + ' documents', stats.totalBytes > 3 * 1024 * 1024 ? 'warn' : 'ok') +
-        sizeBox('Per-document limit', '1 MiB', 'Firestore hard limit', 'ok') +
-        sizeBox('Hard stop in this tool', fmtBytes(MAX_ENTRY_BYTES), 'A save above this is blocked', 'ok');
-    }
-    updateRailSize(stats);
-  }
-
-  function sizeBox(label, value, note, tone) {
-    return '<div class="csj-size-box is-' + tone + '">' +
-      '<div class="csj-size-box-label">' + esc(label) + '</div>' +
-      '<div class="csj-size-box-value">' + esc(value) + '</div>' +
-      '<div class="csj-size-box-note">' + esc(note) + '</div>' +
-      '</div>';
-  }
-
-  function sizeStats() {
-    var largestBytes = 0;
-    var largestName = 'No entries';
-    var totalBytes = 0;
-    var count = 0;
-    for (var i = 0; i < _entries.length; i++) {
-      var record = _entries[i];
-      if (!record || record.entryType === ENTRY_SNAPSHOT) continue;
-      var bytes = dataSizeBytes(record);
-      totalBytes += bytes;
-      count++;
-      if (bytes > largestBytes) {
-        largestBytes = bytes;
-        largestName = entryTypeLabel(record) + ': ' + entryLabel(record);
-      }
-    }
-    return { largestBytes: largestBytes, largestName: largestName, totalBytes: totalBytes, count: count };
-  }
-
-  function updateRailSize(stats) {
-    var element = byId('csjRailSize');
-    if (!element) return;
-    var data = stats || sizeStats();
-    element.textContent = data.largestBytes ? 'Largest ' + fmtBytes(data.largestBytes) : 'No entries';
-    element.title = data.largestName + ' | total ' + fmtBytes(data.totalBytes);
-  }
-
   function applyPermissionState() {
     var lockBanner = byId('csjLockBanner');
     if (lockBanner) {
@@ -3312,10 +3577,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (!_appEntry || !canEdit()) { if (callback) callback('read-only'); return; }
     if (_appSaving) { if (_appSaveTimer) clearTimeout(_appSaveTimer); _appSaveTimer = setTimeout(function () { saveAppEntry(callback); }, 400); return; }
     var changed = changedKeys(_appEntry, _appEntry._baseline);
-    if (!Object.keys(changed).length) {
+    if (!Object.keys(changed).length && !_appDirty) {
       _appDirty = false;
-      setSaveState(byId('csjOrgSaveState'), 'saved', _storageReady ? 'Saved' : 'Local only');
-      setSaveState(byId('csjAccommodationState'), 'saved', _storageReady ? 'Saved' : 'Local only');
+      setSaveState(byId('csjOrgSaveState'), 'saved', _valueReady ? 'Saved' : 'Not saved');
+      setSaveState(byId('csjAccommodationState'), 'saved', _valueReady ? 'Saved' : 'Not saved');
       if (callback) callback(null);
       return;
     }
@@ -3323,16 +3588,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     setSaveState(byId('csjOrgSaveState'), 'busy', 'Saving...');
     setSaveState(byId('csjAccommodationState'), 'busy', 'Saving...');
 
-    saveEntry(_appEntry, {}, function (error, saved, meta) {
+    persistDb(true, function (error) {
       _appSaving = false;
-      if (error === 'conflict') {
-        _appConflict = meta ? meta.remote : null;
-        setSaveState(byId('csjOrgSaveState'), 'dirty', 'Needs attention');
-        setSaveState(byId('csjAccommodationState'), 'dirty', 'Needs attention');
-        showAppConflict(_appConflict);
-        if (callback) callback('conflict');
-        return;
-      }
       if (error) {
         setSaveState(byId('csjOrgSaveState'), 'dirty', 'Save failed');
         setSaveState(byId('csjAccommodationState'), 'dirty', 'Save failed');
@@ -3340,13 +3597,12 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
         if (callback) callback(error);
         return;
       }
-      _appEntry = saved;
+      _appEntry._baseline = clone(cleanForWrite(_appEntry));
       _appDirty = false;
       _appConflict = null;
       hideConflictBanner();
-      setSaveState(byId('csjOrgSaveState'), 'saved', _storageReady ? 'Saved' : 'Local only');
-      setSaveState(byId('csjAccommodationState'), 'saved', _storageReady ? 'Saved' : 'Local only');
-      replaceInArray(_entries, _appEntry);
+      setSaveState(byId('csjOrgSaveState'), 'saved', 'Saved');
+      setSaveState(byId('csjAccommodationState'), 'saved', 'Saved');
       splitEntries();
       renderNavCounts();
       renderDashboard();
@@ -3481,7 +3737,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     callback = callback || function () {};
     if (!_appEntry) { callback('No application loaded.'); return; }
     if (!canEditApplication() && !forSubmit) { callback('The application is read-only.'); return; }
-    if (!_storageReady) { callback('Storage is not connected, so a snapshot cannot be created.'); return; }
+    if (!_valueReady) { callback('This record cannot be saved, so a snapshot cannot be created.'); return; }
     var payload = buildExportPayload({
       snapshotAt: nowIso(),
       snapshotBy: currentStamp().name,
@@ -3530,7 +3786,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function startLiveSync() {
     stopLiveSync();
-    if (!_storageReady) { setLiveChip('Local only - not saved', 'off'); return; }
+    if (!_storageReady) {
+      setLiveChip(_valueReady ? 'Job objects offline - app data saved' : 'Not saved - keep this page open', 'off');
+      return;
+    }
     var seconds = Number(tool.param('liveSyncSeconds', String(LIVE_SYNC_DEFAULT_SECONDS)));
     if (!isFinite(seconds) || seconds < 10) seconds = LIVE_SYNC_DEFAULT_SECONDS;
     _liveTimer = setInterval(function () {
@@ -3546,102 +3805,70 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function refreshFromServer(silent, callback) {
     callback = callback || function () {};
-    if (!_storageReady || _liveBusy) { callback(false); return; }
+    if (_liveBusy) { callback(false); return; }
     _liveBusy = true;
     var requestStartedAt = nowIso();
+    var valueChanged = hydrateLatestValue();
+
+    if (!_storageReady || typeof tool.requestObjects !== 'function') {
+      _liveBusy = false;
+      if (valueChanged) {
+        splitEntries();
+        renderAll({ org: true });
+      }
+      callback(false);
+      return;
+    }
+
     queryEntries(function (error, records) {
       _liveBusy = false;
       if (error) {
         _liveError = error;
-        setLiveChip('Live sync failed - press Refresh', 'error');
+        setLiveChip('Job refresh failed - press Refresh', 'error');
         console.warn('[CSJ] live sync failed:', error);
         if (!silent) showToast('Refresh failed: ' + friendlyStorageError(error), 'error');
+        if (valueChanged) {
+          splitEntries();
+          renderAll({ org: true });
+        }
         callback(false);
         return;
       }
       _liveError = '';
       if (_lastWriteAt && _lastWriteAt >= requestStartedAt) {
-        _liveBusy = false;
         _lastSyncIso = nowIso();
+        if (valueChanged) {
+          splitEntries();
+          renderAll({ org: true });
+        }
         callback(true);
         return;
       }
+      _jobs = records;
       _lastSyncIso = nowIso();
-      ingestRemoteEntries(records);
+      splitEntries();
+      renderAll({ org: valueChanged });
       setLiveChip('Live - updated ' + fmtDateTime(_lastSyncIso).split(', ').pop());
       callback(true);
     });
   }
 
-  function ingestRemoteEntries(records) {
-    var remoteMap = {};
-    var i;
-    for (i = 0; i < records.length; i++) {
-      var record = normalizeRecord(records[i]);
-      remoteMap[record.objectId] = record;
-    }
-
-    var appChanged = false;
-    var drawerChanged = false;
-
-    for (i = 0; i < _entries.length; i++) {
-      var local = _entries[i];
-      var remote = remoteMap[local.objectId];
-      if (!remote) {
-        if (local.entryType === ENTRY_APPLICATION) continue;
-        if (local._localOnly || text(local.objectId).indexOf('local-') === 0) continue;
-        removeFromArray(_entries, local.objectId);
-        continue;
-      }
-      if (Number(remote.revision) <= Number(local.revision)) continue;
-
-      if (local.entryType === ENTRY_APPLICATION) {
-        if (_appDirty) {
-          _appConflict = remote;
-          showAppConflict(remote);
-        } else {
-          _appEntry = remote;
-          _appEntry._baseline = clone(cleanForWrite(remote));
-          replaceInArray(_entries, _appEntry);
-          appChanged = true;
-        }
-      } else if (_drawer.open && _drawer.draft && _drawer.draft.objectId === remote.objectId) {
-        if (_drawer.dirty) {
-          _drawer.remote = remote;
-          renderDrawerRemote();
-        } else {
-          _drawer.draft = clone(remote);
-          _drawer.draft._baseline = clone(cleanForWrite(remote));
-          _drawer.baseline = clone(remote);
-          _drawer.dirty = false;
-          renderDrawer();
-          drawerChanged = true;
-        }
-      } else {
-        replaceInArray(_entries, remote);
-      }
-    }
-
-    for (var id in remoteMap) {
-      if (!has(remoteMap, id)) continue;
-      if (!findEntry(id) && remoteMap[id].entryType !== ENTRY_SNAPSHOT) {
-        _entries.push(remoteMap[id]);
-      }
-    }
-
-    if (appChanged && !_appDirty) renderOrgForm();
-    splitEntries();
-    renderNavCounts();
-    renderDashboard();
-    renderContacts();
-    renderAddresses();
-    renderBranches();
-    renderJobs();
-    renderDocuments();
-    renderReview();
-    if (appChanged) renderOrgForm();
-    if (drawerChanged) renderDrawer();
-    updateRailSize();
+  function hydrateLatestValue() {
+    if (_appDirty) return false;
+    var storedValue = null;
+    try { storedValue = typeof tool.getValue === 'function' ? tool.getValue() : null; } catch (e) { storedValue = null; }
+    var incoming = normalizeDb(storedValue);
+    if (!incoming.application) return false;
+    var previousUpdatedAt = text(_appEntry && _appEntry.updatedAt);
+    _db = incoming;
+    _appEntry = _db.application;
+    _contacts = _db.contacts;
+    _addresses = _db.addresses;
+    _branches = _db.branches;
+    _people = _db.people;
+    _documents = _db.documents;
+    _snapshots = _db.snapshots;
+    return text(_appEntry.updatedAt) !== previousUpdatedAt;
   }
 
   /* ═══════════════════════════════════════════════════════════
@@ -4145,6 +4372,142 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     list.innerHTML = html;
   }
 
+  /* ═══════════════════════════════════════════════════════════
+     Supervisors and mentors
+     ═══════════════════════════════════════════════════════════ */
+
+  function newPersonRecord(role) {
+    var stamp = currentStamp();
+    return normalizePerson({
+      entryType: ENTRY_PERSON,
+      schemaVersion: SCHEMA_VERSION,
+      revision: 1,
+      sortOrder: nextSortOrder(_people),
+      personRole: role === 'mentor' ? 'mentor' : 'supervisor',
+      fullName: '',
+      jobTitle: '',
+      email: '',
+      phone: '',
+      notes: '',
+      updatedAt: stamp.at,
+      updatedByUserId: stamp.id,
+      updatedByName: stamp.name,
+      updatedByEmail: stamp.email
+    });
+  }
+
+  function openPersonModal(objectId) {
+    if (!canEditApplication()) { showToast('Only an administrator can manage supervisors and mentors.', 'warning'); return; }
+    var record = objectId ? findPerson(objectId) : newPersonRecord('supervisor');
+    if (!record) return;
+    _modal.draft = clone(record);
+    _modal.context = { kind: 'person', isNew: !objectId };
+    _fieldScope = 'modal';
+    var body = '<div class="csj-form-grid">' +
+      selectHtml('Role', 'personRole', _modal.draft.personRole, PERSON_ROLE_OPTIONS, '', false, true) +
+      inputHtml('Full name', 'fullName', _modal.draft.fullName, 'text', true, false, 160, 'For example: Jordan Lee') +
+      inputHtml('Job title', 'jobTitle', _modal.draft.jobTitle, 'text', false, false, 160, 'For example: Program manager') +
+      inputHtml('Email', 'email', _modal.draft.email, 'email', false, false, 160) +
+      inputHtml('Phone', 'phone', _modal.draft.phone, 'tel', false, false, 40) +
+      '<label class="csj-field csj-field-span-2"><span class="csj-field-label">Notes</span>' +
+      '<textarea class="csj-textarea" data-modal-field="notes" rows="3" maxlength="600">' + esc(_modal.draft.notes) + '</textarea>' +
+      '<span class="csj-hint">Optional context, such as availability, location or the team this person works with.</span></label>' +
+      '</div>';
+    _fieldScope = 'drawer';
+    var foot = '<button type="button" class="csj-btn" data-act="modal-close">Cancel</button>' +
+      '<button type="button" class="csj-btn csj-btn-primary" data-act="save-person">Save person</button>';
+    openModal(objectId ? 'Edit supervisor or mentor' : 'Add supervisor or mentor', body, foot);
+  }
+
+  function savePersonFromModal() {
+    if (!_modal.draft) return;
+    var draft = _modal.draft;
+    if (!trimmed(draft.fullName)) { showToast('Enter the full name.', 'warning'); return; }
+    if (draft.personRole !== 'supervisor' && draft.personRole !== 'mentor') { showToast('Select the role.', 'warning'); return; }
+    var existing = draft.objectId ? findPerson(draft.objectId) : null;
+    if (existing && existing.personRole !== draft.personRole) {
+      var usedBy = 0;
+      for (var i = 0; i < _jobs.length; i++) {
+        if (existing.personRole === 'supervisor' && _jobs[i].supervisorPersonId === existing.objectId) usedBy++;
+        if (existing.personRole === 'mentor' && _jobs[i].mentorPersonId === existing.objectId) usedBy++;
+      }
+      if (usedBy) { showToast('This person is assigned to ' + usedBy + ' job(s). Change those job assignments before changing the role.', 'warning'); return; }
+    }
+    draft.fullName = trimmed(draft.fullName);
+    applyStamp(draft);
+    draft.name = labelOf(PERSON_ROLE_OPTIONS, draft.personRole) + ' - ' + draft.fullName;
+    saveWithConflict(draft, 'person', function (saved) {
+      replaceInArray(_people, saved);
+      replaceInArray(_entries, saved);
+      splitEntries();
+      closeModal();
+      renderAll({ org: false });
+      showToast('Supervisor or mentor saved.', 'success');
+    });
+  }
+
+  function deletePersonById(objectId) {
+    if (!canEditApplication()) return;
+    var person = findPerson(objectId);
+    if (!person) return;
+    var usedBy = 0;
+    for (var i = 0; i < _jobs.length; i++) {
+      if (_jobs[i].supervisorPersonId === objectId || _jobs[i].mentorPersonId === objectId) usedBy++;
+    }
+    if (usedBy) {
+      showToast('This person is assigned to ' + usedBy + ' job(s). Change those job assignments first.', 'warning');
+      return;
+    }
+    openConfirm('Delete this person?', 'The supervisor or mentor will be removed from this application. No job is deleted.', 'Delete person', function () {
+      deleteEntry(person, function (error) {
+        if (error) { showToast('Delete failed: ' + error, 'error'); return; }
+        removeFromArray(_people, objectId);
+        removeFromArray(_entries, objectId);
+        splitEntries();
+        closeModal();
+        renderAll({ org: false });
+        showToast('Person deleted.', 'success');
+      });
+    }, true);
+  }
+
+  function renderPeople() {
+    var supervisors = byId('csjPeopleSupervisors');
+    var mentors = byId('csjPeopleMentors');
+    var supervisorCount = byId('csjPeopleSupervisorCount');
+    var mentorCount = byId('csjPeopleMentorCount');
+    var supervisorList = peopleForRole('supervisor');
+    var mentorList = peopleForRole('mentor');
+    if (supervisorCount) supervisorCount.textContent = String(supervisorList.length);
+    if (mentorCount) mentorCount.textContent = String(mentorList.length);
+    if (supervisors) {
+      supervisors.innerHTML = supervisorList.length
+        ? supervisorList.map(personCardHtml).join('')
+        : '<div class="csj-empty-line">No supervisors yet. Add one to make it available in job descriptions.</div>';
+    }
+    if (mentors) {
+      mentors.innerHTML = mentorList.length
+        ? mentorList.map(personCardHtml).join('')
+        : '<div class="csj-empty-line">No mentors yet. Add one to make it available in job descriptions.</div>';
+    }
+  }
+
+  function personCardHtml(person) {
+    var contact = [person.jobTitle, person.email, person.phone].filter(Boolean).join(' - ');
+    return '<div class="csj-person-card">' +
+      '<div class="csj-person-main">' +
+      '<span class="csj-person-role">' + esc(labelOf(PERSON_ROLE_OPTIONS, person.personRole)) + '</span>' +
+      '<div class="csj-branch-name">' + esc(person.fullName || 'Unnamed person') + '</div>' +
+      (contact ? '<div class="csj-person-contact">' + esc(contact) + '</div>' : '') +
+      (person.notes ? '<div class="csj-person-notes">' + esc(person.notes) + '</div>' : '') +
+      '</div>' +
+      '<div class="csj-person-actions">' +
+      (canEditApplication() ? '<button type="button" class="csj-btn csj-btn-sm" data-act="edit-person" data-id="' + esc(person.objectId) + '">Edit</button>' : '') +
+      (canEditApplication() ? '<button type="button" class="csj-btn csj-btn-sm csj-btn-danger" data-act="delete-person" data-id="' + esc(person.objectId) + '">Delete</button>' : '') +
+      '</div>' +
+      '</div>';
+  }
+
   function saveNationalPriorities() {
     if (!canEditApplication() || !_appEntry) return;
     if (prioritiesHaveBlankTitle(_nationalDraft.list)) {
@@ -4271,6 +4634,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       hoursPerWeek: '35',
       intendToHireLater: false,
       levelOfEducation: 'noPreference',
+      supervisorPersonId: '',
+      supervisorName: '',
+      mentorPersonId: '',
+      mentorName: '',
       supervisorJobTitle: '',
       supervisorTitleIfOther: '',
       supervisionType: '',
@@ -4686,16 +5053,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     return typeof tool.requestAI === 'function' && (flag === 'yes' || flag === 'true' || flag === '1');
   }
 
-  function aiSessionType() {
-    var type = '';
-    try { type = trimmed(tool.param('chatSessionObjectType', AI_CHAT_TYPE_DEFAULT)); } catch (e) { type = ''; }
-    return type || AI_CHAT_TYPE_DEFAULT;
-  }
-
-  function aiSessionName(jobId) {
-    return 'CSJ JD chat - ' + text(jobId || 'new job');
-  }
-
   function aiCurrentUser() {
     var stamp = currentStamp();
     return {
@@ -4722,7 +5079,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function aiResetForJob(job) {
     _ai.jobId = text(job && job.objectId);
-    _ai.sessionId = '';
     _ai.createdAt = '';
     _ai.createdBy = null;
     _ai.messages = [];
@@ -4753,25 +5109,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     } catch (e) { /* ignore */ }
   }
 
-  function aiReportChatTypeMissing(reason) {
-    try {
-      if (typeof tool.reportMissingParams !== 'function') return;
-      tool.reportMissingParams([{
-        name: 'chatSessionObjectType',
-        label: 'AI chat session object type',
-        type: 'text',
-        default: AI_CHAT_TYPE_DEFAULT,
-        severity: 'goodToHave',
-        hint: 'Add this type to the field allowed object types with role editor and scope instance.',
-        reason: reason || 'AI chat history needs the shared AI chat session type to be authorized.'
-      }], 'AI chat history is not being saved. Authorize the shared AI chat session type to keep the conversation.');
-    } catch (e) { /* ignore */ }
-  }
-
-  function aiLooksLikePermissionError(error) {
-    return /not allowed|allowedobjecttypes|permission|authoriz|not enabled|unknown type|forbidden|unauthorized/i.test(text(error));
-  }
-
   function aiNormalizeMessages(list) {
     var out = [];
     var source = Array.isArray(list) ? list : [];
@@ -4797,46 +5134,20 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   }
 
   function aiLoadForJob(job) {
-    if (!aiEnabled() || !job || !job.objectId) { _ai.loading = false; return; }
-    var token = _ai.loadToken + 1;
-    _ai.loadToken = token;
-    _ai.loading = true;
+    _ai.loading = false;
+    _ai.loadBlocked = false;
+    _ai.sessionError = '';
+    if (!aiEnabled() || !job || !job.objectId) {
+      _ai.messages = [];
+      _ai.createdAt = '';
+      _ai.createdBy = null;
+      return;
+    }
+    var chat = _db.aiChats && _db.aiChats[job.objectId];
+    _ai.createdAt = text(chat && chat.createdAt);
+    _ai.createdBy = chat && chat.createdBy ? chat.createdBy : null;
+    _ai.messages = aiNormalizeMessages(chat && chat.messages);
     renderAiPanel();
-    callObjects('query', { mainObjectType: aiSessionType() }, function (error, result) {
-      if (token !== _ai.loadToken) return;
-      _ai.loading = false;
-      if (error) {
-        if (aiLooksLikePermissionError(error)) {
-          _ai.loadBlocked = false;
-          _ai.sessionError = 'Chat is not saved. The AI chat session type is not authorized.';
-          if (!_ai.reportedMissing) { _ai.reportedMissing = true; aiReportChatTypeMissing(error); }
-        } else {
-          _ai.loadBlocked = true;
-          _ai.sessionError = 'Chat history could not be loaded. Reload the job to try again.';
-        }
-        renderAiPanel();
-        return;
-      }
-      var objects = (result && result.objects) || [];
-      var wantedName = aiSessionName(job.objectId);
-      var best = null;
-      var bestUpdated = '';
-      for (var i = 0; i < objects.length; i++) {
-        var object = objects[i];
-        if (text(object.name) !== wantedName) continue;
-        var data = dataOfObject(object);
-        var updated = text(data.updatedAt || '');
-        if (!best || updated > bestUpdated) { best = object; bestUpdated = updated; }
-      }
-      if (best) {
-        var sessionData = dataOfObject(best);
-        _ai.sessionId = text(best.id || best.objectId || '');
-        _ai.createdAt = text(sessionData.createdAt || '');
-        _ai.createdBy = sessionData.createdBy || null;
-        _ai.messages = aiNormalizeMessages(sessionData.messages);
-      }
-      renderAiPanel();
-    });
   }
 
   function aiStatusLabel() {
@@ -5030,10 +5341,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
 
   function aiPersistFailed(error) {
     _ai.sessionError = 'Chat history is not being saved: ' + text(error).slice(0, 140);
-    if (aiLooksLikePermissionError(error) && !_ai.reportedMissing) {
-      _ai.reportedMissing = true;
-      aiReportChatTypeMissing(error);
-    }
     renderAiPanel();
   }
 
@@ -5041,33 +5348,17 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (!aiEnabled() || !_ai.messages.length) return;
     if (!_drawer.id) { _ai.needsSave = true; renderAiPanel(); return; }
     aiTrimMessages();
-    var user = aiCurrentUser();
-    var sessionData = {
+    if (!_db.aiChats) _db.aiChats = {};
+    if (!_ai.createdAt) _ai.createdAt = nowIso();
+    if (!_ai.createdBy) _ai.createdBy = aiCurrentUser();
+    _db.aiChats[_drawer.id] = {
       messages: _ai.messages,
-      createdAt: _ai.createdAt || nowIso(),
+      createdAt: _ai.createdAt,
       updatedAt: nowIso(),
-      createdBy: _ai.createdBy || user
+      createdBy: _ai.createdBy
     };
-    var payload = {
-      mainObjectType: aiSessionType(),
-      productData: { data_categoriesBased: sessionData }
-    };
-    if (_ai.sessionId) {
-      payload.objectId = _ai.sessionId;
-      callObjects('update', payload, function (error) {
-        if (error) { aiPersistFailed(error); return; }
-        _ai.sessionError = '';
-        renderAiPanel();
-      });
-      return;
-    }
-    payload.name = aiSessionName(_drawer.id);
-    callObjects('create', payload, function (error, result) {
+    persistDb(true, function (error) {
       if (error) { aiPersistFailed(error); return; }
-      var created = result && (result.object || result);
-      _ai.sessionId = text(created && (created.id || created.objectId));
-      _ai.createdAt = sessionData.createdAt;
-      _ai.createdBy = sessionData.createdBy;
       _ai.sessionError = '';
       _ai.needsSave = false;
       renderAiPanel();
@@ -5080,11 +5371,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (!aiEnabled()) {
       showToast('AI is not enabled for this tool.', 'warning');
       aiReportMissing('The user asked for AI help but allowAi is not set to yes.');
-      return;
-    }
-    if (_ai.loading) { showToast('The saved chat is still loading.', 'info'); return; }
-    if (_ai.loadBlocked) {
-      showToast('Reload the job before writing, so the saved chat is not overwritten.', 'warning');
       return;
     }
     var userText = trimmed(presetText || _ai.composer);
@@ -5279,7 +5565,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       if (!_ai.messages[i].jobObjectId) _ai.messages[i].jobObjectId = _ai.jobId;
       _ai.messages[i].jobTitle = jobTitle;
     }
-    if (_ai.needsSave || !_ai.sessionId) aiPersistMessages();
+    if (_ai.needsSave) aiPersistMessages();
   }
 
   function drawerDefinitionHtml(draft, disabled) {
@@ -5401,8 +5687,16 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   }
 
   function drawerSupervisionHtml(draft, disabled) {
+    var supervisorOptions = personOptions('supervisor');
     return '<div class="csj-tab-section">' +
-      '<div class="csj-tab-title">Supervisor</div>' +
+      '<div class="csj-tab-title">Assigned supervisor</div>' +
+      '<div class="csj-tab-note">Select one supervisor from the Supervisors and mentors section. The person is saved with this job.</div>' +
+      (supervisorOptions.length
+        ? selectHtml('Supervisor for this job', 'supervisorPersonId', draft.supervisorPersonId, supervisorOptions, 'Select a supervisor...', disabled, true)
+        : '<div class="csj-empty-line">No supervisors are defined yet. Ask an administrator to add one in Supervisors and mentors.</div>') +
+      '</div>' +
+      '<div class="csj-tab-section">' +
+      '<div class="csj-tab-title">Supervision details</div>' +
       '<div class="csj-form-grid">' +
       selectHtml('Supervisor job title', 'supervisorJobTitle', draft.supervisorJobTitle, TITLE_OPTIONS, 'Select...', disabled, false, false) +
       inputHtml('Supervisor title if other', 'supervisorTitleIfOther', draft.supervisorTitleIfOther, 'text', false, disabled, 160) +
@@ -5419,8 +5713,16 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
   }
 
   function drawerMentorshipHtml(draft, disabled) {
+    var mentorOptions = personOptions('mentor');
     return '<div class="csj-tab-section">' +
-      '<div class="csj-tab-title">Mentor</div>' +
+      '<div class="csj-tab-title">Assigned mentor</div>' +
+      '<div class="csj-tab-note">Select one mentor from the Supervisors and mentors section. The person is saved with this job.</div>' +
+      (mentorOptions.length
+        ? selectHtml('Mentor for this job', 'mentorPersonId', draft.mentorPersonId, mentorOptions, 'Select a mentor...', disabled, true)
+        : '<div class="csj-empty-line">No mentors are defined yet. Ask an administrator to add one in Supervisors and mentors.</div>') +
+      '</div>' +
+      '<div class="csj-tab-section">' +
+      '<div class="csj-tab-title">Mentorship details</div>' +
       '<div class="csj-form-grid">' +
       selectHtml('Mentor job title', 'mentorJobTitle', draft.mentorJobTitle, TITLE_OPTIONS, 'Select...', disabled, false, false) +
       inputHtml('Mentor title if other', 'mentorTitleIfOther', draft.mentorTitleIfOther, 'text', false, disabled, 160) +
@@ -5680,6 +5982,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     var selectedBranch = findBranch(draft.branchObjectId);
     draft.branchName = selectedBranch ? selectedBranch.branchName : '';
     draft.constituency = selectedBranch ? selectedBranch.constituency : '';
+    var selectedSupervisor = findPerson(draft.supervisorPersonId, 'supervisor');
+    draft.supervisorName = selectedSupervisor ? selectedSupervisor.fullName : '';
+    var selectedMentor = findPerson(draft.mentorPersonId, 'mentor');
+    draft.mentorName = selectedMentor ? selectedMentor.fullName : '';
     draft.howManyLocalPrioritiesSupported = String((Array.isArray(draft.supportedLocalPriorities) ? draft.supportedLocalPriorities.length : 0));
     applyStamp(draft);
     draft.name = draft.jobTitle;
@@ -5725,7 +6031,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     applyStamp(copy);
     createEntry(copy, function (error, saved) {
       if (error) { showToast('Duplicate failed: ' + error, 'error'); return; }
-      _entries.push(saved);
+      _jobs.push(saved);
       splitEntries();
       renderAll({ org: false });
       showToast('Job duplicated.', 'success');
@@ -5849,6 +6155,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       jobs: _jobs.map(function (job) { return cleanForWrite(job); }),
       contacts: _contacts.map(function (contact) { return cleanForWrite(contact); }),
       branches: _branches.map(function (branch) { return cleanForWrite(branch); }),
+      people: _people.map(function (person) { return cleanForWrite(person); }),
       addresses: _addresses.map(function (address) { return cleanForWrite(address); }),
       documents: _documents.map(function (doc) { return cleanForWrite(doc); })
     };
@@ -5860,12 +6167,547 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     return payload;
   }
 
-  function exportJson() {
+  function buildFullExportPayload() {
     var payload = buildExportPayload();
-    var json = JSON.stringify(payload, null, 2);
+    payload.snapshots = _snapshots.map(function (snapshot) {
+      var item = cleanForWrite(snapshot);
+      item.sizeBytes = utf8Size(snapshot.payloadJson);
+      return item;
+    });
+    payload.aiChats = clone(_db.aiChats || {});
+    return payload;
+  }
+
+  function buildJobsExportPayload() {
+    return {
+      schemaVersion: SCHEMA_VERSION,
+      tool: 'CSJGrantApplication',
+      exportedAt: nowIso(),
+      programYear: text((_appEntry && _appEntry.programYear) || ''),
+      jobs: _jobs.map(function (job) { return cleanForWrite(job); })
+    };
+  }
+
+  function labelText(options, value) {
+    return labelOf(options, value) || '';
+  }
+
+  function jobSkillsText(job) {
+    var out = [];
+    for (var i = 0; i < SKILL_DEFINITIONS.length; i++) {
+      if (job[SKILL_DEFINITIONS[i].id] === true) out.push(SKILL_DEFINITIONS[i].label);
+    }
+    if (job.sdpOther) out.push('Other: ' + job.sdpOther);
+    return out.join('; ');
+  }
+
+  function jobPriorityText(job) {
+    var nationalIds = Array.isArray(job.supportedNationalPriorities) ? job.supportedNationalPriorities : [];
+    var localIds = Array.isArray(job.supportedLocalPriorities) ? job.supportedLocalPriorities : [];
+    var jobBranch = findBranch(job.branchObjectId);
+    var national = nationalPrioritiesForApp().filter(function (priority) { return nationalIds.indexOf(priority.id) >= 0; })
+      .map(function (priority) { return priority.label; }).join('; ');
+    var local = (jobBranch ? jobBranch.localPriorities : []).filter(function (priority) { return localIds.indexOf(priority.id) >= 0; })
+      .map(function (priority) { return priority.label; }).join('; ');
+    return { national: national, local: local };
+  }
+
+  function jobExportColumns() {
+    return [
+      { label: 'Job title', value: function (job) { return job.jobTitle; } },
+      { label: 'Job ID', value: function (job) { return job.objectId; } },
+      { label: 'NOC code', value: function (job) { return job.nocCode; } },
+      { label: 'NOC title', value: function (job) { return job.nocTitle; } },
+      { label: 'Branch', value: function (job) { var branch = findBranch(job.branchObjectId); return branch ? branch.branchName : job.branchName; } },
+      { label: 'Constituency', value: function (job) { var branch = findBranch(job.branchObjectId); return branch ? branch.constituency : job.constituency; } },
+      { label: 'Supervisor', value: function (job) { return personNameForJob(job, 'supervisor'); } },
+      { label: 'Mentor', value: function (job) { return personNameForJob(job, 'mentor'); } },
+      { label: 'Owner', value: function (job) { return job.ownerUserName; } },
+      { label: 'Hourly wage rate', value: function (job) { return job.hourlyWageRate; } },
+      { label: 'Hourly wage', value: function (job) { return job.hourlyWage; } },
+      { label: 'Weeks', value: function (job) { return job.numberOfWeeks; } },
+      { label: 'Hours per week', value: function (job) { return job.hoursPerWeek; } },
+      { label: 'Start date', value: function (job) { return job.startDate; } },
+      { label: 'Planned staff', value: function (job) { return job.plannedStaffCount; } },
+      { label: 'Required language', value: function (job) { return labelText(LANGUAGE_OPTIONS, job.requiredLanguage); } },
+      { label: 'Other language', value: function (job) { return job.otherRequiredLanguage; } },
+      { label: 'Education', value: function (job) { return labelText(EDUCATION_OPTIONS, job.levelOfEducation); } },
+      { label: 'Hire after CSJ', value: function (job) { return job.intendToHireLater ? 'Yes' : 'No'; } },
+      { label: 'Priority score', value: function (job) { return scoreJobPriorities(job).score; } },
+      { label: 'National priorities', value: function (job) { return jobPriorityText(job).national; } },
+      { label: 'Local priorities', value: function (job) { return jobPriorityText(job).local; } },
+      { label: 'Tasks and responsibilities', value: function (job) { return stripHtml(job.jobDescriptionHtml); } },
+      { label: 'Skills', value: function (job) { return jobSkillsText(job); } },
+      { label: 'Supervision type', value: function (job) { return labelText(SUPERVISION_TYPE_OPTIONS, job.supervisionType); } },
+      { label: 'Supervision frequency', value: function (job) { return labelText(SUPERVISION_FREQ_OPTIONS, job.supervisionFrequency); } },
+      { label: 'Supervisor provides', value: function (job) { return labelsOf(SUPERVISOR_PROVIDE_OPTIONS, job.supervisorWillProvide).join('; '); } },
+      { label: 'Mentorship type', value: function (job) { return labelText(MENTORSHIP_TYPE_OPTIONS, job.mentorshipType); } },
+      { label: 'Mentorship frequency', value: function (job) { return labelText(MENTORSHIP_FREQ_OPTIONS, job.mentorshipFrequency); } },
+      { label: 'Mentor provides', value: function (job) { return labelsOf(MENTOR_PROVIDE_OPTIONS, job.mentorWillProvide).join('; '); } },
+      { label: 'Priority youth', value: function (job) { return labelsOf(BARRIER_OPTIONS, job.priorityToHireForYouthFacingBarriers).join('; '); } },
+      { label: 'How to prioritize', value: function (job) { return labelsOf(HOW_PRIORITIZE_OPTIONS, job.howToPrioritize).join('; '); } },
+      { label: 'Supports in place', value: function (job) { return labelsOf(SUPPORT_OPTIONS, job.organizationsHaveInPlaceSupport).join('; '); } },
+      { label: 'Updated at', value: function (job) { return job.updatedAt; } },
+      { label: 'Updated by', value: function (job) { return job.updatedByName; } }
+    ];
+  }
+
+  function jobsSheetRows() {
+    var columns = jobExportColumns();
+    var rows = [columns.map(function (column) { return column.label; })];
+    for (var i = 0; i < _jobs.length; i++) {
+      var job = _jobs[i];
+      rows.push(columns.map(function (column) { return column.value(job); }));
+    }
+    return rows;
+  }
+
+  function applicationSheetRows() {
+    var app = _appEntry || {};
+    return [
+      ['Field', 'Value'],
+      ['Program year', app.programYear || ''],
+      ['Status', STATUS_LABELS[app.status] || 'Draft'],
+      ['Legal name', app.legalName || ''],
+      ['Operating name', app.operatingName || ''],
+      ['CRA business number', app.craBusinessNumber || ''],
+      ['Phone', app.phone || ''],
+      ['Email', app.email || ''],
+      ['Email for job advertisement', app.emailForJobAds || ''],
+      ['Website', app.website || ''],
+      ['Year established', app.yearEstablished || ''],
+      ['Full-time employees in Canada', app.fullTimeEmployees || ''],
+      ['Accommodation plan', app.accommodationPlan || ''],
+      ['Submitted at', app.submittedAt || ''],
+      ['Submitted by', app.submittedByName || ''],
+      ['National priorities', nationalPrioritiesForApp().map(function (priority) { return priority.label; }).join('; ')]
+    ];
+  }
+
+  function contactsSheetRows() {
+    var rows = [['Type', 'First name', 'Last name', 'Job title', 'Email', 'Phone', 'Preferred language']];
+    for (var i = 0; i < _contacts.length; i++) {
+      var contact = _contacts[i];
+      rows.push([
+        labelText(CONTACT_TYPE_OPTIONS, contact.contactType),
+        contact.firstName,
+        contact.lastName,
+        contact.jobTitle,
+        contact.email,
+        contact.phone,
+        labelText(CONTACT_LANGUAGE_OPTIONS, contact.preferredLanguage)
+      ]);
+    }
+    return rows;
+  }
+
+  function addressesSheetRows() {
+    var rows = [['Type', 'Address', 'City', 'Province', 'Postal code', 'Constituency']];
+    for (var i = 0; i < _addresses.length; i++) {
+      var address = _addresses[i];
+      rows.push([
+        labelText(ADDRESS_TYPE_OPTIONS, address.addressType),
+        address.address,
+        address.city,
+        address.province,
+        address.postalCode,
+        address.constituency
+      ]);
+    }
+    return rows;
+  }
+
+  function branchesSheetRows() {
+    var rows = [['Branch', 'Constituency', 'Province', 'City', 'Address', 'Local priorities']];
+    for (var i = 0; i < _branches.length; i++) {
+      var branch = _branches[i];
+      rows.push([
+        branch.branchName,
+        branch.constituency,
+        PROVINCE_LABELS[branch.province] || branch.province,
+        branch.city,
+        branch.address,
+        branch.localPriorities.map(function (priority) { return priority.label; }).join('; ')
+      ]);
+    }
+    return rows;
+  }
+
+  function peopleSheetRows() {
+    var rows = [['Role', 'Full name', 'Job title', 'Email', 'Phone', 'Notes']];
+    var sorted = sortedPeople();
+    for (var i = 0; i < sorted.length; i++) {
+      var person = sorted[i];
+      rows.push([
+        labelText(PERSON_ROLE_OPTIONS, person.personRole),
+        person.fullName,
+        person.jobTitle,
+        person.email,
+        person.phone,
+        person.notes
+      ]);
+    }
+    return rows;
+  }
+
+  function documentsSheetRows() {
+    var rows = [['Category', 'Policy type', 'File name', 'Size bytes', 'File type', 'Uploaded at', 'Storage URL']];
+    for (var i = 0; i < _documents.length; i++) {
+      var doc = _documents[i];
+      rows.push([
+        DOC_CATEGORY_META[doc.category] ? DOC_CATEGORY_META[doc.category].label : doc.category,
+        labelText(POLICY_TYPE_OPTIONS, doc.policyType),
+        doc.fileName,
+        doc.fileSize,
+        doc.fileType,
+        doc.uploadedAt,
+        doc.fileUrl
+      ]);
+    }
+    return rows;
+  }
+
+  function snapshotsSheetRows() {
+    var rows = [['Label', 'Created at', 'Entries', 'Size bytes']];
+    for (var i = 0; i < _snapshots.length; i++) {
+      rows.push([
+        _snapshots[i].label,
+        _snapshots[i].createdAt,
+        _snapshots[i].entryCount,
+        utf8Size(_snapshots[i].payloadJson)
+      ]);
+    }
+    return rows;
+  }
+
+  function aiChatsSheetRows() {
+    var rows = [['Job', 'Role', 'User', 'Time', 'Message', 'Error']];
+    var chats = _db.aiChats || {};
+    for (var jobId in chats) {
+      if (!has(chats, jobId)) continue;
+      var job = findJob(jobId);
+      var messages = chats[jobId] && Array.isArray(chats[jobId].messages) ? chats[jobId].messages : [];
+      for (var i = 0; i < messages.length; i++) {
+        var message = messages[i];
+        rows.push([
+          job ? job.jobTitle : jobId,
+          message.role || '',
+          message.userName || '',
+          message.time || '',
+          message.text || '',
+          message.isError ? 'Yes' : 'No'
+        ]);
+      }
+    }
+    return rows;
+  }
+
+  function allSheets() {
+    return [
+      { name: 'Application', rows: applicationSheetRows() },
+      { name: 'Contacts', rows: contactsSheetRows() },
+      { name: 'Addresses', rows: addressesSheetRows() },
+      { name: 'Branches', rows: branchesSheetRows() },
+      { name: 'Supervisors and Mentors', rows: peopleSheetRows() },
+      { name: 'Documents', rows: documentsSheetRows() },
+      { name: 'Job Descriptions', rows: jobsSheetRows() },
+      { name: 'Snapshots', rows: snapshotsSheetRows() },
+      { name: 'AI Chats', rows: aiChatsSheetRows() }
+    ];
+  }
+
+  function csvCell(value) {
+    var stringValue = String(value == null ? '' : value);
+    if (/^[=+\-@]/.test(stringValue)) stringValue = "'" + stringValue;
+    if (/[",\r\n]/.test(stringValue)) return '"' + stringValue.replace(/"/g, '""') + '"';
+    return stringValue;
+  }
+
+  function rowsToCsv(rows) {
+    return rows.map(function (row) {
+      return row.map(csvCell).join(',');
+    }).join('\r\n');
+  }
+
+  function appendCsvSection(blocks, title, rows) {
+    blocks.push([title]);
+    for (var i = 0; i < rows.length; i++) blocks.push(rows[i]);
+    blocks.push([]);
+  }
+
+  function buildFullCsv() {
+    var blocks = [['CSJ Grant Application export'], ['Exported at', nowIso()], []];
+    appendCsvSection(blocks, 'Application', applicationSheetRows());
+    appendCsvSection(blocks, 'Contacts', contactsSheetRows());
+    appendCsvSection(blocks, 'Addresses', addressesSheetRows());
+    appendCsvSection(blocks, 'Branches', branchesSheetRows());
+    appendCsvSection(blocks, 'Supervisors and mentors', peopleSheetRows());
+    appendCsvSection(blocks, 'Documents', documentsSheetRows());
+    appendCsvSection(blocks, 'Job descriptions', jobsSheetRows());
+    appendCsvSection(blocks, 'Snapshots', snapshotsSheetRows());
+    appendCsvSection(blocks, 'AI chats', aiChatsSheetRows());
+    return '\uFEFF' + rowsToCsv(blocks);
+  }
+
+  function buildJobsCsv() {
+    var blocks = [
+      ['CSJ job descriptions export'],
+      ['Program year', text((_appEntry && _appEntry.programYear) || '')],
+      ['Exported at', nowIso()],
+      []
+    ];
+    var rows = jobsSheetRows();
+    for (var i = 0; i < rows.length; i++) blocks.push(rows[i]);
+    return '\uFEFF' + rowsToCsv(blocks);
+  }
+
+  function exportAllJson() {
     var year = text((_appEntry && _appEntry.programYear) || 'application');
-    downloadText('csj-application-' + year + '.json', json, 'application/json');
-    showToast('JSON backup downloaded.', 'success');
+    downloadText('csj-application-' + year + '.json', JSON.stringify(buildFullExportPayload(), null, 2), 'application/json');
+    showToast('Full application JSON downloaded.', 'success');
+  }
+
+  function exportJobsJson() {
+    var year = text((_appEntry && _appEntry.programYear) || 'application');
+    downloadText('csj-job-descriptions-' + year + '.json', JSON.stringify(buildJobsExportPayload(), null, 2), 'application/json');
+    showToast('Job descriptions JSON downloaded.', 'success');
+  }
+
+  function exportAllCsv() {
+    var year = text((_appEntry && _appEntry.programYear) || 'application');
+    downloadText('csj-application-' + year + '.csv', buildFullCsv(), 'text/csv;charset=utf-8');
+    showToast('Full application CSV downloaded.', 'success');
+  }
+
+  function exportJobsCsv() {
+    var year = text((_appEntry && _appEntry.programYear) || 'application');
+    downloadText('csj-job-descriptions-' + year + '.csv', buildJobsCsv(), 'text/csv;charset=utf-8');
+    showToast('Job descriptions CSV downloaded.', 'success');
+  }
+
+  function excelColumnName(columnIndex) {
+    var name = '';
+    var index = columnIndex + 1;
+    while (index > 0) {
+      var remainder = (index - 1) % 26;
+      name = String.fromCharCode(65 + remainder) + name;
+      index = Math.floor((index - 1) / 26);
+    }
+    return name;
+  }
+
+  function xlsxCellXml(value, columnIndex, rowIndex, styleIndex) {
+    if (value === undefined || value === null || value === '') return '';
+    var reference = excelColumnName(columnIndex) + (rowIndex + 1);
+    var style = styleIndex ? ' s="' + styleIndex + '"' : '';
+    if (typeof value === 'number' && isFinite(value)) {
+      return '<c r="' + reference + '"' + style + '><v>' + value + '</v></c>';
+    }
+    var stringValue = String(value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+    if (stringValue.length > 32000) stringValue = stringValue.slice(0, 32000) + ' [truncated]';
+    return '<c r="' + reference + '"' + style + ' t="inlineStr"><is><t xml:space="preserve">' + esc(stringValue) + '</t></is></c>';
+  }
+
+  function xlsxSheetXml(rows) {
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<sheetData>';
+    for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+      var row = rows[rowIndex] || [];
+      xml += '<row r="' + (rowIndex + 1) + '">';
+      for (var columnIndex = 0; columnIndex < row.length; columnIndex++) {
+        xml += xlsxCellXml(row[columnIndex], columnIndex, rowIndex, rowIndex === 0 ? 1 : 0);
+      }
+      xml += '</row>';
+    }
+    xml += '</sheetData></worksheet>';
+    return xml;
+  }
+
+  function xlsxStylesXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+      '</styleSheet>';
+  }
+
+  function zipU16(value) {
+    return [value & 255, (value >>> 8) & 255];
+  }
+
+  function zipU32(value) {
+    return [value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255];
+  }
+
+  var _crc32Table = null;
+
+  function crc32Bytes(bytes) {
+    if (!_crc32Table) {
+      _crc32Table = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        _crc32Table[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ _crc32Table[(crc ^ bytes[i]) & 255];
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function utf8Encode(value) {
+    var stringValue = String(value == null ? '' : value);
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(stringValue);
+    var bytes = [];
+    for (var i = 0; i < stringValue.length; i++) {
+      var code = stringValue.charCodeAt(i);
+      if (code < 128) bytes.push(code);
+      else if (code < 2048) bytes.push(192 | (code >> 6), 128 | (code & 63));
+      else if (code >= 0xD800 && code <= 0xDBFF && i + 1 < stringValue.length) {
+        var next = stringValue.charCodeAt(++i);
+        var codePoint = 0x10000 + ((code - 0xD800) << 10) + (next - 0xDC00);
+        bytes.push(240 | (codePoint >> 18), 128 | ((codePoint >> 12) & 63), 128 | ((codePoint >> 6) & 63), 128 | (codePoint & 63));
+      } else bytes.push(224 | (code >> 12), 128 | ((code >> 6) & 63), 128 | (code & 63));
+    }
+    return new Uint8Array(bytes);
+  }
+
+  function zipStore(files) {
+    var localParts = [];
+    var centralParts = [];
+    var offset = 0;
+    var now = new Date();
+    var dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2)) & 0xFFFF;
+    var dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      var nameBytes = utf8Encode(file.name);
+      var dataBytes = typeof file.data === 'string' ? utf8Encode(file.data) : file.data;
+      var checksum = crc32Bytes(dataBytes);
+      var localHeader = new Uint8Array(30 + nameBytes.length);
+      localHeader.set([].concat(
+        [0x50, 0x4B, 0x03, 0x04],
+        zipU16(20), zipU16(0x0800), zipU16(0), zipU16(dosTime), zipU16(dosDate),
+        zipU32(checksum), zipU32(dataBytes.length), zipU32(dataBytes.length),
+        zipU16(nameBytes.length), zipU16(0)
+      ), 0);
+      localHeader.set(nameBytes, 30);
+      localParts.push(localHeader, dataBytes);
+      var centralHeader = new Uint8Array(46 + nameBytes.length);
+      centralHeader.set([].concat(
+        [0x50, 0x4B, 0x01, 0x02],
+        zipU16(20), zipU16(20), zipU16(0x0800), zipU16(0), zipU16(dosTime), zipU16(dosDate),
+        zipU32(checksum), zipU32(dataBytes.length), zipU32(dataBytes.length),
+        zipU16(nameBytes.length), zipU16(0), zipU16(0), zipU16(0), zipU16(0), zipU32(0), zipU32(offset)
+      ), 0);
+      centralHeader.set(nameBytes, 46);
+      centralParts.push(centralHeader);
+      offset += 30 + nameBytes.length + dataBytes.length;
+    }
+    var centralSize = 0;
+    for (var c = 0; c < centralParts.length; c++) centralSize += centralParts[c].length;
+    var endRecord = new Uint8Array([].concat(
+      [0x50, 0x4B, 0x05, 0x06],
+      zipU16(0), zipU16(0), zipU16(files.length), zipU16(files.length),
+      zipU32(centralSize), zipU32(offset), zipU16(0)
+    ));
+    return new Blob(localParts.concat(centralParts, [endRecord]), {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+  }
+
+  function buildXlsxBlob(sheets) {
+    var usedNames = {};
+    var safeSheets = [];
+    for (var s = 0; s < sheets.length; s++) {
+      var baseName = String(sheets[s].name || 'Sheet').replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31) || 'Sheet';
+      var sheetName = baseName;
+      var suffix = 2;
+      while (usedNames[sheetName]) { sheetName = baseName.slice(0, 28) + ' ' + suffix; suffix++; }
+      usedNames[sheetName] = true;
+      safeSheets.push({ name: sheetName, rows: sheets[s].rows || [] });
+    }
+    var contentTypeOverrides = '';
+    var workbookSheets = '';
+    var workbookRels = '';
+    var files = [];
+    for (var i = 0; i < safeSheets.length; i++) {
+      var number = i + 1;
+      contentTypeOverrides += '<Override PartName="/xl/worksheets/sheet' + number + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
+      workbookSheets += '<sheet name="' + esc(safeSheets[i].name) + '" sheetId="' + number + '" r:id="rId' + number + '"/>';
+      workbookRels += '<Relationship Id="rId' + number + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + number + '.xml"/>';
+      files.push({ name: 'xl/worksheets/sheet' + number + '.xml', data: xlsxSheetXml(safeSheets[i].rows) });
+    }
+    var stylesRelId = safeSheets.length + 1;
+    files.push({
+      name: '[Content_Types].xml',
+      data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+        contentTypeOverrides +
+        '</Types>'
+    });
+    files.push({
+      name: '_rels/.rels',
+      data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+        '</Relationships>'
+    });
+    files.push({
+      name: 'xl/workbook.xml',
+      data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets>' + workbookSheets + '</sheets></workbook>'
+    });
+    files.push({
+      name: 'xl/_rels/workbook.xml.rels',
+      data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        workbookRels +
+        '<Relationship Id="rId' + stylesRelId + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+        '</Relationships>'
+    });
+    files.push({ name: 'xl/styles.xml', data: xlsxStylesXml() });
+    return zipStore(files);
+  }
+
+  function exportAllXlsx() {
+    var year = text((_appEntry && _appEntry.programYear) || 'application');
+    downloadBlob('csj-application-' + year + '.xlsx', buildXlsxBlob(allSheets()));
+    showToast('Full application Excel workbook downloaded.', 'success');
+  }
+
+  function exportJobsXlsx() {
+    var year = text((_appEntry && _appEntry.programYear) || 'application');
+    downloadBlob('csj-job-descriptions-' + year + '.xlsx', buildXlsxBlob([{ name: 'Job Descriptions', rows: jobsSheetRows() }]));
+    showToast('Job descriptions Excel workbook downloaded.', 'success');
+  }
+
+  function downloadBlob(filename, blob) {
+    try {
+      var url = URL.createObjectURL(blob);
+      var anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      anchor.style.display = 'none';
+      document.body.appendChild(anchor);
+      anchor.click();
+      setTimeout(function () {
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+      }, 500);
+    } catch (e) {
+      showToast('Download failed: ' + e.message, 'error');
+    }
   }
 
   function downloadText(filename, content, mime) {
@@ -5887,38 +6729,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     }
   }
 
-  function exportPdf() {
-    var html = buildPackageHtml();
-    var year = text((_appEntry && _appEntry.programYear) || 'application');
-    var filename = 'csj-application-' + year;
-    if (typeof tool.requestExportPdf !== 'function') {
-      downloadText(filename + '.html', html, 'text/html;charset=utf-8');
-      showToast('PDF export is not enabled. A print-ready HTML file was downloaded.', 'warning');
-      return;
-    }
-    try {
-      tool.requestExportPdf({ html: html, filename: filename }, function (error, file) {
-        if (error) {
-          downloadText(filename + '.html', html, 'text/html;charset=utf-8');
-          showToast('PDF service failed. A print-ready HTML file was downloaded.', 'warning');
-          return;
-        }
-        if (file && file.url) {
-          try { tool.openUrl(file.url); } catch (e) { /* ignore */ }
-          showToast('Application package exported. Open it and print to PDF.', 'success');
-        }
-      });
-    } catch (e) {
-      downloadText(filename + '.html', html, 'text/html;charset=utf-8');
-      showToast('PDF service failed. A print-ready HTML file was downloaded.', 'warning');
-    }
-  }
-
-  function buildPackageHtml() {
-    var app = _appEntry || {};
-    var title = 'Canada Summer Jobs application - ' + text(app.programYear);
-    var html = '<div class="csj-pdf">' +
-      '<style>' +
+  function pdfStyleHtml() {
+    return '<style>' +
       '@page{size:A4;margin:15mm}' +
       '.csj-pdf{font-family:"Segoe UI",Arial,sans-serif;color:#1e293b;font-size:10.5pt;line-height:1.55}' +
       '.csj-pdf *{box-sizing:border-box}' +
@@ -5935,7 +6747,54 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       '.csj-pdf ul,.csj-pdf ol{margin:0 0 2mm 5mm;padding:0}' +
       '.csj-pdf li{margin-bottom:1mm}' +
       '.csj-pdf .csj-pdf-muted{color:#64748b;font-size:9pt}' +
-      '</style>' +
+      '</style>';
+  }
+
+  function exportPdfFile(jobsOnly) {
+    var html = jobsOnly ? buildJobsPackageHtml() : buildPackageHtml();
+    var year = text((_appEntry && _appEntry.programYear) || 'application');
+    var filename = (jobsOnly ? 'csj-job-descriptions-' : 'csj-application-') + year;
+    if (typeof tool.requestExportPdf !== 'function') {
+      downloadText(filename + '.html', html, 'text/html;charset=utf-8');
+      showToast('PDF export is not enabled. A print-ready HTML file was downloaded.', 'warning');
+      return;
+    }
+    try {
+      tool.requestExportPdf({ html: html, filename: filename }, function (error, file) {
+        if (error) {
+          downloadText(filename + '.html', html, 'text/html;charset=utf-8');
+          showToast('PDF service failed. A print-ready HTML file was downloaded.', 'warning');
+          return;
+        }
+        if (file && file.url) {
+          try { tool.openUrl(file.url); } catch (e) { /* ignore */ }
+          showToast(jobsOnly ? 'Job descriptions PDF exported.' : 'Application package exported. Open it and print to PDF.', 'success');
+        }
+      });
+    } catch (e) {
+      downloadText(filename + '.html', html, 'text/html;charset=utf-8');
+      showToast('PDF service failed. A print-ready HTML file was downloaded.', 'warning');
+    }
+  }
+
+  function exportAllPdf() { exportPdfFile(false); }
+  function exportJobsPdf() { exportPdfFile(true); }
+
+  function buildJobsPackageHtml() {
+    var app = _appEntry || {};
+    var title = 'CSJ job descriptions - ' + text(app.programYear);
+    var html = '<div class="csj-pdf">' + pdfStyleHtml() +
+      '<h1>' + esc(title) + '</h1>' +
+      '<p class="csj-pdf-meta">Generated ' + esc(fmtDateTime(nowIso())) + ' - ' + esc(String(_jobs.length)) + ' job(s)</p>';
+    for (var i = 0; i < _jobs.length; i++) html += jobPdfHtml(_jobs[i], i + 1);
+    return html + '</div>';
+  }
+
+  function buildPackageHtml() {
+    var app = _appEntry || {};
+    var title = 'Canada Summer Jobs application - ' + text(app.programYear);
+    var html = '<div class="csj-pdf">' +
+      pdfStyleHtml() +
       '<h1>' + esc(title) + '</h1>' +
       '<p class="csj-pdf-meta">' + esc(title) + ' - generated ' + esc(fmtDateTime(nowIso())) + ' - status: ' + esc(STATUS_LABELS[app.status] || 'Draft') + '</p>' +
       '<h2>Organization</h2>' +
@@ -5977,6 +6836,15 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
           branch.localPriorities.map(function (priority) { return priority.label; }).join(', ') || 'None'
         ];
       }), ['Branch', 'Constituency', 'Local priorities']) +
+      '<h2>Supervisors and mentors</h2>' +
+      pdfTable(sortedPeople().map(function (person) {
+        return [
+          labelOf(PERSON_ROLE_OPTIONS, person.personRole),
+          person.fullName || 'Unnamed person',
+          [person.jobTitle, person.email, person.phone].filter(Boolean).join(' - '),
+          person.notes || ''
+        ];
+      }), ['Role', 'Name', 'Contact', 'Notes']) +
       '<h2>Documents</h2>' +
       pdfTable(_documents.map(function (doc) {
         return [DOC_CATEGORY_META[doc.category] ? DOC_CATEGORY_META[doc.category].label : doc.category,
@@ -6029,6 +6897,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     var supports = labelsOf(SUPPORT_OPTIONS, job.organizationsHaveInPlaceSupport).join(', ') || 'None selected';
     var supervisorProvides = labelsOf(SUPERVISOR_PROVIDE_OPTIONS, job.supervisorWillProvide).join(', ') || 'Not specified';
     var mentorProvides = labelsOf(MENTOR_PROVIDE_OPTIONS, job.mentorWillProvide).join(', ') || 'Not specified';
+    var assignedSupervisor = personNameForJob(job, 'supervisor');
+    var assignedMentor = personNameForJob(job, 'mentor');
 
     return '<div class="csj-pdf-job">' +
       '<h2>Job ' + number + ': ' + esc(job.jobTitle || 'Untitled job') + '</h2>' +
@@ -6048,7 +6918,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       '<tr><th>Hire after CSJ</th><td>' + (job.intendToHireLater ? 'Yes' : 'No') + '</td></tr>' +
       '<tr><th>Preferred education</th><td>' + esc(labelOf(EDUCATION_OPTIONS, job.levelOfEducation) || 'No preference') + '</td></tr>' +
       '<tr><th>Supervisor</th><td>' +
-      esc(labelOf(TITLE_OPTIONS, job.supervisorJobTitle) || 'Not selected') +
+      esc(assignedSupervisor || 'Not assigned') +
+      ' - ' + esc(labelOf(TITLE_OPTIONS, job.supervisorJobTitle) || 'Not selected') +
       (job.supervisorTitleIfOther ? ' - ' + esc(job.supervisorTitleIfOther) : '') +
       ' - ' + esc(labelOf(SUPERVISION_TYPE_OPTIONS, job.supervisionType) || 'type not set') +
       ' - ' + esc(labelOf(SUPERVISION_FREQ_OPTIONS, job.supervisionFrequency) || 'frequency not set') +
@@ -6057,7 +6928,8 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       '<br>Provides: ' + esc(supervisorProvides) +
       (job.supervisorWillProvideIfOther ? ' - ' + esc(job.supervisorWillProvideIfOther) : '') + '</td></tr>' +
       '<tr><th>Mentor</th><td>' +
-      esc(labelOf(TITLE_OPTIONS, job.mentorJobTitle) || 'Not selected') +
+      esc(assignedMentor || 'Not assigned') +
+      ' - ' + esc(labelOf(TITLE_OPTIONS, job.mentorJobTitle) || 'Not selected') +
       (job.mentorTitleIfOther ? ' - ' + esc(job.mentorTitleIfOther) : '') +
       ' - ' + esc(labelOf(MENTORSHIP_TYPE_OPTIONS, job.mentorshipType) || 'type not set') +
       ' - ' + esc(labelOf(MENTORSHIP_FREQ_OPTIONS, job.mentorshipFrequency) || 'frequency not set') +
@@ -6180,7 +7052,7 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (_activeSection === 'documents') renderDocuments();
     if (_activeSection === 'jobs') renderJobs();
     if (_activeSection === 'branches') renderBranches();
-    persistDb();
+    if (_activeSection === 'people') renderPeople();
     var main = byId('csjMain');
     if (main && window.scrollTo) {
       try {
@@ -6204,6 +7076,15 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (action === 'edit-branch') { openBranchModal(target.getAttribute('data-id')); return; }
     if (action === 'save-branch') { saveBranchFromModal(); return; }
     if (action === 'delete-branch') { deleteBranchById(target.getAttribute('data-id')); return; }
+    if (action === 'add-person') { openPersonModal(''); return; }
+    if (action === 'edit-person') { openPersonModal(target.getAttribute('data-id')); return; }
+    if (action === 'save-person') { savePersonFromModal(); return; }
+    if (action === 'delete-person') { deletePersonById(target.getAttribute('data-id')); return; }
+    if (action === 'clear-job-filters') {
+      _jobListView = { query: '', supervisorId: '', mentorId: '', sort: 'manual' };
+      renderJobs();
+      return;
+    }
     if (action === 'save-national-priorities') { saveNationalPriorities(); return; }
     if (action === 'add-priority-item') { addPriorityItem(target.getAttribute('data-scope')); return; }
     if (action === 'remove-priority-item') { removePriorityItem(target.getAttribute('data-scope'), Number(target.getAttribute('data-index'))); return; }
@@ -6246,8 +7127,14 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (action === 'create-snapshot') { if (isAdmin()) createSnapshot(false, function (error) { if (error) showToast(error, 'error'); }); return; }
     if (action === 'view-snapshot') { viewSnapshot(target.getAttribute('data-id')); return; }
     if (action === 'delete-snapshot') { deleteSnapshotById(target.getAttribute('data-id')); return; }
-    if (action === 'export-json') { exportJson(); return; }
-    if (action === 'export-pdf') { exportPdf(); return; }
+    if (action === 'export-all-xlsx') { exportAllXlsx(); return; }
+    if (action === 'export-all-pdf') { exportAllPdf(); return; }
+    if (action === 'export-all-csv') { exportAllCsv(); return; }
+    if (action === 'export-all-json') { exportAllJson(); return; }
+    if (action === 'export-jobs-xlsx') { exportJobsXlsx(); return; }
+    if (action === 'export-jobs-pdf') { exportJobsPdf(); return; }
+    if (action === 'export-jobs-csv') { exportJobsCsv(); return; }
+    if (action === 'export-jobs-json') { exportJobsJson(); return; }
     if (action === 'open-noc') {
       try { tool.openUrl(NOC_2021_SOURCE + '?GoCTemplateCulture=en-CA'); } catch (e) { /* ignore */ }
       return;
@@ -6263,7 +7150,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       _ai.sessionError = '';
       _ai.loadBlocked = false;
       _ai.messages = [];
-      _ai.sessionId = '';
       renderAiPanel();
       aiLoadForJob(_drawer.draft);
       return;
@@ -6313,6 +7199,10 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (!target) return;
     if (target.id === 'csjNocSearch') { renderNocResults(); return; }
     if (target.id === 'csjAiInput') { _ai.composer = target.value; return; }
+    if (target.id === 'csjJobSearch') { _jobListView.query = target.value; renderJobResults(); return; }
+    if (target.id === 'csjJobFilterSupervisor') { _jobListView.supervisorId = target.value; renderJobResults(); return; }
+    if (target.id === 'csjJobFilterMentor') { _jobListView.mentorId = target.value; renderJobResults(); return; }
+    if (target.id === 'csjJobSort') { _jobListView.sort = target.value; renderJobResults(); return; }
     var tag = target.tagName;
     if (target.getAttribute('data-app-field')) {
       appFieldFromInput(target);
@@ -6413,26 +7303,30 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     if (addAddress) addAddress.addEventListener('click', function () { openAddressModal(''); });
     var addJob = byId('csjBtnAddJob');
     if (addJob) addJob.addEventListener('click', function () { openJobDrawer(''); });
-    var exportJsonButton = byId('csjBtnExportJson');
-    if (exportJsonButton) exportJsonButton.addEventListener('click', exportJson);
-    var exportPdfButton = byId('csjBtnExportPdf');
-    if (exportPdfButton) exportPdfButton.addEventListener('click', exportPdf);
 
     window.addEventListener('focus', function () {
-      if (_storageReady) refreshFromServer(true);
+      if (_bootFinished) refreshFromServer(true);
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible' && _storageReady) refreshFromServer(true);
+      if (document.visibilityState === 'visible' && _bootFinished) refreshFromServer(true);
     });
 
     try { tool.onUserChange(onUserChanged); } catch (e) { /* ignore */ }
     try { tool.onReadonlyChange(onReadOnlyChanged); } catch (e) { /* ignore */ }
     try {
       tool.onValueChange(function (value) {
+        if (_appDirty) return;
         var incoming = normalizeDb(value);
-        if (incoming.applicationEntryId && _appEntry && incoming.applicationEntryId !== _appEntry.objectId) {
-          if (_storageReady) refreshFromServer(false);
-        }
+        if (!incoming.application) return;
+        _db = incoming;
+        _appEntry = incoming.application;
+        _contacts = incoming.contacts;
+        _addresses = incoming.addresses;
+        _branches = incoming.branches;
+        _documents = incoming.documents;
+        _snapshots = incoming.snapshots;
+        splitEntries();
+        renderAll({ org: true });
       });
     } catch (e) { /* ignore */ }
   }
@@ -6445,14 +7339,6 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
     try {
       if (typeof tool.declareParams === 'function') {
         tool.declareParams([
-          {
-            name: 'entryObjectType',
-            label: 'Entry object type (optional override)',
-            type: 'text',
-            default: '',
-            severity: 'optional',
-            hint: 'Leave blank to store every entry as an object of the active application type (the cmsObjectType of the record this tool is mounted on); a stored legacy default is ignored. Set a different value only when entries must live in another type; that type must be in allowedObjectTypes with role editor and scope instance.'
-          },
           {
             name: 'applicationTitle',
             label: 'Application title',
@@ -6500,24 +7386,23 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
             default: 'yes',
             severity: 'goodToHave',
             hint: 'Set to yes to enable the AI chat that drafts and edits tasks and responsibilities through the CMS AI service.'
-          },
-          {
-            name: 'chatSessionObjectType',
-            label: 'AI chat session object type',
-            type: 'text',
-            default: AI_CHAT_TYPE_DEFAULT,
-            severity: 'goodToHave',
-            hint: 'Standard shared type for AI chat history. Add it to allowedObjectTypes with role editor and scope instance so the chat is saved.'
           }
         ]);
       }
       if (typeof tool.declareOutput === 'function') {
         tool.declareOutput({
           type: 'object',
-          description: 'Pointer to the CSJ application header entry plus UI state. All application entries are separate CMS documents.',
+          description: 'Application data stored in this tool field on the host application record. Job descriptions are separate objects of type csj-job-description-uniconbaseapps with instance scope.',
           properties: {
             schemaVersion: { type: 'number' },
-            applicationEntryId: { type: 'string', description: 'CMS object id of the application header entry' },
+            application: { type: 'object', description: 'Organization header, status and national priorities' },
+            contacts: { type: 'array' },
+            addresses: { type: 'array' },
+            branches: { type: 'array' },
+            people: { type: 'array', description: 'Supervisors and mentors available to job descriptions' },
+            documents: { type: 'array' },
+            snapshots: { type: 'array' },
+            aiChats: { type: 'object', description: 'AI chat history keyed by job object id' },
             ui: { type: 'object', description: 'Last open section' }
           }
         });
@@ -6562,18 +7447,26 @@ console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' CSJGrantApplication');
       }
     } catch (e) { /* optional SDK listener */ }
 
-    if (!hostObjectType()) {
-      console.warn('[CSJ] active application type not found. getFields keys: ' +
-        Object.keys(_fields || {}).slice(0, 30).join(', ') + ' | parent page: ' +
-        (function () { try { return tool.getParentPageUrl ? tool.getParentPageUrl() : ''; } catch (e) { return ''; } })());
-    }
-
     try {
-      startBootWhenHostKnown();
+      startBoot(value);
     } catch (e) {
       console.error('[CSJ] boot failed', e);
       startLocalMode('The tool could not start the CMS load. ' + (e && e.message ? e.message : ''));
     }
   });
+
+  if (typeof window !== 'undefined' && window.__CSJ_HARNESS__) {
+    window.__csjTest = {
+      buildFullExportPayload: buildFullExportPayload,
+      buildJobsExportPayload: buildJobsExportPayload,
+      buildFullCsv: buildFullCsv,
+      buildJobsCsv: buildJobsCsv,
+      buildXlsxBlob: buildXlsxBlob,
+      allSheets: allSheets,
+      jobsSheetRows: jobsSheetRows,
+      buildPackageHtml: buildPackageHtml,
+      buildJobsPackageHtml: buildJobsPackageHtml
+    };
+  }
 
 })();

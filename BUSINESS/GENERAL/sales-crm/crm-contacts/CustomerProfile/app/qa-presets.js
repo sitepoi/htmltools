@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = 9222;
-const BUILD = '2026-11-07-3';
+const BUILD = '2026-12-01-3';
 const PRESETS = path.join(__dirname, '..', 'profiles');
 
 function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }

@@ -1,4 +1,4 @@
-/* js build 2026-11-07-3 */
+/* js build 2026-12-01-3 */
 /* ── Customer Profile ──────────────────────────────────────────────
    One customer per CMS record. Basic information always shows; the
 	   selected question sets plus focus areas decide which extra sections
@@ -9,7 +9,7 @@
 (function () {
 	'use strict';
 
-	var TOOL_BUILD = '2026-11-07-3';
+	var TOOL_BUILD = '2026-12-01-3';
 
 	/* ── SDK handle + fallback shim ── */
 	var tool = (typeof window !== 'undefined' && window.tool) ? window.tool : null;
@@ -99,6 +99,9 @@
 		activity: '<path d="M3 12h4l2.4-6 4.2 12 2.4-6h5"/>',
 		briefcase: '<rect x="3" y="7.5" width="18" height="12.5" rx="2.2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18"/>',
 		star: '<path d="M12 3.5 13.8 9l5.7 1.8-5.7 1.8L12 18l-1.8-5.4L4.5 10.8 10.2 9 12 3.5Z"/>',
+		spark: '<path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.8L12 18l-1.8-5.4L4.7 10.8 10.2 9 12 3.5Z"/><path d="M18.5 15.5v4M16.5 17.5h4"/>',
+		search: '<circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.5 15.5 4 4"/>',
+		refresh: '<path d="M20 11a8 8 0 0 0-14.5-4.2L3.5 9M4 4v5h5M4 13a8 8 0 0 0 14.5 4.2L20.5 15M20 20v-5h-5"/>',
 		shield: '<path d="M12 3.2 19 6v6.1c0 4.4-2.9 7.6-7 8.9-4.1-1.3-7-4.5-7-8.9V6l7-2.8Z"/><path d="m9 12 2.1 2.1L15.4 10"/>',
 		tag: '<path d="M4 4h7l9 9-7 7-9-9V4Z"/><circle cx="8" cy="8" r="1.2"/>',
 		layers: '<path d="m12 3.5 8.5 4.4-8.5 4.4-8.5-4.4L12 3.5Z"/><path d="m4 12.4 8 4.2 8-4.2M4 16.6l8 4.2 8-4.2"/>',
@@ -120,6 +123,7 @@
 		sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>',
 		moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.6 8.6 0 1 0 10.5 10.5Z"/>',
 		more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+		dashboard: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
 		server: '<rect x="3" y="4" width="18" height="6" rx="1.8"/><rect x="3" y="14" width="18" height="6" rx="1.8"/><path d="M7 7h.01M7 17h.01M11 7h4M11 17h4"/>',
 		code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
 		cart: '<path d="M3 4h2l2.2 10.2a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2L21 8H6"/><circle cx="10" cy="20" r="1.2"/><circle cx="17.5" cy="20" r="1.2"/>',
@@ -150,8 +154,32 @@
 	var INTERACTION_CHANNEL_OPTIONS = ['Call', 'Email', 'Meeting', 'Message', 'Note', 'Other'];
 	var INDUSTRY_OPTIONS = ['Technology', 'Retail & e-commerce', 'Manufacturing', 'Construction', 'Healthcare', 'Education', 'Finance & insurance', 'Professional services', 'Hospitality', 'Transport & logistics', 'Non-profit', 'Government', 'Real estate', 'Other'];
 	var COMPANY_SIZE_OPTIONS = ['1-9', '10-49', '50-249', '250-999', '1,000+'];
-	var PAYMENT_TERM_OPTIONS = ['Due on receipt', 'Net 15', 'Net 30', 'Net 45', 'Net 60', 'Prepaid', 'Other'];
-	var CURRENCY_OPTIONS = ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'TRY', 'Other'];
+	var PAYMENT_TERM_OPTIONS = [
+		{ value: 'Prepaid', label: 'Prepaid - paid before work starts' },
+		{ value: 'Due on receipt', label: 'Due on receipt - paid as soon as the invoice arrives' },
+		{ value: 'Net 15', label: 'Net 15 - due 15 days after the invoice date' },
+		{ value: 'Net 30', label: 'Net 30 - due 30 days after the invoice date' },
+		{ value: 'Net 45', label: 'Net 45 - due 45 days after the invoice date' },
+		{ value: 'Net 60', label: 'Net 60 - due 60 days after the invoice date' },
+		{ value: 'Other', label: 'Other - explain in Invoice notes' }
+	];
+	var CURRENCY_OPTIONS = [
+		{ value: 'USD', label: 'USD - US dollar' },
+		{ value: 'CAD', label: 'CAD - Canadian dollar' },
+		{ value: 'EUR', label: 'EUR - Euro' },
+		{ value: 'GBP', label: 'GBP - British pound' },
+		{ value: 'AUD', label: 'AUD - Australian dollar' },
+		{ value: 'TRY', label: 'TRY - Turkish lira' },
+		{ value: 'Other', label: 'Other - explain in Invoice notes' }
+	];
+	var BILLING_ADDRESS_TYPE_OPTIONS = ['Billing', 'Shipping', 'Registered', 'Site', 'Other'];
+	var INVOICE_DELIVERY_OPTIONS = [
+		{ value: 'Email', label: 'Email - send a PDF to the billing email' },
+		{ value: 'Portal', label: 'Portal - upload to the customer portal' },
+		{ value: 'Mail', label: 'Mail - send a printed copy' },
+		{ value: 'EDI', label: 'EDI - send through an electronic invoice network' },
+		{ value: 'Other', label: 'Other - explain in Invoice notes' }
+	];
 	var CLOUD_PROVIDER_OPTIONS = ['AWS', 'Microsoft Azure', 'Google Cloud', 'Oracle Cloud', 'IBM Cloud', 'On-premises', 'Hybrid', 'Other'];
 	var HOSTING_MODEL_OPTIONS = ['Public cloud', 'Private cloud', 'Hybrid', 'On-premises', 'Colocation', 'Other'];
 	var ENVIRONMENT_OPTIONS = ['Development', 'Staging', 'Production', 'Disaster recovery'];
@@ -195,10 +223,10 @@
 		{ id: 'preferences', label: 'Contact preferences', desc: 'Preferred channel, best time and consent' },
 		{ id: 'relationship', label: 'Role and relationship', desc: 'Position, department and buying influence' },
 		{ id: 'business', label: 'Business details', desc: 'Industry, size, market and description' },
-		{ id: 'commercial', label: 'Account and billing', desc: 'Terms, currency, credit limit and PO rules' },
+		{ id: 'commercial', label: 'Billing & invoicing', desc: 'Invoice contact, address, payment terms and delivery' },
 		{ id: 'buying', label: 'Buying process', desc: 'Decision steps, timeline and competitors' },
 		{ id: 'contract', label: 'Contract', desc: 'Start, end, renewal date and notice period' },
-		{ id: 'addresses', label: 'Addresses', desc: 'Billing, shipping and site addresses' },
+		{ id: 'addresses', label: 'Other addresses', desc: 'Shipping, site and branch addresses' },
 		{ id: 'contacts', label: 'People and roles', desc: 'People you deal with at this customer' },
 		{ id: 'activity', label: 'Interactions', desc: 'Calls, emails and meetings you log' }
 	];
@@ -207,7 +235,7 @@
 		preferences: 'preferences',
 		role: 'relationship',
 		'company-details': 'business',
-		commercial: 'commercial',
+		'billing-invoicing': 'commercial',
 		'buying-process': 'buying',
 		contract: 'contract'
 	};
@@ -268,27 +296,51 @@
 			description: 'What the company does and how big it is.',
 			fields: [
 				{ id: 'industry', label: 'Industry', type: 'select', options: INDUSTRY_OPTIONS, width: 'half' },
-				{ id: 'companySize', label: 'Employees', type: 'select', options: COMPANY_SIZE_OPTIONS, width: 'half' },
+				{ id: 'industryOther', label: 'Industry (if not listed)', type: 'text', width: 'half', placeholder: 'e.g. Climate tech', optional: true },
+				{ id: 'companySize', label: 'Employees', type: 'select', options: COMPANY_SIZE_OPTIONS, width: 'third' },
 				{ id: 'foundedYear', label: 'Founded year', type: 'number', width: 'third', placeholder: '2010' },
-				{ id: 'website', label: 'Website', type: 'url', width: 'two-thirds', placeholder: 'https://example.com' },
+				{ id: 'website', label: 'Website', type: 'url', width: 'third', placeholder: 'https://example.com' },
 				{ id: 'parentCompany', label: 'Parent company', type: 'text', width: 'half' },
 				{ id: 'primaryMarket', label: 'Primary market', type: 'text', width: 'half', placeholder: 'Where they sell' },
+				{ id: 'targetCustomers', label: 'Target customers', type: 'textarea', width: 'full', rows: 2, placeholder: 'Who the company serves', optional: true },
+				{ id: 'differentiators', label: 'Differentiators', type: 'textarea', width: 'full', rows: 2, placeholder: 'What sets them apart', optional: true },
+				{ id: 'locations', label: 'Locations', type: 'text', width: 'half', placeholder: 'Cities, regions or countries', optional: true },
+				{ id: 'tone', label: 'Brand tone', type: 'text', width: 'half', placeholder: 'e.g. Practical, expert, friendly', optional: true },
+				{ id: 'certifications', label: 'Certifications', type: 'text', width: 'half', placeholder: 'e.g. ISO 9001, SOC 2', optional: true },
+				{ id: 'keywords', label: 'Search keywords', type: 'tags', width: 'full', hint: 'Used for matching and research context.', optional: true },
 				{ id: 'companyDescription', label: 'What the company does', type: 'textarea', width: 'full', rows: 3 }
 			]
 		};
 	}
 
-	function companyCommercialSection() {
+	function companyBillingSection() {
 		return {
-			id: 'commercial', title: 'Account and billing', icon: 'card',
-			description: 'Commercial terms used on quotes and invoices.',
+			id: 'billing-invoicing', title: 'Billing & invoicing', icon: 'card',
+			description: 'Everything needed to invoice this customer, kept in one place.',
 			fields: [
-				{ id: 'accountNumber', label: 'Account number', type: 'text', width: 'half' },
-				{ id: 'paymentTerms', label: 'Payment terms', type: 'select', options: PAYMENT_TERM_OPTIONS, width: 'half' },
-				{ id: 'currency', label: 'Currency', type: 'select', options: CURRENCY_OPTIONS, width: 'third' },
-				{ id: 'creditLimit', label: 'Credit limit', type: 'number', width: 'third' },
-				{ id: 'purchaseOrderRequired', label: 'Purchase order required', type: 'checkbox', width: 'third' },
-				{ id: 'taxExempt', label: 'Tax exempt', type: 'checkbox', width: 'third' }
+				{ id: 'billingContactName', heading: 'Who receives the invoice', label: 'Billing contact', type: 'text', width: 'half', placeholder: 'Name of the person or team' },
+				{ id: 'billingEmail', label: 'Billing email', type: 'email', width: 'half', placeholder: 'ap@customer.com', hint: 'Invoices and payment reminders are sent here.' },
+				{ id: 'billingPhone', label: 'Billing phone (optional)', type: 'phone', width: 'half', optional: true },
+				{ id: 'billingLegalName', label: 'Billing legal name (only if different)', type: 'text', width: 'half', placeholder: 'Use only when the invoice entity differs', optional: true },
+
+				{ id: 'billingAddressLine1', heading: 'Billing address', label: 'Street address', type: 'text', width: 'full', placeholder: 'Street and number' },
+				{ id: 'billingAddressLine2', label: 'Apartment, suite or floor', type: 'text', width: 'full', optional: true },
+				{ id: 'billingCity', label: 'City', type: 'text', width: 'third' },
+				{ id: 'billingRegion', label: 'State / province', type: 'text', width: 'third' },
+				{ id: 'billingPostal', label: 'Postal / ZIP', type: 'text', width: 'third' },
+				{ id: 'billingCountry', label: 'Country', type: 'text', width: 'half' },
+
+				{ id: 'paymentTerms', heading: 'Payment', label: 'Payment terms', type: 'select', options: PAYMENT_TERM_OPTIONS, width: 'half', hint: 'Net 15/30/45/60 = days after the invoice date. Due on receipt = pay immediately. Prepaid = pay before work starts.' },
+				{ id: 'currency', label: 'Invoice currency', type: 'select', options: CURRENCY_OPTIONS, width: 'half', hint: 'The currency printed on the invoice.' },
+				{ id: 'accountNumber', label: 'Customer account number (optional)', type: 'text', width: 'half', optional: true },
+				{ id: 'creditLimit', label: 'Credit limit (optional)', type: 'number', width: 'third', optional: true },
+				{ id: 'taxExempt', label: 'Tax exempt - no tax on invoices', type: 'checkbox', width: 'third' },
+
+				{ id: 'billingTaxId', heading: 'Invoice references and delivery', label: 'Tax / VAT ID on the invoice', type: 'text', width: 'half', placeholder: 'Leave empty to use the company tax number', optional: true },
+				{ id: 'invoiceDelivery', label: 'How should invoices be delivered?', type: 'select', options: INVOICE_DELIVERY_OPTIONS, width: 'half' },
+				{ id: 'purchaseOrderRequired', label: 'Customer requires a PO number', type: 'checkbox', width: 'third' },
+				{ id: 'purchaseOrderNumber', label: 'PO number', type: 'text', width: 'third', placeholder: 'Add the PO reference' },
+				{ id: 'invoiceNotes', label: 'Invoice notes (optional)', type: 'textarea', width: 'full', rows: 3, optional: true, placeholder: 'PO reference, cost centre, tax notes or special invoice instructions' }
 			]
 		};
 	}
@@ -631,14 +683,14 @@
 			sections: [businessRoleSection(), personPersonalSection()]
 		},
 		{
-			key: 'company-basic', name: 'Account & billing basics',
-			description: 'Company context, commercial terms and billing basics.',
-			sections: [companyDetailsSection(), companyCommercialSection()]
+			key: 'company-basic', name: 'Billing basics',
+			description: 'Company context plus the Billing & invoicing section.',
+			sections: [companyDetailsSection(), companyBillingSection()]
 		},
 		{
 			key: 'company-account', name: 'B2B sales account',
-			description: 'Company context, commercial terms, buying process and contract.',
-			sections: [companyDetailsSection(), companyCommercialSection(), companyBuyingSection(), companyContractSection()]
+			description: 'Company context, billing and invoicing, buying process and contract.',
+			sections: [companyDetailsSection(), companyBillingSection(), companyBuyingSection(), companyContractSection()]
 		},
 		{
 			key: 'software-discovery', name: 'Software sales discovery',
@@ -652,8 +704,8 @@
 		},
 		{
 			key: 'saas-subscription', name: 'SaaS subscription',
-			description: 'Plan, seats, adoption, hosting and renewal details for a subscription account.',
-			sections: [saasSubscriptionSection(), technicalInfrastructureSection(), companyCommercialSection(), companyContractSection()]
+			description: 'Plan, seats, adoption, hosting, billing and renewal for a subscription account.',
+			sections: [saasSubscriptionSection(), technicalInfrastructureSection(), companyBillingSection(), companyContractSection()]
 		},
 		{
 			key: 'support-sla', name: 'Support & SLA',
@@ -662,13 +714,13 @@
 		},
 		{
 			key: 'procurement-onboarding', name: 'Procurement & vendor onboarding',
-			description: 'Commercial terms, buying process, security/compliance review and vendor forms.',
-			sections: [companyCommercialSection(), companyBuyingSection(), vendorComplianceSection(), companyContractSection()]
+			description: 'Billing and invoicing, buying process, security/compliance review and vendor forms.',
+			sections: [companyBillingSection(), companyBuyingSection(), vendorComplianceSection(), companyContractSection()]
 		},
 		{
 			key: 'renewal-expansion', name: 'Renewal & expansion',
-			description: 'Subscription usage, commercial terms and renewal timing.',
-			sections: [saasSubscriptionSection(), companyCommercialSection(), companyContractSection()]
+			description: 'Subscription usage, billing and invoicing, and renewal timing.',
+			sections: [saasSubscriptionSection(), companyBillingSection(), companyContractSection()]
 		},
 		{
 			key: 'stakeholders-relationship', name: 'Stakeholders & relationship',
@@ -735,23 +787,27 @@
 			title: 'Addresses', icon: 'pin', addLabel: 'Add address', rowLabel: 'Address',
 			empty: 'No addresses yet. Add a billing or shipping address.',
 			fields: [
-				{ id: 'label', label: 'Label', type: 'text', placeholder: 'Billing' },
-				{ id: 'line1', label: 'Street', type: 'text', placeholder: 'Street and number' },
-				{ id: 'line2', label: 'Line 2', type: 'text' },
-				{ id: 'city', label: 'City', type: 'text' },
-				{ id: 'region', label: 'State / Province', type: 'text' },
-				{ id: 'postal', label: 'Postal code', type: 'text' },
-				{ id: 'country', label: 'Country', type: 'text' }
+				{ id: 'label', label: 'Label', type: 'text', width: 'third', placeholder: 'Billing' },
+				{ id: 'type', label: 'Type', type: 'select', options: BILLING_ADDRESS_TYPE_OPTIONS, width: 'third' },
+				{ id: 'attention', label: 'Attention', type: 'text', width: 'third', placeholder: 'Accounts payable' },
+				{ id: 'line1', label: 'Street', type: 'text', width: 'full', placeholder: 'Street and number' },
+				{ id: 'line2', label: 'Line 2', type: 'text', width: 'full' },
+				{ id: 'city', label: 'City', type: 'text', width: 'third' },
+				{ id: 'region', label: 'State / Province', type: 'text', width: 'third' },
+				{ id: 'postal', label: 'Postal code', type: 'text', width: 'third' },
+				{ id: 'country', label: 'Country', type: 'text', width: 'half' },
+				{ id: 'email', label: 'Email', type: 'email', width: 'half' },
+				{ id: 'phone', label: 'Phone', type: 'phone', width: 'half' }
 			],
-			blank: function () { return { label: '', line1: '', line2: '', city: '', region: '', postal: '', country: '' }; },
+			blank: function () { return { label: '', type: '', attention: '', line1: '', line2: '', city: '', region: '', postal: '', country: '', email: '', phone: '' }; },
 			hasContent: function (row) {
-				return ['line1', 'line2', 'city', 'region', 'postal', 'country'].some(function (key) { return trimString(row[key]) !== ''; });
+				return ['line1', 'line2', 'city', 'region', 'postal', 'country', 'email', 'phone'].some(function (key) { return trimString(row[key]) !== ''; });
 			},
-			titleFor: function (row, index) { return trimString(row.label) || ('Address ' + (index + 1)); },
+			titleFor: function (row, index) { return trimString(row.label) || trimString(row.type) || ('Address ' + (index + 1)); },
 			subtitleFor: function (row) { return [row.city, row.country].filter(Boolean).join(', '); },
-			metaFor: function (row) { return [row.line1, row.line2, row.city, row.region, row.postal, row.country]; },
+			metaFor: function (row) { return [row.type, row.attention, row.line1, row.line2, row.city, row.region, row.postal, row.country, row.email, row.phone]; },
 			summaryFor: function (row) {
-				return [row.label, row.line1, row.line2, row.city, row.region, row.postal, row.country].filter(Boolean).join(', ');
+				return [row.label, row.type, row.attention, row.line1, row.line2, row.city, row.region, row.postal, row.country, row.email, row.phone].filter(Boolean).join(', ');
 			}
 		},
 		contacts: {
@@ -761,33 +817,41 @@
 			fields: [
 				{ id: 'name', label: 'Full name', type: 'text', width: 'half', placeholder: 'e.g. Dana Whitfield' },
 				{ id: 'jobTitle', label: 'Job title', type: 'text', width: 'half', placeholder: 'e.g. Design Lead' },
+				{ id: 'department', label: 'Department', type: 'text', width: 'half', placeholder: 'e.g. Finance' },
+				{ id: 'roleInPurchase', label: 'Role in buying decision', type: 'select', options: ['Decision maker', 'Influencer', 'Budget holder', 'User', 'Gatekeeper', 'Billing contact', 'Other'], width: 'half' },
+				{ id: 'preferredChannel', label: 'Preferred channel', type: 'select', options: CHANNEL_OPTIONS, width: 'half' },
 				{ id: 'email', label: 'Email', type: 'email', width: 'half', placeholder: 'name@example.com' },
-				{ id: 'phone', label: 'Phone', type: 'phone', width: 'half', placeholder: '+1 555 010 2030' }
+				{ id: 'phone', label: 'Phone', type: 'phone', width: 'half' },
+				{ id: 'notes', label: 'Relationship notes', type: 'textarea', width: 'full', rows: 2 }
 			],
-			blank: function () { return { name: '', jobTitle: '', email: '', phone: '' }; },
+			blank: function () { return { name: '', jobTitle: '', department: '', roleInPurchase: '', preferredChannel: '', email: '', phone: '', notes: '' }; },
 			hasContent: function (row) { return trimString(row.name) !== '' || trimString(row.email) !== '' || trimString(row.phone) !== ''; },
 			titleFor: function (row, index) { return trimString(row.name) || ('Person ' + (index + 1)); },
-			subtitleFor: function (row) { return trimString(row.jobTitle); },
-			metaFor: function (row) { return [row.email, row.phone]; },
-			summaryFor: function (row) { return [row.name, row.jobTitle, row.email, row.phone].filter(Boolean).join(' - '); }
+			subtitleFor: function (row) { return [trimString(row.jobTitle), trimString(row.department)].filter(Boolean).join(' - '); },
+			metaFor: function (row) { return [row.roleInPurchase, row.email, row.phone, row.preferredChannel]; },
+			summaryFor: function (row) { return [row.name, row.jobTitle, row.department, row.roleInPurchase, row.email, row.phone, row.preferredChannel, row.notes].filter(Boolean).join(' - '); }
 		},
 		interactions: {
 			title: 'Interactions', icon: 'activity', addLabel: 'Log interaction', rowLabel: 'Interaction',
 			empty: 'No interactions logged yet. Add the last conversation.',
 			formIntro: 'A longer summary gives the next person the full context.',
 			fields: [
-				{ id: 'date', label: 'Date', type: 'date', width: 'half' },
-				{ id: 'channel', label: 'Channel', type: 'select', options: INTERACTION_CHANNEL_OPTIONS, width: 'half' },
+				{ id: 'date', label: 'Date', type: 'date', width: 'third' },
+				{ id: 'channel', label: 'Channel', type: 'select', options: INTERACTION_CHANNEL_OPTIONS, width: 'third' },
+				{ id: 'outcome', label: 'Outcome', type: 'select', options: ['Positive', 'Neutral', 'Needs follow-up', 'At risk'], width: 'third' },
+				{ id: 'nextStep', label: 'Next step', type: 'text', width: 'half' },
+				{ id: 'followUpDate', label: 'Follow-up date', type: 'date', width: 'half' },
 				{ id: 'summary', label: 'Summary', type: 'textarea', width: 'full', rows: 4, placeholder: 'What was discussed, decisions, next steps...' }
 			],
-			blank: function () { return { date: todayISO(), channel: 'Call', summary: '' }; },
+			blank: function () { return { date: todayISO(), channel: 'Call', outcome: '', nextStep: '', followUpDate: '', summary: '' }; },
 			hasContent: function (row) { return trimString(row.summary) !== ''; },
 			titleFor: function (row, index) { return shortText(row.summary, 80) || ('Interaction ' + (index + 1)); },
-			subtitleFor: function (row) { return [formatShortDate(row.date), row.channel].filter(Boolean).join(' - '); },
-			metaFor: function () { return []; },
+			subtitleFor: function (row) { return [formatShortDate(row.date), row.channel, row.outcome].filter(Boolean).join(' - '); },
+			metaFor: function (row) { return [row.nextStep ? 'Next: ' + row.nextStep : '', row.followUpDate ? 'Follow up ' + formatShortDate(row.followUpDate) : '']; },
 			summaryFor: function (row) {
-				var heading = [formatShortDate(row.date), row.channel].filter(Boolean).join(' - ');
-				return heading + (trimString(row.summary) ? ': ' + trimString(row.summary) : '');
+				var heading = [formatShortDate(row.date), row.channel, row.outcome].filter(Boolean).join(' - ');
+				var detail = [trimString(row.summary), trimString(row.nextStep) ? 'Next: ' + trimString(row.nextStep) : '', trimString(row.followUpDate) ? 'Follow up: ' + formatShortDate(row.followUpDate) : ''].filter(Boolean).join(' / ');
+				return heading + (detail ? ': ' + detail : '');
 			}
 		}
 	};
@@ -804,6 +868,7 @@
 		showAllSections: false,
 		values: {},
 		lists: { emails: [], phones: [], addresses: [], contacts: [], interactions: [] },
+		research: defaultResearch(),
 		customProfiles: [],
 		ui: { theme: 'light' },
 		meta: { createdAt: '', updatedAt: '', updatedByName: '' }
@@ -868,7 +933,10 @@
 	};
 
 	var currentSections = [];
-	var currentSection = 'basic';
+	var currentSection = 'overview';
+	var researchRunState = { status: 'idle', message: '', stream: '' };
+	var researchUrlDraft = '';
+	var researchNotesDraft = '';
 	var editingArrayItem = {};
 	var focusAfterRender = null;
 	var currentUser = null;
@@ -1191,6 +1259,8 @@
 			label: label.slice(0, 120),
 			type: type,
 			required: rawField.required === true || rawField.required === 'yes',
+			optional: rawField.optional === true,
+			heading: trimString(rawField.heading).slice(0, 80),
 			placeholder: trimString(rawField.placeholder).slice(0, 160),
 			hint: trimString(rawField.hint).slice(0, 240),
 			width: width,
@@ -1467,6 +1537,38 @@
 		return lists;
 	}
 
+	function defaultResearch() {
+		return {
+			generatedAt: '', sourceUrl: '', sourceLabel: '', summary: '', industry: '', companySize: '',
+			foundedYear: '', website: '', companyDescription: '', parentCompany: '', primaryMarket: '',
+			targetCustomers: '', differentiators: '', keywords: '', locations: '', employeeCount: '',
+			tone: '', certifications: '', productsServices: [], sources: [], failedSources: []
+		};
+	}
+
+	function sanitizeResearch(rawResearch) {
+		var research = defaultResearch();
+		if (!isObject(rawResearch)) return research;
+		['generatedAt', 'sourceUrl', 'sourceLabel', 'summary', 'industry', 'companySize', 'foundedYear', 'website', 'companyDescription', 'parentCompany', 'primaryMarket', 'targetCustomers', 'differentiators', 'keywords', 'locations', 'employeeCount', 'tone', 'certifications'].forEach(function (key) {
+			research[key] = trimString(rawResearch[key]).slice(0, key === 'summary' || key === 'companyDescription' ? 2400 : 600);
+		});
+		research.productsServices = (Array.isArray(rawResearch.productsServices) ? rawResearch.productsServices : []).map(function (product) {
+			if (typeof product === 'string') return { name: trimString(product).slice(0, 160), description: '' };
+			if (!isObject(product)) return null;
+			return { name: trimString(product.name).slice(0, 160), description: trimString(product.description).slice(0, 400) };
+		}).filter(function (product) { return product && product.name; }).slice(0, 12);
+		function sourceList(list) {
+			return (Array.isArray(list) ? list : []).map(function (source) {
+				if (typeof source === 'string') return { label: trimString(source).slice(0, 160), url: '' };
+				if (!isObject(source)) return null;
+				return { label: trimString(source.label || source.url).slice(0, 160), url: trimString(source.url).slice(0, 1000) };
+			}).filter(function (source) { return source && source.label; }).slice(0, 12);
+		}
+		research.sources = sourceList(rawResearch.sources);
+		research.failedSources = sourceList(rawResearch.failedSources);
+		return research;
+	}
+
 	function sanitizeValues(rawValues) {
 		var values = {};
 		if (!isObject(rawValues)) return values;
@@ -1506,6 +1608,10 @@
 		hydrated = true;
 		customerRecord.values = sanitizeValues(value && value.values);
 		customerRecord.lists = sanitizeLists(value && value.lists);
+		customerRecord.research = sanitizeResearch(value && value.research);
+		researchUrlDraft = '';
+		researchNotesDraft = '';
+		researchRunState = { status: 'idle', message: '', stream: '' };
 		customerRecord.customProfiles = normalizeStoredCustomProfiles(value && value.customProfiles);
 		var segment = segmentsMode() ? (segmentByKey(trimString(value && value.segmentKey)) || defaultSegment()) : null;
 		customerRecord.segmentKey = segment ? segment.key : '';
@@ -1559,6 +1665,10 @@
 		customerRecord.presetFocus = [];
 		customerRecord.values = {};
 		customerRecord.lists = createEmptyLists();
+		customerRecord.research = defaultResearch();
+		researchUrlDraft = '';
+		researchNotesDraft = '';
+		researchRunState = { status: 'idle', message: '', stream: '' };
 		customerRecord.customProfiles = [];
 		customerRecord.ui.theme = 'light';
 		customerRecord.meta = { createdAt: nowISO(), updatedAt: '', updatedByName: '' };
@@ -1603,6 +1713,7 @@
 			showAllSections: customerRecord.showAllSections,
 			values: JSON.parse(JSON.stringify(customerRecord.values)),
 			lists: JSON.parse(JSON.stringify(customerRecord.lists)),
+			research: JSON.parse(JSON.stringify(customerRecord.research)),
 			customProfiles: JSON.parse(JSON.stringify(customerRecord.customProfiles)),
 			ui: { theme: customerRecord.ui.theme },
 			meta: {
@@ -1625,6 +1736,7 @@
 			showAllSections: value.showAllSections === true,
 			values: value.values || {},
 			lists: value.lists || {},
+			research: value.research || {},
 			customProfiles: value.customProfiles || []
 		});
 	}
@@ -1674,6 +1786,12 @@
 		return setting.toLowerCase() !== 'no';
 	}
 
+	function showResearch() {
+		var setting = 'yes';
+		try { setting = String(tool.param('showResearch', 'yes')); } catch (error) { setting = 'yes'; }
+		return setting.toLowerCase() !== 'no';
+	}
+
 	function customerDisplayName() {
 		var value = customerRecord.values;
 		if (customerRecord.customerType === 'company') {
@@ -1705,6 +1823,9 @@
 		var recordLabel = labelText('record').toLowerCase();
 		function shows(sectionId) { return hidden.indexOf(sectionId) === -1; }
 
+		if (shows('overview')) {
+			sections.push({ id: 'overview', group: 'Overview', title: 'Dashboard', icon: 'dashboard', kind: 'overview' });
+		}
 		sections.push({
 			id: 'basic',
 			group: 'Foundation',
@@ -1721,8 +1842,14 @@
 				group: 'Foundation',
 				title: 'Contact & Links',
 				icon: 'mail',
-				description: 'Email addresses and phone numbers used to reach this ' + recordLabel,
+				description: 'General email addresses and phone numbers. The invoice contact is in Billing & invoicing.',
 				kind: 'contact'
+			});
+		}
+		if (isCompany && showResearch() && shows('research')) {
+			sections.push({
+				id: 'research', group: 'Foundation', title: 'Company research', icon: 'spark',
+				description: 'Read the company website and turn public facts into profile data.', kind: 'research'
 			});
 		}
 
@@ -1730,13 +1857,14 @@
 		if (profile) {
 			profile.sections.forEach(function (profileSection) {
 				var focusId = SECTION_FOCUS_MAP[profileSection.id];
+				var kind = profileSection.id === 'billing-invoicing' ? 'invoice' : 'fields';
 				sections.push({
 					id: 'profile-' + profile.key + '-' + profileSection.id,
-				group: labelText('sections'),
+					group: labelText('sections'),
 					title: profileSection.title,
 					icon: profileSection.icon,
 					description: profileSection.description || ('Questions for ' + profile.name),
-					kind: 'fields',
+					kind: kind,
 					fields: profileSection.fields,
 					needs: focusId ? [focusId] : []
 				});
@@ -1745,15 +1873,15 @@
 
 		if (shows('addresses')) {
 			sections.push({
-				id: 'addresses', group: 'Records', title: 'Addresses', icon: 'pin',
-				description: 'Addresses for this ' + recordLabel, kind: 'lists',
+				id: 'addresses', group: 'Records', title: 'Other addresses', icon: 'pin',
+				description: 'Shipping, site and branch addresses. The invoice address is in Billing & invoicing.', kind: 'lists',
 				lists: ['addresses'], needs: ['addresses']
 			});
 		}
 		if (shows('people')) {
 			sections.push({
 				id: 'people', group: 'Records', title: 'People', icon: 'users',
-				description: 'People connected to this ' + recordLabel, kind: 'lists',
+				description: 'People you deal with. Use Billing & invoicing for the invoice recipient.', kind: 'lists',
 				lists: ['contacts'], needs: ['contacts']
 			});
 		}
@@ -1828,6 +1956,7 @@
 	}
 
 	function sectionProgress(section) {
+		if (section.kind === 'overview') return { done: 0, total: 0, complete: false };
 		if (section.kind === 'basic') {
 			var nameFilled = customerDisplayName() !== 'New customer';
 			var statusFilled = trimString(customerRecord.values.core_status) !== '';
@@ -1845,7 +1974,14 @@
 			var hasAny = (section.lists || []).some(listHasContent);
 			return { done: hasAny ? 1 : 0, total: 1, complete: hasAny };
 		}
-		var fields = section.fields || [];
+		if (section.kind === 'invoice') {
+			var invoice = invoiceReadiness();
+			return { done: invoice.done, total: invoice.total, complete: invoice.complete };
+		}
+		if (section.kind === 'research') {
+			return { done: 0, total: 0, complete: false };
+		}
+		var fields = (section.fields || []).filter(function (field) { return !field.optional; });
 		var filled = 0;
 		fields.forEach(function (field) { if (isFieldFilled(field)) filled++; });
 		return { done: filled, total: fields.length, complete: fields.length > 0 && filled === fields.length };
@@ -1966,6 +2102,11 @@
 			}
 		}
 		(fields || []).forEach(function (field) {
+			if (field.heading) {
+				flushThirds();
+				flushHalves();
+				rows.push({ heading: field.heading });
+			}
 			var width = field.width || 'half';
 			if (width === 'full') {
 				flushThirds();
@@ -1985,6 +2126,7 @@
 		flushHalves();
 
 		return rows.map(function (row) {
+			if (row.heading) return '<div class="cp-field-heading">' + esc(row.heading) + '</div>';
 			var rowClass = row.columns === 3 ? 'cp-field-row cp-field-row-3' : 'cp-field-row';
 			var cells = row.fields.map(function (field) {
 				var wrapperClass = row.columns === 1 ? 'cp-field cp-field-full' : 'cp-field';
@@ -1992,6 +2134,488 @@
 			}).join('');
 			return '<div class="' + rowClass + '">' + cells + '</div>';
 		}).join('');
+	}
+
+	/* ── Dashboard overview ── */
+	function overviewImageUrl(rawValue) {
+		var value = trimString(rawValue);
+		if (!value) return '';
+		if (/^https?:\/\//i.test(value) || /^data:image\//i.test(value)) return value;
+		return '';
+	}
+
+	function overviewLinkUrl(rawValue) {
+		var value = trimString(rawValue);
+		if (!value) return '';
+		if (/^https?:\/\//i.test(value)) return value;
+		return '';
+	}
+
+	function overviewInitials(name) {
+		var words = trimString(name).split(/\s+/).filter(Boolean);
+		if (!words.length) return '?';
+		if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+		return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
+	}
+
+	function overviewOptionLabel(field, value) {
+		var options = normalizeOptionList(field && field.options);
+		var current = value === null || value === undefined ? '' : String(value);
+		for (var index = 0; index < options.length; index++) {
+			if (options[index].value === current) return options[index].label;
+		}
+		return current;
+	}
+
+	function overviewFieldText(field, value) {
+		if (!field) return '';
+		if (field.type === 'checkbox') return value === true || value === 'yes' || value === 'true' ? 'Yes' : 'No';
+		if (field.type === 'date') return formatShortDate(trimString(value));
+		if (field.type === 'select') return overviewOptionLabel(field, value);
+		if (field.type === 'multiselect') {
+			return (Array.isArray(value) ? value : []).map(function (item) { return overviewOptionLabel(field, item); }).filter(Boolean).join(', ');
+		}
+		if (field.type === 'tags') return (Array.isArray(value) ? value : []).filter(Boolean).join(', ');
+		if (Array.isArray(value)) return value.filter(Boolean).join(', ');
+		return trimString(value);
+	}
+
+	function overviewValueIsFilled(value) {
+		if (value === true) return true;
+		if (Array.isArray(value)) return value.filter(Boolean).length > 0;
+		return value !== null && value !== undefined && String(value).trim() !== '';
+	}
+
+	function overviewFactHtml(label, value, options) {
+		var config = options || {};
+		var text = trimString(value);
+		if (!text) return '';
+		var body = esc(text);
+		if (config.url && overviewLinkUrl(text)) {
+			body = '<a class="cp-ov-link" href="' + esc(overviewLinkUrl(text)) + '" target="_blank" rel="noopener noreferrer">' + esc(text) + '</a>';
+		} else if (config.mail) {
+			body = '<a class="cp-ov-link" href="mailto:' + esc(encodeURIComponent(text)) + '">' + esc(text) + '</a>';
+		} else if (config.phone) {
+			body = '<a class="cp-ov-link" href="tel:' + esc(text.replace(/[^\d+]/g, '')) + '">' + esc(text) + '</a>';
+		}
+		return '<div class="cp-ov-fact' + (config.wide ? ' is-wide' : '') + '">' +
+			'<span class="cp-ov-fact-label">' + esc(label) + '</span>' +
+			'<span class="cp-ov-fact-value">' + body + '</span>' +
+		'</div>';
+	}
+
+	function overviewFactsHtml(facts) {
+		var rows = (facts || []).filter(function (fact) { return fact && trimString(fact.value); });
+		if (!rows.length) return '';
+		return '<div class="cp-ov-facts">' + rows.map(function (fact) {
+			return overviewFactHtml(fact.label, fact.value, fact);
+		}).join('') + '</div>';
+	}
+
+	function overviewCardHtml(config) {
+		var actionHtml = '';
+		if (config.target) {
+			actionHtml = '<button type="button" class="cp-ov-card-link" data-nav="' + esc(config.target) + '">' +
+				esc(config.actionLabel || 'Open') + iconSvg('chevronRight') +
+			'</button>';
+		}
+		return '<div' + (config.id ? ' id="' + esc(config.id) + '"' : '') + ' class="cp-ov-card' + (config.wide ? ' is-wide' : '') + (config.tone ? ' is-' + esc(config.tone) : '') + '">' +
+			'<div class="cp-ov-card-head">' +
+				'<span class="cp-ov-card-ico">' + iconSvg(config.icon || 'layers') + '</span>' +
+				'<h3 class="cp-ov-card-title">' + esc(config.title) + '</h3>' +
+				(config.badge ? '<span class="cp-ov-card-badge">' + esc(config.badge) + '</span>' : '') +
+			'</div>' +
+			'<div class="cp-ov-card-body">' + (config.body || '') + '</div>' +
+			actionHtml +
+		'</div>';
+	}
+
+	function overviewEmptyText(text, target, label) {
+		return '<div class="cp-ov-empty">' +
+			'<p>' + esc(text) + '</p>' +
+			(target ? '<button type="button" class="cp-ov-card-link" data-nav="' + esc(target) + '">' + esc(label || 'Add details') + iconSvg('chevronRight') + '</button>' : '') +
+		'</div>';
+	}
+
+	function overviewListRows(listKey) {
+		var definition = LIST_DEFINITIONS[listKey];
+		return ((customerRecord.lists && customerRecord.lists[listKey]) || []).filter(function (row) {
+			return definition.hasContent(row);
+		});
+	}
+
+	function overviewFirstListValue(listKey, property) {
+		var rows = overviewListRows(listKey);
+		for (var index = 0; index < rows.length; index++) {
+			var value = trimString(rows[index][property]);
+			if (value) return value;
+		}
+		return '';
+	}
+
+	function overviewCompletion() {
+		var sections = visibleSections().filter(function (section) {
+			return section.kind !== 'overview';
+		});
+		var tracked = 0;
+		var complete = 0;
+		sections.forEach(function (section) {
+			var progress = sectionProgress(section);
+			if (progress.total === 0) return;
+			tracked++;
+			if (progress.complete) complete++;
+		});
+		return { tracked: tracked, complete: complete, percent: tracked ? Math.round((complete / tracked) * 100) : 0 };
+	}
+
+	function overviewSavedAnswerCount() {
+		var count = 0;
+		Object.keys(customerRecord.values || {}).forEach(function (key) {
+			if (key === 'core_logoUrl' || key === 'core_avatarUrl' || key === 'core_coverUrl') return;
+			if (overviewValueIsFilled(customerRecord.values[key])) count++;
+		});
+		Object.keys(LIST_DEFINITIONS).forEach(function (listKey) {
+			count += overviewListRows(listKey).length;
+		});
+		return count;
+	}
+
+	function overviewDetailGroups() {
+		var groups = [];
+		var values = customerRecord.values || {};
+		var covered = {};
+		var basicFields = coreIdentityFields();
+		var basicList = basicFields.names.concat(basicFields.admin);
+		var basicFacts = [];
+		basicList.forEach(function (field) {
+			covered[field.id] = true;
+			if (field.id === 'core_logoUrl' || field.id === 'core_avatarUrl' || field.id === 'core_coverUrl') return;
+			if (!isFieldFilled(field)) return;
+			basicFacts.push({ label: field.label, value: overviewFieldText(field, values[field.id]), url: field.type === 'url' });
+		});
+		covered.core_tags = true;
+		if (Array.isArray(values.core_tags) && values.core_tags.length) basicFacts.push({ label: 'Tags', value: values.core_tags.join(', ') });
+		if (basicFacts.length) groups.push({ title: 'Basic Information', icon: customerRecord.customerType === 'company' ? 'building' : 'user', facts: basicFacts, target: 'basic' });
+
+		visibleSections().forEach(function (section) {
+			if (section.kind === 'overview' || section.kind === 'basic' || section.kind === 'research') return;
+			var facts = [];
+			if (section.kind === 'contact') {
+				['emails', 'phones'].forEach(function (listKey) {
+					var definition = LIST_DEFINITIONS[listKey];
+					overviewListRows(listKey).forEach(function (row) {
+						var label = definition.titleFor(row, 0);
+						facts.push({ label: definition.title + ' - ' + label, value: trimString(row.value), mail: listKey === 'emails', phone: listKey === 'phones' });
+					});
+				});
+			} else if (section.kind === 'lists') {
+				(section.lists || []).forEach(function (listKey) {
+					var definition = LIST_DEFINITIONS[listKey];
+					overviewListRows(listKey).forEach(function (row, rowIndex) {
+						facts.push({ label: definition.titleFor(row, rowIndex), value: definition.summaryFor(row), wide: true });
+					});
+				});
+			} else {
+				(section.fields || []).forEach(function (field) {
+					covered[field.id] = true;
+					if (!isFieldFilled(field)) return;
+					facts.push({ label: field.label, value: overviewFieldText(field, values[field.id]), url: field.type === 'url', wide: field.type === 'textarea' });
+				});
+			}
+			if (facts.length) {
+				groups.push({ title: section.title, icon: section.icon, facts: facts, target: section.id });
+			}
+		});
+
+		var research = sanitizeResearch(customerRecord.research);
+		if (research.generatedAt) {
+			var researchFacts = [
+				{ label: 'Summary', value: research.summary, wide: true },
+				{ label: 'Industry', value: research.industry },
+				{ label: 'Company size', value: research.companySize },
+				{ label: 'Employees', value: research.employeeCount },
+				{ label: 'Founded', value: research.foundedYear },
+				{ label: 'Website', value: research.website, url: true },
+				{ label: 'Parent company', value: research.parentCompany },
+				{ label: 'Primary market', value: research.primaryMarket },
+				{ label: 'Target customers', value: research.targetCustomers },
+				{ label: 'Differentiators', value: research.differentiators },
+				{ label: 'Locations', value: research.locations },
+				{ label: 'Brand tone', value: research.tone },
+				{ label: 'Certifications', value: research.certifications },
+				{ label: 'Keywords', value: research.keywords },
+				{ label: 'Company description', value: research.companyDescription, wide: true }
+			];
+			research.productsServices.forEach(function (product) {
+				researchFacts.push({ label: 'Product / service', value: [product.name, product.description].filter(Boolean).join(' - '), wide: true });
+			});
+			research.sources.forEach(function (source) {
+				researchFacts.push({ label: 'Source', value: source.label, url: source.url, wide: true });
+			});
+			var researchInNav = currentSections.some(function (section) { return section.id === 'research'; });
+			groups.push({ title: 'Company research', icon: 'spark', facts: researchFacts, target: researchInNav ? 'research' : '' });
+		}
+
+		var otherFacts = [];
+		Object.keys(values).forEach(function (key) {
+			if (covered[key]) return;
+			if (key === 'core_logoUrl' || key === 'core_avatarUrl' || key === 'core_coverUrl') return;
+			if (!overviewValueIsFilled(values[key])) return;
+			otherFacts.push({ label: key.replace(/_/g, ' ').replace(/\b\w/g, function (character) { return character.toUpperCase(); }), value: overviewFieldText({ type: 'text' }, values[key]) });
+		});
+		if (otherFacts.length) groups.push({ title: 'Other saved fields', icon: 'layers', facts: otherFacts });
+
+		return groups;
+	}
+
+	function overviewBodyHtml() {
+		var values = customerRecord.values || {};
+		var research = sanitizeResearch(customerRecord.research);
+		var isCompany = customerRecord.customerType === 'company';
+		var name = customerDisplayName();
+		var tradeName = isCompany ? trimString(values.core_tradeName) : '';
+		var jobTitle = trimString(values.core_jobTitle);
+		var subline = isCompany
+			? (tradeName && tradeName !== name ? tradeName : trimString(values.core_registrationNumber))
+			: jobTitle;
+		var logoUrl = overviewImageUrl(isCompany ? values.core_logoUrl : values.core_avatarUrl);
+		var coverUrl = overviewImageUrl(values.core_coverUrl);
+		var status = trimString(values.core_status);
+		var priority = trimString(values.core_priority);
+		var tags = Array.isArray(values.core_tags) ? values.core_tags.filter(Boolean) : [];
+		var email = overviewFirstListValue('emails', 'value');
+		var phone = overviewFirstListValue('phones', 'value');
+		var website = overviewLinkUrl(research.website);
+		var billingEmail = trimString(values.billingEmail) || overviewFirstListValue('emails', 'value');
+		var people = overviewListRows('contacts');
+		var interactions = overviewListRows('interactions').slice().sort(function (a, b) {
+			return String(b.date || '').localeCompare(String(a.date || ''));
+		});
+		var addresses = overviewListRows('addresses');
+		var completion = overviewCompletion();
+		var readiness = invoiceReadiness();
+		var invoiceSection = currentSections.filter(function (section) { return section.kind === 'invoice'; })[0];
+		var invoiceTarget = invoiceSection ? invoiceSection.id : '';
+		var researchTarget = currentSections.some(function (section) { return section.kind === 'research'; }) ? 'research' : '';
+		var contactTarget = currentSections.some(function (section) { return section.id === 'contact'; }) ? 'contact' : 'basic';
+		var peopleTarget = currentSections.some(function (section) { return section.id === 'people'; }) ? 'people' : '';
+		var addressTarget = currentSections.some(function (section) { return section.id === 'addresses'; }) ? 'addresses' : '';
+		var interactionTarget = currentSections.some(function (section) { return section.id === 'interactions'; }) ? 'interactions' : '';
+		var notesTarget = currentSections.some(function (section) { return section.id === 'notes'; }) ? 'notes' : '';
+
+		var chips = '';
+		if (status) chips += '<span class="cp-ov-chip is-status">' + iconSvg('check') + esc(status) + '</span>';
+		if (priority) chips += '<span class="cp-ov-chip is-priority">' + esc(priority) + '</span>';
+		if (hasProfileSelection()) chips += '<span class="cp-ov-chip is-profile">' + iconSvg('layers') + esc(typeAndProfileLabel()) + '</span>';
+		tags.slice(0, 4).forEach(function (tag) {
+			chips += '<span class="cp-ov-chip">' + esc(tag) + '</span>';
+		});
+		if (tags.length > 4) chips += '<span class="cp-ov-chip">+' + (tags.length - 4) + ' more</span>';
+
+		var contactItems = '';
+		if (email) contactItems += '<a class="cp-ov-contact-item" href="mailto:' + esc(encodeURIComponent(email)) + '">' + iconSvg('mail') + '<span>' + esc(email) + '</span></a>';
+		if (phone) contactItems += '<a class="cp-ov-contact-item" href="tel:' + esc(phone.replace(/[^\d+]/g, '')) + '">' + iconSvg('phone') + '<span>' + esc(phone) + '</span></a>';
+		if (website) contactItems += '<a class="cp-ov-contact-item" href="' + esc(website) + '" target="_blank" rel="noopener noreferrer">' + iconSvg('globe') + '<span>' + esc(website.replace(/^https?:\/\//i, '')) + '</span></a>';
+
+		var heroActions = '<button type="button" class="cp-btn cp-btn-primary" data-nav="basic">' + iconSvg('pencil') + (locked() ? 'View details' : 'Edit details') + '</button>' +
+			'<button type="button" class="cp-btn cp-ov-btn-ghost" data-menu-action="share">' + iconSvg('share') + 'Share</button>' +
+			(researchTarget ? '<button type="button" class="cp-btn cp-ov-btn-ghost" data-nav="' + esc(researchTarget) + '">' + iconSvg('spark') + (research.generatedAt ? 'Research' : 'Research company') + '</button>' : '');
+
+		var stats = '<div class="cp-ov-stats">' +
+			'<div class="cp-ov-stat">' +
+				'<span class="cp-ov-stat-ico is-accent">' + iconSvg('check') + '</span>' +
+				'<div class="cp-ov-stat-main"><span class="cp-ov-stat-value">' + completion.percent + '%</span><span class="cp-ov-stat-label">Profile complete</span></div>' +
+				'<span class="cp-ov-stat-sub">' + completion.complete + ' of ' + completion.tracked + ' sections</span>' +
+				'<div class="cp-ov-stat-meter"><span style="width:' + completion.percent + '%"></span></div>' +
+			'</div>' +
+			'<div class="cp-ov-stat">' +
+				'<span class="cp-ov-stat-ico">' + iconSvg('users') + '</span>' +
+				'<div class="cp-ov-stat-main"><span class="cp-ov-stat-value">' + people.length + '</span><span class="cp-ov-stat-label">People</span></div>' +
+				'<span class="cp-ov-stat-sub">' + (people.length ? 'Linked to this customer' : 'No people linked yet') + '</span>' +
+			'</div>' +
+			'<div class="cp-ov-stat">' +
+				'<span class="cp-ov-stat-ico">' + iconSvg('activity') + '</span>' +
+				'<div class="cp-ov-stat-main"><span class="cp-ov-stat-value">' + interactions.length + '</span><span class="cp-ov-stat-label">Interactions</span></div>' +
+				'<span class="cp-ov-stat-sub">' + (interactions.length && interactions[0].date ? 'Last ' + esc(formatShortDate(interactions[0].date)) : 'Nothing logged yet') + '</span>' +
+			'</div>' +
+			(invoiceSection
+				? '<div class="cp-ov-stat is-clickable" data-nav="' + esc(invoiceTarget) + '">' +
+					'<span class="cp-ov-stat-ico' + (readiness.complete ? ' is-success' : '') + '">' + iconSvg('card') + '</span>' +
+					'<div class="cp-ov-stat-main"><span class="cp-ov-stat-value">' + readiness.done + '/' + readiness.total + '</span><span class="cp-ov-stat-label">Invoice checks</span></div>' +
+					'<span class="cp-ov-stat-sub">' + (readiness.complete ? 'Ready to invoice' : 'Billing details to finish') + '</span>' +
+					'<div class="cp-ov-stat-meter is-success"><span style="width:' + (readiness.total ? Math.round((readiness.done / readiness.total) * 100) : 0) + '%"></span></div>' +
+				'</div>'
+				: '<div class="cp-ov-stat">' +
+					'<span class="cp-ov-stat-ico">' + iconSvg('layers') + '</span>' +
+					'<div class="cp-ov-stat-main"><span class="cp-ov-stat-value">' + overviewSavedAnswerCount() + '</span><span class="cp-ov-stat-label">Saved answers</span></div>' +
+					'<span class="cp-ov-stat-sub">Across this profile</span>' +
+				'</div>') +
+		'</div>';
+
+		var cards = [];
+
+		var relationshipFacts = [
+			{ label: 'Status', value: status },
+			{ label: 'Priority', value: priority },
+			{ label: 'Source', value: trimString(values.core_source) },
+			{ label: 'Account owner', value: trimString(values.core_owner) },
+			{ label: 'Customer since', value: formatShortDate(trimString(values.core_since)) },
+			{ label: 'Next follow-up', value: formatShortDate(trimString(values.core_nextFollowUp)) },
+			{ label: 'Tags', value: tags.join(', '), wide: true }
+		].filter(function (fact) { return trimString(fact.value); });
+		cards.push(overviewCardHtml({
+			title: 'Relationship', icon: 'star', body: relationshipFacts.length ? overviewFactsHtml(relationshipFacts) : overviewEmptyText('Add status, priority and ownership so the next person knows where this stands.', 'basic', 'Complete basic details'), target: 'basic', actionLabel: 'Details'
+		}));
+
+		var contactFacts = [];
+		overviewListRows('emails').forEach(function (row) { contactFacts.push({ label: 'Email' + (trimString(row.label) ? ' - ' + trimString(row.label) : ''), value: trimString(row.value), mail: true }); });
+		overviewListRows('phones').forEach(function (row) { contactFacts.push({ label: 'Phone' + (trimString(row.label) ? ' - ' + trimString(row.label) : ''), value: trimString(row.value), phone: true }); });
+		if (website) contactFacts.push({ label: 'Website', value: website, url: true });
+		if (addresses.length) contactFacts.push({ label: 'Location', value: [addresses[0].city, addresses[0].country].filter(Boolean).join(', '), wide: true });
+		cards.push(overviewCardHtml({
+			title: 'Contact & links', icon: 'mail', body: contactFacts.length ? overviewFactsHtml(contactFacts) : overviewEmptyText('Add the email addresses and phone numbers your team uses.', contactTarget, 'Add contact details'), target: contactTarget, actionLabel: 'Open'
+		}));
+
+		var billingFacts = [
+			{ label: 'Billing name', value: trimString(values.billingLegalName) || (isCompany ? trimString(values.core_legalName) : name), wide: true },
+			{ label: 'Billing email', value: billingEmail, mail: true },
+			{ label: 'Payment terms', value: overviewOptionLabel({ options: PAYMENT_TERM_OPTIONS }, trimString(values.paymentTerms)) },
+			{ label: 'Currency', value: trimString(values.currency) },
+			{ label: 'Invoice delivery', value: overviewOptionLabel({ options: INVOICE_DELIVERY_OPTIONS }, trimString(values.invoiceDelivery)) },
+			{ label: 'Tax / VAT number', value: trimString(values.billingTaxId) || trimString(values.core_taxNumber) },
+			{ label: 'PO number', value: trimString(values.purchaseOrderNumber) }
+		].filter(function (fact) { return trimString(fact.value); });
+		var billingPercent = readiness.total ? Math.round((readiness.done / readiness.total) * 100) : 0;
+		var billingBody = '<div class="cp-ov-billing' + (readiness.complete ? ' is-ready' : '') + '">' +
+			'<div class="cp-ov-billing-head"><span>' + (readiness.complete ? 'Ready to invoice' : 'Billing readiness') + '</span><strong>' + readiness.done + ' / ' + readiness.total + '</strong></div>' +
+			'<div class="cp-ov-stat-meter is-success"><span style="width:' + billingPercent + '%"></span></div>' +
+		'</div>' + (billingFacts.length ? overviewFactsHtml(billingFacts) : '');
+		if (invoiceSection) {
+			cards.push(overviewCardHtml({
+				title: 'Billing & invoicing', icon: 'card', body: billingBody, target: invoiceTarget, actionLabel: 'Open billing', badge: readiness.complete ? 'Ready' : ''
+			}));
+		}
+
+		var peopleBody = '';
+		if (people.length) {
+			peopleBody = '<div class="cp-ov-rows">' + people.slice(0, 5).map(function (row) {
+				var detail = [trimString(row.jobTitle), trimString(row.email) || trimString(row.phone)].filter(Boolean).join(' - ');
+				return '<div class="cp-ov-row">' +
+					'<span class="cp-ov-avatar">' + esc(overviewInitials(row.name)) + '</span>' +
+					'<span class="cp-ov-row-text"><strong>' + esc(trimString(row.name) || 'Unnamed person') + '</strong>' + (detail ? '<span>' + esc(detail) + '</span>' : '') + '</span>' +
+				'</div>';
+			}).join('') + (people.length > 5 ? '<div class="cp-ov-row-more">+' + (people.length - 5) + ' more</div>' : '') + '</div>';
+		} else {
+			peopleBody = overviewEmptyText('No people linked yet. Add the people you deal with.', peopleTarget, 'Add a person');
+		}
+		cards.push(overviewCardHtml({ title: 'People', icon: 'users', body: peopleBody, target: peopleTarget, actionLabel: 'All people', badge: people.length ? String(people.length) : '' }));
+
+		var interactionBody = '';
+		if (interactions.length) {
+			interactionBody = '<div class="cp-ov-timeline">' + interactions.slice(0, 3).map(function (row) {
+				var meta = [formatShortDate(trimString(row.date)), trimString(row.channel), trimString(row.outcome)].filter(Boolean).join(' - ');
+				var next = trimString(row.nextStep) ? '<span class="cp-ov-timeline-next">Next: ' + esc(trimString(row.nextStep)) + '</span>' : '';
+				return '<div class="cp-ov-timeline-item">' +
+					'<span class="cp-ov-timeline-dot"></span>' +
+					'<div class="cp-ov-timeline-body"><span class="cp-ov-timeline-meta">' + esc(meta) + '</span>' +
+						'<strong>' + esc(shortText(row.summary, 140) || 'Interaction') + '</strong>' + next +
+					'</div>' +
+				'</div>';
+			}).join('') + '</div>';
+		} else {
+			interactionBody = overviewEmptyText('Log the last call, email or meeting to keep the history useful.', interactionTarget, 'Log interaction');
+		}
+		cards.push(overviewCardHtml({ title: 'Recent interactions', icon: 'activity', body: interactionBody, target: interactionTarget, actionLabel: 'All interactions' }));
+
+		var addressBody = '';
+		if (addresses.length) {
+			addressBody = '<div class="cp-ov-rows">' + addresses.slice(0, 3).map(function (row) {
+				var lines = [trimString(row.line1), trimString(row.line2), [trimString(row.city), trimString(row.region), trimString(row.postal)].filter(Boolean).join(', '), trimString(row.country)].filter(Boolean);
+				return '<div class="cp-ov-row is-stacked">' +
+					'<span class="cp-ov-row-text"><strong>' + esc(trimString(row.label) || trimString(row.type) || 'Address') + '</strong>' + (lines.length ? '<span>' + esc(lines.join(' - ')) + '</span>' : '') + '</span>' +
+				'</div>';
+			}).join('') + '</div>';
+		} else {
+			addressBody = overviewEmptyText('No additional addresses yet.', addressTarget, 'Add an address');
+		}
+		cards.push(overviewCardHtml({ title: 'Other addresses', icon: 'pin', body: addressBody, target: addressTarget, actionLabel: 'All addresses' }));
+
+		var researchFacts = [
+			{ label: 'Industry', value: research.industry },
+			{ label: 'Company size', value: research.companySize },
+			{ label: 'Founded', value: research.foundedYear },
+			{ label: 'Employees', value: research.employeeCount },
+			{ label: 'Website', value: research.website, url: true },
+			{ label: 'Parent company', value: research.parentCompany },
+			{ label: 'Market', value: research.primaryMarket },
+			{ label: 'Locations', value: research.locations, wide: true }
+		];
+		var researchBody = research.generatedAt
+			? (research.summary ? '<p class="cp-ov-summary">' + esc(research.summary) + '</p>' : '') + overviewFactsHtml(researchFacts)
+			: overviewEmptyText('No company research yet. Read the public website and fill the factual fields in one pass.', researchTarget, 'Research company');
+		if (isCompany && researchTarget) {
+			cards.push(overviewCardHtml({ title: 'Company research', icon: 'spark', body: researchBody, target: researchTarget, actionLabel: 'Open research', badge: research.generatedAt ? 'Researched' : 'Not started' }));
+		}
+
+		var notes = trimString(values.core_notes);
+		cards.push(overviewCardHtml({
+			title: 'Notes', icon: 'note', body: notes ? '<p class="cp-ov-note">' + esc(notes) + '</p>' : overviewEmptyText('Anything the next person needs to know before they call.', notesTarget, 'Add a note'), target: notesTarget, actionLabel: 'Open notes'
+		}));
+
+		var profileChips = '';
+		currentProfiles().forEach(function (profile) {
+			profileChips += '<span class="cp-ov-set-chip">' + iconSvg('layers') + esc(profile.name) + '</span>';
+		});
+		if (customerRecord.focus && customerRecord.focus.length) {
+			profileChips += '<div class="cp-ov-focus-row"><span class="cp-ov-set-note">Active focus areas</span>';
+			customerRecord.focus.forEach(function (focusId) {
+				var area = FOCUS_AREAS.filter(function (item) { return item.id === focusId; })[0];
+				profileChips += '<span class="cp-ov-set-chip is-focus">' + esc(area ? area.label : focusId) + '</span>';
+			});
+			profileChips += '</div>';
+		}
+		cards.push(overviewCardHtml({
+			title: 'Question sets', icon: 'dashboard', body: profileChips || overviewEmptyText('Choose a question set in Basic Information to load the right sections.', 'basic', 'Choose question sets'), target: 'basic', actionLabel: 'Change', wide: true
+		}));
+
+		var groups = overviewDetailGroups();
+		var detailHtml = groups.length
+			? '<div class="cp-ov-detail-groups">' + groups.map(function (group) {
+				return '<div class="cp-ov-detail-group">' +
+					'<div class="cp-ov-detail-head">' +
+						'<span class="cp-ov-detail-ico">' + iconSvg(group.icon) + '</span>' +
+						'<h4>' + esc(group.title) + '</h4>' +
+						(group.target ? '<button type="button" class="cp-ov-card-link" data-nav="' + esc(group.target) + '">Edit' + iconSvg('chevronRight') + '</button>' : '') +
+					'</div>' +
+					overviewFactsHtml(group.facts) +
+				'</div>';
+			}).join('') + '</div>'
+			: overviewEmptyText('Nothing entered yet. Start with the basic details.', 'basic', 'Start with basic details');
+		cards.push(overviewCardHtml({
+			id: 'cp-ov-all-details', wide: true, title: 'All profile details', icon: 'layers',
+			body: detailHtml,
+			badge: groups.length ? groups.length + (groups.length === 1 ? ' group' : ' groups') : ''
+		}));
+
+		return '<div class="cp-overview">' +
+			'<div class="cp-ov-hero' + (coverUrl ? ' has-cover' : '') + (logoUrl ? ' has-logo' : '') + '">' +
+				'<div class="cp-ov-cover"' + (coverUrl ? ' style="background-image:url(&quot;' + esc(coverUrl) + '&quot;)"' : '') + '></div>' +
+				'<div class="cp-ov-hero-scrim"></div>' +
+				'<div class="cp-ov-hero-inner">' +
+					'<div class="cp-ov-logo">' + (logoUrl ? '<img src="' + esc(logoUrl) + '" alt="' + esc(name) + ' logo">' : '<span>' + esc(overviewInitials(name)) + '</span>') + '</div>' +
+					'<div class="cp-ov-identity">' +
+						'<span class="cp-ov-eyebrow">' + esc(isCompany ? 'Company dashboard' : 'Customer dashboard') + '</span>' +
+						'<h1 class="cp-ov-name">' + esc(name) + '</h1>' +
+						(subline ? '<p class="cp-ov-sub">' + esc(subline) + '</p>' : '') +
+						(chips ? '<div class="cp-ov-chips">' + chips + '</div>' : '') +
+						(contactItems ? '<div class="cp-ov-contact">' + contactItems + '</div>' : '') +
+					'</div>' +
+					'<div class="cp-ov-actions">' + heroActions + '</div>' +
+				'</div>' +
+			'</div>' +
+			stats +
+			'<div class="cp-ov-cards">' + cards.join('') + '</div>' +
+		'</div>';
 	}
 
 	/* ── Basic Information ── */
@@ -2002,13 +2626,17 @@
 				{ id: 'core_legalName', label: 'Legal company name', type: 'text', width: 'half', required: true, placeholder: 'Registered legal name' },
 				{ id: 'core_tradeName', label: 'Trade name', type: 'text', width: 'half', placeholder: 'Name used with customers' },
 				{ id: 'core_registrationNumber', label: 'Registration number', type: 'text', width: 'half' },
-				{ id: 'core_taxNumber', label: 'Tax / VAT number', type: 'text', width: 'half' }
+				{ id: 'core_taxNumber', label: 'Tax / VAT number', type: 'text', width: 'half' },
+				{ id: 'core_logoUrl', label: 'Company logo URL', type: 'url', width: 'half', placeholder: 'https://.../logo.png', optional: true },
+				{ id: 'core_coverUrl', label: 'Dashboard cover image URL', type: 'url', width: 'half', placeholder: 'https://.../cover.jpg', optional: true }
 			]
 			: [
 				{ id: 'core_firstName', label: 'First name', type: 'text', width: 'half', required: true },
 				{ id: 'core_lastName', label: 'Last name', type: 'text', width: 'half' },
 				{ id: 'core_preferredName', label: 'Preferred name', type: 'text', width: 'half' },
-				{ id: 'core_jobTitle', label: 'Job title', type: 'text', width: 'half' }
+				{ id: 'core_jobTitle', label: 'Job title', type: 'text', width: 'half' },
+				{ id: 'core_avatarUrl', label: 'Photo URL', type: 'url', width: 'half', placeholder: 'https://.../photo.jpg', optional: true },
+				{ id: 'core_coverUrl', label: 'Dashboard cover image URL', type: 'url', width: 'half', placeholder: 'https://.../cover.jpg', optional: true }
 			];
 		var adminFields = [
 			{ id: 'core_status', label: 'Status', type: 'select', options: statusOptions(), width: 'third' },
@@ -2307,6 +2935,525 @@
 		'</div>';
 	}
 
+	/* ── Invoice readiness ── */
+	function billingAddressRow() {
+		var rows = (customerRecord.lists && customerRecord.lists.addresses) || [];
+		for (var index = 0; index < rows.length; index++) {
+			var row = rows[index];
+			var type = trimString(row.type);
+			var label = trimString(row.label);
+			if (type === 'Billing' || label.toLowerCase().indexOf('billing') > -1) return row;
+		}
+		return null;
+	}
+
+	function invoiceReadiness() {
+		var values = customerRecord.values || {};
+		var billingAddress = billingAddressRow();
+		var contacts = (customerRecord.lists && customerRecord.lists.contacts) || [];
+		var emails = (customerRecord.lists && customerRecord.lists.emails) || [];
+		var invoiceSection = currentSections.filter(function (section) { return section.kind === 'invoice'; })[0];
+		var invoiceTarget = invoiceSection ? invoiceSection.id : 'basic';
+		var commercialTarget = invoiceTarget;
+		var personName = [trimString(values.core_firstName), trimString(values.core_lastName)].filter(Boolean).join(' ') || trimString(values.core_preferredName);
+		var checks = [];
+		function add(key, label, ok, hint, target) {
+			checks.push({ key: key, label: label, ok: !!ok, hint: hint || '', target: target || 'basic' });
+		}
+		add('billingName', 'Billing name', !!(trimString(values.billingLegalName) || trimString(values.core_legalName) || trimString(values.core_tradeName) || personName), 'Add the legal or billing name in Basic Information.', 'basic');
+		add('billingContact', 'Billing contact', !!(trimString(values.billingContactName) || contacts.some(function (row) { return trimString(row.name) && (trimString(row.roleInPurchase) === 'Billing contact' || trimString(row.department).toLowerCase().indexOf('financ') > -1); })), 'Add a billing contact in Billing & invoicing or People.', invoiceTarget);
+		add('billingEmail', 'Billing email', !!(trimString(values.billingEmail) || emails.some(function (row) { return trimString(row.value); }) || contacts.some(function (row) { return trimString(row.email); })), 'Add a billing email in Billing & invoicing, Contact & Links or People.', invoiceTarget);
+		add('billingAddress', 'Billing address', !!(trimString(values.billingAddressLine1) || trimString(values.billingCity) || (billingAddress && LIST_DEFINITIONS.addresses.hasContent(billingAddress))), 'Add the invoice address in Billing & invoicing or mark an address as Billing in Other addresses.', invoiceTarget);
+		add('taxId', 'Tax / VAT number', !!(trimString(values.billingTaxId) || trimString(values.core_taxNumber)), 'Add the tax or VAT number in Basic Information or Billing & invoicing.', invoiceTarget);
+		add('paymentTerms', 'Payment terms', !!trimString(values.paymentTerms), 'Choose payment terms in Billing & invoicing.', commercialTarget);
+		add('currency', 'Invoice currency', !!trimString(values.currency), 'Choose the invoice currency in Billing & invoicing.', commercialTarget);
+		add('invoiceDelivery', 'Invoice delivery', !!trimString(values.invoiceDelivery), 'Choose how the customer receives invoices in Billing & invoicing.', invoiceTarget);
+		if (values.purchaseOrderRequired === true) {
+			add('purchaseOrderNumber', 'PO number', !!trimString(values.purchaseOrderNumber), 'This customer requires a PO. Add the PO number in Billing & invoicing.', invoiceTarget);
+		}
+		var done = checks.filter(function (check) { return check.ok; }).length;
+		return { checks: checks, done: done, total: checks.length, complete: checks.length > 0 && done === checks.length };
+	}
+
+	function refreshInvoiceReadinessDom() {
+		var holder = document.querySelector('.cp-invoice-readiness');
+		if (!holder) return;
+		holder.outerHTML = invoiceReadinessHtml();
+	}
+
+	function invoiceReadinessHtml() {
+		var readiness = invoiceReadiness();
+		var percent = readiness.total ? Math.round((readiness.done / readiness.total) * 100) : 0;
+		var rows = readiness.checks.map(function (check) {
+			return '<div class="cp-invoice-check' + (check.ok ? ' is-done' : ' is-missing') + '">' +
+				'<span class="cp-invoice-check-ico">' + iconSvg(check.ok ? 'check' : 'warning') + '</span>' +
+				'<span class="cp-invoice-check-body"><strong>' + esc(check.label) + '</strong>' +
+					(check.ok ? '<span>Ready</span>' : '<span>' + esc(check.hint) + '</span>') +
+				'</span>' +
+				(check.ok ? '' : '<button type="button" class="cp-btn cp-btn-sm" data-nav="' + esc(check.target) + '">Open</button>') +
+			'</div>';
+		}).join('');
+		return '<div class="cp-invoice-readiness' + (readiness.complete ? ' is-ready' : '') + '">' +
+			'<div class="cp-invoice-readiness-head">' +
+				'<span class="cp-invoice-readiness-ico">' + iconSvg('card') + '</span>' +
+				'<div class="cp-invoice-readiness-text"><strong>Can we invoice this customer?</strong><span>' + (readiness.complete ? 'Yes - the billing contact, address, terms and references are ready.' : readiness.done + ' of ' + readiness.total + ' billing checks ready') + '</span></div>' +
+				'<span class="cp-invoice-readiness-score">' + percent + '%</span>' +
+			'</div>' +
+			'<div class="cp-invoice-meter"><span style="width:' + percent + '%"></span></div>' +
+			'<div class="cp-invoice-checks">' + rows + '</div>' +
+		'</div>';
+	}
+
+	/* ── Company research ── */
+	var RESEARCH_PROMPT = [
+		'CUSTOMER_COMPANY_RESEARCH',
+		'You are a company research analyst. Read the supplied company sources and return ONE JSON object only, no markdown and no commentary.',
+		'Schema: {"summary":"3-4 factual sentences","industry":"short industry label","companySize":"one of 1-9, 10-49, 50-249, 250-999, 1,000+ or empty","foundedYear":"YYYY or empty","website":"https://... or empty","companyDescription":"what the company does","parentCompany":"name or empty","primaryMarket":"where it sells","targetCustomers":"who it serves","differentiators":"what sets it apart","keywords":"comma separated","locations":"cities or regions","employeeCount":"number or empty","tone":"brand tone in a few words","certifications":"comma separated","productsServices":[{"name":"","description":""}]}',
+		'Use only facts found in the supplied text. Use "" or [] when a fact is unknown. Never invent names, numbers or certifications. Limit productsServices to 8 items.'
+	].join(' ');
+
+	function researchSectionBodyHtml() {
+		var research = customerRecord.research || defaultResearch();
+		var running = researchRunState.status === 'running';
+		var lockedNow = locked();
+		var draftUrl = researchUrlDraft || trimString(customerRecord.values.website) || research.website || '';
+		var draftNotes = researchNotesDraft || '';
+		var statusHtml = '';
+		if (running) {
+			statusHtml = '<div class="cp-research-running" id="cp-research-running">' +
+				'<div class="cp-research-running-head"><span class="cp-spinner"></span><strong>' + esc(researchRunState.message || 'Researching...') + '</strong></div>' +
+				'<pre class="cp-research-stream" id="cp-research-stream">' + esc(researchRunState.stream || 'Waiting for the first result...') + '</pre>' +
+			'</div>';
+		} else if (researchRunState.status === 'error') {
+			statusHtml = '<div class="cp-research-error">' + iconSvg('warning') + '<span>' + esc(researchRunState.message || 'Research failed.') + '</span></div>';
+		}
+		return '<div class="cp-research-shell">' +
+			'<div class="cp-research-hero">' +
+				'<span class="cp-research-hero-ico">' + iconSvg('spark') + '</span>' +
+				'<div class="cp-research-hero-text"><h3>Research this company</h3><p>Read the public website, then turn the facts into profile fields. Nothing is written until you review and apply it.</p></div>' +
+				(research.generatedAt ? '<span class="cp-research-badge">Researched ' + esc(formatShortDate(research.generatedAt.slice(0, 10))) + '</span>' : '<span class="cp-research-badge is-muted">Not researched yet</span>') +
+			'</div>' +
+			'<div class="cp-research-form">' +
+				'<div class="cp-field cp-field-full">' +
+					'<label class="cp-label" for="cp-research-url">Company website</label>' +
+					'<div class="cp-research-input-row">' +
+						'<input class="cp-input" type="url" id="cp-research-url" placeholder="https://customer.com" value="' + esc(draftUrl) + '"' + (lockedNow || running ? ' disabled' : '') + '>' +
+						'<button type="button" class="cp-btn cp-btn-primary cp-research-run" data-research-run' + (lockedNow || running ? ' disabled' : '') + '>' + iconSvg('spark') + (research.generatedAt ? 'Research again' : 'Research') + '</button>' +
+					'</div>' +
+					'<span class="cp-field-help">Uses the customer website and saves the source links with the result. If website reading is not enabled, paste the text below.</span>' +
+				'</div>' +
+				'<div class="cp-field cp-field-full">' +
+					'<label class="cp-label" for="cp-research-notes">Extra source text <span class="cp-hint">(optional)</span></label>' +
+					'<textarea class="cp-input cp-textarea" id="cp-research-notes" rows="3" placeholder="Paste About, services or annual-report text here."' + (lockedNow || running ? ' disabled' : '') + '>' + esc(draftNotes) + '</textarea>' +
+				'</div>' +
+			'</div>' +
+			statusHtml +
+			(research.generatedAt ? researchResultsHtml(research) : researchEmptyHtml()) +
+		'</div>';
+	}
+
+	function researchEmptyHtml() {
+		return '<div class="cp-research-empty">' +
+			iconSvg('search') +
+			'<strong>No research yet</strong>' +
+			'<span>Add the company website above, or paste source text, then press Research. You will review every suggested value before it is saved.</span>' +
+			'<div class="cp-research-empty-steps"><span><b>1</b> Read the website</span><span><b>2</b> Review facts</span><span><b>3</b> Apply selected fields</span></div>' +
+		'</div>';
+	}
+
+	function researchResultsHtml(research) {
+		var facts = [
+			{ label: 'Industry', value: research.industry },
+			{ label: 'Employees', value: research.companySize || research.employeeCount },
+			{ label: 'Founded', value: research.foundedYear },
+			{ label: 'Website', value: research.website },
+			{ label: 'Primary market', value: research.primaryMarket },
+			{ label: 'Locations', value: research.locations },
+			{ label: 'Target customers', value: research.targetCustomers },
+			{ label: 'Brand tone', value: research.tone }
+		].filter(function (fact) { return trimString(fact.value); });
+		var factsHtml = facts.map(function (fact) {
+			return '<div class="cp-research-fact"><span>' + esc(fact.label) + '</span><strong>' + esc(fact.value) + '</strong></div>';
+		}).join('');
+		var products = (research.productsServices || []).map(function (product) {
+			return '<div class="cp-research-product"><strong>' + esc(product.name) + '</strong>' + (product.description ? '<span>' + esc(product.description) + '</span>' : '') + '</div>';
+		}).join('');
+		var sourceHtml = researchSourcesHtml(research.sources);
+		var failedHtml = researchSourcesHtml(research.failedSources, ' is-failed');
+		var keywordText = Array.isArray(research.keywords) ? research.keywords.join(', ') : trimString(research.keywords);
+		return '<div class="cp-research-result">' +
+			'<div class="cp-research-result-head">' +
+				'<div><span class="cp-research-kicker">Research brief</span><h4>' + esc(research.sourceLabel || 'Company brief') + '</h4></div>' +
+				'<div class="cp-research-result-actions">' +
+					'<button type="button" class="cp-btn cp-btn-sm cp-btn-primary" data-research-apply' + (locked() ? ' disabled' : '') + '>' + iconSvg('check') + 'Apply to profile</button>' +
+					'<button type="button" class="cp-btn cp-btn-sm cp-btn-danger" data-research-clear' + (locked() ? ' disabled' : '') + '>Clear</button>' +
+				'</div>' +
+			'</div>' +
+			(research.summary ? '<p class="cp-research-summary">' + esc(research.summary) + '</p>' : '') +
+			(factsHtml ? '<div class="cp-research-facts">' + factsHtml + '</div>' : '') +
+			(keywordText ? '<div class="cp-research-keywords"><span class="cp-label">Keywords</span>' + keywordText.split(',').map(function (keyword) { return '<span class="cp-tag">' + esc(keyword.trim()) + '</span>'; }).join('') + '</div>' : '') +
+			(products ? '<div class="cp-research-products"><span class="cp-label">Products and services</span>' + products + '</div>' : '') +
+			(sourceHtml ? '<div class="cp-research-sources"><span class="cp-label">Read from</span>' + sourceHtml + '</div>' : '') +
+			(failedHtml ? '<div class="cp-research-sources is-failed"><span class="cp-label">Not readable</span>' + failedHtml + '</div>' : '') +
+			'<div class="cp-research-foot">' + iconSvg('shield') + 'Review before applying. Research never overwrites a filled field unless you tick it.</div>' +
+		'</div>';
+	}
+
+	function researchSourcesHtml(sources, suffix) {
+		if (!Array.isArray(sources) || !sources.length) return '';
+		return sources.map(function (source) {
+			var label = esc(source.label || source.url || 'Source');
+			var url = trimString(source.url);
+			var safeUrl = /^https?:\/\//i.test(url) ? url : '';
+			return safeUrl
+				? '<a class="cp-research-source' + (suffix || '') + '" href="' + esc(safeUrl) + '" target="_blank" rel="noopener">' + iconSvg('globe') + label + '</a>'
+				: '<span class="cp-research-source' + (suffix || '') + '">' + iconSvg('globe') + label + '</span>';
+		}).join('');
+	}
+
+	function updateResearchStreamDom() {
+		var node = document.getElementById('cp-research-stream');
+		if (node) node.textContent = researchRunState.stream || 'Waiting for the first result...';
+		var status = document.querySelector('#cp-research-running strong');
+		if (status) status.textContent = researchRunState.message || 'Researching...';
+	}
+
+	function runCustomerResearch() {
+		if (locked() || researchRunState.status === 'running') return;
+		var urlInput = document.getElementById('cp-research-url');
+		var notesInput = document.getElementById('cp-research-notes');
+		var url = trimString(urlInput ? urlInput.value : '') || researchUrlDraft || trimString(customerRecord.values.website) || customerRecord.research.website || '';
+		var notes = trimString(notesInput ? notesInput.value : '') || researchNotesDraft;
+		researchUrlDraft = url;
+		researchNotesDraft = notes;
+		if (!url && !notes) {
+			notify('Add a company website or paste source text first.', 'warning');
+			var field = document.getElementById('cp-research-url');
+			if (field) field.focus();
+			return;
+		}
+		researchRunState = { status: 'running', message: url ? 'Reading ' + researchSourceLabel(url) + '...' : 'Writing a brief from the pasted text...', stream: '' };
+		renderAll();
+		if (!url) {
+			finishResearchRequest(notes, '', 'Pasted text');
+			return;
+		}
+		fetchResearchPage(url, function (error, text) {
+			if (error) {
+				if (notes) {
+					finishResearchRequest(notes, '', 'Pasted text');
+					return;
+				}
+				researchRunState = { status: 'error', message: error, stream: '' };
+				renderAll();
+				return;
+			}
+			finishResearchRequest(text + (notes ? '\n\nADDITIONAL TEXT:\n' + notes : ''), url, researchSourceLabel(url));
+		});
+	}
+
+	function researchSourceLabel(url) {
+		try { return new URL(url).hostname.replace(/^www\./, ''); } catch (error) { return 'the company website'; }
+	}
+
+	function fetchResearchPage(url, callback) {
+		if (typeof tool.requestFileBinary !== 'function') {
+			callback('Website reading is not enabled for this field. Paste the source text below instead.');
+			return;
+		}
+		if (!/^https?:\/\//i.test(url)) {
+			callback('The website must start with http:// or https://.');
+			return;
+		}
+		tool.requestFileBinary({ url: url, maxBytes: 2500000, timeoutMs: 25000 }, function (errorCode, result) {
+			if (errorCode) {
+				callback(describeResearchFetchError(errorCode, result));
+				return;
+			}
+			var decoded = '';
+			try {
+				decoded = new TextDecoder('utf-8').decode(new Uint8Array(result.bytes));
+			} catch (error) {
+				decoded = '';
+			}
+			if (!decoded) {
+				callback('The page did not return readable text. Paste the source text below instead.');
+				return;
+			}
+			var text = extractResearchText(decoded);
+			if (text.replace(/\s+/g, ' ').trim().length < 180) {
+				callback('The page returned too little readable text. Paste the source text below instead.');
+				return;
+			}
+			callback(null, text);
+		});
+	}
+
+	function describeResearchFetchError(errorCode, result) {
+		var messages = {
+			not_configured: 'Website reading is not enabled for this field.',
+			blocked_host: 'This website is not in the allowed hosts list.',
+			invalid_url: 'The website link looks invalid.',
+			too_large: 'The page is too large to read.',
+			http_error: 'The website answered with an error.',
+			timeout: 'The website took too long to answer.',
+			network: 'The website could not be read. It may block automated reading.',
+			cancelled: 'Reading the website was cancelled.'
+		};
+		return (messages[errorCode] || ('The website could not be read (' + errorCode + ').')) + (result && result.detail ? ' ' + result.detail : '');
+	}
+
+	function extractResearchText(html) {
+		try {
+			var doc = new DOMParser().parseFromString(html, 'text/html');
+			var blocked = doc.querySelectorAll('script, style, svg, iframe, template, noscript');
+			for (var index = blocked.length - 1; index >= 0; index--) {
+				if (blocked[index].parentNode) blocked[index].parentNode.removeChild(blocked[index]);
+			}
+			var title = String(doc.title || '').trim();
+			var descriptionNode = doc.querySelector('meta[name="description"], meta[property="og:description"]');
+			var description = descriptionNode ? String(descriptionNode.getAttribute('content') || '').trim() : '';
+			var headings = Array.prototype.slice.call(doc.querySelectorAll('h1, h2')).slice(0, 12).map(function (node) { return String(node.textContent || '').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+			var body = doc.body ? String(doc.body.textContent || '').replace(/\s+/g, ' ').trim() : '';
+			return [title ? 'TITLE: ' + title : '', description ? 'DESCRIPTION: ' + description : '', headings.length ? 'HEADINGS: ' + headings.join(' | ') : '', body.slice(0, 80000)].filter(Boolean).join('\n');
+		} catch (error) {
+			return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80000);
+		}
+	}
+
+	function buildResearchContext(text, url, label) {
+		var values = customerRecord.values || {};
+		var lines = [
+			'Customer company: ' + (values.core_legalName || values.core_tradeName || customerDisplayName()),
+			'Website: ' + (url || '(pasted text)'),
+			'Existing industry: ' + (values.industry || values.industryOther || '(not set)'),
+			'Existing description: ' + (values.companyDescription || '(not set)'),
+			'Source: ' + label
+		];
+		lines.push('');
+		lines.push('SOURCE TEXT:');
+		lines.push(String(text || '').slice(0, 80000));
+		return lines.join('\n');
+	}
+
+	function requestResearchAi(prompt, context, callbacks) {
+		var settled = false;
+		function finish(text) {
+			if (settled) return;
+			settled = true;
+			callbacks.onComplete(text || '');
+		}
+		function fail(error) {
+			if (settled) return;
+			settled = true;
+			callbacks.onError(error ? String(error) : 'The AI request failed.');
+		}
+		if (typeof tool.requestAIStream === 'function') {
+			try {
+				tool.requestAIStream(prompt, context, {
+					onToken: function (token) { if (!settled) callbacks.onToken(String(token || '')); },
+					onComplete: finish,
+					onError: fail
+				});
+				return;
+			} catch (error) {
+				// Fall back to the non-streaming request.
+			}
+		}
+		if (typeof tool.requestAI === 'function') {
+			tool.requestAI(prompt, context, function (error, text) {
+				if (!text) { fail(error); return; }
+				finish(text);
+			});
+			return;
+		}
+		fail('AI is not enabled for this field. Ask an administrator to enable allowAi.');
+	}
+
+	function finishResearchRequest(text, url, label) {
+		researchRunState = { status: 'running', message: 'AI is turning the source into profile data...', stream: '' };
+		renderAll();
+		var raw = '';
+		requestResearchAi(RESEARCH_PROMPT, buildResearchContext(text, url, label), {
+			onToken: function (token) {
+				raw += token;
+				researchRunState.stream = readableResearchPreview(raw);
+				updateResearchStreamDom();
+			},
+			onComplete: function (fullText) {
+				raw = fullText || raw;
+				var parsed = parseResearchJson(raw);
+				if (!parsed) {
+					researchRunState = { status: 'error', message: 'The AI answer could not be read. Try again or paste more source text.', stream: '' };
+					renderAll();
+					notify('Research failed: the AI answer could not be read.', 'error');
+					return;
+				}
+				var research = normalizeResearchResult(parsed, url, label);
+				research.generatedAt = nowISO();
+				customerRecord.research = research;
+				saveNow();
+				researchRunState = { status: 'idle', message: '', stream: '' };
+				renderAll();
+				notify('Company research is ready. Review and apply the fields you want.', 'success');
+			},
+			onError: function (error) {
+				researchRunState = { status: 'error', message: error, stream: '' };
+				renderAll();
+				notify('Research failed: ' + error, 'error');
+			}
+		});
+	}
+
+	function readableResearchPreview(rawText) {
+		var raw = String(rawText || '');
+		var values = [];
+		var pairPattern = /"([a-zA-Z][a-zA-Z0-9]*)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+		var match;
+		while ((match = pairPattern.exec(raw))) {
+			var value = match[2].replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\').trim();
+			if (value) values.push(value);
+		}
+		var preview = values.join('\n\n');
+		if (!preview) preview = raw.replace(/[{}\[\]"]/g, ' ').replace(/\s+/g, ' ').trim();
+		return preview.length > 700 ? preview.slice(-700) : preview;
+	}
+
+	function parseResearchJson(text) {
+		var raw = String(text || '').replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+		var start = raw.indexOf('{');
+		var end = raw.lastIndexOf('}');
+		if (start === -1 || end <= start) return null;
+		try { return JSON.parse(raw.slice(start, end + 1)); } catch (error) { return null; }
+	}
+
+	function normalizeResearchResult(parsed, url, label) {
+		var research = defaultResearch();
+		research.sourceUrl = url || '';
+		research.sourceLabel = label || '';
+		research.summary = trimString(parsed.summary).slice(0, 2400);
+		research.industry = trimString(parsed.industry).slice(0, 160);
+		research.companySize = companySizeFromResearch(parsed.companySize, parsed.employeeCount);
+		research.foundedYear = trimString(parsed.foundedYear).slice(0, 10);
+		research.website = trimString(parsed.website) || url || '';
+		research.companyDescription = trimString(parsed.companyDescription || parsed.summary).slice(0, 2400);
+		research.parentCompany = trimString(parsed.parentCompany).slice(0, 200);
+		research.primaryMarket = trimString(parsed.primaryMarket).slice(0, 400);
+		research.targetCustomers = trimString(parsed.targetCustomers).slice(0, 800);
+		research.differentiators = trimString(parsed.differentiators).slice(0, 1200);
+		research.keywords = Array.isArray(parsed.keywords) ? parsed.keywords.join(', ') : trimString(parsed.keywords).slice(0, 500);
+		research.locations = trimString(parsed.locations).slice(0, 400);
+		research.employeeCount = trimString(parsed.employeeCount).slice(0, 30);
+		research.tone = trimString(parsed.tone).slice(0, 160);
+		research.certifications = Array.isArray(parsed.certifications) ? parsed.certifications.join(', ') : trimString(parsed.certifications).slice(0, 500);
+		research.productsServices = (Array.isArray(parsed.productsServices) ? parsed.productsServices : []).map(function (product) {
+			if (typeof product === 'string') return { name: product.slice(0, 160), description: '' };
+			if (!isObject(product)) return null;
+			return { name: trimString(product.name).slice(0, 160), description: trimString(product.description).slice(0, 400) };
+		}).filter(function (product) { return product && product.name; }).slice(0, 8);
+		if (url) research.sources = [{ label: label || researchSourceLabel(url), url: url }];
+		return research;
+	}
+
+	function companySizeFromResearch(companySize, employeeCount) {
+		var direct = trimString(companySize);
+		if (COMPANY_SIZE_OPTIONS.indexOf(direct) > -1) return direct;
+		var count = Number(String(employeeCount || '').replace(/[^0-9]/g, ''));
+		if (!isFinite(count) || count <= 0) return '';
+		if (count < 10) return '1-9';
+		if (count < 50) return '10-49';
+		if (count < 250) return '50-249';
+		if (count < 1000) return '250-999';
+		return '1,000+';
+	}
+
+	function researchProposals() {
+		var research = customerRecord.research;
+		var values = customerRecord.values || {};
+		var proposals = [];
+		function add(key, label, current, proposed) {
+			if (!trimString(proposed)) return;
+			proposals.push({ key: key, label: label, current: Array.isArray(current) ? current.join(', ') : trimString(current), proposed: trimString(proposed) });
+		}
+		add('companyDescription', 'Company description', values.companyDescription, research.companyDescription || research.summary);
+		add('industry', 'Industry', values.industry || values.industryOther, research.industry);
+		add('companySize', 'Employees', values.companySize, research.companySize);
+		add('foundedYear', 'Founded year', values.foundedYear, research.foundedYear);
+		add('website', 'Website', values.website, research.website);
+		add('parentCompany', 'Parent company', values.parentCompany, research.parentCompany);
+		add('primaryMarket', 'Primary market', values.primaryMarket, research.primaryMarket);
+		add('targetCustomers', 'Target customers', values.targetCustomers, research.targetCustomers);
+		add('differentiators', 'Differentiators', values.differentiators, research.differentiators);
+		add('locations', 'Locations', values.locations, research.locations);
+		add('keywords', 'Search keywords', values.keywords, research.keywords);
+		add('tone', 'Brand tone', values.tone, research.tone);
+		add('certifications', 'Certifications', values.certifications, research.certifications);
+		return proposals;
+	}
+
+	function openResearchApplyModal() {
+		var proposals = researchProposals();
+		var body = '<p class="cp-modal-note">Choose the researched values to write into this customer. Filled fields are left unchecked so nothing is replaced by accident. Nothing is written until you press Apply selected.</p>';
+		if (!proposals.length) {
+			body += '<div class="cp-research-empty is-compact">' + iconSvg('search') + '<strong>No applicable values</strong><span>The brief did not contain fields that map to this profile. Try adding more source text.</span></div>';
+		} else {
+			body += '<div class="cp-research-apply-list">' + proposals.map(function (proposal) {
+				var checked = proposal.current ? '' : ' checked';
+				return '<label class="cp-research-apply-row">' +
+					'<input type="checkbox" data-research-apply-key="' + esc(proposal.key) + '"' + checked + '>' +
+					'<span class="cp-research-apply-body"><strong>' + esc(proposal.label) + '</strong>' +
+						'<span class="cp-research-apply-current">Current: ' + esc(proposal.current || 'empty') + '</span>' +
+						'<span class="cp-research-apply-new">Suggested: ' + esc(proposal.proposed) + '</span>' +
+					'</span>' +
+				'</label>';
+			}).join('') + '</div>';
+		}
+		var footer = '<button type="button" class="cp-btn" id="cp-research-cancel">Cancel</button>' +
+			'<button type="button" class="cp-btn cp-btn-primary" id="cp-research-apply-selected"' + (proposals.length ? '' : ' disabled') + '>Apply selected</button>';
+		openModal('Apply company research', body, footer);
+		var cancel = document.getElementById('cp-research-cancel');
+		if (cancel) cancel.onclick = closeModal;
+		var apply = document.getElementById('cp-research-apply-selected');
+		if (apply) apply.onclick = applySelectedResearch;
+	}
+
+	function applySelectedResearch() {
+		var research = customerRecord.research;
+		var applied = 0;
+		$$('[data-research-apply-key]').forEach(function (checkbox) {
+			if (!checkbox.checked) return;
+			var key = checkbox.getAttribute('data-research-apply-key');
+			var proposed = trimString(research[key]);
+			if (!proposed) return;
+			if (key === 'industry') {
+				if (INDUSTRY_OPTIONS.indexOf(proposed) > -1) customerRecord.values.industry = proposed;
+				else customerRecord.values.industryOther = proposed;
+			} else if (key === 'keywords') {
+				customerRecord.values.keywords = proposed.split(',').map(function (word) { return word.trim(); }).filter(Boolean);
+			} else {
+				customerRecord.values[key] = proposed;
+			}
+			applied++;
+		});
+		saveNow();
+		renderAll();
+		closeModal();
+		notify(applied ? 'Applied ' + applied + (applied === 1 ? ' researched field.' : ' researched fields.') : 'Nothing selected.', applied ? 'success' : 'info');
+	}
+
+	function clearCustomerResearch(button) {
+		if (button.getAttribute('data-armed') !== '1') {
+			button.setAttribute('data-armed', '1');
+			button.textContent = 'Click again to clear';
+			return;
+		}
+		customerRecord.research = defaultResearch();
+		researchRunState = { status: 'idle', message: '', stream: '' };
+		saveNow();
+		renderAll();
+		notify('Company research cleared.', 'info');
+	}
+
 	/* ── Share & export ── */
 	function buildReadiness() {
 		var items = [];
@@ -2337,6 +3484,10 @@
 			add(labelText('form') + ' assigned', hasProfileSelection(), 'No ' + labelText('form').toLowerCase() + ' is configured for this type');
 		}
 		if (hasVisibleSection('addresses')) add('An address', listHasContent('addresses'), 'Add a billing or shipping address');
+		if (visibleSections().some(function (section) { return section.kind === 'invoice'; })) {
+			var invoice = invoiceReadiness();
+			add('Billing & invoicing', invoice.complete, invoice.done + ' of ' + invoice.total + ' billing checks ready - open Billing & invoicing');
+		}
 		if (hasVisibleSection('people')) add('A person', listHasContent('contacts'), 'Add the person you deal with');
 		if (hasVisibleSection('interactions')) add('An interaction', listHasContent('interactions'), 'Log the last conversation');
 		if (hasVisibleSection('notes')) add('A note', trimString(values.core_notes) !== '', 'Add context for the next person');
@@ -2372,6 +3523,7 @@
 		if (trimString(customerRecord.values.core_nextFollowUp)) customerFacts.push('Next follow-up: ' + customerRecord.values.core_nextFollowUp);
 		if (Array.isArray(customerRecord.values.core_tags) && customerRecord.values.core_tags.length) customerFacts.push('Tags: ' + customerRecord.values.core_tags.join(', '));
 		if (customerFacts.length) lines.push(customerFacts.join('  |  '));
+		if (customerRecord.research && customerRecord.research.summary) lines.push('Research: ' + customerRecord.research.summary);
 
 		currentSections.forEach(function (section) {
 			if (section.id === 'basic' || section.id === 'contact' || !isSectionVisible(section)) return;
@@ -2513,9 +3665,16 @@
 	function sectionHtml(section) {
 		var progress = sectionProgress(section);
 		var body = '';
+		if (section.kind === 'overview') {
+			return '<section class="cp-section cp-section-overview' + (section.id === currentSection ? ' active' : '') + '" id="sec-' + esc(section.id) + '" data-section-id="' + esc(section.id) + '">' +
+				'<div class="cp-section-body cp-overview-body">' + overviewBodyHtml() + '</div>' +
+			'</section>';
+		}
 		if (section.kind === 'basic') body = basicSectionBodyHtml();
 		else if (section.kind === 'contact') body = listSubsectionHtml('emails') + listSubsectionHtml('phones');
 		else if (section.kind === 'lists') body = (section.lists || []).map(function (listKey) { return listSubsectionHtml(listKey, false); }).join('');
+		else if (section.kind === 'invoice') body = invoiceReadinessHtml() + fieldRowsHtml(section.fields);
+		else if (section.kind === 'research') body = researchSectionBodyHtml();
 		else body = fieldRowsHtml(section.fields);
 		return '<section class="cp-section' + (section.id === currentSection ? ' active' : '') + '" id="sec-' + esc(section.id) + '" data-section-id="' + esc(section.id) + '">' +
 			sectionHeaderHtml(section, progress) +
@@ -2566,6 +3725,9 @@
 	function sectionItemCount(section) {
 		if (section.kind === 'contact') {
 			return (customerRecord.lists.emails || []).length + (customerRecord.lists.phones || []).length;
+		}
+		if (section.kind === 'research') {
+			return (customerRecord.research && Array.isArray(customerRecord.research.sources)) ? customerRecord.research.sources.length : 0;
 		}
 		if (section.kind === 'lists') {
 			return (section.lists || []).reduce(function (total, listKey) { return total + (customerRecord.lists[listKey] || []).length; }, 0);
@@ -2625,6 +3787,8 @@
 		var manageEnabled = profileEditingEnabled();
 		var menuManage = document.getElementById('cp-menu-manage');
 		if (menuManage) menuManage.hidden = !manageEnabled;
+		var menuResearch = document.getElementById('cp-menu-research');
+		if (menuResearch) menuResearch.hidden = customerRecord.customerType !== 'company' || !visibleSections().some(function (section) { return section.id === 'research'; });
 		var menuManageText = document.getElementById('cp-menu-manage-text');
 		if (menuManageText) menuManageText.textContent = canWrite() ? 'Manage ' + labelText('questionSets').toLowerCase() : 'View ' + labelText('questionSets').toLowerCase();
 		var hidden = hiddenSectionCount();
@@ -2766,6 +3930,10 @@
 		$$('.cp-nav-item').forEach(function (element) {
 			element.classList.toggle('active', element.getAttribute('data-nav') === sectionId);
 		});
+		if (sectionId === 'overview') {
+			var overviewBody = document.querySelector('#sec-overview .cp-overview-body');
+			if (overviewBody) overviewBody.innerHTML = overviewBodyHtml();
+		}
 		renderPager();
 		resize();
 	}
@@ -2964,6 +4132,7 @@
 	/* ── Field changes ── */
 	function refreshAfterFieldChange(fieldId) {
 		renderHeader();
+		refreshInvoiceReadinessDom();
 		updateSectionStates();
 		updateCompletion();
 		buildNav();
@@ -2981,6 +4150,8 @@
 		var target = event.target;
 		if (!target || typeof target.getAttribute !== 'function') return;
 		if (target.type === 'checkbox' || target.tagName === 'SELECT') return;
+		if (target.id === 'cp-research-url') { researchUrlDraft = target.value; return; }
+		if (target.id === 'cp-research-notes') { researchNotesDraft = target.value; return; }
 		var fieldId = target.getAttribute('data-field');
 		if (fieldId) {
 			updateFieldValue(fieldId, target.value);
@@ -2995,6 +4166,7 @@
 			var row = listRowById(listKey, rowId);
 			if (row) row[listField] = target.value;
 			scheduleSave();
+			refreshInvoiceReadinessDom();
 			updateSectionStates();
 			updateCompletion();
 			return;
@@ -3042,6 +4214,7 @@
 			var row = listRowById(listKey, rowId);
 			if (row) row[listField] = target.value;
 			scheduleSave();
+			refreshInvoiceReadinessDom();
 			updateSectionStates();
 			updateCompletion();
 		}
@@ -3162,6 +4335,7 @@
 			var menuActionName = menuAction.getAttribute('data-menu-action');
 			closeActionsMenu();
 			if (menuActionName === 'share') openShareDrawer();
+			else if (menuActionName === 'research') switchToSection('research');
 			else if (menuActionName === 'manage-profiles') openProfilesModal();
 			else if (menuActionName === 'basic') switchToSection('basic');
 			return;
@@ -3240,6 +4414,21 @@
 		var tagButton = target.closest('[data-tag-remove]');
 		if (tagButton) {
 			removeTag(tagButton.getAttribute('data-tag-field'), tagButton.getAttribute('data-tag-remove'));
+			return;
+		}
+		var researchRunButton = target.closest('[data-research-run]');
+		if (researchRunButton) {
+			runCustomerResearch();
+			return;
+		}
+		var researchApplyButton = target.closest('[data-research-apply]');
+		if (researchApplyButton) {
+			openResearchApplyModal();
+			return;
+		}
+		var researchClearButton = target.closest('[data-research-clear]');
+		if (researchClearButton) {
+			clearCustomerResearch(researchClearButton);
 			return;
 		}
 		var actionButton = target.closest('[data-action]');
@@ -3746,6 +4935,23 @@
 						rowsHtml += '<tr><th style="text-align:left;padding:5px 7px;border:1px solid #dfe5ef;background:#f5f7fb;width:34%">' + esc(definition.title) + '</th><td style="padding:5px 7px;border:1px solid #dfe5ef">' +
 							values.map(function (row) { return esc([row.label, row.value].filter(Boolean).join(': ')); }).join('<br>') + '</td></tr>';
 					});
+				} else if (section.kind === 'research') {
+					var research = customerRecord.research || defaultResearch();
+					if (!research.generatedAt) return;
+					var researchRows = [
+						['Summary', research.summary],
+						['Industry', research.industry],
+						['Employees', research.companySize || research.employeeCount],
+						['Founded', research.foundedYear],
+						['Website', research.website],
+						['Target customers', research.targetCustomers],
+						['Locations', research.locations],
+						['Sources', (research.sources || []).map(function (source) { return source.label; }).join(', ')]
+					];
+					researchRows.forEach(function (pair) {
+						if (!trimString(pair[1])) return;
+						rowsHtml += '<tr><th style="text-align:left;padding:5px 7px;border:1px solid #dfe5ef;background:#f5f7fb;width:34%">' + esc(pair[0]) + '</th><td style="padding:5px 7px;border:1px solid #dfe5ef">' + esc(pair[1]) + '</td></tr>';
+					});
 				} else {
 					(section.fields || []).forEach(function (field) {
 						var value = customerRecord.values[field.id];
@@ -3830,6 +5036,7 @@
 				{ name: 'statusOptions', label: 'Status options', type: 'text', default: '', severity: 'optional', hint: 'Comma-separated status list. Default: Lead, Prospect, Active, Dormant, Inactive, Blocked.' },
 				{ name: 'sourceOptions', label: 'Source options', type: 'text', default: '', severity: 'optional', hint: 'Comma-separated list of how customers reach you. A default list is used when empty.' },
 				{ name: 'showInteractions', label: 'Show interactions log', type: 'toggle', default: 'yes', severity: 'optional', hint: 'Adds a simple interaction log to every customer profile. Set to no to hide it.' },
+			{ name: 'showResearch', label: 'Show company research', type: 'toggle', default: 'yes', severity: 'optional', hint: 'Adds the company research section for company customers. Research needs allowFileFetch for website reading and allowAi for the brief.' },
 				{ name: 'allowExportPdf', label: 'Allow printable export', type: 'toggle', default: 'no', severity: 'goodToHave', hint: 'Requires allowExportPdf: yes on this html-tool field. The JSON export works without it.' }
 			]);
 		} catch (error) { }
@@ -3851,6 +5058,7 @@
 					showAllSections: { type: 'boolean' },
 					values: { type: 'object', description: 'Field id to value map' },
 					lists: { type: 'object', description: 'emails, phones, addresses, contacts, interactions' },
+					research: { type: 'object', description: 'Company research brief, source links and generated timestamp' },
 					customProfiles: { type: 'array', description: 'Question set definitions stored with this record' },
 					ui: { type: 'object', description: 'theme' },
 					meta: { type: 'object' }

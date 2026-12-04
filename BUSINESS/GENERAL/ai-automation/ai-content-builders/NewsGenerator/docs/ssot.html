@@ -361,6 +361,24 @@
        then number rows 01, 02, 03... forever. Rows are APPEND-ONLY. -->
   <table>
     <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
+    <tr>
+      <td>D-NG-01</td><td>2026-12-01</td>
+      <td>News sourcing is proxy-first. The tool never holds an API key and never calls a provider directly. Free keyless feeds (publisher RSS, GDELT, official APIs) ship first; paid aggregators are enabled only through a server-side proxy that returns one normalized item shape and caches for 5 to 15 minutes.</td>
+      <td>Protects keys, keeps the sandbox intact, and lets providers be swapped without touching the page generator. Risk: one more service to operate and monitor.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-02</td><td>2026-12-01</td>
+      <td>Google News RSS is allowed for prototyping and internal research only, never as the production backbone.</td>
+      <td>Its feed notice limits use to a personal, non-commercial feed reader. The production backbone is publisher RSS + GDELT + official APIs.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-03</td><td>2026-12-01</td>
+      <td>Every collected item must carry a source name, canonical URL, published time and a rights flag. An item without a URL and a source is rejected before it reaches the brief.</td>
+      <td>Prevents unattributed content and makes the citation component reliable.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
     <!--
     <tr>
       <td>D-NG-01</td><td>YYYY-MM-DD</td>
@@ -385,6 +403,11 @@
     <li>Global naming rule: any update - code or documentation - MUST use
     understandable, self-explanatory names. No cryptic abbreviations. Existing
     misleading names are renamed when their code is touched.</li>
+    <li>This tool adds one manual navigation item to <code>docs/index.html</code>
+    for <code>news-sources.html</code>. If the index shell is rebuilt with
+    <code>npm run docs:init -- --refresh-shells</code>, re-add the
+    <code>data-doc="news-sources"</code> button. The source document itself is
+    never deleted by the generator.</li>
   </ol>
 
   <h2 id="sec-checklist">13. Implementation checklist</h2>
@@ -398,7 +421,11 @@
   <p>Decision points we resolve together before or during implementation.
   Every answer becomes a dated row in section 11.</p>
   <ol>
-    <li><strong>[Question].</strong> [Context and options under discussion.]</li>
+    <li><strong>Which paid provider ships in Phase B?</strong> Candidates: The News API Basic (19 USD/month, 2,500 requests/day), GNews Essential (49.99 EUR/month, 1,000/day, full content), Currents Builder (69 USD/month, 2,500/day). The choice depends on the required refresh rate and whether full article content is needed.</li>
+    <li><strong>Which subjects ship first?</strong> Proposed: world, business, technology, sport, health and grants. Confirm with the first real tenant.</li>
+    <li><strong>Where does the proxy live and who owns it?</strong> Options: a Vercel function beside the existing pdf-proxy helper, or a platform-owned service. It needs an owner, monitoring and a quota policy.</li>
+    <li><strong>Is a wire licence already available to a tenant?</strong> If yes, Path C (licensed feed written into CMS objects) may replace the paid aggregator for that tenant.</li>
+    <li><strong>What is the first refresh rate we promise?</strong> A 10-minute cache with a 15-minute UI label is the proposed starting promise; a live claim requires a real-time feed.</li>
   </ol>
 
   <h2 id="sec-tasklist">15. Development task list</h2>
@@ -445,6 +472,115 @@
     <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
     <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
   </div>
+
+  <section class="task-group" data-release-group="news-sources" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Live news sources</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="news-sources">0/5</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="news-sources"></div></div>
+    <p class="task-group-note">Why these belong together: the registry, the proxy contract and the
+    subject picker share one normalized item shape. Changing that shape in one task without the
+    others breaks the brief and the citation component. Full source research lives in
+    <code>docs/news-sources.html</code>.</p>
+
+    <div class="task-item" data-task-id="T-NS-01" data-group="news-sources" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-NS-01</span>
+          <span class="task-title">Source registry and subject presets</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-NS-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Providers, feeds and subject mappings are scattered and cannot be changed without editing code.</p>
+          <p><strong>How we will solve it:</strong> Add a NEWS_SUBJECTS registry with provider ids, feed URLs, cost model, rights flag and suggested archetype, plus an optional CMS override object.</p>
+          <p><strong>Benefit:</strong> Adding a source or a subject becomes a data change; unknown ids fail closed.</p>
+          <p><strong>Files:</strong> <code>NewsGenerator.js</code>, <code>docs/news-sources.html</code></p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-NS-02" data-group="news-sources" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-NS-02</span>
+          <span class="task-title">News proxy and normalized schema</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-NS-02 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The sandboxed tool cannot call a provider, and API keys must never reach the browser.</p>
+          <p><strong>How we will solve it:</strong> Deploy a server-side function that holds keys, calls one provider per request, normalizes items, caches per subject and enforces a per-tenant quota.</p>
+          <p><strong>Benefit:</strong> One stable JSON contract for every provider; keys stay server-side.</p>
+          <p><strong>Files:</strong> proxy service, <code>NewsGenerator.js</code></p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-NS-03" data-group="news-sources" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-NS-03</span>
+          <span class="task-title">Subject picker and feed-to-brief</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-NS-03 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Editors have no way to pull today's coverage into the brief from inside the tool.</p>
+          <p><strong>How we will solve it:</strong> Add a Sources tab with subject, country, language and freshness controls; selecting items fills title, summary, category, date and sources.</p>
+          <p><strong>Benefit:</strong> A story starts from real coverage instead of a blank brief.</p>
+          <p><strong>Files:</strong> <code>NewsGenerator.html</code>, <code>NewsGenerator.js</code></p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-NS-04" data-group="news-sources" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-NS-04</span>
+          <span class="task-title">Dedupe and attribution gate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-NS-04 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The same story arrives five times, and unattributed items can slip into a page.</p>
+          <p><strong>How we will solve it:</strong> Canonicalize URLs, normalize titles, cluster within 48 hours, and block any item without a source name and URL.</p>
+          <p><strong>Benefit:</strong> One story with several attributions instead of five duplicates; every claim is traceable.</p>
+          <p><strong>Files:</strong> <code>NewsGenerator.js</code>, proxy cache</p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-NS-05" data-group="news-sources" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-NS-05</span>
+          <span class="task-title">Quota guard and source health</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-NS-05 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Free tiers run out silently and a failing provider looks like an empty news day.</p>
+          <p><strong>How we will solve it:</strong> Track usage per tenant, show the remaining quota and reset time, and display per-provider status, last success and last error.</p>
+          <p><strong>Benefit:</strong> Editors see the real state before a story goes live.</p>
+          <p><strong>Files:</strong> proxy service, <code>NewsGenerator.html</code>, <code>NewsGenerator.js</code></p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+  </section>
 
   <!-- TEMPLATE: copy one .task-group block per release group. The group name,
        the "ships together" reason, and the tasks inside form one unit.
@@ -595,6 +731,44 @@
     </details>
   </div>
   END OF TEMPLATE SAMPLE -->
+
+<div class="risk-item" data-risk-id="R-NS-01" data-group="news-sources" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-NS-01</span>
+        <span class="risk-title">Provider quota exhaustion or licence breach</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-NS-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-NS-02, T-NS-05 and the whole news-sources group.</p>
+        <p><strong>What can go wrong:</strong> A free tier is used in production, the daily quota runs out, or content is republished beyond the licence.</p>
+        <p><strong>Likelihood / impact:</strong> Medium likelihood, high impact: a blank news day or a licensing complaint.</p>
+        <p><strong>Mitigation:</strong> Proxy-side quota counter, cache, rights flag on every item, link-only default, and a written provider decision in section 11 before launch.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-01 - open, planning stage.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-NS-02" data-group="news-sources" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-NS-02</span>
+        <span class="risk-title">Proxy becomes a single point of failure</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-NS-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-NS-02 and T-NS-05.</p>
+        <p><strong>What can go wrong:</strong> The proxy is down, rate-limited or misconfigured, and every paid provider becomes unreachable at once.</p>
+        <p><strong>Likelihood / impact:</strong> Medium likelihood, medium impact: the tool falls back to manual briefs.</p>
+        <p><strong>Mitigation:</strong> Keep the keyless publisher RSS path working independently, show a readable error, and cache the last successful subject response.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-01 - open, planning stage.</p>
+      </div>
+    </details>
+  </div>
 
   <p class="ok"><strong>Overall verdict.</strong> [One paragraph: is it safe to
   test locally, is it safe to publish, and under which condition.]</p>

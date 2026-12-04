@@ -22,7 +22,7 @@ body.th-bare { padding-top: 0 !important; }
 body.th-bare #th-bar { display: none !important; }
 body.th-bare #app-container { min-height: 100vh; }
 @keyframes toolFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-#app-container { max-width: 1140px; margin: 0 auto; }
+#app-container { max-width: 1360px; margin: 0 auto; }
 </style>
 </head>
 <body>
@@ -53,59 +53,304 @@ body.th-bare #app-container { min-height: 100vh; }
 <!-- TOOL HTML START -->
 <div class="rbi-shell" id="rbi-shell">
 
-  <div class="rbi-lockbanner" id="rbi-lock-banner" style="display:none">🔒 View only - you do not have edit permission on this record</div>
+  <svg class="rbi-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="rbi-i-invoice" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6M9 9h2"/></symbol>
+    <symbol id="rbi-i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="rbi-i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-3 3 2 4-5"/></symbol>
+    <symbol id="rbi-i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6h.09A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+    <symbol id="rbi-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="rbi-i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></symbol>
+    <symbol id="rbi-i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></symbol>
+    <symbol id="rbi-i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></symbol>
+    <symbol id="rbi-i-pencil" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="rbi-i-external" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></symbol>
+    <symbol id="rbi-i-chevron-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+    <symbol id="rbi-i-chevron-right" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></symbol>
+    <symbol id="rbi-i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+    <symbol id="rbi-i-building" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></symbol>
+    <symbol id="rbi-i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="rbi-i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="rbi-i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="rbi-i-refresh" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></symbol>
+    <symbol id="rbi-i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+    <symbol id="rbi-i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="rbi-i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M17 8l-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="rbi-i-card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></symbol>
+    <symbol id="rbi-i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 2 2V2l-2 2-3-2-3 2-3-2-3 2z"/><path d="M8 7h8M8 11h8M8 15h5"/></symbol>
+  </svg>
 
-  <div class="rbi-stats" id="rbi-stats"></div>
+  <div class="rbi-lockbanner" id="rbi-lock-banner" style="display:none">
+    <svg class="rbi-ico"><use href="#rbi-i-alert"></use></svg>
+    <span>View only. You do not have edit permission on this record.</span>
+  </div>
 
-  <nav class="rbi-tabs" id="rbi-tabs">
-    <button type="button" class="rbi-tab-btn active" data-tab="invoices">📑 Invoices</button>
-    <button type="button" class="rbi-tab-btn" data-tab="customers">👥 Customers</button>
-    <button type="button" class="rbi-tab-btn" data-tab="pricing">⚖️ Pricing Agreement</button>
-    <button type="button" class="rbi-tab-btn" data-tab="settings">⚙️ Settings</button>
-  </nav>
-
-  <section class="rbi-pane active" id="pane-invoices">
-    <div class="rbi-toolbar">
-      <div class="rbi-search">
-        <span class="rbi-search-ic">🔍</span>
-        <input type="text" id="rbi-inv-search" class="rbi-input" placeholder="Search number, month, notes…">
+  <div class="rbi-app">
+    <aside class="rbi-side">
+      <div class="rbi-brand">
+        <span class="rbi-brand-mark"><svg class="rbi-ico"><use href="#rbi-i-receipt"></use></svg></span>
+        <span class="rbi-brand-text">
+          <strong>Revenue Invoicing</strong>
+          <span>UniconHub finance</span>
+        </span>
       </div>
-      <select id="rbi-inv-filter" class="rbi-input rbi-select">
-        <option value="all" selected>All invoices</option>
-        <option value="draft">Drafts</option>
-        <option value="sent">Sent</option>
-        <option value="paid">Paid</option>
-        <option value="void">Void</option>
-      </select>
-      <div class="rbi-spacer"></div>
-      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-btn-new-invoice">＋ New Invoice</button>
-    </div>
-    <div class="rbi-list" id="rbi-inv-list"></div>
-    <div class="rbi-empty" id="rbi-inv-empty" style="display:none">
-      <div class="rbi-empty-ic">🧾</div>
-      <div class="rbi-empty-title">No invoices yet</div>
-      <div class="rbi-empty-sub">Create the first invoice for this customer. The fee is calculated automatically from the monthly ticket revenue using the pricing agreement.</div>
-    </div>
-  </section>
 
-  <section class="rbi-pane" id="pane-customers">
-    <div class="rbi-toolbar">
-      <div class="rbi-toolbar-hint">👥 Each customer is billed with the <strong>default waterfall</strong> or their <strong>own waterfall</strong> - new invoices pick the customer and use their rates automatically.</div>
-      <div class="rbi-spacer"></div>
-      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-btn-new-customer">＋ Add Customer</button>
-    </div>
-    <div class="rbi-list" id="rbi-cu-list"></div>
-    <div class="rbi-empty" id="rbi-cu-empty" style="display:none">
-      <div class="rbi-empty-ic">👥</div>
-      <div class="rbi-empty-title">No customers yet</div>
-      <div class="rbi-empty-sub">Add the first customer, then create their invoices. Each customer can use the default waterfall or their own rates.</div>
-    </div>
-  </section>
+      <button type="button" class="rbi-btn rbi-btn-primary rbi-side-cta" id="rbi-btn-new-invoice-side">
+        <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+        <span>New invoice</span>
+      </button>
+
+      <nav class="rbi-nav" id="rbi-tabs" aria-label="Sections">
+        <button type="button" class="rbi-tab-btn is-active" data-tab="invoices">
+          <svg class="rbi-ico"><use href="#rbi-i-invoice"></use></svg>
+          <span class="rbi-nav-label">Invoices</span>
+          <span class="rbi-nav-count" id="rbi-nav-count-invoices">0</span>
+        </button>
+        <button type="button" class="rbi-tab-btn" data-tab="customers">
+          <svg class="rbi-ico"><use href="#rbi-i-users"></use></svg>
+          <span class="rbi-nav-label">Customers</span>
+          <span class="rbi-nav-count" id="rbi-nav-count-customers">0</span>
+        </button>
+        <button type="button" class="rbi-tab-btn" data-tab="reports">
+          <svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg>
+          <span class="rbi-nav-label">Reports</span>
+        </button>
+        <button type="button" class="rbi-tab-btn" data-tab="pricing">
+          <svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg>
+          <span class="rbi-nav-label">Pricing agreement</span>
+        </button>
+        <button type="button" class="rbi-tab-btn" data-tab="settings">
+          <svg class="rbi-ico"><use href="#rbi-i-settings"></use></svg>
+          <span class="rbi-nav-label">Settings</span>
+        </button>
+      </nav>
+
+      <div class="rbi-side-foot">
+        <div class="rbi-side-card">
+          <span class="rbi-side-card-label">Billing company</span>
+          <strong class="rbi-side-card-value" id="rbi-side-company">Not linked</strong>
+          <button type="button" class="rbi-linkbtn" data-tab="settings">
+            <svg class="rbi-ico"><use href="#rbi-i-building"></use></svg>
+            Manage profile
+          </button>
+        </div>
+        <p class="rbi-side-note">Fees follow the monthly ticket revenue waterfall.</p>
+      </div>
+    </aside>
+
+    <main class="rbi-main">
+      <header class="rbi-topbar">
+        <div class="rbi-topbar-text">
+          <h1 class="rbi-page-title" id="rbi-page-title">Invoices</h1>
+          <p class="rbi-page-sub" id="rbi-page-sub">Every invoice for this billing relationship, grouped by year.</p>
+        </div>
+        <div class="rbi-topbar-actions">
+          <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-btn-new-invoice" aria-label="New invoice" title="New invoice">
+            <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+            <span>New invoice</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="rbi-pane active" id="pane-invoices">
+        <div class="rbi-stats" id="rbi-stats"></div>
+
+        <div class="rbi-card rbi-table-card" id="rbi-inv-card">
+          <div class="rbi-table-toolbar">
+            <div class="rbi-search">
+              <svg class="rbi-ico"><use href="#rbi-i-search"></use></svg>
+              <input type="text" id="rbi-inv-search" class="rbi-input" placeholder="Search number, customer, month, notes…">
+            </div>
+            <select id="rbi-inv-year" class="rbi-input rbi-select" aria-label="Year"></select>
+            <select id="rbi-inv-filter" class="rbi-input rbi-select" aria-label="Status" title="Not sent = saved but not emailed. Sent = emailed to the customer. Paid = payment received. Void = cancelled invoice.">
+              <option value="all" selected>All statuses</option>
+              <option value="draft">Not sent</option>
+              <option value="sent">Sent</option>
+              <option value="paid">Paid</option>
+              <option value="void">Void</option>
+            </select>
+            <select id="rbi-inv-sort" class="rbi-input rbi-select" aria-label="Sort">
+              <option value="newest" selected>Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="total">Highest total</option>
+              <option value="customer">Customer A-Z</option>
+            </select>
+            <span class="rbi-spacer"></span>
+            <span class="rbi-count-chip" id="rbi-inv-count">0 invoices</span>
+          </div>
+          <div class="rbi-inv-totals" id="rbi-inv-totals">
+            <div class="rbi-inv-total-item">
+              <span>Regular charges</span>
+              <strong id="rbi-inv-regular-total">CAD 0.00</strong>
+              <small>before tax</small>
+            </div>
+            <div class="rbi-inv-total-item">
+              <span>GST/HST</span>
+              <strong id="rbi-inv-tax-total">CAD 0.00</strong>
+              <small>tax on visible invoices</small>
+            </div>
+            <div class="rbi-inv-total-item rbi-inv-total-grand">
+              <span>Grand total</span>
+              <strong id="rbi-inv-grand-total">CAD 0.00</strong>
+              <small id="rbi-inv-totals-note">all visible invoices</small>
+            </div>
+          </div>
+          <div class="rbi-table-wrap">
+            <table class="rbi-itable" id="rbi-inv-table">
+              <thead>
+                <tr>
+                  <th>Invoice</th>
+                  <th>Customer</th>
+                  <th>Month</th>
+                  <th class="rbi-num">Revenue</th>
+                  <th class="rbi-num">Fee</th>
+                  <th class="rbi-num">Total</th>
+                  <th>Status</th>
+                  <th>Due</th>
+                  <th aria-label="Actions"></th>
+                </tr>
+              </thead>
+              <tbody id="rbi-inv-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="rbi-pager" id="rbi-inv-pager">
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-inv-prev">
+              <svg class="rbi-ico"><use href="#rbi-i-chevron-left"></use></svg>
+              <span>Previous</span>
+            </button>
+            <span class="rbi-pager-info" id="rbi-inv-pageinfo">Page 1</span>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-inv-next">
+              <span>Next</span>
+              <svg class="rbi-ico"><use href="#rbi-i-chevron-right"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rbi-empty" id="rbi-inv-empty" style="display:none">
+          <span class="rbi-empty-ic"><svg class="rbi-ico"><use href="#rbi-i-invoice"></use></svg></span>
+          <div class="rbi-empty-title">No invoices yet</div>
+          <div class="rbi-empty-sub">Create the first invoice. The fee is calculated from the monthly ticket revenue using the pricing agreement.</div>
+          <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-btn-empty-invoice">
+            <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+            <span>Create invoice</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="rbi-pane" id="pane-customers">
+        <div class="rbi-card rbi-table-card" id="rbi-cu-card">
+          <div class="rbi-table-toolbar">
+            <div class="rbi-search">
+              <svg class="rbi-ico"><use href="#rbi-i-search"></use></svg>
+              <input type="text" id="rbi-cu-search" class="rbi-input" placeholder="Search name, email, phone or tax number…">
+            </div>
+            <select id="rbi-cu-status-filter" class="rbi-input rbi-select" aria-label="Customer status filter">
+              <option value="active">Active customers</option>
+              <option value="all">All statuses</option>
+            </select>
+            <span class="rbi-spacer"></span>
+            <span class="rbi-count-chip" id="rbi-cu-count">0 customers</span>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-cu-refresh" title="Reload customer records and statuses from Customer Profile">
+              <svg class="rbi-ico"><use href="#rbi-i-refresh"></use></svg>
+              <span>Refresh</span>
+            </button>
+            <button type="button" class="rbi-btn rbi-btn-primary rbi-btn-sm" id="rbi-btn-new-customer">
+              <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+              <span>Add customer</span>
+            </button>
+          </div>
+          <div class="rbi-cu-summary" id="rbi-cu-summary"></div>
+          <div class="rbi-cu-grid" id="rbi-cu-list"></div>
+          <div class="rbi-pager" id="rbi-cu-pager">
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-cu-prev">
+              <svg class="rbi-ico"><use href="#rbi-i-chevron-left"></use></svg>
+              <span>Previous</span>
+            </button>
+            <span class="rbi-pager-info" id="rbi-cu-pageinfo">Page 1</span>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-cu-next">
+              <span>Next</span>
+              <svg class="rbi-ico"><use href="#rbi-i-chevron-right"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rbi-empty" id="rbi-cu-empty" style="display:none">
+          <span class="rbi-empty-ic"><svg class="rbi-ico"><use href="#rbi-i-users"></use></svg></span>
+          <div class="rbi-empty-title" id="rbi-cu-empty-title">No customers to show</div>
+          <div class="rbi-empty-sub" id="rbi-cu-empty-sub">Customers are read from <strong>customers-uniconbaseapps</strong>. Add the first one here, or check the field settings if the list should already contain records.</div>
+          <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-btn-empty-show-all" style="display:none">Show all statuses</button>
+          <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-btn-empty-customer">
+            <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+            <span>Add customer</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="rbi-pane" id="pane-reports">
+        <div class="rbi-rep-toolbar">
+          <div class="rbi-rep-toolbar-copy">
+            <span class="rbi-rep-kicker">Reporting period</span>
+            <strong class="rbi-rep-period" id="rbi-rep-period">January - December 2026</strong>
+            <span class="rbi-rep-scope" id="rbi-rep-sub">Loading report...</span>
+          </div>
+          <div class="rbi-rep-filters">
+            <label class="rbi-rep-filter" for="rbi-rep-year">
+              <span>Year</span>
+              <select id="rbi-rep-year" class="rbi-input rbi-select"></select>
+            </label>
+            <label class="rbi-rep-filter" for="rbi-rep-currency">
+              <span>Currency</span>
+              <select id="rbi-rep-currency" class="rbi-input rbi-select"></select>
+            </label>
+          </div>
+        </div>
+
+        <div class="rbi-stats" id="rbi-rep-stats"></div>
+
+        <div class="rbi-card rbi-rep-chart-card">
+          <div class="rbi-card-head rbi-rep-card-head">
+            <div class="rbi-rep-card-heading">
+              <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg> Monthly revenue and invoice amount</span>
+              <p class="rbi-card-sub">Revenue is the customer's monthly ticket revenue. Invoice amount includes tax. Void invoices are excluded and each panel uses its own scale.</p>
+            </div>
+            <div class="rbi-rep-legend">
+              <span class="rbi-rep-legend-item rbi-rep-legend-revenue">Revenue</span>
+              <span class="rbi-rep-legend-item rbi-rep-legend-invoice">Invoice amount</span>
+            </div>
+          </div>
+          <div class="rbi-rep-charts" id="rbi-rep-charts"></div>
+        </div>
+
+        <div class="rbi-card rbi-rep-table-card">
+          <div class="rbi-card-head rbi-rep-card-head">
+            <div class="rbi-rep-card-heading">
+              <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-receipt"></use></svg> Monthly detail</span>
+              <p class="rbi-card-sub" id="rbi-rep-table-sub">Month-over-month change for revenue and invoice amount.</p>
+            </div>
+            <span class="rbi-count-chip" id="rbi-rep-count">0 invoices</span>
+          </div>
+          <div class="rbi-table-wrap">
+            <table class="rbi-rep-table">
+              <thead>
+                <tr>
+                  <th>Month</th>
+                  <th class="rbi-num">Revenue</th>
+                  <th>Revenue change</th>
+                  <th class="rbi-num">Invoice amount</th>
+                  <th>Invoice change</th>
+                  <th class="rbi-num">Invoices</th>
+                </tr>
+              </thead>
+              <tbody id="rbi-rep-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
   <section class="rbi-pane" id="pane-pricing">
     <div class="rbi-card">
       <div class="rbi-card-head">
-        <span class="rbi-card-title">⚖️ Revenue-based pricing agreement</span>
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg> Revenue-based pricing agreement</span>
         <span class="rbi-card-sub" id="rbi-pricing-saved">changes apply to new invoices only</span>
       </div>
       <p class="rbi-note">The subscription fee is computed from the customer's <strong>monthly ticket revenue</strong> with a waterfall: each rate applies only to the revenue inside its bracket, never to the whole amount. Values below are the agreement defaults.</p>
@@ -124,14 +369,20 @@ body.th-bare #app-container { min-height: 100vh; }
         </table>
       </div>
       <div class="rbi-card-foot">
-        <button type="button" class="rbi-btn rbi-btn-primary rbi-admin" id="rbi-btn-save-pricing">💾 Save Pricing Changes</button>
-        <button type="button" class="rbi-btn rbi-btn-ghost rbi-admin" id="rbi-btn-reset-pricing">↺ Reset to Agreement Defaults</button>
+        <button type="button" class="rbi-btn rbi-btn-primary rbi-admin" id="rbi-btn-save-pricing">
+          <svg class="rbi-ico"><use href="#rbi-i-check"></use></svg>
+          <span>Save pricing changes</span>
+        </button>
+        <button type="button" class="rbi-btn rbi-btn-ghost rbi-admin" id="rbi-btn-reset-pricing">
+          <svg class="rbi-ico"><use href="#rbi-i-refresh"></use></svg>
+          <span>Reset to agreement defaults</span>
+        </button>
       </div>
     </div>
 
     <div class="rbi-card">
       <div class="rbi-card-head">
-        <span class="rbi-card-title">🧮 How the waterfall works</span>
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-receipt"></use></svg> How the waterfall works</span>
         <span class="rbi-card-sub">worked example with the current pricing</span>
       </div>
       <p class="rbi-note">A company with <strong>CA $160,000</strong> monthly revenue pays the minimum on the first $20,000, then the rate of each bracket applied only to the revenue inside that bracket:</p>
@@ -141,10 +392,10 @@ body.th-bare #app-container { min-height: 100vh; }
   </section>
 
   <section class="rbi-pane" id="pane-settings">
-    <p class="rbi-note">Company and invoicing details are read from and saved to the linked company profile - this record stores only the link. Edits are written directly to the profile, so the CMS Save on this record is not needed for them.</p>
+    <p class="rbi-note">The invoice fields below are the values printed on documents. Open the Company Profile app for the full company record - it opens in a new tab. This record stores only the link to that profile.</p>
     <div class="rbi-card">
       <div class="rbi-card-head">
-        <span class="rbi-card-title">🏢 Company identity</span>
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-building"></use></svg> Company identity</span>
         <span class="rbi-card-sub">read from and saved to the linked company profile</span>
       </div>
       <div class="rbi-form-grid">
@@ -154,6 +405,10 @@ body.th-bare #app-container { min-height: 100vh; }
             <select id="rbi-st-profile" class="rbi-input rbi-select"></select>
             <button type="button" class="rbi-btn rbi-btn-primary rbi-btn-sm" id="rbi-btn-link-profile">Link profile</button>
             <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-sync-profile">Sync now</button>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-open-company-app" disabled title="Open the linked company record in the Company Profile application (new tab)">
+              <svg class="rbi-ico"><use href="#rbi-i-external"></use></svg>
+              <span>Open company profile</span>
+            </button>
             <button type="button" class="rbi-btn rbi-btn-danger rbi-btn-sm" id="rbi-btn-unlink-profile">Unlink</button>
           </div>
           <p class="rbi-note" id="rbi-profile-status">Loading company profiles…</p>
@@ -168,15 +423,15 @@ body.th-bare #app-container { min-height: 100vh; }
         </div>
         <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-st-addr1">Street address</label><input type="text" id="rbi-st-addr1" class="rbi-input" placeholder="100 King St W"></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-city">City</label><input type="text" id="rbi-st-city" class="rbi-input" placeholder="Toronto"></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-state">State / province</label><input type="text" id="rbi-st-state" class="rbi-input" placeholder="ON"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-state">Province / state</label><select id="rbi-st-state" class="rbi-input rbi-select"></select></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-postal">Postal / ZIP code</label><input type="text" id="rbi-st-postal" class="rbi-input" placeholder="M5X 1A9"></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-country">Country</label><input type="text" id="rbi-st-country" class="rbi-input" placeholder="Canada"></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-country">Country</label><select id="rbi-st-country" class="rbi-input rbi-select"></select></div>
       </div>
     </div>
 
     <div class="rbi-card">
       <div class="rbi-card-head">
-        <span class="rbi-card-title">🧾 Invoicing</span>
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-invoice"></use></svg> Invoicing</span>
         <span class="rbi-card-sub">payment instructions and invoice branding</span>
       </div>
       <div class="rbi-form-grid">
@@ -186,20 +441,59 @@ body.th-bare #app-container { min-height: 100vh; }
         </div>
         <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-st-footer">Footer note</label><input type="text" maxlength="160" id="rbi-st-footer" class="rbi-input" placeholder="Thank you for your business."><span class="rbi-hint">One optional line under the invoice total.</span></div>
         <div class="rbi-fld rbi-fld-full">
-          <label class="rbi-label">Invoice Logo</label>
-          <div class="rbi-logo-row">
-            <span class="rbi-logo-thumb" id="rbi-logo-thumb">No logo</span>
-            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-upload-logo">⬆ Upload logo</button>
-            <button type="button" class="rbi-btn rbi-btn-danger rbi-btn-sm" id="rbi-btn-remove-logo">Remove</button>
-            <span class="rbi-card-sub" id="rbi-logo-name"></span>
+          <label class="rbi-label">Invoice logos</label>
+          <p class="rbi-hint">Company and product images are saved in the linked company profile. Choose the role and the position where each image prints.</p>
+          <div class="rbi-logo-manager" id="rbi-invoice-logos"></div>
+          <div class="rbi-logo-add-row">
+            <select id="rbi-st-brand-asset" class="rbi-input rbi-select"></select>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-brand-logo">Add company image</button>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-upload-logo">
+              <svg class="rbi-ico"><use href="#rbi-i-upload"></use></svg>
+              <span>Upload image</span>
+            </button>
           </div>
+          <p class="rbi-hint">Header images print beside the company name. Footer images print beside the invoice footer.</p>
         </div>
       </div>
     </div>
 
     <div class="rbi-card">
       <div class="rbi-card-head">
-        <span class="rbi-card-title">🧾 Invoicing defaults</span>
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-pencil"></use></svg> Invoice design</span>
+        <span class="rbi-card-sub">typography, colour and lines on the PDF and email</span>
+      </div>
+      <div class="rbi-form-grid">
+        <div class="rbi-fld">
+          <label class="rbi-label" for="rbi-st-design-font">Font family</label>
+          <select id="rbi-st-design-font" class="rbi-input rbi-select"></select>
+        </div>
+        <div class="rbi-fld">
+          <label class="rbi-label" for="rbi-st-design-size">Base text size</label>
+          <select id="rbi-st-design-size" class="rbi-input rbi-select"></select>
+        </div>
+        <div class="rbi-fld rbi-fld-full">
+          <label class="rbi-label" for="rbi-st-design-accent">Accent color</label>
+          <div class="rbi-color-row">
+            <input type="color" id="rbi-st-design-accent" class="rbi-color-input" value="#4f46e5" aria-label="Invoice accent color">
+            <div class="rbi-color-swatches" id="rbi-design-swatches"></div>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-design-reset">Reset style</button>
+          </div>
+          <span class="rbi-hint">Used for the header rule, table headings, amount due, total and footer accent.</span>
+        </div>
+        <div class="rbi-fld rbi-fld-full">
+          <label class="rbi-check"><input type="checkbox" id="rbi-st-design-zebra"> Soft alternating item rows</label>
+          <label class="rbi-check"><input type="checkbox" id="rbi-st-design-rules"> Strong section dividers</label>
+        </div>
+        <div class="rbi-fld rbi-fld-full">
+          <span class="rbi-hint">Live preview - the PDF and email use the same style.</span>
+          <div class="rbi-design-preview" id="rbi-design-preview"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rbi-card">
+      <div class="rbi-card-head">
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-card"></use></svg> Invoicing defaults</span>
         <span class="rbi-card-sub">pre-filled on every new invoice</span>
       </div>
       <div class="rbi-form-grid">
@@ -208,101 +502,257 @@ body.th-bare #app-container { min-height: 100vh; }
         <div class="rbi-fld rbi-fld-full">
           <label class="rbi-label">Support types (name + optional monthly fee)</label>
           <div id="rbi-support-types"></div>
-          <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-support-type">＋ Add support type</button>
+          <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-support-type">
+            <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+            <span>Add support type</span>
+          </button>
         </div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-currency">Default currency</label><select id="rbi-st-currency" class="rbi-input rbi-select"></select></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-taxrate">Default tax rate</label><div class="rbi-unit-field"><input type="number" min="0" max="100" step="0.01" id="rbi-st-taxrate" class="rbi-input"><span class="rbi-unit-suffix">%</span></div></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-taxrate">Fallback tax rate</label><div class="rbi-unit-field"><input type="number" min="0" max="100" step="0.001" id="rbi-st-taxrate" class="rbi-input"><span class="rbi-unit-suffix">%</span></div><span class="rbi-hint">Used only when the customer country/province has no automatic GST/HST rule.</span></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-prefix">Invoice prefix</label><input type="text" id="rbi-st-prefix" class="rbi-input" placeholder="INV"></div>
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-nextseq">Next invoice number</label><input type="number" min="1" step="1" id="rbi-st-nextseq" class="rbi-input"></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-terms">Payment terms</label><select id="rbi-st-terms" class="rbi-input rbi-select"></select></div>
+        <div class="rbi-fld"><label class="rbi-label" for="rbi-st-terms">Default payment terms</label><select id="rbi-st-terms" class="rbi-input rbi-select"></select><span class="rbi-hint">Sets the default due date on a new invoice. Net 15 means 15 days after the issue date.</span></div>
       </div>
     </div>
   </section>
 
+    </main>
+  </div>
 </div>
 
-<div class="rbi-backdrop" id="rbi-backdrop" style="display:none">
-  <div class="rbi-modal" id="rbi-modal" role="dialog" aria-modal="true">
-    <div class="rbi-modal-head">
-      <h2 class="rbi-modal-title" id="rbi-modal-title">New Invoice</h2>
-      <button type="button" class="rbi-modal-x" id="rbi-modal-x" aria-label="Close">✕</button>
+<div class="rbi-backdrop rbi-drawer-backdrop" id="rbi-backdrop" style="display:none">
+  <div class="rbi-drawer" id="rbi-modal" role="dialog" aria-modal="true" aria-labelledby="rbi-modal-title">
+    <div class="rbi-drawer-head">
+      <div class="rbi-modal-head-text">
+        <h2 class="rbi-modal-title" id="rbi-modal-title">New invoice</h2>
+      </div>
+      <button type="button" class="rbi-modal-x" id="rbi-modal-x" aria-label="Close">
+        <svg class="rbi-ico"><use href="#rbi-i-x"></use></svg>
+      </button>
     </div>
-    <div class="rbi-modal-body" id="rbi-modal-body">
 
-      <div class="rbi-viewbar" id="rbi-view-bar" style="display:none">
-        <span class="rbi-status" id="rbi-view-status"></span>
-        <span class="rbi-view-number" id="rbi-view-number"></span>
-        <div class="rbi-spacer"></div>
-        <span class="rbi-view-dates" id="rbi-view-dates"></span>
-      </div>
-
-      <div id="rbi-form-fields">
-        <div class="rbi-form-grid">
-          <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-inv-customer">Customer</label><select id="rbi-inv-customer" class="rbi-input rbi-select"></select></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-month">Billing month</label><input type="month" id="rbi-inv-month" class="rbi-input"></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-revenue">Monthly ticket revenue</label><div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-inv-revenue" class="rbi-input" placeholder="160000"><span class="rbi-unit-suffix" id="rbi-inv-revenue-currency">CAD</span></div></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-currency">Currency</label><select id="rbi-inv-currency" class="rbi-input rbi-select"></select></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-support">Support type</label><select id="rbi-inv-support" class="rbi-input rbi-select"></select></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-taxrate">Tax rate</label><div class="rbi-unit-field"><input type="number" min="0" max="100" step="0.01" id="rbi-inv-taxrate" class="rbi-input"><span class="rbi-unit-suffix">%</span></div></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-due">Due date</label><input type="date" id="rbi-inv-due" class="rbi-input"></div>
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-notes">Notes</label><input type="text" id="rbi-inv-notes" class="rbi-input" placeholder="Optional note on the invoice"></div>
-        </div>
-        <label class="rbi-check-row"><input type="checkbox" id="rbi-inv-minimum"> Charge the minimum fee on the first $20,000 of revenue</label>
-        <div class="rbi-negotiated" id="rbi-negotiated-block" style="display:none">
-          <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-negotiated">Negotiated fee for the revenue above CA $3,000,000</label><div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-inv-negotiated" class="rbi-input"><span class="rbi-unit-suffix" id="rbi-inv-negotiated-currency">CAD</span></div></div>
-          <p class="rbi-note" id="rbi-negotiated-hint"></p>
-        </div>
-        <div class="rbi-lines-block">
-          <div class="rbi-card-head">
-            <span class="rbi-card-title">➕ Additional lines</span>
-            <span class="rbi-card-sub">custom work, one-time integrations or new agreements from this month</span>
-          </div>
-          <div id="rbi-inv-lines"></div>
-          <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-line">＋ Add line</button>
-        </div>
-      </div>
-
-      <div class="rbi-breakdown-card">
-        <div class="rbi-breakdown-head">
-          <span class="rbi-card-title">💧 Waterfall fee breakdown</span>
-          <span class="rbi-card-sub" id="rbi-breakdown-sub">computed from the pricing agreement</span>
-        </div>
-        <div class="rbi-breakdown" id="rbi-breakdown"></div>
-        <div class="rbi-total-row">
-          <span class="rbi-total-label" id="rbi-total-label">Invoice total</span>
-          <strong class="rbi-total-value" id="rbi-inv-total"></strong>
-        </div>
-      </div>
-
-      <p class="rbi-note" id="rbi-note-tax"></p>
+    <div class="rbi-drawer-tabs" role="tablist" aria-label="Invoice sections">
+      <button type="button" class="rbi-drawer-tab is-active" id="rbi-inv-tab-details" data-inv-tab="details" role="tab" aria-selected="true" aria-controls="rbi-inv-panel-details">
+        <svg class="rbi-ico"><use href="#rbi-i-invoice"></use></svg>
+        <span>Invoice details</span>
+      </button>
+      <button type="button" class="rbi-drawer-tab" id="rbi-inv-tab-breakdown" data-inv-tab="breakdown" role="tab" aria-selected="false" aria-controls="rbi-inv-panel-breakdown">
+        <svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg>
+        <span>Waterfall breakdown</span>
+        <span class="rbi-drawer-tab-badge">Info</span>
+      </button>
     </div>
-    <div class="rbi-modal-foot">
-      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-inv-cancel">Cancel</button>
-      <div class="rbi-foot-actions" id="rbi-inv-actions"></div>
+
+    <div class="rbi-viewbar rbi-drawer-viewbar" id="rbi-view-bar" style="display:none">
+      <span class="rbi-status" id="rbi-view-status"></span>
+      <span class="rbi-view-number" id="rbi-view-number"></span>
       <div class="rbi-spacer"></div>
-      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-inv-save">💾 Save Invoice</button>
+      <span class="rbi-view-dates" id="rbi-view-dates"></span>
+    </div>
+
+    <div class="rbi-drawer-actionbar" id="rbi-inv-actionbar" style="display:none">
+      <div class="rbi-status-change" id="rbi-inv-status-change" style="display:none">
+        <label class="rbi-status-change-label" for="rbi-inv-status-select">Status</label>
+        <select id="rbi-inv-status-select" class="rbi-input rbi-select" title="Change the invoice status in either direction">
+          <option value="draft">Not sent</option>
+          <option value="sent">Sent</option>
+          <option value="paid">Paid</option>
+          <option value="void">Void</option>
+        </select>
+      </div>
+      <div class="rbi-foot-actions" id="rbi-inv-actions"></div>
+    </div>
+
+    <div class="rbi-modal-body rbi-drawer-body" id="rbi-modal-body">
+      <section class="rbi-inv-panel is-active" id="rbi-inv-panel-details" data-inv-panel="details" role="tabpanel" aria-labelledby="rbi-inv-tab-details">
+        <div id="rbi-form-fields">
+          <section class="rbi-form-section">
+            <div class="rbi-form-section-head">
+              <span class="rbi-form-section-title">Customer &amp; billing</span>
+              <span class="rbi-form-section-sub">Who is billed and for which period.</span>
+            </div>
+            <div class="rbi-form-grid">
+              <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-inv-customer">Customer</label><select id="rbi-inv-customer" class="rbi-input rbi-select"></select></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-country">Customer country</label><select id="rbi-inv-country" class="rbi-input rbi-select"></select></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-province">Customer province / state</label><select id="rbi-inv-province" class="rbi-input rbi-select"></select></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-month">Billing month</label><input type="month" id="rbi-inv-month" class="rbi-input"></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-due">Due date</label><input type="date" id="rbi-inv-due" class="rbi-input"></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-currency">Currency</label><select id="rbi-inv-currency" class="rbi-input rbi-select"></select></div>
+              <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-inv-notes">Notes</label><input type="text" id="rbi-inv-notes" class="rbi-input" placeholder="Optional note on the invoice"></div>
+            </div>
+          </section>
+
+          <section class="rbi-form-section">
+            <div class="rbi-form-section-head">
+              <span class="rbi-form-section-title">Revenue &amp; charges</span>
+              <span class="rbi-form-section-sub">The revenue drives the waterfall; support and tax are added on top.</span>
+            </div>
+            <div class="rbi-form-grid">
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-revenue">Monthly ticket revenue</label><div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-inv-revenue" class="rbi-input" placeholder="160000"><span class="rbi-unit-suffix" id="rbi-inv-revenue-currency">CAD</span></div></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-support">Support type</label><select id="rbi-inv-support" class="rbi-input rbi-select"></select></div>
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-taxrate">Tax rate (auto from location)</label><div class="rbi-unit-field"><input type="number" min="0" max="100" step="0.001" id="rbi-inv-taxrate" class="rbi-input"><span class="rbi-unit-suffix">%</span></div><span class="rbi-hint" id="rbi-inv-tax-hint"></span></div>
+            </div>
+            <label class="rbi-check-row"><input type="checkbox" id="rbi-inv-minimum"> Charge the minimum fee on the first $20,000 of revenue</label>
+            <div class="rbi-negotiated" id="rbi-negotiated-block" style="display:none">
+              <div class="rbi-fld"><label class="rbi-label" for="rbi-inv-negotiated">Negotiated fee for the revenue above CA $3,000,000</label><div class="rbi-unit-field"><input type="number" min="0" step="0.01" id="rbi-inv-negotiated" class="rbi-input"><span class="rbi-unit-suffix" id="rbi-inv-negotiated-currency">CAD</span></div></div>
+              <p class="rbi-note" id="rbi-negotiated-hint"></p>
+            </div>
+          </section>
+
+          <section class="rbi-form-section">
+            <div class="rbi-form-section-head">
+              <span class="rbi-form-section-title">Optional additions</span>
+              <span class="rbi-form-section-sub">Custom work, one-time integrations or new agreements from this month.</span>
+            </div>
+            <div class="rbi-lines-block">
+              <div id="rbi-inv-lines"></div>
+              <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-line">
+                <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+                <span>Add line</span>
+              </button>
+            </div>
+          </section>
+          <section class="rbi-form-section rbi-live-preview" id="rbi-inv-live-preview" aria-labelledby="rbi-inv-live-title">
+            <div class="rbi-live-preview-head">
+              <div class="rbi-live-preview-heading">
+                <span class="rbi-form-section-title" id="rbi-inv-live-title">Invoice lines</span>
+                <span class="rbi-form-section-sub">The exact charge lines, tax and total that will print on the PDF and email.</span>
+              </div>
+              <span class="rbi-live-preview-count" id="rbi-inv-live-count">0 lines</span>
+            </div>
+            <div class="rbi-live-meta" id="rbi-inv-live-meta"></div>
+            <div class="rbi-live-lines" id="rbi-inv-live-lines"></div>
+            <div class="rbi-live-totals" id="rbi-inv-live-totals"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="rbi-inv-panel" id="rbi-inv-panel-breakdown" data-inv-panel="breakdown" role="tabpanel" aria-labelledby="rbi-inv-tab-breakdown">
+        <div class="rbi-breakdown-intro">
+          <svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg>
+          <div>
+            <strong>How the fee is calculated</strong>
+            <p>This is an informational preview. The rows update automatically from the revenue and the pricing agreement; edit the values on the Invoice details tab.</p>
+          </div>
+        </div>
+        <div class="rbi-breakdown-card">
+          <div class="rbi-breakdown-head">
+            <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg> Waterfall fee breakdown</span>
+            <span class="rbi-card-sub" id="rbi-breakdown-sub">computed from the pricing agreement</span>
+          </div>
+          <div class="rbi-breakdown" id="rbi-breakdown"></div>
+          <div class="rbi-total-row">
+            <span class="rbi-total-label" id="rbi-total-label">Invoice total</span>
+            <strong class="rbi-total-value" id="rbi-inv-total"></strong>
+          </div>
+        </div>
+        <p class="rbi-note" id="rbi-note-tax"></p>
+      </section>
+    </div>
+
+    <div class="rbi-modal-foot rbi-drawer-foot">
+      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-inv-cancel">Cancel</button>
+      <div class="rbi-spacer"></div>
+      <div class="rbi-foot-total">
+        <span>Total</span>
+        <strong id="rbi-inv-foot-total"></strong>
+      </div>
+      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-inv-save">
+        <svg class="rbi-ico"><use href="#rbi-i-check"></use></svg>
+        <span>Save invoice</span>
+      </button>
     </div>
   </div>
 </div>
 
 <div class="rbi-backdrop" id="rbi-cu-backdrop" style="display:none">
-  <div class="rbi-modal" role="dialog" aria-modal="true">
+  <div class="rbi-modal rbi-modal-md" role="dialog" aria-modal="true">
     <div class="rbi-modal-head">
-      <h2 class="rbi-modal-title" id="rbi-cu-modal-title">Customer</h2>
-      <button type="button" class="rbi-modal-x" id="rbi-cu-close" aria-label="Close">✕</button>
+      <div class="rbi-modal-head-text">
+        <h2 class="rbi-modal-title" id="rbi-cu-modal-title">Customer</h2>
+        <p class="rbi-modal-sub" id="rbi-cu-source">Record in customers-uniconbaseapps</p>
+      </div>
+      <button type="button" class="rbi-modal-x" id="rbi-cu-close" aria-label="Close">
+        <svg class="rbi-ico"><use href="#rbi-i-x"></use></svg>
+      </button>
     </div>
     <div class="rbi-modal-body">
-      <div class="rbi-form-grid">
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-name">Customer name</label><input type="text" id="rbi-cu-name" class="rbi-input" placeholder="Lakeside Cinemas Group"></div>
-        <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-email">Email</label><input type="text" id="rbi-cu-email" class="rbi-input" placeholder="accounts@customer.com"></div>
-        <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-cu-address">Billing address</label><input type="text" id="rbi-cu-address" class="rbi-input" placeholder="Street, city, province, postal code"></div>
-      </div>
+      <section class="rbi-form-section">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title">Company identity</span>
+          <span class="rbi-form-section-sub">The legal and trading names, plus the status that controls invoicing.</span>
+        </div>
+        <div class="rbi-form-grid">
+          <div class="rbi-fld rbi-fld-full">
+            <label class="rbi-label" for="rbi-cu-name">Legal company name <span class="rbi-req">*</span></label>
+            <input type="text" id="rbi-cu-name" class="rbi-input" placeholder="Lakeside Cinemas Group Ltd.">
+            <span class="rbi-hint">The registered or billing name shown on invoices.</span>
+          </div>
+          <div class="rbi-fld">
+            <label class="rbi-label" for="rbi-cu-trade">Trade name</label>
+            <input type="text" id="rbi-cu-trade" class="rbi-input" placeholder="Lakeside Cinemas">
+            <span class="rbi-hint">The name customers know you by. Used in the customer picker as “Trade name (Legal company name)”.</span>
+          </div>
+          <div class="rbi-fld">
+            <label class="rbi-label" for="rbi-cu-status">Status</label>
+            <select id="rbi-cu-status" class="rbi-input rbi-select"></select>
+            <span class="rbi-hint">Same options and record value as Customer Profile. Only statuses beginning with Active can receive invoices. Press Refresh on the Customers tab after changing a status in Customer Profile.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="rbi-form-section">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title">Billing contact</span>
+          <span class="rbi-form-section-sub">Who receives the invoice and how to reach them.</span>
+        </div>
+        <div class="rbi-form-grid">
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-contact">Contact person</label><input type="text" id="rbi-cu-contact" class="rbi-input" placeholder="Accounts payable contact"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-email">Billing email</label><input type="email" id="rbi-cu-email" class="rbi-input" placeholder="accounts@customer.com"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-phone">Phone</label><input type="text" id="rbi-cu-phone" class="rbi-input" placeholder="+1 (416) 555-0100"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-taxid">Tax number / ID</label><input type="text" id="rbi-cu-taxid" class="rbi-input" placeholder="GST / HST / VAT number"></div>
+        </div>
+      </section>
+
+      <section class="rbi-form-section">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title">Billing address</span>
+          <span class="rbi-form-section-sub">The address printed on the invoice.</span>
+        </div>
+        <div class="rbi-form-grid">
+          <div class="rbi-fld rbi-fld-full"><label class="rbi-label" for="rbi-cu-address">Street address</label><input type="text" id="rbi-cu-address" class="rbi-input" placeholder="22 Harbour Rd"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-city">City</label><input type="text" id="rbi-cu-city" class="rbi-input" placeholder="Halifax"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-state">Province / state</label><select id="rbi-cu-state" class="rbi-input rbi-select"></select></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-postal">Postal / ZIP code</label><input type="text" id="rbi-cu-postal" class="rbi-input" placeholder="B3J 1C4"></div>
+          <div class="rbi-fld"><label class="rbi-label" for="rbi-cu-country">Country</label><select id="rbi-cu-country" class="rbi-input rbi-select"></select></div>
+        </div>
+      </section>
+
+      <section class="rbi-form-section">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title">Internal notes</span>
+          <span class="rbi-form-section-sub">Notes stay in the customer record and are not printed on invoices. Use the Customer Profile app for website, social and other non-invoice details.</span>
+        </div>
+        <div class="rbi-fld">
+          <label class="rbi-label" for="rbi-cu-notes">Notes</label>
+          <textarea id="rbi-cu-notes" class="rbi-input" rows="2" placeholder="Internal note about this customer"></textarea>
+        </div>
+      </section>
 
       <div class="rbi-card rbi-cu-pricing-card">
-        <label class="rbi-check-row"><input type="checkbox" id="rbi-cu-use-default"> Use the default waterfall for this customer</label>
+        <label class="rbi-toggle-row">
+          <input type="checkbox" id="rbi-cu-use-default">
+          <span class="rbi-toggle-text">
+            <strong>Use the default waterfall</strong>
+            <span>Turn this off to bill this customer with their own rates.</span>
+          </span>
+        </label>
         <div id="rbi-cu-price-block" style="display:none">
           <div class="rbi-card-head">
-            <span class="rbi-card-title">💧 Custom waterfall for this customer</span>
+            <span class="rbi-card-title">
+              <svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg>
+              Custom waterfall for this customer
+            </span>
             <span class="rbi-card-sub">each rate applies only to the revenue inside its bracket</span>
           </div>
           <p class="rbi-note rbi-note-tight">Rates are percentages (%). Fee and cap amounts are in <strong id="rbi-cu-pricing-currency">CAD</strong>.</p>
@@ -320,15 +770,61 @@ body.th-bare #app-container { min-height: 100vh; }
             </table>
           </div>
           <div class="rbi-card-foot">
-            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-cu-copy-default">↺ Copy the default waterfall</button>
+            <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-cu-copy-default">
+              <svg class="rbi-ico"><use href="#rbi-i-refresh"></use></svg>
+              <span>Copy the default waterfall</span>
+            </button>
           </div>
         </div>
       </div>
     </div>
     <div class="rbi-modal-foot">
-      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-cu-cancel">Cancel</button>
+      <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-cu-open-app" style="display:none" title="Open this customer record in the Customer Profile application (new tab)">
+        <svg class="rbi-ico"><use href="#rbi-i-external"></use></svg>
+        <span>Open customer profile</span>
+      </button>
       <div class="rbi-spacer"></div>
-      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-cu-save">💾 Save Customer</button>
+      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-cu-cancel">Cancel</button>
+      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-cu-save">
+        <svg class="rbi-ico"><use href="#rbi-i-check"></use></svg>
+        <span>Save customer</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="rbi-backdrop" id="rbi-email-backdrop" style="display:none">
+  <div class="rbi-modal rbi-modal-md" role="dialog" aria-modal="true" aria-labelledby="rbi-email-title">
+    <div class="rbi-modal-head">
+      <div class="rbi-modal-head-text">
+        <h2 class="rbi-modal-title" id="rbi-email-title">Email invoice</h2>
+        <p class="rbi-modal-sub" id="rbi-email-sub">Each recipient gets a separate, mobile-friendly email with the invoice PDF attached.</p>
+      </div>
+      <button type="button" class="rbi-modal-x" id="rbi-email-close" aria-label="Close">
+        <svg class="rbi-ico"><use href="#rbi-i-x"></use></svg>
+      </button>
+    </div>
+    <div class="rbi-modal-body">
+      <section class="rbi-form-section">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title">Recipients</span>
+          <span class="rbi-form-section-sub">The customer email is filled in when available. Add or remove any address.</span>
+        </div>
+        <div class="rbi-email-list" id="rbi-email-recipients"></div>
+        <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-add-email">
+          <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
+          <span>Add another email</span>
+        </button>
+        <p class="rbi-email-status" id="rbi-email-status"></p>
+      </section>
+    </div>
+    <div class="rbi-modal-foot">
+      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-email-cancel">Cancel</button>
+      <div class="rbi-spacer"></div>
+      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-email-send">
+        <svg class="rbi-ico"><use href="#rbi-i-mail"></use></svg>
+        <span>Send email</span>
+      </button>
     </div>
   </div>
 </div>
@@ -356,6 +852,12 @@ body.th-bare #app-container { min-height: 100vh; }
   var _role = initialRole;
   _readOnly = qp.get('ro') === '1';
 
+  /* Inline sample marks so the logo manager and print preview work offline. */
+  var SAMPLE_COMPANY_LOGO_URL = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22160%22%20height=%2240%22%20viewBox=%220%200%20160%2040%22%3E%3Crect%20width=%22160%22%20height=%2240%22%20rx=%228%22%20fill=%22%234f46e5%22/%3E%3Ctext%20x=%2212%22%20y=%2226%22%20font-family=%22Arial%22%20font-size=%2216%22%20font-weight=%22700%22%20fill=%22white%22%3EAcme%3C/text%3E%3C/svg%3E';
+  var SAMPLE_PRODUCT_LOGO_URL = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22190%22%20height=%2240%22%20viewBox=%220%200%20190%2040%22%3E%3Crect%20width=%22190%22%20height=%2240%22%20rx=%228%22%20fill=%22%230f766e%22/%3E%3Ctext%20x=%2212%22%20y=%2226%22%20font-family=%22Arial%22%20font-size=%2215%22%20font-weight=%22700%22%20fill=%22white%22%3EAcme%20Cloud%3C/text%3E%3C/svg%3E';
+  var SAMPLE_PARTNER_LOGO_URL = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22210%22%20height=%2236%22%20viewBox=%220%200%20210%2036%22%3E%3Crect%20width=%22210%22%20height=%2236%22%20rx=%228%22%20fill=%22%23f1f5f9%22/%3E%3Ctext%20x=%2212%22%20y=%2224%22%20font-family=%22Arial%22%20font-size=%2214%22%20font-weight=%22700%22%20fill=%22%23334155%22%3ECertified%20Partner%3C/text%3E%3C/svg%3E';
+  var SAMPLE_BANNER_URL = 'data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22200%22%20height=%2260%22%20viewBox=%220%200%20200%2060%22%3E%3Crect%20width=%22200%22%20height=%2260%22%20rx=%2210%22%20fill=%22%23eef2ff%22/%3E%3Ctext%20x=%2214%22%20y=%2237%22%20font-family=%22Arial%22%20font-size=%2216%22%20font-weight=%22700%22%20fill=%22%233734a0%22%3ECampaign%3C/text%3E%3C/svg%3E';
+
   /* Sample CompanyProfile objects: the tool value lives under the html-tool
      field id inside data_categoriesBased, exactly like the real record. */
   var SAMPLE_COMPANY_PROFILES = [
@@ -364,7 +866,22 @@ body.th-bare #app-container { min-height: 100vh; }
       headquarters: { address: '100 King St W', city: 'Toronto', state: 'ON', postal: 'M5X 1A9', country: 'Canada', email: 'billing@acmesoftware.ca', phone: '+1 (416) 555-0142' },
       billingAddress: { sameAsHQ: true, address: '', city: '', state: '', postal: '', country: '', email: 'billing@acmesoftware.ca' },
       salesTaxDefinitions: [ { name: 'HST', rate: '13', taxNumber: '123456789 RT0001', notes: '' } ],
-      invoicing: { paymentInstructions: 'Interac e-Transfer: billing@acmesoftware.ca\nReference: the invoice number.', invoiceFooterNote: 'Thank you for your business.', logoUrl: '', logoName: '' }
+      invoicing: {
+        paymentInstructions: 'Interac e-Transfer: billing@acmesoftware.ca\nReference: the invoice number.',
+        invoiceFooterNote: 'Thank you for your business.',
+        logoUrl: SAMPLE_COMPANY_LOGO_URL,
+        logoName: 'Acme logo',
+        logos: [
+          { id: 'sample_logo_company', name: 'Acme logo', url: SAMPLE_COMPANY_LOGO_URL, role: 'company', placement: 'header-left', enabled: true },
+          { id: 'sample_logo_product', name: 'Acme Cloud', url: SAMPLE_PRODUCT_LOGO_URL, role: 'product', placement: 'header-right', enabled: true },
+          { id: 'sample_logo_partner', name: 'Certified partner', url: SAMPLE_PARTNER_LOGO_URL, role: 'additional', placement: 'footer-left', enabled: true }
+        ]
+      },
+      brandAssets: [
+        { id: 'sample_brand_company', kind: 'Company logo', name: 'Acme logo', url: SAMPLE_COMPANY_LOGO_URL, caption: 'Primary company mark' },
+        { id: 'sample_brand_product', kind: 'Product photo', name: 'Acme Cloud', url: SAMPLE_PRODUCT_LOGO_URL, caption: 'Product mark' },
+        { id: 'sample_brand_banner', kind: 'Hero / banner', name: 'Campaign banner', url: SAMPLE_BANNER_URL, caption: 'Campaign image' }
+      ]
     } } } },
     { id: 'cp_northwind', name: 'Northwind Labs Ltd.', productData: { data_categoriesBased: { companyProfile: {
       basicInfo: { legalName: 'Northwind Labs Ltd.', tradeName: 'Northwind', businessNumber: '987654321 RT0001' },
@@ -375,11 +892,42 @@ body.th-bare #app-container { min-height: 100vh; }
     } } } }
   ];
 
+  /* Sample customer records: the same customers-uniconbaseapps shape the real
+     CMS returns, with the profile bag under the customerProfile field id. */
+  var SAMPLE_CUSTOMERS = [
+    { id: 'cust_lakeside', name: 'Lakeside Cinemas Group', productData: { data_categoriesBased: { customerProfile: {
+      legalName: 'Lakeside Cinemas Group Ltd.', tradeName: 'Lakeside Cinemas', status: 'Active', contactName: 'Maya Chen', email: 'accounts@lakesidecinemas.ca', phone: '+1 (902) 555-0110', website: 'https://lakesidecinemas.ca', linkedinUrl: 'https://linkedin.com/company/lakeside-cinemas',
+      billingAddress: { sameAsHQ: true, address: '22 Harbour Rd', city: 'Halifax', state: 'NS', postal: 'B3J 1C4', country: 'Canada', email: 'accounts@lakesidecinemas.ca' },
+      taxNumber: '81234 5678 RT0001', notes: 'Uses the default waterfall.'
+    } } } },
+    { id: 'cust_harbour', name: 'Harbour Ferry Tours', productData: { data_categoriesBased: { customerProfile: {
+      legalName: 'Harbour Ferry Tours Inc.', tradeName: 'Harbour Ferry', status: 'Active', contactName: 'Noah Reid', email: 'billing@harbourferry.ca', phone: '+1 (250) 555-0182', website: 'https://harbourferry.ca', facebookUrl: 'https://facebook.com/harbourferry',
+      billingAddress: { sameAsHQ: true, address: '9 Waterfront Dr', city: 'Victoria', state: 'BC', postal: 'V8W 1A1', country: 'Canada', email: 'billing@harbourferry.ca' },
+      taxNumber: '98765 4321 RT0001', notes: 'Agreed per contract addendum A.'
+    } } } },
+    { id: 'cust_summit', name: 'Summit Adventure Co.', productData: { data_categoriesBased: { customerProfile: {
+      legalName: 'Summit Adventure Co.', tradeName: 'Summit Adventure', status: 'Active', contactName: 'Priya Nair', email: 'finance@summitadventure.ca', phone: '+1 (403) 555-0164',
+      billingAddress: { sameAsHQ: true, address: '410 8 Ave SW', city: 'Calgary', state: 'AB', postal: 'T2P 1E7', country: 'Canada', email: 'finance@summitadventure.ca' },
+      taxNumber: '74125 9632 RT0001', notes: ''
+    } } } },
+    { id: 'cust_bluebird', name: 'Bluebird Coffee Roasters', productData: { data_categoriesBased: { customerProfile: {
+      legalName: 'Bluebird Coffee Roasters', tradeName: 'Bluebird Coffee', status: 'Active', contactName: 'Sam Okafor', email: 'hello@bluebirdroasters.ca', phone: '+1 (604) 555-0133',
+      billingAddress: { sameAsHQ: true, address: '88 Commercial Dr', city: 'Vancouver', state: 'BC', postal: 'V5L 3W5', country: 'Canada', email: 'hello@bluebirdroasters.ca' },
+      taxNumber: '', notes: ''
+    } } } },
+    { id: 'cust_fairview', name: 'Fairview Dental Studio', productData: { data_categoriesBased: { customerProfile: {
+      legalName: 'Fairview Dental Studio', tradeName: 'Fairview Dental', status: 'Prospect', contactName: 'Dr. Elena Park', email: 'admin@fairviewdental.ca', phone: '+1 (519) 555-0177',
+      billingAddress: { sameAsHQ: false, address: '1200 Richmond St', city: 'London', state: 'ON', postal: 'N6A 3K7', country: 'Canada', email: 'billing@fairviewdental.ca' },
+      taxNumber: '65432 1098 RT0001', notes: 'Billing email differs from the office email.'
+    } } } }
+  ];
+
   window.tool = {
     getValue: function () { return _value; },
     setValue: function (data) { save(data); listeners.valueChange.forEach(function (cb) { try { cb(data); } catch (e) {} }); },
     onValueChange: function (cb) { listeners.valueChange.push(cb); },
     getFields: function () { return Object.assign({}, _fields); },
+    getParentPageUrl: function () { return 'https://tenant.example/admin/objects/revenue-invoice-builder/record-1'; },
     setField: function (id, v) { _fields[id] = v; },
     setFields: function (o) { Object.assign(_fields, o); },
     watchField: function (id, cb) { listeners.fieldsChange.push(cb); },
@@ -402,29 +950,54 @@ body.th-bare #app-container { min-height: 100vh; }
     reportMissingParams: function () {},
     requestSave: function (cb) { console.log('[mock] requestSave'); if (cb) cb(null, true); },
     requestObjects: function (action, params, cb) {
+      var CUSTOMER_TYPE = qp.get('customerType') || 'customers-uniconbaseapps';
+      function copy(value) { return JSON.parse(JSON.stringify(value)); }
+      function findTarget(objectId) {
+        var i;
+        for (i = 0; i < SAMPLE_CUSTOMERS.length; i++) {
+          if (SAMPLE_CUSTOMERS[i].id === objectId) return SAMPLE_CUSTOMERS[i];
+        }
+        for (i = 0; i < SAMPLE_COMPANY_PROFILES.length; i++) {
+          if (SAMPLE_COMPANY_PROFILES[i].id === objectId) return SAMPLE_COMPANY_PROFILES[i];
+        }
+        return null;
+      }
       setTimeout(function () {
         if (action === 'query') {
-          cb(null, { objects: qp.get('profilesEmpty') === '1' ? [] : SAMPLE_COMPANY_PROFILES });
+          if (params.mainObjectType === CUSTOMER_TYPE) {
+            cb(null, { objects: qp.get('customersEmpty') === '1' ? [] : SAMPLE_CUSTOMERS.map(copy) });
+            return;
+          }
+          cb(null, { objects: qp.get('profilesEmpty') === '1' ? [] : SAMPLE_COMPANY_PROFILES.map(copy) });
           return;
         }
         if (action === 'get') {
-          var found = null;
-          for (var i = 0; i < SAMPLE_COMPANY_PROFILES.length; i++) {
-            if (SAMPLE_COMPANY_PROFILES[i].id === params.objectId) { found = SAMPLE_COMPANY_PROFILES[i]; break; }
+          var found = findTarget(params.objectId);
+          if (found) cb(null, { object: copy(found) });
+          else cb('Object not found: ' + params.objectId);
+          return;
+        }
+        if (action === 'create') {
+          if (params.mainObjectType !== CUSTOMER_TYPE) {
+            cb('Create is only mocked for ' + CUSTOMER_TYPE);
+            return;
           }
-          if (found) cb(null, { object: found });
-          else cb('Company profile not found');
+          var created = {
+            id: 'cust_mock_' + Date.now().toString(36),
+            name: params.name || 'New customer',
+            productData: { data_categoriesBased: copy((params.productData && params.productData.data_categoriesBased) || {}) }
+          };
+          SAMPLE_CUSTOMERS.push(created);
+          cb(null, { object: copy(created) });
           return;
         }
         if (action === 'update') {
-          var target = null;
-          for (var j = 0; j < SAMPLE_COMPANY_PROFILES.length; j++) {
-            if (SAMPLE_COMPANY_PROFILES[j].id === params.objectId) { target = SAMPLE_COMPANY_PROFILES[j]; break; }
-          }
-          if (!target) { cb('Company profile not found'); return; }
+          var target = findTarget(params.objectId);
+          if (!target) { cb('Object not found: ' + params.objectId); return; }
           var incoming = (params.productData && params.productData.data_categoriesBased) || {};
           var stored = target.productData.data_categoriesBased;
-          Object.keys(incoming).forEach(function (key) { stored[key] = incoming[key]; });
+          Object.keys(incoming).forEach(function (key) { stored[key] = copy(incoming[key]); });
+          if (params.name) target.name = params.name;
           cb(null, { ok: true });
           return;
         }
@@ -457,8 +1030,26 @@ body.th-bare #app-container { min-height: 100vh; }
         if (cb) cb(null, { name: (opts.filename || 'export') + '.html', url: url, size: blob.size, type: 'text/html' });
       }, 150);
     },
+    requestUploadBinary: function (opts, cb) {
+      window.__lastBinaryUpload = {
+        name: opts.name,
+        contentType: opts.contentType,
+        dataUrl: opts.dataUrl
+      };
+      console.log('[mock] requestUploadBinary ->', opts.name, opts.contentType, opts.dataUrl.length + ' chars');
+      setTimeout(function () {
+        if (cb) {
+          cb(null, {
+            name: opts.name,
+            url: 'https://example.org/mock/' + encodeURIComponent(opts.name),
+            sizeKb: Math.round(opts.dataUrl.length * 0.75 / 1024)
+          });
+        }
+      }, 300);
+    },
     requestSendEmail: function (opts, cb) {
-      console.log('[mock] requestSendEmail ->', opts.to, '| subject:', opts.subject);
+      window.__lastEmail = opts;
+      console.log('[mock] requestSendEmail ->', opts.to, '| subject:', opts.subject, '| attachments:', (opts.attachments || []).map(function (attachment) { return attachment.filename + ' ' + attachment.url; }).join(', '));
       setTimeout(function () {
         window.tool.notify('Email sent (mock) to ' + opts.to, 'success');
         if (cb) cb(null, { ok: true });
@@ -553,6 +1144,25 @@ if (tabByPage[pageName]) {
     var tabButton = document.querySelector('.rbi-tab-btn[data-tab="' + tabByPage[pageName] + '"]');
     if (tabButton) tabButton.click();
   }, 400);
+}
+/* QA screenshot helper: ?drawer=1 opens the first invoice; ?email=1 also opens the email modal. */
+if (qp.get('drawer') === '1' || qp.get('email') === '1') {
+  setTimeout(function () {
+    var firstInvoice = document.querySelector('#rbi-inv-table-body [data-act="inv-open"]');
+    if (firstInvoice) firstInvoice.click();
+    if (qp.get('email') === '1') {
+      setTimeout(function () {
+        var emailButton = document.querySelector('#rbi-inv-actions [data-act="inv-email"]');
+        if (emailButton) emailButton.click();
+        if (qp.get('send') === '1') {
+          setTimeout(function () {
+            var sendButton = document.getElementById('rbi-email-send');
+            if (sendButton) sendButton.click();
+          }, 700);
+        }
+      }, 500);
+    }
+  }, 700);
 }
 </script>
 </body>

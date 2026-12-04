@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>QA payment type</title></head>
+<body>
+<pre id="out">waiting</pre>
+<script>
+var testValue = { basicInfo: { legalName: 'Payment Test Co' }, industryOps: { primaryIndustry: 'construction' }, profile: { showAllSections: true, initialized: true, focus: [], presetFocus: [], extraSections: [], customFields: {}, customSections: [] }, invoicing: { paymentMethods: [] } };
+localStorage.setItem('company_profile_test_db', JSON.stringify(testValue));
+var frame = document.createElement('iframe');
+frame.src = 'test-harness.html?noupload=1';
+frame.style.width = '1200px';
+frame.style.height = '1000px';
+document.body.appendChild(frame);
+var timer = setInterval(function() {
+  var doc = frame.contentDocument;
+  if (!doc) return;
+  var nav = doc.querySelector('[data-nav="invoicing"]');
+  if (!nav) return;
+  clearInterval(timer);
+  nav.click();
+  setTimeout(function() {
+    doc.getElementById('cp-payment-add').click();
+    setTimeout(function() {
+      var type = doc.getElementById('pm-type');
+      type.value = 'interac-e-transfer';
+      type.dispatchEvent(new frame.contentWindow.Event('change', { bubbles: true }));
+      setTimeout(function() {
+        document.getElementById('out').textContent = JSON.stringify({
+          label: (doc.getElementById('pm-label') || {}).value,
+          hasInteracEmail: !!doc.getElementById('pm-interacEmail'),
+          hasInteracPhone: !!doc.getElementById('pm-interacPhone'),
+          hasAccountNumber: !!doc.getElementById('pm-accountNumber'),
+          defaultChecked: (doc.getElementById('pm-isDefault') || {}).checked
+        }, null, 2);
+      }, 300);
+    }, 400);
+  }, 300);
+}, 100);
+</script>
+</body>
+</html>

@@ -20,6 +20,102 @@
 
   var CURRENCIES = ['CAD', 'USD', 'EUR', 'GBP', 'TRY'];
   var PAYMENT_TERMS = ['Due on receipt', 'Net 7', 'Net 15', 'Net 30'];
+
+  /* Address choices. Values match the profile fields (province code, country
+     name) so reading and writing the same record never changes its shape. */
+  var COUNTRY_OPTIONS = [
+    { value: 'Canada', label: 'Canada' },
+    { value: 'United States', label: 'United States' },
+    { value: 'United Kingdom', label: 'United Kingdom' },
+    { value: 'Australia', label: 'Australia' },
+    { value: 'New Zealand', label: 'New Zealand' },
+    { value: 'Ireland', label: 'Ireland' },
+    { value: 'France', label: 'France' },
+    { value: 'Germany', label: 'Germany' },
+    { value: 'Netherlands', label: 'Netherlands' },
+    { value: 'India', label: 'India' },
+    { value: 'Pakistan', label: 'Pakistan' },
+    { value: 'Türkiye', label: 'Türkiye' },
+    { value: 'United Arab Emirates', label: 'United Arab Emirates' },
+    { value: 'Saudi Arabia', label: 'Saudi Arabia' },
+    { value: 'Other', label: 'Other' }
+  ];
+  var CANADIAN_PROVINCE_OPTIONS = [
+    { value: 'AB', label: 'Alberta' },
+    { value: 'BC', label: 'British Columbia' },
+    { value: 'MB', label: 'Manitoba' },
+    { value: 'NB', label: 'New Brunswick' },
+    { value: 'NL', label: 'Newfoundland and Labrador' },
+    { value: 'NS', label: 'Nova Scotia' },
+    { value: 'NT', label: 'Northwest Territories' },
+    { value: 'NU', label: 'Nunavut' },
+    { value: 'ON', label: 'Ontario' },
+    { value: 'PE', label: 'Prince Edward Island' },
+    { value: 'QC', label: 'Quebec' },
+    { value: 'SK', label: 'Saskatchewan' },
+    { value: 'YT', label: 'Yukon' }
+  ];
+  /* CRA place-of-supply treatment for a SaaS/software supply. The customer's
+     province decides GST versus HST; the seller province does not. Nova
+     Scotia is 14% HST; NB, NL and PE are 15%; Ontario is 13%. Quebec is
+     shown as the two components that are actually charged. */
+  var CANADIAN_TAX_RULES = {
+    AB: { provinceName: 'Alberta', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] },
+    BC: { provinceName: 'British Columbia', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] },
+    MB: { provinceName: 'Manitoba', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] },
+    NB: { provinceName: 'New Brunswick', label: 'HST 15%', components: [{ code: 'HST', label: 'HST', rate: 15 }] },
+    NL: { provinceName: 'Newfoundland and Labrador', label: 'HST 15%', components: [{ code: 'HST', label: 'HST', rate: 15 }] },
+    NS: { provinceName: 'Nova Scotia', label: 'HST 14%', components: [{ code: 'HST', label: 'HST', rate: 14 }] },
+    NT: { provinceName: 'Northwest Territories', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] },
+    NU: { provinceName: 'Nunavut', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] },
+    ON: { provinceName: 'Ontario', label: 'HST 13%', components: [{ code: 'HST', label: 'HST', rate: 13 }] },
+    PE: { provinceName: 'Prince Edward Island', label: 'HST 15%', components: [{ code: 'HST', label: 'HST', rate: 15 }] },
+    QC: { provinceName: 'Quebec', label: 'GST 5% + QST 9.975%', components: [{ code: 'GST', label: 'GST', rate: 5 }, { code: 'QST', label: 'QST', rate: 9.975 }] },
+    SK: { provinceName: 'Saskatchewan', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] },
+    YT: { provinceName: 'Yukon', label: 'GST 5%', components: [{ code: 'GST', label: 'GST', rate: 5 }] }
+  };
+  /* Keep this list identical to CustomerProfile's DEFAULT_STATUS_OPTIONS.
+     CustomerProfile also accepts a statusOptions parameter; this tool reads
+     the same parameter so both applications show one status vocabulary. */
+  var DEFAULT_CUSTOMER_STATUS_OPTIONS = ['Lead', 'Prospect', 'Active', 'Dormant', 'Inactive', 'Blocked'];
+  var INVOICE_LOGO_ROLES = [
+    { id: 'company', label: 'Company logo' },
+    { id: 'product', label: 'Product logo' },
+    { id: 'additional', label: 'Additional image' }
+  ];
+  var INVOICE_LOGO_PLACEMENTS = [
+    { id: 'header-left', label: 'Header - left' },
+    { id: 'header-right', label: 'Header - right' },
+    { id: 'footer-left', label: 'Footer - left' },
+    { id: 'footer-right', label: 'Footer - right' }
+  ];
+  var INVOICE_FONT_OPTIONS = [
+    { id: 'inter', label: 'Inter / Segoe UI (modern)', stack: 'Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif' },
+    { id: 'segoe', label: 'Segoe UI (clean)', stack: '"Segoe UI",Inter,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif' },
+    { id: 'arial', label: 'Arial / Helvetica (classic)', stack: 'Arial,Helvetica,sans-serif' },
+    { id: 'georgia', label: 'Georgia (editorial serif)', stack: 'Georgia,"Times New Roman",serif' }
+  ];
+  var INVOICE_SIZE_OPTIONS = [
+    { value: 13.5, label: 'Standard - 13.5 px' },
+    { value: 14.5, label: 'Comfortable - 14.5 px' },
+    { value: 15.5, label: 'Large - 15.5 px' },
+    { value: 16.5, label: 'Extra large - 16.5 px' }
+  ];
+  var INVOICE_ACCENT_PRESETS = [
+    { value: '#4f46e5', label: 'Indigo' },
+    { value: '#2563eb', label: 'Ocean blue' },
+    { value: '#0f766e', label: 'Teal' },
+    { value: '#047857', label: 'Emerald' },
+    { value: '#9f1239', label: 'Burgundy' },
+    { value: '#334155', label: 'Slate' }
+  ];
+  var INVOICE_DESIGN_DEFAULT = {
+    fontFamily: 'inter',
+    fontSize: 13.5,
+    accentColor: '#4f46e5',
+    zebraRows: true,
+    showSectionRules: true
+  };
   var WRITE_ROLES = ['admin', 'owner', 'developer', 'user-manager', 'editor'];
   var ADMIN_ROLES = ['admin', 'owner', 'developer', 'user-manager'];
   var ROLE_POLL_DELAYS = [400, 1200, 2600, 5000];
@@ -35,12 +131,24 @@
   var _editInvoiceId = null;
   var _armDeleteId = null;
   var _armDeleteTimer = null;
+  var _emailInvoiceId = null;
+  var _emailRecipients = [];
+  var _emailSending = false;
   var _editCustomerId = null;
   var _customerPricingDraft = null;
-  var _armDeleteCustomerId = null;
-  var _armDeleteCustomerTimer = null;
   var _formLines = [];
   var _companyProfiles = [];
+  var _customerObjects = [];
+  var _customersLoading = false;
+  var _customersLoaded = false;
+  var _customersLoadedAt = 0;
+  var _lastExternalSyncAt = 0;
+  var _customerLoadQueue = [];
+  var _customerAccessError = '';
+  var _customerLoadError = '';
+  var _customerSaving = false;
+  var _customerProfileShapeDetected = false;
+  var _customerStatusFieldInUse = false;
   var _profilesLoading = false;
   var _profileAccessError = '';
   var _profilesLoadError = '';
@@ -64,6 +172,87 @@
 
   /* ── Small helpers ── */
   function strOf(v) { return typeof v === 'string' ? v : ''; }
+  function errorText(value) {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    if (value.message) return String(value.message);
+    try { return JSON.stringify(value); } catch (err) { return String(value); }
+  }
+  function hexToRgb(hex) {
+    var clean = strOf(hex).replace('#', '').trim();
+    if (/^[0-9a-f]{3}$/i.test(clean)) {
+      clean = clean.split('').map(function (part) { return part + part; }).join('');
+    }
+    if (!/^[0-9a-f]{6}$/i.test(clean)) return null;
+    return {
+      r: parseInt(clean.slice(0, 2), 16),
+      g: parseInt(clean.slice(2, 4), 16),
+      b: parseInt(clean.slice(4, 6), 16)
+    };
+  }
+  function rgbToHex(rgb) {
+    return '#' + [rgb.r, rgb.g, rgb.b].map(function (value) {
+      return Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0');
+    }).join('');
+  }
+  function mixHexColors(baseHex, targetHex, weight) {
+    var base = hexToRgb(baseHex);
+    var target = hexToRgb(targetHex);
+    if (!base || !target) return baseHex;
+    var ratio = clampNum(weight, 0, 1);
+    return rgbToHex({
+      r: base.r + (target.r - base.r) * ratio,
+      g: base.g + (target.g - base.g) * ratio,
+      b: base.b + (target.b - base.b) * ratio
+    });
+  }
+  function hexToRgba(hex, alpha) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return 'rgba(79,70,229,' + alpha + ')';
+    return 'rgba(' + rgb.r + ',' + rgb.g + ',' + rgb.b + ',' + alpha + ')';
+  }
+  function invoiceAccentStrong(hex) {
+    var rgb = hexToRgb(hex);
+    if (!rgb) return '#4338ca';
+    var luminance = (0.2126 * rgb.r + 0.7152 * rgb.g + 0.0722 * rgb.b) / 255;
+    return luminance > 0.58 ? mixHexColors(hex, '#0f172a', 0.42) : rgbToHex(rgb);
+  }
+  function invoiceFontStack(fontFamilyId) {
+    for (var i = 0; i < INVOICE_FONT_OPTIONS.length; i++) {
+      if (INVOICE_FONT_OPTIONS[i].id === fontFamilyId) return INVOICE_FONT_OPTIONS[i].stack;
+    }
+    return INVOICE_FONT_OPTIONS[0].stack;
+  }
+  function invoiceDesignTokens(design) {
+    var accentStrong = invoiceAccentStrong(design.accentColor);
+    return {
+      accent: design.accentColor,
+      strong: accentStrong,
+      soft: hexToRgba(accentStrong, 0.08),
+      line: hexToRgba(accentStrong, 0.22),
+      fontStack: invoiceFontStack(design.fontFamily)
+    };
+  }
+  function normalizeInvoiceDesign(raw) {
+    var source = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+    var fontFamily = strOf(source.fontFamily);
+    if (!INVOICE_FONT_OPTIONS.some(function (option) { return option.id === fontFamily; })) {
+      fontFamily = INVOICE_DESIGN_DEFAULT.fontFamily;
+    }
+    var fontSize = numOf(source.fontSize);
+    if (!INVOICE_SIZE_OPTIONS.some(function (option) { return option.value === fontSize; })) {
+      fontSize = INVOICE_DESIGN_DEFAULT.fontSize;
+    }
+    var accentColor = strOf(source.accentColor).trim();
+    if (!/^#[0-9a-f]{6}$/i.test(accentColor)) accentColor = INVOICE_DESIGN_DEFAULT.accentColor;
+    return {
+      fontFamily: fontFamily,
+      fontSize: fontSize,
+      accentColor: accentColor.toLowerCase(),
+      zebraRows: source.zebraRows !== false,
+      showSectionRules: source.showSectionRules !== false
+    };
+  }
   function isObjectConflictError(value) {
     return /conflict|modified elsewhere|version unknown|reload it/i.test(strOf(value));
   }
@@ -83,6 +272,9 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+  function iconUse(name) {
+    return '<svg class="rbi-ico"><use href="#rbi-i-' + name + '"></use></svg>';
   }
   function fmtMoney(amount, currency) {
     try {
@@ -134,6 +326,29 @@
     var parts = iso.slice(0, 10).split('-');
     if (parts.length !== 3) return iso;
     return parts[2] + ' ' + MONTH_NAMES[parseInt(parts[1], 10) - 1].slice(0, 3) + ' ' + parts[0];
+  }
+  function paymentTermsDays(terms) {
+    var text = strOf(terms);
+    if (/receipt/i.test(text)) return 0;
+    var match = text.match(/\d+/);
+    return match ? parseInt(match[0], 10) : 15;
+  }
+  function addDaysToIsoDate(iso, days) {
+    var parts = strOf(iso).slice(0, 10).split('-');
+    if (parts.length !== 3) return '';
+    var date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10) + days);
+    return date.getFullYear() + '-' +
+      String(date.getMonth() + 1).padStart(2, '0') + '-' +
+      String(date.getDate()).padStart(2, '0');
+  }
+  function dueDateForInvoice(inv) {
+    var savedDueDate = strOf(inv && inv.dueDate).slice(0, 10);
+    if (savedDueDate) return savedDueDate;
+    var issuedDate = strOf(inv && inv.issuedAt).slice(0, 10) || todayIso();
+    return addDaysToIsoDate(issuedDate, paymentTermsDays(DB.settings.paymentTerms));
+  }
+  function defaultInvoiceDueDate() {
+    return addDaysToIsoDate(todayIso(), paymentTermsDays(DB.settings.paymentTerms));
   }
 
   /* ── Pricing engine (the waterfall - the heart of the tool) ───────────── */
@@ -256,11 +471,185 @@
     };
   }
 
+  function normalizeCountryValue(value) {
+    var text = strOf(value).trim();
+    if (!text) return '';
+    var lower = text.toLowerCase();
+    var aliases = {
+      ca: 'Canada', can: 'Canada', canada: 'Canada',
+      us: 'United States', usa: 'United States', 'united states of america': 'United States',
+      uk: 'United Kingdom', gb: 'United Kingdom', 'great britain': 'United Kingdom',
+      turkiye: 'Türkiye', turkey: 'Türkiye'
+    };
+    if (aliases[lower]) return aliases[lower];
+    for (var i = 0; i < COUNTRY_OPTIONS.length; i++) {
+      if (COUNTRY_OPTIONS[i].value.toLowerCase() === lower || COUNTRY_OPTIONS[i].label.toLowerCase() === lower) {
+        return COUNTRY_OPTIONS[i].value;
+      }
+    }
+    return text;
+  }
+  function normalizeProvinceValue(value, countryValue) {
+    var text = strOf(value).trim();
+    if (!text) return '';
+    var country = normalizeCountryValue(countryValue);
+    if (country && country !== 'Canada') return text;
+    var upper = text.toUpperCase();
+    for (var i = 0; i < CANADIAN_PROVINCE_OPTIONS.length; i++) {
+      var option = CANADIAN_PROVINCE_OPTIONS[i];
+      if (upper === option.value || text.toLowerCase() === option.label.toLowerCase()) return option.value;
+    }
+    return text;
+  }
+  function renderCountrySelect(select, selectedValue) {
+    if (!select) return;
+    var selected = normalizeCountryValue(selectedValue);
+    var options = COUNTRY_OPTIONS.slice();
+    if (selected && !options.some(function (option) { return option.value === selected; })) {
+      options.push({ value: selected, label: selected });
+    }
+    select.innerHTML = '<option value="">Select country…</option>' + options.map(function (option) {
+      return '<option value="' + escHtml(option.value) + '">' + escHtml(option.label) + '</option>';
+    }).join('');
+    select.value = selected;
+  }
+  function renderProvinceSelect(select, selectedValue, countryValue) {
+    if (!select) return;
+    var country = normalizeCountryValue(countryValue);
+    var selected = normalizeProvinceValue(selectedValue, country);
+    var isCanada = !country || country === 'Canada';
+    if (isCanada && selected && !CANADIAN_PROVINCE_OPTIONS.some(function (option) { return option.value === selected; })) {
+      selected = '';
+    }
+    if (!isCanada && CANADIAN_PROVINCE_OPTIONS.some(function (option) { return option.value === selected; })) {
+      selected = '';
+    }
+    var options = isCanada ? CANADIAN_PROVINCE_OPTIONS.slice() : [];
+    if (selected && !options.some(function (option) { return option.value === selected; })) {
+      options.push({ value: selected, label: selected });
+    }
+    select.innerHTML = '<option value="">' + (isCanada ? 'Select province / territory…' : 'Not applicable / other') + '</option>' + options.map(function (option) {
+      return '<option value="' + escHtml(option.value) + '">' + escHtml(option.label) + '</option>';
+    }).join('');
+    select.value = selected;
+  }
+  function roundTaxRate(value) {
+    return Math.round((numOf(value) + Number.EPSILON) * 1000) / 1000;
+  }
+  function taxTotalRate(components) {
+    return roundTaxRate((components || []).reduce(function (sum, component) { return sum + clampNum(numOf(component.rate), 0, 100); }, 0));
+  }
+  function taxRuleForLocation(countryValue, provinceValue) {
+    var country = normalizeCountryValue(countryValue);
+    var province = normalizeProvinceValue(provinceValue, country);
+    if (country && country !== 'Canada') {
+      return {
+        country: country, province: province, provinceName: '', label: 'Export (0%)', totalRate: 0, components: [],
+        note: 'Customer is outside Canada - export treatment, 0% tax.'
+      };
+    }
+    var rule = CANADIAN_TAX_RULES[province];
+    if (!rule) {
+      return {
+        country: country, province: province, provinceName: '', label: 'GST/HST not set', totalRate: 0, components: [],
+        note: 'Choose the customer province to apply GST/HST.'
+      };
+    }
+    var components = rule.components.map(function (component) {
+      return { code: component.code, label: component.label, rate: component.rate };
+    });
+    return {
+      country: 'Canada', province: province, provinceName: rule.provinceName,
+      label: rule.label, totalRate: taxTotalRate(components), components: components,
+      note: rule.provinceName + ' - ' + rule.label
+    };
+  }
+  function taxComponentsWithAmounts(components, subtotal) {
+    return (Array.isArray(components) ? components : []).map(function (component) {
+      var rate = clampNum(numOf(component && component.rate), 0, 100);
+      return {
+        code: strOf(component && component.code) || 'TAX',
+        label: strOf(component && component.label) || 'Tax',
+        rate: rate,
+        amount: round2(numOf(subtotal) * rate / 100)
+      };
+    }).filter(function (component) { return component.rate > 0; });
+  }
+  function normalizeTaxComponents(rawComponents, fallbackRate, fallbackAmount, subtotal) {
+    var components = [];
+    if (Array.isArray(rawComponents)) {
+      rawComponents.forEach(function (component) {
+        var rate = clampNum(numOf(component && component.rate), 0, 100);
+        if (!rate) return;
+        var amount = round2(numOf(component && component.amount));
+        components.push({
+          code: strOf(component && component.code) || 'TAX',
+          label: strOf(component && component.label) || 'Tax',
+          rate: rate,
+          amount: amount > 0 ? amount : round2(numOf(subtotal) * rate / 100)
+        });
+      });
+    }
+    if (!components.length && fallbackAmount > 0) {
+      components.push({ code: 'TAX', label: 'Tax', rate: clampNum(numOf(fallbackRate), 0, 100), amount: round2(fallbackAmount) });
+    }
+    return components;
+  }
+  function taxComponentsForForm(countryValue, provinceValue, manualRate) {
+    var rule = taxRuleForLocation(countryValue, provinceValue);
+    var rate = clampNum(numOf(manualRate), 0, 100);
+    if (rule.components.length && Math.abs(rule.totalRate - rate) < 0.005) {
+      return rule.components.map(function (component) {
+        return { code: component.code, label: component.label, rate: component.rate };
+      });
+    }
+    return rate > 0 ? [{ code: 'TAX', label: 'Tax', rate: rate }] : [];
+  }
+  function taxRuleHintText(countryValue, provinceValue, manualRate) {
+    var rule = taxRuleForLocation(countryValue, provinceValue);
+    var rate = clampNum(numOf(manualRate), 0, 100);
+    if (!rule.components.length) {
+      if (rate > 0) return rule.note + ' Using the fallback rate of ' + rate + '%.';
+      return rule.note;
+    }
+    if (Math.abs(rule.totalRate - rate) < 0.005) return rule.note;
+    if (rate === 0) return rule.provinceName + ' - tax manually set to 0%';
+    return rule.provinceName + ' - manual tax ' + rate + '%';
+  }
+  function taxRowsHtml(components, currency) {
+    return (components || []).filter(function (component) { return component.amount > 0; }).map(function (component) {
+      return '<div class="rbi-breakdown-row"><span class="rbi-bd-label">' +
+        escHtml(component.label) + ' (' + component.rate + '%)</span><span class="rbi-bd-amount"></span>' +
+        '<span class="rbi-bd-applied">' + fmtMoney(component.amount, currency) + '</span></div>';
+    }).join('');
+  }
+  function taxNoteText(components, currency) {
+    if (!components || !components.length) return 'No tax applied on this invoice.';
+    return components.map(function (component) {
+      return component.label + ' (' + component.rate + '%) = ' + fmtMoney(component.amount, currency);
+    }).join(' · ');
+  }
+
   /* Pure totals: tax applies to subscription fee + support fee + extra lines. */
-  function computeInvoiceTotals(subscriptionFee, extraTotal, taxRate) {
+  function computeInvoiceTotals(subscriptionFee, extraTotal, taxRate, taxComponents) {
     var subtotal = round2(numOf(subscriptionFee) + numOf(extraTotal));
-    var taxAmount = round2(subtotal * clampNum(numOf(taxRate), 0, 100) / 100);
-    return { subtotal: subtotal, taxAmount: taxAmount, total: round2(subtotal + taxAmount) };
+    var components;
+    if (Array.isArray(taxComponents)) {
+      components = taxComponentsWithAmounts(taxComponents, subtotal);
+    } else {
+      var numericRate = clampNum(numOf(taxRate), 0, 100);
+      components = numericRate > 0
+        ? [{ code: 'TAX', label: 'Tax', rate: numericRate, amount: round2(subtotal * numericRate / 100) }]
+        : [];
+    }
+    var taxAmount = round2(components.reduce(function (sum, component) { return sum + component.amount; }, 0));
+    return {
+      subtotal: subtotal,
+      taxAmount: taxAmount,
+      total: round2(subtotal + taxAmount),
+      taxRate: taxTotalRate(components),
+      taxComponents: components
+    };
   }
 
   function normalizeInvoice(inv) {
@@ -271,6 +660,13 @@
     var extraTotal = inv.extraTotal === undefined || inv.extraTotal === null ? round2(lineItemsTotal + supportTypeFee) : round2(numOf(inv.extraTotal));
     var fee = round2(numOf(inv.fee));
     var subtotal = inv.subtotal === undefined || inv.subtotal === null ? round2(fee + extraTotal) : round2(numOf(inv.subtotal));
+    var storedTaxRate = clampNum(numOf(inv.taxRate), 0, 100);
+    var storedTaxAmount = round2(numOf(inv.taxAmount));
+    var taxComponents = normalizeTaxComponents(inv.taxComponents, storedTaxRate, storedTaxAmount, subtotal);
+    var taxRate = taxComponents.length ? taxTotalRate(taxComponents) : storedTaxRate;
+    var taxAmount = taxComponents.length
+      ? round2(taxComponents.reduce(function (sum, component) { return sum + component.amount; }, 0))
+      : storedTaxAmount;
     return {
       id: strOf(inv.id) || uid('inv'),
       number: strOf(inv.number),
@@ -279,9 +675,11 @@
       currency: validCurrency(inv.currency),
       applyMinimum: inv.applyMinimum !== false,
       negotiatedFee: inv.negotiatedFee === null || inv.negotiatedFee === undefined || inv.negotiatedFee === '' ? null : round2(numOf(inv.negotiatedFee)),
-      taxRate: clampNum(numOf(inv.taxRate), 0, 100),
+      taxRate: taxRate,
+      taxLabel: strOf(inv.taxLabel) || (taxComponents.length ? taxComponents.map(function (component) { return component.label; }).join(' + ') : ''),
+      taxComponents: taxComponents,
       fee: fee,
-      taxAmount: round2(numOf(inv.taxAmount)),
+      taxAmount: taxAmount,
       total: round2(numOf(inv.total)),
       subtotal: subtotal,
       extraTotal: extraTotal,
@@ -296,9 +694,12 @@
       customerName: strOf(inv.customerName),
       customerEmail: strOf(inv.customerEmail),
       customerAddress: strOf(inv.customerAddress),
+      customerCountry: normalizeCountryValue(inv.customerCountry),
+      customerProvince: normalizeProvinceValue(inv.customerProvince, inv.customerCountry),
       status: ['draft', 'sent', 'paid', 'void'].indexOf(inv.status) !== -1 ? inv.status : 'draft',
       issuedAt: strOf(inv.issuedAt),
       dueDate: strOf(inv.dueDate),
+      sentAt: strOf(inv.sentAt),
       paidAt: strOf(inv.paidAt),
       notes: strOf(inv.notes),
       createdAt: strOf(inv.createdAt),
@@ -306,63 +707,253 @@
     };
   }
 
-  function normalizeCustomer(customer) {
-    if (!customer || typeof customer !== 'object') return null;
-    var out = {
-      id: strOf(customer.id) || uid('cust'),
-      name: strOf(customer.name),
-      email: strOf(customer.email),
-      address: strOf(customer.address),
-      useDefaultPricing: customer.useDefaultPricing !== false,
-      pricing: null,
-      createdAt: strOf(customer.createdAt),
-      updatedAt: strOf(customer.updatedAt)
-    };
-    if (!out.useDefaultPricing && customer.pricing && typeof customer.pricing === 'object') {
-      out.pricing = {
-        brackets: normalizeBrackets(customer.pricing.brackets),
-        negotiatedNote: strOf(customer.pricing.negotiatedNote)
-      };
+  /* ── Customer record resolution ──
+     Customers live in the CMS object type customers-uniconbaseapps. A record
+     may keep its values in a flat data_categoriesBased bag or nested under a
+     field id (the same shape the CompanyProfile uses), so every shape is
+     resolved to one readable customer object. */
+  function isPlainObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+  function firstText() {
+    for (var i = 0; i < arguments.length; i++) {
+      var value = arguments[i];
+      if (typeof value === 'string' && value.trim()) return value.trim();
     }
+    return '';
+  }
+  function customerMarkerCount(bag) {
+    if (!isPlainObject(bag)) return 0;
+    var markers = ['legalName', 'customerName', 'companyName', 'tradeName', 'core_legalName',
+      'core_tradeName', 'fullName', 'email', 'billingEmail', 'phone', 'billingPhone', 'address',
+      'billingAddress', 'billingAddressLine1', 'headquarters', 'taxNumber', 'core_taxNumber', 'salesTaxDefinitions'];
+    var count = 0;
+    for (var i = 0; i < markers.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(bag, markers[i])) count++;
+    }
+    return count;
+  }
+  function customerContainers(object) {
+    var containers = [];
+    if (isPlainObject(object && object.productData) && isPlainObject(object.productData.data_categoriesBased)) {
+      containers.push(object.productData.data_categoriesBased);
+    }
+    if (isPlainObject(object && object.objectData) && isPlainObject(object.objectData.data_categoriesBased)) {
+      containers.push(object.objectData.data_categoriesBased);
+    }
+    if (isPlainObject(object && object.data_categoriesBased)) containers.push(object.data_categoriesBased);
+    if (isPlainObject(object && object.productData)) containers.push(object.productData);
+    if (isPlainObject(object && object.objectData)) containers.push(object.objectData);
+    return containers;
+  }
+  function asCustomerObject(value) {
+    if (typeof value === 'string' && value.charAt(0) === '{') {
+      try { return JSON.parse(value); } catch (err) { return null; }
+    }
+    return isPlainObject(value) ? value : null;
+  }
+  /* The CustomerProfile tool stores one record as { values, lists, research,
+     customerType, ... }. Detect that shape before the generic field-bag scan so
+     core_* fields and billing lists are read and written in the right place. */
+  function isCustomerProfileRecord(value) {
+    if (!isPlainObject(value) || !isPlainObject(value.values)) return false;
+    return isPlainObject(value.lists) || value.customerType === 'company' ||
+      value.customerType === 'person' || value.version !== undefined;
+  }
+  function findCustomerProfileRoot(object) {
+    var containers = customerContainers(object);
+    for (var i = 0; i < containers.length; i++) {
+      var container = containers[i];
+      if (!isPlainObject(container)) continue;
+      if (isCustomerProfileRecord(container)) return { root: container, key: '', asString: false };
+      var keys = Object.keys(container);
+      for (var j = 0; j < keys.length; j++) {
+        var raw = container[keys[j]];
+        var parsed = asCustomerObject(raw);
+        if (isCustomerProfileRecord(parsed)) {
+          return { root: parsed, key: keys[j], asString: typeof raw === 'string' };
+        }
+      }
+    }
+    return null;
+  }
+  function findCustomerBag(object) {
+    var containers = customerContainers(object);
+    var best = null;
+    for (var i = 0; i < containers.length; i++) {
+      var container = containers[i];
+      if (!isPlainObject(container)) continue;
+      var flatMarkers = customerMarkerCount(container);
+      if (flatMarkers >= 2 && (!best || flatMarkers > best.markers)) {
+        best = { bag: container, key: '', markers: flatMarkers, asString: false };
+      }
+      var keys = Object.keys(container);
+      for (var j = 0; j < keys.length; j++) {
+        var value = container[keys[j]];
+        if (isPlainObject(value)) {
+          var markers = customerMarkerCount(value);
+          if (markers >= 2 && (!best || markers > best.markers)) {
+            best = { bag: value, key: keys[j], markers: markers, asString: false };
+          }
+        } else if (typeof value === 'string' && value.charAt(0) === '{') {
+          try {
+            var parsed = JSON.parse(value);
+            var parsedMarkers = customerMarkerCount(parsed);
+            if (parsedMarkers >= 2 && (!best || parsedMarkers > best.markers)) {
+              best = { bag: parsed, key: keys[j], markers: parsedMarkers, asString: true };
+            }
+          } catch (err) { /* not a JSON field */ }
+        }
+      }
+    }
+    return best;
+  }
+  function customerListValue(lists, key) {
+    var rows = lists && Array.isArray(lists[key]) ? lists[key] : [];
+    for (var i = 0; i < rows.length; i++) {
+      if (!isPlainObject(rows[i])) continue;
+      var value = firstText(rows[i].value, rows[i].name, rows[i].email);
+      if (value) return value;
+    }
+    return '';
+  }
+  function customerListContact(lists) {
+    var rows = lists && Array.isArray(lists.contacts) ? lists.contacts : [];
+    var chosen = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (!isPlainObject(rows[i])) continue;
+      var roleText = [rows[i].roleInPurchase, rows[i].department].join(' ');
+      if (/billing|financ|accounts/i.test(roleText)) { chosen = rows[i]; break; }
+      if (!chosen && (strOf(rows[i].name) || strOf(rows[i].email))) chosen = rows[i];
+    }
+    return chosen || {};
+  }
+  function customerListAddress(lists) {
+    var rows = lists && Array.isArray(lists.addresses) ? lists.addresses : [];
+    var chosen = null;
+    for (var i = 0; i < rows.length; i++) {
+      if (!isPlainObject(rows[i])) continue;
+      if (/billing/i.test(strOf(rows[i].type) + ' ' + strOf(rows[i].label))) { chosen = rows[i]; break; }
+      if (!chosen && (strOf(rows[i].line1) || strOf(rows[i].city))) chosen = rows[i];
+    }
+    return chosen || {};
+  }
+  function initialsOf(name) {
+    var words = strOf(name).split(/\s+/).filter(function (word) { return !!word; });
+    var initials = words.slice(0, 2).map(function (word) { return word.charAt(0).toUpperCase(); }).join('');
+    return initials || 'C';
+  }
+  function resolveCustomerRecord(object) {
+    if (!isPlainObject(object)) return null;
+    var profileInfo = findCustomerProfileRoot(object);
+    var profileRoot = profileInfo ? profileInfo.root : null;
+    var lists = profileRoot && isPlainObject(profileRoot.lists) ? profileRoot.lists : {};
+    var bagInfo = profileInfo ? null : findCustomerBag(object);
+    var bag = profileInfo ? profileRoot.values : (bagInfo ? bagInfo.bag : {});
+    var basic = isPlainObject(bag.basicInfo) ? bag.basicInfo : {};
+    var billing = isPlainObject(bag.billingAddress) ? bag.billingAddress : {};
+    var headquarters = isPlainObject(bag.headquarters) ? bag.headquarters : {};
+    var contact = isPlainObject(bag.contact) ? bag.contact : {};
+    var weblinks = isPlainObject(bag.weblinks) ? bag.weblinks : {};
+    var listAddress = customerListAddress(lists);
+    var listContact = customerListContact(lists);
+    var listAddressLine = joinAddressParts([listAddress.line1, listAddress.line2]);
+    var billingLine = joinAddressParts([bag.billingAddressLine1, bag.billingAddressLine2]);
+    var address = {
+      address: firstText(billingLine, bag.core_address, bag.addressLine1, bag.street,
+        typeof bag.address === 'string' ? bag.address : '',
+        billing.address, billing.street, billing.line1,
+        headquarters.address, headquarters.street, headquarters.line1,
+        listAddressLine),
+      city: firstText(bag.billingCity, bag.core_city, bag.city, billing.city, headquarters.city, listAddress.city),
+      state: firstText(bag.billingRegion, bag.core_state, bag.state, bag.province,
+        billing.state, billing.province, headquarters.state, listAddress.region, listAddress.state),
+      postal: firstText(bag.billingPostal, bag.core_postalCode, bag.postal, bag.postalCode, bag.zip,
+        billing.postal, billing.postalCode, billing.zip, headquarters.postal, listAddress.postal),
+      country: firstText(bag.billingCountry, bag.core_country, bag.country,
+        billing.country, headquarters.country, listAddress.country)
+    };
+    var primaryTax = (Array.isArray(bag.salesTaxDefinitions) && bag.salesTaxDefinitions.length && isPlainObject(bag.salesTaxDefinitions[0]))
+      ? bag.salesTaxDefinitions[0] : {};
+    var legalName = firstText(basic.legalName, bag.core_legalName, bag.legalName, bag.customerName,
+      bag.companyName, bag.fullName, bag.billingLegalName, profileInfo ? '' : bag.name);
+    var tradeName = firstText(basic.tradeName, bag.core_tradeName, bag.tradeName);
+    var billingName = firstText(bag.billingLegalName, legalName);
+    var name = billingName || tradeName || strOf(object.name);
+    var email = firstText(bag.billingEmail, bag.email, bag.primaryEmail, bag.core_email,
+      bag.contactEmail, basic.email, billing.email, headquarters.email, weblinks.email,
+      listContact.email, customerListValue(lists, 'emails'));
+    var phone = firstText(bag.billingPhone, bag.phone, bag.primaryPhone, bag.core_phone,
+      basic.phone, headquarters.phone, contact.phone, listContact.phone, customerListValue(lists, 'phones'));
+    var addressLine = joinAddressParts([address.address, cityRegionPostalLine(address.city, address.state, address.postal), address.country]);
+    if (profileInfo) _customerProfileShapeDetected = true;
+    return {
+      id: strOf(object.id || object._id || object.objectId),
+      object: object,
+      objectName: strOf(object.name),
+      bag: bag,
+      bagKey: profileInfo ? profileInfo.key : (bagInfo ? bagInfo.key : ''),
+      bagAsString: profileInfo ? !!profileInfo.asString : (bagInfo ? !!bagInfo.asString : false),
+      profileFormat: profileInfo ? 'customerProfile' : 'generic',
+      profileRoot: profileRoot,
+      profileRootKey: profileInfo ? profileInfo.key : '',
+      profileRootAsString: profileInfo ? !!profileInfo.asString : false,
+      lists: lists,
+      name: name,
+      legalName: legalName,
+      tradeName: tradeName,
+      status: firstText(bag.core_status, bag.status, bag.customerStatus, bag.accountStatus, basic.status),
+      contactName: firstText(bag.billingContactName, basic.contactName, bag.contactName,
+        bag.primaryContactName, contact.name, listContact.name),
+      email: email,
+      phone: phone,
+      taxNumber: firstText(bag.billingTaxId, bag.core_taxNumber, bag.taxNumber, bag.taxId,
+        bag.gstNumber, bag.businessNumber, basic.taxNumber, primaryTax.taxNumber),
+      notes: firstText(bag.core_notes, bag.notes, bag.internalNotes, bag.invoiceNotes),
+      address: address,
+      addressLine: addressLine,
+      initials: initialsOf(name),
+      hasCustomPricing: false
+    };
+  }
+  function normalizeCustomerOverrides(raw, legacyCustomers) {
+    var out = {};
+    if (isPlainObject(raw)) {
+      Object.keys(raw).forEach(function (customerId) {
+        var entry = raw[customerId];
+        if (!isPlainObject(entry) || !Array.isArray(entry.brackets)) return;
+        out[strOf(customerId)] = {
+          brackets: normalizeBrackets(entry.brackets),
+          negotiatedNote: strOf(entry.negotiatedNote),
+          updatedAt: strOf(entry.updatedAt)
+        };
+      });
+    }
+    /* Old values kept customers inside the tool. Only their waterfall is
+       migrated; identity now lives in customers-uniconbaseapps. */
+    (Array.isArray(legacyCustomers) ? legacyCustomers : []).forEach(function (customer) {
+      if (!isPlainObject(customer) || !customer.id) return;
+      if (!isPlainObject(customer.pricing) || !Array.isArray(customer.pricing.brackets)) return;
+      out[strOf(customer.id)] = {
+        brackets: normalizeBrackets(customer.pricing.brackets),
+        negotiatedNote: strOf(customer.pricing.negotiatedNote),
+        updatedAt: strOf(customer.updatedAt)
+      };
+    });
     return out;
   }
 
   function normalizeValue(raw) {
     var src = (raw && typeof raw === 'object') ? raw : {};
-    var customers = (Array.isArray(src.customers) ? src.customers : []).map(normalizeCustomer).filter(function (c) { return c !== null; });
-    /* v1 migration: the old single customer becomes the first customer. */
-    if (!customers.length) {
-      var legacyCustomer = src.customer;
-      if (legacyCustomer && (legacyCustomer.name || legacyCustomer.email)) {
-        customers.push(normalizeCustomer({
-          id: strOf(legacyCustomer.id) || uid('cust'),
-          name: legacyCustomer.name,
-          email: legacyCustomer.email,
-          address: legacyCustomer.address,
-          useDefaultPricing: true,
-          pricing: null
-        }));
-      }
-    }
     var invoices = (Array.isArray(src.invoices) ? src.invoices : []).map(normalizeInvoice).filter(function (i) { return i !== null; });
-    var firstCustomer = customers[0] || null;
-    invoices.forEach(function (inv) {
-      if (!inv.customerId && firstCustomer) {
-        inv.customerId = firstCustomer.id;
-        if (!inv.customerName) inv.customerName = firstCustomer.name;
-        if (!inv.customerEmail) inv.customerEmail = firstCustomer.email;
-        if (!inv.customerAddress) inv.customerAddress = firstCustomer.address;
-      }
-    });
     return {
-      version: 3,
+      version: 5,
       flags: (src.flags && typeof src.flags === 'object') ? src.flags : {},
       company: {
         /* The tool stores only the link. Company and invoicing details live in
            the CompanyProfile object and are never copied into this value. */
         profileId: strOf(src.company && src.company.profileId)
       },
-      customers: customers,
       settings: {
         currency: validCurrency(src.settings && src.settings.currency),
         taxRate: clampNum(numOf(src.settings && src.settings.taxRate), 0, 100),
@@ -371,16 +962,27 @@
         paymentTerms: validPaymentTerms(src.settings && src.settings.paymentTerms),
         defaultCustomerId: strOf(src.settings && src.settings.defaultCustomerId),
         defaultSupportTypeId: strOf(src.settings && src.settings.defaultSupportTypeId),
-        supportTypes: normalizeSupportTypes(src.settings && src.settings.supportTypes)
+        supportTypes: normalizeSupportTypes(src.settings && src.settings.supportTypes),
+        invoiceDesign: normalizeInvoiceDesign(src.settings && src.settings.invoiceDesign)
       },
       pricing: {
         brackets: normalizeBrackets(src.pricing && src.pricing.brackets),
-        negotiatedNote: strOf(src.pricing && src.pricing.negotiatedNote)
+        negotiatedNote: strOf(src.pricing && src.pricing.negotiatedNote),
+        /* Customer-specific waterfalls stay in this record because they are
+           billing rules for this invoice tool, not customer identity. */
+        customerOverrides: normalizeCustomerOverrides(src.pricing && src.pricing.customerOverrides, src.customers)
       },
       invoices: invoices,
       ui: {
-        tab: ['invoices', 'customers', 'pricing', 'settings'].indexOf(src.ui && src.ui.tab) !== -1 ? src.ui.tab : 'invoices',
-        filter: ['all', 'draft', 'sent', 'paid', 'void'].indexOf(src.ui && src.ui.filter) !== -1 ? src.ui.filter : 'all'
+        tab: ['invoices', 'customers', 'reports', 'pricing', 'settings'].indexOf(src.ui && src.ui.tab) !== -1 ? src.ui.tab : 'invoices',
+        filter: ['all', 'draft', 'sent', 'paid', 'void'].indexOf(src.ui && src.ui.filter) !== -1 ? src.ui.filter : 'all',
+        invoiceYear: strOf(src.ui && src.ui.invoiceYear) || 'all',
+        reportYear: strOf(src.ui && src.ui.reportYear),
+        reportCurrency: strOf(src.ui && src.ui.reportCurrency),
+        invoiceSort: ['newest', 'oldest', 'total', 'customer'].indexOf(src.ui && src.ui.invoiceSort) !== -1 ? src.ui.invoiceSort : 'newest',
+        invoicePage: Math.max(1, Math.floor(numOf(src.ui && src.ui.invoicePage)) || 1),
+        customerPage: Math.max(1, Math.floor(numOf(src.ui && src.ui.customerPage)) || 1),
+        customerStatus: ['active', 'all'].indexOf(src.ui && src.ui.customerStatus) !== -1 ? src.ui.customerStatus : 'active'
       }
     };
   }
@@ -404,30 +1006,477 @@
   }
 
   /* ── Customers and per-customer waterfalls ── */
+  function customerType() {
+    return strOf(tool.param('customerType', '')) || 'customers-uniconbaseapps';
+  }
+  function customerScope() {
+    return strOf(tool.param('customerScope', '')) || 'shared';
+  }
+  function customerFieldKey() {
+    var value = strOf(tool.param('customerFieldKey', ''));
+    if (!value) return 'customerProfile';
+    if (value === 'flat' || value === '-') return '';
+    return value;
+  }
+
+  /* CustomerProfile's readParamList() accepts an array, a JSON array or a
+     comma-separated string. This tool mirrors that contract exactly. */
+  function readCustomerStatusParamOptions() {
+    var rawValue = '';
+    try { rawValue = tool.param('statusOptions', ''); } catch (error) { rawValue = ''; }
+    if (!rawValue) return DEFAULT_CUSTOMER_STATUS_OPTIONS.slice();
+    if (Array.isArray(rawValue)) {
+      return rawValue.map(function (item) { return String(item).trim(); }).filter(Boolean);
+    }
+    var text = String(rawValue).trim();
+    if (text.charAt(0) === '[') {
+      try {
+        var parsed = JSON.parse(text);
+        if (Array.isArray(parsed)) {
+          return parsed.map(function (item) { return String(item).trim(); }).filter(Boolean);
+        }
+      } catch (error) { /* fall through to the comma-separated form */ }
+    }
+    return text.split(',').map(function (item) { return item.trim(); }).filter(Boolean);
+  }
+  function customerStatusOptions() {
+    var options = [];
+    var seen = {};
+    function addOption(value) {
+      var text = strOf(value).trim();
+      if (!text) return;
+      var key = text.toLowerCase();
+      if (seen[key]) return;
+      seen[key] = true;
+      options.push(text);
+    }
+    readCustomerStatusParamOptions().forEach(addOption);
+    if (!options.length) DEFAULT_CUSTOMER_STATUS_OPTIONS.forEach(addOption);
+    /* Statuses already used by loaded records stay selectable even when the
+       configured list differs, so an existing value is never lost. */
+    _customerObjects.forEach(function (customer) { addOption(customer.status); });
+    return options;
+  }
+  function renderCustomerStatusSelect(selectedStatus) {
+    var select = el('rbi-cu-status');
+    if (!select) return;
+    var selected = strOf(selectedStatus).trim();
+    var seen = {};
+    var seenExact = {};
+    var options = ['<option value="">Not set</option>'];
+    customerStatusOptions().forEach(function (status) {
+      var key = status.toLowerCase();
+      seenExact[status] = true;
+      if (seen[key]) return;
+      seen[key] = true;
+      options.push('<option value="' + escHtml(status) + '">' + escHtml(status) + '</option>');
+    });
+    /* The record's own value wins even when its casing differs from a
+       configured option, so an edit never silently changes the status. */
+    if (selected && !seenExact[selected]) {
+      options.push('<option value="' + escHtml(selected) + '">' + escHtml(selected) + '</option>');
+    }
+    select.innerHTML = options.join('');
+    select.value = selected;
+  }
+
+  /* Profile applications are addressed under the tenant origin, not under the
+     sandboxed tool iframe origin. /objects/<type>/<record id> is the installed
+     application page; the template parameters let a tenant point at another
+     route without touching the code. */
+  function readTenantOrigin() {
+    var parentPageUrl = '';
+    try {
+      if (typeof tool.getParentPageUrl === 'function') parentPageUrl = strOf(tool.getParentPageUrl());
+    } catch (error) { parentPageUrl = ''; }
+    if (parentPageUrl) {
+      var parentMatch = parentPageUrl.match(/^(https?:\/\/[^/]+)/i);
+      if (parentMatch) return parentMatch[1].replace(/\/+$/, '');
+    }
+    try {
+      if (window.location && window.location.ancestorOrigins && window.location.ancestorOrigins.length) {
+        var ancestorOrigin = strOf(window.location.ancestorOrigins[0]);
+        if (/^https?:\/\//i.test(ancestorOrigin)) return ancestorOrigin.replace(/\/+$/, '');
+      }
+    } catch (error) { /* ignore */ }
+    try {
+      var referrer = strOf(document.referrer);
+      var referrerMatch = referrer.match(/^(https?:\/\/[^/]+)/i);
+      if (referrerMatch) return referrerMatch[1].replace(/\/+$/, '');
+    } catch (error) { /* ignore */ }
+    var configuredOrigin = '';
+    try { configuredOrigin = strOf(tool.param('tenantBaseUrl', '')).trim(); } catch (error) { configuredOrigin = ''; }
+    if (configuredOrigin) return configuredOrigin.replace(/\/+$/, '');
+    try {
+      if (window.location && /^https?:$/i.test(window.location.protocol)) {
+        return strOf(window.location.origin).replace(/\/+$/, '');
+      }
+    } catch (error) { /* ignore */ }
+    return '';
+  }
+  function appendUrlQuery(url, name, value) {
+    var hashIndex = url.indexOf('#');
+    var hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+    var base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+    return base + (base.indexOf('?') === -1 ? '?' : '&') + name + '=' + value + hash;
+  }
+  function buildProfileAppUrl(kind, objectId) {
+    var isCompany = kind === 'company';
+    var objectType = isCompany ? companyProfileType() : customerType();
+    var templateName = isCompany ? 'companyProfileAppUrlTemplate' : 'customerProfileAppUrlTemplate';
+    var template = '';
+    try { template = strOf(tool.param(templateName, '')).trim(); } catch (error) { template = ''; }
+    var origin = readTenantOrigin();
+    var encodedId = encodeURIComponent(strOf(objectId));
+    var encodedType = encodeURIComponent(objectType);
+    if (template) {
+      var hadPlaceholder = /__ID__|\{objectId\}|__TYPE__|\{objectType\}|__ORIGIN__|\{origin\}/.test(template);
+      var url = template
+        .split('__ID__').join(encodedId)
+        .split('{objectId}').join(encodedId)
+        .split('__TYPE__').join(encodedType)
+        .split('{objectType}').join(encodedType)
+        .split('__ORIGIN__').join(origin)
+        .split('{origin}').join(origin);
+      /* A template without a placeholder is treated as the application URL;
+         the record id is then supplied as a query parameter. */
+      if (!hadPlaceholder) url = appendUrlQuery(url, 'objectId', encodedId);
+      return url;
+    }
+    if (!origin) return '';
+    return origin + '/objects/' + encodedType + '/' + encodedId;
+  }
+  function openProfileApp(kind, objectId) {
+    if (!objectId) {
+      tool.notify('Save the record before opening it in its application.', 'warning');
+      return;
+    }
+    var url = buildProfileAppUrl(kind, objectId);
+    if (!url) {
+      tool.notify('Could not determine the tenant URL. Set the tenantBaseUrl parameter, then try again.', 'warning');
+      return;
+    }
+    try {
+      if (typeof console !== 'undefined' && console.info) console.info('[RBI] open profile app', kind, url);
+      if (typeof tool.openUrl === 'function') tool.openUrl(url);
+      else if (typeof window !== 'undefined' && window.open) window.open(url, '_blank', 'noopener');
+      else tool.notify('This CMS does not provide a URL opener.', 'warning');
+    } catch (error) {
+      tool.notify('Could not open the application: ' + (error && error.message ? error.message : error), 'error');
+    }
+  }
+
+  function normalizedCustomerStatus(customer) {
+    return strOf(customer && customer.status).toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+  function customerStatusFieldInUse() {
+    return _customerStatusFieldInUse;
+  }
+  /* Only an explicitly active customer can receive a new invoice. The
+     CustomerProfile tool uses "Active", "Active customer" and profile-specific
+     variants such as "Active partner", so any status beginning with Active
+     counts; inactive and blank records do not (except a legacy directory with
+     no status values at all). */
+  function isActiveCustomer(customer) {
+    var status = normalizedCustomerStatus(customer);
+    if (!status) return !customerStatusFieldInUse();
+    return status === 'active' || status.indexOf('active ') === 0;
+  }
+  function activeCustomerObjects() {
+    return _customerObjects.filter(isActiveCustomer);
+  }
+  function customerDropdownLabel(customer) {
+    var tradeName = strOf(customer && customer.tradeName).trim();
+    var legalName = strOf(customer && customer.legalName).trim();
+    if (tradeName && legalName && tradeName.toLowerCase() !== legalName.toLowerCase()) {
+      return tradeName + ' (' + legalName + ')';
+    }
+    if (tradeName) return tradeName;
+    if (legalName) return legalName;
+    return strOf(customer && (customer.objectName || customer.name)) || strOf(customer && customer.id);
+  }
+  /* When the parameter is not set, a new customer should use the same shape
+     as the records already in the directory: their nested bag key, or flat
+     fields when every loaded record is flat. */
+  function inferredCustomerBagKey() {
+    if (strOf(tool.param('customerFieldKey', ''))) return customerFieldKey();
+    var sawFlatRecord = false;
+    for (var i = 0; i < _customerObjects.length; i++) {
+      if (_customerObjects[i].bagKey) return _customerObjects[i].bagKey;
+      sawFlatRecord = true;
+    }
+    return sawFlatRecord ? '' : 'customerProfile';
+  }
   function findCustomerById(customerId) {
-    for (var i = 0; i < DB.customers.length; i++) {
-      if (DB.customers[i].id === customerId) return DB.customers[i];
+    for (var i = 0; i < _customerObjects.length; i++) {
+      if (_customerObjects[i].id === customerId) return _customerObjects[i];
     }
     return null;
+  }
+  function customerPricingOverride(customerId) {
+    return (DB.pricing.customerOverrides && DB.pricing.customerOverrides[customerId]) || null;
   }
   /* The brackets used to bill a customer: their own waterfall when they
      customized it, otherwise the default pricing agreement. */
   function bracketsForCustomer(customerId) {
-    var customer = findCustomerById(customerId);
-    if (customer && !customer.useDefaultPricing && customer.pricing && customer.pricing.brackets) {
-      return customer.pricing.brackets;
-    }
+    var override = customerPricingOverride(customerId);
+    if (override && override.brackets) return override.brackets;
     return DB.pricing.brackets;
   }
   function negotiatedNoteForCustomer(customerId) {
-    var customer = findCustomerById(customerId);
-    if (customer && !customer.useDefaultPricing && customer.pricing) {
-      return customer.pricing.negotiatedNote;
-    }
+    var override = customerPricingOverride(customerId);
+    if (override) return override.negotiatedNote;
     return DB.pricing.negotiatedNote;
   }
   function customWaterfallCustomerCount() {
-    return DB.customers.filter(function (c) { return !c.useDefaultPricing && c.pricing; }).length;
+    var overrides = DB.pricing.customerOverrides || {};
+    return Object.keys(overrides).filter(function (customerId) { return !!findCustomerById(customerId); }).length;
+  }
+  function customerSearchBlob(customer) {
+    return [customer.name, customer.legalName, customer.tradeName, customer.contactName, customer.email,
+      customer.phone, customer.taxNumber, customer.addressLine, customer.status,
+      customer.notes].join(' ').toLowerCase();
+  }
+  function filteredCustomers() {
+    var searchEl = el('rbi-cu-search');
+    var searchText = searchEl ? strOf(searchEl.value).trim().toLowerCase() : '';
+    var showAllStatuses = DB.ui.customerStatus === 'all';
+    return _customerObjects.filter(function (customer) {
+      if (!showAllStatuses && !isActiveCustomer(customer)) return false;
+      return !searchText || customerSearchBlob(customer).indexOf(searchText) !== -1;
+    });
+  }
+  function customerPageSize() { return 9; }
+  function clampPage(page, totalItems, pageSize) {
+    var totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+    return Math.min(Math.max(1, page), totalPages);
+  }
+  function finishCustomerLoad(callback) {
+    if (typeof callback === 'function') callback();
+    var queued = _customerLoadQueue.slice();
+    _customerLoadQueue = [];
+    queued.forEach(function (queuedCallback) {
+      try { queuedCallback(); } catch (err) { /* queued view refresh must not break the load */ }
+    });
+  }
+  function loadCustomers(callback, retryCount) {
+    if (_customersLoading) {
+      if (typeof callback === 'function') _customerLoadQueue.push(callback);
+      return;
+    }
+    if (!hasObjectApi()) {
+      _customerAccessError = 'object access is not available';
+      _customersLoading = false;
+      renderCustomers();
+      finishCustomerLoad(callback);
+      return;
+    }
+    _customersLoading = true;
+    _customerAccessError = '';
+    _customerLoadError = '';
+    renderCustomers();
+    /* One query per refresh; the directory counts and filters are aggregated
+       here. If the CMS later exposes a batched aggregated-list endpoint, this
+       single request is the only code that needs to change. */
+    tool.requestObjects('query', { mainObjectType: customerType(), scope: customerScope() }, function (err, result) {
+      _customersLoading = false;
+      var objects = extractObjectList(result);
+      if (typeof console !== 'undefined' && console.info) {
+        console.info('[RBI] customer query', {
+          mainObjectType: customerType(), scope: customerScope(), error: err || null, count: objects.length
+        });
+      }
+      if (err) {
+        if (isObjectConflictError(err) && (retryCount || 0) < 1) {
+          setTimeout(function () { loadCustomers(callback, (retryCount || 0) + 1); }, 400);
+          return;
+        }
+        if (isObjectConflictError(err)) _customerLoadError = strOf(err);
+        else _customerAccessError = strOf(err);
+        renderCustomers();
+        finishCustomerLoad(callback);
+        return;
+      }
+      var seenIds = {};
+      _customerProfileShapeDetected = false;
+      _customerObjects = objects.map(resolveCustomerRecord).filter(function (customer) {
+        if (!customer || !customer.id || seenIds[customer.id]) return false;
+        seenIds[customer.id] = true;
+        customer.hasCustomPricing = !!customerPricingOverride(customer.id);
+        return true;
+      }).sort(function (a, b) {
+        var aName = strOf(a.name).toLowerCase();
+        var bName = strOf(b.name).toLowerCase();
+        return aName < bName ? -1 : (aName > bName ? 1 : 0);
+      });
+      _customerStatusFieldInUse = _customerObjects.some(function (customer) {
+        return !!normalizedCustomerStatus(customer);
+      });
+      _customersLoaded = true;
+      _customersLoadedAt = Date.now();
+      var activeCustomers = activeCustomerObjects();
+      var defaultIsActive = activeCustomers.some(function (customer) {
+        return customer.id === DB.settings.defaultCustomerId;
+      });
+      if (!defaultIsActive) {
+        DB.settings.defaultCustomerId = activeCustomers.length ? activeCustomers[0].id : '';
+        persist();
+      }
+      renderCustomers();
+      renderSettingsDefaultCustomer();
+      renderNavCounts();
+      finishCustomerLoad(callback);
+    });
+  }
+  function renderNavCounts() {
+    var invoiceCount = el('rbi-nav-count-invoices');
+    if (invoiceCount) invoiceCount.textContent = String(DB.invoices.length);
+    var customerCount = el('rbi-nav-count-customers');
+    if (customerCount) customerCount.textContent = _customersLoading ? '…' : String(activeCustomerObjects().length);
+    var sideCompany = el('rbi-side-company');
+    if (sideCompany) {
+      var details = companyDetails();
+      sideCompany.textContent = details.name || (DB.company.profileId ? 'Profile linked' : 'Not linked');
+      sideCompany.title = details.name || '';
+    }
+  }
+  function renderCustomerSummary(filteredCount) {
+    var summaryEl = el('rbi-cu-summary');
+    if (!summaryEl) return;
+    if (_customersLoading) {
+      summaryEl.innerHTML = '<span class="rbi-badge rbi-badge-default">Loading customers from ' + escHtml(customerType()) + '…</span>';
+      return;
+    }
+    if (_customerAccessError) {
+      summaryEl.innerHTML = '<div class="rbi-inline-alert rbi-inline-alert-error">' +
+        '<svg class="rbi-ico"><use href="#rbi-i-alert"></use></svg><div><strong>Customers cannot be loaded.</strong> ' +
+        escHtml(_customerAccessError) + ' Enable <code>allowObjectCRUD: yes</code> and add this allowedObjectTypes entry: ' +
+        '<code>{ "mainObjectType": "' + escHtml(customerType()) + '", "role": "editor", "scope": "' + escHtml(customerScope()) + '", "targetCollection": "private" }</code>. ' +
+        'The browser console shows the exact query. <button type="button" class="rbi-linkbtn" data-act="cu-refresh">Try again</button></div></div>';
+      return;
+    }
+    if (_customerLoadError) {
+      summaryEl.innerHTML = '<div class="rbi-inline-alert">' +
+        '<svg class="rbi-ico"><use href="#rbi-i-alert"></use></svg><div><strong>The last refresh failed.</strong> ' +
+        escHtml(_customerLoadError) + ' The list below is the last loaded set. <button type="button" class="rbi-linkbtn" data-act="cu-refresh">Try again</button></div></div>';
+      return;
+    }
+    var activeCustomers = activeCustomerObjects();
+    var visibleCustomers = DB.ui.customerStatus === 'all' ? _customerObjects : activeCustomers;
+    var customPricing = visibleCustomers.filter(function (customer) { return customer.hasCustomPricing; }).length;
+    var missingEmailVisible = visibleCustomers.filter(function (customer) { return !customer.email; }).length;
+    var html = '<span class="rbi-badge rbi-badge-default">' + activeCustomers.length +
+      (activeCustomers.length === 1 ? ' active customer' : ' active customers') + '</span>';
+    var inactiveCount = _customerObjects.length - activeCustomers.length;
+    if (inactiveCount) {
+      html += '<span class="rbi-badge rbi-badge-default">' + inactiveCount + ' not active</span>';
+    }
+    if (filteredCount !== visibleCustomers.length) {
+      html += '<span class="rbi-badge rbi-badge-default">' + filteredCount + ' match the search</span>';
+    }
+    html += '<span class="rbi-badge rbi-badge-custom">' + customPricing + ' custom waterfall' + (customPricing === 1 ? '' : 's') + '</span>';
+    if (missingEmailVisible) html += '<span class="rbi-badge rbi-badge-warn">' + missingEmailVisible + ' missing email</span>';
+    summaryEl.innerHTML = html;
+  }
+  function buildCustomerCardHtml(customer) {
+    var details = '';
+    if (customer.email) {
+      details += '<div class="rbi-cu-detail"><svg class="rbi-ico"><use href="#rbi-i-mail"></use></svg><span>' + escHtml(customer.email) + '</span></div>';
+    }
+    if (customer.phone) {
+      details += '<div class="rbi-cu-detail"><svg class="rbi-ico"><use href="#rbi-i-user"></use></svg><span>' + escHtml(customer.phone) + '</span></div>';
+    }
+    if (customer.addressLine) {
+      details += '<div class="rbi-cu-detail"><svg class="rbi-ico"><use href="#rbi-i-building"></use></svg><span>' + escHtml(customer.addressLine) + '</span></div>';
+    }
+    if (customer.taxNumber) {
+      details += '<div class="rbi-cu-detail"><svg class="rbi-ico"><use href="#rbi-i-card"></use></svg><span>Tax / ID ' + escHtml(customer.taxNumber) + '</span></div>';
+    }
+    if (!details) details = '<div class="rbi-cu-detail"><span>No contact details yet.</span></div>';
+    var isActive = isActiveCustomer(customer);
+    var statusLabel = customer.status || 'No status';
+    var statusBadgeClass = !customer.status ? 'rbi-badge-default' : (isActive ? 'rbi-badge-active' : 'rbi-badge-inactive');
+    var badges = '<span class="rbi-badge ' + statusBadgeClass + '">' + escHtml(statusLabel) + '</span>';
+    badges += customer.hasCustomPricing
+      ? '<span class="rbi-badge rbi-badge-custom">Custom waterfall</span>'
+      : '<span class="rbi-badge rbi-badge-default">Default waterfall</span>';
+    if (!customer.email) badges += '<span class="rbi-badge rbi-badge-warn">No email</span>';
+    return '<article class="rbi-cu-card">' +
+      '<div class="rbi-cu-card-head">' +
+        '<span class="rbi-cu-avatar">' + escHtml(customer.initials) + '</span>' +
+        '<div class="rbi-cu-id">' +
+          '<div class="rbi-cu-name">' + escHtml(customer.name || 'Unnamed customer') + '</div>' +
+          '<div class="rbi-cu-sub">' + escHtml(customer.contactName || 'No contact person') + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rbi-cu-badges">' + badges + '</div>' +
+      '<div class="rbi-cu-details">' + details + '</div>' +
+      '<div class="rbi-cu-card-foot">' +
+        (isActive
+          ? '<button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" data-act="cu-new-invoice" data-id="' + escHtml(customer.id) + '">' +
+            '<svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg><span>New invoice</span></button>'
+          : '') +
+        '<button type="button" class="rbi-btn rbi-btn-sm" data-act="cu-edit" data-id="' + escHtml(customer.id) + '">' +
+          '<svg class="rbi-ico"><use href="#rbi-i-pencil"></use></svg><span>Edit customer</span></button>' +
+        '<button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" data-act="cu-open-app" data-id="' + escHtml(customer.id) + '" title="Open this customer in the Customer Profile application (new tab)">' +
+          '<svg class="rbi-ico"><use href="#rbi-i-external"></use></svg><span>Open customer profile</span></button>' +
+      '</div>' +
+    '</article>';
+  }
+  function renderCustomers() {
+    var listEl = el('rbi-cu-list');
+    if (!listEl) return;
+    var statusSelect = el('rbi-cu-status-filter');
+    if (statusSelect) statusSelect.value = DB.ui.customerStatus;
+    var filtered = filteredCustomers();
+    var pageSize = customerPageSize();
+    var page = clampPage(DB.ui.customerPage, filtered.length, pageSize);
+    DB.ui.customerPage = page;
+    var pageItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+    renderCustomerSummary(filtered.length);
+    listEl.innerHTML = pageItems.map(buildCustomerCardHtml).join('');
+    var countEl = el('rbi-cu-count');
+    if (countEl) countEl.textContent = filtered.length + (filtered.length === 1 ? ' customer' : ' customers');
+    var totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    var pageInfo = el('rbi-cu-pageinfo');
+    if (pageInfo) pageInfo.textContent = 'Page ' + page + ' of ' + totalPages;
+    var prev = el('rbi-cu-prev');
+    var next = el('rbi-cu-next');
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= totalPages;
+    var pager = el('rbi-cu-pager');
+    if (pager) pager.style.display = filtered.length > pageSize ? '' : 'none';
+    var emptyEl = el('rbi-cu-empty');
+    if (emptyEl) {
+      emptyEl.style.display = !filtered.length && !_customersLoading ? 'block' : 'none';
+      var emptyTitle = el('rbi-cu-empty-title');
+      var emptySub = el('rbi-cu-empty-sub');
+      var searchEl = el('rbi-cu-search');
+      var searchText = searchEl ? strOf(searchEl.value).trim() : '';
+      var activeCount = activeCustomerObjects().length;
+      if (emptyTitle && emptySub) {
+        if (searchText) {
+          emptyTitle.textContent = 'No customers match this search';
+          emptySub.textContent = 'Clear the search box or switch the status filter to All statuses.';
+        } else if (DB.ui.customerStatus !== 'all' && _customerObjects.length && !activeCount) {
+          emptyTitle.textContent = 'No active customers';
+          emptySub.textContent = _customerObjects.length + ' customer record' + (_customerObjects.length === 1 ? ' is' : 's are') +
+            ' not Active. Switch the status filter to All statuses to review and activate them.';
+        } else {
+          emptyTitle.textContent = 'No customers to show';
+          emptySub.textContent = 'Customers are read from ' + customerType() + '. Add the first one here, or check the field settings if the list should already contain records.';
+        }
+      }
+      var emptyNew = el('rbi-btn-empty-customer');
+      if (emptyNew) emptyNew.style.display = _customerAccessError ? 'none' : '';
+      var showAllButton = el('rbi-btn-empty-show-all');
+      if (showAllButton) {
+        showAllButton.style.display = (DB.ui.customerStatus !== 'all' && _customerObjects.length > activeCount) ? '' : 'none';
+      }
+    }
+    var listVisible = filtered.length > 0;
+    listEl.style.display = listVisible ? '' : 'none';
+    if (pager && !listVisible) pager.style.display = 'none';
   }
 
   /* ── Support types ── */
@@ -445,19 +1494,105 @@
     if (selectedId && findSupportTypeById(selectedId)) select.value = selectedId;
     else if (DB.settings.supportTypes.length) select.value = DB.settings.supportTypes[0].id;
   }
-  function renderLogo() {
-    var details = companyDetails();
-    var thumb = el('rbi-logo-thumb');
-    var nameEl = el('rbi-logo-name');
-    if (!thumb) return;
-    if (details.logoUrl) {
-      thumb.innerHTML = '<img src="' + escHtml(details.logoUrl) + '" alt="Company logo">';
+  function invoiceLogoOptionsHtml(options, selectedId) {
+    return options.map(function (option) {
+      return '<option value="' + escHtml(option.id) + '"' + (option.id === selectedId ? ' selected' : '') + '>' +
+        escHtml(option.label) + '</option>';
+    }).join('');
+  }
+  function invoiceLogoRowHtml(logo, index, writable) {
+    var disabledAttr = writable ? '' : ' disabled';
+    return '<div class="rbi-logo-item" data-logo-index="' + index + '">' +
+      '<span class="rbi-logo-item-thumb"><img src="' + escHtml(logo.url) + '" alt="' + escHtml(logo.name) + '"></span>' +
+      '<input type="text" class="rbi-input rbi-logo-item-name" data-logo-field="name" value="' + escHtml(logo.name) + '" placeholder="Image name"' + disabledAttr + '>' +
+      '<select class="rbi-input rbi-select rbi-logo-item-role" data-logo-field="role" title="Image role"' + disabledAttr + '>' +
+        invoiceLogoOptionsHtml(INVOICE_LOGO_ROLES, logo.role) +
+      '</select>' +
+      '<select class="rbi-input rbi-select rbi-logo-item-placement" data-logo-field="placement" title="Where this image prints"' + disabledAttr + '>' +
+        invoiceLogoOptionsHtml(INVOICE_LOGO_PLACEMENTS, logo.placement) +
+      '</select>' +
+      '<label class="rbi-logo-print"><input type="checkbox" data-logo-field="enabled"' + (logo.enabled ? ' checked' : '') + disabledAttr + '> Print</label>' +
+      '<button type="button" class="rbi-iconbtn rbi-iconbtn-danger" data-logo-remove title="Remove this image from the invoice"' + disabledAttr + '>' +
+        iconUse('x') + '</button>' +
+    '</div>';
+  }
+  function renderInvoiceLogoBrandPicker(details, writable) {
+    var select = el('rbi-st-brand-asset');
+    var addButton = el('rbi-btn-add-brand-logo');
+    if (!select) return;
+    var usedUrls = {};
+    (details.invoiceLogos || []).forEach(function (logo) { usedUrls[logo.url] = true; });
+    var availableAssets = (details.brandAssets || []).filter(function (asset) { return !usedUrls[asset.url]; });
+    if (!hasLoadedCompanyProfile()) {
+      select.innerHTML = '<option value="">Link a company profile first</option>';
+    } else if (!availableAssets.length) {
+      select.innerHTML = '<option value="">No company images available</option>';
     } else {
-      thumb.textContent = 'No logo';
+      select.innerHTML = '<option value="">Choose a company image...</option>' + availableAssets.map(function (asset) {
+        var kindSuffix = asset.kind ? ' - ' + asset.kind : '';
+        return '<option value="' + escHtml(asset.id) + '">' + escHtml(asset.name + kindSuffix) + '</option>';
+      }).join('');
     }
-    if (nameEl) nameEl.textContent = details.logoName || '';
-    var removeButton = el('rbi-btn-remove-logo');
-    if (removeButton) removeButton.style.display = details.logoUrl ? '' : 'none';
+    select.disabled = !writable || !availableAssets.length;
+    if (addButton) addButton.disabled = !writable || !availableAssets.length || !select.value;
+  }
+  function renderLogo() {
+    var container = el('rbi-invoice-logos');
+    if (!container) return;
+    var details = companyDetails();
+    var writable = canWrite() && hasLoadedCompanyProfile();
+    var logos = details.invoiceLogos;
+    if (!hasLoadedCompanyProfile()) {
+      container.innerHTML = '<p class="rbi-logo-empty">Link a company profile to manage invoice logos.</p>';
+    } else if (!logos.length) {
+      container.innerHTML = '<p class="rbi-logo-empty">No invoice images yet. Add one from the company profile or upload an image.</p>';
+    } else {
+      container.innerHTML = logos.map(function (logo, index) {
+        return invoiceLogoRowHtml(logo, index, writable);
+      }).join('');
+      logos.forEach(function (logo, index) {
+        var row = container.querySelector('[data-logo-index="' + index + '"]');
+        if (!row) return;
+        var nameInput = row.querySelector('[data-logo-field="name"]');
+        var roleSelect = row.querySelector('[data-logo-field="role"]');
+        var placementSelect = row.querySelector('[data-logo-field="placement"]');
+        var enabledInput = row.querySelector('[data-logo-field="enabled"]');
+        var removeButton = row.querySelector('[data-logo-remove]');
+        if (nameInput) {
+          nameInput.addEventListener('change', function () {
+            updateInvoiceLogo(index, { name: this.value.trim() });
+          });
+        }
+        if (roleSelect) {
+          roleSelect.addEventListener('change', function () {
+            updateInvoiceLogo(index, { role: this.value });
+          });
+        }
+        if (placementSelect) {
+          placementSelect.addEventListener('change', function () {
+            updateInvoiceLogo(index, { placement: this.value });
+          });
+        }
+        if (enabledInput) {
+          enabledInput.addEventListener('change', function () {
+            updateInvoiceLogo(index, { enabled: this.checked });
+          });
+        }
+        if (removeButton) {
+          removeButton.addEventListener('click', function () {
+            removeInvoiceLogo(index);
+          });
+        }
+      });
+    }
+    renderInvoiceLogoBrandPicker(details, writable);
+    var uploadButton = el('rbi-btn-upload-logo');
+    if (uploadButton) {
+      uploadButton.disabled = !writable || typeof tool.requestUpload !== 'function';
+      uploadButton.title = typeof tool.requestUpload === 'function'
+        ? 'Upload an image to the linked company profile'
+        : 'Uploads are not enabled for this tool.';
+    }
   }
 
   /* ── Company profile ──
@@ -535,6 +1670,13 @@
     return (parts || []).map(function (part) { return strOf(part).trim(); })
       .filter(function (part) { return part; }).join(', ');
   }
+  function cityRegionPostalLine(city, region, postal) {
+    var regionPostal = [region, postal]
+      .map(function (part) { return strOf(part).trim(); })
+      .filter(function (part) { return !!part; })
+      .join(' ');
+    return joinAddressParts([city, regionPostal]);
+  }
   function billingSameAsHeadquarters(data) {
     var billing = (data || {}).billingAddress || {};
     return billing.sameAsHQ !== false;
@@ -545,6 +1687,71 @@
   function primaryTaxDefinition(data) {
     var taxes = (data || {}).salesTaxDefinitions;
     return (Array.isArray(taxes) && taxes.length) ? taxes[0] : null;
+  }
+  function invoiceLogoRoleLabel(roleId) {
+    for (var i = 0; i < INVOICE_LOGO_ROLES.length; i++) {
+      if (INVOICE_LOGO_ROLES[i].id === roleId) return INVOICE_LOGO_ROLES[i].label;
+    }
+    return INVOICE_LOGO_ROLES[INVOICE_LOGO_ROLES.length - 1].label;
+  }
+  function normalizeInvoiceLogoEntry(entry, index) {
+    if (!entry || typeof entry !== 'object') return null;
+    var logoUrl = strOf(entry.url).trim();
+    if (!logoUrl) return null;
+    var role = strOf(entry.role);
+    if (!INVOICE_LOGO_ROLES.some(function (option) { return option.id === role; })) role = 'additional';
+    var placement = strOf(entry.placement);
+    if (!INVOICE_LOGO_PLACEMENTS.some(function (option) { return option.id === placement; })) placement = 'header-left';
+    var defaultName = role === 'company' ? 'Company logo' : (role === 'product' ? 'Product logo' : 'Invoice image');
+    return {
+      id: strOf(entry.id) || 'invoice_logo_' + index,
+      brandAssetId: strOf(entry.brandAssetId),
+      name: strOf(entry.name).trim().slice(0, 80) || defaultName,
+      url: logoUrl.slice(0, 1000),
+      role: role,
+      placement: placement,
+      enabled: entry.enabled !== false
+    };
+  }
+  function normalizeInvoiceLogos(invoicing) {
+    var source = invoicing || {};
+    var logos = [];
+    if (Array.isArray(source.logos)) {
+      logos = source.logos.map(normalizeInvoiceLogoEntry).filter(function (logo) { return !!logo; });
+    }
+    var singleLogoUrl = strOf(source.logoUrl).trim();
+    if (singleLogoUrl && !logos.some(function (logo) { return logo.url === singleLogoUrl; })) {
+      logos.unshift({
+        id: 'legacy_invoice_logo',
+        brandAssetId: '',
+        name: strOf(source.logoName).trim().slice(0, 80) || 'Invoice logo',
+        url: singleLogoUrl.slice(0, 1000),
+        role: 'company',
+        placement: 'header-left',
+        enabled: true
+      });
+    }
+    return logos;
+  }
+  function normalizeCompanyBrandAssets(rawAssets) {
+    if (!Array.isArray(rawAssets)) return [];
+    return rawAssets.map(function (asset, index) {
+      if (!asset || typeof asset !== 'object') return null;
+      var assetUrl = strOf(asset.url).trim();
+      if (!assetUrl) return null;
+      return {
+        id: strOf(asset.id) || 'brand_asset_' + index,
+        name: strOf(asset.name).trim().slice(0, 120) || 'Company image',
+        kind: strOf(asset.kind).trim().slice(0, 60),
+        url: assetUrl.slice(0, 1000)
+      };
+    }).filter(function (asset) { return !!asset; });
+  }
+  function invoiceRoleFromBrandKind(kind) {
+    var normalizedKind = strOf(kind).toLowerCase();
+    if (normalizedKind.indexOf('product') !== -1) return 'product';
+    if (normalizedKind.indexOf('logo') !== -1) return 'company';
+    return 'additional';
   }
   function companyDetails() {
     var data = profileData();
@@ -561,16 +1768,37 @@
     });
     var addressSource = invoiceAddressSource(data);
     var primaryTax = primaryTaxDefinition(data);
+    var province = normalizeProvinceValue(addressSource.state, addressSource.country);
+    var country = normalizeCountryValue(addressSource.country);
+    var cityProvincePostal = cityRegionPostalLine(addressSource.city, province, addressSource.postal);
+    var addressLines = [addressSource.address, cityProvincePostal, country]
+      .map(function (line) { return strOf(line).trim(); })
+      .filter(function (line) { return !!line; });
+    var invoiceLogos = normalizeInvoiceLogos(invoicing);
+    var primaryLogo = invoiceLogos.filter(function (logo) {
+      return logo.enabled && logo.role === 'company' && logo.placement === 'header-left';
+    })[0] || invoiceLogos.filter(function (logo) { return logo.enabled; })[0] || null;
     return {
       hasProfile: hasLoadedCompanyProfile(),
       name: strOf(basic.legalName).trim() || strOf(basic.tradeName).trim() || strOf(_companyProfileObject && _companyProfileObject.name).trim(),
       displayTaxId: taxParts.join(' · '),
       primaryTaxNumber: strOf(primaryTax && primaryTax.taxNumber).trim(),
+      taxRegistrationNumber: strOf(primaryTax && primaryTax.taxNumber).trim() || taxParts.join(' · '),
+      taxRegistrationLabel: 'GST/HST Registration No.',
       email: strOf(billing.email).trim() || strOf(headquarters.email).trim() || strOf(weblinks.email).trim(),
       phone: strOf(headquarters.phone).trim(),
-      address: joinAddressParts([addressSource.address, addressSource.city, addressSource.state, addressSource.postal, addressSource.country]),
-      logoUrl: strOf(invoicing.logoUrl).trim(),
-      logoName: strOf(invoicing.logoName).trim(),
+      website: strOf(weblinks.website).trim() || strOf(headquarters.website).trim() || strOf(basic.website).trim(),
+      street: strOf(addressSource.address).trim(),
+      city: strOf(addressSource.city).trim(),
+      province: province,
+      postal: strOf(addressSource.postal).trim(),
+      country: country,
+      addressLines: addressLines,
+      address: joinAddressParts([addressSource.address, cityProvincePostal, country]),
+      logoUrl: primaryLogo ? primaryLogo.url : '',
+      logoName: primaryLogo ? primaryLogo.name : '',
+      invoiceLogos: invoiceLogos,
+      brandAssets: normalizeCompanyBrandAssets(data.brandAssets),
       paymentInstructions: strOf(invoicing.paymentInstructions).trim(),
       invoiceFooterNote: strOf(invoicing.invoiceFooterNote).trim()
     };
@@ -606,9 +1834,11 @@
     var linkButton = el('rbi-btn-link-profile');
     var syncButton = el('rbi-btn-sync-profile');
     var unlinkButton = el('rbi-btn-unlink-profile');
+    var openAppButton = el('rbi-btn-open-company-app');
     if (linkButton) linkButton.disabled = !writable || select.value === linkedId;
     if (syncButton) syncButton.disabled = !writable || !linkedId;
     if (unlinkButton) unlinkButton.disabled = !writable || !linkedId;
+    if (openAppButton) openAppButton.disabled = !linkedId;
     var fieldsReady = writable && hasLoadedCompanyProfile();
     profileInputIds().forEach(function (inputId) {
       var input = el(inputId);
@@ -1078,14 +2308,17 @@
       shell.classList.toggle('rbi-readonly-view', !writable);
       shell.classList.toggle('rbi-admin-mode', admin);
     }
-    ['rbi-backdrop', 'rbi-cu-backdrop'].forEach(function (backdropId) {
+    ['rbi-backdrop', 'rbi-cu-backdrop', 'rbi-email-backdrop'].forEach(function (backdropId) {
       var backdrop = el(backdropId);
       if (backdrop) backdrop.classList.toggle('rbi-readonly-view', !writable);
     });
     var banner = el('rbi-lock-banner');
     if (banner) banner.style.display = writable ? 'none' : 'block';
     var inputs = document.querySelectorAll('.rbi-input');
-    for (var i = 0; i < inputs.length; i++) inputs[i].disabled = !writable;
+    var listSearchFilterIds = ['rbi-cu-search', 'rbi-cu-status-filter', 'rbi-inv-search', 'rbi-inv-year', 'rbi-inv-filter', 'rbi-inv-sort', 'rbi-rep-year', 'rbi-rep-currency'];
+    for (var i = 0; i < inputs.length; i++) {
+      if (listSearchFilterIds.indexOf(inputs[i].id) === -1) inputs[i].disabled = !writable;
+    }
     el('rbi-inv-minimum').disabled = !writable;
     el('rbi-inv-negotiated').disabled = !writable;
     el('rbi-cu-use-default').disabled = !writable;
@@ -1102,82 +2335,500 @@
     renderTabs();
     renderStats();
     renderInvoices();
+    renderReports();
     renderCustomers();
     renderPricing();
     renderExampleBox();
     renderSettings();
     applyPermissions();
+    renderNavCounts();
     tool.resize();
   }
 
   function renderTabs() {
-    var buttons = document.querySelectorAll('#rbi-tabs .rbi-tab-btn');
+    var buttons = document.querySelectorAll('#rbi-tabs [data-tab]');
     var panes = document.querySelectorAll('.rbi-pane');
     for (var i = 0; i < buttons.length; i++) {
-      buttons[i].classList.toggle('active', buttons[i].getAttribute('data-tab') === DB.ui.tab);
+      var isActive = buttons[i].getAttribute('data-tab') === DB.ui.tab;
+      buttons[i].classList.toggle('active', isActive);
+      buttons[i].classList.toggle('is-active', isActive);
     }
     for (var j = 0; j < panes.length; j++) {
       panes[j].classList.toggle('active', panes[j].id === 'pane-' + DB.ui.tab);
     }
+    var pageMeta = {
+      invoices: ['Invoices', 'Every invoice for this billing relationship, grouped by year.'],
+      customers: ['Customers', 'Customer records from customers-uniconbaseapps. Only active customers can be selected on an invoice; switch the status filter to review the others.'],
+      reports: ['Reports', 'Monthly revenue and invoice amount for the selected year and currency, with month-over-month change.'],
+      pricing: ['Pricing agreement', 'The revenue waterfall used for every new invoice. Existing invoices keep their issued rates.'],
+      settings: ['Settings', 'Company identity from the linked CompanyProfile, plus the invoice defaults stored in this record.']
+    };
+    var meta = pageMeta[DB.ui.tab] || pageMeta.invoices;
+    var titleEl = el('rbi-page-title');
+    if (titleEl) titleEl.textContent = meta[0];
+    var subEl = el('rbi-page-sub');
+    if (subEl) subEl.textContent = meta[1];
+  }
+
+  function invoiceSubtotalAmount(invoice) {
+    if (!invoice) return 0;
+    return invoice.subtotal !== undefined && invoice.subtotal !== null
+      ? numOf(invoice.subtotal)
+      : round2(numOf(invoice.fee) + numOf(invoice.extraTotal));
   }
 
   function renderStats() {
     var invoices = DB.invoices;
-    var invoicedFee = 0;
+    var invoicedCharges = 0;
     var collectedTotal = 0;
     var outstandingTotal = 0;
-    var draftCount = 0;
+    var notSentCount = 0;
+    var overdueCount = 0;
+    var today = todayIso();
+    var activeCount = 0;
     invoices.forEach(function (inv) {
       if (inv.status === 'void') return;
-      invoicedFee += inv.fee;
+      activeCount++;
+      invoicedCharges = round2(invoicedCharges + invoiceSubtotalAmount(inv));
       if (inv.status === 'paid') collectedTotal += inv.total;
-      if (inv.status === 'sent') outstandingTotal += inv.total;
-      if (inv.status === 'draft') draftCount++;
+      if (inv.status === 'sent') {
+        outstandingTotal += inv.total;
+        var invoiceDueDate = dueDateForInvoice(inv);
+        if (invoiceDueDate && invoiceDueDate < today) overdueCount++;
+      }
+      if (inv.status === 'draft') notSentCount++;
     });
-    el('rbi-stats').innerHTML =
-      '<div class="rbi-stat"><div class="rbi-stat-label">Invoiced fees</div><div class="rbi-stat-value rbi-stat-accent">' + fmtMoney(invoicedFee, DB.settings.currency) + '</div></div>' +
-      '<div class="rbi-stat"><div class="rbi-stat-label">Outstanding</div><div class="rbi-stat-value">' + fmtMoney(outstandingTotal, DB.settings.currency) + '</div></div>' +
-      '<div class="rbi-stat"><div class="rbi-stat-label">Collected</div><div class="rbi-stat-value">' + fmtMoney(collectedTotal, DB.settings.currency) + '</div></div>' +
-      '<div class="rbi-stat"><div class="rbi-stat-label">Drafts</div><div class="rbi-stat-value">' + draftCount + '</div></div>';
+    var statsEl = el('rbi-stats');
+    if (!statsEl) return;
+    statsEl.innerHTML =
+      '<div class="rbi-stat"><div class="rbi-stat-label">Invoiced charges</div><div class="rbi-stat-value rbi-stat-accent">' + fmtMoney(invoicedCharges, DB.settings.currency) + '</div><div class="rbi-stat-hint">Before tax · all ' + activeCount + (activeCount === 1 ? ' invoice' : ' invoices') + '</div></div>' +
+      '<div class="rbi-stat"><div class="rbi-stat-label">Outstanding</div><div class="rbi-stat-value">' + fmtMoney(outstandingTotal, DB.settings.currency) + '</div><div class="rbi-stat-hint">' + (overdueCount ? overdueCount + ' overdue' : 'Nothing overdue') + '</div></div>' +
+      '<div class="rbi-stat"><div class="rbi-stat-label">Collected</div><div class="rbi-stat-value">' + fmtMoney(collectedTotal, DB.settings.currency) + '</div><div class="rbi-stat-hint">Paid invoices</div></div>' +
+      '<div class="rbi-stat"><div class="rbi-stat-label">Not sent</div><div class="rbi-stat-value">' + notSentCount + '</div><div class="rbi-stat-hint">Saved, not emailed</div></div>';
   }
 
+  function invoiceStatusLabel(status) {
+    if (status === 'draft') return 'Not sent';
+    if (status === 'sent') return 'Sent';
+    if (status === 'paid') return 'Paid';
+    if (status === 'void') return 'Void';
+    return status || 'Not sent';
+  }
   function statusChipHtml(status) {
-    return '<span class="rbi-status st-' + status + '">' + status + '</span>';
+    return '<span class="rbi-status st-' + escHtml(status) + '">' + escHtml(invoiceStatusLabel(status)) + '</span>';
   }
 
-  function buildInvoiceRowHtml(inv) {
-    var sub = (inv.customerName ? escHtml(inv.customerName) + ' · ' : '') +
-      'Revenue ' + fmtMoney(inv.revenue, inv.currency) +
-      ' · Fee ' + fmtMoney(inv.fee, inv.currency) +
-      (inv.taxAmount > 0 ? ' + tax ' + fmtMoney(inv.taxAmount, inv.currency) : '');
-    return '<div class="rbi-row" data-act="inv-open" data-id="' + escHtml(inv.id) + '">' +
-      '<div class="rbi-row-main">' +
-        '<div class="rbi-row-title">' + escHtml(inv.number || 'Draft') + ' · ' + escHtml(monthLabel(inv.month)) + '</div>' +
-        '<div class="rbi-row-sub">' + sub + '</div>' +
-      '</div>' +
-      statusChipHtml(inv.status) +
-      '<strong class="rbi-row-total">' + fmtMoney(inv.total, inv.currency) + '</strong>' +
-      '<div class="rbi-row-actions">' +
-        '<button type="button" class="rbi-rowbtn" data-act="inv-print" data-id="' + escHtml(inv.id) + '" title="Print / save as PDF">📄</button>' +
-        '<button type="button" class="rbi-rowbtn" data-act="inv-email" data-id="' + escHtml(inv.id) + '" title="Email to customer">✉️</button>' +
-      '</div>' +
-    '</div>';
+  function invoiceYearOf(inv) {
+    var month = strOf(inv.month);
+    if (month.length >= 4) return month.slice(0, 4);
+    return strOf(inv.issuedAt).slice(0, 4) || 'Other';
+  }
+  function invoiceSearchBlob(inv) {
+    return [inv.number, inv.customerName, monthLabel(inv.month), inv.notes,
+      inv.customerProvince, inv.customerCountry,
+      inv.revenue, inv.fee, inv.total, inv.status, invoiceStatusLabel(inv.status)].join(' ').toLowerCase();
+  }
+  function populateInvoiceYears() {
+    var select = el('rbi-inv-year');
+    if (!select) return;
+    var years = {};
+    DB.invoices.forEach(function (inv) {
+      var year = invoiceYearOf(inv);
+      if (year) years[year] = true;
+    });
+    var list = Object.keys(years).sort().reverse();
+    var selected = DB.ui.invoiceYear;
+    var html = '<option value="all">All years</option>' + list.map(function (year) {
+      return '<option value="' + escHtml(year) + '">' + escHtml(year) + '</option>';
+    }).join('');
+    select.innerHTML = html;
+    if (selected && selected !== 'all' && years[selected]) select.value = selected;
+    else select.value = 'all';
+    DB.ui.invoiceYear = select.value || 'all';
+  }
+  function invoiceSortValue(a, b) {
+    switch (DB.ui.invoiceSort) {
+      case 'oldest': return a.month < b.month ? -1 : (a.month > b.month ? 1 : 0);
+      case 'total': return b.total - a.total;
+      case 'customer': return a.customerName.toLowerCase() < b.customerName.toLowerCase() ? -1 : 1;
+      default: return a.month > b.month ? -1 : (a.month < b.month ? 1 : 0);
+    }
+  }
+  function buildInvoiceTableRowHtml(inv) {
+    var customerName = inv.customerName || 'No customer';
+    return '<tr class="rbi-inv-row" data-act="inv-open" data-id="' + escHtml(inv.id) + '">' +
+      '<td data-label="Invoice"><span class="rbi-inv-no">' + escHtml(inv.number || 'Unnumbered') + '</span></td>' +
+      '<td data-label="Customer"><div class="rbi-inv-customer" title="' + escHtml(customerName) + '">' + escHtml(customerName) + '</div></td>' +
+      '<td data-label="Month" class="rbi-inv-month">' + escHtml(monthLabel(inv.month)) + '</td>' +
+      '<td data-label="Revenue" class="rbi-num">' + fmtMoney(inv.revenue, inv.currency) + '</td>' +
+      '<td data-label="Fee" class="rbi-num">' + fmtMoney(inv.fee, inv.currency) + '</td>' +
+      '<td data-label="Total" class="rbi-num rbi-inv-total">' + fmtMoney(inv.total, inv.currency) + '</td>' +
+      '<td data-label="Status">' + statusChipHtml(inv.status) + '</td>' +
+      '<td data-label="Due" class="rbi-inv-month">' + escHtml(fmtDate(dueDateForInvoice(inv))) + '</td>' +
+      '<td data-label="Actions"><div class="rbi-inv-actions">' +
+        '<button type="button" class="rbi-iconbtn" data-act="inv-print" data-id="' + escHtml(inv.id) + '" title="Print / save as PDF">' +
+          '<svg class="rbi-ico"><use href="#rbi-i-printer"></use></svg></button>' +
+        '<button type="button" class="rbi-iconbtn" data-act="inv-email" data-id="' + escHtml(inv.id) + '" title="Email to customer">' +
+          '<svg class="rbi-ico"><use href="#rbi-i-mail"></use></svg></button>' +
+      '</div></td>' +
+    '</tr>';
+  }
+  function renderInvoiceListTotals(invoices) {
+    var regularTotal = 0;
+    var taxTotal = 0;
+    var grandTotal = 0;
+    var countedInvoices = 0;
+    var voidInvoices = 0;
+    (invoices || []).forEach(function (inv) {
+      if (inv.status === 'void') {
+        voidInvoices++;
+        return;
+      }
+      var invoiceSubtotal = invoiceSubtotalAmount(inv);
+      var invoiceTaxes = invoiceTaxComponents(inv, invoiceSubtotal);
+      var invoiceTaxAmount = invoiceTaxes.length
+        ? invoiceTaxes.reduce(function (sum, component) { return round2(sum + numOf(component.amount)); }, 0)
+        : numOf(inv.taxAmount);
+      regularTotal = round2(regularTotal + invoiceSubtotal);
+      taxTotal = round2(taxTotal + invoiceTaxAmount);
+      grandTotal = round2(grandTotal + numOf(inv.total));
+      countedInvoices++;
+    });
+    var currency = DB.settings.currency;
+    var regularEl = el('rbi-inv-regular-total');
+    var taxEl = el('rbi-inv-tax-total');
+    var grandEl = el('rbi-inv-grand-total');
+    if (regularEl) regularEl.textContent = fmtMoney(regularTotal, currency);
+    if (taxEl) taxEl.textContent = fmtMoney(taxTotal, currency);
+    if (grandEl) grandEl.textContent = fmtMoney(grandTotal, currency);
+    var noteEl = el('rbi-inv-totals-note');
+    if (noteEl) {
+      var note = countedInvoices + (countedInvoices === 1 ? ' invoice' : ' invoices');
+      if (voidInvoices) note += ' - ' + voidInvoices + ' void excluded';
+      noteEl.textContent = note;
+    }
   }
 
   function renderInvoices() {
-    var searchText = el('rbi-inv-search').value.trim().toLowerCase();
-    var filter = el('rbi-inv-filter').value;
-    var list = DB.invoices.slice().sort(function (a, b) {
-      if (a.month !== b.month) return a.month < b.month ? 1 : -1;
-      return (a.createdAt || '') < (b.createdAt || '') ? 1 : -1;
-    }).filter(function (inv) {
-      if (filter !== 'all' && inv.status !== filter) return false;
-      if (!searchText) return true;
-      var haystack = (inv.number + ' ' + monthLabel(inv.month) + ' ' + inv.notes + ' ' + inv.customerName + ' ' + inv.revenue + ' ' + inv.total).toLowerCase();
-      return haystack.indexOf(searchText) !== -1;
+    var searchEl = el('rbi-inv-search');
+    var filterEl = el('rbi-inv-filter');
+    var sortEl = el('rbi-inv-sort');
+    var searchText = searchEl ? strOf(searchEl.value).trim().toLowerCase() : '';
+    var statusFilter = filterEl ? filterEl.value : 'all';
+    DB.ui.filter = statusFilter;
+    if (sortEl) DB.ui.invoiceSort = sortEl.value;
+    populateInvoiceYears();
+    var yearFilter = DB.ui.invoiceYear;
+    var list = DB.invoices.slice().filter(function (inv) {
+      if (statusFilter !== 'all' && inv.status !== statusFilter) return false;
+      if (yearFilter !== 'all' && invoiceYearOf(inv) !== yearFilter) return false;
+      return !searchText || invoiceSearchBlob(inv).indexOf(searchText) !== -1;
+    }).sort(invoiceSortValue);
+
+    renderInvoiceListTotals(list);
+
+    var pageSize = 12;
+    var page = clampPage(DB.ui.invoicePage, list.length, pageSize);
+    DB.ui.invoicePage = page;
+    var pageItems = list.slice((page - 1) * pageSize, page * pageSize);
+
+    var rowsHtml = '';
+    var runningYear = '';
+    pageItems.forEach(function (inv) {
+      var year = invoiceYearOf(inv);
+      if (year !== runningYear) {
+        var yearItems = list.filter(function (item) { return invoiceYearOf(item) === year; });
+        var yearCurrencies = {};
+        var yearTotal = yearItems.reduce(function (sum, item) {
+          yearCurrencies[item.currency] = true;
+          return round2(sum + item.total);
+        }, 0);
+        var yearCurrencyList = Object.keys(yearCurrencies);
+        var yearTotalText = yearCurrencyList.length === 1 ? fmtMoney(yearTotal, yearCurrencyList[0]) : 'Mixed currencies';
+        rowsHtml += '<tr class="rbi-igroup"><td colspan="9">' + escHtml(year) + ' · ' +
+          yearItems.length + (yearItems.length === 1 ? ' invoice' : ' invoices') + ' · ' +
+          yearTotalText + '</td></tr>';
+        runningYear = year;
+      }
+      rowsHtml += buildInvoiceTableRowHtml(inv);
     });
-    el('rbi-inv-list').innerHTML = list.map(buildInvoiceRowHtml).join('');
-    el('rbi-inv-empty').style.display = list.length ? 'none' : 'block';
+    var body = el('rbi-inv-table-body');
+    if (body) body.innerHTML = rowsHtml;
+
+    var countEl = el('rbi-inv-count');
+    if (countEl) {
+      countEl.textContent = list.length === DB.invoices.length
+        ? list.length + (list.length === 1 ? ' invoice' : ' invoices')
+        : list.length + ' of ' + DB.invoices.length + ' invoices';
+    }
+    var totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+    var pageInfo = el('rbi-inv-pageinfo');
+    if (pageInfo) pageInfo.textContent = 'Page ' + page + ' of ' + totalPages;
+    var prev = el('rbi-inv-prev');
+    var next = el('rbi-inv-next');
+    if (prev) prev.disabled = page <= 1;
+    if (next) next.disabled = page >= totalPages;
+    var pager = el('rbi-inv-pager');
+    if (pager) pager.style.display = list.length > pageSize ? '' : 'none';
+
+    var hasInvoices = DB.invoices.length > 0;
+    var card = el('rbi-inv-card');
+    if (card) card.style.display = hasInvoices ? '' : 'none';
+    var emptyEl = el('rbi-inv-empty');
+    if (emptyEl) {
+      emptyEl.style.display = (hasInvoices && list.length) ? 'none' : 'block';
+      var titleEl = emptyEl.querySelector ? emptyEl.querySelector('.rbi-empty-title') : null;
+      var subEl = emptyEl.querySelector ? emptyEl.querySelector('.rbi-empty-sub') : null;
+      if (titleEl) titleEl.textContent = hasInvoices ? 'No invoices match these filters' : 'No invoices yet';
+      if (subEl) {
+        subEl.textContent = hasInvoices
+          ? 'Adjust the search, year or status filters to see more invoices.'
+          : 'Create the first invoice. The fee is calculated from the monthly ticket revenue using the pricing agreement.';
+      }
+    }
+  }
+
+  /* ── Reports ──
+     Monthly revenue and invoice amount for one year and currency. Report
+     currencies are kept separate because adding CAD to USD would produce a
+     meaningless total. Void invoices never contribute to reported activity. */
+  function reportMonthKey(invoice) {
+    var month = strOf(invoice && invoice.month);
+    if (/^\d{4}-\d{2}/.test(month)) return month.slice(0, 7);
+    var issuedAt = strOf(invoice && invoice.issuedAt);
+    if (/^\d{4}-\d{2}/.test(issuedAt)) return issuedAt.slice(0, 7);
+    return '';
+  }
+  function reportYears() {
+    var years = {};
+    DB.invoices.forEach(function (invoice) {
+      var monthKey = reportMonthKey(invoice);
+      if (monthKey) years[monthKey.slice(0, 4)] = true;
+    });
+    var list = Object.keys(years).sort().reverse();
+    if (!list.length) list.push(String(new Date().getFullYear()));
+    return list;
+  }
+  function reportCurrenciesForYear(year) {
+    var currencies = [];
+    var seen = {};
+    DB.invoices.forEach(function (invoice) {
+      if (invoice.status === 'void') return;
+      if (reportMonthKey(invoice).slice(0, 4) !== year) return;
+      var currency = validCurrency(invoice.currency);
+      if (seen[currency]) return;
+      seen[currency] = true;
+      currencies.push(currency);
+    });
+    if (!currencies.length) currencies.push(DB.settings.currency);
+    return currencies;
+  }
+  function selectedReportYear(years) {
+    var selectedYear = strOf(DB.ui.reportYear);
+    if (years.indexOf(selectedYear) === -1) {
+      var currentYear = String(new Date().getFullYear());
+      selectedYear = years.indexOf(currentYear) !== -1 ? currentYear : years[0];
+    }
+    DB.ui.reportYear = selectedYear;
+    return selectedYear;
+  }
+  function selectedReportCurrency(currencies) {
+    var selectedCurrency = strOf(DB.ui.reportCurrency);
+    if (currencies.indexOf(selectedCurrency) === -1) {
+      selectedCurrency = currencies.indexOf(DB.settings.currency) !== -1 ? DB.settings.currency : currencies[0];
+    }
+    DB.ui.reportCurrency = selectedCurrency;
+    return selectedCurrency;
+  }
+  function reportBuckets(currency) {
+    var buckets = {};
+    DB.invoices.forEach(function (invoice) {
+      if (invoice.status === 'void') return;
+      if (validCurrency(invoice.currency) !== currency) return;
+      var monthKey = reportMonthKey(invoice);
+      if (!monthKey) return;
+      if (!buckets[monthKey]) buckets[monthKey] = { revenue: 0, invoiceAmount: 0, invoiceCount: 0 };
+      var bucket = buckets[monthKey];
+      bucket.revenue = round2(bucket.revenue + numOf(invoice.revenue));
+      bucket.invoiceAmount = round2(bucket.invoiceAmount + numOf(invoice.total));
+      bucket.invoiceCount++;
+    });
+    return buckets;
+  }
+  function reportRows(year, currency) {
+    var buckets = reportBuckets(currency);
+    function monthData(yearNumber, monthIndex) {
+      var monthKey = String(yearNumber) + '-' + String(monthIndex + 1).padStart(2, '0');
+      return buckets[monthKey] || { revenue: 0, invoiceAmount: 0, invoiceCount: 0 };
+    }
+    var yearNumber = parseInt(year, 10) || new Date().getFullYear();
+    var previousMonth = monthData(yearNumber - 1, 11);
+    var rows = [];
+    for (var monthIndex = 0; monthIndex < 12; monthIndex++) {
+      var currentMonth = monthData(yearNumber, monthIndex);
+      rows.push({
+        monthIndex: monthIndex,
+        fullLabel: MONTH_NAMES[monthIndex] + ' ' + yearNumber,
+        shortLabel: MONTH_NAMES[monthIndex].slice(0, 3),
+        revenue: currentMonth.revenue,
+        invoiceAmount: currentMonth.invoiceAmount,
+        invoiceCount: currentMonth.invoiceCount,
+        previousRevenue: previousMonth.revenue,
+        previousInvoiceAmount: previousMonth.invoiceAmount
+      });
+      previousMonth = currentMonth;
+    }
+    return rows;
+  }
+  function reportNiceMax(value) {
+    var number = Math.max(0, numOf(value));
+    if (number === 0) return 1;
+    var magnitude = Math.pow(10, Math.floor(Math.log10(number)));
+    var normalized = number / magnitude;
+    var step = normalized <= 1 ? 1 : (normalized <= 2 ? 2 : (normalized <= 2.5 ? 2.5 : (normalized <= 5 ? 5 : 10)));
+    return step * magnitude;
+  }
+  function reportCompactNumber(value) {
+    var number = numOf(value);
+    var absoluteNumber = Math.abs(number);
+    if (absoluteNumber >= 1000000) {
+      return (number / 1000000).toFixed(absoluteNumber >= 10000000 ? 0 : 1).replace(/\.0$/, '') + 'M';
+    }
+    if (absoluteNumber >= 1000) {
+      return (number / 1000).toFixed(absoluteNumber >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'K';
+    }
+    return String(Math.round(number));
+  }
+  function reportDeltaHtml(currentValue, previousValue, currency) {
+    if (numOf(currentValue) === 0 && numOf(previousValue) === 0) {
+      return '<span class="rbi-rep-delta is-flat">No activity</span>';
+    }
+    var difference = round2(numOf(currentValue) - numOf(previousValue));
+    if (difference === 0) return '<span class="rbi-rep-delta is-flat">No change</span>';
+    var direction = difference > 0 ? 'up' : 'down';
+    var amountText = (difference > 0 ? '+' : '') + fmtMoney(difference, currency);
+    var percentText = numOf(previousValue) > 0
+      ? (difference > 0 ? '+' : '') + ((difference / numOf(previousValue)) * 100).toFixed(1) + '%'
+      : 'new';
+    return '<span class="rbi-rep-delta is-' + direction + '">' + escHtml(amountText) + '</span>' +
+      '<span class="rbi-rep-delta-pct is-' + direction + '">' + escHtml(percentText) + '</span>';
+  }
+  function reportChartPanelHtml(title, rows, values, currency, barClass) {
+    var maximum = 0;
+    values.forEach(function (value) { if (value > maximum) maximum = value; });
+    var niceMaximum = reportNiceMax(maximum);
+    var barsHtml = rows.map(function (row, index) {
+      var value = values[index];
+      var heightPercent = niceMaximum > 0 ? Math.max(0, (value / niceMaximum) * 100) : 0;
+      var valueText = row.fullLabel + ': ' + fmtMoney(value, currency);
+      return '<div class="rbi-rep-bar-slot" title="' + escHtml(valueText) + '" aria-label="' + escHtml(valueText) + '">' +
+        '<div class="rbi-rep-bar-track"><div class="rbi-rep-bar ' + barClass + (value > 0 ? '' : ' is-zero') + '" style="height:' + heightPercent.toFixed(2) + '%"></div></div>' +
+        '<span class="rbi-rep-bar-label">' + escHtml(row.shortLabel) + '</span>' +
+      '</div>';
+    }).join('');
+    return '<div class="rbi-rep-chart-panel">' +
+      '<div class="rbi-rep-chart-head">' +
+        '<span class="rbi-rep-chart-title">' + escHtml(title) + '</span>' +
+        '<span class="rbi-rep-chart-peak">Peak ' + escHtml(reportCompactNumber(maximum)) + ' ' + escHtml(currency) + '</span>' +
+      '</div>' +
+      '<div class="rbi-rep-chart-body">' +
+        '<div class="rbi-rep-yaxis" aria-hidden="true">' +
+          '<span>' + escHtml(reportCompactNumber(niceMaximum)) + '</span>' +
+          '<span>' + escHtml(reportCompactNumber(niceMaximum / 2)) + '</span>' +
+          '<span>0</span>' +
+        '</div>' +
+        '<div class="rbi-rep-plot">' +
+          '<div class="rbi-rep-grid" aria-hidden="true"><span></span><span></span><span></span></div>' +
+          '<div class="rbi-rep-bars" role="group" aria-label="' + escHtml(title) + '">' + barsHtml + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function renderReports() {
+    var yearSelect = el('rbi-rep-year');
+    var currencySelect = el('rbi-rep-currency');
+    if (!yearSelect || !currencySelect) return;
+
+    var years = reportYears();
+    var year = selectedReportYear(years);
+    var currencies = reportCurrenciesForYear(year);
+    var currency = selectedReportCurrency(currencies);
+
+    yearSelect.innerHTML = years.map(function (yearOption) {
+      return '<option value="' + escHtml(yearOption) + '">' + escHtml(yearOption) + '</option>';
+    }).join('');
+    yearSelect.value = year;
+    currencySelect.innerHTML = currencies.map(function (currencyOption) {
+      return '<option value="' + escHtml(currencyOption) + '">' + escHtml(currencyOption) + '</option>';
+    }).join('');
+    currencySelect.value = currency;
+
+    var rows = reportRows(year, currency);
+    var totalRevenue = 0;
+    var totalInvoiceAmount = 0;
+    var invoiceCount = 0;
+    var activeMonthCount = 0;
+    rows.forEach(function (row) {
+      totalRevenue = round2(totalRevenue + row.revenue);
+      totalInvoiceAmount = round2(totalInvoiceAmount + row.invoiceAmount);
+      invoiceCount += row.invoiceCount;
+      if (row.invoiceCount > 0) activeMonthCount++;
+    });
+    var voidInvoiceCount = DB.invoices.filter(function (invoice) {
+      return invoice.status === 'void' &&
+        reportMonthKey(invoice).slice(0, 4) === year &&
+        validCurrency(invoice.currency) === currency;
+    }).length;
+    var averageInvoiceAmount = invoiceCount ? round2(totalInvoiceAmount / invoiceCount) : 0;
+
+    var periodEl = el('rbi-rep-period');
+    if (periodEl) periodEl.textContent = 'January - December ' + year;
+    var scopeEl = el('rbi-rep-sub');
+    if (scopeEl) {
+      scopeEl.textContent = currency + ' · ' + invoiceCount + (invoiceCount === 1 ? ' invoice' : ' invoices') +
+        ' · ' + activeMonthCount + (activeMonthCount === 1 ? ' active month' : ' active months') +
+        (voidInvoiceCount ? ' · ' + voidInvoiceCount + ' void excluded' : '');
+    }
+
+    var statsEl = el('rbi-rep-stats');
+    if (statsEl) {
+      statsEl.innerHTML =
+        '<div class="rbi-stat"><div class="rbi-stat-label">Annual revenue</div><div class="rbi-stat-value rbi-stat-accent">' + fmtMoney(totalRevenue, currency) + '</div><div class="rbi-stat-hint">Customer ticket revenue for the year</div></div>' +
+        '<div class="rbi-stat"><div class="rbi-stat-label">Annual invoice amount</div><div class="rbi-stat-value">' + fmtMoney(totalInvoiceAmount, currency) + '</div><div class="rbi-stat-hint">Includes tax</div></div>' +
+        '<div class="rbi-stat"><div class="rbi-stat-label">Average invoice</div><div class="rbi-stat-value">' + fmtMoney(averageInvoiceAmount, currency) + '</div><div class="rbi-stat-hint">Across ' + invoiceCount + (invoiceCount === 1 ? ' invoice' : ' invoices') + '</div></div>' +
+        '<div class="rbi-stat"><div class="rbi-stat-label">Invoices in period</div><div class="rbi-stat-value">' + invoiceCount + '</div><div class="rbi-stat-hint">' + activeMonthCount + (activeMonthCount === 1 ? ' month' : ' months') + ' with activity</div></div>';
+    }
+
+    var chartsEl = el('rbi-rep-charts');
+    if (chartsEl) {
+      chartsEl.innerHTML = invoiceCount
+        ? reportChartPanelHtml('Monthly ticket revenue', rows, rows.map(function (row) { return row.revenue; }), currency, 'rbi-rep-bar-revenue') +
+          reportChartPanelHtml('Monthly invoice amount', rows, rows.map(function (row) { return row.invoiceAmount; }), currency, 'rbi-rep-bar-invoice')
+        : '<div class="rbi-rep-empty">No invoices for ' + escHtml(year) + ' in ' + escHtml(currency) + '. Choose another year or currency.</div>';
+    }
+
+    var countEl = el('rbi-rep-count');
+    if (countEl) countEl.textContent = invoiceCount + (invoiceCount === 1 ? ' invoice' : ' invoices');
+    var tableSubEl = el('rbi-rep-table-sub');
+    if (tableSubEl) {
+      tableSubEl.textContent = 'Month-over-month change. January compares with December ' + (parseInt(year, 10) - 1) + '.';
+    }
+    var tableBody = el('rbi-rep-table-body');
+    if (!tableBody) return;
+    if (!invoiceCount) {
+      tableBody.innerHTML = '<tr class="rbi-rep-empty-row"><td colspan="6">No monthly activity for this period.</td></tr>';
+      return;
+    }
+    tableBody.innerHTML = rows.map(function (row) {
+      return '<tr' + (row.invoiceCount ? '' : ' class="rbi-rep-idle-row"') + '>' +
+        '<td data-label="Month"><span class="rbi-rep-month">' + escHtml(row.fullLabel) + '</span></td>' +
+        '<td data-label="Revenue" class="rbi-num">' + fmtMoney(row.revenue, currency) + '</td>' +
+        '<td data-label="Revenue change" class="rbi-rep-change">' + reportDeltaHtml(row.revenue, row.previousRevenue, currency) + '</td>' +
+        '<td data-label="Invoice amount" class="rbi-num">' + fmtMoney(row.invoiceAmount, currency) + '</td>' +
+        '<td data-label="Invoice change" class="rbi-rep-change">' + reportDeltaHtml(row.invoiceAmount, row.previousInvoiceAmount, currency) + '</td>' +
+        '<td data-label="Invoices" class="rbi-num">' + row.invoiceCount + '</td>' +
+      '</tr>';
+    }).join('');
   }
 
   function renderPricing() {
@@ -1191,10 +2842,10 @@
           ? '<input type="number" min="0" step="0.01" id="rbi-px-fee-' + index + '" class="rbi-input rbi-px-input" value="' + b.fee + '">'
           : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.fee, currency) + '</span>';
         return '<tr>' +
-          '<td>' + escHtml(b.label) + '</td>' +
-          '<td><span class="rbi-bd-capped">Minimum fee</span></td>' +
-          '<td>' + minimumFeeCell + '</td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
+          '<td data-label="Bracket">' + escHtml(b.label) + '</td>' +
+          '<td data-label="Type"><span class="rbi-bd-capped">Minimum fee</span></td>' +
+          '<td data-label="Minimum fee">' + minimumFeeCell + '</td>' +
+          '<td data-label="Cumulative max" class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
       if (b.kind === 'rate') {
@@ -1205,20 +2856,20 @@
           ? '<input type="number" min="0" step="0.01" id="rbi-px-cap-' + index + '" class="rbi-input rbi-px-input" value="' + b.cap + '">'
           : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.cap, currency) + '</span>';
         return '<tr>' +
-          '<td>' + escHtml(b.label) + '</td>' +
-          '<td>' + rateCell + '</td>' +
-          '<td>' + capCell + '</td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
+          '<td data-label="Bracket">' + escHtml(b.label) + '</td>' +
+          '<td data-label="Rate">' + rateCell + '</td>' +
+          '<td data-label="Cap">' + capCell + '</td>' +
+          '<td data-label="Cumulative max" class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
       var negotiatedCell = admin
         ? '<input type="text" id="rbi-px-note" class="rbi-input rbi-px-input rbi-px-input-wide" placeholder="Custom - agreed per contract" value="' + escHtml(DB.pricing.negotiatedNote) + '">'
         : '<span class="rbi-ro-value">' + escHtml(DB.pricing.negotiatedNote || 'Custom - agreed per contract') + '</span>';
       return '<tr>' +
-        '<td>' + escHtml(b.label) + '</td>' +
-        '<td><span class="rbi-bd-capped">Negotiated</span></td>' +
-        '<td colspan="1">' + negotiatedCell + '</td>' +
-        '<td class="rbi-num-right">-</td>' +
+        '<td data-label="Bracket">' + escHtml(b.label) + '</td>' +
+        '<td data-label="Type"><span class="rbi-bd-capped">Negotiated</span></td>' +
+        '<td data-label="Agreed fee / notes" colspan="1">' + negotiatedCell + '</td>' +
+        '<td data-label="Cumulative max" class="rbi-num-right">-</td>' +
       '</tr>';
     }).join('');
     el('rbi-price-body').innerHTML = rowsHtml;
@@ -1230,33 +2881,7 @@
     if (currencyLabel) currencyLabel.textContent = currency;
   }
 
-  function renderCustomers() {
-    var customers = DB.customers.slice().sort(function (a, b) {
-      return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1;
-    });
-    var admin = canAdmin();
-    var writable = canWrite();
-    el('rbi-cu-list').innerHTML = customers.map(function (customer) {
-      var custom = !customer.useDefaultPricing && customer.pricing;
-      var badge = custom
-        ? '<span class="rbi-cu-badge rbi-cu-badge-custom">Custom waterfall</span>'
-        : '<span class="rbi-cu-badge rbi-cu-badge-default">Default waterfall</span>';
-      return '<div class="rbi-row" data-act="cu-edit" data-id="' + escHtml(customer.id) + '">' +
-        '<div class="rbi-row-main">' +
-          '<div class="rbi-row-title">' + escHtml(customer.name) + '</div>' +
-          '<div class="rbi-row-sub">' + escHtml(customer.email || 'No email') + '</div>' +
-        '</div>' +
-        badge +
-        '<div class="rbi-row-actions">' +
-          '<button type="button" class="rbi-rowbtn" data-act="cu-edit" data-id="' + escHtml(customer.id) + '">' + (writable ? '✏️ Edit' : '👁 View') + '</button>' +
-          (admin
-            ? '<button type="button" class="rbi-rowbtn rbi-rowbtn-danger" data-act="cu-delete" data-id="' + escHtml(customer.id) + '">' + (_armDeleteCustomerId === customer.id ? 'Confirm?' : '🗑 Delete') + '</button>'
-            : '') +
-        '</div>' +
-      '</div>';
-    }).join('');
-    el('rbi-cu-empty').style.display = customers.length ? 'none' : 'block';
-  }
+  /* Customer cards are rendered by renderCustomers above from the CMS query. */
 
   function renderExampleBox() {
     var exampleRevenue = 160000;
@@ -1274,6 +2899,111 @@
     el('rbi-example-box').innerHTML = rowsHtml;
   }
 
+  function invoiceDesignPreviewStyle(design) {
+    var tokens = invoiceDesignTokens(design);
+    return 'font-family:' + tokens.fontStack + ';' +
+      'font-size:' + design.fontSize + 'px;' +
+      '--preview-accent:' + tokens.accent + ';' +
+      '--preview-accent-strong:' + tokens.strong + ';' +
+      '--preview-accent-soft:' + tokens.soft + ';' +
+      '--preview-accent-line:' + tokens.line + ';';
+  }
+  function renderInvoiceDesignSwatches(design) {
+    var container = el('rbi-design-swatches');
+    if (!container) return;
+    var writable = canWrite();
+    container.innerHTML = INVOICE_ACCENT_PRESETS.map(function (preset) {
+      var selected = preset.value.toLowerCase() === design.accentColor;
+      return '<button type="button" class="rbi-color-swatch' + (selected ? ' is-selected' : '') + '"' +
+        ' data-design-color="' + escHtml(preset.value) + '" title="' + escHtml(preset.label) + '"' +
+        ' aria-label="' + escHtml(preset.label) + '"' + (writable ? '' : ' disabled') +
+        ' style="--swatch:' + escHtml(preset.value) + '"></button>';
+    }).join('');
+  }
+  function renderInvoiceDesignPreview() {
+    var preview = el('rbi-design-preview');
+    if (!preview) return;
+    var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
+    var previewCompanyName = companyDetails().name || 'Your company';
+    var previewCurrency = escHtml(DB.settings.currency || 'CAD');
+    var pageClass = 'rbi-design-preview-page' +
+      (design.showSectionRules ? '' : ' no-rules');
+    var tableClass = 'rbi-design-preview-table' + (design.zebraRows ? ' is-zebra' : '');
+    preview.innerHTML = '<div class="' + pageClass + '" style="' + escHtml(invoiceDesignPreviewStyle(design)) + '">' +
+      '<div class="rbi-design-preview-head">' +
+        '<div><div class="rbi-design-preview-co">' + escHtml(previewCompanyName) + '</div>' +
+        '<div class="rbi-design-preview-sub">Invoice address and contact details</div></div>' +
+        '<div class="rbi-design-preview-doc">Invoice</div>' +
+      '</div>' +
+      '<div class="rbi-design-preview-meta">' +
+        '<span><b>Issue date</b><em>01 Dec 2026</em></span>' +
+        '<span><b>Due date</b><em>15 Dec 2026</em></span>' +
+        '<span><b>Billing period</b><em>December 2026</em></span>' +
+      '</div>' +
+      '<div class="rbi-design-preview-bill">' +
+        '<div><b>Billed to</b><em>Lakeside Cinemas Group</em></div>' +
+        '<div class="rbi-design-preview-due"><b>Amount due</b><strong>' + previewCurrency + ' 1,780.00</strong></div>' +
+      '</div>' +
+      '<div class="' + tableClass + '">' +
+        '<div class="rbi-design-preview-th"><span>Description</span><span>Amount</span></div>' +
+        '<div class="rbi-design-preview-tr"><span>Software subscription - December 2026</span><span>' + previewCurrency + ' 1,530.00</span></div>' +
+        '<div class="rbi-design-preview-tr"><span>Support - Premium</span><span>' + previewCurrency + ' 250.00</span></div>' +
+      '</div>' +
+      '<div class="rbi-design-preview-total"><span>Total due</span><strong>' + previewCurrency + ' 1,780.00</strong></div>' +
+    '</div>';
+  }
+  function readInvoiceDesignFromForm(persistImmediately) {
+    if (!canWrite()) return;
+    DB.settings.invoiceDesign = normalizeInvoiceDesign({
+      fontFamily: el('rbi-st-design-font').value,
+      fontSize: numOf(el('rbi-st-design-size').value),
+      accentColor: el('rbi-st-design-accent').value,
+      zebraRows: el('rbi-st-design-zebra').checked,
+      showSectionRules: el('rbi-st-design-rules').checked
+    });
+    if (persistImmediately === false) persist();
+    else persistNow();
+    renderInvoiceDesignSwatches(DB.settings.invoiceDesign);
+    renderInvoiceDesignPreview();
+  }
+  function resetInvoiceDesign() {
+    if (!canWrite()) return;
+    DB.settings.invoiceDesign = normalizeInvoiceDesign(INVOICE_DESIGN_DEFAULT);
+    persistNow();
+    renderInvoiceDesignSettings();
+    tool.notify('Invoice style reset to the standard design.', 'info');
+  }
+  function renderInvoiceDesignSettings() {
+    var fontSelect = el('rbi-st-design-font');
+    if (!fontSelect) return;
+    var sizeSelect = el('rbi-st-design-size');
+    var accentInput = el('rbi-st-design-accent');
+    var zebraInput = el('rbi-st-design-zebra');
+    var rulesInput = el('rbi-st-design-rules');
+    var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
+    var writable = canWrite();
+    fontSelect.innerHTML = INVOICE_FONT_OPTIONS.map(function (option) {
+      return '<option value="' + escHtml(option.id) + '"' + (option.id === design.fontFamily ? ' selected' : '') + '>' +
+        escHtml(option.label) + '</option>';
+    }).join('');
+    sizeSelect.innerHTML = INVOICE_SIZE_OPTIONS.map(function (option) {
+      return '<option value="' + option.value + '"' + (option.value === design.fontSize ? ' selected' : '') + '>' +
+        escHtml(option.label) + '</option>';
+    }).join('');
+    accentInput.value = design.accentColor;
+    zebraInput.checked = design.zebraRows;
+    rulesInput.checked = design.showSectionRules;
+    fontSelect.disabled = !writable;
+    sizeSelect.disabled = !writable;
+    accentInput.disabled = !writable;
+    zebraInput.disabled = !writable;
+    rulesInput.disabled = !writable;
+    var resetButton = el('rbi-btn-design-reset');
+    if (resetButton) resetButton.disabled = !writable;
+    renderInvoiceDesignSwatches(design);
+    renderInvoiceDesignPreview();
+  }
+
   function renderSettings() {
     var details = companyDetails();
     var addressSource = invoiceAddressSource(profileData());
@@ -1283,13 +3013,14 @@
     el('rbi-st-phone').value = details.phone;
     el('rbi-st-addr1').value = strOf(addressSource.address);
     el('rbi-st-city').value = strOf(addressSource.city);
-    el('rbi-st-state').value = strOf(addressSource.state);
+    renderProvinceSelect(el('rbi-st-state'), addressSource.state, addressSource.country);
     el('rbi-st-postal').value = strOf(addressSource.postal);
-    el('rbi-st-country').value = strOf(addressSource.country);
+    renderCountrySelect(el('rbi-st-country'), addressSource.country);
     el('rbi-st-billing-same').checked = billingSameAsHeadquarters(profileData());
     el('rbi-st-payment').value = details.paymentInstructions;
     el('rbi-st-footer').value = details.invoiceFooterNote;
     renderLogo();
+    renderInvoiceDesignSettings();
     renderSettingsProfilePicker();
     renderSettingsDefaultCustomer();
     renderSettingsSupportTypes();
@@ -1299,20 +3030,27 @@
     el('rbi-st-prefix').value = DB.settings.prefix;
     el('rbi-st-nextseq').value = DB.settings.nextSeq;
     el('rbi-st-terms').value = DB.settings.paymentTerms;
+    renderNavCounts();
   }
 
   function renderSettingsDefaultCustomer() {
     var select = el('rbi-st-defaultcustomer');
-    var customers = DB.customers;
-    select.innerHTML = customers.map(function (customer) {
-      return '<option value="' + escHtml(customer.id) + '">' + escHtml(customer.name) + '</option>';
+    if (!select) return;
+    if (_customersLoading) {
+      select.innerHTML = '<option value="">Loading customers…</option>';
+      return;
+    }
+    var activeCustomers = activeCustomerObjects();
+    if (!activeCustomers.length) {
+      select.innerHTML = '<option value="">No active customers in ' + escHtml(customerType()) + '</option>';
+      return;
+    }
+    select.innerHTML = activeCustomers.map(function (customer) {
+      return '<option value="' + escHtml(customer.id) + '">' + escHtml(customerDropdownLabel(customer)) + '</option>';
     }).join('');
     var chosenId = DB.settings.defaultCustomerId;
-    if (chosenId && findCustomerById(chosenId)) {
-      select.value = chosenId;
-    } else if (customers.length) {
-      select.value = customers[0].id;
-    }
+    if (chosenId && activeCustomers.some(function (customer) { return customer.id === chosenId; })) select.value = chosenId;
+    else select.value = activeCustomers[0].id;
   }
 
   function renderSettingsSupportTypes() {
@@ -1322,7 +3060,7 @@
       return '<div class="rbi-sup-row">' +
         '<input type="text" class="rbi-input rbi-sup-name" id="rbi-sup-name-' + index + '" placeholder="Support type name" value="' + escHtml(supportType.name) + '">' +
         '<div class="rbi-unit-field rbi-sup-fee-field"><input type="number" min="0" step="0.01" class="rbi-input rbi-sup-fee" id="rbi-sup-fee-' + index + '" placeholder="Monthly fee" value="' + supportType.fee + '"><span class="rbi-unit-suffix">' + escHtml(currency) + '</span></div>' +
-        '<button type="button" class="rbi-rowbtn rbi-rowbtn-danger" data-act="sup-remove" data-idx="' + index + '">✕</button>' +
+        '<button type="button" class="rbi-iconbtn rbi-iconbtn-danger" data-act="sup-remove" data-idx="' + index + '" title="Remove support type">' + iconUse('x') + '</button>' +
       '</div>';
     }).join('');
     var writable = canWrite();
@@ -1392,24 +3130,93 @@
     renderSettingsDefaultSupport();
   }
 
-  function saveProfileLogo(logoUrl, logoName) {
+  function currentInvoiceLogos() {
+    return normalizeInvoiceLogos(profileData().invoicing);
+  }
+  function primaryInvoiceLogo(invoiceLogos) {
+    var enabledLogos = invoiceLogos.filter(function (logo) { return logo.enabled; });
+    return enabledLogos.filter(function (logo) { return logo.role === 'company'; })[0] || enabledLogos[0] || null;
+  }
+  function nextInvoiceLogoRole() {
+    var invoiceLogos = currentInvoiceLogos();
+    if (!invoiceLogos.some(function (logo) { return logo.role === 'company'; })) return 'company';
+    if (!invoiceLogos.some(function (logo) { return logo.role === 'product'; })) return 'product';
+    return 'additional';
+  }
+  function saveInvoiceLogos(nextLogos, successMessage) {
+    if (!canWrite()) return false;
     if (!hasLoadedCompanyProfile()) {
       tool.notify('Link and load a company profile first.', 'warning');
       return false;
     }
+    var normalizedLogos = normalizeInvoiceLogos({ logos: nextLogos });
+    var primaryLogo = primaryInvoiceLogo(normalizedLogos);
     var invoicing = copyFieldBag(profileData().invoicing);
-    invoicing.logoUrl = logoUrl;
-    invoicing.logoName = logoName;
+    invoicing.logos = normalizedLogos;
+    /* Keep the legacy single-logo fields in sync so the CompanyProfile tool
+       and any other invoice reader still see a usable company logo. */
+    invoicing.logoUrl = primaryLogo ? primaryLogo.url : '';
+    invoicing.logoName = primaryLogo ? primaryLogo.name : '';
     _companyProfileData.invoicing = invoicing;
     _companyProfileEditRevision += 1;
     _companyProfileRetryCount = 0;
     _companyProfileDirty = true;
-    saveCompanyProfileToCms(false, { logoUrl: logoUrl, logoName: logoName });
-    renderSettings();
+    saveCompanyProfileToCms(false, {
+      logos: normalizedLogos,
+      logoUrl: invoicing.logoUrl,
+      logoName: invoicing.logoName
+    });
+    /* Refresh only the logo manager while the write is in flight. A full
+       settings render would replace unrelated fields the user is editing. */
+    renderLogo();
+    if (successMessage) tool.notify(successMessage, 'success');
     return true;
   }
-
-  function uploadCompanyLogo() {
+  function updateInvoiceLogo(index, changes) {
+    var invoiceLogos = currentInvoiceLogos().slice();
+    if (!invoiceLogos[index]) return;
+    Object.keys(changes).forEach(function (key) {
+      invoiceLogos[index][key] = changes[key];
+    });
+    saveInvoiceLogos(invoiceLogos);
+  }
+  function removeInvoiceLogo(index) {
+    var invoiceLogos = currentInvoiceLogos().slice();
+    var removedLogo = invoiceLogos.splice(index, 1)[0];
+    if (!removedLogo) return;
+    saveInvoiceLogos(invoiceLogos, 'Image removed from the invoice.');
+  }
+  function addCompanyImageAsInvoiceLogo() {
+    var select = el('rbi-st-brand-asset');
+    var assetId = select ? select.value : '';
+    if (!assetId) {
+      tool.notify('Choose a company image first.', 'warning');
+      return;
+    }
+    var brandAsset = companyDetails().brandAssets.filter(function (asset) { return asset.id === assetId; })[0];
+    if (!brandAsset) {
+      tool.notify('That company image could not be found.', 'warning');
+      return;
+    }
+    var invoiceLogos = currentInvoiceLogos().slice();
+    if (invoiceLogos.some(function (logo) { return logo.url === brandAsset.url; })) {
+      tool.notify('That image is already on the invoice.', 'info');
+      return;
+    }
+    var role = invoiceRoleFromBrandKind(brandAsset.kind);
+    invoiceLogos.push({
+      id: uid('logo'),
+      brandAssetId: brandAsset.id,
+      name: brandAsset.name,
+      url: brandAsset.url,
+      role: role,
+      placement: role === 'product' ? 'header-right' : (role === 'company' ? 'header-left' : 'footer-left'),
+      enabled: true
+    });
+    saveInvoiceLogos(invoiceLogos, 'Company image added to the invoice.');
+  }
+  function uploadInvoiceLogo() {
+    if (!canWrite()) return;
     if (!hasLoadedCompanyProfile()) {
       tool.notify('Link and load a company profile first.', 'warning');
       return;
@@ -1418,19 +3225,25 @@
       tool.notify('Uploads are not enabled - set allowUpload: yes in the field settings.', 'warning');
       return;
     }
+    var uploadRole = nextInvoiceLogoRole();
+    var uploadPlacement = uploadRole === 'product' ? 'header-right' : (uploadRole === 'company' ? 'header-left' : 'footer-left');
     tool.requestUpload('image/*', function (err, file) {
-      if (err) { tool.notify('Logo upload failed: ' + err, 'error'); return; }
-      if (!file || !file.url) { tool.notify('No logo file selected.', 'warning'); return; }
-      if (saveProfileLogo(file.url, file.name || '')) {
-        tool.notify('Logo saved to the company profile.', 'success');
-      }
+      if (err) { tool.notify('Image upload failed: ' + err, 'error'); return; }
+      if (!file || !file.url) { tool.notify('No image file selected.', 'warning'); return; }
+      var fileName = strOf(file.name).trim();
+      var baseName = fileName.replace(/\.[^.]+$/, '').trim().slice(0, 80);
+      var invoiceLogos = currentInvoiceLogos().slice();
+      invoiceLogos.push({
+        id: uid('logo'),
+        brandAssetId: '',
+        name: baseName || invoiceLogoRoleLabel(uploadRole),
+        url: file.url,
+        role: uploadRole,
+        placement: uploadPlacement,
+        enabled: true
+      });
+      saveInvoiceLogos(invoiceLogos, 'Image uploaded and saved to the company profile.');
     });
-  }
-
-  function removeCompanyLogo() {
-    if (saveProfileLogo('', '')) {
-      tool.notify('Logo removed from the company profile.', 'info');
-    }
   }
 
   /* ── Breakdown (shared by the live form and saved invoices) ── */
@@ -1454,13 +3267,47 @@
     return html;
   }
 
-  /* ── Modal ── */
-  function openModal() { el('rbi-backdrop').style.display = 'flex'; tool.resize(); }
+  /* ── Modal / drawer ── */
+  function setInvoiceTab(tabName) {
+    var activeTab = tabName === 'breakdown' ? 'breakdown' : 'details';
+    ['details', 'breakdown'].forEach(function (name) {
+      var tab = el('rbi-inv-tab-' + name);
+      var panel = el('rbi-inv-panel-' + name);
+      var isActive = name === activeTab;
+      if (tab) {
+        tab.classList.toggle('is-active', isActive);
+        tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        tab.tabIndex = isActive ? 0 : -1;
+      }
+      if (panel) panel.classList.toggle('is-active', isActive);
+    });
+    var body = el('rbi-modal-body');
+    if (body) body.scrollTop = 0;
+  }
+  /* The backdrop is its own scroll container. While any overlay is open the
+     page behind it must not scroll too, otherwise two scrollbars appear. */
+  function syncPageScrollLock() {
+    var overlayIds = ['rbi-backdrop', 'rbi-cu-backdrop', 'rbi-email-backdrop'];
+    var hasOpenOverlay = overlayIds.some(function (backdropId) {
+      var backdrop = el(backdropId);
+      return !!(backdrop && backdrop.style.display && backdrop.style.display !== 'none');
+    });
+    var root = document.documentElement;
+    var body = document.body;
+    if (root) root.classList.toggle('rbi-page-locked', hasOpenOverlay);
+    if (body) body.classList.toggle('rbi-page-locked', hasOpenOverlay);
+  }
+  function openModal() {
+    el('rbi-backdrop').style.display = 'flex';
+    syncPageScrollLock();
+    tool.resize();
+  }
   function closeModal() {
     el('rbi-backdrop').style.display = 'none';
     _editInvoiceId = null;
     _armDeleteId = null;
     if (_armDeleteTimer) clearTimeout(_armDeleteTimer);
+    syncPageScrollLock();
   }
   function findInvoiceById(id) {
     for (var i = 0; i < DB.invoices.length; i++) if (DB.invoices[i].id === id) return DB.invoices[i];
@@ -1468,26 +3315,45 @@
   }
 
   function setFormFieldsEnabled(enabled) {
-    var ids = ['rbi-inv-customer', 'rbi-inv-month', 'rbi-inv-revenue', 'rbi-inv-currency', 'rbi-inv-support', 'rbi-inv-taxrate', 'rbi-inv-due', 'rbi-inv-notes', 'rbi-inv-minimum', 'rbi-inv-negotiated'];
+    var ids = ['rbi-inv-customer', 'rbi-inv-country', 'rbi-inv-province', 'rbi-inv-month', 'rbi-inv-revenue', 'rbi-inv-currency', 'rbi-inv-support', 'rbi-inv-taxrate', 'rbi-inv-due', 'rbi-inv-notes', 'rbi-inv-minimum', 'rbi-inv-negotiated'];
     ids.forEach(function (id) { el(id).disabled = !enabled; });
     el('rbi-btn-add-line').style.display = enabled ? '' : 'none';
   }
 
-  function renderInvoiceCustomerSelect() {
+  function renderInvoiceCustomerSelect(preferredCustomerId) {
     var select = el('rbi-inv-customer');
-    var customers = DB.customers;
-    if (!customers.length) {
-      select.innerHTML = '<option value="">No customers yet - add one in the Customers tab</option>';
+    if (!select) return;
+    if (_customersLoading) {
+      select.innerHTML = '<option value="">Loading customers…</option>';
       return;
     }
-    select.innerHTML = customers.map(function (customer) {
-      return '<option value="' + escHtml(customer.id) + '">' + escHtml(customer.name) + '</option>';
+    var editingInvoice = _editInvoiceId ? findInvoiceById(_editInvoiceId) : null;
+    var selectable = activeCustomerObjects().slice();
+    var currentCustomer = editingInvoice && editingInvoice.customerId ? findCustomerById(editingInvoice.customerId) : null;
+    var archivedInvoiceCustomer = editingInvoice && editingInvoice.customerId && !currentCustomer ? editingInvoice : null;
+    if (currentCustomer && !isActiveCustomer(currentCustomer) &&
+      !selectable.some(function (customer) { return customer.id === currentCustomer.id; })) {
+      selectable.push(currentCustomer);
+    }
+    if (!selectable.length && !archivedInvoiceCustomer) {
+      select.innerHTML = '<option value="">No active customers in ' + escHtml(customerType()) + ' - activate one in the Customers section</option>';
+      return;
+    }
+    select.innerHTML = selectable.map(function (customer) {
+      var suffix = isActiveCustomer(customer) ? '' : ' (Inactive)';
+      return '<option value="' + escHtml(customer.id) + '">' + escHtml(customerDropdownLabel(customer) + suffix) + '</option>';
     }).join('');
-    var chosenId = DB.settings.defaultCustomerId;
-    if (chosenId && findCustomerById(chosenId)) {
+    if (archivedInvoiceCustomer) {
+      select.innerHTML += '<option value="' + escHtml(editingInvoice.customerId) + '">' +
+        escHtml(editingInvoice.customerName || 'Archived customer') + ' (Archived)</option>';
+    }
+    var chosenId = preferredCustomerId || (editingInvoice && editingInvoice.customerId) || DB.settings.defaultCustomerId;
+    if (chosenId && selectable.some(function (customer) { return customer.id === chosenId; })) {
+      select.value = chosenId;
+    } else if (chosenId && editingInvoice && editingInvoice.customerId === chosenId) {
       select.value = chosenId;
     } else {
-      select.value = customers[0].id;
+      select.value = selectable[0].id;
     }
   }
 
@@ -1511,7 +3377,7 @@
       return '<div class="rbi-line-row">' +
         '<input type="text" class="rbi-input rbi-line-desc" id="rbi-line-desc-' + index + '" placeholder="Description (e.g. POS integration setup)" value="' + escHtml(line.description) + '">' +
         '<div class="rbi-unit-field rbi-line-amt-field"><input type="number" min="0" step="0.01" class="rbi-input rbi-line-amt" id="rbi-line-amt-' + index + '" placeholder="0.00" value="' + line.amount + '"><span class="rbi-unit-suffix">' + escHtml(lineCurrency) + '</span></div>' +
-        '<button type="button" class="rbi-rowbtn rbi-rowbtn-danger" data-act="inv-line-remove" data-idx="' + index + '">✕</button>' +
+        '<button type="button" class="rbi-iconbtn rbi-iconbtn-danger" data-act="inv-line-remove" data-idx="' + index + '" title="Remove line">' + iconUse('x') + '</button>' +
       '</div>';
     }).join('');
     var editable = canWrite() && (!_editInvoiceId || findInvoiceById(_editInvoiceId).status === 'draft');
@@ -1548,20 +3414,93 @@
     return _formLines.reduce(function (sum, line) { return round2(sum + numOf(line.amount)); }, 0);
   }
 
-  function openNewInvoiceModal() {
+  function customerLocation(customer) {
+    var address = customer && customer.address ? customer.address : {};
+    return {
+      country: normalizeCountryValue(address.country),
+      province: normalizeProvinceValue(address.state, address.country)
+    };
+  }
+  function customerAddressLineForLocation(customer, countryValue, provinceValue) {
+    if (!customer) return '';
+    var address = customer.address || {};
+    var line = joinAddressParts([
+      address.address, cityRegionPostalLine(address.city, provinceValue, address.postal), countryValue
+    ]);
+    return line || customer.addressLine;
+  }
+  function renderInvoiceLocation(countryValue, provinceValue) {
+    renderCountrySelect(el('rbi-inv-country'), countryValue);
+    renderProvinceSelect(el('rbi-inv-province'), provinceValue, countryValue);
+  }
+  function updateInvoiceTaxHint() {
+    var hint = el('rbi-inv-tax-hint');
+    if (!hint) return;
+    hint.textContent = taxRuleHintText(
+      el('rbi-inv-country').value,
+      el('rbi-inv-province').value,
+      el('rbi-inv-taxrate').value
+    );
+  }
+  function applyTaxRuleToInvoiceForm(setRate) {
+    var country = el('rbi-inv-country').value;
+    var province = el('rbi-inv-province').value;
+    var rule = taxRuleForLocation(country, province);
+    if (setRate) {
+      var fallbackRate = clampNum(numOf(DB.settings.taxRate), 0, 100);
+      var isExport = !!rule.country && rule.country !== 'Canada';
+      el('rbi-inv-taxrate').value = rule.components.length ? rule.totalRate : (isExport ? 0 : fallbackRate);
+    }
+    updateInvoiceTaxHint();
+  }
+  function syncInvoiceLocationFromCustomer() {
+    var customer = findCustomerById(el('rbi-inv-customer').value);
+    var location = customerLocation(customer);
+    renderInvoiceLocation(location.country, location.province);
+    applyTaxRuleToInvoiceForm(true);
+  }
+  function currentInvoiceTaxComponents() {
+    return taxComponentsForForm(
+      el('rbi-inv-country').value,
+      el('rbi-inv-province').value,
+      el('rbi-inv-taxrate').value
+    );
+  }
+  function invoiceTaxComponents(inv, subtotal) {
+    return normalizeTaxComponents(inv && inv.taxComponents, inv && inv.taxRate, inv && inv.taxAmount, subtotal);
+  }
+
+  function openNewInvoiceModal(preselectCustomerId) {
+    if (_customersLoading || (!_customersLoaded && !_customerObjects.length)) {
+      tool.notify('Loading customers…', 'info');
+      loadCustomers(function () {
+        if (activeCustomerObjects().length) openNewInvoiceModal(preselectCustomerId);
+        else {
+          tool.notify('No active customers yet - activate one in the Customers section.', 'warning');
+          switchTab('customers');
+        }
+      });
+      return;
+    }
+    if (!activeCustomerObjects().length) {
+      tool.notify('No active customers yet - activate one in the Customers section.', 'warning');
+      switchTab('customers');
+      return;
+    }
     _editInvoiceId = null;
     _formLines = [];
-    el('rbi-modal-title').textContent = 'New Invoice';
+    el('rbi-modal-title').textContent = 'New invoice';
+    setInvoiceTab('details');
     el('rbi-view-bar').style.display = 'none';
     setFormFieldsEnabled(true);
-    renderInvoiceCustomerSelect();
+    renderInvoiceCustomerSelect(preselectCustomerId);
+    syncInvoiceLocationFromCustomer();
     renderSupportSelect(el('rbi-inv-support'), DB.settings.defaultSupportTypeId);
     el('rbi-inv-month').value = currentMonth();
     el('rbi-inv-revenue').value = '';
     el('rbi-inv-currency').value = DB.settings.currency;
     syncInvoiceCurrencyUnits();
-    el('rbi-inv-taxrate').value = DB.settings.taxRate;
-    el('rbi-inv-due').value = monthEndDate(currentMonth());
+    el('rbi-inv-due').value = defaultInvoiceDueDate();
     el('rbi-inv-minimum').checked = true;
     el('rbi-inv-negotiated').value = '';
     el('rbi-inv-notes').value = '';
@@ -1577,37 +3516,47 @@
     if (!inv) return;
     _editInvoiceId = invoiceId;
     _formLines = inv.lineItems.map(function (line) { return { id: line.id, description: line.description, amount: line.amount }; });
-    var isDraft = inv.status === 'draft';
-    el('rbi-modal-title').textContent = isDraft ? 'Draft Invoice' : 'Invoice';
+    var isNotSent = inv.status === 'draft';
+    el('rbi-modal-title').textContent = 'Invoice';
+    setInvoiceTab(isNotSent ? 'details' : 'breakdown');
     var viewBar = el('rbi-view-bar');
     viewBar.style.display = 'flex';
     el('rbi-view-status').innerHTML = statusChipHtml(inv.status);
-    el('rbi-view-number').textContent = inv.number || 'Draft';
+    el('rbi-view-number').textContent = inv.number || 'Unnumbered';
+    var invoiceDueDate = dueDateForInvoice(inv);
     el('rbi-view-dates').textContent =
       (inv.customerName ? 'Customer: ' + inv.customerName + ' · ' : '') +
       'Issued ' + fmtDate(inv.issuedAt) +
-      (inv.dueDate ? ' · Due ' + fmtDate(inv.dueDate) : '') +
+      (invoiceDueDate ? ' · Due ' + fmtDate(invoiceDueDate) : '') +
+      (inv.sentAt && inv.status !== 'draft' ? ' · Sent ' + fmtDate(inv.sentAt) : '') +
       (inv.paidAt ? ' · Paid ' + fmtDate(inv.paidAt) : '');
 
-    setFormFieldsEnabled(isDraft && canWrite());
+    setFormFieldsEnabled(isNotSent && canWrite());
     renderInvoiceCustomerSelect();
-    if (inv.customerId && findCustomerById(inv.customerId)) {
+    var invoiceCustomer = findCustomerById(inv.customerId);
+    if (inv.customerId && invoiceCustomer) {
       el('rbi-inv-customer').value = inv.customerId;
     }
+    var savedLocation = customerLocation(invoiceCustomer);
+    renderInvoiceLocation(
+      inv.customerCountry || savedLocation.country,
+      inv.customerProvince || savedLocation.province
+    );
     renderSupportSelect(el('rbi-inv-support'), inv.supportTypeId || DB.settings.defaultSupportTypeId);
     el('rbi-inv-month').value = inv.month;
     el('rbi-inv-revenue').value = inv.revenue;
     el('rbi-inv-currency').value = inv.currency;
     syncInvoiceCurrencyUnits();
     el('rbi-inv-taxrate').value = inv.taxRate;
-    el('rbi-inv-due').value = inv.dueDate;
+    updateInvoiceTaxHint();
+    el('rbi-inv-due').value = invoiceDueDate;
     el('rbi-inv-minimum').checked = inv.applyMinimum;
     el('rbi-inv-negotiated').value = inv.negotiatedFee === null ? '' : inv.negotiatedFee;
     el('rbi-inv-notes').value = inv.notes;
     renderLineRows();
-    el('rbi-inv-save').style.display = (isDraft && canWrite()) ? '' : 'none';
+    el('rbi-inv-save').style.display = (isNotSent && canWrite()) ? '' : 'none';
     renderModalActions();
-    if (isDraft) {
+    if (isNotSent) {
       liveRecalc();
     } else {
       renderSavedInvoiceBreakdown(inv);
@@ -1635,9 +3584,120 @@
     return html;
   }
 
+  function invoicePreviewLineHtml(title, sub, amount, currency) {
+    return '<div class="rbi-live-line">' +
+      '<div class="rbi-live-line-text">' +
+        '<span class="rbi-live-line-title">' + escHtml(title) + '</span>' +
+        (sub ? '<span class="rbi-live-line-sub">' + escHtml(sub) + '</span>' : '') +
+      '</div>' +
+      '<span class="rbi-live-line-amount">' + fmtMoneyPlain(amount, currency) + '</span>' +
+    '</div>';
+  }
+  function invoicePreviewGroupHtml(title, lines, currency) {
+    var countText = lines.length + (lines.length === 1 ? ' line' : ' lines');
+    return '<div class="rbi-live-group">' +
+      '<div class="rbi-live-group-head">' +
+        '<span class="rbi-live-group-title">' + escHtml(title) + '</span>' +
+        '<span class="rbi-live-group-count">' + countText + '</span>' +
+      '</div>' +
+      lines.map(function (line) {
+        return invoicePreviewLineHtml(line.title, line.sub, line.amount, currency);
+      }).join('') +
+    '</div>';
+  }
+  function invoicePreviewTaxText(taxComponents) {
+    var taxParts = (taxComponents || []).filter(function (component) { return component.rate > 0; }).map(function (component) {
+      return component.label + ' ' + component.rate + '%';
+    });
+    return taxParts.length ? taxParts.join(' + ') : 'No tax';
+  }
+
+  /* The details tab shows the same charge lines as the PDF/email, not only
+     the footer total. Live edits and frozen saved invoices both feed this
+     preview so the user can verify every line before saving. */
+  function renderInvoiceLinePreview(preview) {
+    var linesElement = el('rbi-inv-live-lines');
+    if (!linesElement) return;
+    var currency = preview.currency || 'CAD';
+    var subscriptionLines = [];
+    (preview.waterfallRows || []).forEach(function (row) {
+      if (!(row.appliedFee > 0)) return;
+      var title;
+      var sub;
+      if (row.kind === 'minimum') {
+        title = 'Software subscription' + (preview.month ? ' - ' + monthLabel(preview.month) : '');
+        sub = 'Minimum monthly fee (first CA $20,000)';
+      } else if (row.kind === 'negotiated') {
+        title = 'Negotiated fee (above CA $3,000,000)';
+        sub = 'Agreed amount';
+      } else {
+        title = 'Software subscription - ' + row.label;
+        sub = row.ratePct + '% of ' + fmtMoneyPlain(row.revenueInBracket, currency) + ' in this bracket' +
+          (row.capped ? ', capped at ' + fmtMoneyPlain(row.cap, currency) : '');
+      }
+      subscriptionLines.push({ title: title, sub: sub, amount: row.appliedFee });
+    });
+    var additionalLines = [];
+    if (preview.supportTypeName && preview.supportTypeFee > 0) {
+      additionalLines.push({
+        title: 'Support - ' + preview.supportTypeName,
+        sub: 'Monthly support fee',
+        amount: preview.supportTypeFee
+      });
+    }
+    (preview.lineItems || []).forEach(function (line) {
+      if (!(line.amount > 0)) return;
+      additionalLines.push({
+        title: line.description || 'Additional line',
+        sub: 'One-time charge',
+        amount: line.amount
+      });
+    });
+    var subscriptionFee = subscriptionLines.reduce(function (sum, line) { return round2(sum + line.amount); }, 0);
+    var chargeCount = subscriptionLines.length + additionalLines.length;
+    var countElement = el('rbi-inv-live-count');
+    if (countElement) countElement.textContent = chargeCount + (chargeCount === 1 ? ' line' : ' lines');
+    var metaElement = el('rbi-inv-live-meta');
+    if (metaElement) {
+      metaElement.innerHTML =
+        '<div class="rbi-live-meta-item"><span>Monthly ticket revenue</span><strong>' + fmtMoneyPlain(preview.revenue || 0, currency) + '</strong></div>' +
+        '<div class="rbi-live-meta-item"><span>Revenue-based fee</span><strong>' + fmtMoneyPlain(subscriptionFee, currency) + '</strong></div>' +
+        '<div class="rbi-live-meta-item"><span>Tax</span><strong>' + escHtml(invoicePreviewTaxText((preview.totals || {}).taxComponents)) + '</strong></div>';
+    }
+    var linesHtml = '';
+    if (subscriptionLines.length) {
+      linesHtml += invoicePreviewGroupHtml('Revenue-based subscription', subscriptionLines, currency);
+    }
+    if (additionalLines.length) {
+      linesHtml += invoicePreviewGroupHtml('Support and additional charges', additionalLines, currency);
+    }
+    if (!linesHtml) {
+      linesHtml = '<div class="rbi-live-empty">No charge lines yet. Enter the monthly ticket revenue or add a support or extra line.</div>';
+    }
+    linesElement.innerHTML = linesHtml;
+
+    var totalsElement = el('rbi-inv-live-totals');
+    if (!totalsElement) return;
+    var totals = preview.totals || {};
+    var taxComponents = (totals.taxComponents || []).filter(function (component) { return component.amount > 0; });
+    var negotiatedFeePending = !!preview.needsNegotiatedFee;
+    var totalAmountText = negotiatedFeePending ? 'Negotiated fee needed' : fmtMoneyPlain(totals.total || 0, currency);
+    var totalsHtml =
+      '<div class="rbi-live-total-row"><span>' + (negotiatedFeePending ? 'Subtotal (before negotiated fee)' : 'Subtotal') + '</span><span>' + fmtMoneyPlain(totals.subtotal || 0, currency) + '</span></div>' +
+      taxComponents.map(function (component) {
+        return '<div class="rbi-live-total-row"><span>' + escHtml(component.label) + ' (' + component.rate + '%)</span><span>' +
+          fmtMoneyPlain(component.amount, currency) + '</span></div>';
+      }).join('') +
+      (negotiatedFeePending
+        ? '<div class="rbi-live-pending">Enter the negotiated fee above to complete the invoice total.</div>'
+        : '') +
+      '<div class="rbi-live-total-row is-grand-total"><span>' + (negotiatedFeePending ? 'Invoice total (pending)' : 'Invoice total') + '</span><span>' + totalAmountText + '</span></div>';
+    totalsElement.innerHTML = totalsHtml;
+  }
+
   function renderSavedInvoiceBreakdown(inv) {
     var currency = inv.currency;
-    var rows = inv.breakdown.length ? inv.breakdown : calculateWaterfall(inv.revenue, DB.pricing.brackets, inv.applyMinimum, inv.negotiatedFee).rows;
+    var rows = inv.breakdown.length ? inv.breakdown : calculateWaterfall(inv.revenue, bracketsForCustomer(inv.customerId), inv.applyMinimum, inv.negotiatedFee).rows;
     var rowsCopy = rows.slice();
     if (inv.revenue > NEGOTIATED_FROM) {
       rowsCopy.push({ kind: 'negotiated', label: 'CA $3,000,001+ - negotiated', appliedFee: inv.negotiatedFee === null ? 0 : inv.negotiatedFee });
@@ -1645,21 +3705,33 @@
     var waterfallHtml = buildBreakdownRowsHtml(rowsCopy, currency);
     var extrasHtml = buildExtraRowsHtml(inv.supportTypeName, inv.supportTypeFee, inv.lineItems, currency);
     var subtotal = inv.subtotal !== undefined ? inv.subtotal : round2(inv.fee + inv.extraTotal);
+    var savedTaxComponents = invoiceTaxComponents(inv, subtotal);
     var totalsHtml =
       '<div class="rbi-breakdown-row"><span class="rbi-bd-label">Subtotal (before tax)</span><span class="rbi-bd-amount"></span><span class="rbi-bd-applied">' + fmtMoney(subtotal, currency) + '</span></div>' +
-      (inv.taxAmount > 0
-        ? '<div class="rbi-breakdown-row"><span class="rbi-bd-label">Tax (' + inv.taxRate + '%)</span><span class="rbi-bd-amount"></span><span class="rbi-bd-applied">' + fmtMoney(inv.taxAmount, currency) + '</span></div>'
-        : '');
+      taxRowsHtml(savedTaxComponents, currency);
     el('rbi-breakdown').innerHTML = waterfallHtml + extrasHtml + totalsHtml;
     el('rbi-inv-total').textContent = fmtMoney(inv.total, currency);
+    el('rbi-inv-foot-total').textContent = fmtMoney(inv.total, currency);
     el('rbi-total-label').textContent = 'Invoice total';
-    el('rbi-note-tax').textContent = inv.taxAmount > 0
-      ? 'Tax (' + inv.taxRate + '%) is applied on the subtotal: ' + fmtMoney(inv.taxAmount, currency) + '.'
-      : 'No tax applied on this invoice.';
+    el('rbi-note-tax').textContent = taxNoteText(savedTaxComponents, currency);
     el('rbi-negotiated-block').style.display = inv.revenue > NEGOTIATED_FROM ? 'block' : 'none';
     el('rbi-breakdown-sub').textContent = inv.pricingSource === 'custom'
       ? 'computed from ' + (inv.customerName || 'the customer') + "'s custom waterfall (frozen)"
       : 'computed from the default pricing agreement (frozen)';
+    renderInvoiceLinePreview({
+      month: inv.month,
+      revenue: inv.revenue,
+      currency: currency,
+      waterfallRows: rowsCopy,
+      supportTypeName: inv.supportTypeName,
+      supportTypeFee: inv.supportTypeFee,
+      lineItems: inv.lineItems,
+      totals: {
+        subtotal: subtotal,
+        taxComponents: savedTaxComponents,
+        total: inv.total
+      }
+    });
   }
 
   /* Recompute the waterfall live from the form as the user types. */
@@ -1681,7 +3753,9 @@
     var lineItemsTotal = formLineItemsTotal();
     var extraTotal = round2(supportTypeFee + lineItemsTotal);
     var taxRatePct = clampNum(numOf(el('rbi-inv-taxrate').value), 0, 100);
-    var totals = computeInvoiceTotals(wf.fee, extraTotal, taxRatePct);
+    var taxComponents = currentInvoiceTaxComponents();
+    var totals = computeInvoiceTotals(wf.fee, extraTotal, taxRatePct, taxComponents);
+    updateInvoiceTaxHint();
 
     el('rbi-negotiated-block').style.display = wf.needsNegotiation ? 'block' : 'none';
     el('rbi-negotiated-hint').textContent = wf.needsNegotiation
@@ -1696,25 +3770,35 @@
     var extrasHtml = buildExtraRowsHtml(supportTypeName, supportTypeFee, _formLines, currency);
     var totalsHtml =
       '<div class="rbi-breakdown-row"><span class="rbi-bd-label">Subtotal (before tax)</span><span class="rbi-bd-amount"></span><span class="rbi-bd-applied">' + fmtMoney(totals.subtotal, currency) + '</span></div>' +
-      (totals.taxAmount > 0
-        ? '<div class="rbi-breakdown-row"><span class="rbi-bd-label">Tax (' + taxRatePct + '%)</span><span class="rbi-bd-amount"></span><span class="rbi-bd-applied">' + fmtMoney(totals.taxAmount, currency) + '</span></div>'
-        : '');
+      taxRowsHtml(totals.taxComponents, currency);
     el('rbi-breakdown').innerHTML = waterfallHtml + extrasHtml + totalsHtml;
 
     el('rbi-inv-total').textContent = wf.needsNegotiation && !wf.negotiatedSet
       ? 'Enter the negotiated fee'
       : fmtMoney(totals.total, currency);
+    el('rbi-inv-foot-total').textContent = wf.needsNegotiation && !wf.negotiatedSet
+      ? 'Negotiated fee needed'
+      : fmtMoney(totals.total, currency);
     el('rbi-total-label').textContent = wf.needsNegotiation && !wf.negotiatedSet ? 'Invoice total (needs negotiated fee)' : 'Invoice total';
-    el('rbi-note-tax').textContent = totals.taxAmount > 0
-      ? 'Tax (' + taxRatePct + '%) is applied on the subtotal: ' + fmtMoney(totals.taxAmount, currency) + '.'
-      : 'No tax applied on this invoice.';
+    el('rbi-note-tax').textContent = taxNoteText(totals.taxComponents, currency);
     if (!customer) {
       el('rbi-breakdown-sub').textContent = 'select a customer to compute the waterfall';
-    } else if (customer.useDefaultPricing || !customer.pricing) {
+    } else if (!customerPricingOverride(customer.id)) {
       el('rbi-breakdown-sub').textContent = 'computed from the default pricing agreement for ' + customer.name;
     } else {
       el('rbi-breakdown-sub').textContent = 'computed from ' + customer.name + "'s custom waterfall";
     }
+    renderInvoiceLinePreview({
+      month: strOf(el('rbi-inv-month').value),
+      revenue: revenue,
+      currency: currency,
+      waterfallRows: rowsWithNegotiated,
+      supportTypeName: supportTypeName,
+      supportTypeFee: supportTypeFee,
+      lineItems: _formLines,
+      totals: totals,
+      needsNegotiatedFee: wf.needsNegotiation && !wf.negotiatedSet
+    });
     return wf;
   }
 
@@ -1723,25 +3807,27 @@
     var box = el('rbi-inv-actions');
     if (!box) return;
     var actions = [];
-    if (_editInvoiceId) {
-      var inv = findInvoiceById(_editInvoiceId);
-      if (inv) {
-        actions.push(buttonHtml('inv-print', '📄 Print / PDF', false));
-        actions.push(buttonHtml('inv-email', '✉️ Email', false));
-        if (canWrite()) {
-          if (inv.status === 'draft') actions.push(buttonHtml('inv-status', '➜ Mark sent', false, 'sent'));
-          if (inv.status === 'sent') actions.push(buttonHtml('inv-status', '✓ Mark paid', false, 'paid'));
-          if (inv.status === 'draft') actions.push(buttonHtml('inv-duplicate', '⧉ Duplicate', false));
-          if (inv.status !== 'draft') actions.push(buttonHtml('inv-duplicate', '⧉ Duplicate', false));
-          if (inv.status !== 'void') actions.push(buttonHtml('inv-status', '✕ Void', false, 'void'));
-        }
-        if (canAdmin()) actions.push(buttonHtml('inv-delete', _armDeleteId === inv.id ? 'Confirm delete?' : '🗑 Delete', true));
-      }
+    var statusChange = el('rbi-inv-status-change');
+    var statusSelect = el('rbi-inv-status-select');
+    var openInvoice = _editInvoiceId ? findInvoiceById(_editInvoiceId) : null;
+    if (statusChange) statusChange.style.display = openInvoice && canWrite() ? 'flex' : 'none';
+    if (statusSelect && openInvoice) {
+      statusSelect.value = openInvoice.status;
+      statusSelect.disabled = !canWrite();
     }
+    if (openInvoice) {
+      actions.push(buttonHtml('inv-print', iconUse('printer') + '<span>Print / PDF</span>', 'accent'));
+      actions.push(buttonHtml('inv-email', iconUse('mail') + '<span>Email</span>', 'accent'));
+      if (canWrite()) actions.push(buttonHtml('inv-duplicate', iconUse('invoice') + '<span>Duplicate</span>', ''));
+      if (canAdmin()) actions.push(buttonHtml('inv-delete', _armDeleteId === openInvoice.id ? '<span>Confirm delete?</span>' : iconUse('x') + '<span>Delete</span>', 'danger'));
+    }
+    var actionBar = el('rbi-inv-actionbar');
+    if (actionBar) actionBar.style.display = actions.length ? 'flex' : 'none';
     box.innerHTML = actions.join('');
   }
-  function buttonHtml(action, label, danger, statusValue) {
-    return '<button type="button" class="rbi-rowbtn' + (danger ? ' rbi-rowbtn-danger' : '') + '" data-act="' + action + '"' +
+  function buttonHtml(action, label, variant, statusValue) {
+    var variantClass = variant ? ' rbi-rowbtn-' + variant : '';
+    return '<button type="button" class="rbi-rowbtn' + variantClass + '" data-act="' + action + '"' +
       (statusValue ? ' data-status="' + statusValue + '"' : '') +
       ' data-id="' + escHtml(_editInvoiceId || '') + '">' + label + '</button>';
   }
@@ -1759,8 +3845,13 @@
     if (!month) { tool.notify('Choose the billing month first.', 'error'); return; }
     var customerId = el('rbi-inv-customer').value;
     var customer = findCustomerById(customerId);
-    if (!customer) {
-      tool.notify('Select a customer first - add one in the Customers tab.', 'error');
+    var existing = _editInvoiceId ? findInvoiceById(_editInvoiceId) : null;
+    if (!existing && (!customer || !isActiveCustomer(customer))) {
+      tool.notify('Only active customers can receive a new invoice.', 'error');
+      return;
+    }
+    if (!customer && !existing) {
+      tool.notify('Select a customer first - customers come from ' + customerType() + '.', 'error');
       return;
     }
     var revenue = round2(numOf(el('rbi-inv-revenue').value));
@@ -1783,10 +3874,12 @@
     var lineItemsTotal = lineItems.reduce(function (sum, line) { return round2(sum + line.amount); }, 0);
     var supportTypeFee = supportType ? supportType.fee : 0;
     var extraTotal = round2(supportTypeFee + lineItemsTotal);
-    var totals = computeInvoiceTotals(wf.fee, extraTotal, taxRatePct);
+    var taxComponents = currentInvoiceTaxComponents();
+    var totals = computeInvoiceTotals(wf.fee, extraTotal, taxRatePct, taxComponents);
+    var customerCountry = normalizeCountryValue(el('rbi-inv-country').value);
+    var customerProvince = normalizeProvinceValue(el('rbi-inv-province').value, customerCountry);
     var nowIso = new Date().toISOString();
 
-    var existing = _editInvoiceId ? findInvoiceById(_editInvoiceId) : null;
     if (existing && existing.status !== 'draft') return;
     var inv = existing || {
       id: uid('inv'),
@@ -1796,11 +3889,15 @@
     };
     if (!inv.number) inv.number = assignInvoiceNumber(month);
     inv.month = month;
-    inv.customerId = customer.id;
-    inv.customerName = customer.name;
-    inv.customerEmail = customer.email;
-    inv.customerAddress = customer.address;
-    inv.pricingSource = (customer.useDefaultPricing || !customer.pricing) ? 'default' : 'custom';
+    inv.customerId = customer ? customer.id : customerId;
+    inv.customerName = customer ? customer.name : existing.customerName;
+    inv.customerEmail = customer ? customer.email : existing.customerEmail;
+    inv.customerAddress = customer
+      ? customerAddressLineForLocation(customer, customerCountry, customerProvince)
+      : existing.customerAddress;
+    inv.customerCountry = customerCountry;
+    inv.customerProvince = customerProvince;
+    inv.pricingSource = customerPricingOverride(inv.customerId) ? 'custom' : 'default';
     inv.revenue = revenue;
     inv.currency = currency;
     inv.applyMinimum = applyMinimum;
@@ -1811,7 +3908,9 @@
     inv.lineItems = lineItems;
     inv.extraTotal = extraTotal;
     inv.subtotal = totals.subtotal;
-    inv.taxRate = taxRatePct;
+    inv.taxRate = totals.taxRate;
+    inv.taxLabel = taxComponents.map(function (component) { return component.label; }).join(' + ');
+    inv.taxComponents = totals.taxComponents;
     inv.fee = wf.fee;
     inv.taxAmount = totals.taxAmount;
     inv.total = totals.total;
@@ -1829,20 +3928,32 @@
     persistNow();
     closeModal();
     renderAll();
-    tool.notify('Invoice ' + inv.number + ' saved for ' + customer.name + '.', 'success');
+    tool.notify('Invoice ' + inv.number + ' saved for ' + (inv.customerName || 'the customer') + '.', 'success');
   }
 
   function markInvoiceStatus(invoiceId, status) {
     var inv = findInvoiceById(invoiceId);
     if (!inv || inv.status === status) return;
     if (!canWrite()) return;
+    if (['draft', 'sent', 'paid', 'void'].indexOf(status) === -1) return;
+    var nowIso = new Date().toISOString();
     inv.status = status;
-    if (status === 'paid') inv.paidAt = todayIso();
-    inv.updatedAt = new Date().toISOString();
+    /* Moving backward clears the later milestone so the dates match the
+       visible status. Void keeps its existing history. */
+    if (status === 'draft') {
+      inv.sentAt = '';
+      inv.paidAt = '';
+    } else if (status === 'sent') {
+      inv.paidAt = '';
+      if (!inv.sentAt) inv.sentAt = nowIso;
+    } else if (status === 'paid') {
+      if (!inv.paidAt) inv.paidAt = todayIso();
+    }
+    inv.updatedAt = nowIso;
     persistNow();
     renderAll();
     if (_editInvoiceId === invoiceId) openInvoiceModal(invoiceId);
-    tool.notify('Invoice ' + (inv.number || 'draft') + ' marked ' + status + '.', 'success');
+    tool.notify('Invoice ' + (inv.number || 'Unnumbered') + ' changed to ' + invoiceStatusLabel(status) + '.', 'success');
   }
 
   function duplicateInvoice(invoiceId) {
@@ -1853,6 +3964,7 @@
     copy.number = '';
     copy.status = 'draft';
     copy.issuedAt = todayIso();
+    copy.sentAt = '';
     copy.paidAt = '';
     copy.createdAt = new Date().toISOString();
     copy.updatedAt = copy.createdAt;
@@ -1861,7 +3973,7 @@
     persistNow();
     renderAll();
     openInvoiceModal(copy.id);
-    tool.notify('Invoice duplicated as a draft.', 'info');
+    tool.notify('Invoice duplicated. The copy is not sent yet.', 'info');
   }
 
   function deleteInvoice(invoiceId) {
@@ -1883,39 +3995,71 @@
     tool.notify('Invoice deleted.', 'info');
   }
 
-  /* ── Customer management ── */
+  /* ── Customer management (CMS objects) ── */
   function openCustomerModal(customerId) {
-    _editCustomerId = customerId || null;
+    if (!canWrite()) return;
     var customer = customerId ? findCustomerById(customerId) : null;
-    _customerPricingDraft = customer
-      ? {
-          useDefault: customer.useDefaultPricing,
-          brackets: customer.pricing ? copyBrackets(customer.pricing.brackets) : copyBrackets(DB.pricing.brackets),
-          negotiatedNote: customer.pricing ? customer.pricing.negotiatedNote : ''
-        }
-      : { useDefault: true, brackets: copyBrackets(DB.pricing.brackets), negotiatedNote: '' };
-    el('rbi-cu-modal-title').textContent = customer ? (canWrite() ? 'Edit Customer' : 'Customer') : 'Add Customer';
-    el('rbi-cu-name').value = customer ? customer.name : '';
+    if (customerId && !customer) {
+      tool.notify('That customer is not in the loaded list. Refresh the customer list and try again.', 'warning');
+      return;
+    }
+    _editCustomerId = customer ? customer.id : null;
+    var override = customer ? customerPricingOverride(customer.id) : null;
+    _customerPricingDraft = {
+      brackets: override ? copyBrackets(override.brackets) : copyBrackets(DB.pricing.brackets),
+      negotiatedNote: override ? override.negotiatedNote : ''
+    };
+    var address = customer ? customer.address : { address: '', city: '', state: '', postal: '', country: '' };
+    el('rbi-cu-modal-title').textContent = customer ? 'Edit customer' : 'Add customer';
+    el('rbi-cu-source').textContent = customer
+      ? 'Record in ' + customerType() + ' · ' + customer.id
+      : 'Creates a record in ' + customerType();
+    el('rbi-cu-name').value = customer ? (customer.legalName || customer.name) : '';
+    el('rbi-cu-trade').value = customer ? customer.tradeName : '';
+    renderCustomerStatusSelect(customer ? customer.status : 'Active');
+    el('rbi-cu-contact').value = customer ? customer.contactName : '';
     el('rbi-cu-email').value = customer ? customer.email : '';
-    el('rbi-cu-address').value = customer ? customer.address : '';
-    el('rbi-cu-use-default').checked = _customerPricingDraft.useDefault;
+    el('rbi-cu-phone').value = customer ? customer.phone : '';
+    el('rbi-cu-taxid').value = customer ? customer.taxNumber : '';
+    el('rbi-cu-address').value = address.address || '';
+    el('rbi-cu-city').value = address.city || '';
+    renderCountrySelect(el('rbi-cu-country'), address.country || '');
+    renderProvinceSelect(el('rbi-cu-state'), address.state || '', address.country || '');
+    el('rbi-cu-postal').value = address.postal || '';
+    el('rbi-cu-notes').value = customer ? customer.notes : '';
+    el('rbi-cu-use-default').checked = !override;
     toggleCustomerPricingBlock();
+    var openButton = el('rbi-cu-open-app');
+    if (openButton) openButton.style.display = customer ? '' : 'none';
+    setCustomerSaveBusy(false);
     el('rbi-cu-backdrop').style.display = 'flex';
+    syncPageScrollLock();
     tool.resize();
+    var nameInput = el('rbi-cu-name');
+    if (nameInput) nameInput.focus({ preventScroll: true });
   }
 
   function closeCustomerModal() {
+    if (_customerSaving) return;
     el('rbi-cu-backdrop').style.display = 'none';
     _editCustomerId = null;
     _customerPricingDraft = null;
-    _armDeleteCustomerId = null;
-    if (_armDeleteCustomerTimer) clearTimeout(_armDeleteCustomerTimer);
+    syncPageScrollLock();
   }
 
   function toggleCustomerPricingBlock() {
     var useDefault = el('rbi-cu-use-default').checked;
     el('rbi-cu-price-block').style.display = useDefault ? 'none' : 'block';
     if (!useDefault) renderCustomerBracketRows();
+  }
+
+  function setCustomerSaveBusy(isBusy) {
+    _customerSaving = !!isBusy;
+    var saveButton = el('rbi-cu-save');
+    if (!saveButton) return;
+    saveButton.disabled = !!isBusy;
+    var label = saveButton.querySelector ? saveButton.querySelector('span') : null;
+    if (label) label.textContent = isBusy ? 'Saving…' : 'Save customer';
   }
 
   /* Renders the per-customer waterfall editor from the in-memory draft. */
@@ -1930,10 +4074,10 @@
           ? '<input type="number" min="0" step="0.01" id="rbi-cux-fee-' + index + '" class="rbi-input rbi-cux-input" value="' + b.fee + '">'
           : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.fee, currency) + '</span>';
         return '<tr>' +
-          '<td>' + escHtml(b.label) + '</td>' +
-          '<td><span class="rbi-bd-capped">Minimum fee</span></td>' +
-          '<td>' + minimumFeeCell + '</td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
+          '<td data-label="Bracket">' + escHtml(b.label) + '</td>' +
+          '<td data-label="Type"><span class="rbi-bd-capped">Minimum fee</span></td>' +
+          '<td data-label="Minimum fee">' + minimumFeeCell + '</td>' +
+          '<td data-label="Cumulative max" class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
       if (b.kind === 'rate') {
@@ -1944,20 +4088,20 @@
           ? '<input type="number" min="0" step="0.01" id="rbi-cux-cap-' + index + '" class="rbi-input rbi-cux-input" value="' + b.cap + '">'
           : '<span class="rbi-ro-value rbi-ro-value-money">' + fmtMoney(b.cap, currency) + '</span>';
         return '<tr>' +
-          '<td>' + escHtml(b.label) + '</td>' +
-          '<td>' + rateCell + '</td>' +
-          '<td>' + capCell + '</td>' +
-          '<td class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
+          '<td data-label="Bracket">' + escHtml(b.label) + '</td>' +
+          '<td data-label="Rate">' + rateCell + '</td>' +
+          '<td data-label="Cap">' + capCell + '</td>' +
+          '<td data-label="Cumulative max" class="rbi-num-right">' + fmtMoney(cumulative[index], currency) + '</td>' +
         '</tr>';
       }
       var negotiatedCell = writable
         ? '<input type="text" id="rbi-cux-note" class="rbi-input rbi-cux-input rbi-px-input-wide" placeholder="Custom - agreed per contract" value="' + escHtml(_customerPricingDraft.negotiatedNote) + '">'
         : '<span class="rbi-ro-value">' + escHtml(_customerPricingDraft.negotiatedNote || 'Custom - agreed per contract') + '</span>';
       return '<tr>' +
-        '<td>' + escHtml(b.label) + '</td>' +
-        '<td><span class="rbi-bd-capped">Negotiated</span></td>' +
-        '<td>' + negotiatedCell + '</td>' +
-        '<td class="rbi-num-right">-</td>' +
+        '<td data-label="Bracket">' + escHtml(b.label) + '</td>' +
+        '<td data-label="Type"><span class="rbi-bd-capped">Negotiated</span></td>' +
+        '<td data-label="Agreed fee / notes">' + negotiatedCell + '</td>' +
+        '<td data-label="Cumulative max" class="rbi-num-right">-</td>' +
       '</tr>';
     }).join('');
     var customerPriceInputs = document.querySelectorAll('.rbi-cux-input');
@@ -1983,54 +4127,277 @@
     if (noteInput) _customerPricingDraft.negotiatedNote = strOf(noteInput.value);
   }
 
-  function saveCustomerModal() {
-    if (!canWrite()) return;
-    var name = strOf(el('rbi-cu-name').value).trim();
-    if (!name) {
-      tool.notify('Enter the customer name first.', 'error');
-      return;
-    }
-    var useDefault = el('rbi-cu-use-default').checked;
-    if (!useDefault) readCustomerBracketInputs();
-    var existing = _editCustomerId ? findCustomerById(_editCustomerId) : null;
-    var customer = existing || { id: uid('cust'), createdAt: new Date().toISOString() };
-    customer.name = name;
-    customer.email = strOf(el('rbi-cu-email').value).trim();
-    customer.address = strOf(el('rbi-cu-address').value);
-    customer.useDefaultPricing = useDefault;
-    customer.pricing = useDefault
-      ? null
-      : { brackets: copyBrackets(_customerPricingDraft.brackets), negotiatedNote: _customerPricingDraft.negotiatedNote };
-    customer.updatedAt = new Date().toISOString();
-    if (!existing) {
-      DB.customers.push(customer);
-      if (!findCustomerById(DB.settings.defaultCustomerId)) DB.settings.defaultCustomerId = customer.id;
-    }
-    persistNow();
-    closeCustomerModal();
-    renderAll();
-    tool.notify('Customer ' + customer.name + ' saved.', 'success');
+  function readCustomerDraftFromForm() {
+    var legalName = strOf(el('rbi-cu-name').value).trim();
+    var tradeName = strOf(el('rbi-cu-trade').value).trim();
+    var status = strOf(el('rbi-cu-status').value).trim();
+    return {
+      name: legalName || tradeName,
+      legalName: legalName,
+      tradeName: tradeName,
+      status: status,
+      contactName: strOf(el('rbi-cu-contact').value).trim(),
+      email: strOf(el('rbi-cu-email').value).trim(),
+      phone: strOf(el('rbi-cu-phone').value).trim(),
+      taxNumber: strOf(el('rbi-cu-taxid').value).trim(),
+      notes: strOf(el('rbi-cu-notes').value).trim(),
+      address: {
+        address: strOf(el('rbi-cu-address').value).trim(),
+        city: strOf(el('rbi-cu-city').value).trim(),
+        state: strOf(el('rbi-cu-state').value).trim(),
+        postal: strOf(el('rbi-cu-postal').value).trim(),
+        country: strOf(el('rbi-cu-country').value).trim()
+      },
+      useDefaultPricing: el('rbi-cu-use-default').checked
+    };
   }
 
-  function deleteCustomer(customerId) {
-    if (!canAdmin()) return;
-    if (_armDeleteCustomerId !== customerId) {
-      _armDeleteCustomerId = customerId;
-      renderCustomers();
-      if (_armDeleteCustomerTimer) clearTimeout(_armDeleteCustomerTimer);
-      _armDeleteCustomerTimer = setTimeout(function () {
-        _armDeleteCustomerId = null;
-        renderCustomers();
-      }, 4000);
+  function pickCustomerKey(bag, candidates, fallback) {
+    for (var i = 0; i < candidates.length; i++) {
+      if (Object.prototype.hasOwnProperty.call(bag, candidates[i])) return candidates[i];
+    }
+    return fallback;
+  }
+
+  /* CustomerProfile records keep their identity under values.core_* and their
+     billing lists beside it. Rebuild the whole field value, preserving lists,
+     research, profile keys and meta so the CustomerProfile tool keeps working. */
+  function buildCustomerProfileWritePayload(record, draft) {
+    var root = record && record.profileRoot ? copyFieldBag(record.profileRoot) : {
+      version: 2,
+      customerType: 'company',
+      segmentKey: '',
+      profileKey: '',
+      profileKeys: [],
+      focus: [],
+      presetFocus: [],
+      showAllSections: false,
+      values: {},
+      lists: { emails: [], phones: [], addresses: [], contacts: [], interactions: [] },
+      research: {},
+      customProfiles: [],
+      ui: {},
+      meta: { createdAt: new Date().toISOString(), updatedAt: '', updatedByName: '' }
+    };
+    var values = isPlainObject(root.values) ? copyFieldBag(root.values) : {};
+    var legalName = draft.legalName || draft.tradeName || draft.name;
+    values.core_legalName = legalName;
+    if (Object.prototype.hasOwnProperty.call(values, 'billingLegalName')) values.billingLegalName = legalName;
+    var tradeKey = pickCustomerKey(values, ['core_tradeName', 'tradeName'], 'core_tradeName');
+    values[tradeKey] = draft.tradeName;
+    var statusKey = pickCustomerKey(values, ['core_status', 'status', 'customerStatus', 'accountStatus'], 'core_status');
+    values[statusKey] = draft.status;
+    var emailKey = pickCustomerKey(values, ['billingEmail', 'email', 'primaryEmail', 'core_email'], 'billingEmail');
+    values[emailKey] = draft.email;
+    var phoneKey = pickCustomerKey(values, ['billingPhone', 'phone', 'primaryPhone', 'core_phone'], 'billingPhone');
+    values[phoneKey] = draft.phone;
+    var contactKey = pickCustomerKey(values, ['billingContactName', 'contactName', 'primaryContactName'], 'billingContactName');
+    values[contactKey] = draft.contactName;
+    var taxKey = pickCustomerKey(values, ['billingTaxId', 'core_taxNumber', 'taxNumber', 'taxId'], 'billingTaxId');
+    values[taxKey] = draft.taxNumber;
+    values.billingAddressLine1 = draft.address.address;
+    values.billingAddressLine2 = '';
+    values.billingCity = draft.address.city;
+    values.billingRegion = draft.address.state;
+    values.billingPostal = draft.address.postal;
+    values.billingCountry = draft.address.country;
+    var notesKey = pickCustomerKey(values, ['core_notes', 'notes', 'internalNotes'], 'core_notes');
+    values[notesKey] = draft.notes;
+    root.values = values;
+
+    if (!isPlainObject(root.lists)) root.lists = { emails: [], phones: [], addresses: [], contacts: [], interactions: [] };
+    if (!Array.isArray(root.lists.emails)) root.lists.emails = [];
+    if (draft.email && !root.lists.emails.length) {
+      root.lists.emails.push({ id: uid('em'), label: 'Billing', value: draft.email });
+    }
+    if (!Array.isArray(root.lists.phones)) root.lists.phones = [];
+    if (draft.phone && !root.lists.phones.length) {
+      root.lists.phones.push({ id: uid('ph'), label: 'Billing', value: draft.phone });
+    }
+    if (isPlainObject(root.meta)) root.meta.updatedAt = new Date().toISOString();
+
+    var bagKey = record ? record.profileRootKey : inferredCustomerBagKey();
+    var payload = {};
+    if (bagKey) payload[bagKey] = (record && record.profileRootAsString) ? JSON.stringify(root) : root;
+    else return root;
+    return payload;
+  }
+
+  /* Writes the customer's values back into the shape that is already stored in
+     the CMS. Existing keys are preserved, so a customers app with its own field
+     ids keeps working; a new record uses the canonical customerProfile bag. */
+  function buildCustomerWritePayload(record, draft) {
+    if ((record && record.profileFormat === 'customerProfile') || (!record && _customerProfileShapeDetected)) {
+      return buildCustomerProfileWritePayload(record, draft);
+    }
+    var bag = record ? copyFieldBag(record.bag) : {};
+    var bagKey = record ? record.bagKey : inferredCustomerBagKey();
+    var bagAsString = record ? !!record.bagAsString : false;
+
+    var nameKey = pickCustomerKey(bag, ['legalName', 'core_legalName', 'billingLegalName', 'customerName', 'companyName', 'tradeName', 'core_tradeName', 'fullName', 'name'], 'legalName');
+    bag[nameKey] = draft.legalName || draft.name;
+    var tradeKey = pickCustomerKey(bag, ['tradeName', 'core_tradeName'], 'tradeName');
+    bag[tradeKey] = draft.tradeName;
+    var statusKey = pickCustomerKey(bag, ['status', 'core_status', 'customerStatus', 'accountStatus'], 'status');
+    bag[statusKey] = draft.status;
+    var emailKey = pickCustomerKey(bag, ['billingEmail', 'email', 'primaryEmail', 'core_email', 'contactEmail'], 'email');
+    bag[emailKey] = draft.email;
+    var phoneKey = pickCustomerKey(bag, ['billingPhone', 'phone', 'primaryPhone', 'core_phone'], 'phone');
+    bag[phoneKey] = draft.phone;
+    var contactKey = pickCustomerKey(bag, ['billingContactName', 'contactName', 'primaryContactName'], 'contactName');
+    bag[contactKey] = draft.contactName;
+    var notesKey = pickCustomerKey(bag, ['core_notes', 'notes', 'internalNotes'], 'notes');
+    bag[notesKey] = draft.notes;
+
+    if (Array.isArray(bag.salesTaxDefinitions)) {
+      if (!bag.salesTaxDefinitions.length) bag.salesTaxDefinitions.push({ name: 'Tax', rate: '', taxNumber: '', notes: '' });
+      if (isPlainObject(bag.salesTaxDefinitions[0])) bag.salesTaxDefinitions[0].taxNumber = draft.taxNumber;
+    } else {
+      var taxKey = pickCustomerKey(bag, ['billingTaxId', 'core_taxNumber', 'taxNumber', 'taxId', 'gstNumber', 'businessNumber'], 'taxNumber');
+      bag[taxKey] = draft.taxNumber;
+    }
+
+    var addressBag = null;
+    if (isPlainObject(bag.billingAddress)) addressBag = bag.billingAddress;
+    else if (isPlainObject(bag.headquarters)) addressBag = bag.headquarters;
+    if (addressBag) {
+      addressBag.address = draft.address.address;
+      addressBag.city = draft.address.city;
+      addressBag.state = draft.address.state;
+      addressBag.postal = draft.address.postal;
+      addressBag.country = draft.address.country;
+      if (Object.prototype.hasOwnProperty.call(addressBag, 'email')) addressBag.email = draft.email;
+    } else if (Object.prototype.hasOwnProperty.call(bag, 'billingAddressLine1') ||
+      Object.prototype.hasOwnProperty.call(bag, 'billingCity') ||
+      Object.prototype.hasOwnProperty.call(bag, 'billingRegion') ||
+      Object.prototype.hasOwnProperty.call(bag, 'billingPostal') ||
+      Object.prototype.hasOwnProperty.call(bag, 'billingCountry')) {
+      bag.billingAddressLine1 = draft.address.address;
+      bag.billingCity = draft.address.city;
+      bag.billingRegion = draft.address.state;
+      bag.billingPostal = draft.address.postal;
+      bag.billingCountry = draft.address.country;
+    } else if (Object.prototype.hasOwnProperty.call(bag, 'address') ||
+      Object.prototype.hasOwnProperty.call(bag, 'city') ||
+      Object.prototype.hasOwnProperty.call(bag, 'postal') ||
+      Object.prototype.hasOwnProperty.call(bag, 'country')) {
+      bag.address = draft.address.address;
+      bag.city = draft.address.city;
+      bag.state = draft.address.state;
+      bag.postal = draft.address.postal;
+      bag.country = draft.address.country;
+    } else {
+      bag.billingAddress = {
+        sameAsHQ: true,
+        address: draft.address.address,
+        city: draft.address.city,
+        state: draft.address.state,
+        postal: draft.address.postal,
+        country: draft.address.country,
+        email: draft.email
+      };
+    }
+
+    var payload = {};
+    if (bagKey) payload[bagKey] = bagAsString ? JSON.stringify(bag) : bag;
+    else return bag;
+    return payload;
+  }
+
+  function setCustomerPricingOverride(customerId, draft) {
+    if (!customerId) return;
+    if (draft.useDefaultPricing) {
+      delete DB.pricing.customerOverrides[customerId];
+    } else {
+      DB.pricing.customerOverrides[customerId] = {
+        brackets: copyBrackets(_customerPricingDraft.brackets),
+        negotiatedNote: strOf(_customerPricingDraft.negotiatedNote),
+        updatedAt: new Date().toISOString()
+      };
+    }
+    persistNow();
+  }
+
+  function finishCustomerSave(savedId, draft) {
+    if (savedId) {
+      setCustomerPricingOverride(savedId, draft);
+      if (!DB.settings.defaultCustomerId && isActiveCustomer({ status: draft.status })) {
+        DB.settings.defaultCustomerId = savedId;
+      }
+    }
+    loadCustomers(function () {
+      setCustomerSaveBusy(false);
+      closeCustomerModal();
+      renderAll();
+      tool.notify('Customer saved in ' + customerType() + '.', 'success');
+    });
+  }
+
+  function failCustomerSave(err) {
+    setCustomerSaveBusy(false);
+    if (typeof console !== 'undefined' && console.warn) console.warn('[RBI] customer save failed', err);
+    tool.notify('Could not save the customer: ' + (err || 'unknown error'), 'error');
+  }
+
+  function updateCustomerRecord(existing, draft, retryCount) {
+    tool.requestObjects('get', {
+      mainObjectType: customerType(), objectId: existing.id, scope: customerScope()
+    }, function (getErr, getResult) {
+      if (getErr || !getResult || !getResult.object) {
+        if (isObjectConflictError(getErr) && (retryCount || 0) < 1) {
+          setTimeout(function () { updateCustomerRecord(existing, draft, (retryCount || 0) + 1); }, 300);
+          return;
+        }
+        failCustomerSave(getErr || 'the customer record could not be reloaded');
+        return;
+      }
+      var record = resolveCustomerRecord(getResult.object);
+      var payload = record ? buildCustomerWritePayload(record, draft) : buildCustomerWritePayload(null, draft);
+      tool.requestObjects('update', {
+        mainObjectType: customerType(),
+        objectId: existing.id,
+        name: draft.name,
+        productData: { data_categoriesBased: payload }
+      }, function (updateErr) {
+        if (updateErr) {
+          if (isObjectConflictError(updateErr) && (retryCount || 0) < 1) {
+            setTimeout(function () { updateCustomerRecord(existing, draft, (retryCount || 0) + 1); }, 300);
+            return;
+          }
+          failCustomerSave(updateErr);
+          return;
+        }
+        finishCustomerSave(existing.id, draft);
+      });
+    });
+  }
+
+  function saveCustomerModal() {
+    if (!canWrite() || _customerSaving) return;
+    var draft = readCustomerDraftFromForm();
+    if (!draft.name) {
+      tool.notify('Enter the customer name first.', 'error');
+      var nameInput = el('rbi-cu-name');
+      if (nameInput) nameInput.focus();
       return;
     }
-    DB.customers = DB.customers.filter(function (customer) { return customer.id !== customerId; });
-    if (DB.settings.defaultCustomerId === customerId) DB.settings.defaultCustomerId = '';
-    _armDeleteCustomerId = null;
-    persistNow();
-    closeCustomerModal();
-    renderAll();
-    tool.notify('Customer deleted - their invoices keep the saved details.', 'info');
+    if (!draft.useDefaultPricing) readCustomerBracketInputs();
+    setCustomerSaveBusy(true);
+    var existing = _editCustomerId ? findCustomerById(_editCustomerId) : null;
+    if (existing) {
+      updateCustomerRecord(existing, draft, 0);
+      return;
+    }
+    tool.requestObjects('create', {
+      mainObjectType: customerType(),
+      name: draft.name,
+      productData: { data_categoriesBased: buildCustomerWritePayload(null, draft) }
+    }, function (createErr, createResult) {
+      if (createErr) { failCustomerSave(createErr); return; }
+      var created = createResult && createResult.object ? createResult.object : createResult;
+      var createdId = strOf(created && (created.id || created._id));
+      finishCustomerSave(createdId, draft);
+    });
   }
 
   /* ── Print and email ── */
@@ -2045,157 +4412,659 @@
     return '<span class="brand-mark">' + escHtml(initials || 'Co') + '</span>';
   }
 
+  function printLogoGroupHtml(company, placement, extraClass) {
+    var logos = (company.invoiceLogos || []).filter(function (logo) {
+      return logo.enabled && logo.placement === placement;
+    });
+    if (!logos.length) return '';
+    return '<span class="logo-group' + (extraClass ? ' ' + extraClass : '') + '">' + logos.map(function (logo) {
+      return '<img class="logo" src="' + escHtml(logo.url) + '" alt="' + escHtml(logo.name || invoiceLogoRoleLabel(logo.role)) + '">';
+    }).join('') + '</span>';
+  }
+
+  function emailLogoGroupHtml(company, placements, useFallback) {
+    var logos = (company.invoiceLogos || []).filter(function (logo) {
+      return logo.enabled && placements.indexOf(logo.placement) !== -1;
+    });
+    if (!logos.length && useFallback) {
+      logos = (company.invoiceLogos || []).filter(function (logo) { return logo.enabled; }).slice(0, 1);
+    }
+    return logos.map(function (logo) {
+      return '<img src="' + escHtml(logo.url) + '" alt="' + escHtml(logo.name || invoiceLogoRoleLabel(logo.role)) + '" style="max-height:40px;max-width:120px;margin-right:8px;vertical-align:middle">';
+    }).join('');
+  }
+
   function printWaterfallRowsHtml(inv) {
     var currency = inv.currency;
-    var rows = inv.breakdown.length ? inv.breakdown : [];
-    var html = '';
+    var rows = Array.isArray(inv.breakdown) ? inv.breakdown : [];
     var contributingRows = rows.filter(function (r) { return r.appliedFee > 0; });
-    if (inv.revenue <= 0) {
-      html += '<tr><td class="desc">Software subscription - ' + escHtml(monthLabel(inv.month)) + '<div class="sub">No subscription fee</div></td><td class="num">' + fmtMoneyPlain(0, currency) + '</td></tr>';
-    } else if (!contributingRows.length) {
-      html += '<tr><td class="desc">Software subscription - ' + escHtml(monthLabel(inv.month)) + '<div class="sub">No subscription fee this month</div></td><td class="num">' + fmtMoneyPlain(0, currency) + '</td></tr>';
-    } else {
-      html += contributingRows.map(function (r) {
-        var title;
-        var sub;
-        if (r.kind === 'minimum') {
-          title = 'Software subscription - ' + escHtml(monthLabel(inv.month));
-          sub = 'Minimum monthly fee (first CA $20,000)';
-        } else {
-          title = 'Software subscription - ' + escHtml(r.label);
-          sub = r.ratePct + '% of ' + fmtMoneyPlain(r.revenueInBracket, currency) + ' in this bracket' + (r.capped ? ', capped at ' + fmtMoneyPlain(r.cap, currency) : '');
-        }
-        return '<tr><td class="desc">' + title + '<div class="sub">' + sub + '</div></td><td class="num">' + fmtMoneyPlain(r.appliedFee, currency) + '</td></tr>';
-      }).join('');
-      if (inv.revenue > NEGOTIATED_FROM) {
-        html += '<tr><td class="desc">Negotiated fee (above CA $3,000,000)<div class="sub">agreed amount</div></td><td class="num">' + fmtMoneyPlain(inv.negotiatedFee === null ? 0 : inv.negotiatedFee, currency) + '</td></tr>';
+    /* A zero subscription charge is not a line the customer should read.
+       Print only the revenue bands that actually contribute a fee. */
+    var html = contributingRows.map(function (r) {
+      var title;
+      var sub;
+      if (r.kind === 'minimum') {
+        title = 'Software subscription - ' + escHtml(monthLabel(inv.month));
+        sub = 'Minimum monthly fee (first CA $20,000)';
+      } else {
+        title = 'Software subscription - ' + escHtml(r.label);
+        sub = r.ratePct + '% of ' + fmtMoneyPlain(r.revenueInBracket, currency) + ' in this bracket' + (r.capped ? ', capped at ' + fmtMoneyPlain(r.cap, currency) : '');
       }
+      return '<tr><td class="desc">' + title + '<div class="sub">' + sub + '</div></td><td class="num">' + fmtMoneyPlain(r.appliedFee, currency) + '</td></tr>';
+    }).join('');
+    if (inv.revenue > NEGOTIATED_FROM && inv.negotiatedFee > 0) {
+      html += '<tr><td class="desc">Negotiated fee (above CA $3,000,000)<div class="sub">agreed amount</div></td><td class="num">' + fmtMoneyPlain(inv.negotiatedFee, currency) + '</td></tr>';
     }
     return html;
   }
 
   function printStatusPillHtml(status) {
-    return '<span class="status"><span class="status-dot"></span>' + status.toUpperCase() + '</span>';
+    if (!status || status === 'draft') return '';
+    return '<span class="status"><span class="status-dot"></span>' + escHtml(invoiceStatusLabel(status).toUpperCase()) + '</span>';
   }
 
   function printExtrasRowsHtml(inv) {
     var currency = inv.currency;
     var html = '';
-    if (inv.supportTypeName) {
+    /* Only intentional charges are printed. A support type with no monthly
+       fee, or a zero-value extra line, must not appear on the invoice. */
+    if (inv.supportTypeName && inv.supportTypeFee > 0) {
       html += '<tr><td class="desc">Support - ' + escHtml(inv.supportTypeName) + '<div class="sub">monthly fee</div></td><td class="num">' + fmtMoneyPlain(inv.supportTypeFee, currency) + '</td></tr>';
     }
     (inv.lineItems || []).forEach(function (line) {
+      if (!line || !(line.amount > 0)) return;
       html += '<tr><td class="desc">' + escHtml(line.description || 'Additional line') + '<div class="sub">one-time</div></td><td class="num">' + fmtMoneyPlain(line.amount, currency) + '</td></tr>';
     });
     return html;
+  }
+  function printTaxRowsHtml(inv, subtotal) {
+    return invoiceTaxComponents(inv, subtotal).filter(function (component) { return component.amount > 0; }).map(function (component) {
+      return '<div class="t-row"><span>' + escHtml(component.label) + ' (' + component.rate + '%)</span><span class="t-val">' +
+        fmtMoneyPlain(component.amount, inv.currency) + '</span></div>';
+    }).join('');
+  }
+  /* Structured charge lines shared by the PDF attachment and the email
+     summary, so both documents describe the invoice identically. */
+  function invoiceChargeLines(invoice) {
+    var currency = invoice.currency;
+    var lines = [];
+    var hasNegotiatedLine = false;
+    (Array.isArray(invoice.breakdown) ? invoice.breakdown : []).forEach(function (row) {
+      if (!row || !(numOf(row.appliedFee) > 0)) return;
+      var title = '';
+      var detail = '';
+      if (row.kind === 'minimum') {
+        title = 'Software subscription - ' + monthLabel(invoice.month);
+        detail = 'Minimum monthly fee (first CA $20,000)';
+      } else if (row.kind === 'negotiated') {
+        title = 'Negotiated fee (above CA $3,000,000)';
+        detail = 'Agreed amount';
+        hasNegotiatedLine = true;
+      } else {
+        title = 'Software subscription - ' + strOf(row.label);
+        detail = row.ratePct + '% of ' + fmtMoneyPlain(row.revenueInBracket, currency) + ' in this bracket' +
+          (row.capped ? ', capped at ' + fmtMoneyPlain(row.cap, currency) : '');
+      }
+      lines.push({ title: title, detail: detail, amount: round2(numOf(row.appliedFee)) });
+    });
+    if (invoice.revenue > NEGOTIATED_FROM && numOf(invoice.negotiatedFee) > 0 && !hasNegotiatedLine) {
+      lines.push({
+        title: 'Negotiated fee (above CA $3,000,000)',
+        detail: 'Agreed amount',
+        amount: round2(numOf(invoice.negotiatedFee))
+      });
+    }
+    if (invoice.supportTypeName && numOf(invoice.supportTypeFee) > 0) {
+      lines.push({
+        title: 'Support - ' + invoice.supportTypeName,
+        detail: 'Monthly support fee',
+        amount: round2(numOf(invoice.supportTypeFee))
+      });
+    }
+    (invoice.lineItems || []).forEach(function (line) {
+      if (!line || !(numOf(line.amount) > 0)) return;
+      lines.push({
+        title: strOf(line.description) || 'Additional line',
+        detail: 'One-time charge',
+        amount: round2(numOf(line.amount))
+      });
+    });
+    return lines;
+  }
+
+  /* ── PDF attachment ──
+     requestExportPdf produces printable HTML, not a PDF. A real PDF is drawn
+     here with the built-in Helvetica fonts, then uploaded with
+     requestUploadBinary so requestSendEmail can attach a .pdf file. */
+  var PDF_TEXT_REPLACEMENTS = {
+    '\u015f': 's', '\u015e': 'S', '\u011f': 'g', '\u011e': 'G',
+    '\u0131': 'i', '\u0130': 'I', '\u2013': '-', '\u2014': '-',
+    '\u2212': '-', '\u2018': "'", '\u2019': "'", '\u201c': '"',
+    '\u201d': '"', '\u2026': '...', '\u00b7': '|', '\u2022': '-',
+    '\u20ac': 'EUR', '\u2122': '(TM)', '\u00a0': ' '
+  };
+  function pdfSanitizeText(value) {
+    var text = value === null || value === undefined ? '' : String(value);
+    var result = '';
+    for (var i = 0; i < text.length; i++) {
+      var character = text.charAt(i);
+      if (Object.prototype.hasOwnProperty.call(PDF_TEXT_REPLACEMENTS, character)) {
+        result += PDF_TEXT_REPLACEMENTS[character];
+        continue;
+      }
+      var characterCode = text.charCodeAt(i);
+      if (characterCode === 10 || characterCode === 13) result += ' ';
+      else if (characterCode >= 32 && characterCode <= 255) result += character;
+      else result += '?';
+    }
+    return result;
+  }
+  function pdfEscapeText(value) {
+    return pdfSanitizeText(value)
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
+  }
+  var _pdfMeasureContext = null;
+  function pdfMeasureContext() {
+    if (_pdfMeasureContext) return _pdfMeasureContext;
+    try {
+      var canvas = document.createElement('canvas');
+      _pdfMeasureContext = canvas.getContext('2d');
+    } catch (error) {
+      _pdfMeasureContext = null;
+    }
+    return _pdfMeasureContext;
+  }
+  function pdfTextWidth(value, fontSize, isBold) {
+    var text = pdfSanitizeText(value);
+    var context = pdfMeasureContext();
+    if (context) {
+      context.font = (isBold ? '700 ' : '400 ') + fontSize + 'px Helvetica, Arial, sans-serif';
+      return context.measureText(text).width;
+    }
+    return text.length * fontSize * (isBold ? 0.54 : 0.51);
+  }
+  function pdfWrapText(value, maxWidth, fontSize, isBold) {
+    var paragraphs = String(value === null || value === undefined ? '' : value).split(/\r?\n/);
+    var lines = [];
+    paragraphs.forEach(function (paragraph) {
+      var words = pdfSanitizeText(paragraph).split(/\s+/).filter(function (word) { return !!word; });
+      if (!words.length) {
+        if (paragraphs.length > 1) lines.push('');
+        return;
+      }
+      var currentLine = '';
+      words.forEach(function (word) {
+        var candidate = currentLine ? currentLine + ' ' + word : word;
+        if (currentLine && pdfTextWidth(candidate, fontSize, isBold) > maxWidth) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = candidate;
+        }
+      });
+      if (currentLine) lines.push(currentLine);
+    });
+    return lines;
+  }
+  function pdfTruncateText(value, maxWidth, fontSize, isBold) {
+    var text = pdfSanitizeText(value);
+    if (pdfTextWidth(text, fontSize, isBold) <= maxWidth) return text;
+    var ellipsis = '...';
+    while (text.length && pdfTextWidth(text + ellipsis, fontSize, isBold) > maxWidth) {
+      text = text.slice(0, -1);
+    }
+    return text + ellipsis;
+  }
+  function pdfColorFromHex(hexColor) {
+    var rgb = hexToRgb(hexColor);
+    if (!rgb) return '0.200 0.200 0.200';
+    return (rgb.r / 255).toFixed(3) + ' ' + (rgb.g / 255).toFixed(3) + ' ' + (rgb.b / 255).toFixed(3);
+  }
+  function buildInvoicePdfDataUrl(invoice) {
+    var pageWidth = 595.28;
+    var pageHeight = 841.89;
+    var marginX = 48;
+    var contentWidth = pageWidth - marginX * 2;
+    var company = companyDetails();
+    var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
+    var designTokens = invoiceDesignTokens(design);
+    var theme = {
+      accent: pdfColorFromHex(designTokens.accent),
+      accentStrong: pdfColorFromHex(designTokens.strong),
+      accentSoft: pdfColorFromHex(mixHexColors(designTokens.accent, '#ffffff', 0.92)),
+      accentLine: pdfColorFromHex(mixHexColors(designTokens.accent, '#ffffff', 0.72)),
+      ink: pdfColorFromHex('#0f172a'),
+      muted: pdfColorFromHex('#64748b'),
+      line: pdfColorFromHex('#e2e8f0'),
+      white: '1.000 1.000 1.000'
+    };
+    var currency = invoice.currency || 'CAD';
+    var invoiceDueDate = dueDateForInvoice(invoice);
+    var customerName = invoice.customerName || (findCustomerById(invoice.customerId) || {}).name || 'Customer';
+    var customerAddress = invoice.customerAddress || (findCustomerById(invoice.customerId) || {}).address || '';
+    var customerEmail = invoice.customerEmail || (findCustomerById(invoice.customerId) || {}).email || '';
+    var subtotal = invoice.subtotal !== undefined ? invoice.subtotal : round2(invoice.fee + invoice.extraTotal);
+    var taxComponents = invoiceTaxComponents(invoice, subtotal).filter(function (component) { return component.amount > 0; });
+    var chargeLines = invoiceChargeLines(invoice);
+    var companyAddressLines = (company.addressLines && company.addressLines.length) ? company.addressLines : (company.address ? [company.address] : []);
+    var contactLine = [company.email, company.phone, company.website]
+      .filter(function (part) { return part && String(part).trim(); })
+      .join(' | ');
+    var companyTaxLine = company.taxRegistrationNumber ? company.taxRegistrationLabel + ' ' + company.taxRegistrationNumber : '';
+    var pages = [];
+    var pageContent = '';
+    var cursorY = 0;
+
+    function addCommand(command) { pageContent += command + '\n'; }
+    function textCommand(x, y, value, fontSize, fontName, color) {
+      return 'BT /' + fontName + ' ' + fontSize.toFixed(2) + ' Tf ' + color + ' rg ' +
+        x.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + pdfEscapeText(value) + ') Tj ET';
+    }
+    function textRightCommand(rightX, y, value, fontSize, fontName, color) {
+      var x = rightX - pdfTextWidth(value, fontSize, fontName === 'F2');
+      return textCommand(x, y, value, fontSize, fontName, color);
+    }
+    function fillRectCommand(x, y, width, height, color) {
+      return color + ' rg ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' ' +
+        width.toFixed(2) + ' ' + height.toFixed(2) + ' re f';
+    }
+    function strokeRectCommand(x, y, width, height, color, thickness) {
+      return color + ' RG ' + (thickness || 0.6).toFixed(2) + ' w ' +
+        x.toFixed(2) + ' ' + y.toFixed(2) + ' ' + width.toFixed(2) + ' ' + height.toFixed(2) + ' re S';
+    }
+    function lineCommand(x1, y1, x2, y2, color, thickness) {
+      return color + ' RG ' + (thickness || 0.6).toFixed(2) + ' w ' +
+        x1.toFixed(2) + ' ' + y1.toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' l S';
+    }
+    function finishPage() {
+      if (pageContent) {
+        pages.push(pageContent);
+        pageContent = '';
+      }
+    }
+    function drawItemsHeader() {
+      var headerTop = cursorY;
+      addCommand(fillRectCommand(marginX, headerTop - 20, contentWidth, 20, theme.accent));
+      addCommand(textCommand(marginX + 9, headerTop - 14, 'DESCRIPTION', 7.8, 'F2', theme.white));
+      addCommand(textRightCommand(pageWidth - marginX - 9, headerTop - 14, 'AMOUNT (' + currency + ')', 7.8, 'F2', theme.white));
+      cursorY = headerTop - 30;
+    }
+    function drawFirstPageHeader() {
+      addCommand(fillRectCommand(0, pageHeight - 7, pageWidth, 7, theme.accent));
+      var brandMarkX = marginX;
+      var brandMarkY = 760;
+      var brandMarkSize = 30;
+      addCommand(fillRectCommand(brandMarkX, brandMarkY, brandMarkSize, brandMarkSize, theme.accent));
+      var brandInitials = initialsOf(company.name || 'Co');
+      var initialsFontSize = 11;
+      var initialsWidth = pdfTextWidth(brandInitials, initialsFontSize, true);
+      addCommand(textCommand(brandMarkX + (brandMarkSize - initialsWidth) / 2, brandMarkY + 10,
+        brandInitials, initialsFontSize, 'F2', theme.white));
+      var companyTextX = brandMarkX + brandMarkSize + 10;
+      addCommand(textCommand(companyTextX, 790,
+        pdfTruncateText(company.name || 'Your Company', 250, 18, true), 18, 'F2', theme.ink));
+      var headerY = 772;
+      companyAddressLines.forEach(function (line) {
+        addCommand(textCommand(companyTextX, headerY, pdfTruncateText(line, 250, 9, false), 9, 'F1', theme.muted));
+        headerY -= 11;
+      });
+      if (contactLine) {
+        addCommand(textCommand(companyTextX, headerY, pdfTruncateText(contactLine, 280, 8.5, false), 8.5, 'F1', theme.muted));
+        headerY -= 11;
+      }
+      if (companyTaxLine) {
+        addCommand(textCommand(companyTextX, headerY, pdfTruncateText(companyTaxLine, 280, 8, false), 8, 'F1', theme.muted));
+      }
+      addCommand(textRightCommand(pageWidth - marginX, 790, 'INVOICE', 25, 'F2', theme.accentStrong));
+      addCommand(textRightCommand(pageWidth - marginX, 772,
+        invoice.number ? 'No. ' + invoice.number : 'Unnumbered', 9, 'F1', theme.muted));
+      if (invoice.status !== 'draft') {
+        var statusText = invoiceStatusLabel(invoice.status).toUpperCase();
+        var statusWidth = pdfTextWidth(statusText, 7.5, true) + 16;
+        var statusX = pageWidth - marginX - statusWidth;
+        addCommand(fillRectCommand(statusX, 744, statusWidth, 15, theme.accentSoft));
+        addCommand(strokeRectCommand(statusX, 744, statusWidth, 15, theme.accentLine, 0.5));
+        addCommand(textCommand(statusX + 8, 748.5, statusText, 7.5, 'F2', theme.accentStrong));
+      }
+      addCommand(lineCommand(marginX, 720, pageWidth - marginX, 720, theme.line, 0.8));
+
+      var metaY = 660;
+      var metaHeight = 44;
+      addCommand(fillRectCommand(marginX, metaY, contentWidth, metaHeight, theme.accentSoft));
+      addCommand(strokeRectCommand(marginX, metaY, contentWidth, metaHeight, theme.accentLine, 0.5));
+      var columnWidth = contentWidth / 3;
+      [
+        { label: 'Issue date', value: fmtDate(invoice.issuedAt) },
+        { label: 'Due date', value: fmtDate(invoiceDueDate) },
+        { label: 'Billing period', value: monthLabel(invoice.month) }
+      ].forEach(function (item, index) {
+        var columnX = marginX + index * columnWidth + 12;
+        addCommand(textCommand(columnX, metaY + 28, item.label.toUpperCase(), 7, 'F2', theme.muted));
+        addCommand(textCommand(columnX, metaY + 13, pdfTruncateText(item.value, columnWidth - 22, 9, true), 9, 'F2', theme.ink));
+      });
+
+      addCommand(textCommand(marginX, 632, 'BILLED TO', 7.2, 'F2', theme.muted));
+      addCommand(textCommand(marginX, 617, pdfTruncateText(customerName, 250, 11.5, true), 11.5, 'F2', theme.ink));
+      var customerLineY = 603;
+      pdfWrapText(customerAddress, 250, 8.5, false).slice(0, 3).forEach(function (line) {
+        addCommand(textCommand(marginX, customerLineY, line, 8.5, 'F1', theme.muted));
+        customerLineY -= 10;
+      });
+      if (customerEmail) {
+        addCommand(textCommand(marginX, customerLineY, pdfTruncateText(customerEmail, 250, 8.5, false), 8.5, 'F1', theme.muted));
+      }
+
+      var dueBoxWidth = 210;
+      var dueBoxX = pageWidth - marginX - dueBoxWidth;
+      var dueBoxY = 580;
+      var dueBoxHeight = 64;
+      addCommand(fillRectCommand(dueBoxX, dueBoxY, dueBoxWidth, dueBoxHeight, theme.accentSoft));
+      addCommand(strokeRectCommand(dueBoxX, dueBoxY, dueBoxWidth, dueBoxHeight, theme.accentLine, 0.5));
+      addCommand(textCommand(dueBoxX + 12, dueBoxY + 47, 'AMOUNT DUE', 7.2, 'F2', theme.muted));
+      var totalText = currency + ' ' + fmtPlainNumber(invoice.total);
+      var totalFontSize = 17;
+      while (totalFontSize > 10 && pdfTextWidth(totalText, totalFontSize, true) > dueBoxWidth - 24) totalFontSize -= 0.5;
+      addCommand(textRightCommand(dueBoxX + dueBoxWidth - 12, dueBoxY + 28, totalText, totalFontSize, 'F2', theme.accentStrong));
+      addCommand(textRightCommand(dueBoxX + dueBoxWidth - 12, dueBoxY + 12,
+        invoiceDueDate ? 'Due ' + fmtDate(invoiceDueDate) : '', 8, 'F1', theme.muted));
+      cursorY = 556;
+    }
+    function startPage(isFirstPage) {
+      pageContent = '';
+      if (isFirstPage) {
+        drawFirstPageHeader();
+      } else {
+        addCommand(textCommand(marginX, 790, pdfTruncateText(company.name || 'Invoice', 260, 11, true), 11, 'F2', theme.ink));
+        addCommand(textRightCommand(pageWidth - marginX, 790, invoice.number || '', 9, 'F1', theme.muted));
+        addCommand(lineCommand(marginX, 778, pageWidth - marginX, 778, theme.line, 0.8));
+        cursorY = 758;
+      }
+    }
+    function drawItemLine(line) {
+      var titleLines = pdfWrapText(line.title, contentWidth - 120, 9.5, true);
+      var detailLines = line.detail ? pdfWrapText(line.detail, contentWidth - 120, 8, false) : [];
+      var rowHeight = 10 + titleLines.length * 12 + detailLines.length * 10;
+      if (cursorY - rowHeight < 100) {
+        finishPage();
+        startPage(false);
+        drawItemsHeader();
+      }
+      var lineY = cursorY - 10;
+      titleLines.forEach(function (text) {
+        addCommand(textCommand(marginX, lineY, text, 9.5, 'F2', theme.ink));
+        lineY -= 12;
+      });
+      detailLines.forEach(function (text) {
+        addCommand(textCommand(marginX, lineY, text, 8, 'F1', theme.muted));
+        lineY -= 10;
+      });
+      addCommand(textRightCommand(pageWidth - marginX, cursorY - 10, fmtPlainNumber(line.amount), 9.5, 'F2', theme.ink));
+      cursorY -= rowHeight + 3;
+      addCommand(lineCommand(marginX, cursorY + 2, pageWidth - marginX, cursorY + 2, theme.line, 0.5));
+    }
+    function drawTotals() {
+      var neededHeight = 70 + (taxComponents.length + 2) * 15;
+      if (cursorY - neededHeight < 90) {
+        finishPage();
+        startPage(false);
+        cursorY = 730;
+      }
+      var boxWidth = 238;
+      var boxX = pageWidth - marginX - boxWidth;
+      var topY = cursorY - 4;
+      var subtotalY = topY - 18;
+      var lastTaxY = subtotalY - taxComponents.length * 15;
+      var totalY = lastTaxY - 22;
+      var boxBottom = totalY - 10;
+      var boxTop = topY + 4;
+      addCommand(fillRectCommand(boxX, boxBottom, boxWidth, boxTop - boxBottom, theme.white));
+      addCommand(strokeRectCommand(boxX, boxBottom, boxWidth, boxTop - boxBottom, theme.line, 0.7));
+      addCommand(textCommand(boxX + 12, subtotalY, 'Subtotal', 8.5, 'F1', theme.muted));
+      addCommand(textRightCommand(boxX + boxWidth - 12, subtotalY, fmtPlainNumber(subtotal), 8.5, 'F2', theme.ink));
+      taxComponents.forEach(function (component, index) {
+        var taxY = subtotalY - (index + 1) * 15;
+        addCommand(textCommand(boxX + 12, taxY, component.label + ' (' + component.rate + '%)', 8.5, 'F1', theme.muted));
+        addCommand(textRightCommand(boxX + boxWidth - 12, taxY, fmtPlainNumber(component.amount), 8.5, 'F2', theme.ink));
+      });
+      addCommand(fillRectCommand(boxX, totalY - 8, boxWidth, 28, theme.accentSoft));
+      addCommand(lineCommand(boxX, totalY + 18, boxX + boxWidth, totalY + 18, theme.accent, 1));
+      addCommand(textCommand(boxX + 12, totalY, 'Total due', 9.5, 'F2', theme.accentStrong));
+      addCommand(textRightCommand(boxX + boxWidth - 12, totalY, currency + ' ' + fmtPlainNumber(invoice.total), 9.5, 'F2', theme.accentStrong));
+      cursorY = boxBottom - 18;
+    }
+    function drawNotes() {
+      var paymentText = strOf(company.paymentInstructions) || strOf(invoice.notes);
+      if (!paymentText) return;
+      var noteLines = pdfWrapText(paymentText, contentWidth, 8.5, false);
+      if (noteLines.length > 8) noteLines = noteLines.slice(0, 8).concat('...');
+      var neededHeight = 26 + noteLines.length * 11;
+      if (cursorY - neededHeight < 80) {
+        finishPage();
+        startPage(false);
+        cursorY = 730;
+      }
+      addCommand(textCommand(marginX, cursorY, company.paymentInstructions ? 'PAYMENT DETAILS' : 'NOTES', 7.5, 'F2', theme.muted));
+      cursorY -= 14;
+      noteLines.forEach(function (line) {
+        addCommand(textCommand(marginX, cursorY, line, 8.5, 'F1', theme.ink));
+        cursorY -= 11;
+      });
+    }
+    function footerCommand(pageIndex, totalPages) {
+      var footerText = (company.name || 'Invoice') + (invoice.number ? ' | ' + invoice.number : '');
+      return lineCommand(marginX, 46, pageWidth - marginX, 46, theme.line, 0.6) +
+        '\n' + textCommand(marginX, 32, pdfTruncateText(footerText, 330, 7.5, false), 7.5, 'F1', theme.muted) +
+        '\n' + textRightCommand(pageWidth - marginX, 32, 'Page ' + pageIndex + ' of ' + totalPages, 7.5, 'F1', theme.muted);
+    }
+
+    startPage(true);
+    drawItemsHeader();
+    if (chargeLines.length) {
+      chargeLines.forEach(drawItemLine);
+    } else {
+      addCommand(textCommand(marginX, cursorY - 10, 'No charge lines.', 9, 'F1', theme.muted));
+      cursorY -= 28;
+    }
+    drawTotals();
+    drawNotes();
+    if (company.invoiceFooterNote) {
+      if (cursorY - 30 > 70) {
+        cursorY -= 8;
+        addCommand(textCommand(marginX, cursorY, pdfTruncateText(company.invoiceFooterNote, contentWidth, 8, false), 8, 'F1', theme.muted));
+      }
+    }
+    finishPage();
+
+    var pageTotal = pages.length;
+    pages = pages.map(function (content, index) {
+      return content + footerCommand(index + 1, pageTotal);
+    });
+
+    var kids = [];
+    for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
+      kids.push((5 + pageIndex * 2) + ' 0 R');
+    }
+    var fontOne = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+    var fontTwo = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+    var catalog = '<< /Type /Catalog /Pages 2 0 R >>';
+    var pageTree = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';
+    var objects = [null, catalog, pageTree, fontOne, fontTwo];
+    for (var index = 0; index < pages.length; index++) {
+      var pageObjectNumber = 5 + index * 2;
+      var contentObjectNumber = pageObjectNumber + 1;
+      objects[pageObjectNumber] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageWidth + ' ' + pageHeight + ']' +
+        ' /Resources << /ProcSet [/PDF /Text] /Font << /F1 3 0 R /F2 4 0 R >> >>' +
+        ' /Contents ' + contentObjectNumber + ' 0 R >>';
+      objects[contentObjectNumber] = '<< /Length ' + pages[index].length + ' >>\nstream\n' + pages[index] + '\nendstream';
+    }
+    var pdf = '%PDF-1.4\n';
+    var offsets = [0];
+    for (var objectNumber = 1; objectNumber < objects.length; objectNumber++) {
+      offsets[objectNumber] = pdf.length;
+      pdf += objectNumber + ' 0 obj\n' + objects[objectNumber] + '\nendobj\n';
+    }
+    var xrefOffset = pdf.length;
+    pdf += 'xref\n0 ' + objects.length + '\n';
+    pdf += '0000000000 65535 f \n';
+    for (var offsetIndex = 1; offsetIndex < objects.length; offsetIndex++) {
+      pdf += String(offsets[offsetIndex]).padStart(10, '0') + ' 00000 n \n';
+    }
+    pdf += 'trailer\n<< /Size ' + objects.length + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF';
+    return 'data:application/pdf;base64,' + btoa(pdf);
   }
 
   function buildInvoicePrintHtml(inv) {
     var currency = inv.currency;
     var company = companyDetails();
+    var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
+    var designTokens = invoiceDesignTokens(design);
+    var accentColor = designTokens.accent;
+    var accentStrong = designTokens.strong;
+    var accentSoft = designTokens.soft;
+    var accentLine = designTokens.line;
+    var fontStack = designTokens.fontStack;
+    var pageClass = 'page' + (design.zebraRows ? ' zebra' : '') + (design.showSectionRules ? '' : ' no-rules');
     var customerName = inv.customerName || (findCustomerById(inv.customerId) || {}).name || 'Customer';
     var customerAddress = inv.customerAddress || (findCustomerById(inv.customerId) || {}).address || '';
     var customerEmail = inv.customerEmail || (findCustomerById(inv.customerId) || {}).email || '';
+    var invoiceDueDate = dueDateForInvoice(inv);
     var waterfallRows = printWaterfallRowsHtml(inv);
     var extrasRows = printExtrasRowsHtml(inv);
+    var hasPrintedRows = !!(waterfallRows || extrasRows);
     var subtotal = inv.subtotal !== undefined ? inv.subtotal : round2(inv.fee + inv.extraTotal);
-    var logoHtml = company.logoUrl
-      ? '<img class="logo" src="' + escHtml(company.logoUrl) + '" alt="' + escHtml(company.name) + '">'
-      : companyMonogramHtml();
-    var contactLine = [company.address, company.email, company.phone]
+    var headerLeftLogos = printLogoGroupHtml(company, 'header-left');
+    var headerRightLogos = printLogoGroupHtml(company, 'header-right', 'logo-group-right');
+    var footerLeftLogos = printLogoGroupHtml(company, 'footer-left', 'logo-group-foot');
+    var footerRightLogos = printLogoGroupHtml(company, 'footer-right', 'logo-group-foot');
+    var logoHtml = headerLeftLogos || companyMonogramHtml();
+    var contactLine = [company.email, company.phone, company.website]
       .filter(function (part) { return part && String(part).trim(); })
       .join(' · ');
+    var companyAddressHtml = (company.addressLines || []).map(function (line) { return escHtml(line); }).join('<br>') || escHtml(company.address);
+    var companyTaxLine = company.taxRegistrationNumber ? company.taxRegistrationLabel + ' ' + company.taxRegistrationNumber : '';
     var questionLine = [company.email ? 'Questions? ' + company.email : '', company.phone || '']
       .filter(function (part) { return part && String(part).trim(); })
       .join(' · ');
-    return '<html><head><meta charset="utf-8"><title>Invoice ' + escHtml(inv.number || 'Draft') + '</title><style>' +
-      'body{font-family:Inter,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:#0f172a;margin:0;background:#eef1f6;font-size:12.5px;line-height:1.6}' +
-      '.page{max-width:720px;min-height:297mm;margin:0 auto;background:#ffffff;padding:54px 54px 40px;display:flex;flex-direction:column}' +
-      '.head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}' +
-      '.brand{display:flex;align-items:center;gap:13px}' +
-      '.brand-mark{width:40px;height:40px;border-radius:11px;background:#4f46e5;color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;letter-spacing:.4px;flex:0 0 auto}' +
+    return '<html><head><meta charset="utf-8"><title>Invoice' + (inv.number ? ' ' + escHtml(inv.number) : '') + '</title><style>' +
+      ':root{--accent:' + accentColor + ';--accent-strong:' + accentStrong + ';--accent-soft:' + accentSoft + ';--accent-line:' + accentLine + ';--fs:' + design.fontSize + 'px}' +
+      '*{box-sizing:border-box}' +
+      'body{font-family:' + fontStack + ';color:#0f172a;margin:0;background:#eef1f6;font-size:var(--fs);line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+      '.page{max-width:760px;min-height:297mm;margin:0 auto;background:#ffffff;padding:48px 52px 34px;display:flex;flex-direction:column;border-top:6px solid var(--accent);box-shadow:0 12px 40px rgba(15,23,42,.10)}' +
+      '.head{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;padding-bottom:20px;border-bottom:1px solid #e2e8f0}' +
+      '.brand{display:flex;align-items:flex-start;gap:14px;min-width:0}' +
+      '.brand-text{min-width:0}' +
+      '.brand-mark{width:42px;height:42px;border-radius:12px;background:var(--accent);color:#ffffff;display:inline-flex;align-items:center;justify-content:center;font-weight:750;font-size:14px;letter-spacing:.4px;flex:0 0 auto}' +
       '.logo{max-height:40px;max-width:160px;object-fit:contain}' +
-      '.co{font-size:15px;font-weight:700;letter-spacing:-.1px}' +
-      '.co-sub{font-size:11.5px;color:#64748b;margin-top:2px}' +
-      '.head-right{text-align:right}' +
-      '.doc-title{font-size:40px;font-weight:600;letter-spacing:-1.2px;line-height:1.02}' +
-      '.doc-no{font-size:11.5px;color:#64748b;margin-top:7px;white-space:nowrap}' +
-      '.status{display:inline-flex;align-items:center;gap:7px;margin-top:9px;font-size:10.5px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#334155}' +
-      '.status-dot{width:7px;height:7px;border-radius:50%;background:#4f46e5}' +
-      '.rule{height:1px;background:#e2e8f0;position:relative;margin:28px 0 32px}' +
-      '.rule::before{content:"";position:absolute;top:-2px;left:0;width:68px;height:3px;background:#4f46e5}' +
-      '.label{font-size:9.5px;font-weight:700;letter-spacing:1.9px;text-transform:uppercase;color:#64748b}' +
-      '.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}' +
-      '.meta .v{margin-top:5px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}' +
-      '.split{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:start;margin-top:36px}' +
-      '.bill-name{margin-top:7px;font-size:15px;font-weight:600}' +
-      '.bill-line{font-size:12.5px;color:#64748b;margin-top:2px}' +
-      '.due{text-align:right}' +
-      '.due-amount{margin-top:7px;font-size:30px;font-weight:700;letter-spacing:-.6px;font-variant-numeric:tabular-nums}' +
-      '.due-amount .currency{font-size:15px;font-weight:600;color:#64748b;margin-right:6px}' +
-      '.due-date{font-size:11.5px;color:#64748b;margin-top:3px}' +
-      '.sec{margin-top:28px}' +
-      '.sec-title{font-size:10px;font-weight:700;letter-spacing:2.2px;text-transform:uppercase;color:#0f172a;padding-bottom:8px;border-bottom:1px solid #e2e8f0}' +
-      '.lines{width:100%;border-collapse:collapse}' +
-      '.lines th{text-align:left;font-size:9.5px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:#64748b;padding:10px 0 6px}' +
+      '.logo-group{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:290px}' +
+      '.logo-group .logo{max-height:34px;max-width:124px}' +
+      '.logo-group-right{justify-content:flex-end;margin-bottom:7px;max-width:240px}' +
+      '.co{font-size:calc(var(--fs) + 3px);font-weight:800;letter-spacing:-.25px;line-height:1.2}' +
+      '.co-address{font-size:calc(var(--fs) - 2px);color:#475569;margin-top:6px;line-height:1.5}' +
+      '.co-contact{font-size:calc(var(--fs) - 2px);color:#64748b;margin-top:4px;line-height:1.45}' +
+      '.co-tax{font-size:calc(var(--fs) - 2.5px);color:#64748b;margin-top:4px;line-height:1.4}' +
+      '.head-right{text-align:right;display:flex;flex-direction:column;align-items:flex-end}' +
+      '.doc-title{font-size:calc(var(--fs) + 19px);font-weight:800;letter-spacing:.7px;line-height:1;text-transform:uppercase;color:#0f172a}' +
+      '.doc-no{font-size:calc(var(--fs) - 1px);color:#64748b;margin-top:7px;white-space:nowrap}' +
+      '.status{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:4px 9px;border:1px solid var(--accent-line);border-radius:999px;background:var(--accent-soft);font-size:calc(var(--fs) - 2px);font-weight:750;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent-strong)}' +
+      '.status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}' +
+      '.rule{height:4px;border-radius:99px;background:linear-gradient(90deg,var(--accent) 0 72px,#e2e8f0 72px 100%);margin:24px 0 22px}' +
+      '.label{font-size:calc(var(--fs) - 3px);font-weight:750;letter-spacing:1.7px;text-transform:uppercase;color:#64748b}' +
+      '.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:10px;padding:13px 16px}' +
+      '.meta-item{padding:0 16px;border-left:1px solid var(--accent-line);min-width:0}' +
+      '.meta-item:first-child{padding-left:0;border-left:none}' +
+      '.meta-item:last-child{padding-right:0}' +
+      '.meta .v{margin-top:4px;font-size:calc(var(--fs) + .5px);font-weight:650;font-variant-numeric:tabular-nums;line-height:1.35}' +
+      '.split{display:grid;grid-template-columns:1fr 300px;gap:26px;align-items:stretch;margin-top:28px}' +
+      '.billed{padding:2px 0 2px 15px;border-left:3px solid var(--accent);min-width:0}' +
+      '.bill-name{margin-top:7px;font-size:calc(var(--fs) + 2.5px);font-weight:700;letter-spacing:-.15px}' +
+      '.bill-line{font-size:calc(var(--fs) - .5px);color:#64748b;margin-top:3px;line-height:1.5}' +
+      '.due{display:flex;flex-direction:column;justify-content:center;padding:15px 18px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-soft);text-align:right}' +
+      '.due-amount{margin-top:5px;font-size:calc(var(--fs) + 14px);font-weight:800;letter-spacing:-.7px;font-variant-numeric:tabular-nums;color:var(--accent-strong);line-height:1.15}' +
+      '.due-amount .currency{font-size:calc(var(--fs) + 1px);font-weight:700;color:#475569;margin-right:6px}' +
+      '.due-date{font-size:calc(var(--fs) - 2px);color:#64748b;margin-top:3px}' +
+      '.sec{margin-top:30px}' +
+      '.sec-title{display:flex;align-items:center;gap:8px;font-size:calc(var(--fs) - 2px);font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent-strong);padding-bottom:9px;border-bottom:2px solid var(--accent)}' +
+      '.sec-title::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;flex:0 0 auto}' +
+      '.lines{width:100%;border-collapse:separate;border-spacing:0}' +
+      '.lines th{text-align:left;font-size:calc(var(--fs) - 3px);font-weight:750;letter-spacing:1.4px;text-transform:uppercase;color:var(--accent-strong);background:var(--accent-soft);padding:9px 10px;border-bottom:1px solid var(--accent-line)}' +
+      '.lines th:first-child{border-radius:7px 0 0 0}' +
+      '.lines th:last-child{border-radius:0 7px 0 0}' +
       '.lines th.num{text-align:right}' +
-      '.lines td{padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:12.5px;vertical-align:baseline;line-height:1.45}' +
-      '.lines tr:last-child td{border-bottom:none}' +
+      '.lines td{padding:10px;border-bottom:1px solid #e2e8f0;font-size:calc(var(--fs) - .5px);vertical-align:top;line-height:1.45}' +
+      '.lines tbody tr:last-child td{border-bottom:none}' +
       '.lines td.desc{color:#334155}' +
-      '.lines td.num{text-align:right;color:#334155;white-space:nowrap;font-variant-numeric:tabular-nums}' +
-      '.lines .sub{font-size:10.5px;color:#64748b;margin-top:1px}' +
-      '.totals{margin-top:28px;display:flex;justify-content:flex-end}' +
-      '.totals-inner{width:300px}' +
-      '.t-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;font-size:12.5px;color:#334155}' +
-      '.t-row .t-val{font-variant-numeric:tabular-nums}' +
-      '.t-row.t-total{margin-top:9px;padding-top:13px;border-top:1.5px solid #0f172a;font-size:15px;font-weight:700;color:#0f172a}' +
-      '.t-row.t-total .t-val{font-size:19px;letter-spacing:-.4px}' +
-      '.notes{margin-top:26px;max-width:540px;font-size:11.5px;color:#64748b;white-space:pre-line}' +
-      '.footer-note{margin-top:8px;font-size:10.5px;color:#94a3b8}' +
-      '.foot{margin-top:auto;padding-top:36px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;gap:16px;font-size:10.5px;color:#64748b}' +
-      '.foot .accent{color:#4f46e5;font-weight:600}' +
-      '@media print{body{background:#ffffff}.page{min-height:auto}.lines tr{break-inside:avoid}}' +
-      '</style></head><body><div class="page">' +
+      '.lines td.num{text-align:right;color:#0f172a;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650;border-left:1px solid #e2e8f0}' +
+      '.lines .sub{font-size:calc(var(--fs) - 2.5px);color:#64748b;margin-top:2px;line-height:1.4}' +
+      '.zebra .lines tbody tr:nth-child(even) td{background:#f8fafc}' +
+      '.totals{margin-top:24px;display:flex;justify-content:flex-end}' +
+      '.totals-inner{width:320px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#ffffff}' +
+      '.t-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 14px;border-bottom:1px solid #f1f5f9;font-size:calc(var(--fs) - .5px);color:#334155}' +
+      '.t-row:last-child{border-bottom:none}' +
+      '.t-row .t-val{font-variant-numeric:tabular-nums;font-weight:600}' +
+      '.t-row.t-total{padding:11px 14px;border-top:2px solid var(--accent);border-bottom:none;background:var(--accent-soft);font-size:calc(var(--fs) + 1px);font-weight:750;color:var(--accent-strong)}' +
+      '.t-row.t-total .t-val{font-size:calc(var(--fs) + 5px);letter-spacing:-.4px}' +
+      '.notes{margin-top:22px;max-width:560px;padding:11px 14px;border-left:4px solid var(--accent);border-radius:0 8px 8px 0;background:#f8fafc;font-size:calc(var(--fs) - 1px);color:#475569;white-space:pre-line;line-height:1.55}' +
+      '.footer-note{margin-top:8px;font-size:calc(var(--fs) - 2px);color:#94a3b8}' +
+      '.foot{margin-top:auto;padding-top:20px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:calc(var(--fs) - 2.5px);color:#64748b}' +
+      '.foot-side{display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:330px}' +
+      '.foot-side-right{justify-content:flex-end;text-align:right}' +
+      '.logo-group-foot{max-width:180px}' +
+      '.logo-group-foot .logo{max-height:24px;max-width:88px}' +
+      '.foot .accent{color:var(--accent-strong);font-weight:750}' +
+      '.no-rules .head{border-bottom-color:#f1f5f9}.no-rules .rule{background:#e2e8f0}.no-rules .sec-title{border-bottom-color:#e2e8f0}.no-rules .sec-title::before{display:none}' +
+      '@media print{body{background:#ffffff}.page{min-height:auto;box-shadow:none}.lines tr,.split,.totals,.notes{break-inside:avoid}.lines thead{display:table-header-group}}' +
+      '</style></head><body><div class="' + pageClass + '">' +
       '<div class="head">' +
         '<div class="brand">' + logoHtml +
-          '<div><div class="co">' + escHtml(company.name || 'Your Company') + '</div>' +
-          '<div class="co-sub">' + escHtml(contactLine) + '</div></div>' +
+          '<div class="brand-text"><div class="co">' + escHtml(company.name || 'Your Company') + '</div>' +
+          (companyAddressHtml ? '<div class="co-address">' + companyAddressHtml + '</div>' : '') +
+          (contactLine ? '<div class="co-contact">' + escHtml(contactLine) + '</div>' : '') +
+          (companyTaxLine ? '<div class="co-tax">' + escHtml(companyTaxLine) + '</div>' : '') +
+          '</div>' +
         '</div>' +
-        '<div class="head-right"><div class="doc-title">Invoice</div>' +
-        (company.displayTaxId ? '<div class="doc-no">Tax / GST ID ' + escHtml(company.displayTaxId) + '</div>' : '') +
+        '<div class="head-right">' + headerRightLogos + '<div class="doc-title">Invoice</div>' +
+        '<div class="doc-no">' + (inv.number ? 'No. ' + escHtml(inv.number) : 'Unnumbered') + '</div>' +
         printStatusPillHtml(inv.status) + '</div>' +
       '</div>' +
       '<div class="rule"></div>' +
       '<div class="meta">' +
-        '<div><div class="label">Issue date</div><div class="v">' + fmtDate(inv.issuedAt) + '</div></div>' +
-        '<div><div class="label">Due date</div><div class="v">' + fmtDate(inv.dueDate || '-') + '</div></div>' +
-        '<div><div class="label">Payment terms</div><div class="v">' + escHtml(DB.settings.paymentTerms) + '</div></div>' +
+        '<div class="meta-item"><div class="label">Issue date</div><div class="v">' + fmtDate(inv.issuedAt) + '</div></div>' +
+        '<div class="meta-item"><div class="label">Due date</div><div class="v">' + fmtDate(invoiceDueDate) + '</div></div>' +
+        '<div class="meta-item"><div class="label">Billing period</div><div class="v">' + escHtml(monthLabel(inv.month)) + '</div></div>' +
       '</div>' +
       '<div class="split">' +
-        '<div><div class="label">Billed to</div>' +
+        '<div class="billed"><div class="label">Billed to</div>' +
         '<div class="bill-name">' + escHtml(customerName) + '</div>' +
         (customerAddress ? '<div class="bill-line">' + escHtml(customerAddress) + '</div>' : '') +
         (customerEmail ? '<div class="bill-line">' + escHtml(customerEmail) + '</div>' : '') +
         '</div>' +
         '<div class="due"><div class="label">Amount due</div>' +
         '<div class="due-amount"><span class="currency">' + escHtml(currency) + '</span>' + fmtPlainNumber(inv.total) + '</div>' +
-        '<div class="due-date">Due ' + fmtDate(inv.dueDate || '-') + '</div></div>' +
+        '<div class="due-date">Due ' + fmtDate(invoiceDueDate) + '</div></div>' +
       '</div>' +
-      '<div class="sec"><div class="sec-title">Items</div>' +
-      '<table class="lines">' +
-      '<tr><th>Description</th><th class="num">Amount</th></tr>' +
-      waterfallRows +
-      extrasRows +
-      '</table></div>' +
+      (hasPrintedRows
+        ? '<div class="sec"><div class="sec-title">Items</div>' +
+          '<table class="lines"><thead><tr><th>Description</th><th class="num">Amount</th></tr></thead><tbody>' +
+          waterfallRows +
+          extrasRows +
+          '</tbody></table></div>'
+        : '') +
       '<div class="totals"><div class="totals-inner">' +
       '<div class="t-row"><span>Subtotal</span><span class="t-val">' + fmtMoneyPlain(subtotal, currency) + '</span></div>' +
-      (inv.taxAmount > 0 ? '<div class="t-row"><span>Tax (' + inv.taxRate + '%)</span><span class="t-val">' + fmtMoneyPlain(inv.taxAmount, currency) + '</span></div>' : '') +
+      printTaxRowsHtml(inv, subtotal) +
       '<div class="t-row t-total"><span>Total due</span><span class="t-val">' + fmtMoneyPlain(inv.total, currency) + '</span></div>' +
       '</div></div>' +
       ((company.paymentInstructions || inv.notes) ? '<p class="notes">' + escHtml(company.paymentInstructions || inv.notes) + '</p>' : '') +
       (company.invoiceFooterNote ? '<p class="footer-note">' + escHtml(company.invoiceFooterNote) + '</p>' : '') +
-      '<div class="foot"><span>' + escHtml(company.name || '') + ' &nbsp;·&nbsp; Invoice <span class="accent">' + escHtml(inv.number || 'Draft') + '</span></span>' +
-      (questionLine ? '<span>' + escHtml(questionLine) + '</span>' : '') +
+      '<div class="foot">' +
+        '<div class="foot-side">' + footerLeftLogos +
+          '<span>' + escHtml(company.name || '') + (inv.number ? ' &nbsp;·&nbsp; Invoice <span class="accent">' + escHtml(inv.number) + '</span>' : '') + '</span>' +
+        '</div>' +
+        '<div class="foot-side foot-side-right">' + footerRightLogos +
+          (questionLine ? '<span>' + escHtml(questionLine) + '</span>' : '') +
+        '</div>' +
       '</div>' +
       '</div></body></html>';
   }
@@ -2203,31 +5072,131 @@
   function buildEmailHtml(inv) {
     var currency = inv.currency;
     var company = companyDetails();
+    var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
+    var designTokens = invoiceDesignTokens(design);
+    var emailFont = escHtml(designTokens.fontStack);
+    var accent = designTokens.accent;
+    var accentStrong = designTokens.strong;
+    var accentSoft = mixHexColors(design.accentColor, '#ffffff', 0.92);
+    var accentLine = mixHexColors(design.accentColor, '#ffffff', 0.72);
+    var ink = '#0f172a';
+    var inkSoft = '#334155';
+    var muted = '#64748b';
+    var line = '#e6ebf3';
+    var surface = '#f8fafc';
+    var invoiceDueDate = dueDateForInvoice(inv);
     var customerName = inv.customerName || (findCustomerById(inv.customerId) || {}).name || 'Customer';
-    var emailRows = (printWaterfallRowsHtml(inv) + printExtrasRowsHtml(inv))
-      .replace(/class="desc"/g, 'style="padding:8px 10px;font-size:13px;color:#334155;border-bottom:1px solid #eef2f7"')
-      .replace(/class="num"/g, 'style="padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #eef2f7"')
-      .replace(/class="sub"/g, 'style="font-size:11px;color:#64748b;margin-top:2px"');
     var subtotal = inv.subtotal !== undefined ? inv.subtotal : round2(inv.fee + inv.extraTotal);
-    var logoCell = company.logoUrl
-      ? '<img src="' + escHtml(company.logoUrl) + '" alt="" style="max-height:40px;max-width:160px">'
-      : '<span style="font-size:15px;font-weight:700;color:#0f172a">' + escHtml(company.name || '') + '</span>';
-    return '<p>Dear ' + escHtml(customerName) + ',</p>' +
-      '<p>Please find invoice <strong>' + escHtml(inv.number || 'Draft') + '</strong> for ' + escHtml(monthLabel(inv.month)) + ' below.</p>' +
-      '<table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;background:#ffffff">' +
-      '<tr><td style="padding:10px 0;border-bottom:1px solid #e2e8f0">' + logoCell + '</td><td align="right" style="padding:10px 0;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:600;font-size:18px">Invoice</td></tr>' +
-      '<tr><td style="padding:10px 0;font-size:9.5px;text-transform:uppercase;letter-spacing:1.6px;color:#64748b"><strong>Description</strong></td><td align="right" style="padding:10px 0;font-size:9.5px;text-transform:uppercase;letter-spacing:1.6px;color:#64748b"><strong>Amount</strong></td></tr>' +
-      emailRows +
-      '<tr><td align="right" style="padding:8px 10px">Subtotal</td><td align="right" style="padding:8px 10px">' + fmtMoneyPlain(subtotal, currency) + '</td></tr>' +
-      (inv.taxAmount > 0 ? '<tr><td align="right" style="padding:8px 10px">Tax (' + inv.taxRate + '%)</td><td align="right" style="padding:8px 10px">' + fmtMoneyPlain(inv.taxAmount, currency) + '</td></tr>' : '') +
-      '<tr style="border-top:2px solid #0f172a"><td align="right" style="padding:10px 10px 0"><strong>Total due</strong></td><td align="right" style="padding:10px 10px 0"><strong>' + fmtMoneyPlain(inv.total, currency) + '</strong></td></tr>' +
-      '</table>' +
-      (inv.dueDate ? '<p>Due date: ' + fmtDate(inv.dueDate) + '</p>' : '') +
-      '<p>' + escHtml(DB.settings.paymentTerms) + '.</p>' +
-      (company.paymentInstructions
-        ? '<p style="white-space:pre-line">' + escHtml(company.paymentInstructions) + '</p>'
-        : '<p>Thank you for your business.</p>') +
-      (company.invoiceFooterNote ? '<p style="font-size:12px;color:#64748b">' + escHtml(company.invoiceFooterNote) + '</p>' : '');
+    var taxComponents = invoiceTaxComponents(inv, subtotal).filter(function (component) { return component.amount > 0; });
+    var chargeLines = invoiceChargeLines(inv);
+    var emailLogo = emailLogoGroupHtml(company, ['header-left'], true);
+    var emailFooterLogos = emailLogoGroupHtml(company, ['footer-left', 'footer-right'], false);
+    var emailAddressHtml = (company.addressLines || []).map(function (addressLine) { return escHtml(addressLine); }).join('<br>') || escHtml(company.address);
+    var emailContactLine = [company.email, company.phone, company.website]
+      .filter(function (part) { return part && String(part).trim(); }).join(' · ');
+    var emailTaxLine = company.taxRegistrationNumber ? company.taxRegistrationLabel + ' ' + company.taxRegistrationNumber : '';
+    var questionLine = [company.email ? 'Questions? ' + company.email : '', company.phone || '']
+      .filter(function (part) { return part && String(part).trim(); }).join(' · ');
+
+    var summaryRows = [
+      { label: 'Billing period', value: monthLabel(inv.month) },
+      { label: 'Issue date', value: fmtDate(inv.issuedAt) },
+      { label: 'Due date', value: fmtDate(invoiceDueDate) }
+    ].map(function (row) {
+      return '<tr><td style="padding:5px 0;font-size:13px;line-height:1.45;color:' + muted + ';">' + escHtml(row.label) + '</td>' +
+        '<td align="right" style="padding:5px 0;font-size:13px;line-height:1.45;font-weight:650;color:' + ink + ';">' + escHtml(row.value) + '</td></tr>';
+    }).join('');
+
+    var lineRowsHtml = chargeLines.map(function (lineItem) {
+      return '<tr>' +
+        '<td style="padding:13px 0;border-bottom:1px solid ' + line + ';vertical-align:top;font-size:14px;line-height:1.5;font-weight:650;color:' + ink + ';">' +
+          escHtml(lineItem.title) +
+          (lineItem.detail ? '<div style="margin-top:3px;font-size:12px;line-height:1.5;font-weight:400;color:' + muted + ';">' + escHtml(lineItem.detail) + '</div>' : '') +
+        '</td>' +
+        '<td align="right" style="padding:13px 0 13px 12px;border-bottom:1px solid ' + line + ';vertical-align:top;font-size:14px;line-height:1.5;font-weight:700;color:' + ink + ';white-space:nowrap;">' +
+          escHtml(fmtPlainNumber(lineItem.amount)) +
+        '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="2" style="padding:16px 0;border-bottom:1px solid ' + line + ';font-size:13px;color:' + muted + ';">No charge lines.</td></tr>';
+
+    var taxRowsHtml = taxComponents.map(function (component) {
+      return '<tr><td align="right" style="padding:4px 0;font-size:13px;line-height:1.45;color:' + muted + ';">' +
+          escHtml(component.label) + ' (' + component.rate + '%)</td>' +
+        '<td align="right" style="padding:4px 0;font-size:13px;line-height:1.45;color:' + inkSoft + ';white-space:nowrap;">' +
+          escHtml(fmtPlainNumber(component.amount)) +
+        '</td></tr>';
+    }).join('');
+
+    var paymentText = strOf(company.paymentInstructions) || strOf(inv.notes);
+    var paymentBox = paymentText
+      ? '<div style="margin-top:22px;padding:16px 18px;border:1px solid ' + line + ';border-radius:14px;background:' + surface + ';">' +
+          '<div style="font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:' + muted + ';">' +
+            (company.paymentInstructions ? 'Payment details' : 'Invoice notes') +
+          '</div>' +
+          '<div style="margin-top:8px;font-size:14px;line-height:1.65;color:' + inkSoft + ';white-space:pre-line;">' + escHtml(paymentText) + '</div>' +
+        '</div>'
+      : '';
+
+    return '<style>' +
+      '@media only screen and (max-width:600px){' +
+        '.rbi-mail-body{padding:0 !important}' +
+        '.rbi-mail-summary{padding:14px !important}' +
+        '.rbi-mail-amount{font-size:20px !important}' +
+      '}' +
+      '</style>' +
+      '<div class="rbi-mail-body" style="max-width:640px;margin:0 auto;padding:0;font-family:' + emailFont + ';font-size:15px;line-height:1.6;color:' + inkSoft + ';-webkit-text-size-adjust:100%;">' +
+        '<div style="margin:0 0 20px;padding:0 0 16px;border-bottom:1px solid ' + line + ';">' +
+          '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">' +
+            '<tr>' +
+              '<td style="vertical-align:middle;padding:0;">' +
+                (emailLogo ? '<div style="margin-bottom:8px;">' + emailLogo + '</div>' : '') +
+                '<div style="font-size:16px;line-height:1.3;font-weight:750;color:' + ink + ';">' + escHtml(company.name || 'Your Company') + '</div>' +
+                (emailAddressHtml ? '<div style="margin-top:4px;font-size:11px;line-height:1.5;color:' + muted + ';">' + emailAddressHtml + '</div>' : '') +
+                (emailContactLine ? '<div style="margin-top:2px;font-size:11px;line-height:1.5;color:' + muted + ';">' + escHtml(emailContactLine) + '</div>' : '') +
+                (emailTaxLine ? '<div style="margin-top:2px;font-size:11px;line-height:1.5;color:' + muted + ';">' + escHtml(emailTaxLine) + '</div>' : '') +
+              '</td>' +
+              '<td align="right" style="vertical-align:top;padding-left:12px;">' +
+                '<div style="font-size:10px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:' + accentStrong + ';">Invoice</div>' +
+                '<div style="margin-top:3px;font-size:13px;font-weight:750;color:' + ink + ';white-space:nowrap;">' + escHtml(inv.number || 'Unnumbered') + '</div>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+        '</div>' +
+        '<p style="margin:0 0 8px;font-size:15px;line-height:1.6;color:' + ink + ';">Hello ' + escHtml(customerName) + ',</p>' +
+        '<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:' + inkSoft + ';">Please find invoice <strong style="color:' + ink + ';">' + escHtml(inv.number || 'Unnumbered') + '</strong> for <strong style="color:' + ink + ';">' + escHtml(monthLabel(inv.month)) + '</strong> attached as a PDF. The summary below is for quick reference.</p>' +
+        '<div class="rbi-mail-summary" style="margin:0 0 22px;padding:16px 18px;border:1px solid ' + accentLine + ';border-radius:14px;background:' + accentSoft + ';">' +
+          '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">' +
+            summaryRows +
+            '<tr>' +
+              '<td style="padding-top:14px;border-top:1px solid ' + accentLine + ';font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:' + muted + ';">Amount due</td>' +
+              '<td class="rbi-mail-amount" align="right" style="padding-top:11px;border-top:1px solid ' + accentLine + ';font-size:22px;line-height:1.2;font-weight:800;color:' + accentStrong + ';white-space:nowrap;">' + escHtml(currency) + ' ' + escHtml(fmtPlainNumber(inv.total)) + '</td>' +
+            '</tr>' +
+          '</table>' +
+        '</div>' +
+        '<div style="margin-top:4px;font-size:10.5px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:' + accentStrong + ';">Invoice details</div>' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:4px;">' +
+          '<thead><tr>' +
+            '<th align="left" style="padding:0 0 8px;border-bottom:1px solid ' + accentLine + ';font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:' + muted + ';">Description</th>' +
+            '<th align="right" style="padding:0 0 8px;border-bottom:1px solid ' + accentLine + ';font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:' + muted + ';white-space:nowrap;">Amount (' + escHtml(currency) + ')</th>' +
+          '</tr></thead>' +
+          '<tbody>' + lineRowsHtml + '</tbody>' +
+        '</table>' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:12px;">' +
+          '<tr><td align="right" style="padding:4px 0;font-size:13px;line-height:1.45;color:' + muted + ';">Subtotal</td>' +
+            '<td align="right" style="padding:4px 0 4px 14px;font-size:13px;line-height:1.45;font-weight:650;color:' + ink + ';white-space:nowrap;">' + escHtml(fmtPlainNumber(subtotal)) + '</td></tr>' +
+          taxRowsHtml +
+          '<tr><td align="right" style="padding:12px 0 0;border-top:2px solid ' + accent + ';font-size:14px;font-weight:750;color:' + accentStrong + ';">Total due</td>' +
+            '<td align="right" style="padding:12px 0 0 14px;border-top:2px solid ' + accent + ';font-size:17px;font-weight:800;color:' + accentStrong + ';white-space:nowrap;">' + escHtml(currency) + ' ' + escHtml(fmtPlainNumber(inv.total)) + '</td></tr>' +
+        '</table>' +
+        paymentBox +
+        '<div style="margin-top:24px;padding-top:17px;border-top:1px solid ' + line + ';">' +
+          (company.invoiceFooterNote
+            ? '<p style="margin:0 0 6px;font-size:12px;line-height:1.55;color:' + muted + ';">' + escHtml(company.invoiceFooterNote) + '</p>'
+            : '<p style="margin:0 0 6px;font-size:12px;line-height:1.55;color:' + muted + ';">Thank you for your business.</p>') +
+          (questionLine ? '<p style="margin:0;font-size:12px;line-height:1.55;color:' + muted + ';">' + escHtml(questionLine) + '</p>' : '') +
+          (emailFooterLogos ? '<div style="margin-top:10px;">' + emailFooterLogos + '</div>' : '') +
+        '</div>' +
+      '</div>';
   }
 
   /* Print and email need the linked profile loaded, because company and
@@ -2251,7 +5220,7 @@
     if (!inv) return;
     tool.requestExportPdf({
       html: buildInvoicePrintHtml(inv),
-      filename: inv.number || 'invoice-draft'
+      filename: inv.number || 'invoice'
     }, function (err, file) {
       if (err) { tool.notify('Export failed: ' + err, 'error'); return; }
       tool.notify('Invoice opened for printing - use Print to save as PDF.', 'success');
@@ -2259,24 +5228,253 @@
     });
   }
 
-  function emailInvoice(invoiceId) {
+  function isValidEmailAddress(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(strOf(value).trim());
+  }
+  function markInvoiceSentAfterEmail(inv) {
+    if (!inv || !canWrite() || inv.status !== 'draft') return false;
+    var nowIso = new Date().toISOString();
+    inv.status = 'sent';
+    inv.sentAt = nowIso;
+    inv.updatedAt = nowIso;
+    persistNow();
+    return true;
+  }
+  function setEmailStatus(message, state) {
+    var status = el('rbi-email-status');
+    if (!status) return;
+    status.textContent = message || '';
+    status.className = 'rbi-email-status' + (state ? ' is-' + state : '');
+  }
+  function setEmailBusy(busy) {
+    _emailSending = busy;
+    var sendButton = el('rbi-email-send');
+    if (sendButton) {
+      sendButton.disabled = busy;
+      sendButton.setAttribute('aria-busy', busy ? 'true' : 'false');
+      var label = sendButton.querySelector('span');
+      if (label) label.textContent = busy ? 'Sending...' : 'Send email';
+    }
+    var closeButton = el('rbi-email-close');
+    var cancelButton = el('rbi-email-cancel');
+    var addButton = el('rbi-btn-add-email');
+    if (closeButton) closeButton.disabled = busy;
+    if (cancelButton) cancelButton.disabled = busy;
+    if (addButton) addButton.disabled = busy;
+    if (el('rbi-email-recipients')) renderEmailRecipientRows();
+  }
+  function renderEmailRecipientRows(focusIndex) {
+    var container = el('rbi-email-recipients');
+    if (!container) return;
+    var writable = !_emailSending;
+    container.innerHTML = _emailRecipients.map(function (email, index) {
+      return '<div class="rbi-email-row" data-email-row="' + index + '">' +
+        '<input type="email" class="rbi-input rbi-email-input" data-email-input autocomplete="email" placeholder="name@company.com" value="' + escHtml(email) + '"' + (writable ? '' : ' disabled') + '>' +
+        '<button type="button" class="rbi-iconbtn rbi-iconbtn-danger" data-email-remove="' + index + '" title="Remove this recipient"' + (writable ? '' : ' disabled') + '>' +
+          iconUse('x') +
+        '</button>' +
+      '</div>';
+    }).join('');
+    var inputs = container.querySelectorAll('[data-email-input]');
+    for (var i = 0; i < inputs.length; i++) {
+      (function (index, input) {
+        input.addEventListener('input', function () {
+          _emailRecipients[index] = this.value;
+          var row = this.parentNode;
+          if (row && row.classList) row.classList.remove('is-invalid');
+        });
+      })(i, inputs[i]);
+    }
+    if (typeof focusIndex === 'number' && inputs[focusIndex]) inputs[focusIndex].focus({ preventScroll: true });
+  }
+  function openEmailModal(invoiceId) {
     if (!requireCompanyProfile()) return;
+    if (typeof tool.requestSendEmail !== 'function') {
+      tool.notify('Email sending is not enabled for this tool.', 'warning');
+      return;
+    }
     var inv = findInvoiceById(invoiceId);
     if (!inv) return;
     var customer = findCustomerById(inv.customerId);
-    var recipientEmail = (inv.customerEmail || (customer ? customer.email : '') || '').trim();
-    if (!recipientEmail) {
-      tool.notify('The customer has no email - edit the customer in the Customers tab.', 'warning');
+    var defaultEmail = strOf(inv.customerEmail || (customer ? customer.email : '')).trim();
+    _emailInvoiceId = invoiceId;
+    _emailRecipients = defaultEmail ? [defaultEmail] : [''];
+    _emailSending = false;
+    el('rbi-email-title').textContent = 'Email invoice' + (inv.number ? ' ' + inv.number : '');
+    el('rbi-email-sub').textContent = 'Each recipient gets a separate, mobile-friendly email with the invoice PDF attached.';
+    setEmailBusy(false);
+    setEmailStatus('');
+    if (typeof tool.requestUploadBinary !== 'function') {
+      setEmailStatus('PDF attachments require binary upload. Enable allowBinaryUpload: yes in the field settings.', 'error');
+    }
+    renderEmailRecipientRows(0);
+    el('rbi-email-backdrop').style.display = 'flex';
+    syncPageScrollLock();
+    tool.resize();
+  }
+  function closeEmailModal() {
+    if (_emailSending) return;
+    el('rbi-email-backdrop').style.display = 'none';
+    _emailInvoiceId = null;
+    _emailRecipients = [];
+    setEmailStatus('');
+    syncPageScrollLock();
+  }
+  function addEmailRecipient() {
+    if (_emailSending) return;
+    _emailRecipients.push('');
+    renderEmailRecipientRows(_emailRecipients.length - 1);
+  }
+  function removeEmailRecipient(index) {
+    if (_emailSending) return;
+    if (_emailRecipients.length <= 1) {
+      _emailRecipients[0] = '';
+      renderEmailRecipientRows(0);
       return;
     }
-    tool.requestSendEmail({
-      to: recipientEmail,
-      subject: 'Invoice ' + (inv.number || 'Draft') + ' - ' + monthLabel(inv.month),
-      title: 'Invoice ' + (inv.number || 'Draft'),
-      htmlBody: buildEmailHtml(inv)
-    }, function (err, result) {
-      if (err) { tool.notify('Email failed: ' + err, 'error'); return; }
-      tool.notify('Invoice emailed to ' + recipientEmail + '.', 'success');
+    _emailRecipients.splice(index, 1);
+    renderEmailRecipientRows(Math.max(0, index - 1));
+  }
+  function collectEmailRecipients() {
+    var container = el('rbi-email-recipients');
+    if (!container) return null;
+    var inputs = container.querySelectorAll('[data-email-input]');
+    var recipients = [];
+    var seen = {};
+    for (var i = 0; i < inputs.length; i++) {
+      var input = inputs[i];
+      var value = strOf(input.value).trim();
+      var row = input.parentNode;
+      if (row && row.classList) row.classList.remove('is-invalid');
+      if (!value) continue;
+      if (!isValidEmailAddress(value)) {
+        if (row && row.classList) row.classList.add('is-invalid');
+        input.focus({ preventScroll: true });
+        setEmailStatus('Enter a valid email address for each recipient.', 'error');
+        return null;
+      }
+      var key = value.toLowerCase();
+      if (seen[key]) continue;
+      seen[key] = true;
+      recipients.push(value);
+    }
+    if (!recipients.length) {
+      setEmailStatus('Add at least one email address.', 'error');
+      var firstInput = container.querySelector('[data-email-input]');
+      if (firstInput) firstInput.focus({ preventScroll: true });
+      return null;
+    }
+    return recipients;
+  }
+  function prepareInvoicePdfAttachment(inv, callback) {
+    var pdfDataUrl;
+    try {
+      pdfDataUrl = buildInvoicePdfDataUrl(inv);
+    } catch (pdfError) {
+      callback(null, 'The PDF could not be created: ' + errorText(pdfError));
+      return;
+    }
+    if (!pdfDataUrl) {
+      callback(null, 'The PDF could not be created.');
+      return;
+    }
+    if (typeof tool.requestUploadBinary !== 'function') {
+      callback(null, 'Binary upload is unavailable.');
+      return;
+    }
+    var pdfFileName = (strOf(inv.number).trim() || 'invoice') + '.pdf';
+    tool.requestUploadBinary({
+      dataUrl: pdfDataUrl,
+      name: pdfFileName,
+      contentType: 'application/pdf'
+    }, function (uploadError, uploadedFile) {
+      if (uploadError) {
+        callback(null, errorText(uploadError));
+        return;
+      }
+      if (!uploadedFile || !uploadedFile.url) {
+        callback(null, 'The uploaded PDF file was not returned.');
+        return;
+      }
+      callback({
+        filename: uploadedFile.name || pdfFileName,
+        url: uploadedFile.url
+      }, '');
+    });
+  }
+
+  function sendInvoiceEmails() {
+    if (_emailSending) return;
+    var inv = findInvoiceById(_emailInvoiceId);
+    if (!inv) return;
+    var recipients = collectEmailRecipients();
+    if (!recipients) return;
+    setEmailBusy(true);
+    setEmailStatus('Preparing the invoice PDF...', 'busy');
+    prepareInvoicePdfAttachment(inv, function (attachment, attachmentError) {
+      if (attachmentError) {
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn('[RBI] invoice PDF attachment unavailable', attachmentError);
+        }
+        setEmailBusy(false);
+        setEmailStatus('The invoice PDF could not be attached. ' + attachmentError +
+          ' Enable allowBinaryUpload in the field settings, then try again.', 'error');
+        tool.notify('Invoice PDF attachment failed - no email was sent.', 'error');
+        return;
+      }
+      setEmailStatus('Sending to ' + recipients.length + (recipients.length === 1 ? ' recipient...' : ' recipients...'), 'busy');
+      var sentRecipients = [];
+      var failedRecipients = [];
+      function finish() {
+        setEmailBusy(false);
+        var markedSent = sentRecipients.length ? markInvoiceSentAfterEmail(inv) : false;
+        if (!sentRecipients.length) {
+          var firstFailure = failedRecipients.length ? failedRecipients[0].error : '';
+          var failureMessage = 'No email was sent.';
+          failureMessage += firstFailure ? ' ' + firstFailure : ' Check the server error and try again.';
+          failureMessage += ' Check allowSendEmail in the field settings and the CMS email sender configuration.';
+          setEmailStatus(failureMessage, 'error');
+          tool.notify('No invoice email was sent.', 'error');
+          return;
+        }
+        var summary = 'Invoice PDF sent to ' + sentRecipients.join(', ') + '.';
+        if (markedSent) summary += ' Marked as sent.';
+        if (failedRecipients.length) summary += ' Failed: ' + failedRecipients.map(function (failure) { return failure.email; }).join(', ') + '.';
+        tool.notify(summary, failedRecipients.length ? 'warning' : 'success');
+        closeEmailModal();
+        renderAll();
+        if (_editInvoiceId === inv.id) openInvoiceModal(inv.id);
+      }
+      function sendNext(index) {
+        if (index >= recipients.length) {
+          finish();
+          return;
+        }
+        var recipient = recipients[index];
+        tool.requestSendEmail({
+          to: recipient,
+          subject: 'Invoice' + (inv.number ? ' ' + inv.number : '') + ' - ' + monthLabel(inv.month),
+          title: 'Invoice' + (inv.number ? ' ' + inv.number : ''),
+          htmlBody: buildEmailHtml(inv),
+          attachments: [attachment]
+        }, function (err, result) {
+          var failure = errorText(err);
+          if (!failure && result && result.ok === false) {
+            failure = errorText(result.error || result.message) || 'The email service returned an unsuccessful result.';
+          }
+          if (failure) {
+            failedRecipients.push({ email: recipient, error: failure });
+            if (typeof console !== 'undefined' && console.error) {
+              console.error('[RBI] invoice email failed', { recipient: recipient, error: failure, result: result || null });
+            }
+          } else {
+            sentRecipients.push(recipient);
+          }
+          setEmailStatus('Sent ' + sentRecipients.length + ' of ' + recipients.length + '...', 'busy');
+          sendNext(index + 1);
+        });
+      }
+      sendNext(0);
     });
   }
 
@@ -2348,18 +5546,6 @@
   function seedFromParams() {
     if (DB.flags.seeded) return;
     var seeds = [
-      { param: 'customerName', setter: function (v) {
-          if (!v) return;
-          var firstCustomer = DB.customers[0] || { id: uid('cust'), createdAt: new Date().toISOString(), useDefaultPricing: true, pricing: null };
-          if (!firstCustomer.name) firstCustomer.name = v;
-          if (DB.customers.indexOf(firstCustomer) === -1) DB.customers.push(firstCustomer);
-        } },
-      { param: 'customerEmail', setter: function (v) {
-          if (!v) return;
-          var firstCustomer = DB.customers[0] || { id: uid('cust'), createdAt: new Date().toISOString(), useDefaultPricing: true, pricing: null };
-          if (!firstCustomer.email) firstCustomer.email = v;
-          if (DB.customers.indexOf(firstCustomer) === -1) DB.customers.push(firstCustomer);
-        } },
       { param: 'defaultCurrency', setter: function (v) { if (v && CURRENCIES.indexOf(v) !== -1) DB.settings.currency = v; } },
       { param: 'defaultTaxRate', setter: function (v) { if (v !== '' && v !== null) DB.settings.taxRate = clampNum(numOf(v), 0, 100); } },
       { param: 'invoicePrefix', setter: function (v) { if (v) DB.settings.prefix = v; } },
@@ -2375,30 +5561,94 @@
 
   /* ── Event wiring ── */
   function wireEvents() {
-    var tabButtons = document.querySelectorAll('#rbi-tabs .rbi-tab-btn');
+    var tabButtons = document.querySelectorAll('.rbi-side [data-tab]');
     for (var i = 0; i < tabButtons.length; i++) {
       tabButtons[i].addEventListener('click', function () {
         switchTab(this.getAttribute('data-tab'));
       });
     }
-    el('rbi-inv-search').addEventListener('input', renderInvoices);
-    el('rbi-inv-filter').addEventListener('change', function () {
-      DB.ui.filter = this.value;
+    el('rbi-inv-search').addEventListener('input', function () {
+      DB.ui.invoicePage = 1;
       renderInvoices();
+    });
+    ['rbi-inv-year', 'rbi-inv-filter', 'rbi-inv-sort'].forEach(function (id) {
+      el(id).addEventListener('change', function () {
+        DB.ui.invoicePage = 1;
+        if (id === 'rbi-inv-filter') DB.ui.filter = this.value;
+        if (id === 'rbi-inv-year') DB.ui.invoiceYear = this.value;
+        if (id === 'rbi-inv-sort') DB.ui.invoiceSort = this.value;
+        renderInvoices();
+        persist();
+      });
+    });
+    el('rbi-rep-year').addEventListener('change', function () {
+      DB.ui.reportYear = this.value;
+      renderReports();
+      persist();
+    });
+    el('rbi-rep-currency').addEventListener('change', function () {
+      DB.ui.reportCurrency = this.value;
+      renderReports();
+      persist();
+    });
+    el('rbi-inv-prev').addEventListener('click', function () {
+      DB.ui.invoicePage = Math.max(1, DB.ui.invoicePage - 1);
+      renderInvoices();
+      persist();
+    });
+    el('rbi-inv-next').addEventListener('click', function () {
+      DB.ui.invoicePage += 1;
+      renderInvoices();
+      persist();
+    });
+    el('rbi-cu-search').addEventListener('input', function () {
+      DB.ui.customerPage = 1;
+      renderCustomers();
+    });
+    el('rbi-cu-status-filter').addEventListener('change', function () {
+      DB.ui.customerStatus = this.value === 'all' ? 'all' : 'active';
+      DB.ui.customerPage = 1;
+      renderCustomers();
+      persist();
+    });
+    el('rbi-btn-empty-show-all').addEventListener('click', function () {
+      DB.ui.customerStatus = 'all';
+      DB.ui.customerPage = 1;
+      renderCustomers();
+      persist();
+    });
+    el('rbi-cu-refresh').addEventListener('click', function () {
+      loadCustomers();
+    });
+    el('rbi-cu-prev').addEventListener('click', function () {
+      DB.ui.customerPage = Math.max(1, DB.ui.customerPage - 1);
+      renderCustomers();
+      persist();
+    });
+    el('rbi-cu-next').addEventListener('click', function () {
+      DB.ui.customerPage += 1;
+      renderCustomers();
       persist();
     });
     el('rbi-btn-new-invoice').addEventListener('click', function () {
       if (!canWrite()) return;
-      if (!DB.customers.length) {
-        tool.notify('Add a customer first - do it in the Customers tab.', 'warning');
-        switchTab('customers');
-        return;
-      }
       openNewInvoiceModal();
     });
     el('rbi-btn-new-customer').addEventListener('click', function () {
       if (!canWrite()) return;
       openCustomerModal(null);
+    });
+    el('rbi-btn-empty-customer').addEventListener('click', function () {
+      if (!canWrite()) return;
+      openCustomerModal(null);
+    });
+    el('rbi-btn-new-invoice-side').addEventListener('click', function () {
+      if (!canWrite()) return;
+      openNewInvoiceModal();
+    });
+    el('rbi-btn-empty-invoice').addEventListener('click', function () {
+      if (!canWrite()) return;
+      openNewInvoiceModal();
     });
     /* Invoice defaults autosave in this record. */
     ['rbi-st-taxrate', 'rbi-st-prefix', 'rbi-st-nextseq'].forEach(function (id) {
@@ -2408,10 +5658,25 @@
     ['rbi-st-defaultcustomer', 'rbi-st-defaultsupport', 'rbi-st-currency', 'rbi-st-terms'].forEach(function (id) {
       el(id).addEventListener('change', autoSaveSettingsAndRefresh);
     });
-    /* Company and invoicing fields write back to the linked profile. */
+    /* Company and invoicing fields write back to the linked profile. The
+       country/province pair is wired separately so the province list is
+       rebuilt before the profile is saved. */
     profileInputIds().forEach(function (id) {
+      if (id === 'rbi-st-state' || id === 'rbi-st-country') return;
       el(id).addEventListener('input', queueProfileSave);
       el(id).addEventListener('change', flushProfileSave);
+    });
+    el('rbi-st-country').addEventListener('change', function () {
+      renderProvinceSelect(el('rbi-st-state'), el('rbi-st-state').value, this.value);
+      queueProfileSave();
+      flushProfileSave();
+    });
+    el('rbi-st-state').addEventListener('change', function () {
+      queueProfileSave();
+      flushProfileSave();
+    });
+    el('rbi-cu-country').addEventListener('change', function () {
+      renderProvinceSelect(el('rbi-cu-state'), el('rbi-cu-state').value, this.value);
     });
     el('rbi-st-billing-same').addEventListener('change', function () {
       _companyProfileEditRevision += 1;
@@ -2419,15 +5684,44 @@
       _companyProfileDirty = true;
       flushProfileSave();
     });
+    ['rbi-st-design-font', 'rbi-st-design-size'].forEach(function (id) {
+      el(id).addEventListener('change', readInvoiceDesignFromForm);
+    });
+    el('rbi-st-design-accent').addEventListener('input', function () {
+      readInvoiceDesignFromForm(false);
+    });
+    el('rbi-st-design-accent').addEventListener('change', function () {
+      readInvoiceDesignFromForm(true);
+    });
+    el('rbi-st-design-zebra').addEventListener('change', readInvoiceDesignFromForm);
+    el('rbi-st-design-rules').addEventListener('change', readInvoiceDesignFromForm);
+    el('rbi-design-swatches').addEventListener('click', function (e) {
+      var node = e.target;
+      while (node && node !== this) {
+        if (node.getAttribute && node.getAttribute('data-design-color')) {
+          var accentInput = el('rbi-st-design-accent');
+          if (accentInput && !accentInput.disabled) {
+            accentInput.value = node.getAttribute('data-design-color');
+            readInvoiceDesignFromForm();
+          }
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+    el('rbi-btn-design-reset').addEventListener('click', resetInvoiceDesign);
     el('rbi-btn-save-pricing').addEventListener('click', savePricing);
     el('rbi-btn-reset-pricing').addEventListener('click', resetPricingToAgreement);
 
     el('rbi-modal-x').addEventListener('click', closeModal);
     el('rbi-inv-cancel').addEventListener('click', closeModal);
     el('rbi-inv-save').addEventListener('click', saveInvoiceFromForm);
-    el('rbi-backdrop').addEventListener('click', function (e) {
-      if (e.target === el('rbi-backdrop')) closeModal();
+    ['details', 'breakdown'].forEach(function (tabName) {
+      var tabButton = el('rbi-inv-tab-' + tabName);
+      if (tabButton) tabButton.addEventListener('click', function () { setInvoiceTab(tabName); });
     });
+    /* The invoice drawer intentionally ignores backdrop clicks; use Cancel,
+       the close button or Escape so a stray click cannot discard work. */
 
     el('rbi-cu-close').addEventListener('click', closeCustomerModal);
     el('rbi-cu-cancel').addEventListener('click', closeCustomerModal);
@@ -2440,13 +5734,45 @@
     el('rbi-cu-backdrop').addEventListener('click', function (e) {
       if (e.target === el('rbi-cu-backdrop')) closeCustomerModal();
     });
+    el('rbi-email-close').addEventListener('click', closeEmailModal);
+    el('rbi-email-cancel').addEventListener('click', closeEmailModal);
+    el('rbi-email-send').addEventListener('click', sendInvoiceEmails);
+    el('rbi-btn-add-email').addEventListener('click', addEmailRecipient);
+    el('rbi-email-recipients').addEventListener('click', function (e) {
+      var node = e.target;
+      while (node && node !== this) {
+        if (node.getAttribute && node.getAttribute('data-email-remove') !== null) {
+          removeEmailRecipient(parseInt(node.getAttribute('data-email-remove'), 10) || 0);
+          return;
+        }
+        node = node.parentNode;
+      }
+    });
+    el('rbi-email-backdrop').addEventListener('click', function (e) {
+      if (e.target === el('rbi-email-backdrop')) closeEmailModal();
+    });
 
     var formFieldIds = ['rbi-inv-month', 'rbi-inv-revenue', 'rbi-inv-currency', 'rbi-inv-taxrate', 'rbi-inv-due', 'rbi-inv-notes'];
     formFieldIds.forEach(function (id) {
       el(id).addEventListener('input', liveRecalc);
       el(id).addEventListener('change', liveRecalc);
     });
-    el('rbi-inv-customer').addEventListener('change', liveRecalc);
+    el('rbi-inv-customer').addEventListener('change', function () {
+      syncInvoiceLocationFromCustomer();
+      liveRecalc();
+    });
+    el('rbi-inv-country').addEventListener('change', function () {
+      renderProvinceSelect(el('rbi-inv-province'), el('rbi-inv-province').value, this.value);
+      applyTaxRuleToInvoiceForm(true);
+      liveRecalc();
+    });
+    el('rbi-inv-province').addEventListener('change', function () {
+      applyTaxRuleToInvoiceForm(true);
+      liveRecalc();
+    });
+    el('rbi-inv-status-select').addEventListener('change', function () {
+      if (_editInvoiceId) markInvoiceStatus(_editInvoiceId, this.value);
+    });
     el('rbi-inv-support').addEventListener('change', liveRecalc);
     el('rbi-inv-minimum').addEventListener('change', liveRecalc);
     el('rbi-inv-currency').addEventListener('change', renderLineRows);
@@ -2455,20 +5781,33 @@
       if (!canWrite()) return;
       addFormLine();
     });
-    el('rbi-btn-upload-logo').addEventListener('click', uploadCompanyLogo);
-    el('rbi-btn-remove-logo').addEventListener('click', removeCompanyLogo);
+    el('rbi-btn-upload-logo').addEventListener('click', uploadInvoiceLogo);
+    el('rbi-btn-add-brand-logo').addEventListener('click', addCompanyImageAsInvoiceLogo);
+    el('rbi-st-brand-asset').addEventListener('change', function () {
+      var addButton = el('rbi-btn-add-brand-logo');
+      if (addButton) addButton.disabled = !this.value || this.disabled;
+    });
     el('rbi-btn-add-support-type').addEventListener('click', addSupportType);
     el('rbi-btn-link-profile').addEventListener('click', linkSelectedCompanyProfile);
     el('rbi-btn-sync-profile').addEventListener('click', function () { syncLinkedCompanyProfile(false); });
     el('rbi-btn-unlink-profile').addEventListener('click', unlinkCompanyProfile);
+    el('rbi-btn-open-company-app').addEventListener('click', function () {
+      openProfileApp('company', DB.company.profileId);
+    });
+    el('rbi-cu-open-app').addEventListener('click', function () {
+      openProfileApp('customer', _editCustomerId);
+    });
     el('rbi-st-profile').addEventListener('change', function () {
       var linkButton = el('rbi-btn-link-profile');
       if (linkButton) linkButton.disabled = !canWrite() || !this.value || this.value === DB.company.profileId;
     });
+    document.addEventListener('visibilitychange', refreshFromExternalApplications);
+    window.addEventListener('focus', refreshFromExternalApplications);
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (el('rbi-cu-backdrop').style.display !== 'none') closeCustomerModal();
+      if (el('rbi-email-backdrop').style.display !== 'none') closeEmailModal();
+      else if (el('rbi-cu-backdrop').style.display !== 'none') closeCustomerModal();
       else if (el('rbi-backdrop').style.display !== 'none') closeModal();
     });
 
@@ -2485,22 +5824,58 @@
       var dataId = button.getAttribute('data-id');
       if (action === 'inv-open') openInvoiceModal(dataId);
       else if (action === 'inv-print') printInvoice(dataId);
-      else if (action === 'inv-email') emailInvoice(dataId);
+      else if (action === 'inv-email') openEmailModal(dataId);
       else if (action === 'inv-status') markInvoiceStatus(dataId, button.getAttribute('data-status'));
       else if (action === 'inv-duplicate') duplicateInvoice(dataId);
       else if (action === 'inv-delete') deleteInvoice(dataId);
       else if (action === 'inv-line-remove') removeFormLine(parseInt(button.getAttribute('data-idx'), 10) || 0);
       else if (action === 'cu-edit') openCustomerModal(dataId);
-      else if (action === 'cu-delete') deleteCustomer(dataId);
+      else if (action === 'cu-refresh') loadCustomers();
+      else if (action === 'cu-new-invoice') {
+        if (!canWrite()) return;
+        var invoiceCustomer = findCustomerById(dataId);
+        if (!invoiceCustomer || !isActiveCustomer(invoiceCustomer)) {
+          tool.notify('Only active customers can receive a new invoice.', 'warning');
+          return;
+        }
+        openNewInvoiceModal(dataId);
+      }
+      else if (action === 'cu-open-app') openProfileApp('customer', dataId);
       else if (action === 'sup-remove') removeSupportType(parseInt(button.getAttribute('data-idx'), 10) || 0);
     });
   }
 
+  /* Both applications write the same CMS record. Re-reading when the user
+     returns from another browser tab keeps status changes and profile edits in
+     step without a page reload. */
+  function refreshFromExternalApplications() {
+    if (!DB || document.hidden) return;
+    var now = Date.now();
+    if (now - _lastExternalSyncAt < 1500) return;
+    _lastExternalSyncAt = now;
+    if (_customerSaving || _editCustomerId) return;
+    if (DB.ui.tab === 'customers' && _customersLoaded && !_customersLoading) loadCustomers();
+    if (DB.ui.tab === 'settings' && DB.company.profileId && !_companyProfileDirty && !_companyProfileLoading) {
+      syncLinkedCompanyProfile(true);
+    }
+  }
+
   function switchTab(tab) {
-    if (['invoices', 'customers', 'pricing', 'settings'].indexOf(tab) === -1) return;
+    if (['invoices', 'customers', 'reports', 'pricing', 'settings'].indexOf(tab) === -1) return;
     DB.ui.tab = tab;
     renderTabs();
     persist();
+    if (tab === 'reports') renderReports();
+    if (tab === 'customers') {
+      /* Always re-read: a status may have changed in CustomerProfile since the
+         last visit, and this is the moment the user expects the list to be
+         current. */
+      if (!_customersLoading && !_customerSaving) loadCustomers();
+      else renderCustomers();
+    }
+    if (tab === 'settings' && !_customerObjects.length && !_customersLoading) {
+      loadCustomers();
+    }
     /* Opening Settings refreshes the profile so edits made in the
        CompanyProfile tool are visible without a reload. */
     if (tab === 'settings' && DB.company.profileId && !_companyProfileDirty && !_companyProfileLoading) {
@@ -2521,26 +5896,22 @@
     harbourBrackets[1].cap = 450;
     harbourBrackets[2].ratePct = 0.9;      /* 75k-200k */
     harbourBrackets[2].cap = 900;
-    sample.customers = [
+    var sampleCustomers = [
       {
         id: 'cust_lakeside',
         name: 'Lakeside Cinemas Group',
         email: 'accounts@lakesidecinemas.ca',
         address: '22 Harbour Rd, Halifax, NS B3J 1C4',
-        useDefaultPricing: true,
-        pricing: null,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        custom: false,
+        brackets: null
       },
       {
         id: 'cust_harbour',
         name: 'Harbour Ferry Tours',
         email: 'billing@harbourferry.ca',
         address: '9 Waterfront Dr, Victoria, BC V8W 1A1',
-        useDefaultPricing: false,
-        pricing: { brackets: harbourBrackets, negotiatedNote: 'Agreed per contract addendum A' },
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
+        custom: true,
+        brackets: harbourBrackets
       }
     ];
     sample.settings = {
@@ -2558,10 +5929,17 @@
       ]
     };
     sample.flags = { seeded: true };
+    sample.pricing.customerOverrides = {
+      cust_harbour: {
+        brackets: copyBrackets(harbourBrackets),
+        negotiatedNote: 'Agreed per contract addendum A',
+        updatedAt: new Date().toISOString()
+      }
+    };
 
     function buildSampleInvoice(month, revenue, customer, taxRate, status, negotiatedFee, notes, supportType, lineItems) {
       var applyMinimum = true;
-      var brackets = (customer.useDefaultPricing || !customer.pricing) ? sample.pricing.brackets : customer.pricing.brackets;
+      var brackets = customer.custom && customer.brackets ? customer.brackets : sample.pricing.brackets;
       var wf = calculateWaterfall(revenue, brackets, applyMinimum, negotiatedFee);
       var supportTypeFee = supportType ? supportType.fee : 0;
       var lineItemsTotal = (lineItems || []).reduce(function (sum, line) { return round2(sum + line.amount); }, 0);
@@ -2577,7 +5955,7 @@
         customerName: customer.name,
         customerEmail: customer.email,
         customerAddress: customer.address,
-        pricingSource: (customer.useDefaultPricing || !customer.pricing) ? 'default' : 'custom',
+        pricingSource: customer.custom ? 'custom' : 'default',
         revenue: revenue,
         currency: 'CAD',
         applyMinimum: applyMinimum,
@@ -2593,7 +5971,7 @@
         taxAmount: totals.taxAmount,
         total: totals.total,
         breakdown: wf.rows,
-        pricingSnapshot: { brackets: copyBrackets(brackets), negotiatedNote: '', pricingSource: (customer.useDefaultPricing || !customer.pricing) ? 'default' : 'custom' },
+        pricingSnapshot: { brackets: copyBrackets(brackets), negotiatedNote: customer.custom ? 'Agreed per contract addendum A' : '', pricingSource: customer.custom ? 'custom' : 'default' },
         status: status,
         issuedAt: todayIso(),
         dueDate: dueDate,
@@ -2611,8 +5989,8 @@
     nextMonth.setMonth(nextMonth.getMonth() + 1);
     var monthAfter = nextMonth.getFullYear() + '-' + String(nextMonth.getMonth() + 1).padStart(2, '0');
 
-    var lakeside = sample.customers[0];
-    var harbour = sample.customers[1];
+    var lakeside = sampleCustomers[0];
+    var harbour = sampleCustomers[1];
     var standardSupport = sample.settings.supportTypes[0];
     var prioritySupport = sample.settings.supportTypes[2];
     sample.invoices = [
@@ -2633,17 +6011,26 @@
     if (typeof tool.requestSave === 'function') tool.requestSave(function () {});
     renderAll();
     syncLinkedCompanyProfile(true);
+    loadCustomers();
     applyDemoHooks();
-    tool.notify('Sample data loaded - 2 customers (default + custom waterfall) and 4 invoices.', 'info');
+    tool.notify('Sample data loaded - 4 invoices and the CMS customer list.', 'info');
   };
 
   /* QA hooks used by screenshots (params are ignored in the real CMS). */
   function applyDemoHooks() {
     var demoModalRevenue = tool.param('demoModal', '');
     if (demoModalRevenue) {
-      openNewInvoiceModal();
-      el('rbi-inv-revenue').value = demoModalRevenue;
-      liveRecalc();
+      var openWithRevenue = function () {
+        if (!_customerObjects.length) return;
+        openNewInvoiceModal();
+        el('rbi-inv-revenue').value = demoModalRevenue;
+        liveRecalc();
+        /* QA hook: ?demoTab=breakdown captures the informational tab. */
+        var demoInvoiceTab = tool.param('demoTab', '');
+        if (demoInvoiceTab) setInvoiceTab(demoInvoiceTab);
+      };
+      if (_customerObjects.length) openWithRevenue();
+      else loadCustomers(openWithRevenue);
       return;
     }
     if (tool.param('demoView', '') === '1') {
@@ -2655,11 +6042,13 @@
       return;
     }
     if (tool.param('demoCustomer', '') === '1') {
-      var customCustomer = null;
-      for (var j = 0; j < DB.customers.length; j++) {
-        if (!DB.customers[j].useDefaultPricing) { customCustomer = DB.customers[j]; break; }
-      }
-      openCustomerModal(customCustomer ? customCustomer.id : (DB.customers[0] ? DB.customers[0].id : null));
+      var openDemoCustomer = function () {
+        var customCustomer = _customerObjects.filter(function (customer) { return customer.hasCustomPricing; })[0];
+        var targetCustomer = customCustomer || _customerObjects[0];
+        if (targetCustomer) openCustomerModal(targetCustomer.id);
+      };
+      if (_customerObjects.length) openDemoCustomer();
+      else loadCustomers(openDemoCustomer);
     }
   }
 
@@ -2691,16 +6080,23 @@
     applyDemoHooks();
 
     tool.declareParams([
-      { name: 'customerName', label: 'First Customer Name', type: 'text', default: '', hint: 'Seeds the first customer in the Customers tab.', severity: 'optional' },
-      { name: 'customerEmail', label: 'First Customer Email', type: 'text', default: '', hint: 'Seeds the first customer\'s email - where their invoices are emailed.', severity: 'optional' },
+      { name: 'customerType', label: 'Customer Object Type', type: 'text', default: 'customers-uniconbaseapps', hint: 'CMS object type that stores customer records.', severity: 'optional' },
+      { name: 'customerScope', label: 'Customer Scope', type: 'text', default: 'shared', hint: 'Scope used in allowedObjectTypes for the customer list.', severity: 'optional' },
+      { name: 'customerFieldKey', label: 'Customer Profile Field ID', type: 'text', default: 'customerProfile', hint: 'Field id that holds a nested customer profile bag. Use "flat" when the customer app stores the values directly in data_categoriesBased.', severity: 'optional' },
+      { name: 'statusOptions', label: 'Customer Status Options', type: 'text', default: '', hint: 'Optional comma-separated status list. Use the same value as the CustomerProfile statusOptions parameter. Default: Lead, Prospect, Active, Dormant, Inactive, Blocked.', severity: 'optional' },
+      { name: 'customerProfileAppUrlTemplate', label: 'Customer Profile App URL Template', type: 'text', default: '', hint: 'URL for the installed Customer Profile application. Use __ID__ (or {objectId}), __TYPE__ (or {objectType}) and __ORIGIN__ (or {origin}). When empty the tool opens <tenant origin>/objects/<customer type>/<record id> in a new tab.', severity: 'optional' },
+      { name: 'companyProfileAppUrlTemplate', label: 'Company Profile App URL Template', type: 'text', default: '', hint: 'URL for the installed Company Profile application. Use __ID__ (or {objectId}), __TYPE__ (or {objectType}) and __ORIGIN__ (or {origin}). When empty the tool opens <tenant origin>/objects/<company profile type>/<record id> in a new tab.', severity: 'optional' },
+      { name: 'tenantBaseUrl', label: 'Tenant Base URL', type: 'text', default: '', hint: 'Fallback tenant origin for profile application links, e.g. https://acme.uniconhub.com. Normally detected from the parent CMS page.', severity: 'optional' },
       { name: 'defaultCurrency', label: 'Default Currency', type: 'select', default: 'CAD', hint: 'Currency for new invoices (CAD, USD, EUR, GBP, TRY).', severity: 'optional' },
       { name: 'defaultTaxRate', label: 'Default Tax Rate %', type: 'number', default: '0', hint: 'Tax rate pre-filled on new invoices (e.g. 13 for HST).', severity: 'optional' },
       { name: 'invoicePrefix', label: 'Invoice Prefix', type: 'text', default: 'INV', hint: 'Prefix for invoice numbers, e.g. INV.', severity: 'optional' },
-      { name: 'paymentTerms', label: 'Payment Terms', type: 'select', default: 'Net 15', hint: 'Shown on invoices: Due on receipt, Net 7, Net 15, Net 30.', severity: 'optional' },
+      { name: 'paymentTerms', label: 'Payment Terms', type: 'select', default: 'Net 15', hint: 'Default for new invoices; the due date is calculated from the issue date. Options: Due on receipt, Net 7, Net 15, Net 30.', severity: 'optional' },
       { name: 'companyProfileId', label: 'Company Profile ID', type: 'text', default: '', hint: 'Optional: link this record to a CompanyProfile object by ID on first load.', severity: 'optional' },
       { name: 'companyProfileType', label: 'Company Profile Object Type', type: 'text', default: 'company-profile-uniconbaseapps', hint: 'CMS object type that stores company profiles.', severity: 'optional' },
       { name: 'companyProfileScope', label: 'Company Profile Scope', type: 'text', default: 'shared', hint: 'Scope used in allowedObjectTypes: shared (default) or instance.', severity: 'optional' },
-      { name: 'allowObjectCRUD', label: 'Allow Object Access', type: 'toggle', default: 'yes', hint: 'Must be yes in the field settings so the tool can read the linked CompanyProfile object.', severity: 'goodToHave' }
+      { name: 'allowObjectCRUD', label: 'Allow Object Access', type: 'toggle', default: 'yes', hint: 'Must be yes in the field settings so the tool can read the linked CompanyProfile object.', severity: 'goodToHave' },
+      { name: 'allowBinaryUpload', label: 'Allow Binary Upload', type: 'toggle', default: 'yes', hint: 'Required to upload the generated invoice PDF before emailing it. Enable Binary Upload in the field settings.', severity: 'goodToHave' },
+      { name: 'allowSendEmail', label: 'Allow Send Email', type: 'toggle', default: 'yes', hint: 'Required to send invoice emails; the CMS must also have an email sender configured.', severity: 'goodToHave' }
     ]);
 
     tool.onValueChange(function (newValue) {
@@ -2739,6 +6135,7 @@
     loadCompanyProfiles(function () {
       if (DB.company.profileId) syncLinkedCompanyProfile(true);
     });
+    loadCustomers();
 
     renderAll();
   });

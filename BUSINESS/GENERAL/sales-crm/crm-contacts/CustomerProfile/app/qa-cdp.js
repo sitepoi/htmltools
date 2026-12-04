@@ -1,4 +1,4 @@
-/* CDP QA runner for CustomerProfile build 2026-11-07-3 */
+/* CDP QA runner for CustomerProfile build 2026-12-01-3 */
 'use strict';
 
 const fs = require('fs');
@@ -6,12 +6,14 @@ const path = require('path');
 
 const PORT = 9222;
 const SHOT_DIR = path.join(__dirname, 'qa-shots');
-	const BUILD = '2026-11-07-3';
+	const BUILD = '2026-12-01-3';
 const EXPECTED_COMPANY_NAV = [
+	'overview',
 	'basic',
 	'contact',
+	'research',
 	'profile-company-account-company-details',
-	'profile-company-account-commercial',
+	'profile-company-account-billing-invoicing',
 	'profile-company-account-buying-process',
 	'profile-company-account-contract',
 	'addresses',
@@ -199,9 +201,9 @@ async function main() {
 	let state = await getState();
 	check('Company sample boots with build badge', state.build.indexOf(BUILD) > -1, state.build);
 	check('Company sample uses company-account', state.value && state.value.customerType === 'company' && Array.isArray(state.value.profileKeys) && state.value.profileKeys.indexOf('company-account') > -1, JSON.stringify(state.value && state.value.profileKeys));
-	check('Company sample has 10 visible sections', state.sectionIds.length === 10, JSON.stringify(state.sectionIds));
+	check('Company sample has 12 visible sections', state.sectionIds.length === 12, JSON.stringify(state.sectionIds));
 	check('Company nav order is expected', JSON.stringify(state.sectionIds) === JSON.stringify(EXPECTED_COMPANY_NAV), JSON.stringify(state.navLabels));
-	check('Basic Information is the first active section', state.active === 'basic', state.active);
+	check('Dashboard is the first active section', state.active === 'overview', state.active);
 	const pressedFocus = await evaluate('Array.prototype.slice.call(document.querySelectorAll("#cp-focus-grid [data-focus]")).filter(function (el) { return el.getAttribute("aria-pressed") === "true"; }).map(function (el) { return el.getAttribute("data-focus"); })');
 	check('Focus chips include common records', ['addresses', 'contacts', 'activity'].every(function (id) { return pressedFocus.indexOf(id) > -1; }), JSON.stringify(pressedFocus));
 	check('Question sets chip identifies the selected set', state.profileChip.indexOf('B2B sales account') > -1, state.profileChip);
@@ -211,6 +213,13 @@ async function main() {
 	check('No horizontal overflow at 1280px', state.overflow.doc <= 1 && state.overflow.app <= 1, JSON.stringify(state.overflow));
 	const basicState = state.sectionStates.find(function (item) { return item.id === 'basic'; });
 	check('Basic section reports complete', basicState && basicState.className.indexOf('complete') > -1, basicState && basicState.text);
+
+	const dashboardState = await evaluate('(() => { const overview = document.querySelector("#sec-overview"); const details = document.getElementById("cp-ov-all-details"); return { name: (overview.querySelector(".cp-ov-name") || {}).textContent || "", logo: !!overview.querySelector(".cp-ov-logo img, .cp-ov-logo span"), stats: overview.querySelectorAll(".cp-ov-stat").length, cards: overview.querySelectorAll(".cp-ov-card").length, groups: overview.querySelectorAll(".cp-ov-detail-group").length, details: details ? details.textContent : "", header: !!overview.querySelector(".cp-section-header") }; })()');
+	check('Dashboard hero shows the company name and logo fallback', dashboardState.name.indexOf('Brightline Studio') > -1 && dashboardState.logo, JSON.stringify(dashboardState.name));
+	check('Dashboard shows four KPI cards', dashboardState.stats === 4, dashboardState.stats);
+	check('Dashboard shows the relationship, billing and detail cards', dashboardState.cards >= 9 && dashboardState.groups >= 6, JSON.stringify({ cards: dashboardState.cards, groups: dashboardState.groups }));
+	check('Dashboard all details lists entered values', dashboardState.details.indexOf('BC-7781245') > -1 && dashboardState.details.indexOf('Net 30') > -1 && dashboardState.details.indexOf('Dana Whitfield') > -1, dashboardState.details.slice(0, 160));
+	check('Dashboard replaces the Basic Information section header', !dashboardState.header, dashboardState.header);
 
 	await screenshot('company-1280');
 
@@ -307,13 +316,13 @@ async function main() {
 	await chooseOnly('company-basic');
 	await sleep(300);
 	state = await getState();
-	check('Company basic question set changes the sections', state.value.profileKey === 'company-basic' && state.sectionIds.length === 8, state.value.profileKey + ' / ' + state.sectionIds.length);
+	check('Company basic question set changes the sections', state.value.profileKey === 'company-basic' && state.sectionIds.length === 10, state.value.profileKey + ' / ' + state.sectionIds.length);
 	check('Company basic question set hides buying and contract', state.sectionIds.indexOf('profile-company-account-buying-process') === -1 && state.sectionIds.indexOf('profile-company-account-contract') === -1, JSON.stringify(state.navIds));
 
 	await click('[data-pack-clear]');
 	await sleep(300);
 	state = await getState();
-	check('Clearing question sets keeps only foundation and records', state.value.profileKey === '' && Array.isArray(state.value.profileKeys) && state.value.profileKeys.length === 0 && state.sectionIds.length === 3, state.sectionIds.length);
+	check('Clearing question sets keeps only foundation and records', state.value.profileKey === '' && Array.isArray(state.value.profileKeys) && state.value.profileKeys.length === 0 && state.sectionIds.length === 5, state.sectionIds.length);
 	check('Clearing question sets clears focus', Array.isArray(state.value.focus) && state.value.focus.length === 0, JSON.stringify(state.value.focus));
 	check('Existing answers survive clearing question sets', state.value.values.parentCompany === 'Brightline Group' && state.value.lists.emails.some(function (row) { return row.value === 'qa@acme.test'; }), '');
 
@@ -321,22 +330,22 @@ async function main() {
 	await sleep(250);
 	state = await getState();
 	const noProfileNote = await evaluate('(document.querySelector("#cp-profile-note") || {}).textContent || ""');
-	check('Show all works without question sets', state.sectionIds.length === 6 && state.hiddenNote.indexOf('Showing all basic') > -1, state.hiddenNote);
+	check('Show all works without question sets', state.sectionIds.length === 8 && state.hiddenNote.indexOf('Showing all basic') > -1, state.hiddenNote);
 	check('Question set setup note explains show all without a set', noProfileNote.indexOf('All basic and extra sections') > -1, noProfileNote);
 	await click('#cp-scope-toggle');
 	await sleep(250);
 	state = await getState();
-	check('Hiding extra sections without question sets returns to three', state.sectionIds.length === 3, state.sectionIds.length);
+	check('Hiding extra sections without question sets returns to five', state.sectionIds.length === 5, state.sectionIds.length);
 
 	await chooseOnly('company-account');
 	await sleep(300);
 	state = await getState();
-	check('Reselecting company account restores 10 sections', state.sectionIds.length === 10, state.sectionIds.length);
+	check('Reselecting company account restores 12 sections', state.sectionIds.length === 12, state.sectionIds.length);
 
 	await chooseOnly('software-discovery');
 	await sleep(300);
 	state = await getState();
-	check('Software discovery question set adds 10 sections', state.value.profileKey === 'software-discovery' && state.sectionIds.length === 10, state.sectionIds.length);
+	check('Software discovery question set adds 12 sections', state.value.profileKey === 'software-discovery' && state.sectionIds.length === 12, state.sectionIds.length);
 	check('Software question set includes infrastructure and software tools', state.sectionIds.indexOf('profile-software-discovery-technical-infrastructure') > -1 && state.sectionIds.indexOf('profile-software-discovery-software-tools') > -1, JSON.stringify(state.navIds));
 	check('Question set picker lists every set', (await evaluate('document.querySelectorAll("[data-profile-toggle]").length')) === 12 && (await evaluate('document.querySelectorAll("#cp-profile-kind").length')) === 0, '');
 	await click('[data-nav="profile-software-discovery-technical-infrastructure"]');
@@ -353,14 +362,14 @@ async function main() {
 	await click('[data-type="person"]');
 	await sleep(250);
 	state = await getState();
-	check('Type switch keeps the selected question set', state.value.customerType === 'person' && state.value.profileKey === 'company-account' && state.sectionIds.length === 10, state.value.customerType + ' / ' + state.value.profileKey);
+	check('Type switch keeps the selected question set', state.value.customerType === 'person' && state.value.profileKey === 'company-account' && state.sectionIds.length === 11, state.value.customerType + ' / ' + state.value.profileKey);
 	check('All question sets remain selectable for a person', (await evaluate('document.querySelectorAll("[data-profile-toggle]").length')) === 12, '');
 	check('Type switch updates the display name', state.name === 'New customer', state.name);
 
 	await chooseOnly('person-basic');
 	await sleep(300);
 	state = await getState();
-	check('Person basic question set shows 8 sections', state.value.profileKey === 'person-basic' && state.sectionIds.length === 8, state.sectionIds.length);
+	check('Person basic question set shows 9 sections', state.value.profileKey === 'person-basic' && state.sectionIds.length === 9, state.sectionIds.length);
 	check('Person question set renders personal and preference sections', state.sectionIds.indexOf('profile-person-basic-personal') > -1 && state.sectionIds.indexOf('profile-person-basic-preferences') > -1, JSON.stringify(state.navIds));
 
 	await click('[data-type="company"]');
@@ -515,7 +524,7 @@ async function main() {
 	state = await getState();
 	const harnessStatus = await evaluate('(document.querySelector("#th-status") || {}).textContent || ""');
 	check('Inline JS mode boots', harnessStatus.indexOf('inline') > -1, harnessStatus);
-	check('Inline person sample shows person-basic', state.value && state.value.profileKey === 'person-basic' && state.sectionIds.length === 8, state.value && state.value.profileKey);
+	check('Inline person sample shows person-basic', state.value && state.value.profileKey === 'person-basic' && state.sectionIds.length === 9, state.value && state.value.profileKey);
 	check('Inline person sample renders personal sections', state.sectionIds.indexOf('profile-person-basic-personal') > -1 && state.sectionIds.indexOf('profile-person-basic-preferences') > -1, JSON.stringify(state.navIds));
 	await click('#cp-actions-toggle');
 	await waitFor('!document.querySelector("#cp-actions-menu").hidden', 'inline action menu');

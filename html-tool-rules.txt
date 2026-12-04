@@ -1,6 +1,11 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-html-tool-rules.txt — VERSION 3.19 — 2026-11-26
+html-tool-rules.txt — VERSION 3.20 — 2026-12-01
 
+CHANGELOG v3.20: new GLOBAL REQUIREMENT - READABLE TYPOGRAPHY. Important
+content must never be rendered in tiny 9-10px text. Every tool uses the SSOT
+reading scale (16px body, clean sans-serif stack), a clear section hierarchy,
+and a visual check at desktop and 390px width. Density is solved with layout,
+not by shrinking fonts.
 CHANGELOG v3.19: the DEV panel now REPORTS EVERY DOCUMENT the host read for a tool
 (D-HTMLT-42 / D-HTMLT-50), which makes "why did this tool touch that object?"
 answerable without reading the code first. Two separate lists — Tool code (the
@@ -135,6 +140,36 @@ actually changed - one tool version (rule 1) + one freshness stamp per file
      the tool in the CMS and check again.
 
   Applies to ALL tool types. WebpageBuilder is the first tool using it.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GLOBAL REQUIREMENT - READABLE TYPOGRAPHY (MANDATORY)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+A tool is a working document, not a wall of small labels. Every section must be
+comfortable to read on a normal laptop without browser zoom:
+
+  1. BODY TEXT - 15-16px. Use one clean sans-serif stack everywhere:
+       'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif
+     This is the same reading scale as the SSOT documents.
+
+  2. LABELS, HINTS AND METADATA - 11.5-13px. NEVER render content the user
+     must read in 9-10px text. Reserve 9-10px for non-essential decoration
+     only (for example a status dot or icon badge).
+
+  3. HIERARCHY - page title > section/card title > body > hint. Sizes must
+     visibly differ. Do not use tiny uppercase labels as the main content.
+
+  4. DENSITY - solve crowded screens with spacing, grouping, cards and
+     collapsible blocks. Never solve density by shrinking the font.
+
+  5. INPUTS AND BUTTONS - inputs at least 14px, buttons at least 13px, so
+     mobile browsers do not zoom the field on focus.
+
+  6. CHECK - inspect every section at desktop width and at 390px width. Text
+     must not clip, overlap or force horizontal scrolling.
+
+  Applies to ALL tool types and every section of a tool, including drawers,
+  modals, tables, badges, empty states and help panels.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

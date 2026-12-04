@@ -31,7 +31,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v1.2</span>
+      <span>v1.3</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -76,7 +76,7 @@
     never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>1.2</td></tr>
+    <tr><th>Document version</th><td>1.3</td></tr>
     <tr><th>Last updated</th><td>2026-11-30</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (CurriculumBuilder).</td></tr>
@@ -1251,6 +1251,24 @@ function autoSaveEditingLesson(reasonLabel) {
       </div>
     </details>
   </div>
+  <div class="risk-item" data-risk-id="R-07" data-group="G6-DATASAFE" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-07</span>
+        <span class="risk-title">Auto-save multiplies CMS writes</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-07 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-21, T-22.</p>
+        <p><strong>What can go wrong:</strong> every major edit now writes the curriculum value and asks the CMS to commit the whole record, so a fast sequence of document or reference edits costs more writes and can overlap.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / low.</p>
+        <p><strong>Mitigation:</strong> the lesson-doc write queue already coalesces per lesson, heavy fields stay in lesson documents (so the record stays small), and <code>requestParentSave</code> only asks for a commit instead of forcing one; if the host refuses, the tool says so instead of retrying in a loop.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-11-30 - open, watch the Firestore usage after the first week.</p>
+      </div>
+    </details>
+  </div>
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally when G1-TRUTH ships
   together with T-18. Safe to publish when TP-01..TP-04 pass, R-01 and R-02
   are mitigated, and the help page (T-17) describes the new vocabulary.</p>
@@ -1268,7 +1286,7 @@ function autoSaveEditingLesson(reasonLabel) {
 
   <div class="footer">
     Curriculum Builder - single source of truth for all decisions about this
-    tool. Version 1.2, 2026-11-30.
+    tool. Version 1.3, 2026-11-30.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

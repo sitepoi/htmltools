@@ -1,4 +1,4 @@
-<!-- html build 2026-11-28-5 -->
+<!-- html build 2026-12-01-8 -->
 <div class="csj-app" id="csjApp">
 
   <!-- ══ Application header ══ -->
@@ -67,6 +67,10 @@
           <span class="csj-nav-icon" aria-hidden="true">&#9873;</span><span class="csj-nav-text">Branches and priorities</span>
           <span class="csj-nav-count" id="csjNavBranches">0</span>
         </button>
+        <button type="button" class="csj-nav" data-section="people">
+          <span class="csj-nav-icon" aria-hidden="true">&#9737;</span><span class="csj-nav-text">Supervisors and mentors</span>
+          <span class="csj-nav-count" id="csjNavPeople">0</span>
+        </button>
       </div>
       <div class="csj-rail-group">
         <div class="csj-rail-label">Jobs and evidence</div>
@@ -85,11 +89,6 @@
           <span class="csj-nav-icon" aria-hidden="true">&#10003;</span><span class="csj-nav-text">Review and submit</span>
           <span class="csj-nav-count is-danger" id="csjNavIssues">0</span>
         </button>
-      </div>
-      <div class="csj-rail-foot">
-        <div class="csj-rail-foot-label">Storage guard</div>
-        <div class="csj-rail-foot-value" id="csjRailSize">-</div>
-        <div class="csj-rail-foot-note">1 MiB per document</div>
       </div>
     </nav>
 
@@ -166,13 +165,6 @@
           <div class="csj-priority-dashboard" id="csjDashPriority"></div>
         </div>
 
-        <div class="csj-card">
-          <div class="csj-card-head">
-            <h3>Storage guard</h3>
-            <span class="csj-muted">Each entry is its own document. The hard limit is 1 MiB per document.</span>
-          </div>
-          <div class="csj-size-guard" id="csjSizeGuard"></div>
-        </div>
       </section>
 
       <!-- ── Organization ── -->
@@ -303,6 +295,42 @@
         </div>
       </section>
 
+      <!-- ── Supervisors and mentors ── -->
+      <section class="csj-panel" data-panel="people" id="csjPanelPeople" hidden>
+        <div class="csj-page-head">
+          <div class="csj-page-head-text">
+            <div class="csj-kicker">Definitions</div>
+            <h2 class="csj-page-title">Supervisors and mentors</h2>
+            <p class="csj-page-sub">Define the people who can supervise or mentor a placement. Job descriptions select one supervisor and one mentor from these lists.</p>
+          </div>
+          <div class="csj-page-actions">
+            <button type="button" class="csj-btn csj-btn-primary" data-act="add-person" id="csjBtnAddPerson">Add supervisor or mentor</button>
+          </div>
+        </div>
+        <div class="csj-two-col">
+          <div class="csj-card">
+            <div class="csj-card-head">
+              <div>
+                <h3>Supervisors</h3>
+                <p class="csj-card-sub">Available in the Supervisor selector of every job description.</p>
+              </div>
+              <span class="csj-chip" id="csjPeopleSupervisorCount">0</span>
+            </div>
+            <div class="csj-branch-list" id="csjPeopleSupervisors"></div>
+          </div>
+          <div class="csj-card">
+            <div class="csj-card-head">
+              <div>
+                <h3>Mentors</h3>
+                <p class="csj-card-sub">Available in the Mentor selector of every job description.</p>
+              </div>
+              <span class="csj-chip" id="csjPeopleMentorCount">0</span>
+            </div>
+            <div class="csj-branch-list" id="csjPeopleMentors"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ── Jobs ── -->
       <section class="csj-panel" data-panel="jobs" id="csjPanelJobs" hidden>
         <div class="csj-page-head">
@@ -314,6 +342,32 @@
           <div class="csj-page-actions">
             <button type="button" class="csj-btn csj-btn-primary" data-act="add-job" id="csjBtnAddJob">Add job</button>
           </div>
+        </div>
+        <div class="csj-job-toolbar">
+          <label class="csj-field csj-job-search-field">
+            <span class="csj-field-label">Search jobs</span>
+            <input class="csj-input" type="search" id="csjJobSearch" autocomplete="off" placeholder="Job title, NOC, supervisor, mentor or branch">
+          </label>
+          <label class="csj-field">
+            <span class="csj-field-label">Supervisor</span>
+            <select class="csj-select" id="csjJobFilterSupervisor"></select>
+          </label>
+          <label class="csj-field">
+            <span class="csj-field-label">Mentor</span>
+            <select class="csj-select" id="csjJobFilterMentor"></select>
+          </label>
+          <label class="csj-field">
+            <span class="csj-field-label">Order by</span>
+            <select class="csj-select" id="csjJobSort">
+              <option value="manual">Manual order</option>
+              <option value="updated">Recently updated</option>
+              <option value="title">Job title A-Z</option>
+              <option value="priority">Priority score high to low</option>
+              <option value="startDate">Start date earliest</option>
+              <option value="supervisor">Supervisor A-Z</option>
+              <option value="mentor">Mentor A-Z</option>
+            </select>
+          </label>
         </div>
         <div class="csj-strip" id="csjJobsSummary"></div>
         <div class="csj-jobs-list" id="csjJobsList"></div>
@@ -426,9 +480,40 @@
             <h2 class="csj-page-title">Review and submit</h2>
             <p class="csj-page-sub">Resolve the blocking items, then freeze the application and export the package.</p>
           </div>
-          <div class="csj-page-actions">
-            <button type="button" class="csj-btn csj-btn-quiet" data-act="export-json" id="csjBtnExportJson">Export JSON</button>
-            <button type="button" class="csj-btn csj-btn-quiet" data-act="export-pdf" id="csjBtnExportPdf">Export PDF</button>
+        </div>
+
+        <div class="csj-card csj-export-card">
+          <div class="csj-card-head">
+            <div>
+              <h3>Export data</h3>
+              <p class="csj-card-sub">Download the complete application or only the job descriptions. Excel files open in Microsoft Excel, Google Sheets and LibreOffice.</p>
+            </div>
+          </div>
+          <div class="csj-export-groups">
+            <div class="csj-export-group">
+              <div class="csj-export-group-head">
+                <h4>Full application</h4>
+                <span class="csj-muted">Organization, contacts, branches, people, documents and jobs.</span>
+              </div>
+              <div class="csj-export-actions">
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-all-xlsx">Excel</button>
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-all-pdf">PDF</button>
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-all-csv">CSV</button>
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-all-json">JSON</button>
+              </div>
+            </div>
+            <div class="csj-export-group">
+              <div class="csj-export-group-head">
+                <h4>Job descriptions only</h4>
+                <span class="csj-muted">Every job with its supervisor, mentor, priorities and tasks.</span>
+              </div>
+              <div class="csj-export-actions">
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-jobs-xlsx">Excel</button>
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-jobs-pdf">PDF</button>
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-jobs-csv">CSV</button>
+                <button type="button" class="csj-btn csj-btn-sm" data-act="export-jobs-json">JSON</button>
+              </div>
+            </div>
           </div>
         </div>
 

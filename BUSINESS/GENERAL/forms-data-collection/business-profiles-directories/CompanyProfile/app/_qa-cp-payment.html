@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>QA payment methods</title>
+<style>html,body{margin:0;background:#eef2f7}iframe{border:0;display:block}</style></head>
+<body>
+<script>
+var testValue = {
+  basicInfo: { legalName: 'Payment Test Co', companyType: 'corporation' },
+  industryOps: { primaryIndustry: 'construction' },
+  profile: { focus: [], presetFocus: [], showAllSections: true, extraSections: [], initialized: true, templateId: '', customFields: {}, customSections: [] },
+  invoicing: {
+    paymentInstructions: 'Legacy fallback: bank transfer to the account below. Use the invoice number as the reference.',
+    invoiceFooterNote: 'Thank you for your business.',
+    logoUrl: '',
+    logoName: '',
+    paymentMethods: [
+      { id: 'pm_bank', type: 'bank-transfer', label: 'Bank transfer', enabled: true, isDefault: true, currency: 'CAD', displayOrder: 0, payeeName: 'Payment Test Co', bankName: 'Royal Bank of Canada', accountHolder: 'Payment Test Co', accountNumber: '12345-678-9012', transitNumber: '00123', institutionNumber: '003', routingNumber: '', iban: '', swift: 'ROYCCAT2', branchAddress: 'Vancouver, BC', instructions: 'Use the invoice number as the payment reference.', notes: '', updatedAt: '' },
+      { id: 'pm_interac', type: 'interac-e-transfer', label: 'Interac e-Transfer', enabled: true, isDefault: false, currency: 'CAD', displayOrder: 1, payeeName: 'Payment Test Co', interacEmail: 'billing@example.com', interacPhone: '', instructions: 'Send to billing@example.com and put the invoice number in the message.', notes: '', updatedAt: '' },
+      { id: 'pm_card', type: 'credit-card-link', label: 'Credit card payment link', enabled: true, isDefault: false, currency: 'CAD', displayOrder: 2, paymentUrl: 'https://pay.example.com/payment-test', instructions: 'Use the secure payment page.', notes: '', updatedAt: '' },
+      { id: 'pm_cheque', type: 'cheque', label: 'Cheque', enabled: false, isDefault: false, currency: 'CAD', displayOrder: 3, chequePayableTo: 'Payment Test Co', instructions: 'Mail to the head office address on the invoice.', notes: 'Disabled while the account changes.', updatedAt: '' }
+    ]
+  }
+};
+localStorage.setItem('company_profile_test_db', JSON.stringify(testValue));
+
+var frame = document.createElement('iframe');
+frame.src = 'test-harness.html?noupload=1';
+frame.style.width = '1200px';
+frame.style.height = '1100px';
+document.body.appendChild(frame);
+
+var timer = setInterval(function() {
+  var doc = frame.contentDocument;
+  if (!doc) return;
+  var nav = doc.querySelector('[data-nav="invoicing"]');
+  if (!nav) return;
+  clearInterval(timer);
+  var style = doc.createElement('style');
+  style.textContent = '#th-bar{display:none!important} body{padding-top:0!important} *{animation:none!important;transition:none!important}';
+  doc.head.appendChild(style);
+  nav.click();
+}, 100);
+</script>
+</body>
+</html>

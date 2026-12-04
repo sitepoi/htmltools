@@ -469,6 +469,14 @@ body { padding-top: 28px !important; margin: 0; }
 				</div>
 				<div class="cp-section-body">
 					<div class="cp-invoice-summary" id="cp-invoice-summary"></div>
+					<div class="cp-subsection cp-payment-section">
+						<div class="cp-subsection-head">
+							<h3 class="cp-subsection-title">Payment methods</h3>
+							<span class="cp-subsection-note">Enabled methods appear on invoices; the default method comes first</span>
+						</div>
+						<div id="cp-payment-methods"></div>
+						<button type="button" class="cp-btn cp-btn-add cp-payment-add" id="cp-payment-add" data-payment-action="add">+ Add payment method</button>
+					</div>
 					<div class="cp-record-stack" id="cp-invoice-payment-card"></div>
 					<div class="cp-record-stack" id="cp-invoice-footer-card"></div>
 					<div class="cp-field cp-field-full">
@@ -915,7 +923,13 @@ function initTestHarnessControls() {
         paymentInstructions: 'Bank: Royal Bank of Canada\nAccount name: Apex Construction & Engineering Ltd.\nAccount number: 12345-678-9012\nTransit: 00123 - Institution: 003\nSWIFT: ROYCCAT2\nPayment terms: Net 30 days from invoice date',
         invoiceFooterNote: 'Registered in British Columbia - GST and PST numbers shown above.',
         logoUrl: 'https://placehold.co/240x80/1f2937/ffffff?text=Company+logo',
-        logoName: 'company-logo.png'
+        logoName: 'company-logo.png',
+        paymentMethods: [
+          { id: 'pm_sample_bank', type: 'bank-transfer', label: 'Bank transfer', enabled: true, isDefault: true, currency: 'CAD', displayOrder: 0, payeeName: 'Apex Construction & Engineering Ltd.', bankName: 'Royal Bank of Canada', accountHolder: 'Apex Construction & Engineering Ltd.', accountNumber: '12345-678-9012', transitNumber: '00123', institutionNumber: '003', routingNumber: '', iban: '', swift: 'ROYCCAT2', branchAddress: 'Vancouver, BC', instructions: 'Use the invoice number as the payment reference.', notes: '', updatedAt: '' },
+          { id: 'pm_sample_interac', type: 'interac-e-transfer', label: 'Interac e-Transfer', enabled: true, isDefault: false, currency: 'CAD', displayOrder: 1, payeeName: 'Apex Construction & Engineering Ltd.', interacEmail: 'billing@apexcon.ca', interacPhone: '', instructions: 'Send to billing@apexcon.ca and put the invoice number in the message.', notes: '', updatedAt: '' },
+          { id: 'pm_sample_card', type: 'credit-card-link', label: 'Credit card payment link', enabled: true, isDefault: false, currency: 'CAD', displayOrder: 2, paymentUrl: 'https://pay.example.com/apexcon', instructions: 'Use the secure payment page. A receipt is emailed automatically.', notes: '', updatedAt: '' },
+          { id: 'pm_sample_cheque', type: 'cheque', label: 'Cheque', enabled: false, isDefault: false, currency: 'CAD', displayOrder: 3, chequePayableTo: 'Apex Construction & Engineering Ltd.', instructions: 'Mail to the head office address shown on the invoice.', notes: 'Disabled while the new bank account is being set up.', updatedAt: '' }
+        ]
       },
       referenceProjects: [
         { name: 'Granville Bridge Seismic Upgrade', clientName: 'City of Vancouver', contractValue: '$48,500,000', location: 'Vancouver, BC', description: 'Full seismic retrofit of 8-lane bridge including bearing replacement, column jacketing, and foundation strengthening.', startDate: '2023-03-01', endDate: '2024-11-30' },

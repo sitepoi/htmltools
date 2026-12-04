@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>QA save payment method</title></head>
+<body>
+<pre id="out">waiting</pre>
+<script>
+var testValue = {
+  basicInfo: { legalName: 'Payment Test Co', companyType: 'corporation' },
+  industryOps: { primaryIndustry: 'construction' },
+  profile: { focus: [], presetFocus: [], showAllSections: true, extraSections: [], initialized: true, templateId: '', customFields: {}, customSections: [] },
+  invoicing: {
+    paymentInstructions: 'Legacy fallback',
+    invoiceFooterNote: '',
+    logoUrl: '',
+    logoName: '',
+    paymentMethods: [
+      { id: 'pm_bank', type: 'bank-transfer', label: 'Bank transfer', enabled: true, isDefault: true, currency: 'CAD', displayOrder: 0, payeeName: 'Payment Test Co', bankName: 'Royal Bank of Canada', accountHolder: 'Payment Test Co', accountNumber: '12345-678-9012', transitNumber: '00123', institutionNumber: '003', routingNumber: '', iban: '', swift: 'ROYCCAT2', branchAddress: 'Vancouver, BC', instructions: 'Use the invoice number.', notes: '', updatedAt: '' }
+    ]
+  }
+};
+localStorage.setItem('company_profile_test_db', JSON.stringify(testValue));
+
+var frame = document.createElement('iframe');
+frame.src = 'test-harness.html?noupload=1';
+frame.style.width = '1200px';
+frame.style.height = '1000px';
+document.body.appendChild(frame);
+
+function setValue(doc, id, value) {
+  var input = doc.getElementById(id);
+  if (!input) return;
+  input.value = value;
+  input.dispatchEvent(new frame.contentWindow.Event('input', { bubbles: true }));
+  input.dispatchEvent(new frame.contentWindow.Event('change', { bubbles: true }));
+}
+
+var timer = setInterval(function() {
+  var doc = frame.contentDocument;
+  if (!doc) return;
+  var nav = doc.querySelector('[data-nav="invoicing"]');
+  if (!nav) return;
+  clearInterval(timer);
+  nav.click();
+  setTimeout(function() {
+    doc.getElementById('cp-payment-add').click();
+    setTimeout(function() {
+      setValue(doc, 'pm-label', 'Cheque by mail');
+      setValue(doc, 'pm-currency', 'USD');
+      setValue(doc, 'pm-payeeName', 'Payment Test Co');
+      setValue(doc, 'pm-accountNumber', '987654321');
+      setValue(doc, 'pm-instructions', 'Mail the cheque to the head office.');
+      doc.getElementById('cp-modal-save').click();
+      setTimeout(function() {
+        var saved = frame.contentWindow.tool.getValue();
+        var methods = saved.invoicing.paymentMethods || [];
+        document.getElementById('out').textContent = JSON.stringify({
+          count: methods.length,
+          labels: methods.map(function (method) { return method.label; }),
+          last: methods[methods.length - 1],
+          modalVisible: doc.getElementById('cp-modal-overlay').classList.contains('open')
+        }, null, 2);
+      }, 900);
+    }, 500);
+  }, 300);
+}, 100);
+</script>
+</body>
+</html>

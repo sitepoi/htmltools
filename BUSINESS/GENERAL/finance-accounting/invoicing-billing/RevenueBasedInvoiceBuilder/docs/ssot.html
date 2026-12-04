@@ -1,4 +1,6 @@
-<!DOCTYPE html>
+
+
+What would be the <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -74,12 +76,12 @@
     updated to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.10</td></tr>
-    <tr><th>Last updated</th><td>2026-11-29</td></tr>
+    <tr><th>Document version</th><td>1.10</td></tr>
+    <tr><th>Last updated</th><td>2026-12-04</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (RevenueBasedInvoiceBuilder).</td></tr>
     <tr><th>Primary code areas</th><td><code>app/RevenueBasedInvoiceBuilder.css</code>, <code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.js</code>, <code>app/test-harness.html</code></td></tr>
-    <tr><th>Explicitly out of scope</th><td>Tax remittance and filing, payment collection and partial payments, cross-instance customer listing (this tool manages many customers within one record), CMS object CRUD (this tool stores everything in its own field value), and currency conversion between records.</td></tr>
+    <tr><th>Explicitly out of scope</th><td>Tax remittance and filing, payment collection and partial payments, deleting customer records from this tool, a CMS-side aggregated-list endpoint (the directory is aggregated from one scoped customer query), and currency conversion between records.</td></tr>
     <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel)</td></tr>
   </table>
 
@@ -226,7 +228,7 @@
     </tr>
     <tr>
       <td>C-08</td>
-      <td>Search and status filter over the invoice list; stats ribbon (invoiced, outstanding, collected, drafts)</td>
+      <td>Search and status filter over the invoice list; stats ribbon (invoiced, outstanding, collected, not sent)</td>
       <td><code>renderInvoices</code>, <code>renderStats</code></td>
       <td>2026-09-30</td>
       <td>D-RBIB-08 / verified in headless browser on 2026-09-30</td>
@@ -247,7 +249,7 @@
     </tr>
     <tr>
       <td>C-11</td>
-      <td>Worked example box on the pricing tab recomputed from the live agreement</td>
+      <td>Worked example box on the Pricing page recomputed from the live agreement</td>
       <td><code>renderExampleBox</code></td>
       <td>2026-09-30</td>
       <td>D-RBIB-11 / verified in headless browser on 2026-09-30</td>
@@ -261,10 +263,10 @@
     </tr>
     <tr>
       <td>C-13</td>
-      <td>Customer management: add, edit and delete customers with name, email and billing address (delete is admin-only, two-step)</td>
-      <td><code>openCustomerModal</code>, <code>saveCustomerModal</code>, <code>deleteCustomer</code></td>
-      <td>2026-09-30</td>
-      <td>D-RBIB-18 / verified in headless browser on 2026-09-30</td>
+      <td>Customer management backed by <code>customers-uniconbaseapps</code>: search, summary and paged directory; add and edit from this tool; no customer delete</td>
+      <td><code>loadCustomers</code>, <code>openCustomerModal</code>, <code>saveCustomerModal</code>, <code>renderCustomers</code></td>
+      <td>2026-12-01</td>
+      <td>D-RBIB-34 / verified with the nested customer mock and a forced conflict retry on 2026-12-01</td>
     </tr>
     <tr>
       <td>C-14</td>
@@ -317,7 +319,7 @@
     </tr>
     <tr>
       <td>C-21</td>
-      <td>Company and invoicing details live only in the linked CompanyProfile object: the record stores the profile id and nothing else. Settings reads legal name, tax numbers, email, phone, invoice address, payment instructions, footer note and logo from the profile, and every edit is written back to it. Print and email require the profile to be loaded. The picker queries with the shared scope (configurable with the companyProfileScope param) and names the queried type when the list is empty. The profile records live in om_private_objects, so the field's allowedObjectTypes entry must include targetCollection: private; scope stays shared, because instance filters the query to the current record.</td>
+      <td>Company and invoicing details live only in the linked CompanyProfile object: the record stores the profile id and nothing else. Settings reads legal name, tax numbers, email, phone, invoice address, payment instructions, footer note and the invoice logo list from the profile, and every edit is written back to it. Print and email require the profile to be loaded. The picker queries with the shared scope (configurable with the companyProfileScope param) and names the queried type when the list is empty. The profile records live in om_private_objects, so the field's allowedObjectTypes entry must include targetCollection: private; scope stays shared, because instance filters the query to the current record.</td>
       <td><code>resolveCompanyProfileValue</code>, <code>companyDetails</code>, <code>buildCompanyProfilePatchFromForm</code>, <code>saveCompanyProfileToCms</code>, <code>syncLinkedCompanyProfile</code></td>
       <td>2026-11-29</td>
       <td>D-RBIB-31 and D-RBIB-32 / verified with a nested mock profile, a scripted read-write run and an overlapping-save run on 2026-11-29</td>
@@ -338,10 +340,192 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>No wholesale reset: the tool has no danger zone, no delete-all-invoices action and no empty-database reset. Removal is per record only (invoice, customer, pricing reset to agreement).</td>
+      <td>No wholesale reset: the tool has no danger zone, no delete-all-invoices action and no empty-database reset. Removal is per record only (invoice, pricing reset to agreement); customer records are never deleted here.</td>
       <td><code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.js</code></td>
       <td>2026-11-04</td>
       <td>D-RBIB-30 / verified in code and in the headless screenshot on 2026-11-04</td>
+    </tr>
+    <tr>
+      <td>C-25</td>
+      <td>Customer records come from <code>customers-uniconbaseapps</code>. One shared-scope query loads the directory; the resolver reads flat values, a nested tool-field bag under any key and JSON strings. Create and update write the object <code>name</code> plus the invoice-required customer fields into the resolved bag (default <code>customerProfile</code>) and preserve every other key, including website, social links, research and lists managed by CustomerProfile. When <code>customerFieldKey</code> is not set, a new customer reuses the bag key of the loaded records, or flat fields when all of them are flat. Every save re-reads the object immediately before the update and retries once on conflict. There is no customer delete action.</td>
+      <td><code>loadCustomers</code>, <code>resolveCustomerRecord</code>, <code>buildCustomerWritePayload</code>, <code>saveCustomerModal</code></td>
+      <td>2026-12-01</td>
+      <td>D-RBIB-34 / verified with the nested customer mock and a forced conflict retry on 2026-12-01</td>
+    </tr>
+    <tr>
+      <td>C-26</td>
+      <td>Left-menu app shell and shared design system: a 252px sidebar with the billing-company card and page navigation, a single-column workspace, Inter/Segoe UI at a 14px base, an inline SVG icon sprite (no emoji), and responsive breakpoints at 1180, 900 and 640px. Matches the SSOT, CompanyProfile and CustomerProfile tools.</td>
+      <td><code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.css</code></td>
+      <td>2026-12-01</td>
+      <td>D-RBIB-35 / verified with headless screenshots on 2026-12-01</td>
+    </tr>
+    <tr>
+      <td>C-27</td>
+      <td>Scalable invoice directory: free-text search, status and year filters, sort (newest, oldest, highest, customer), 12 rows per page, year group headers with count and converted total, and an empty state that explains the active filters.</td>
+      <td><code>renderInvoices</code>, <code>populateInvoiceYears</code>, <code>invoiceMatchesFilters</code></td>
+      <td>2026-12-01</td>
+      <td>D-RBIB-36 / verified with scripted list runs on 2026-12-01</td>
+    </tr>
+    <tr>
+      <td>C-28</td>
+      <td>Scalable customer directory aggregated in this iframe from a single scoped customer query: search, summary chips, 9 cards per page, default-customer badge and an add/edit modal with the per-customer waterfall override. A future CMS aggregated-list endpoint can replace the loader without touching the UI.</td>
+      <td><code>renderCustomers</code>, <code>loadCustomers</code></td>
+      <td>2026-12-01</td>
+      <td>D-RBIB-36 / verified with the customer directory checks on 2026-12-01</td>
+    </tr>
+    <tr>
+      <td>C-29</td>
+      <td>The invoice editor is a full-height right drawer, not a centered popup. It has two tabs: Invoice details (grouped into Customer &amp; billing, Revenue &amp; charges and Optional additions) and Waterfall breakdown (a read-only informational preview). Saved invoices open on Breakdown; new and Not sent invoices open on Details. The status/number/date strip, lifecycle actions and the live total stay outside the tabs so they remain visible.</td>
+      <td><code>setInvoiceTab</code>, <code>openNewInvoiceModal</code>, <code>openInvoiceModal</code>, <code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.css</code></td>
+      <td>2026-12-02</td>
+      <td>D-RBIB-38 / verified with headless screenshots at desktop and narrow widths on 2026-12-02</td>
+    </tr>
+    <tr>
+      <td>C-30</td>
+      <td>The invoice customer picker lists only active customer records. A status filter on the Customers page defaults to Active and can switch to All statuses for management. Dropdown labels use <code>Trade name (Legal company name)</code>, or the single available name, and fall back to the CMS object name. The card page keeps inactive records out of the way but still allows editing them.</td>
+      <td><code>isActiveCustomer</code>, <code>activeCustomerObjects</code>, <code>customerDropdownLabel</code>, <code>renderInvoiceCustomerSelect</code>, <code>filteredCustomers</code></td>
+      <td>2026-12-02</td>
+      <td>D-RBIB-39 / verified in the harness customer list and dumped invoice options on 2026-12-02</td>
+    </tr>
+    <tr>
+      <td>C-31</td>
+      <td>The customer adapter reads and writes the CustomerProfile tool's real shape: <code>values.core_*</code>, <code>billing*</code> fields, <code>lists.emails/phones/addresses/contacts</code> and <code>research</code>. Saving preserves lists, research, profile keys and metadata. The customer form edits only invoice-required customer fields (identity, status, billing contact, billing address and notes); website and social fields are neither shown nor written and stay untouched in the CustomerProfile record.</td>
+      <td><code>findCustomerProfileRoot</code>, <code>resolveCustomerRecord</code>, <code>buildCustomerProfileWritePayload</code></td>
+      <td>2026-12-02</td>
+      <td>D-RBIB-40 / D-RBIB-49 / verified with a CustomerProfile-shaped VM record on 2026-12-02 and the web-presence removal check on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-32</td>
+      <td>Clicking the dimmed backdrop does not close the invoice drawer. Only Cancel, the close button or Escape close it; a stray click while entering values cannot discard the draft.</td>
+      <td><code>app/RevenueBasedInvoiceBuilder.js</code>, <code>app/RevenueBasedInvoiceBuilder.html</code></td>
+      <td>2026-12-02</td>
+      <td>D-RBIB-41 / verified in code on 2026-12-02</td>
+    </tr>
+    <tr>
+      <td>C-33</td>
+      <td>Invoice branding supports multiple images stored in the linked CompanyProfile's <code>invoicing.logos</code> array. Each image has a name, role (Company logo, Product logo or Additional image), placement (Header left, Header right, Footer left or Footer right) and a print toggle. Settings can add an image already present in the profile's <code>brandAssets</code> or upload a new one. The legacy single <code>invoicing.logoUrl</code> remains the fallback and stays in sync with the primary enabled image.</td>
+      <td><code>normalizeInvoiceLogos</code>, <code>renderLogo</code>, <code>saveInvoiceLogos</code>, <code>printLogoGroupHtml</code>, <code>buildInvoicePrintHtml</code>, <code>buildEmailHtml</code></td>
+      <td>2026-12-03</td>
+      <td>D-RBIB-42 / verified with a three-image VM test and headless Settings screenshots on 2026-12-03</td>
+    </tr>
+    <tr>
+      <td>C-34</td>
+      <td>Printed and emailed invoices omit charges that are zero or were not added intentionally. A zero monthly subscription charge produces no subscription row (the Items section is omitted when no positive rows remain); a support type with a zero monthly fee is not printed; custom lines are printed only when their amount is greater than zero. Positive support fees and positive one-time lines still print.</td>
+      <td><code>printWaterfallRowsHtml</code>, <code>printExtrasRowsHtml</code>, <code>buildInvoicePrintHtml</code>, <code>buildEmailHtml</code></td>
+      <td>2026-12-03</td>
+      <td>D-RBIB-43 / verified with zero and positive invoice VM records on 2026-12-03</td>
+    </tr>
+    <tr>
+      <td>C-35</td>
+      <td>Invoice design is configurable in Settings: font family (Inter / Segoe UI, Segoe UI, Arial / Helvetica or Georgia), base text size (13.5, 14.5, 15.5 or 16.5 px; 13.5 is the default), accent color (six presets plus a custom color picker), soft alternating item rows and strong section dividers. A live preview shows the effect. The PDF and email use the same font stack, base size and accent color; the PDF adds a colored header rule, tinted metadata and totals panels, stronger table headings and a readable amount column.</td>
+      <td><code>normalizeInvoiceDesign</code>, <code>renderInvoiceDesignSettings</code>, <code>readInvoiceDesignFromForm</code>, <code>buildInvoicePrintHtml</code>, <code>buildEmailHtml</code></td>
+      <td>2026-12-03</td>
+      <td>D-RBIB-44 / verified with design VM assertions and headless Settings and PDF screenshots on 2026-12-03</td>
+    </tr>
+    <tr>
+      <td>C-36</td>
+      <td>Customer-facing invoice documents are clear without internal labels. The PDF and email never print DRAFT, draft titles or draft footers; the screen calls that saved state <strong>Not sent</strong>. The PDF metadata shows Issue date, a real Due date and Billing period, and the amount due repeats the due date. A saved due date wins; otherwise the due date is the issue date plus the current payment-terms setting (Net 15 = 15 days). The linked company profile website appears in the PDF contact line and email footer. Base type starts at 13.5 px and is configurable up to 16.5 px.</td>
+      <td><code>invoiceStatusLabel</code>, <code>dueDateForInvoice</code>, <code>paymentTermsDays</code>, <code>addDaysToIsoDate</code>, <code>companyDetails</code>, <code>buildInvoicePrintHtml</code>, <code>buildEmailHtml</code></td>
+      <td>2026-12-03</td>
+      <td>D-RBIB-45 / verified with PDF and zero-charge VM assertions and headless PDF screenshots on 2026-12-03</td>
+    </tr>
+    <tr>
+      <td>C-37</td>
+      <td>The Email action opens a recipient popup instead of a single-address flow. The popup starts with the customer billing email when one is saved, allows adding and removing rows, validates each address, ignores blanks and duplicates, and sends one separate email per valid recipient. When at least one send succeeds, an invoice that is still Not sent becomes Sent automatically and gets a <code>sentAt</code> timestamp; Paid and Void invoices are never downgraded. The result line reports failures and the modal stays open when every send fails.</td>
+      <td><code>openEmailModal</code>, <code>renderEmailRecipientRows</code>, <code>addEmailRecipient</code>, <code>removeEmailRecipient</code>, <code>collectEmailRecipients</code>, <code>sendInvoiceEmails</code>, <code>markInvoiceSentAfterEmail</code></td>
+      <td>2026-12-03</td>
+      <td>D-RBIB-46 / verified with email VM assertions and headless email modal and mock-send screenshots on 2026-12-03</td>
+    </tr>
+    <tr>
+      <td>C-38</td>
+      <td>The invoice drawer is titled <strong>Invoice</strong> with no draft subtitle or draft helper copy. Its action bar has accent actions (Print / PDF, Email), a Status selector and a danger-styled Delete action. Status labels are <strong>Not sent</strong>, <strong>Sent</strong>, <strong>Paid</strong> and <strong>Void</strong> everywhere in the app; the stored codes remain draft, sent, paid and void. The list's status filter explains that Not sent means saved but not emailed.</td>
+      <td><code>renderModalActions</code>, <code>buttonHtml</code>, <code>invoiceStatusLabel</code>, <code>statusChipHtml</code>, <code>renderStats</code>, <code>app/RevenueBasedInvoiceBuilder.css</code></td>
+      <td>2026-12-03</td>
+      <td>D-RBIB-47 / verified with headless drawer and action-bar screenshots on 2026-12-03</td>
+    </tr>
+    <tr>
+      <td>C-39</td>
+      <td>Opening the invoice drawer, customer modal or email modal locks scrolling on the page behind it, so only the overlay has a scrollbar. Closing the overlay restores the page. This removes the second scrollbar that appeared when the drawer was open.</td>
+      <td><code>syncPageScrollLock</code>, <code>html.rbi-page-locked</code>, <code>app/RevenueBasedInvoiceBuilder.css</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-48 / verified with drawer scroll-lock assertions on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-40</td>
+      <td>The customer form no longer shows or writes website, LinkedIn, Facebook, Instagram, X or other web-contact fields. Those values remain in the CustomerProfile record because writes copy the existing record and update only invoice fields. Website and social details are managed in the Customer Profile application.</td>
+      <td><code>resolveCustomerRecord</code>, <code>buildCustomerProfileWritePayload</code>, <code>buildCustomerWritePayload</code>, <code>readCustomerDraftFromForm</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-49 / verified that existing profile website and social keys survive a customer save on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-41</td>
+      <td>Customer cards and the customer edit form offer <strong>Open customer profile</strong>; Settings offers <strong>Open company profile</strong> when a profile is linked. Each opens the installed application's record page in a new browser tab. The default URL is <code>&lt;tenant origin&gt;/objects/&lt;object type&gt;/&lt;record id&gt;</code>; <code>customerProfileAppUrlTemplate</code> and <code>companyProfileAppUrlTemplate</code> can point at another application route. The CMS JSON viewer (<code>openObjectDetail</code>) is never used for these links.</td>
+      <td><code>readTenantOrigin</code>, <code>buildProfileAppUrl</code>, <code>openProfileApp</code>, <code>app/RevenueBasedInvoiceBuilder.html</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-50 / verified URL construction and new-tab opener wiring on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-42</td>
+      <td>The customer status is a real select, populated from the same default list and <code>statusOptions</code> parameter as CustomerProfile (<code>Lead, Prospect, Active, Dormant, Inactive, Blocked</code> by default). Statuses already used by loaded records stay selectable, including unknown legacy values. Saving writes the same CustomerProfile status field. The customer directory re-reads on every Customers tab visit and when the tool regains focus or visibility, so a status changed in CustomerProfile appears here without a page reload.</td>
+      <td><code>DEFAULT_CUSTOMER_STATUS_OPTIONS</code>, <code>readCustomerStatusParamOptions</code>, <code>customerStatusOptions</code>, <code>renderCustomerStatusSelect</code>, <code>refreshFromExternalApplications</code>, <code>switchTab</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-51 / verified status option list, unknown-value preservation and refresh wiring on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-43</td>
+      <td>Every saved invoice has a <strong>Status</strong> selector in the drawer action bar with Not sent, Sent, Paid and Void. Any transition is allowed in either direction. Moving back clears the later milestone: Not sent clears <code>sentAt</code> and <code>paidAt</code>; Sent clears <code>paidAt</code> and keeps or sets <code>sentAt</code>; Paid sets <code>paidAt</code>. The view bar shows Sent and Paid dates when present.</td>
+      <td><code>rbi-inv-status-select</code>, <code>markInvoiceStatus</code>, <code>renderModalActions</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-52 / verified with reversible status assertions on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-44</td>
+      <td>The PDF and email header are a professional seller block: logo(s), legal company name, full structured address (street, city/province/postal, country), contact line (email, phone, website), GST/HST registration number and the invoice number/status on the right. The company address is formatted from the structured profile fields, and the customer billing block uses the invoice's saved country/province.</td>
+      <td><code>companyDetails</code>, <code>cityRegionPostalLine</code>, <code>buildInvoicePrintHtml</code>, <code>buildEmailHtml</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-53 / verified with focused header assertions on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-45</td>
+      <td>Tax is calculated from the customer's place of supply. Country and province are selectable fields in Settings (company), the customer form and the invoice drawer; the invoice snapshots them and the customer billing address uses the invoice values. Default rules: GST 5% in BC, AB, SK, MB, NT, NU and YT; HST 13% in Ontario; HST 14% in Nova Scotia; HST 15% in New Brunswick, Newfoundland and Labrador, and Prince Edward Island; GST 5% + QST 9.975% in Quebec; 0% export for customers outside Canada. The invoice stores every tax component and renders a separate GST/HST/QST line; the configured fallback rate is used only when no location rule exists.</td>
+      <td><code>taxRuleForLocation</code>, <code>taxComponentsForForm</code>, <code>computeInvoiceTotals</code>, <code>renderCountrySelect</code>, <code>renderProvinceSelect</code>, <code>rbi-inv-country</code>, <code>rbi-inv-province</code>, <code>taxComponents</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-54 / verified with BC, ON, NS, NB, QC and export tax assertions on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-46</td>
+      <td>Below 760 px the invoice table becomes one card per invoice. Each card shows the number, status, customer, month, due date, revenue, fee, total and the print/email actions with 40 px touch targets. Year group rows become compact section labels. The pricing agreement and per-customer waterfall tables become two-column bracket cards below the same breakpoint. Below 640 px the navigation becomes a two-by-two grid, toolbars stack into search and two-column filters, dialog action bars stack, and dialogs keep their footer visible with an internal scrolling body. The layout never produces page-level horizontal scrolling down to 320 px.</td>
+      <td><code>rbi-itable</code>, <code>data-label</code>, <code>buildInvoiceTableRowHtml</code>, <code>rbi-price-table</code>, <code>rbi-nav</code>, <code>rbi-table-toolbar</code>, <code>rbi-drawer-actionbar</code>, <code>app/RevenueBasedInvoiceBuilder.css</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-55 / verified at 1440, 390 and 320 px with no horizontal page overflow on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-47</td>
+      <td>The invoice details tab ends with an <strong>Invoice lines</strong> preview: monthly ticket revenue, revenue-based fee, tax treatment, every contributing subscription bracket, negotiated fee, support and custom charges, subtotal, each tax component and the invoice total. It updates live as the user edits revenue, customer, support, tax, negotiated fee or custom lines, and it shows the frozen saved values when a sent or paid invoice is opened. When revenue exceeds CA $3,000,000 without a negotiated fee, the preview shows a pending state instead of a misleading total.</td>
+      <td><code>rbi-inv-live-preview</code>, <code>rbi-inv-live-meta</code>, <code>rbi-inv-live-lines</code>, <code>rbi-inv-live-totals</code>, <code>renderInvoiceLinePreview</code>, <code>invoicePreviewGroupHtml</code>, <code>liveRecalc</code>, <code>renderSavedInvoiceBreakdown</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-56 / verified with live revenue recalculation and frozen saved-invoice values on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-48</td>
+      <td>The invoice list shows a totals strip between the filter toolbar and the table: <strong>Regular charges</strong> (subtotal before tax), <strong>GST/HST</strong> (sum of the saved tax components) and <strong>Grand total</strong>. The strip follows the current search, year and status filters, excludes void invoices, and names how many invoices are included. The top dashboard card uses the same before-tax subtotal and is labelled <strong>Invoiced charges</strong>, so with all filters cleared it matches Regular charges. On phones the three totals become three stacked label/value rows.</td>
+      <td><code>rbi-inv-totals</code>, <code>rbi-inv-regular-total</code>, <code>rbi-inv-tax-total</code>, <code>rbi-inv-grand-total</code>, <code>invoiceSubtotalAmount</code>, <code>renderInvoiceListTotals</code>, <code>renderStats</code>, <code>renderInvoices</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-57 / verified with the sample list at desktop and 390 px on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-49</td>
+      <td>Invoice email attaches a real PDF file to every recipient. The PDF is drawn in the browser with the built-in Helvetica fonts, uploaded as <code>application/pdf</code> through <code>tool.requestUploadBinary</code>, and named <code>INV-....pdf</code>. The email body is a mobile-friendly single-column layout with a summary card, line items, totals, payment details and inline styles. If PDF creation or upload fails, no email is sent; the modal shows the exact error and the <code>allowBinaryUpload</code> / <code>allowSendEmail</code> checks.</td>
+      <td><code>buildInvoicePdfDataUrl</code>, <code>invoiceChargeLines</code>, <code>prepareInvoicePdfAttachment</code>, <code>buildEmailHtml</code>, <code>sendInvoiceEmails</code>, <code>tool.requestUploadBinary</code>, <code>tool.requestSendEmail</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-58 / generated PDF validated with pdftotext and PyMuPDF; email rendered at 1280 and 390 px on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-50</td>
+      <td>The Reports section compares monthly ticket revenue with monthly invoice amount for a selected year and currency. It shows four summary cards, two independently scaled bar charts (revenue and invoice amount) and a 12-row month table with the amount and percentage change from the previous month. January compares with December of the previous year. Void invoices are excluded; currencies are reported separately so totals are never mixed. On phones the charts stack, the table becomes month cards, and months without activity collapse to a compact <strong>No activity</strong> row.</td>
+      <td><code>pane-reports</code>, <code>rbi-rep-year</code>, <code>rbi-rep-currency</code>, <code>rbi-rep-stats</code>, <code>rbi-rep-charts</code>, <code>rbi-rep-table-body</code>, <code>reportRows</code>, <code>reportDeltaHtml</code>, <code>reportChartPanelHtml</code>, <code>renderReports</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-59 / verified with the sample data at 1280, 390 and 320 px on 2026-12-04</td>
     </tr>
   </table>
 
@@ -359,6 +543,18 @@
     <tr><td>Negotiated fee</td><td>The agreed fee for the revenue above CA $3,000,000; entered manually per invoice, added on top of the standard waterfall.</td></tr>
     <tr><td>Pricing snapshot</td><td>A copy of the pricing brackets stored inside a saved invoice so its breakdown stays explainable forever.</td></tr>
     <tr><td>Fee freeze</td><td>Saved invoices never recompute their amounts from later pricing or settings changes.</td></tr>
+    <tr><td>Place of supply</td><td>The customer's country and province used to decide whether GST, HST, QST or 0% export tax applies to a supply.</td></tr>
+    <tr><td>GST</td><td>Federal Goods and Services Tax, 5%, used in provinces without HST and as a separate component in Quebec.</td></tr>
+    <tr><td>HST</td><td>Harmonized Sales Tax: 13% in Ontario, 14% in Nova Scotia, and 15% in New Brunswick, Newfoundland and Labrador, and Prince Edward Island.</td></tr>
+    <tr><td>QST</td><td>Quebec Sales Tax, 9.975%, charged on the same subtotal as GST and shown as its own component.</td></tr>
+    <tr><td>Tax component</td><td>One tax line on an invoice (for example GST 5% or QST 9.975%) with its own rate and amount.</td></tr>
+    <tr><td>Status transition</td><td>A change between Not sent, Sent, Paid and Void. The selector allows any direction; moving backward clears later milestone dates.</td></tr>
+    <tr><td>Mobile invoice card</td><td>The same invoice row rendered as a labelled card below 760 px. It keeps the number, status, customer, month, due date, revenue, fee, total and print/email actions without horizontal table scrolling.</td></tr>
+    <tr><td>Invoice line preview</td><td>The live or frozen list on the details tab that shows the revenue-based subscription bands, negotiated fee, support and custom charges, subtotal, tax components and total before saving or while reviewing a saved invoice.</td></tr>
+    <tr><td>Invoice PDF attachment</td><td>A real <code>.pdf</code> file generated in the browser from the frozen invoice, uploaded to CMS storage with <code>requestUploadBinary</code>, and attached to every recipient email. It is not the printable HTML document returned by <code>requestExportPdf</code>.</td></tr>
+    <tr><td>Responsive invoice email</td><td>The email body inside the CMS email wrapper: inline-styled tables, a summary card, stacked totals and payment details that stay readable at 320-640 px without a fixed-width invoice table.</td></tr>
+    <tr><td>Report month</td><td>One calendar month in the selected report year. Its revenue is the sum of the monthly ticket revenue on that month's non-void invoices; its invoice amount is the sum of those invoice totals, including tax.</td></tr>
+    <tr><td>Monthly change</td><td>The current report month minus the previous month, shown as an amount and a percentage. January compares with December of the previous year; a month with no prior amount is labelled <strong>new</strong>.</td></tr>
   </table>
 
   <h2 id="sec-problem">5. Verified problem and root cause</h2>
@@ -388,15 +584,32 @@
     <li>Freeze every saved invoice: fee, tax, total, customer details and a pricing snapshot are stored at save time and never recomputed from later changes.</li>
     <li>Number invoices automatically (prefix + year + running sequence) and support draft, sent, paid and void states.</li>
     <li>Export a printable invoice document and an email body from the frozen breakdown; allow PDF export and email through the CMS channels.</li>
-    <li>Keep everything in the tool's own field value (no requestObjects), autosave after changes, and gate pricing editing and deletion to admins.</li>
-    <li>Manage multiple customers (name, email, billing address) inside the tool.</li>
+    <li>Keep invoices, pricing and settings in the tool's own field value, read company identity from the linked CompanyProfile object and customer identity from <code>customers-uniconbaseapps</code>, autosave after changes, and gate pricing editing and invoice deletion to admins.</li>
+    <li>Read customers from <code>customers-uniconbaseapps</code> and allow adding and editing them from this tool; never store a second customer copy in this record.</li>
+    <li>Keep the invoice history and the customer directory usable at scale with search, filters, sorting and paging.</li>
+    <li>Use the shared SSOT design system and a left-hand navigation shell so this tool matches the other profile tools.</li>
+    <li>Make the whole tool usable on phones: below 760 px show each invoice as a labelled card, below 640 px use a two-column navigation and stacked toolbar, and below 360 px keep the same card structure on one column. No screen may produce page-level horizontal scrolling at 320 px or wider.</li>
+    <li>Show an Invoice lines preview on the details tab with the same subscription bracket, negotiated, support and custom lines as the PDF/email, plus subtotal, tax components and total. Keep it live while editing and show the frozen values for saved invoices.</li>
+    <li>Show filtered invoice-list totals for regular charges before tax, GST/HST and grand total; exclude void invoices and state how many invoices are included.</li>
+    <li>Attach a real <code>.pdf</code> invoice to every email recipient. Generate the PDF in the browser, upload it with <code>requestUploadBinary</code>, block sending when the PDF cannot be prepared, and show the exact server or permission error.</li>
+    <li>Render a mobile-friendly invoice email with inline styles, a summary card, stacked line items and totals, payment details and a clear PDF-attached message. The layout must remain readable at 320-640 px inside the CMS email wrapper.</li>
+    <li>Open the invoice editor as a full-height drawer with a Details tab for input and a separate informational Breakdown tab for the waterfall math, keeping the total and save action visible.</li>
+    <li>Only active customer records may be selected on a new invoice; label the picker as Trade name (Legal company name) with the CMS object name as fallback.</li>
+    <li>Read and write the CustomerProfile values/lists shape, but edit only invoice-required customer fields here. Website, social links and other full-profile details are managed in the Customer Profile application, opened from the customer card or form in a new browser tab.</li>
+    <li>Open the linked company record in the Company Profile application from Settings in a new browser tab, instead of adding more editable company fields to this tool.</li>
+    <li>Use the same customer status options as Customer Profile and re-read the customer record when the tool regains focus, so a status change made in either application is visible in this one.</li>
+    <li>Never close a working invoice drawer from an outside click; require Cancel, Close or Escape.</li>
     <li>Provide one default waterfall used by all customers, with an optional per-customer waterfall that overrides it per bracket.</li>
     <li>Require a customer on every invoice and compute the breakdown from that customer's waterfall when they have one, otherwise from the default.</li>
     <li>Support custom line items per invoice (custom work, integrations, new one-time agreements) with a description and an amount.</li>
     <li>Support selectable support types with an optional monthly fee: a default in Settings and a per-invoice override; the support fee is a line on the invoice.</li>
     <li>Apply tax to the subtotal = subscription fee + support fee + custom lines, shown as separate lines.</li>
-    <li>Produce a branded, professional printable invoice (header band, logo or monogram, grouped breakdown, totals block) and a matching email body.</li>
+    <li>Calculate GST/HST from the customer's province and country (place of supply), not from the company's province. Use GST 5% in BC, AB, SK, MB, NT, NU and YT; HST 13% in Ontario; HST 14% in Nova Scotia; HST 15% in New Brunswick, Newfoundland and Labrador, and Prince Edward Island; GST 5% + QST 9.975% in Quebec; and 0% export for customers outside Canada.</li>
+    <li>Keep country and province as selectable values in the company profile, customer profile and invoice drawer, with the invoice snapshotting the customer location used for tax.</li>
+    <li>Allow an invoice status to move in either direction, including back to Not sent or Sent, and clear later milestone dates when moving backward.</li>
+    <li>Produce a branded, professional printable invoice (header band, logo or monogram, grouped breakdown, totals block) and a matching email body. The header includes the seller's full address, contact line and GST/HST registration number.</li>
     <li>Allow uploading a company logo used in printed and emailed invoices.</li>
+    <li>Provide a Reports section with a year and currency selector, four summary cards, independently scaled monthly revenue and invoice-amount charts, and a 12-row table showing revenue, invoice amount, invoice count and both month-over-month changes. Exclude void invoices, never mix currencies, and keep the section usable at 320 px with no page-level horizontal scrolling.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -514,18 +727,21 @@ total      = round2(subtotal + taxAmount)
     <tr><td>Revenue is 0 or empty</td><td>Fee CA $0.00; minimum row contributes nothing; invoice saves normally.</td></tr>
     <tr><td>Revenue is above CA $3,000,000 and the negotiated fee input is empty</td><td>The total row reads "Enter the negotiated fee" and Save shows a blocking error toast; nothing is saved.</td></tr>
     <tr><td>Tax rate is 0</td><td>Tax line shows "No tax applied on this invoice."; total equals the fee.</td></tr>
-    <tr><td>Pricing changes after an invoice was saved</td><td>The saved invoice keeps its stored breakdown, fee, tax and total; only new invoices and drafts use the new pricing.</td></tr>
-    <tr><td>A draft is open while another user changes pricing</td><td>The draft recomputes live from the current brackets when next opened; its stored amounts are only frozen at save.</td></tr>
+    <tr><td>Pricing changes after an invoice was saved</td><td>The saved invoice keeps its stored breakdown, fee, tax and total; only new and Not sent invoices use the new pricing.</td></tr>
+    <tr><td>A Not sent invoice is open while another user changes pricing</td><td>It recomputes live from the current brackets when next opened; its stored amounts are only frozen at save.</td></tr>
     <tr><td>requestSave is denied (autosave not enabled)</td><td>One-time warning toast: changes are staged; the value is still written via tool.setValue.</td></tr>
     <tr><td>The value changes externally</td><td>Echo guard skips self-writes; a real external change reloads the database and re-renders with an info toast.</td></tr>
-    <tr><td>Customer email is empty and the user clicks Email</td><td>Warning toast "Customer email is not set - add it in Settings."; no email is sent.</td></tr>
+    <tr><td>Customer email is empty and the user clicks Email</td><td>The recipient popup opens with one blank row; the user can type or add addresses and send. No warning blocks the action.</td></tr>
+    <tr><td>Email is sent to several recipients</td><td>One separate email per valid, deduplicated address. After at least one success, an invoice still Not sent becomes Sent with <code>sentAt</code>; Paid and Void are not changed.</td></tr>
+    <tr><td>Every email recipient fails</td><td>The modal stays open with an error naming the failures; the invoice status and <code>sentAt</code> stay as they were.</td></tr>
+    <tr><td>The invoice has no saved due date</td><td>The due date is computed from the issue date plus the payment terms; the PDF, email and list show that date.</td></tr>
     <tr><td>PDF export channel fails</td><td>Error toast with the channel message; the invoice remains untouched.</td></tr>
   </table>
 
   <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
   <table>
     <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
-    <tr><td>L-01</td><td>One tool instance manages customers within ONE record; there is no cross-instance customer list</td><td>A vendor with customers split across many records needs a listing tool to see them together</td><td>Accepted - deferred to I-01 (listing tool)</td></tr>
+    <tr><td>L-01</td><td>The customer directory loads every record of <code>customers-uniconbaseapps</code> in one scoped query and aggregates search, summary and paging in the iframe; the CMS query has no server-side paging or filters</td><td>A very large customer directory is fully loaded before the first page renders</td><td>Accepted - replace the loader when the CMS exposes an aggregated-list endpoint (I-01)</td></tr>
     <tr><td>L-02</td><td>Bracket labels and boundaries are in CA dollars; other currencies convert only the display, not the brackets</td><td>Customers billed in other currencies need manually edited bracket boundaries</td><td>Accepted - deferred to I-03</td></tr>
     <tr><td>L-03</td><td>No partial payments or credit notes</td><td>Payment status is a simple lifecycle, not an accounting ledger</td><td>Accepted - deferred to I-04</td></tr>
     <tr><td>L-04</td><td>The negotiated fee is typed by hand</td><td>A wrong figure could be invoiced; mitigated by the required-field block and the frozen breakdown review</td><td>Accepted (D-RBIB-16)</td></tr>
@@ -543,7 +759,7 @@ total      = round2(subtotal + taxAmount)
     </tr>
     <tr>
       <td>D-RBIB-02</td><td>2026-09-30</td>
-      <td>Invoice numbers are prefix + billing year + 3-digit running sequence (for example INV-2026-001), assigned at first save of a draft.</td>
+      <td>Invoice numbers are prefix + billing year + 3-digit running sequence (for example INV-2026-001), assigned at the first save of a Not sent invoice.</td>
       <td>Human-readable, sortable, and unambiguous across years.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -597,7 +813,7 @@ total      = round2(subtotal + taxAmount)
     </tr>
     <tr>
       <td>D-RBIB-11</td><td>2026-09-30</td>
-      <td>The Pricing tab shows a worked example recomputed live from the current brackets at CA $160,000.</td>
+      <td>The Pricing page shows a worked example recomputed live from the current brackets at CA $160,000.</td>
       <td>Makes any bracket edit instantly verifiable against the known agreement example.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -611,7 +827,7 @@ total      = round2(subtotal + taxAmount)
       <td>D-RBIB-13</td><td>2026-09-30</td>
       <td>Version 1 stores everything in the tool's own field value - no requestObjects, no separate invoice object type.</td>
       <td>Zero admin configuration like sibling tools; revisit when invoice history approaches the 1MB document budget.</td>
-      <td class="status-adopted">Adopted</td>
+      <td class="status-rejected">Partly superseded (2026-11-29 and 2026-12-01): company data and customers now use requestObjects; invoices, pricing and settings stay in the field value.</td>
     </tr>
     <tr>
       <td>D-RBIB-14</td><td>2026-09-30</td>
@@ -640,12 +856,12 @@ total      = round2(subtotal + taxAmount)
     <tr>
       <td>D-RBIB-18</td><td>2026-09-30</td>
       <td>Multiple customers are managed inside the tool: each customer has a name, email and billing address, editable by editors, deleted by admins only (two-step confirm).</td>
-      <td>One vendor serves many customers from one record; deleting a customer never deletes their invoices.</td>
-      <td class="status-adopted">Adopted</td>
+      <td>One vendor serves many customers from one record; deleting a customer never deletes their invoices. Superseded by D-RBIB-34: customers are records of <code>customers-uniconbaseapps</code> and this tool has no delete action.</td>
+      <td class="status-rejected">Superseded (2026-12-01) by D-RBIB-34</td>
     </tr>
     <tr>
       <td>D-RBIB-19</td><td>2026-09-30</td>
-      <td>There is ONE default waterfall (the Pricing Agreement tab, admin-editable) and an optional per-customer waterfall. A customer either uses the default (flag useDefaultPricing) or stores their own brackets.</td>
+      <td>There is ONE default waterfall (the Pricing page, admin-editable) and an optional per-customer waterfall. A customer either uses the default (flag useDefaultPricing) or stores their own brackets.</td>
       <td>The agreement stays the baseline; exceptions are explicit per customer with a copy-from-default shortcut.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -693,7 +909,7 @@ total      = round2(subtotal + taxAmount)
     </tr>
     <tr>
       <td>D-RBIB-27</td><td>2026-11-04</td>
-      <td>The printable invoice and email body use the editorial A4 layout from <code>docs/templates/invoice-template-modern.html</code>: white page, indigo monogram/logo, a 40px "Invoice" title, a hairline accent rule, a three-column meta row (issue, due, payment terms), a billed-to/amount-due split, ONE Items table (contributing waterfall rows + support + custom lines), right-aligned totals, a notes block and a footer with the invoice number. No filled header band, no cards and no zebra striping. Invoice wording is generic - no month-specific titles and no hard-coded business names.</td>
+      <td>The printable invoice and PDF attachment use the editorial A4 layout from <code>docs/templates/invoice-template-modern.html</code>: white page, indigo monogram/logo, a 40px "Invoice" title, a hairline accent rule, a three-column meta row (issue, due, payment terms), a billed-to/amount-due split, ONE Items table (contributing waterfall rows + support + custom lines), right-aligned totals, a notes block and a footer with the invoice number. No filled header band, no cards and no zebra striping. Invoice wording is generic - no month-specific titles and no hard-coded business names. D-RBIB-58 later replaced the email body with a mobile-first summary layout; this A4 template remains the reference for printing and the PDF attachment.</td>
       <td>The document must print cleanly with minimal ink and be reusable by any company; the template is the visual reference. Line rows stay tight (8px vertical padding) so a normal month fits on one page.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -711,14 +927,14 @@ total      = round2(subtotal + taxAmount)
     </tr>
     <tr>
       <td>D-RBIB-30</td><td>2026-11-04</td>
-      <td>The danger zone is removed: no Delete All Data button, no two-step arm timer and no empty-database reset. The tool keeps only per-record removal (delete an invoice, delete a customer, reset pricing to the agreement defaults).</td>
+      <td>The danger zone is removed: no Delete All Data button, no two-step arm timer and no empty-database reset. The tool keeps only per-record removal (delete an invoice, reset pricing to the agreement defaults); customers are managed in <code>customers-uniconbaseapps</code>.</td>
       <td>No user asked for a wholesale reset and the button risked destroying the whole record from one screen. Removing the affected records one by one is the supported path.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
     <tr>
       <td>D-RBIB-31</td><td>2026-11-29</td>
       <td>Company and invoicing data live only in the linked CompanyProfile object. This record stores only the profile id. Every company and invoicing field in Settings reads from the profile on load and writes back with <code>requestObjects('update')</code> to the same resolved field key; the tool never persists a copy of the legal name, tax numbers, email, phone, address, logo, payment instructions or footer note. Print and email require the profile to be loaded.</td>
-      <td>The profile is the single source of truth across the CMS and the CompanyProfile tool; the cached copy drifted and forced duplicate edits. The resolver handles the real record shape, where the tool value sits under its html-tool field id inside <code>data_categoriesBased</code>, and writes back to that key so neighbouring fields stay untouched. Risk: the field needs <code>allowObjectCRUD: yes</code> and an <code>allowedObjectTypes</code> editor entry; without it the fields are read-only and the screen says what to enable. A simultaneous save in the CompanyProfile tool can still conflict; the tool retries once and then reports the error (D-RBIB-32). Every save re-reads the object immediately before the update so the bridge has the current base version, and the Settings labels reuse the CompanyProfile field names: Legal company name, Tax number / ID, Billing email, Phone, Use the headquarters address, Street address, City, State / province, Postal / ZIP code, Country, Payment instructions, Footer note, Invoice Logo.</td>
+      <td>The profile is the single source of truth across the CMS and the CompanyProfile tool; the cached copy drifted and forced duplicate edits. The resolver handles the real record shape, where the tool value sits under its html-tool field id inside <code>data_categoriesBased</code>, and writes back to that key so neighbouring fields stay untouched. Risk: the field needs <code>allowObjectCRUD: yes</code> and an <code>allowedObjectTypes</code> editor entry; without it the fields are read-only and the screen says what to enable. A simultaneous save in the CompanyProfile tool can still conflict; the tool retries once and then reports the error (D-RBIB-32). Every save re-reads the object immediately before the update so the bridge has the current base version, and the Settings labels reuse the CompanyProfile field names: Legal company name, Tax number / ID, Billing email, Phone, Use the headquarters address, Street address, City, State / province, Postal / ZIP code, Country, Payment instructions, Footer note, Invoice logos.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
     <tr>
@@ -731,6 +947,162 @@ total      = round2(subtotal + taxAmount)
       <td>D-RBIB-33</td><td>2026-11-29</td>
       <td>Money and percentage fields carry visible units. The pricing tables label the rate column <code>Rate (%)</code> and state that rates are percentages and fee/cap amounts are in the active currency. Tax rate, support fee, invoice revenue, negotiated fee and additional-line amounts show a <code>%</code> or currency suffix. Read-only pricing replaces inputs with formatted static values such as <code>1.1%</code> and <code>$550.00</code>, and a larger type scale is applied through <code>rbi-readonly-view</code> on the shell and both modal backdrops. Write actions stay hidden in read-only customer and invoice modals.</td>
       <td>A bare <code>1.1</code> or <code>550</code> forced readers to infer the unit from a distant column header, and disabled inputs at 13.5px were hard to read. Attaching the unit to the field and increasing the read-only scale makes percentages and money unambiguous without changing the calculation.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-34</td><td>2026-12-01</td>
+      <td>Customers are records of <code>customers-uniconbaseapps</code>, queried with the shared scope and configured by <code>customerType</code> and <code>customerScope</code>. The tool creates and updates them through <code>requestObjects</code>; it writes the record <code>name</code> plus the customer fields into the resolved profile bag, defaulting to <code>customerProfile</code>, and preserves all other keys. <code>customerFieldKey=flat</code> writes flat fields for a customer app without a bag. There is no customer delete action. Per-customer waterfall overrides stay in this tool's value keyed by the customer object id; invoices keep a frozen customer snapshot.</td>
+      <td>One customer directory across the CMS, the CustomerProfile tool and this invoice tool; no duplicate customer data in the invoice record. Risk: the html-tool field needs <code>allowObjectCRUD: yes</code> and an <code>allowedObjectTypes</code> entry such as <code>{ "mainObjectType": "customers-uniconbaseapps", "role": "editor", "scope": "shared", "targetCollection": "private" }</code>; without it the directory and the add/edit actions report the exact setup. Saving requires a fresh get because the update merges one top-level key (<code>data_categoriesBased</code>).</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-35</td><td>2026-12-01</td>
+      <td>The tool moves from tabs to a left menu: a 252px sidebar with the brand, New invoice, page navigation and a billing-company card, and a single-column workspace with a top bar. Typography, colors, radii and spacing reuse the SSOT and CompanyProfile design tokens: Inter/Segoe UI, 14px base, #f4f6fb page, #ffffff surface, #e4e9f3 lines, #0f172a ink and #4f46e5 accent. Icons come from one inline SVG sprite; no emoji is used in the UI.</td>
+      <td>The previous tab strip and mixed font sizes looked unlike the other profile tools and did not scale to a long customer and invoice workspace. A stable shell makes navigation obvious and keeps dense financial tables readable.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-36</td><td>2026-12-01</td>
+      <td>The invoice history and customer directory stay usable when the record grows: invoices have search, status, year and sort filters, 12 rows per page and year group headers with count and converted total; customers have search, summary chips, 9 cards per page and paging. Customer counts and filters are aggregated in the iframe from one scoped query because the CMS query contract exposes only <code>mainObjectType</code> and <code>scope</code>.</td>
+      <td>An unscrolled table of every invoice was unusable after a few months, and a customer list must not depend on a CMS feature that does not exist yet. The list code is isolated, so a future aggregated-list endpoint can replace the single query without changing the UI.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-37</td><td>2026-12-01</td>
+      <td>Customer waterfall overrides remain in this tool's value, not in the customer record, because they are billing exceptions of this vendor agreement. Every invoice snapshots the customer identity and the pricing source at save time, so later customer or pricing edits never rewrite history. Archived customers still appear on a saved invoice through that snapshot.</td>
+      <td>Other tools should not own this agreement's exceptions, and a customer rename or a bracket change must not silently alter an issued invoice. The snapshot also keeps print and email working when the customer record is no longer in the directory.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-38</td><td>2026-12-02</td>
+      <td>The invoice editor opens as a full-height right drawer (up to 780px on desktop, full width below 900px) instead of a centered popup. It is split into two tabs: Invoice details (Customer &amp; billing, Revenue &amp; charges, Optional additions) and Waterfall breakdown (read-only and marked Info). New and draft invoices open on Details; sent, paid and void invoices open on Breakdown. The invoice status strip and lifecycle actions sit above the panels, while the live total and Save stay in the sticky footer.</td>
+      <td>The centered modal cut off the lower fields on a laptop screen and mixed data entry with a long explanation. A drawer uses the full viewport height, and the tab split lets a user enter values without scrolling past the waterfall or review the math without accidentally editing it. Keeping the total and Save visible means the most important number and action are always in reach.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-39</td><td>2026-12-02</td>
+      <td>New invoices may only use customers whose status begins with <code>Active</code> (normalised, case-insensitive; for example Active, Active customer or Active partner). The Customers page gains an Active / All statuses filter, active by default. The picker label is <code>Trade name (Legal company name)</code>; a single available name is shown alone, and the CMS object name is the fallback. Inactive records remain editable from All statuses but cannot start an invoice.</td>
+      <td>A customer list often also contains prospects and churned accounts; offering them in the invoice picker creates invoices for relationships that should not be billed. The trade-first label matches the CompanyProfile/CustomerProfile language while keeping the legal name visible for billing. A status filter keeps inactive records manageable without cluttering the default view.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-40</td><td>2026-12-02</td>
+      <td>The customer adapter detects the CustomerProfile record shape (<code>values</code> plus <code>lists</code>/<code>customerType</code>) before the generic bag scan. Reads use <code>values.core_legalName</code>, <code>core_tradeName</code>, <code>core_status</code>, <code>billing*</code> and the lists fallbacks. Writes rebuild the complete field value so <code>lists</code>, <code>research</code>, <code>profileKeys</code> and <code>meta</code> survive. <strong>Reversed in part (2026-12-04, D-RBIB-49):</strong> the Web presence section was removed; the invoice tool now edits only invoice-required customer fields and leaves website/social values untouched.</td>
+      <td>The first shared customer implementation only understood a simplified flat bag, so real CustomerProfile records could be read incompletely and an edit could write duplicate name/address keys. Detecting the real shape keeps one source of truth and lets the invoice tool write only its own billing fields without breaking the customer tool. Later feedback showed that website and social data do not belong in the invoice workflow; the safe record-copying write path still preserves those values for CustomerProfile.</td>
+      <td class="status-adopted">Adopted (web-presence part reversed by D-RBIB-49)</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-41</td><td>2026-12-02</td>
+      <td>The invoice drawer no longer listens for clicks on its backdrop. Closing is explicit: Cancel, the X button or Escape. The customer modal keeps its backdrop click because it is a short form.</td>
+      <td>An outside click while selecting text or reaching for a field could discard a partially entered invoice. A drawer is a work surface, so accidental dismissal is more costly than the convenience of click-away closing.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-42</td><td>2026-12-03</td>
+      <td>Invoice branding is a list, not one logo. The list lives in the linked CompanyProfile as <code>invoicing.logos</code>; each entry carries a name, role, placement and enabled flag. Settings offers images already in the profile's <code>brandAssets</code> plus an upload path, and every change is saved back to the profile immediately. Print and email render the enabled entries by placement; header-left falls back to the monogram only when no header-left image exists. The legacy <code>logoUrl</code>/<code>logoName</code> fields remain populated from the primary enabled image for older readers.</td>
+      <td>A single invoice logo could not show both the company and the product, and the logo had to stay in the company profile rather than becoming a local copy. A per-image role and placement makes the PDF explicit, while the legacy fields keep existing CompanyProfile readers and older invoices working. The array survives CompanyProfile saves because its normalizer preserves unknown <code>invoicing</code> keys, so no schema migration is required.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-43</td><td>2026-12-03</td>
+      <td>Invoice print and email include only intentional charges. Subscription rows are built from positive waterfall contributions, so revenue of zero prints no subscription row and no zero-value placeholder. Support is printed only when its monthly fee is greater than zero. One-time lines are printed only when their amount is greater than zero. When no positive item rows remain, the Items section is omitted and the totals still print.</td>
+      <td>A zero amount is not a charge. The old zero-revenue branch added a "No subscription fee" row, and the support row printed whenever a support type was selected even when its fee was zero; both made the PDF look like it contained charges the user had not added. Filtering at the print boundary keeps the stored invoice and the on-screen breakdown unchanged while the document matches the intent. The empty Items section is removed because a header with no rows reads like missing data.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-44</td><td>2026-12-03</td>
+      <td>The invoice style is stored in this tool's settings as <code>invoiceDesign</code>: font family, base text size, accent color, zebra rows and section rules. Settings shows a live preview and a reset action. Print and email read the current style at export time. The PDF layout uses CSS variables for the accent and base size, tinted metadata and total panels, stronger table headings, a visible amount-column line, an accent header rule and a left-accent payment-notes block. Email applies the same font, size and accent as inline styles because email clients do not support CSS variables. The accent is darkened for text when the chosen color is too light to read.</td>
+      <td>Users asked for an invoice that reads more clearly and can match their brand without editing code. The style belongs to the billing tool rather than the company identity, because it applies to every invoice from this record and should be changeable together with the invoice defaults. A live preview avoids repeated PDF exports. One normalized design object keeps print and email consistent, and the contrast adjustment prevents a light custom accent from making labels unreadable. Existing invoices adopt the current style the next time they are printed; the stored amounts are untouched.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-45</td><td>2026-12-03</td>
+      <td>Customer-facing documents use plain invoice language. The DRAFT pill, title fallback and footer label are removed from the PDF and email. The UI renames draft to Not sent, and a missing number is shown as Unnumbered rather than Draft. The PDF metadata shows Issue date, a calculated Due date and Billing period; the amount due repeats the due date. A saved <code>dueDate</code> is honored, otherwise it is computed from <code>issuedAt</code> plus the current payment-terms setting. Payment-terms text such as Net 15 is no longer printed. The linked company website is added to the contact line and email footer. Default base type moves from 11.5 px to 13.5 px with options through 16.5 px.</td>
+      <td>A customer should never receive an internal workflow label, and Net 15 requires the customer to do date math. A real due date removes ambiguity and matches how invoices are usually paid. Removing DRAFT also removes the false impression that the document is not final. The website gives the customer an immediate way to verify the supplier, and the larger base size addresses readability on screen and in print. Keeping the saved due date stable means reprinting an old invoice does not silently move its payment deadline.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-46</td><td>2026-12-03</td>
+      <td>Email uses a recipient popup instead of requiring a saved customer email. The popup pre-fills the customer billing email, supports add/remove rows, validates and deduplicates addresses, and calls <code>requestSendEmail</code> once per recipient in sequence. After at least one successful send, a Not sent invoice becomes Sent with <code>sentAt</code>; Paid and Void are preserved. When every send fails the modal stays open with the error and no status change.</td>
+      <td>Invoices often go to an accounts-payable address that is not the customer's main contact, and sometimes to more than one person. Blocking the action when the customer record has no email forced users to edit the customer first. Separate sends keep recipients private from each other and make partial failures visible. Auto-marking Sent records the real delivery event without making the user perform a second action, while the Paid/Void guard prevents a later email from reopening a settled invoice.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-47</td><td>2026-12-03</td>
+      <td>The drawer title is always Invoice; the draft subtitle and the instruction to review the waterfall are removed. The action bar uses icon buttons with accent, success and danger variants. Status labels are Not sent, Sent, Paid and Void across chips, stats, filters and buttons; stored status codes are unchanged.</td>
+      <td>The drawer already shows the invoice number and status, so repeating Draft invoice and a generic instruction added noise above the actual form. Consistent status labels remove the mismatch between the saved code (draft) and what the user sees (Not sent). Styled action variants make the primary print/email path and the destructive void/delete path visually distinct without adding new actions.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-48</td><td>2026-12-04</td>
+      <td>While the invoice drawer, customer modal or email modal is open, <code>syncPageScrollLock()</code> adds <code>rbi-page-locked</code> to <code>html</code> and <code>body</code> and removes it when the last overlay closes. The CSS hides page overflow and keeps <code>overscroll-behavior: contain</code> on the backdrop and modal body. The overlay's own scroll area remains usable.</td>
+      <td>Before the lock, the page and the fixed overlay both scrolled, so users saw two scrollbars and could move the content behind the drawer. Locking only while an overlay is open preserves normal page scrolling everywhere else and does not change the drawer body's internal scrolling.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-49</td><td>2026-12-04</td>
+      <td>The customer form edits only invoice-required data: legal/trade name, status, billing contact, billing address, tax number and notes. Website and social inputs and their reads/writes are removed. The existing record is copied before writing, so any website, social, research, list or profile-key values already in CustomerProfile remain unchanged.</td>
+      <td>Website and social channels are not used on the invoice, and maintaining a second editor for them caused confusion about which application owns the customer record. Full-profile management belongs to Customer Profile. Copying the record rather than rebuilding it from the form keeps the removed fields safe for users who already filled them in.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-50</td><td>2026-12-04</td>
+      <td>Profile management links open the real applications in a new browser tab through <code>tool.openUrl</code>. Customer cards and the customer form link to the customer record; Settings links to the linked company record. The default route is the tenant origin plus <code>/objects/&lt;object type&gt;/&lt;record id&gt;</code>. <code>customerProfileAppUrlTemplate</code> and <code>companyProfileAppUrlTemplate</code> accept <code>__ID__</code>/<code>{objectId}</code>, <code>__TYPE__</code>/<code>{objectType}</code> and <code>__ORIGIN__</code>/<code>{origin}</code> for a tenant-specific route; <code>tenantBaseUrl</code> is the fallback origin. <code>tool.openObjectDetail</code> is not used for these links.</td>
+      <td>The existing Open in CMS action opened the CMS JSON object viewer, not the installed application, so it could not manage the record. A direct application route in a separate tab keeps the invoice draft in place while the user edits the full customer or company profile. Templates cover tenants whose application route differs, without a code change or a guessed hard-coded path.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-51</td><td>2026-12-04</td>
+      <td>The customer status is a real <code>&lt;select&gt;</code> populated from CustomerProfile's default list (<code>Lead, Prospect, Active, Dormant, Inactive, Blocked</code>) or the same <code>statusOptions</code> parameter. The list also adds any status already present on loaded records and the current record's value, so unknown legacy values are preserved. Saves write the existing CustomerProfile status field. The Customers tab re-reads the directory every time it opens, and the tool re-reads on focus/visibility when no customer edit is in progress.</td>
+      <td>The old datalist suggested a different 11-value list and still allowed free text, so it looked like a dropdown but did not match Customer Profile. One shared vocabulary and the same parameter prevent status mismatches, while adding used values avoids silently rewriting old records. Refreshing on tab entry and focus makes the two applications feel synchronized without a realtime subscription or a page reload.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-52</td><td>2026-12-04</td>
+      <td>The drawer action bar exposes a Status selector for saved invoices. It accepts all four transitions in both directions. Moving to Not sent clears <code>sentAt</code> and <code>paidAt</code>; moving to Sent clears <code>paidAt</code> and fills <code>sentAt</code> when missing; moving to Paid fills <code>paidAt</code>; Void preserves the existing history. The separate one-way Mark sent/Mark paid/Void buttons are removed because the selector covers the same actions and adds the missing reverse path.</td>
+      <td>Forward-only buttons made a test or a mistaken status impossible to correct without deleting and recreating the invoice. A single selector makes every transition explicit and keeps the stored timestamps consistent with the visible status. Keeping Void history avoids rewriting an already-cancelled invoice's audit trail.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-53</td><td>2026-12-04</td>
+      <td>The PDF and email seller block shows the legal company name, structured address (street, city/province/postal, country), contact line (email, phone, website), and GST/HST registration number. The company province and country come from the linked CompanyProfile; the customer billing block uses the invoice's saved location. Address formatting combines city, province and postal code with spaces rather than commas between every part.</td>
+      <td>The old header put the company name and a comma-separated contact string in one small block and placed the tax ID under the invoice title, which read like an internal record rather than a supplier invoice. A structured seller block is easier to verify, gives the customer the seller's full contact and registration details, and keeps the document professional without adding company copies to the invoice record.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-54</td><td>2026-12-04</td>
+      <td>Tax is driven by the customer's place of supply. Country and province are selects in company Settings, the customer form and the invoice drawer; the invoice stores <code>customerCountry</code>, <code>customerProvince</code>, <code>taxRate</code>, <code>taxLabel</code> and <code>taxComponents[]</code>. Rules: BC/AB/SK/MB/NT/NU/YT GST 5%; ON HST 13%; NS HST 14%; NB/NL/PE HST 15%; QC GST 5% + QST 9.975%; outside Canada 0% export. Each component is printed as its own line. A manual rate is stored as a single Tax component, and the configured fallback rate is used only when no location rule is available.</td>
+      <td>A SaaS seller registered for GST/HST collects one CRA account but applies the customer's provincial rate; using the company's BC province for every invoice would undercharge Ontario and Atlantic customers. Storing the location and components freezes the correct treatment on each invoice. Separate components keep Quebec's GST and QST visible and avoid presenting a made-up single tax. Selects make the profile values consistent and removable from the invoice form without guessing.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-55</td><td>2026-12-04</td>
+      <td>The invoice table keeps its normal table layout on desktop and switches to labelled cards below 760 px. The row builder writes a <code>data-label</code> on every cell, and CSS changes table, row and cell display without duplicating the invoice markup. Pricing tables use the same approach below 760 px. Below 640 px the sidebar navigation becomes a two-column grid, the content toolbar becomes a two-column filter grid, the invoice drawer action bar becomes a two-column action grid, and non-drawer dialogs cap their height with the body scrolling and the footer fixed. A 320 px viewport is the supported minimum for the phone layout.</td>
+      <td>Horizontal table scrolling on a phone hid the status, totals and actions and made the primary list hard to use. Cards keep the same data and click behavior while giving each value a readable label. Reusing the existing row markup avoids a second renderer and keeps print, email, filters and permissions unchanged. A 320 px floor covers current small phones without trying to support unusually narrow embedded frames.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-56</td><td>2026-12-04</td>
+      <td>The details tab renders a live Invoice lines preview below the Optional additions section. It reuses the same waterfall rows, support/custom lines and tax components as the PDF/email, and it is filled from <code>liveRecalc</code> while editing or from <code>renderSavedInvoiceBreakdown</code> when viewing a saved invoice. The preview shows a revenue/fee/tax summary, grouped charge lines, subtotal, tax components and grand total.</td>
+      <td>The footer only showed one total, so the user could not tell which bracket or extra line produced it without switching to the Breakdown tab. Keeping the preview in the details tab makes the revenue-based lines visible at the moment of editing while preserving the separate calculation tab for the bracket explanation. Reusing the same rows avoids a second calculation path that could disagree with the PDF.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-57</td><td>2026-12-04</td>
+      <td>The invoice list totals are computed from the currently filtered list because that is the set the user is looking at. Void invoices are excluded because they are not collectible revenue; the included count is shown. The tax total is derived from the saved tax components, so Quebec GST + QST and single HST/GST invoices both add up correctly.</td>
+      <td>The list previously exposed individual invoice totals but no subtotal/tax/grand-total view, which made reconciliation and tax review require manual addition. Filter-following totals answer the question the user is currently asking, and excluding void keeps the totals meaningful. Reusing saved components avoids recomputing an issued invoice from today's location or rate. The top card was renamed Invoiced charges and now uses the same subtotal helper, because the old Invoiced fees value included only the waterfall fee and omitted support and custom lines, which looked like a calculation error against the list total.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-58</td><td>2026-12-04</td>
+      <td>Email attaches a real PDF, not printable HTML. <code>requestExportPdf</code> only returns an HTML print document, so the tool draws the invoice with the built-in PDF fonts, uploads the bytes with <code>requestUploadBinary</code>, and blocks sending when that fails. The callback surfaces the real server error, and the email body uses a mobile-friendly single-column layout.</td>
+      <td>Recipients expect a PDF attachment they can open immediately, and the previous HTML attachment had to be printed manually. A browser-generated vector PDF preserves the invoice layout and text without an external service. Blocking the send when PDF upload is unavailable prevents silently sending the wrong format. The responsive email avoids the fixed-width table that forced horizontal scrolling on phones.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-59</td><td>2026-12-04</td>
+      <td>Reports groups invoices by calendar month for one selected year and one selected currency. Revenue and invoice amount use independent chart scales, and the table presents both the amount and percentage change from the prior month. Void invoices are excluded, and January compares with the previous December so the first month is not left without a trend.</td>
+      <td>Monthly revenue can be millions while an invoice is thousands, so a shared chart axis would flatten the invoice series into invisible bars. Independent scales preserve both trends. Currency totals cannot be added across CAD, USD and EUR without an exchange-rate policy, so the report isolates one currency. Comparing January with the prior December makes the first row actionable; excluding void keeps reported activity collectible and consistent with the invoice list totals.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
   </table>
@@ -971,7 +1343,8 @@ total      = round2(subtotal + taxAmount)
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> the tool could only bill one customer with one set of rates.</p>
-          <p><strong>How we will solve it:</strong> Customers tab with add/edit/delete; customer modal with a custom waterfall editor and copy-from-default; bracketsForCustomer resolution; customer select on the invoice form; snapshots frozen at save.</p>
+          <p><strong>How we will solve it:</strong> Customers page with add/edit; customer modal with a custom waterfall editor and copy-from-default; bracketsForCustomer resolution; customer select on the invoice form; snapshots frozen at save.</p>
+          <p class="risk"><strong>Superseded (2026-12-01):</strong> customer records now live in <code>customers-uniconbaseapps</code>, the delete action is removed, and the page is a paged directory. See D-RBIB-34.</p>
           <p><strong>Benefit:</strong> the default agreement applies to everyone and exceptions are explicit per customer.</p>
           <p><strong>Files:</strong> <code>app/RevenueBasedInvoiceBuilder.js</code>, <code>.html</code>, <code>.css</code></p>
           <p><strong>Status:</strong> done</p>
@@ -1024,17 +1397,17 @@ total      = round2(subtotal + taxAmount)
       <details>
         <summary>
           <span class="task-id">T-07</span>
-          <span class="task-title">Attach the printable invoice to emails</span>
+          <span class="task-title">Attach a real invoice PDF to emails</span>
           <span class="task-status-chip" data-task-status-chip></span>
           <span class="task-priority status-valuable">Very valuable</span>
           <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" />
         </summary>
         <div class="task-details">
-          <p><strong>Problem it solves:</strong> recipients currently get only an HTML body.</p>
-          <p><strong>How we will solve it:</strong> requestExportPdf first, then requestSendEmail with the returned file as an attachment.</p>
-          <p><strong>Benefit:</strong> a real PDF attachment in the customer inbox.</p>
+          <p><strong>Problem it solves:</strong> recipients previously received a printable HTML file that had to be saved as PDF manually.</p>
+          <p><strong>How we will solve it:</strong> draw a real PDF with the built-in PDF fonts, upload it with requestUploadBinary, and pass the storage URL to requestSendEmail as a .pdf attachment. The email body uses the same charge lines and a mobile-friendly layout.</p>
+          <p><strong>Benefit:</strong> a real PDF attachment and a readable invoice email on desktop and phone.</p>
           <p><strong>Files:</strong> <code>app/RevenueBasedInvoiceBuilder.js</code></p>
-          <p><strong>Status:</strong> not started</p>
+          <p><strong>Status:</strong> completed 2026-12-04</p>
         </div>
       </details>
     </div>
@@ -1171,7 +1544,7 @@ total      = round2(subtotal + taxAmount)
     <li><strong>S-06 - Numbering.</strong> Steps: save two new drafts. PASS if: numbers are prefix + billing year + consecutive sequence.</li>
     <li><strong>S-07 - Print and email.</strong> Steps: open a sent invoice, click Print / PDF and Email. PASS if: the printable document opens in a new tab with the full breakdown, and the email flow reports the recipient from Settings.</li>
     <li><strong>S-08 - Permissions.</strong> Steps: switch the harness role to viewer (or press Ctrl+Shift+R). PASS if: editing buttons disappear, inputs disable, and only view, print and email remain.</li>
-    <li><strong>S-09 - Customers and custom waterfalls.</strong> Steps: open the Customers tab, add a customer, uncheck "Use the default waterfall", change the minimum and a rate, save. PASS if: the customer shows a "Custom waterfall" badge and their brackets match what was entered.</li>
+    <li><strong>S-09 - Customers and custom waterfalls.</strong> Steps: open Customers from the left menu, add a customer, uncheck "Use the default waterfall", change the minimum and a rate, save. PASS if: the customer appears in the directory with a "Custom waterfall" badge and their brackets match what was entered.</li>
     <li><strong>S-10 - Customer selection drives the breakdown.</strong> Steps: open New Invoice, pick each customer in turn, enter 90000. PASS if: the default customer shows CA $970 and the custom customer shows CA $985 with the sub-line naming the source waterfall.</li>
     <li><strong>S-11 - Support types and custom lines.</strong> Steps: open New Invoice, add a line "POS integration setup" with amount 800, pick Priority support (fee 500). PASS if: the breakdown shows both rows and the total includes them with tax on the subtotal.</li>
     <li><strong>S-12 - Branded document.</strong> Steps: open a sent invoice and click Print / PDF. PASS if: the document shows the green header band, monogram or logo, grouped waterfall, support and custom lines, subtotal/tax/total and the notes box.</li>
@@ -1285,7 +1658,7 @@ total      = round2(subtotal + taxAmount)
 
   <div class="footer">
     Revenue Based Invoice Builder - single source of truth for all decisions about this
-    tool. Version 0.5, 2026-09-30.
+    tool. Version 1.12, 2026-12-04.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

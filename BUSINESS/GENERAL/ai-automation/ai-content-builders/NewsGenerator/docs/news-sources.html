@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>News Generator - Live News Sources Catalog</title>
+<link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+<style>
+  /* This reference document uses the shared documentation shell, with a
+     pure white page background and light code blocks (documentation rule). */
+  body { background: #ffffff; font-size: 16px; }
+  #content { max-width: 1220px; padding-bottom: 120px; }
+  /* This reference document has no task panel, so it does not need the
+     right-hand gap that the shared SSOT shell reserves on wide screens. */
+  @media (min-width: 1440px) {
+    #content {
+      margin-left: auto;
+      margin-right: auto;
+    }
+  }
+
+  .doc-hero {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px 18px;
+    margin-bottom: 18px;
+  }
+  .doc-hero h1 { margin-bottom: 4px; }
+  .doc-hero .lede { font-size: 1.02rem; color: var(--text); max-width: 900px; }
+  .doc-meta { color: var(--muted); font-size: 0.86rem; margin-top: 10px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+  .badge-keyless { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .badge-free { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+  .badge-freemium { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+  .badge-paid { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+  .badge-enterprise { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+  .badge-retired { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+  .badge-verified { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .badge-check { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+
+  .summary-grid { grid-template-columns: repeat(4, 1fr); }
+  .summary-card { border-radius: 12px; }
+  .summary-big { font-size: 1.5rem; }
+
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin: 18px 0 10px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
+  }
+  .toolbar label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .toolbar input, .toolbar select {
+    font: inherit;
+    font-size: 14px;
+    color: var(--text);
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 10px;
+    min-width: 190px;
+  }
+  .toolbar input { flex: 1 1 260px; }
+  .toolbar .result-count { font-size: 12.5px; color: var(--muted); margin-left: auto; }
+
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+  .chip {
+    display: inline-block;
+    font-size: 13px;
+    color: var(--text);
+    text-decoration: none;
+    background: #f8fafc;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; }
+  table.src-table { font-size: 14px; min-width: 860px; }
+  table.src-table td { vertical-align: top; }
+  table.src-table tr.is-hidden { display: none; }
+  table.src-table tbody tr:nth-child(even) { background: #fbfdff; }
+  table.src-table code { font-size: 12.5px; word-break: break-word; }
+
+  .source-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin: 14px 0 6px; }
+  .source-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .source-card.is-hidden { display: none; }
+  .source-card h4 { margin: 0 0 4px; font-size: 1rem; }
+  .source-card .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .source-card p { margin: 6px 0; font-size: 0.92rem; }
+  .source-card ul { margin: 8px 0 0 18px; padding: 0; font-size: 0.9rem; }
+  .source-card li { margin: 4px 0; }
+  .source-card .card-foot { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.8rem; color: var(--muted); }
+
+  .subject-card {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 12px 0;
+  }
+  .subject-card h3 { margin: 0 0 6px; font-size: 1.02rem; }
+  .subject-card dl { margin: 0; display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 0.9rem; }
+  .subject-card dt { color: var(--muted); font-weight: 700; font-size: 0.82rem; padding-top: 2px; }
+  .subject-card dd { margin: 0; }
+
+  .note-box { border-radius: 10px; padding: 12px 15px; margin: 14px 0; font-size: 0.93rem; }
+  .note-box.info { background: #eff6ff; border: 1px solid #bfdbfe; }
+  .note-box.warn { background: #fffbeb; border: 1px solid #fde68a; }
+  .note-box.stop { background: #fef2f2; border: 1px solid #fecaca; }
+  .note-box.ok { background: #ecfdf5; border: 1px solid #a7f3d0; }
+  .note-box strong { color: var(--ink); }
+
+  pre { background: #f8fafc; color: #0f172a; border: 1px solid var(--line); }
+  pre code { color: #0f172a; }
+  .small { font-size: 0.86rem; color: var(--muted); }
+
+  .toc-two { columns: 2; column-gap: 28px; }
+  .toc-two li { margin: 4px 0; break-inside: avoid; }
+
+  @media (max-width: 900px) {
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+    .toc-two { columns: 1; }
+    .subject-card dl { grid-template-columns: 1fr; }
+    .subject-card dt { padding-top: 6px; }
+  }
+  @media (max-width: 620px) {
+    .toolbar input, .toolbar select { min-width: 0; width: 100%; }
+    .toolbar .result-count { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="content">
+
+<div class="doc-hero">
+  <h1>News Generator - Live News Sources Catalog</h1>
+  <p class="lede">
+    A working reference for collecting current news by subject: which sources exist, what each
+    one costs, what its free tier really allows, how fresh the data is, and how to wire it into
+    this HTML tool without breaking the CMS sandbox rules.
+  </p>
+  <p class="doc-meta">
+    Research document - version 1.0 - compiled and verified 2026-12-01.
+    Provider prices and limits change without notice; every paid figure was read from the
+    provider's own page on the date shown in the verification log (section 16). Check again
+    before you buy. This document sits beside the SSOT and never overrides it.
+  </p>
+  <p class="doc-meta">
+    Companion to <a href="ssot.html">ssot.html</a> - see section 11 (decisions),
+    section 14 (open questions) and section 15 (tasks) for the decisions that follow from this catalog.
+  </p>
+</div>
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <div class="summary-big">130+</div>
+    <div class="summary-label">catalog rows across providers, feeds and official APIs</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-big">22</div>
+    <div class="summary-label">subject playbooks (world, markets, health, sport, grants...)</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-big">78</div>
+    <div class="summary-label">keyless catalog rows you can test today</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-big">3</div>
+    <div class="summary-label">integration paths inside the CMS sandbox</div>
+  </div>
+</div>
+
+<div class="note-box info">
+  <strong>Read this first.</strong> The tool runs inside a sandboxed iframe. It cannot call a news
+  API directly, and it must never contain an API key. Every paid source in this catalog therefore
+  needs a small server-side proxy that holds the key and returns one normalized JSON shape.
+  Section 2 explains the three permitted integration paths and the proxy contract. Everything else
+  in this document assumes that contract.
+</div>
+
+<div class="toolbar" id="catalog-toolbar">
+  <label for="source-search">Filter</label>
+  <input id="source-search" type="search" placeholder="Search source, endpoint, note..." autocomplete="off" />
+  <label for="cost-filter">Cost</label>
+  <select id="cost-filter">
+    <option value="all">All cost models</option>
+    <option value="keyless">Free, no key</option>
+    <option value="free">Free with key</option>
+    <option value="freemium">Freemium</option>
+    <option value="paid">Paid</option>
+    <option value="enterprise">Enterprise / licensed</option>
+  </select>
+  <span class="result-count" id="filter-count">Showing all entries</span>
+</div>
+<div class="small" style="margin-bottom:8px">
+  The filter searches the catalog tables and the source cards below. It does not touch page content outside this document.
+</div>
+
+<h2 id="contents">Contents</h2>
+<ul class="toc-two" style="list-style:none; padding-left:0;">
+  <li><a href="#how-to-read">How to read this catalog</a></li>
+  <li><a href="#sandbox">The sandbox rule and the three integration paths</a></li>
+  <li><a href="#catalog">Source catalog</a></li>
+  <li><a href="#free-keyless">Free and keyless sources</a></li>
+  <li><a href="#publisher-feeds">Publisher RSS feeds</a></li>
+  <li><a href="#freemium">Freemium news APIs</a></li>
+  <li><a href="#search-apis">Search and grounding APIs</a></li>
+  <li><a href="#specialist">Subject-specialist and official APIs</a></li>
+  <li><a href="#social">Social and community sources</a></li>
+  <li><a href="#licensed">Paid and licensed wire content</a></li>
+  <li><a href="#subjects">Subject playbooks (22 subjects)</a></li>
+  <li><a href="#quality">Freshness, dedupe and source quality</a></li>
+  <li><a href="#cost">Cost and quota planning</a></li>
+  <li><a href="#implementation">Implementation plan for News Generator</a></li>
+  <li><a href="#legal">Legal, licensing and editorial rules</a></li>
+  <li><a href="#verification">Verification log</a></li>
+  <li><a href="#appendix-endpoints">Appendix A - endpoint cheat sheet</a></li>
+  <li><a href="#appendix-feeds">Appendix B - RSS directory by subject</a></li>
+  <li><a href="#changelog">Change log</a></li>
+</ul>
+
+<h2 id="how-to-read">1. How to read this catalog</h2>
+
+<h3>1.1 Source families</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Family</th><th>What it is</th><th>Typical cost</th><th>Best use in News Generator</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Publisher RSS</strong></td>
+      <td>The publisher's own feed. Headline, short description, link, timestamp, sometimes an image.</td>
+      <td><span class="badge badge-keyless">Free, no key</span></td>
+      <td>Cheap subject coverage from outlets you trust; link-out articles.</td>
+    </tr>
+    <tr>
+      <td><strong>Open index / open API</strong></td>
+      <td>GDELT, Hacker News, Wikipedia, USGS, SEC, Federal Register, arXiv, OpenAlex, Open-Meteo.</td>
+      <td><span class="badge badge-keyless">Free, no key</span> or <span class="badge badge-free">free key</span></td>
+      <td>Primary facts, official statements, data stories, research and event detection.</td>
+    </tr>
+    <tr>
+      <td><strong>News aggregator API</strong></td>
+      <td>NewsAPI, GNews, NewsData, Currents, Mediastack, The News API, World News API, NewsCatcher, Perigon.</td>
+      <td><span class="badge badge-freemium">Freemium</span> / <span class="badge badge-paid">paid</span></td>
+      <td>One query across thousands of outlets, with subject, country, language and date filters.</td>
+    </tr>
+    <tr>
+      <td><strong>Search / grounding API</strong></td>
+      <td>Brave Search, Tavily, SerpApi, Google Custom Search (closing).</td>
+      <td><span class="badge badge-freemium">Freemium</span> / <span class="badge badge-paid">paid</span></td>
+      <td>"Find anything about X right now" when no subject API covers the niche.</td>
+    </tr>
+    <tr>
+      <td><strong>Licensed wire</strong></td>
+      <td>Reuters, AP, AFP, Bloomberg, Dow Jones / Factiva, LSEG.</td>
+      <td><span class="badge badge-enterprise">Enterprise</span></td>
+      <td>Republication rights, images, verification and SLA for a real newsroom.</td>
+    </tr>
+    <tr>
+      <td><strong>Social / community</strong></td>
+      <td>X, Reddit, Mastodon, Hacker News, YouTube.</td>
+      <td><span class="badge badge-freemium">Freemium</span> / <span class="badge badge-paid">paid</span></td>
+      <td>Reaction, trend detection and quotes - never the factual backbone.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>1.2 Cost badges used on every row</h3>
+<ul>
+  <li><span class="badge badge-keyless">Free, no key</span> - public endpoint, no account, no card. Still subject to fair use and the provider's terms.</li>
+  <li><span class="badge badge-free">Free with key</span> - registration required, but the tier is free forever (often non-commercial or development-only).</li>
+  <li><span class="badge badge-freemium">Freemium</span> - a real free tier plus paid plans. The free tier is usually delayed, capped or non-commercial.</li>
+  <li><span class="badge badge-paid">Paid</span> - a published monthly price for production use.</li>
+  <li><span class="badge badge-enterprise">Enterprise / licensed</span> - negotiated contract, often per-seat or per-republication. No public price.</li>
+  <li><span class="badge badge-retired">Retired</span> - documented here only so nobody builds on it.</li>
+</ul>
+
+<h3>1.3 Confidence markers</h3>
+<ul>
+  <li><span class="badge badge-verified">Verified 2026-12-01</span> - price or limit read directly from the provider's page on that date.</li>
+  <li><span class="badge badge-check">Re-check before use</span> - stable, well-documented behaviour that was not re-read today, or a URL pattern known to change.</li>
+</ul>
+<p class="small">
+  Free tiers in this market move constantly. A "verified" figure is a snapshot, not a contract.
+  The verification log in section 16 lists the exact page used for every figure.
+</p>
+
+<h3>1.4 What this document is not</h3>
+<ul>
+  <li>It is not a scraping guide. Scraping publisher pages, bypassing paywalls or reusing article text without a licence is out of scope and against the platform rules.</li>
+  <li>It is not a price guarantee. It is a decision aid with dated evidence.</li>
+  <li>It is not the tool specification. The SSOT wins for how the tool behaves; this document supplies the source data that the specification will reference.</li>
+</ul>
+
+<h2 id="sandbox">2. The sandbox rule and the three integration paths</h2>
+
+<div class="note-box stop">
+  <strong>Absolute constraint.</strong> HTML tools run in a sandboxed iframe. Direct network calls
+  from the iframe to outside hosts (fetch, XHR, external scripts, external CSS, fonts) are blocked
+  or stall. One stalled external script freezes the whole tool. Every outside byte must travel
+  through the parent CMS.
+</div>
+
+<h3>2.1 What the tool SDK actually offers</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Channel</th><th>What it does</th><th>Requirement</th><th>Suitable for news?</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>tool.requestFileContent(url, callback)</code></td>
+      <td>Fetches a publicly accessible file and returns extracted text (PDF, DOCX, XLSX, plain text). Max 500,000 characters.</td>
+      <td><code>allowFileContent: 'yes'</code></td>
+      <td>Partially. Good for extracting one article URL. Not a general JSON API proxy - test each host.</td>
+    </tr>
+    <tr>
+      <td><code>tool.requestFileBinary(options, callback)</code></td>
+      <td>Downloads a complete file through the parent browser, with progress and a size cap. Returns an ArrayBuffer.</td>
+      <td><code>allowFileFetch: 'yes'</code> plus a host allowlist (or allow-all)</td>
+      <td>Yes for public hosts that send CORS headers. Requires a mirror fallback when CORS is missing.</td>
+    </tr>
+    <tr>
+      <td><code>tool.requestObjects(...)</code></td>
+      <td>Reads CMS object records through the parent CMS.</td>
+      <td>Object type allowed for the tool</td>
+      <td>Yes for a platform-owned source catalog or cached story package.</td>
+    </tr>
+    <tr>
+      <td><code>tool.requestFetch(...)</code></td>
+      <td>Legacy server-side fetch relay.</td>
+      <td>Deprecated</td>
+      <td>No. Do not use in new code; it answers only so old tools do not break.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.2 The three viable architectures</h3>
+
+<h4>Path A - keyless public feeds through the parent</h4>
+<p>
+  Public RSS, GDELT, Hacker News, USGS and similar keyless endpoints can be requested by the parent
+  CMS. Configure the exact hosts in the field settings (or the proxy below, which is simpler and
+  parses XML for you). Nothing secret is involved, so there is no key risk.
+</p>
+<ul>
+  <li><strong>Pros:</strong> zero cost, zero secrets, works for prototypes today.</li>
+  <li><strong>Cons:</strong> CORS and XML parsing vary by host; Google News RSS is personal non-commercial use only; no SLA.</li>
+</ul>
+
+<h4>Path B - server-side news proxy (recommended)</h4>
+<p>
+  A small serverless function (the workspace already has this pattern in <code>OTHERS-HELPERS/pdf-proxy</code>)
+  holds every API key in environment variables, calls the provider, normalizes the response and
+  returns one stable JSON shape. The tool calls only the proxy host, which is allowlisted once.
+</p>
+<ul>
+  <li><strong>Pros:</strong> keys never reach the browser; one response shape for every provider; central caching, dedupe and quota control; easy to swap providers.</li>
+  <li><strong>Cons:</strong> one small service to deploy and monitor; the proxy becomes a dependency you must keep alive.</li>
+</ul>
+
+<h4>Path C - licensed feed pushed into CMS objects</h4>
+<p>
+  For enterprise wire content, a scheduled job writes the day's story packages into a CMS object
+  type (headline, summary, URL, image, licence note). The tool reads them with
+  <code>tool.requestObjects</code>. No live network call at all.
+</p>
+<ul>
+  <li><strong>Pros:</strong> fastest and most reliable in the tool; works offline; auditable licence trail.</li>
+  <li><strong>Cons:</strong> not real-time unless the job runs often; needs storage and a scheduler.</li>
+</ul>
+
+<div class="note-box warn">
+  <strong>Recommendation.</strong> Ship Path A first (free keyless feeds, no proxy) to prove the
+  "pick a subject, get a brief" flow. Add Path B before any paid provider is enabled. Use Path C
+  only when a wire licence requires controlled distribution.
+</div>
+
+<h3>2.3 Proxy contract</h3>
+<p>The proxy should expose one endpoint per provider plus one normalized endpoint. Keep it boring and stable.</p>
+<pre><code>GET /api/news?provider=gnews&amp;subject=technology&amp;country=us&amp;language=en&amp;limit=20
+GET /api/news?provider=gdelt&amp;query=(climate%20OR%20emissions)&amp;timespan=1h
+GET /api/news?provider=rss&amp;feed=bbc-business
+
+200 {
+  "fetchedAt": "2026-12-01T12:00:00Z",
+  "provider": "gnews",
+  "subject": "technology",
+  "cached": true,
+  "items": [
+    {
+      "id": "6f1c2a...",
+      "title": "Headline as published",
+      "summary": "Publisher summary, trimmed to 300 characters",
+      "url": "https://publisher.example/article",
+      "source": "Publisher name",
+      "publishedAt": "2026-12-01T11:40:00Z",
+      "language": "en",
+      "country": "us",
+      "subject": "technology",
+      "imageUrl": "https://publisher.example/image.jpg",
+      "provider": "gnews",
+      "rights": "link-only"
+    }
+  ]
+}</code></pre>
+
+<h3>2.4 Proxy rules that must not be skipped</h3>
+<ol>
+  <li><strong>No keys in the tool.</strong> No API key, bearer token or secret in HTML, CSS, JS, localStorage, a CMS value or a screenshot. Keys live only in the proxy environment.</li>
+  <li><strong>Allowlist the proxy host only.</strong> Do not allow the whole internet; the proxy is the single door.</li>
+  <li><strong>Cache per provider, subject and query.</strong> A 5 to 15 minute TTL removes most duplicate calls and keeps free tiers usable.</li>
+  <li><strong>Normalize before returning.</strong> Strip tracking parameters, decode HTML entities, trim summaries, resolve relative image URLs.</li>
+  <li><strong>Enforce quota server-side.</strong> Track calls per tenant per day; return a clear <code>quota_exhausted</code> error instead of silently failing.</li>
+  <li><strong>Never proxy arbitrary URLs.</strong> Accept a provider id and known parameters, not a user-supplied target URL, or the proxy becomes an open relay.</li>
+  <li><strong>Log without secrets.</strong> Log provider, status, latency, item count and a request id. Never log the key.</li>
+</ol>
+
+<div class="note-box info">
+  <strong>Why not call providers from the browser?</strong> Even when a provider enables CORS, the
+  API key would ship to every visitor. NewsAPI's free tier explicitly limits CORS to localhost;
+  GNews does the same. CORS is not a security model for a public tool.
+</div>
+
+<h3>2.5 Normalized fields used by every downstream feature</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Field</th><th>Why it matters</th><th>Source examples</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>title</code></td><td>Headline lab input, card title, SEO title seed.</td><td>All providers.</td></tr>
+    <tr><td><code>summary</code></td><td>Standfirst and deck drafts. Trim to 300 characters to stay inside fair-use snippets.</td><td>RSS description, GNews description, NewsData description.</td></tr>
+    <tr><td><code>url</code></td><td>Canonical citation and the only thing the reader clicks.</td><td>All providers; strip <code>utm_*</code> and <code>oc=5</code>.</td></tr>
+    <tr><td><code>publishedAt</code></td><td>Freshness label, "last minute" filter, sorting.</td><td>RSS <code>pubDate</code>, <code>publishedAt</code>, GDELT <code>seendate</code>.</td></tr>
+    <tr><td><code>source</code></td><td>Attribution line and trust weighting.</td><td>RSS channel title, provider source name.</td></tr>
+    <tr><td><code>subject</code></td><td>Groups items for the subject picker and the archetype router.</td><td>Computed by the proxy from the request or provider category.</td></tr>
+    <tr><td><code>rights</code></td><td>Guards the UI: <code>link-only</code>, <code>summary-ok</code>, <code>licensed-fulltext</code>.</td><td>Computed from the provider plan and the publisher terms.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="catalog">3. Source catalog</h2>
+<p>
+  The catalog is organised by how you pay and what the source is good at, not by brand. Start with
+  sections 4 and 5 (free), then add a freemium aggregator (section 6) when you need one query
+  across many outlets, then a specialist source (section 8) for the subject that matters most.
+  Licensed wire content (section 10) is the last step, not the first.
+</p>
+
+<h2 id="free-keyless">4. Free and keyless sources</h2>
+<p>
+  These are the cheapest way to prove the feature. Most need no account at all. "Keyless" does not
+  mean "rights-free": the publisher's terms still apply, and a few of these feeds are explicitly
+  limited to personal, non-commercial use.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr>
+      <th>Source</th>
+      <th>What you get</th>
+      <th>Endpoint pattern</th>
+      <th>Limits / freshness</th>
+      <th>Rights and caveats</th>
+      <th>Confidence</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-cost="keyless" data-search="google news rss search topic headline link publisher personal non-commercial">
+      <td><strong>Google News RSS</strong></td>
+      <td>Keyword search and topic headlines from thousands of outlets, with publisher name and timestamp.</td>
+      <td><code>news.google.com/rss/search?q={query}&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</code><br />
+          <code>news.google.com/rss/headlines/section/topic/{WORLD|BUSINESS|TECHNOLOGY|SPORTS|SCIENCE|HEALTH|ENTERTAINMENT|NATION}</code></td>
+      <td>No key. Updates within minutes. No documented quota; be polite and cache.</td>
+      <td>The feed's own copyright notice limits it to a personal feed reader for personal, non-commercial use. Do not ship it as the backbone of a commercial product. Links redirect through Google.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="bbc news rss world business technology science health education politics sport entertainment">
+      <td><strong>BBC News RSS</strong></td>
+      <td>Section feeds from a major public broadcaster: world, business, technology, science, health, education, politics, sport, entertainment.</td>
+      <td><code>feeds.bbci.co.uk/news/rss.xml</code><br />
+          <code>feeds.bbci.co.uk/news/{world|business|technology|science_and_environment|health|education|politics|entertainment_and_arts}/rss.xml</code><br />
+          <code>feeds.bbci.co.uk/sport/rss.xml</code> (sport has its own path)</td>
+      <td>No key. Channel TTL is 15 minutes. Cache at least 5 minutes.</td>
+      <td>BBC terms of use apply to RSS reuse; attribution and link-out required. Do not republish article text.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="npr rss top news world business technology health sports arts">
+      <td><strong>NPR RSS</strong></td>
+      <td>US and world news, business, technology, health, music and arts.</td>
+      <td><code>feeds.npr.org/{1001|1004|1006|1019|1032|1007|1008}/rss.xml</code> (top, world, business, tech, health, sports, arts)</td>
+      <td>No key. Minutes-level freshness. Cache 5 to 15 minutes.</td>
+      <td>NPR terms of use; link-out and attribution. Some items are audio-first.</td>
+      <td><span class="badge badge-check">Re-check feed ids</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="guardian rss world business technology science education environment sport culture politics">
+      <td><strong>The Guardian RSS</strong></td>
+      <td>Section feeds with standfirst-style descriptions and images.</td>
+      <td><code>theguardian.com/{world|business|technology|science|education|environment|sport|culture|politics}/rss</code></td>
+      <td>No key. Minutes-level freshness.</td>
+      <td>Guardian terms apply. For article text use the Guardian Open Platform (section 10), not scraping.</td>
+      <td><span class="badge badge-check">Re-check sections</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="new york times rss world business technology science health sports arts education politics">
+      <td><strong>New York Times RSS</strong></td>
+      <td>Section feeds with headline, summary, byline and image.</td>
+      <td><code>rss.nytimes.com/services/xml/rss/nyt/{World|Business|Technology|Science|Health|Sports|Arts|Education|Politics}.xml</code></td>
+      <td>No key. Minutes-level freshness.</td>
+      <td>Links often hit a paywall. NYT terms restrict reuse; link-out only.</td>
+      <td><span class="badge badge-check">Re-check sections</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="al jazeera rss world middle east news">
+      <td><strong>Al Jazeera RSS</strong></td>
+      <td>Global feed with strong Middle East, Africa and Asia coverage.</td>
+      <td><code>aljazeera.com/xml/rss/all.xml</code></td>
+      <td>No key. Minutes-level freshness.</td>
+      <td>Al Jazeera terms; link-out and attribution.</td>
+      <td><span class="badge badge-check">Re-check URL</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="cbc rss canada top stories world business politics health">
+      <td><strong>CBC RSS</strong></td>
+      <td>Canadian and world news.</td>
+      <td><code>cbc.ca/webfeed/rss/rss-topstories</code></td>
+      <td>No key. Minutes-level freshness.</td>
+      <td>CBC terms; link-out and attribution.</td>
+      <td><span class="badge badge-check">Re-check URL</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="gdelt doc 2.0 api global news search 65 languages 15 minutes events">
+      <td><strong>GDELT DOC 2.0 API</strong></td>
+      <td>Full-text search across a global news index in 65 live-translated languages, with source country, language and tone metadata.</td>
+      <td><code>api.gdeltproject.org/api/v2/doc/doc?query={query}&amp;mode=ArtList&amp;format=json&amp;maxrecords=75&amp;timespan=15m</code></td>
+      <td>No key. Index refreshes every 15 minutes. Keep result counts modest.</td>
+      <td>GDELT states the database is 100% free and open. It indexes third-party articles; cite the original publisher, not GDELT.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="hacker news api technology startups top stories firebase free no rate limit">
+      <td><strong>Hacker News API</strong></td>
+      <td>Top, new, best, Ask, Show and job stories with score and comment counts.</td>
+      <td><code>hacker-news.firebaseio.com/v0/topstories.json</code><br />
+          <code>hacker-news.firebaseio.com/v0/item/{id}.json</code></td>
+      <td>No key. The documentation says there is currently no rate limit; still cache aggressively.</td>
+      <td>Public data; link-out to the submitted URL. Community votes are not editorial verification.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="wikipedia wikinews api summary free encyclopedia">
+      <td><strong>Wikipedia / Wikinews API</strong></td>
+      <td>Background summaries, entity facts and a small citizen-news feed.</td>
+      <td><code>en.wikipedia.org/api/rest_v1/page/summary/{title}</code><br />
+          <code>en.wikinews.org/w/api.php?action=query&amp;list=recentchanges</code></td>
+      <td>No key. Public API; be polite and set a descriptive User-Agent.</td>
+      <td>CC BY-SA for Wikipedia text - attribution and share-alike apply. Wikinews is not a wire service.</td>
+      <td><span class="badge badge-check">Re-check terms</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="usgs earthquake feed geojson disaster seismic">
+      <td><strong>USGS Earthquake Feed</strong></td>
+      <td>Real-time earthquake events as GeoJSON, with magnitude, depth and place.</td>
+      <td><code>earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson</code></td>
+      <td>No key. Updates about every minute.</td>
+      <td>US government public data; attribution recommended.</td>
+      <td><span class="badge badge-check">Re-check URL</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="sec edgar submissions filings json rss company 10-k 8-k user agent 10 requests">
+      <td><strong>SEC EDGAR</strong></td>
+      <td>Company submissions, XBRL facts, latest filings and full-text search for US public companies.</td>
+      <td><code>data.sec.gov/submissions/CIK##########.json</code><br />
+          <code>sec.gov/cgi-bin/browse-edgar?action=getcurrent&amp;type=8-K&amp;output=atom</code></td>
+      <td>Free. Maximum 10 requests per second. A declared <code>User-Agent</code> with contact details is required.</td>
+      <td>US government content is free to access and reuse. Filing text is a primary source and ideal for citations.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="federal register api us government rules notices executive orders">
+      <td><strong>Federal Register API</strong></td>
+      <td>US rules, proposed rules, notices and presidential documents, with agency and date filters.</td>
+      <td><code>federalregister.gov/api/v1/documents.json?conditions[term]={query}</code></td>
+      <td>Free, no key. Public government API.</td>
+      <td>US government public domain. Excellent for regulation and policy stories.</td>
+      <td><span class="badge badge-check">Re-check fields</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="arxiv api research papers science preprint physics computer science">
+      <td><strong>arXiv API</strong></td>
+      <td>Preprint metadata and abstracts by category, author and date.</td>
+      <td><code>export.arxiv.org/api/query?search_query=all:{query}&amp;sortBy=submittedDate&amp;sortOrder=descending</code></td>
+      <td>Free, no key. Keep requests modest; bulk access has a separate pipeline.</td>
+      <td>Metadata reuse is allowed with the arXiv acknowledgement; check each paper's licence before reproducing figures.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="free" data-search="pubmed eutils ncbi biomedical health research api key 3 requests 10 requests">
+      <td><strong>PubMed E-utilities</strong></td>
+      <td>Biomedical literature search, abstracts and citation metadata.</td>
+      <td><code>eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=pubmed&amp;term={query}&amp;retmode=json</code></td>
+      <td>Free. About 3 requests per second without a key, 10 per second with a free NCBI key.</td>
+      <td>NCBI usage policy; abstracts are citation material, not a news wire.</td>
+      <td><span class="badge badge-check">Re-check limits</span></td>
+    </tr>
+    <tr data-cost="free" data-search="openalex api scholarly works research free key daily budget cc0">
+      <td><strong>OpenAlex</strong></td>
+      <td>Scholarly works, authors, institutions and topics with citation counts.</td>
+      <td><code>api.openalex.org/works?search={query}&amp;per_page=25</code></td>
+      <td>Free. No key: 10 requests per second. Free key: higher per-second limit and a 1 USD per day budget. Data is CC0.</td>
+      <td>CC0 data; a free key is still recommended for real volume and cursor paging.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="crossref api doi metadata academic papers journal">
+      <td><strong>Crossref API</strong></td>
+      <td>DOI metadata for journal articles, conference papers and datasets.</td>
+      <td><code>api.crossref.org/works?query={query}&amp;rows=20</code></td>
+      <td>Free. Use the polite pool by adding a contact email in the User-Agent.</td>
+      <td>Metadata is openly available; publisher terms still govern the article.</td>
+      <td><span class="badge badge-check">Re-check polite pool</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="open-meteo weather forecast api free non-commercial 10000 calls day">
+      <td><strong>Open-Meteo</strong></td>
+      <td>Hourly forecasts, historical weather, air quality, marine and flood data from 30+ models.</td>
+      <td><code>api.open-meteo.com/v1/forecast?latitude={lat}&amp;longitude={lon}&amp;hourly=temperature_2m</code></td>
+      <td>Free tier is non-commercial: 10,000 calls per day, 5,000 per hour, 600 per minute. Commercial use needs a paid plan.</td>
+      <td>Data is CC BY 4.0 - attribution required. Weather is context, not a news source.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="reliefweb api humanitarian crisis reports disasters un ocha">
+      <td><strong>ReliefWeb API</strong></td>
+      <td>Humanitarian reports, situation reports and disaster updates from UN and NGO sources.</td>
+      <td><code>api.reliefweb.int/v1/reports?appname={app}&amp;query[value]={query}</code></td>
+      <td>Free. Requires an app name; rate limits are generous but not unlimited.</td>
+      <td>Reports carry their own source and licence; most are free to cite with attribution.</td>
+      <td><span class="badge badge-check">Re-check query syntax</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="grants.gov api us grants funding nonprofit search">
+      <td><strong>Grants.gov API</strong></td>
+      <td>US federal grant opportunities, eligibility, deadlines and agency.</td>
+      <td><code>api.grants.gov/v1/api/search2</code> (POST with search parameters)</td>
+      <td>Free, no key for the public search endpoint.</td>
+      <td>US government public data. Ideal for the nonprofit and grants vertical.</td>
+      <td><span class="badge badge-check">Re-check API version</span></td>
+    </tr>
+    <tr data-cost="free" data-search="congress.gov api bills lawmakers us legislation key">
+      <td><strong>Congress.gov API</strong></td>
+      <td>Bills, amendments, members, committees and floor actions.</td>
+      <td><code>api.congress.gov/v3/bill?api_key={key}</code></td>
+      <td>Free API key. Published rate limits apply.</td>
+      <td>US government public data. Pair with the Congressional Record for quotes.</td>
+      <td><span class="badge badge-check">Re-check limits</span></td>
+    </tr>
+    <tr data-cost="free" data-search="govinfo api us government publications federal register congressional record key">
+      <td><strong>GovInfo API</strong></td>
+      <td>Authenticated US government publications: Federal Register, Congressional Record, bills and more.</td>
+      <td><code>api.govinfo.gov/collections?api_key={key}</code></td>
+      <td>Free API key; daily limits published by GPO.</td>
+      <td>US government public data.</td>
+      <td><span class="badge badge-check">Re-check limits</span></td>
+    </tr>
+    <tr data-cost="free" data-search="courtlistener api us court opinions dockets legal free token">
+      <td><strong>CourtListener API</strong></td>
+      <td>US court opinions, dockets, judges and oral arguments.</td>
+      <td><code>courtlistener.com/api/rest/v4/search/?q={query}</code></td>
+      <td>Free account token; throttled per token.</td>
+      <td>Public court records; check the Free Law Project terms for bulk use.</td>
+      <td><span class="badge badge-check">Re-check version</span></td>
+    </tr>
+    <tr data-cost="free" data-search="companies house api uk company filings free key 600 requests">
+      <td><strong>Companies House API</strong></td>
+      <td>UK company profiles, officers, filing history and accounts.</td>
+      <td><code>api.company-information.service.gov.uk/company/{number}</code></td>
+      <td>Free key. About 600 requests per 5 minutes per key.</td>
+      <td>Open government data; attribution required.</td>
+      <td><span class="badge badge-check">Re-check rate limit</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="uk parliament api bills debates written questions hansard">
+      <td><strong>UK Parliament API</strong></td>
+      <td>Bills, divisions, written questions, Hansard and committee evidence.</td>
+      <td><code>api.parliament.uk/{service}/...</code> (several services)</td>
+      <td>Free, no key. Use a descriptive User-Agent.</td>
+      <td>Open Parliament Licence; attribution required.</td>
+      <td><span class="badge badge-check">Re-check service paths</span></td>
+    </tr>
+    <tr data-cost="free" data-search="eia api us energy information administration oil gas electricity prices key">
+      <td><strong>EIA Open Data API</strong></td>
+      <td>US energy production, prices, storage and forecasts.</td>
+      <td><code>api.eia.gov/v2/{route}?api_key={key}</code></td>
+      <td>Free API key.</td>
+      <td>US government public data; ideal for energy and utilities stories.</td>
+      <td><span class="badge badge-check">Re-check v2 routes</span></td>
+    </tr>
+    <tr data-cost="free" data-search="product hunt api graphql technology launches startups key">
+      <td><strong>Product Hunt API</strong></td>
+      <td>Daily product launches, topics, votes and makers.</td>
+      <td>GraphQL endpoint <code>api.producthunt.com/v2/api/graphql</code></td>
+      <td>Free developer token with rate limits.</td>
+      <td>Attribution required; launch data is promotional, not editorial.</td>
+      <td><span class="badge badge-check">Re-check access</span></td>
+    </tr>
+    <tr data-cost="free" data-search="youtube data api v3 search quota 10000 units 100 searches">
+      <td><strong>YouTube Data API v3</strong></td>
+      <td>Video search, channel uploads, statistics and captions metadata.</td>
+      <td><code>youtube.googleapis.com/youtube/v3/search?part=snippet&amp;q={query}&amp;key={key}</code></td>
+      <td>Default 10,000 units per day, plus a separate bucket of 100 <code>search.list</code> calls per day.</td>
+      <td>YouTube API terms; embedding rules apply. Captions are not free to republish.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="keyless" data-search="gdelt geo tv api television global knowledge graph free">
+      <td><strong>GDELT GEO and TV APIs</strong></td>
+      <td>Geographic mentions and television news context; the Global Knowledge Graph adds themes and entities.</td>
+      <td><code>api.gdeltproject.org/api/v2/geo/geo?query={query}&amp;format=geojson</code><br />
+          <code>api.gdeltproject.org/api/v2/tv/tv?query={query}&amp;mode=clipgallery</code></td>
+      <td>Free, no key. 15-minute update cadence.</td>
+      <td>Free and open. TV clips link to the Internet Archive; check reuse terms per clip.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note-box warn">
+  <strong>Publisher RSS caution.</strong> A feed existing does not grant republication rights. The safe
+  pattern is headline + short summary + link to the publisher, with the publisher name visible.
+  Never copy the article body into a generated page.
+</div>
+
+<h2 id="publisher-feeds">5. Publisher RSS feeds by section</h2>
+<p>
+  Publisher feeds are the cheapest subject filter in existence: the outlet has already decided that
+  an item belongs in "business" or "health". Use them as the first pass, then enrich with an
+  aggregator only when you need breadth. The URL patterns below are the stable ones. Verify a feed
+  before adding it to the registry; publishers retire sections without notice.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Publisher</th><th>Subject feeds worth registering</th><th>URL shape</th><th>Note</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="keyless" data-search="bbc world business technology science health education politics sport entertainment">
+      <td><strong>BBC News</strong></td>
+      <td>Top, world, UK, business, technology, science and environment, health, education, politics, sport, entertainment and arts</td>
+      <td><code>feeds.bbci.co.uk/news/{section}/rss.xml</code></td>
+      <td>15-minute TTL; broad international coverage.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="guardian world business technology science education environment sport culture politics">
+      <td><strong>The Guardian</strong></td>
+      <td>World, business, technology, science, education, environment, sport, culture, politics</td>
+      <td><code>theguardian.com/{section}/rss</code></td>
+      <td>Good standfirst text; strong climate and education desks.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="new york times world business technology science health sports arts education politics">
+      <td><strong>New York Times</strong></td>
+      <td>World, business, technology, science, health, sports, arts, education, politics</td>
+      <td><code>rss.nytimes.com/services/xml/rss/nyt/{Section}.xml</code></td>
+      <td>Paywall on click; use for headline discovery only.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="npr top news world business technology health music arts">
+      <td><strong>NPR</strong></td>
+      <td>Top, world, business, technology, health, music, arts</td>
+      <td><code>feeds.npr.org/{id}/rss.xml</code></td>
+      <td>Numeric ids; keep a mapping in the registry.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="al jazeera middle east africa asia global">
+      <td><strong>Al Jazeera</strong></td>
+      <td>All news</td>
+      <td><code>aljazeera.com/xml/rss/all.xml</code></td>
+      <td>Strong Global South coverage.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="cbc canada top stories world business politics health">
+      <td><strong>CBC</strong></td>
+      <td>Top stories and Canadian sections</td>
+      <td><code>cbc.ca/webfeed/rss/rss-topstories</code></td>
+      <td>Canadian angle for North American stories.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="techcrunch startups venture capital technology feed">
+      <td><strong>TechCrunch</strong></td>
+      <td>Startups, venture, AI, apps</td>
+      <td><code>techcrunch.com/feed/</code></td>
+      <td>Useful for startup and funding stories; promotional tone.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="nature science research journal feed">
+      <td><strong>Nature</strong></td>
+      <td>Research highlights, news and careers</td>
+      <td><code>nature.com/nature.rss</code></td>
+      <td>Science desk staple; abstracts only.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="un news humanitarian united nations feed">
+      <td><strong>UN News</strong></td>
+      <td>Peace and security, humanitarian, climate, health</td>
+      <td><code>news.un.org/feed/subscribe/en/news/all/rss.xml</code></td>
+      <td>Official UN voice; useful for global crisis context.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="who world health organization news feed health">
+      <td><strong>WHO News</strong></td>
+      <td>Global health announcements, outbreaks, advisories</td>
+      <td><code>who.int/rss-feeds/news-english.xml</code></td>
+      <td>Primary source for health emergencies.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="freemium">6. Freemium news APIs</h2>
+<p>
+  These are the workhorses: one query across thousands of outlets, with subject, country, language
+  and date filters. The free tiers are real but deliberately limited. Read the "production rights"
+  column before building a commercial flow on a free key.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr>
+      <th>Provider</th>
+      <th>Free tier</th>
+      <th>Paid entry point</th>
+      <th>Coverage / strengths</th>
+      <th>Production rights and caveats</th>
+      <th>Confidence</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr data-cost="freemium" data-search="newsapi.org free developer 100 requests 24 hour delay localhost business 449 advanced 1749 no full content">
+      <td><strong>NewsAPI.org</strong></td>
+      <td>Developer: 100 requests/day, articles delayed 24 hours, one month of history, CORS for localhost only.</td>
+      <td>Business 449 USD/month; Advanced 1,749 USD/month; Enterprise custom.</td>
+      <td>Broad English-language coverage; simple <code>/v2/top-headlines</code> and <code>/v2/everything</code> endpoints.</td>
+      <td><strong>Developer plan is development and testing only</strong>, not staging or production. No full article text on any plan.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="gnews free 100 requests 10 articles 12 hour delay essential 49.99 business 99.99 enterprise 249.99">
+      <td><strong>GNews</strong></td>
+      <td>Free: 100 requests/day, 10 articles per request, 12-hour delay, 30 days of history, 250-character content, non-commercial, CORS for localhost only.</td>
+      <td>Essential 49.99 EUR/month: 1,000 requests/day, 25 articles, real time, full content, CORS all origins. Business 99.99 EUR/month: 5,000/day, 50 articles. Enterprise 249.99 EUR/month: 25,000/day, 100 articles.</td>
+      <td>80,000+ sources, topic search, 10-day free trial on paid plans.</td>
+      <td>Free plan is non-commercial. Paid plans allow commercial use and full article content.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="newsdata.io free 200 credits 48 hours 12 hour delay basic 199.99 professional 349.99 corporate 1299">
+      <td><strong>NewsData.io</strong></td>
+      <td>Free: 200 API credits/day, past 48 hours, data delayed 12 hours, 1 to 10 articles per credit, streaming API access.</td>
+      <td>Basic 199.99 USD/month: 20,000 credits, six months of history. Professional 349.99 USD/month: 50,000 credits, two years. Corporate 1,299.99 USD/month: 1,000,000 credits, ten years.</td>
+      <td>Strong category, country and language filters; sentiment and AI tags; crypto and market news.</td>
+      <td>Free tier is for testing and personal projects. Check the specific plan for commercial and republishing rights.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="currents api free 250 requests builder 69 professional 150 scale 300 commercial attribution">
+      <td><strong>Currents API</strong></td>
+      <td>Free: 250 requests/day, 20 results per request, seven-day query span, 30 days of history, 300-character text preview.</td>
+      <td>Builder 69 USD/month: 2,500/day, 50 results, six months of history. Professional 150 USD/month: 10,000/day, 100 results. Scale 300 USD/month: 20,000/day, 200 results.</td>
+      <td>168 countries, 34 languages; latest-news and search endpoints.</td>
+      <td>Every self-service plan, including Free, allows commercial use with attribution and a link to the original. Customer-facing AI summaries or republication need separate terms.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="mediastack free 100 calls per month delayed standard 24.99 professional 99.99 business 249.99">
+      <td><strong>Mediastack</strong></td>
+      <td>Free: 100 calls per month, delayed data, non-commercial use.</td>
+      <td>Standard 24.99 USD/month: 10,000 calls, live data, commercial use. Professional 99.99 USD/month: 50,000. Business 249.99 USD/month: 250,000.</td>
+      <td>7,500+ sources, 50+ countries, 13 languages; simple REST API.</td>
+      <td>Free is delayed and non-commercial. Paid plans include commercial use and historical data.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="the news api free 100 requests 3 articles basic 19 standard 49 pro 79">
+      <td><strong>The News API</strong></td>
+      <td>Free: 100 requests/day, 3 articles per request, real-time and historical data, full source and language access.</td>
+      <td>Basic 19 USD/month: 2,500 requests/day, 25 articles. Standard 49 USD/month: 10,000/day, 50 articles. Pro 79 USD/month: 25,000/day, 100 articles.</td>
+      <td>Straightforward pricing; headline and top-story endpoints.</td>
+      <td>No technical support on Free. Confirm commercial rights in the terms before production.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="world news api free 50 points reporter 39 journalist 379 editor 1779 front pages">
+      <td><strong>World News API</strong></td>
+      <td>Free: 50 points/day (about 45 searches of 10 results), one request per second, last month of news, backlink required.</td>
+      <td>Reporter 39 USD/month: 500 points/day, full history since 2022, front pages. Journalist 379 USD/month: 5,000 points/day. Editor 1,779 USD/month: 50,000 points/day.</td>
+      <td>210+ countries, 6,000+ newspaper front pages, search and extraction endpoints.</td>
+      <td>Free plan requires a visible backlink to worldnewsapi.com. Paid plans drop the backlink requirement.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="newscatcher free 10000 credits 30 days pay as you go 25 commercial data rights">
+      <td><strong>NewsCatcher</strong></td>
+      <td>Free: 10,000 credits every 30 days, last 30 days of news, one call per second, commercial data rights.</td>
+      <td>Pay as you go from 25 USD for 25,000 credits valid 12 months, up to 10 calls per second. Enterprise custom.</td>
+      <td>Enriched metadata, summaries and snippets; strong for monitoring and AI pipelines.</td>
+      <td>Free includes commercial data rights. Redistribution and resale need Enterprise.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="perigon free 1000 credits individual 25 launch 225 growth 875">
+      <td><strong>Perigon</strong></td>
+      <td>1,000 credits free, no card, never expires. Article request 1 credit, story request 2 credits, social request 3 credits.</td>
+      <td>Individual 25 USD/month: 2,000 credits, personal licence. Launch 225 USD/month: 10,000 credits, limited commercial, 5 seats. Growth 875 USD/month: 50,000 credits, commercial, 25 seats.</td>
+      <td>News, web and social in one API, plus story clustering and monitors.</td>
+      <td>Licence levels matter: Individual is personal use; Launch is limited commercial; Growth is commercial.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="marketaux free 100 requests 3 articles basic 29 standard 49 pro 99 pro 50k 199 entities sentiment">
+      <td><strong>Marketaux</strong></td>
+      <td>Free: 100 requests/day, 3 articles per request, instant news, full metadata, 5,000+ sources, 30+ languages.</td>
+      <td>Basic 29 USD/month: 2,500/day, 20 articles. Standard 49 USD/month: 10,000/day, 50 articles. Pro 99 USD/month: 25,000/day, 100 articles. Pro 50K 199 USD/month: 50,000/day.</td>
+      <td>Entity and sentiment tagging for 200,000+ entities and 80+ markets.</td>
+      <td>Good for market-intelligence flows; check redistribution terms.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="newsapi.ai event registry free trial paid clustering">
+      <td><strong>NewsAPI.ai (Event Registry)</strong></td>
+      <td>Free trial with limited credits; exact quota shown after signup.</td>
+      <td>Paid plans priced on request volume and history.</td>
+      <td>Event and story clustering, concept extraction, multi-language coverage.</td>
+      <td>Positioned for analytics and media monitoring; confirm AI-summary and republication terms.</td>
+      <td><span class="badge badge-check">Pricing page not machine-readable</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note-box stop">
+  <strong>Dead ends - do not build on these.</strong>
+  <strong>Bing News Search API</strong> is retired; Microsoft's own page now marks the content as
+  retired and unsupported. <strong>Google Custom Search JSON API</strong> is closed to new customers
+  and existing customers must migrate by 2027-01-01. There is no official Google News API. Any
+  product promising "the Google News API" is scraping or reselling, which carries legal and
+  reliability risk.
+</div>
+
+<h2 id="search-apis">7. Search and grounding APIs</h2>
+<p>
+  When the subject is too niche for a news category - a local zoning vote, a small company, a
+  researcher's name - a general search API finds coverage that category filters miss. These APIs
+  return links and snippets, not licensed article text.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Provider</th><th>Free tier</th><th>Paid entry point</th><th>Strengths</th><th>Caveats</th><th>Confidence</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="freemium" data-search="brave search api 5 dollars per 1000 requests free credits news endpoint own index">
+      <td><strong>Brave Search API</strong></td>
+      <td>Includes 5 USD in free credits every month (about 1,000 searches).</td>
+      <td>5 USD per 1,000 requests; Answers 4 USD per 1,000 requests plus token cost.</td>
+      <td>Own independent index, 50 queries per second, news and LLM-context endpoints, no Google or Bing fallback.</td>
+      <td>Best current choice when you need a search layer that will not disappear with Bing or Google CSE.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="tavily free 1000 credits project 30 pay as you go 0.008">
+      <td><strong>Tavily</strong></td>
+      <td>1,000 API credits per month, no card.</td>
+      <td>Pay as you go 0.008 USD per credit; Project 30 USD/month for 4,000 credits.</td>
+      <td>Search results pre-extracted for LLM grounding, with content snippets.</td>
+      <td>Built for agents rather than editorial citation; verify snippet reuse terms.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="freemium" data-search="serpapi free 250 searches starter 25 developer 75 production 150 google news">
+      <td><strong>SerpApi</strong></td>
+      <td>250 searches per month, 50 per hour.</td>
+      <td>Starter 25 USD/month: 1,000 searches. Developer 75 USD/month: 5,000. Production 150 USD/month: 15,000.</td>
+      <td>Google News, Bing News, Brave News and many other result pages through one API.</td>
+      <td>Resells search-engine result pages; terms and legality vary by engine. Use for research, not republication.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="paid" data-search="google custom search json api closed new customers shutdown 2027 100 queries 5 dollars">
+      <td><strong>Google Custom Search JSON API</strong></td>
+      <td>Existing customers only: 100 queries/day free.</td>
+      <td>5 USD per 1,000 queries up to 10,000/day, for existing customers until the shutdown.</td>
+      <td>Programmable Search Engine over a chosen set of sites.</td>
+      <td><strong>Closed to new customers.</strong> Existing customers must transition by 2027-01-01. Do not start here.</td>
+      <td><span class="badge badge-verified">Verified 2026-12-01</span></td>
+    </tr>
+    <tr data-cost="enterprise" data-search="bing search apis retired microsoft news web search">
+      <td><strong>Bing Search APIs</strong></td>
+      <td>None.</td>
+      <td>None.</td>
+      <td>Historically a common news search API.</td>
+      <td><strong>Retired.</strong> Microsoft's documentation is archived under previous versions and marked retired. Remove any plan that depends on it.</td>
+      <td><span class="badge badge-retired">Retired</span></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="specialist">8. Subject-specialist and official APIs</h2>
+
+<h3>8.1 Finance, markets and company news</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Source</th><th>What it gives</th><th>Free tier</th><th>Paid</th><th>Best for</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="free" data-search="finnhub company news 60 api calls minute free 3500 premium earnings">
+      <td><strong>Finnhub</strong></td>
+      <td>Company news, earnings, profiles, market data and filings sentiment.</td>
+      <td>Free: 60 API calls per minute, US coverage, company news for one year plus real time.</td>
+      <td>Enterprise plan listed at 3,500 USD/month billed annually.</td>
+      <td>Ticker-linked news and earnings context.</td>
+    </tr>
+    <tr data-cost="freemium" data-search="alpha vantage news sentiment 25 requests day premium 49.99 249.99">
+      <td><strong>Alpha Vantage</strong></td>
+      <td><code>NEWS_SENTIMENT</code> endpoint plus market data and fundamentals.</td>
+      <td>25 API requests per day on the free key.</td>
+      <td>Premium from 49.99 USD/month (75 requests/minute) to 249.99 USD/month (1,200 requests/minute).</td>
+      <td>Sentiment-labelled market news for data stories.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="polygon.io bloomberg dow jones factiva lseg licensed market news">
+      <td><strong>Polygon, Bloomberg, Dow Jones Factiva, LSEG</strong></td>
+      <td>Institutional market news and archives.</td>
+      <td>None meaningful.</td>
+      <td>Negotiated.</td>
+      <td>Only when a licensed market-data or archive contract already exists.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.2 Sport</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Source</th><th>What it gives</th><th>Free tier</th><th>Paid</th><th>Best for</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="freemium" data-search="api-football api-sports free 100 requests day fixtures standings">
+      <td><strong>API-Football (API-Sports)</strong></td>
+      <td>Fixtures, results, standings, lineups, statistics and odds.</td>
+      <td>Free plan historically 100 requests/day; confirm the current cap in the dashboard.</td>
+      <td>Paid tiers by request volume.</td>
+      <td>Scorecards, match previews and live result widgets.</td>
+    </tr>
+    <tr data-cost="free" data-search="thesportsdb free sports api teams events leagues">
+      <td><strong>TheSportsDB</strong></td>
+      <td>Teams, leagues, events and venue metadata.</td>
+      <td>Free test key and community API.</td>
+      <td>Patreon or commercial keys.</td>
+      <td>Team and competition context for sports pages.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="sportradar licensed sports data">
+      <td><strong>Sportradar</strong></td>
+      <td>Official league data and statistics.</td>
+      <td>None.</td>
+      <td>Negotiated.</td>
+      <td>Production sports products that need official feeds.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.3 Weather, disasters and humanitarian</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Source</th><th>What it gives</th><th>Free tier</th><th>Paid</th><th>Best for</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="keyless" data-search="open-meteo free weather 10000 calls non-commercial">
+      <td><strong>Open-Meteo</strong></td>
+      <td>Forecast, historical, air quality, marine, flood.</td>
+      <td>10,000 calls/day, non-commercial.</td>
+      <td>Commercial licence plans.</td>
+      <td>Weather context and data-driven visuals.</td>
+    </tr>
+    <tr data-cost="freemium" data-search="openweathermap free 1000 calls day one call">
+      <td><strong>OpenWeatherMap</strong></td>
+      <td>Current weather, forecast and alerts.</td>
+      <td>Free tier around 1,000 calls/day (One Call subscription has its own allowance).</td>
+      <td>Paid tiers by volume.</td>
+      <td>Simple weather widgets; check attribution terms.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="usgs earthquake geojson free real time">
+      <td><strong>USGS</strong></td>
+      <td>Earthquake events as GeoJSON.</td>
+      <td>Free, no key.</td>
+      <td>None.</td>
+      <td>Breaking disaster verification.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="gdacs disaster alert rss european commission">
+      <td><strong>GDACS</strong></td>
+      <td>Global disaster alerts for earthquakes, floods, cyclones and droughts.</td>
+      <td>Free RSS and web service.</td>
+      <td>None.</td>
+      <td>Early warning context.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="reliefweb humanitarian reports un ocha free api">
+      <td><strong>ReliefWeb</strong></td>
+      <td>Humanitarian situation reports and appeals.</td>
+      <td>Free API with app name.</td>
+      <td>None.</td>
+      <td>Disaster and humanitarian follow-up.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.4 Science, health and research</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Source</th><th>What it gives</th><th>Free tier</th><th>Best for</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="keyless" data-search="arxiv preprints physics computer science mathematics">
+      <td><strong>arXiv</strong></td>
+      <td>Preprint metadata and abstracts by category and date.</td>
+      <td>Free, no key.</td>
+      <td>AI, physics and maths research stories.</td>
+    </tr>
+    <tr data-cost="free" data-search="pubmed ncbi biomedical abstracts clinical">
+      <td><strong>PubMed</strong></td>
+      <td>Biomedical citations and abstracts.</td>
+      <td>Free; 3 requests/second without a key, 10 with a key.</td>
+      <td>Health and medicine stories grounded in studies.</td>
+    </tr>
+    <tr data-cost="free" data-search="openalex scholarly works cc0 free key">
+      <td><strong>OpenAlex</strong></td>
+      <td>Works, authors, institutions, topics and citations.</td>
+      <td>Free; 10 requests/second without a key; free key adds budget and paging.</td>
+      <td>Research trend and institution stories.</td>
+    </tr>
+    <tr data-cost="free" data-search="semantic scholar api paper search citation">
+      <td><strong>Semantic Scholar</strong></td>
+      <td>Paper search, citations and abstracts.</td>
+      <td>Free API key; about 1 request/second with a key.</td>
+      <td>Citation graphs and literature context.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="crossref doi metadata journals">
+      <td><strong>Crossref</strong></td>
+      <td>DOI metadata for articles and datasets.</td>
+      <td>Free; polite pool with contact email.</td>
+      <td>Verifying a paper exists and its publication date.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>8.5 Government, legal and grants</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Source</th><th>What it gives</th><th>Free tier</th><th>Best for</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="keyless" data-search="sec edgar filings 10-ks 8-ks xbrl">
+      <td><strong>SEC EDGAR</strong></td>
+      <td>Filings, XBRL facts and full-text search.</td>
+      <td>Free; 10 requests/second; declared User-Agent.</td>
+      <td>Company investigations and business stories.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="federal register us rules notices agency">
+      <td><strong>Federal Register</strong></td>
+      <td>Rules, notices and executive documents.</td>
+      <td>Free, no key.</td>
+      <td>US regulation stories.</td>
+    </tr>
+    <tr data-cost="free" data-search="congress.gov bills members committees">
+      <td><strong>Congress.gov</strong></td>
+      <td>Bills, members and actions.</td>
+      <td>Free key.</td>
+      <td>US politics and legislation.</td>
+    </tr>
+    <tr data-cost="free" data-search="govinfo gpo publications congressional record">
+      <td><strong>GovInfo</strong></td>
+      <td>Official publications and the Congressional Record.</td>
+      <td>Free key.</td>
+      <td>Quotes and official documents.</td>
+    </tr>
+    <tr data-cost="free" data-search="courtlistener court opinions dockets us legal">
+      <td><strong>CourtListener</strong></td>
+      <td>Opinions, dockets and judges.</td>
+      <td>Free token.</td>
+      <td>US courts and legal analysis.</td>
+    </tr>
+    <tr data-cost="free" data-search="companies house uk company filings officers">
+      <td><strong>Companies House</strong></td>
+      <td>UK company profiles and filings.</td>
+      <td>Free key; about 600 requests per 5 minutes.</td>
+      <td>UK business stories.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="uk parliament hansard bills divisions">
+      <td><strong>UK Parliament</strong></td>
+      <td>Bills, divisions and Hansard.</td>
+      <td>Free, no key.</td>
+      <td>UK politics and quotes.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="grants.gov federal grants nonprofit funding">
+      <td><strong>Grants.gov</strong></td>
+      <td>US federal grant opportunities.</td>
+      <td>Free public search API.</td>
+      <td>Nonprofit, education and research funding stories.</td>
+    </tr>
+    <tr data-cost="paid" data-search="candid foundation grants nonprofit paid">
+      <td><strong>Candid</strong></td>
+      <td>Foundation grants and nonprofit profiles.</td>
+      <td>Limited free data; bulk access is paid.</td>
+      <td>Philanthropy and grant-making stories.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="social">9. Social and community sources</h2>
+<p>
+  Social sources are for reaction, quotes, trend detection and "what people are saying", never for
+  the factual backbone. They carry platform terms, personal data and a high noise ratio.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Platform</th><th>Access</th><th>Cost</th><th>Limits</th><th>Use in a news page</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="paid" data-search="x twitter api v2 pay per use post read 0.005 credits 3 million">
+      <td><strong>X API v2</strong></td>
+      <td>Credit-based pay-per-use, no subscription. Post read 0.005 USD per resource, user read 0.010 USD, trends 0.010 USD per request.</td>
+      <td>Prepaid credits; free credit promotions exist from time to time.</td>
+      <td>Capped at 3 million post reads per monthly billing cycle; resources deduplicated within a 24-hour UTC window.</td>
+      <td>Reaction quotes and trend detection; embed rather than copy where possible.</td>
+    </tr>
+    <tr data-cost="free" data-search="reddit api oauth 100 queries per minute user agent">
+      <td><strong>Reddit Data API</strong></td>
+      <td>OAuth client required; free access tier.</td>
+      <td>Free within limits.</td>
+      <td>100 queries per minute per OAuth client id for free access; descriptive User-Agent required; deleted content must be removed.</td>
+      <td>Community reaction and "Ask" threads; never treat votes as verification.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="mastodon api public timeline free fediverse">
+      <td><strong>Mastodon</strong></td>
+      <td>Public instance APIs and federated timelines.</td>
+      <td>Free.</td>
+      <td>Per-instance rate limits (commonly a few hundred requests per 5 minutes per IP).</td>
+      <td>Specialist and activist communities; instance rules still apply.</td>
+    </tr>
+    <tr data-cost="free" data-search="youtube data api search quota 10000 units captions">
+      <td><strong>YouTube Data API</strong></td>
+      <td>Search, channels, videos and comments.</td>
+      <td>Free quota.</td>
+      <td>10,000 units/day plus 100 searches/day.</td>
+      <td>Video embeds and channel context; captions are not free to republish.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="hacker news api technology startups community">
+      <td><strong>Hacker News</strong></td>
+      <td>Public Firebase API.</td>
+      <td>Free, no key.</td>
+      <td>No documented rate limit; cache anyway.</td>
+      <td>Technology and startup signal; the linked article is the source.</td>
+    </tr>
+    <tr data-cost="keyless" data-search="bluesky at protocol public api search posts">
+      <td><strong>Bluesky (AT Protocol)</strong></td>
+      <td>Public search and feed endpoints.</td>
+      <td>Free.</td>
+      <td>Per-endpoint rate limits; public data only.</td>
+      <td>Reaction and quotes; check the AT Protocol terms.</td>
+    </tr>
+    <tr data-cost="free" data-search="telegram channels bot api rss bridge caveat">
+      <td><strong>Telegram</strong></td>
+      <td>Bot API for channels where the bot is an administrator; no general public news-read API.</td>
+      <td>Free.</td>
+      <td>Bot must be added to the channel; third-party RSS bridges are unreliable.</td>
+      <td>Only for channels you already control or are authorised to read.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note-box warn">
+  <strong>Personal data.</strong> Social posts contain usernames, handles and sometimes private
+  details. Store only the post id, URL, timestamp and the text you actually display. Honour deletion
+  requests. Reddit specifically requires you to delete content that users have deleted.
+</div>
+
+<h2 id="licensed">10. Paid and licensed wire content</h2>
+<p>
+  A wire licence buys three things the free world cannot: republication rights, verified reporting
+  and a service-level agreement. It is the correct choice for a commercial newsroom, and the wrong
+  choice for a prototype.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Provider</th><th>What it licenses</th><th>Commercial model</th><th>Notes</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="enterprise" data-search="reuters connect licensed wire text images video">
+      <td><strong>Reuters Connect</strong></td>
+      <td>Text, pictures, video and graphics from Reuters and partner agencies.</td>
+      <td>Subscription and per-asset licensing.</td>
+      <td>There is no free public Reuters news API or public RSS feed. Reuters content is licensed through Reuters Connect.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="ap associated press content licensing api images video">
+      <td><strong>Associated Press</strong></td>
+      <td>Wire stories, photos and video.</td>
+      <td>Licensing contract.</td>
+      <td>AP content is licensed; no free public AP news feed. Confirm current product names with AP.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="afp agence france presse licensed wire">
+      <td><strong>AFP</strong></td>
+      <td>Global wire text, photo and video.</td>
+      <td>Licensing contract.</td>
+      <td>Strong Africa, Europe and Asia coverage.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="bloomberg licensed terminal news redistribution">
+      <td><strong>Bloomberg</strong></td>
+      <td>Market news and data.</td>
+      <td>Enterprise contract.</td>
+      <td>Redistribution is tightly controlled; do not scrape the public site.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="dow jones factiva archive licensed news">
+      <td><strong>Dow Jones / Factiva</strong></td>
+      <td>Archive and news database.</td>
+      <td>Enterprise contract.</td>
+      <td>Good for research and archive search rather than live feeds.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="lseg refinitiv news licensed">
+      <td><strong>LSEG</strong></td>
+      <td>Financial news and data.</td>
+      <td>Enterprise contract.</td>
+      <td>Usually bundled with market-data licensing.</td>
+    </tr>
+    <tr data-cost="paid" data-search="guardian open platform commercial key article text images">
+      <td><strong>Guardian Open Platform (commercial)</strong></td>
+      <td>Article text, images, audio and video.</td>
+      <td>Commercial key, price depends on usage.</td>
+      <td>The developer key is free for non-commercial use only: 1 call/second and 500 calls/day.</td>
+    </tr>
+    <tr data-cost="enterprise" data-search="new york times licensing content api commercial">
+      <td><strong>New York Times licensing</strong></td>
+      <td>Article text, images and archive.</td>
+      <td>Licensing contract.</td>
+      <td>The free developer API is for metadata and research, not republication.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note-box stop">
+  <strong>No free wire tier.</strong> Reuters, AP, AFP, Bloomberg and similar agencies do not offer
+  free production APIs. Any source claiming to resell "Reuters news API free" is either scraping or
+  violating the agency's terms. Treat it as a legal and continuity risk.
+</div>
+
+<h2 id="subjects">11. Subject playbooks</h2>
+<p>
+  Each playbook answers the practical question: "I need today's news about X - what do I call, and
+  what do I show?" The free starter always works without a paid contract. The API query is the
+  shortest path to breadth. The archetype maps the result to an existing News Generator story
+  recipe, so the AI starts from the right bones.
+</p>
+
+<div class="subject-card">
+  <h3>11.1 World and geopolitics</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>BBC world RSS + Guardian world RSS + GDELT DOC for breadth across 65 languages.</dd>
+    <dt>Best API query</dt>
+    <dd>GDELT <code>query=(diplomacy OR sanctions OR "peace talks")&amp;timespan=1h&amp;mode=ArtList</code>; GNews <code>topic=world</code>; NewsData <code>category=world</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>NewsAPI Business for English breadth, or GNews Business for real-time full content.</dd>
+    <dt>Archetype</dt>
+    <dd><code>breaking</code> for a developing event; <code>feature</code> for analysis. Use a liveblog only when you have a real update stream.</dd>
+    <dt>Watch out</dt>
+    <dd>Translate names carefully; GDELT themes are broad. Verify with a second source before publishing a claim about a state actor.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.2 National and local news</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Google News RSS with a place name and <code>when:1d</code>; the local paper's own RSS; municipal and police RSS/JSON where published.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q={place}&amp;language=en&amp;sortBy=publishedAt</code>; NewsData <code>country={code}&amp;q={place}</code>; GDELT <code>sourcecountry:{code} {place}</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>The News API Basic (2,500 requests/day at 19 USD) is the cheapest way to cover many localities.</dd>
+    <dt>Archetype</dt>
+    <dd><code>event</code> for council decisions and openings; <code>breaking</code> for incidents.</dd>
+    <dt>Watch out</dt>
+    <dd>Local outlets are the primary source. Do not let a national aggregator's summary replace the local report.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.3 Politics and elections</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Congress.gov, UK Parliament API and Federal Register for primary actions; BBC politics RSS and Guardian politics RSS for context.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=election OR ballot OR parliament&amp;sortBy=publishedAt</code>; GDELT <code>(election OR ballot OR vote)&amp;timespan=24h</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Perigon for story clustering across outlets; NewsAPI Business for volume.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> for results and polling; <code>feature</code> for profiles; <code>breaking</code> on election night.</dd>
+    <dt>Watch out</dt>
+    <dd>Polls are not results. Label forecast versus outcome. Link to the official results page.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.4 Business and companies</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>BBC business RSS + Guardian business RSS + SEC EDGAR for US filings + Companies House for UK companies.</dd>
+    <dt>Best API query</dt>
+    <dd>GNews <code>topic=business</code>; NewsAPI <code>category=business</code>; NewsData <code>category=business</code>; Marketaux <code>symbols={ticker}</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Marketaux Basic for ticker news; Finnhub's free tier already covers US company news at 60 calls/minute if that coverage is enough.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> for results and filings; <code>feature</code> for profiles; <code>investigative</code> for ownership stories.</dd>
+    <dt>Watch out</dt>
+    <dd>Never publish a filing number from a summary. Open the filing itself and cite the accession number.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.5 Markets and investing</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Finnhub free company news (60 calls/minute) + Alpha Vantage <code>NEWS_SENTIMENT</code> at 25 requests/day + SEC EDGAR for filings.</dd>
+    <dt>Best API query</dt>
+    <dd>Marketaux <code>symbols=AAPL,MSFT&amp;filter_entities=true</code>; Alpha Vantage <code>function=NEWS_SENTIMENT&amp;tickers=AAPL</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Marketaux Standard or Pro; Alpha Vantage premium from 49.99 USD/month.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> with charts and keyfacts; never a <code>breaking</code> page for a routine price move.</dd>
+    <dt>Watch out</dt>
+    <dd>Add "not investment advice" where appropriate. Timestamp prices. Distinguish reporting from opinion.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.6 Crypto and digital assets</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Marketaux crypto coverage, NewsData crypto category (free tier includes it), exchange and regulator announcements (SEC, FCA).</dd>
+    <dt>Best API query</dt>
+    <dd>Marketaux <code>symbols=BTC,ETH</code>; NewsData <code>category=crypto</code>; GDELT keyword <code>crypto OR bitcoin OR stablecoin</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>NewsData Basic; Marketaux Basic for higher volume.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> for on-chain and price stories; <code>investigative</code> for fraud and enforcement.</dd>
+    <dt>Watch out</dt>
+    <dd>Crypto coverage is full of promotion and anonymous claims. Require an on-record source or an official filing.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.7 Technology and AI</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Hacker News top stories + Guardian technology RSS + BBC technology RSS + arXiv for research.</dd>
+    <dt>Best API query</dt>
+    <dd>GNews <code>topic=technology</code>; NewsAPI <code>category=technology</code>; NewsData <code>category=technology</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>NewsCatcher Pay as you go or Perigon Launch for clustering.</dd>
+    <dt>Archetype</dt>
+    <dd><code>feature</code> for launches and explainers; <code>data</code> for benchmarks; <code>investigative</code> for safety and labour stories.</dd>
+    <dt>Watch out</dt>
+    <dd>Vendor benchmarks are marketing. Separate a product announcement from independent testing.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.8 Science and research</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>arXiv for preprints, PubMed for biomedical abstracts, OpenAlex for citation context, Nature RSS for highlights.</dd>
+    <dt>Best API query</dt>
+    <dd>arXiv <code>search_query=cat:cs.AI AND submittedDate:[YYYYMMDDHHMM TO YYYYMMDDHHMM]</code> (UTC timestamps); PubMed <code>term={query}&amp;sort=date</code>; OpenAlex <code>search={query}&amp;sort=publication_date:desc</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Usually none; science budgets are better spent on a science-literate reviewer.</dd>
+    <dt>Archetype</dt>
+    <dd><code>feature</code> or <code>data</code>. Always include the study link and the sample size.</dd>
+    <dt>Watch out</dt>
+    <dd>Preprints are not peer reviewed. Correlation is not causation. Quote the limitation section.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.9 Health and medicine</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>WHO news RSS + PubMed + NHS or CDC press feeds + BBC health RSS.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=health OR outbreak&amp;language=en</code>; GNews <code>topic=health</code>; PubMed for the underlying study.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>NewsAPI Business or GNews Business for breadth; no licence fixes bad health reporting.</dd>
+    <dt>Archetype</dt>
+    <dd><code>feature</code> with keypoints and FAQ; <code>breaking</code> only for official emergencies.</dd>
+    <dt>Watch out</dt>
+    <dd>Never give individual medical advice. Attribute recommendations to the named health authority and date them.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.10 Education and schools</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>BBC education RSS + Guardian education RSS + ministry or district feeds + university newsrooms.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=school OR university OR curriculum</code>; GDELT <code>(education OR schools) sourcecountry:{code}</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>The News API Basic for district-level breadth.</dd>
+    <dt>Archetype</dt>
+    <dd><code>event</code> for policy announcements; <code>feature</code> for school profiles; <code>data</code> for results tables.</dd>
+    <dt>Watch out</dt>
+    <dd>Do not identify minors. Check the school's media policy before naming students or staff.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.11 Environment and climate</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Guardian environment RSS + BBC science and environment RSS + NOAA and Copernicus press feeds + Open-Meteo data.</dd>
+    <dt>Best API query</dt>
+    <dd>GDELT <code>("climate change" OR emissions OR wildfire)&amp;timespan=24h</code>; NewsData <code>category=environment</code> where available.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Perigon for story clustering; NewsAPI Business for volume.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> with charts and maps; <code>feature</code> for explainers; <code>breaking</code> for disasters.</dd>
+    <dt>Watch out</dt>
+    <dd>Distinguish weather from climate. Show the baseline and the source dataset for every number.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.12 Energy and utilities</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>EIA Open Data API for US production and prices; regulator press feeds; BBC business RSS.</dd>
+    <dt>Best API query</dt>
+    <dd>GDELT <code>(oil OR gas OR electricity OR grid)&amp;timespan=1h</code>; NewsAPI <code>q=energy OR utility</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Marketaux or Finnhub for company-level energy news.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> with price charts and keyfacts; <code>investigative</code> for ownership and subsidies.</dd>
+    <dt>Watch out</dt>
+    <dd>Units matter: barrels, tonnes, cubic metres and terawatt-hours are not interchangeable.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.13 Sports</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>BBC sport RSS + TheSportsDB + club and league press feeds.</dd>
+    <dt>Best API query</dt>
+    <dd>API-Football <code>fixtures?date={today}</code>; NewsAPI <code>q={team} OR {league}</code>; GNews <code>topic=sports</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>API-Football paid tier for live data; Sportradar for official league feeds.</dd>
+    <dt>Archetype</dt>
+    <dd><code>sports</code> - scorecard, liveblog or timeline, keyfacts, reactions.</dd>
+    <dt>Watch out</dt>
+    <dd>Final scores come from the official competition, not a social post. Check kickoff time zones.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.14 Entertainment and culture</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>BBC entertainment and arts RSS + Guardian culture RSS + NPR arts RSS + studio press releases.</dd>
+    <dt>Best API query</dt>
+    <dd>GNews <code>topic=entertainment</code>; NewsAPI <code>category=entertainment</code>; NewsData <code>category=entertainment</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>NewsAPI Business; Perigon for social reaction alongside coverage.</dd>
+    <dt>Archetype</dt>
+    <dd><code>feature</code> with photostory and pull quotes; <code>opinion</code> for reviews.</dd>
+    <dt>Watch out</dt>
+    <dd>Images are almost always rights-managed. Use press stills with the approved credit or no image.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.15 Law, courts and regulation</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>CourtListener for US opinions; Federal Register for rules; EUR-Lex and national gazettes for EU and local law; court press offices.</dd>
+    <dt>Best API query</dt>
+    <dd>CourtListener <code>search/?q={party}&amp;type=o</code>; NewsAPI <code>q=court OR lawsuit OR regulator</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Legal news wires (for example law-publisher feeds) where a licence exists; otherwise no.</dd>
+    <dt>Archetype</dt>
+    <dd><code>investigative</code> with timeline, factcheck, sources and corrections.</dd>
+    <dt>Watch out</dt>
+    <dd>Charged is not convicted. Use "alleged" until a verdict. Link to the docket or judgment.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.16 Conflict and security</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>UN News RSS + ReliefWeb + GDELT keyword search (conflict OR strike OR ceasefire) + established defence and foreign-policy desks.</dd>
+    <dt>Best API query</dt>
+    <dd>GDELT <code>(conflict OR strike OR ceasefire)&amp;timespan=15m</code>; NewsAPI <code>q=conflict OR military</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>ACLED (free academic access, paid commercial) for structured event data; wire licences for verified reporting.</dd>
+    <dt>Archetype</dt>
+    <dd><code>breaking</code> with liveblog and timeline; <code>investigative</code> for accountability.</dd>
+    <dt>Watch out</dt>
+    <dd>Casualty figures are contested. Attribute every number to the body that produced it and timestamp it.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.17 Real estate and housing</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>National statistics offices, central bank data, municipal planning portals, local paper RSS.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=housing OR rents OR property</code>; GDELT <code>(housing OR rents) sourcecountry:{code}</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>The News API Basic for local breadth; listing-portal data is usually licensed and expensive.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> with charts and a table; <code>feature</code> for neighbourhood profiles.</dd>
+    <dt>Watch out</dt>
+    <dd>Asking prices are not sale prices. State the geography and the period for every statistic.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.18 Travel and tourism</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>National tourism-board newsrooms, airport and airline press feeds, BBC travel-adjacent business coverage.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=airline OR airport OR tourism</code>; GNews <code>topic=travel</code> where offered.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>The News API Basic; flight-status APIs are a separate, licensed market.</dd>
+    <dt>Archetype</dt>
+    <dd><code>event</code> for route launches; <code>feature</code> for destination guides; <code>breaking</code> for disruptions.</dd>
+    <dt>Watch out</dt>
+    <dd>Travel advice changes; link to the official foreign ministry advisory rather than restating it.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.19 Automotive and transport</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Manufacturer press rooms, regulator recall feeds (for example NHTSA), transport-agency feeds.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=recall OR vehicle OR transit</code>; GDELT <code>(automotive OR "electric vehicle")</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Marketaux or Finnhub for automaker coverage; specialised auto wires if available.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> for recalls and specs; <code>feature</code> for reviews; <code>breaking</code> for closures and crashes.</dd>
+    <dt>Watch out</dt>
+    <dd>Recall numbers come from the regulator. Do not repeat a manufacturer's range figure as tested fact.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.20 Startups and venture capital</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Hacker News + TechCrunch RSS + company blogs + SEC Form D filings for US raises.</dd>
+    <dt>Best API query</dt>
+    <dd>NewsAPI <code>q=raises OR funding OR seed round</code>; GDELT <code>(startup AND funding)</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Crunchbase or a similar deal database (paid); NewsCatcher for monitoring.</dd>
+    <dt>Archetype</dt>
+    <dd><code>feature</code> with keyfacts and personcard; <code>data</code> for funding tables.</dd>
+    <dt>Watch out</dt>
+    <dd>"Raises 10 million" is usually a company claim. Check the filing or a named investor before publishing.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.21 Nonprofit, grants and philanthropy</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Grants.gov API, Federal Register grant notices, 360Giving datasets (UK), charity-commission registers.</dd>
+    <dt>Best API query</dt>
+    <dd>Grants.gov search by keyword and eligibility; NewsAPI <code>q=grant OR nonprofit OR foundation</code>.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Candid for foundation grants; IRS Form 990 data via ProPublica's Nonprofit Explorer for US organisations.</dd>
+    <dt>Archetype</dt>
+    <dd><code>data</code> for funding tables; <code>event</code> for deadlines; <code>feature</code> for programme profiles.</dd>
+    <dt>Watch out</dt>
+    <dd>Deadlines and eligibility change. Link to the funder's own page and show the verification date.</dd>
+  </dl>
+</div>
+
+<div class="subject-card">
+  <h3>11.22 Weather and disasters</h3>
+  <dl>
+    <dt>Free starter</dt>
+    <dd>Open-Meteo forecast + USGS earthquakes + GDACS alerts + ReliefWeb situation reports + national met service warnings.</dd>
+    <dt>Best API query</dt>
+    <dd>Open-Meteo <code>forecast?latitude={lat}&amp;longitude={lon}&amp;hourly=precipitation</code>; GDACS RSS; ReliefWeb API by country.</dd>
+    <dt>Paid upgrade</dt>
+    <dd>Commercial weather licences only if you need SLA or proprietary models.</dd>
+    <dt>Archetype</dt>
+    <dd><code>breaking</code> with breaking strip, liveblog, mapcard and keyfacts; <code>data</code> for the aftermath.</dd>
+    <dt>Watch out</dt>
+    <dd>Use the official warning level and the official evacuation instruction verbatim. Do not paraphrase safety advice.</dd>
+  </dl>
+</div>
+
+<h2 id="quality">12. Freshness, dedupe and source quality</h2>
+
+<h3>12.1 Freshness tiers</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Tier</th><th>Latency</th><th>Typical sources</th><th>How to label it in the page</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><strong>Live</strong></td><td>Seconds to 5 minutes</td><td>Wire licences, live blogs, X lists, official emergency feeds</td><td>"Live - updated {time}" with a pulsing indicator. Only if the feed really updates.</td></tr>
+    <tr><td><strong>Real time</strong></td><td>5 to 30 minutes</td><td>GNews paid, NewsData paid, Currents, NewsCatcher, GDELT (15 minutes), publisher RSS</td><td>"Updated {time}" next to the dateline.</td></tr>
+    <tr><td><strong>Near real time</strong></td><td>1 to 6 hours</td><td>Most freemium APIs, Google News RSS</td><td>Date and time, no "live" claim.</td></tr>
+    <tr><td><strong>Delayed</strong></td><td>12 to 24 hours</td><td>Free tiers of GNews, NewsAPI, NewsData, Mediastack</td><td>"As of {date}" and never call it breaking.</td></tr>
+    <tr><td><strong>Reference</strong></td><td>Daily or longer</td><td>Official statistics, filings, court records, research</td><td>"Published {date}" and link the document.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>12.2 Dedupe and clustering</h3>
+<ol>
+  <li><strong>Canonicalize the URL.</strong> Remove <code>utm_*</code>, <code>oc</code>, <code>at_medium</code>, <code>at_campaign</code>, fragments and AMP suffixes.</li>
+  <li><strong>Normalize the title.</strong> Lowercase, strip punctuation, remove the trailing " - Publisher" suffix.</li>
+  <li><strong>Fingerprint.</strong> Compare the normalized title with the previous 48 hours for the same subject. Token overlap above roughly 0.7, or an identical URL, is the same story.</li>
+  <li><strong>Pick a lead.</strong> Prefer the earliest version from the highest-trust outlet, then attach the other coverage as "also reported by".</li>
+  <li><strong>Never merge</strong> a correction or an update into the original silently. Keep the timeline.</li>
+</ol>
+
+<h3>12.3 Source ranking</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Rank</th><th>Source type</th><th>Use for</th><th>Rule</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Primary document (filing, judgment, dataset, official statement)</td><td>Facts and numbers</td><td>Quote and link it. This beats every news article.</td></tr>
+    <tr><td>2</td><td>Wire service with a licence</td><td>Verified reporting and speed</td><td>Attribute the wire and keep the licence terms.</td></tr>
+    <tr><td>3</td><td>Established outlet with editorial standards</td><td>Context, analysis, interviews</td><td>Check the byline and the corrections policy.</td></tr>
+    <tr><td>4</td><td>Aggregator only</td><td>Discovery and monitoring</td><td>Open the original before citing it. Never cite the aggregator.</td></tr>
+    <tr><td>5</td><td>Social and community</td><td>Reaction and leads</td><td>Require independent confirmation for every factual claim.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>12.4 Verification checklist before publish</h3>
+<ul>
+  <li>Two independent sources for every factual claim, or one primary document.</li>
+  <li>Every number has a unit, a period and a geography.</li>
+  <li>Every quote is verbatim, attributed and within the licence.</li>
+  <li>Every image has a credit and a right to use.</li>
+  <li>The headline is supported by the body - no inference presented as fact.</li>
+  <li>The page shows a published time and, where relevant, an updated time.</li>
+  <li>Corrections are visible, dated and never silent.</li>
+</ul>
+
+<h2 id="cost">13. Cost and quota planning</h2>
+
+<h3>13.1 Request math</h3>
+<p>
+  Quota is consumed by refresh frequency, not by the number of subjects alone. Use this formula:
+</p>
+<pre><code>requests per day = subjects x refreshes per hour x 24</code></pre>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Setup</th><th>Subjects</th><th>Refresh</th><th>Requests/day</th><th>Free tier that survives it</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Prototype</td><td>3</td><td>Every 60 min</td><td>72</td><td>NewsAPI Developer (100/day) or GNews Free (100/day)</td></tr>
+    <tr><td>Small desk</td><td>8</td><td>Every 30 min</td><td>384</td><td>Currents Free (250/day) is short; The News API Basic handles it</td></tr>
+    <tr><td>Newsroom</td><td>12</td><td>Every 15 min</td><td>1,152</td><td>GNews Essential (1,000/day) is short; The News API Basic (2,500/day) or Currents Builder (2,500/day) handles it</td></tr>
+    <tr><td>Portal</td><td>20</td><td>Every 10 min</td><td>2,880</td><td>The News API Basic (2,500/day) is short; Standard or Currents Builder</td></tr>
+    <tr><td>Always-on desk</td><td>30</td><td>Every 5 min</td><td>8,640</td><td>NewsData Professional or Currents Professional</td></tr>
+  </tbody>
+</table>
+</div>
+<p class="small">
+  A 10-minute cache caps the maximum poll rate: a subject refreshed more often than every 10 minutes
+  still costs at most 6 calls per hour. Cache per subject and query; never cache across providers
+  when you need to compare them.
+</p>
+
+<h3>13.2 Recommended stacks by budget</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Budget</th><th>Stack</th><th>What you get</th><th>What you give up</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>0 USD</strong></td>
+      <td>Publisher RSS + GDELT + Hacker News + official APIs (SEC, Federal Register, arXiv, Open-Meteo, USGS, Grants.gov)</td>
+      <td>Broad subject coverage, primary documents, no contract.</td>
+      <td>No SLA, no full-text search across all outlets, Google News RSS is non-commercial only.</td>
+    </tr>
+    <tr>
+      <td><strong>19 to 39 USD/month</strong></td>
+      <td>The News API Basic (19, 2,500 requests/day), World News API Reporter (39, 500 points/day), Mediastack Standard (24.99, 10,000 calls/month)</td>
+      <td>500 to 2,500 requests/day, or 10,000 calls/month; real-time data where the plan includes it.</td>
+      <td>World News API and Mediastack are smaller daily volumes; check commercial and republication terms per provider.</td>
+    </tr>
+    <tr>
+      <td><strong>69 to 225 USD/month</strong></td>
+      <td>Currents Builder (69, 2,500/day), GNews Business (99.99, 5,000/day), NewsCatcher Pay as you go (from 25, 25,000 credits valid 12 months), Perigon Launch (225, 10,000 credits/month)</td>
+      <td>2,500 to 5,000 requests/day on Currents and GNews; credit pools on NewsCatcher and Perigon.</td>
+      <td>Still no wire-level indemnity; full-text reuse is usually excluded.</td>
+    </tr>
+    <tr>
+      <td><strong>449 to 1,749 USD/month</strong></td>
+      <td>NewsAPI Business (449) or Advanced (1,749); NewsData Corporate (1,299.99)</td>
+      <td>Production rights, real-time data, larger history, support; NewsAPI Advanced includes 2,000,000 requests per month.</td>
+      <td>Cost grows faster than coverage; audit actual usage before committing.</td>
+    </tr>
+    <tr>
+      <td><strong>Negotiated</strong></td>
+      <td>Reuters Connect, AP, AFP, Bloomberg, Factiva, LSEG</td>
+      <td>Republication rights, images, verification and SLA.</td>
+      <td>Procurement time, per-seat and per-asset pricing, contractual restrictions.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>13.3 Free-tier landmines</h3>
+<ul>
+  <li><strong>Development-only licences.</strong> NewsAPI Developer cannot be used in staging or production.</li>
+  <li><strong>Non-commercial licences.</strong> GNews Free, Mediastack Free and the Guardian developer key are non-commercial.</li>
+  <li><strong>Delayed data.</strong> GNews Free has a 12-hour delay; NewsAPI Developer has 24 hours; Mediastack Free is delayed.</li>
+  <li><strong>Localhost-only CORS.</strong> NewsAPI and GNews free tiers only allow browser calls from localhost, which is another reason the proxy is mandatory.</li>
+  <li><strong>Article caps per request.</strong> NewsData uses credits with 1 to 10 articles per credit; a "request" is not always a story.</li>
+  <li><strong>Backlink requirements.</strong> World News API Free requires a visible backlink.</li>
+  <li><strong>Credit expiry.</strong> Some pay-as-you-go credits expire after 12 months.</li>
+</ul>
+
+<div class="note-box ok">
+  <strong>Cheapest credible production stack for this tool.</strong> Publisher RSS + GDELT + official
+  APIs for the backbone, plus one paid aggregator at 19 to 79 USD/month for breadth, plus a server
+  proxy with a 10-minute cache. That covers 12 to 20 subjects at newsroom refresh rates without
+  paying enterprise prices.
+</div>
+
+<h2 id="implementation">14. Implementation plan for News Generator</h2>
+<p>
+  These are proposed features, not shipped behaviour. They extend the existing backlog with
+  source-collection work and reuse the current architecture: one page per instance, a JSON plan
+  composed by the AI, and a client-side renderer. Every feature below must respect the sandbox rules
+  in section 2 and the licence rules in section 15.
+</p>
+
+<h3>14.1 Feature set</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>ID</th><th>Feature</th><th>What it does</th><th>Acceptance criteria</th><th>Files</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>N1</strong></td>
+      <td>Source registry</td>
+      <td>A static JSON registry of providers, subject presets, feed URLs, cost model, rights flag and health state, with an optional CMS override object.</td>
+      <td>Adding a provider is a data change, not a code change. Unknown provider ids fail closed.</td>
+      <td><code>NewsGenerator.js</code>, registry JSON</td>
+    </tr>
+    <tr>
+      <td><strong>N2</strong></td>
+      <td>News proxy client</td>
+      <td>One client module that calls the proxy, validates the normalized schema, times out and retries once.</td>
+      <td>No direct external fetch. No key in the tool. A failed provider shows a readable error, never a blank screen.</td>
+      <td><code>NewsGenerator.js</code>, proxy service</td>
+    </tr>
+    <tr>
+      <td><strong>N3</strong></td>
+      <td>Subject picker</td>
+      <td>Subject, country, language, freshness and provider controls, with a preview count before loading.</td>
+      <td>Defaults come from the story brief. Changing a filter re-queries only the selected subject.</td>
+      <td><code>NewsGenerator.html</code>, <code>NewsGenerator.js</code></td>
+    </tr>
+    <tr>
+      <td><strong>N4</strong></td>
+      <td>Feed to brief</td>
+      <td>Select one or more items and turn them into a brief: title, summary, category, location, date, sources.</td>
+      <td>The brief never invents facts beyond the selected items. The source list is populated automatically.</td>
+      <td><code>NewsGenerator.js</code></td>
+    </tr>
+    <tr>
+      <td><strong>N5</strong></td>
+      <td>Dedupe and clustering</td>
+      <td>Canonical URLs, normalized titles and a 48-hour duplicate window, with "also reported by" links.</td>
+      <td>The same story from five outlets appears once with five attributions.</td>
+      <td><code>NewsGenerator.js</code>, proxy cache</td>
+    </tr>
+    <tr>
+      <td><strong>N6</strong></td>
+      <td>Attribution and citations</td>
+      <td>Automatic byline, source name, published time, licence note and a link on every item used.</td>
+      <td>A page cannot be generated from an item that has no URL and no source name.</td>
+      <td><code>NewsGenerator.js</code>, sources component</td>
+    </tr>
+    <tr>
+      <td><strong>N7</strong></td>
+      <td>Quota guard and cache</td>
+      <td>Per-tenant daily counter, 5 to 15 minute cache, and a visible "quota left" state for editors.</td>
+      <td>Hitting the limit disables refresh with a clear message; it never silently returns stale data without a label.</td>
+      <td>Proxy service, <code>NewsGenerator.js</code></td>
+    </tr>
+    <tr>
+      <td><strong>N8</strong></td>
+      <td>Source health panel</td>
+      <td>Per-provider status, last success, last error, item count and latency.</td>
+      <td>An editor can see which provider is failing before a story goes live.</td>
+      <td><code>NewsGenerator.html</code>, <code>NewsGenerator.js</code></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>14.2 Suggested UI</h3>
+<p>
+  A new "Sources" tab beside Brief and Preview, using the existing card and toolbar patterns:
+</p>
+<ul>
+  <li><strong>Row 1 - subject chips:</strong> World, Business, Tech, Sport, Health, Science, Climate, Education, Grants, Weather. One active chip.</li>
+  <li><strong>Row 2 - filters:</strong> country, language, freshness (15 min, 1 hour, 24 hours, 7 days), provider (auto or named), result count.</li>
+  <li><strong>Row 3 - actions:</strong> Load news, Use selected as brief, Add to sources, Copy citation.</li>
+  <li><strong>Result list:</strong> source name, time, headline, two-line summary, rights badge, checkbox.</li>
+  <li><strong>Empty and error states:</strong> "No items in the last hour for this subject" with a one-click wider window; "Provider quota reached" with the reset time.</li>
+</ul>
+
+<h3>14.3 Saved state</h3>
+<pre><code>DB.sources = {
+  subject: 'technology',
+  country: 'us',
+  language: 'en',
+  freshness: '24h',
+  provider: 'auto',
+  items: [],            // last 50 normalized items, for offline re-use
+  selectedIds: [],
+  lastLoadedAt: '2026-12-01T12:00:00Z',
+  quota: { used: 0, limit: 250, resetsAt: '2026-12-02T00:00:00Z' }
+};</code></pre>
+<p class="small">
+  Keep this small. Items are a cache, not an archive. Re-fetch on load when the cache is older than
+  the configured freshness window.
+</p>
+
+<h3>14.4 Subject preset shape</h3>
+<pre><code>var NEWS_SUBJECTS = [
+  {
+    id: 'technology',
+    label: 'Technology',
+    gnewsTopic: 'technology',
+    newsApiCategory: 'technology',
+    newsDataCategory: 'technology',
+    guardianSection: 'technology',
+    bbcSection: 'technology',
+    gdeltQuery: '(AI OR software OR chip OR startup)',
+    archetype: 'feature'
+  },
+  {
+    id: 'grants',
+    label: 'Grants and nonprofit',
+    gnewsTopic: 'business',
+    newsApiCategory: 'general',
+    newsDataCategory: 'politics',
+    guardianSection: 'society',
+    bbcSection: 'education',
+    gdeltQuery: '(grant OR nonprofit OR foundation)',
+    archetype: 'data'
+  }
+];</code></pre>
+
+<h3>14.5 Integration with features already shipped</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Existing feature</th><th>How the source layer plugs in</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>A1 Story archetype detection</td><td>The selected subject supplies a suggested archetype (breaking, feature, data, sports...). The detector can still override it from the brief.</td></tr>
+    <tr><td>A2 Headline lab</td><td>Selected headlines become style references, not text to copy.</td></tr>
+    <tr><td>D2 Source manager</td><td>Items selected from the feed are added to <code>DB.brief.sources</code> with name, URL and a short note.</td></tr>
+    <tr><td>D8 Auto-draft from URL</td><td>Works unchanged: pick an item, pass its URL to the existing extraction flow for a deeper brief.</td></tr>
+    <tr><td>D3 Fact-check assistant</td><td>Each claim gets a source id from the selected items; unsupported claims are flagged.</td></tr>
+    <tr><td>E2 Publish checklist</td><td>Adds a blocking check: "every factual claim has a cited source".</td></tr>
+    <tr><td>B1 newsroom components</td><td>The <code>sources</code> and <code>corrections</code> components render the citation list automatically.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>14.6 Rollout order</h3>
+<ol>
+  <li><strong>Phase A - free proof (no proxy):</strong> N1 registry + N3 picker + N4 brief for publisher RSS and GDELT only. Validate the subject-to-brief flow with zero cost.</li>
+  <li><strong>Phase B - proxy:</strong> N2 + N6 + N7 with one paid provider (The News API Basic or GNews Essential). Add N8 health panel.</li>
+  <li><strong>Phase C - quality:</strong> N5 dedupe and clustering, plus the fact-check link.</li>
+  <li><strong>Phase D - breadth:</strong> add specialist providers per subject (sport, health, grants, energy) behind the same normalized contract.</li>
+</ol>
+
+<div class="note-box warn">
+  <strong>Do not auto-publish.</strong> Feed selection is an editorial aid. A human must choose the
+  items, review the brief and approve the page. The existing review workflow (F1) and publish
+  checklist (E2) stay mandatory.
+</div>
+
+<h2 id="legal">15. Legal, licensing and editorial rules</h2>
+<p class="small">
+  This section is a practical checklist, not legal advice. When a licence or a contract is involved,
+  the contract wins. When in doubt, link out and do not republish.
+</p>
+
+<h3>15.1 What is generally safe</h3>
+<ul>
+  <li>Headlines, publication dates, publisher names and links, with attribution.</li>
+  <li>A short excerpt that does not substitute for the article (typically a sentence or a summary you wrote yourself).</li>
+  <li>Facts and figures from a primary document, restated in your own words with a link.</li>
+  <li>Embeds where the platform provides an official embed and its terms allow it.</li>
+</ul>
+
+<h3>15.2 What needs a licence</h3>
+<ul>
+  <li>Full article text, or a substantial part of it.</li>
+  <li>Photographs, videos, graphics and illustrations.</li>
+  <li>Systematic archiving, dataset creation or resale of publisher content.</li>
+  <li>Customer-facing AI summaries that substitute for reading the article, where the provider excludes them.</li>
+</ul>
+
+<h3>15.3 Provider terms that matter most</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Source</th><th>Rule to remember</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Google News RSS</td><td>Its own notice limits the feed to a personal feed reader for personal, non-commercial use. Not a production backbone.</td></tr>
+    <tr><td>NewsAPI.org</td><td>Free Developer plan is development and testing only. No full article text on any plan.</td></tr>
+    <tr><td>GNews</td><td>Free plan is non-commercial; paid plans add commercial use and full content.</td></tr>
+    <tr><td>Mediastack</td><td>Free plan is non-commercial and delayed.</td></tr>
+    <tr><td>Guardian Open Platform</td><td>Developer key is non-commercial; commercial use needs a commercial key.</td></tr>
+    <tr><td>Currents</td><td>Commercial use allowed with attribution on self-service plans, but customer-facing AI summaries and republication need separate terms.</td></tr>
+    <tr><td>Perigon</td><td>Licence tiers: Individual is personal, Launch is limited commercial, Growth is commercial.</td></tr>
+    <tr><td>NewsCatcher</td><td>Free includes commercial data rights; redistribution and resale need Enterprise.</td></tr>
+    <tr><td>World News API</td><td>Free plan requires a visible backlink; paid plans do not.</td></tr>
+    <tr><td>Reddit</td><td>OAuth required; deleted content must be removed; retention of deleted content is a violation.</td></tr>
+    <tr><td>X API</td><td>Pay-per-use credits; respect the display requirements and the 3 million post-read cap.</td></tr>
+    <tr><td>SEC, Federal Register, USGS, Open-Meteo</td><td>Government or open data, but attribution and the specific dataset licence still apply (Open-Meteo data is CC BY 4.0).</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>15.4 Attribution text patterns</h3>
+<pre><code>Source: {publisher} - {published date} - Read the full story at the publisher
+Also reported by: {publisher A}, {publisher B}
+Data: {dataset name} ({licence}) - retrieved {date}
+This page summarises reporting by {publisher}. It does not reproduce the article.</code></pre>
+
+<h3>15.5 Prohibited practices</h3>
+<ul>
+  <li>Scraping a publisher page when a feed or API exists.</li>
+  <li>Bypassing a paywall, login wall or robots restriction.</li>
+  <li>Copying article text into a generated page or into an AI prompt beyond a short excerpt.</li>
+  <li>Using an image without a credit and a right to use it.</li>
+  <li>Storing API keys in the tool, a CMS value or a repository.</li>
+  <li>Presenting an aggregator summary as original reporting.</li>
+  <li>Publishing a casualty figure, poll result or price without attributing the source and time.</li>
+</ul>
+
+<h2 id="verification">16. Verification log</h2>
+<p>
+  Every price, limit and retirement claim in this document was checked against the provider's own
+  page on 2026-12-01 unless the row says otherwise. This log is the evidence trail.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>#</th><th>Source</th><th>Page used</th><th>What was verified</th><th>Result</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>NewsAPI.org</td><td><code>newsapi.org/pricing</code></td><td>Free tier, delays, paid prices, production restriction, no full text</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>2</td><td>GNews</td><td><code>gnews.io/pricing</code></td><td>Free tier, delays, EUR prices, content depth, CORS</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>3</td><td>NewsData.io</td><td><code>newsdata.io/pricing</code></td><td>Free credits, 48-hour window, 12-hour delay, plan prices</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>4</td><td>Currents API</td><td><code>currentsapi.services/en/pricing</code></td><td>Free 250/day, paid tiers, commercial attribution rule</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>5</td><td>Mediastack</td><td><code>mediastack.com/pricing</code></td><td>Free 100 calls/month, delayed, non-commercial, paid tiers</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>6</td><td>The News API</td><td><code>thenewsapi.com/pricing</code></td><td>Free 100/day, 3 articles, paid tiers</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>7</td><td>World News API</td><td><code>worldnewsapi.com/pricing</code></td><td>Free 50 points/day, backlink rule, paid tiers, front pages</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>8</td><td>Perigon</td><td><code>perigon.io/pricing</code></td><td>1,000 free credits, plan prices, licence tiers, credit costs</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>9</td><td>NewsCatcher</td><td><code>newscatcherapi.com/pricing</code></td><td>Free 10,000 credits/30 days, commercial rights, pay-as-you-go</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>10</td><td>Marketaux</td><td><code>marketaux.com/pricing</code></td><td>Free 100/day, 3 articles, paid tiers, entity coverage</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>11</td><td>Guardian Open Platform</td><td><code>open-platform.theguardian.com/access</code></td><td>Developer key: 1 call/second, 500 calls/day, non-commercial; commercial custom</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>12</td><td>GDELT</td><td><code>gdeltproject.org/data.html</code></td><td>100% free and open, 15-minute updates, DOC/GEO/TV APIs</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>13</td><td>SEC EDGAR</td><td><code>sec.gov/os/webmaster-faq</code></td><td>10 requests/second, declared User-Agent, data.sec.gov APIs, free reuse</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>14</td><td>Open-Meteo</td><td><code>open-meteo.com/en/pricing</code></td><td>Free non-commercial 10,000/day, 5,000/hour, 600/minute, CC BY 4.0</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>15</td><td>YouTube Data API</td><td><code>developers.google.com/youtube/v3/determine_quota_cost</code></td><td>10,000 units/day, separate 100 search calls/day</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>16</td><td>Google Custom Search</td><td><code>developers.google.com/custom-search/v1/overview</code></td><td>Closed to new customers, shutdown 2027-01-01, existing pricing</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>17</td><td>Bing News Search</td><td><code>learn.microsoft.com/.../bing-news-search/overview</code></td><td>Page marked retired and no longer supported</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>18</td><td>X API</td><td><code>docs.x.com/x-api/getting-started/pricing</code></td><td>Pay-per-use rates, 3 million post-read cap, 24-hour dedupe</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>19</td><td>Finnhub</td><td><code>finnhub.io/pricing</code></td><td>Free 60 calls/minute, US coverage, enterprise price</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>20</td><td>Alpha Vantage</td><td><code>alphavantage.co/premium</code></td><td>Free 25 requests/day, premium price ladder</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>21</td><td>Reddit Data API</td><td><code>support.reddithelp.com/.../Reddit-Data-API-Wiki</code></td><td>100 QPM per OAuth client, User-Agent, deletion duties</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>22</td><td>OpenAlex</td><td><code>help.openalex.org/how-to-use-the-api/rate-limits-and-authentication</code></td><td>10 requests/second keyless, free key, daily budget, CC0</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>23</td><td>arXiv</td><td><code>info.arxiv.org/help/api/index.html</code></td><td>Public API, acknowledgement and brand rules</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>24</td><td>Google News RSS</td><td>Live feed request with a test query</td><td>Feed works; copyright notice limits it to personal non-commercial use</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>25</td><td>BBC RSS</td><td>Live feed request</td><td>Feed works; channel TTL 15 minutes; terms link present</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>26</td><td>Brave Search API</td><td><code>brave.com/search/api</code></td><td>5 USD per 1,000 requests, monthly free credits, 50 QPS</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>27</td><td>Tavily</td><td><code>tavily.com/pricing</code></td><td>Free 1,000 credits/month, pay-as-you-go, Project plan</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>28</td><td>SerpApi</td><td><code>serpapi.com/pricing</code></td><td>Free 250 searches/month, plan ladder</td><td><span class="badge badge-verified">Verified</span></td></tr>
+    <tr><td>29</td><td>Hacker News API</td><td><code>github.com/HackerNews/API</code></td><td>Public Firebase endpoints, no documented rate limit</td><td><span class="badge badge-verified">Verified</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>16.1 Pages that could not be verified automatically</h3>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Page</th><th>Why</th><th>How to verify</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>NewsAPI.ai / Event Registry pricing</td><td>The page did not return machine-readable content.</td><td>Open the pricing page in a browser and record the plan rows in this log.</td></tr>
+    <tr><td>API-Football pricing</td><td>Returned HTTP 403 to the automated fetch.</td><td>Check the dashboard after signup; the free cap changes.</td></tr>
+    <tr><td>PubMed E-utilities limits</td><td>Blocked by a browser check.</td><td>Confirm in the NCBI usage policy before setting a poll rate.</td></tr>
+    <tr><td>OpenWeatherMap free allowance</td><td>Not re-read today; pricing page is JavaScript-heavy.</td><td>Confirm in the account dashboard.</td></tr>
+    <tr><td>Companies House, Congress.gov, GovInfo, CourtListener</td><td>Documented limits were not re-read today.</td><td>Confirm in each API's official documentation.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>16.2 Maintenance rule</h3>
+<ol>
+  <li>Re-verify every paid price at least quarterly, or immediately before a purchase decision.</li>
+  <li>When a figure changes, update the row, bump the document version and add a change-log entry.</li>
+  <li>When a provider is retired, mark it retired - do not delete the row. The history prevents someone rebuilding on it.</li>
+  <li>Record a dated decision in SSOT section 11 when a provider is selected for implementation.</li>
+</ol>
+
+<h2 id="appendix-endpoints">Appendix A - endpoint cheat sheet</h2>
+<p>
+  Copy these into the proxy, never into the tool. Replace every placeholder with an environment
+  variable. Endpoint versions change; confirm the path in the provider's documentation before
+  shipping.
+</p>
+
+<pre><code># Google News RSS - personal, non-commercial use only
+curl "https://news.google.com/rss/search?q=artificial+intelligence&amp;hl=en-US&amp;gl=US&amp;ceid=US:en"
+
+# GDELT DOC 2.0 - free, no key
+curl "https://api.gdeltproject.org/api/v2/doc/doc?query=(climate%20OR%20emissions)&amp;mode=ArtList&amp;format=json&amp;maxrecords=50&amp;timespan=1h"
+
+# NewsAPI - key in header, never in a URL you publish
+curl -H "X-Api-Key: $NEWSAPI_KEY" \
+  "https://newsapi.org/v2/top-headlines?category=business&amp;language=en&amp;pageSize=20"
+
+# GNews
+curl "https://gnews.io/api/v4/search?q=technology&amp;lang=en&amp;max=10&amp;apikey=$GNEWS_KEY"
+
+# NewsData.io
+curl "https://newsdata.io/api/1/latest?apikey=$NEWSDATA_KEY&amp;category=technology&amp;language=en"
+
+# Currents
+curl -H "Authorization: Bearer $CURRENTS_KEY" \
+  "https://api.currentsapi.services/v1/latest-news?language=en&amp;category=technology"
+
+# Mediastack
+curl "https://api.mediastack.com/v1/news?access_key=$MEDIASTACK_KEY&amp;categories=business&amp;languages=en"
+
+# The News API
+curl "https://api.thenewsapi.com/v1/news/top?api_token=$THENEWS_API_KEY&amp;categories=business&amp;language=en"
+
+# World News API
+curl "https://api.worldnewsapi.com/search-news?text=climate&amp;language=en&amp;api-key=$WORLD_NEWS_KEY"
+
+# NewsCatcher
+curl -H "x-api-token: $NEWSCATCHER_KEY" \
+  "https://v3-api.newscatcherapi.com/api/search?q=technology&amp;lang=en"
+
+# Perigon
+curl "https://api.perigon.io/v1/articles/all?q=technology&amp;apiKey=$PERIGON_KEY"
+
+# Marketaux
+curl "https://api.marketaux.com/v1/news/all?symbols=AAPL&amp;filter_entities=true&amp;language=en&amp;api_token=$MARKETAUX_KEY"
+
+# Brave Search
+curl -H "X-Subscription-Token: $BRAVE_KEY" \
+  "https://api.search.brave.com/res/v1/news/search?q=technology"
+
+# Hacker News
+curl "https://hacker-news.firebaseio.com/v0/topstories.json"
+
+# SEC EDGAR - declared User-Agent required
+curl -H "User-Agent: NewsDesk admin@example.com" \
+  "https://data.sec.gov/submissions/CIK0000320193.json"
+
+# arXiv
+curl "https://export.arxiv.org/api/query?search_query=all:climate&amp;sortBy=submittedDate&amp;sortOrder=descending&amp;max_results=20"
+
+# Open-Meteo
+curl "https://api.open-meteo.com/v1/forecast?latitude=41.01&amp;longitude=28.98&amp;hourly=temperature_2m"
+
+# USGS earthquakes
+curl "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson"</code></pre>
+
+<h2 id="appendix-feeds">Appendix B - RSS directory by subject</h2>
+<p>
+  A starting registry. Only the BBC and Google News feeds were fetched live on 2026-12-01; treat the
+  rest as candidates to verify before adding them to <code>NEWS_SUBJECTS</code>.
+</p>
+
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Subject</th><th>Publisher feed</th><th>URL</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+    <tr data-cost="keyless" data-search="world international bbc world rss"><td>World</td><td>BBC World</td><td><code>feeds.bbci.co.uk/news/world/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="uk national bbc uk rss"><td>UK</td><td>BBC UK</td><td><code>feeds.bbci.co.uk/news/uk/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="business bbc business rss"><td>Business</td><td>BBC Business</td><td><code>feeds.bbci.co.uk/news/business/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="technology bbc technology rss"><td>Technology</td><td>BBC Technology</td><td><code>feeds.bbci.co.uk/news/technology/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="science environment bbc science rss"><td>Science and environment</td><td>BBC Science</td><td><code>feeds.bbci.co.uk/news/science_and_environment/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="health bbc health rss"><td>Health</td><td>BBC Health</td><td><code>feeds.bbci.co.uk/news/health/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="education bbc education rss"><td>Education</td><td>BBC Education</td><td><code>feeds.bbci.co.uk/news/education/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="politics bbc politics rss"><td>Politics</td><td>BBC Politics</td><td><code>feeds.bbci.co.uk/news/politics/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="sport bbc sport rss"><td>Sport</td><td>BBC Sport</td><td><code>feeds.bbci.co.uk/sport/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="entertainment arts bbc entertainment rss"><td>Entertainment</td><td>BBC Entertainment</td><td><code>feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml</code></td><td><span class="badge badge-verified">Pattern verified</span></td></tr>
+    <tr data-cost="keyless" data-search="world guardian world rss"><td>World</td><td>Guardian World</td><td><code>theguardian.com/world/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="business guardian business rss"><td>Business</td><td>Guardian Business</td><td><code>theguardian.com/business/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="technology guardian technology rss"><td>Technology</td><td>Guardian Technology</td><td><code>theguardian.com/technology/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="science guardian science rss"><td>Science</td><td>Guardian Science</td><td><code>theguardian.com/science/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="education guardian education rss"><td>Education</td><td>Guardian Education</td><td><code>theguardian.com/education/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="environment climate guardian environment rss"><td>Environment</td><td>Guardian Environment</td><td><code>theguardian.com/environment/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="sport guardian sport rss"><td>Sport</td><td>Guardian Sport</td><td><code>theguardian.com/sport/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="culture guardian culture rss"><td>Culture</td><td>Guardian Culture</td><td><code>theguardian.com/culture/rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="world nyt world rss"><td>World</td><td>NYT World</td><td><code>rss.nytimes.com/services/xml/rss/nyt/World.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="business nyt business rss"><td>Business</td><td>NYT Business</td><td><code>rss.nytimes.com/services/xml/rss/nyt/Business.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="technology nyt technology rss"><td>Technology</td><td>NYT Technology</td><td><code>rss.nytimes.com/services/xml/rss/nyt/Technology.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="health nyt health rss"><td>Health</td><td>NYT Health</td><td><code>rss.nytimes.com/services/xml/rss/nyt/Health.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="sports nyt sports rss"><td>Sports</td><td>NYT Sports</td><td><code>rss.nytimes.com/services/xml/rss/nyt/Sports.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="top news npr rss"><td>Top news</td><td>NPR</td><td><code>feeds.npr.org/1001/rss.xml</code></td><td><span class="badge badge-check">Check id</span></td></tr>
+    <tr data-cost="keyless" data-search="world npr world rss"><td>World</td><td>NPR World</td><td><code>feeds.npr.org/1004/rss.xml</code></td><td><span class="badge badge-check">Check id</span></td></tr>
+    <tr data-cost="keyless" data-search="business npr business rss"><td>Business</td><td>NPR Business</td><td><code>feeds.npr.org/1006/rss.xml</code></td><td><span class="badge badge-check">Check id</span></td></tr>
+    <tr data-cost="keyless" data-search="technology npr technology rss"><td>Technology</td><td>NPR Technology</td><td><code>feeds.npr.org/1019/rss.xml</code></td><td><span class="badge badge-check">Check id</span></td></tr>
+    <tr data-cost="keyless" data-search="global al jazeera rss"><td>Global</td><td>Al Jazeera</td><td><code>aljazeera.com/xml/rss/all.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="canada cbc rss"><td>Canada</td><td>CBC</td><td><code>cbc.ca/webfeed/rss/rss-topstories</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="startups technology techcrunch rss"><td>Startups</td><td>TechCrunch</td><td><code>techcrunch.com/feed/</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="science nature research rss"><td>Science</td><td>Nature</td><td><code>nature.com/nature.rss</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="humanitarian un news rss"><td>Humanitarian</td><td>UN News</td><td><code>news.un.org/feed/subscribe/en/news/all/rss.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="health who news rss"><td>Health</td><td>WHO</td><td><code>who.int/rss-feeds/news-english.xml</code></td><td><span class="badge badge-check">Check</span></td></tr>
+    <tr data-cost="keyless" data-search="topic world google news rss"><td>Topic - world</td><td>Google News</td><td><code>news.google.com/rss/headlines/section/topic/WORLD</code></td><td><span class="badge badge-verified">Verified pattern</span></td></tr>
+    <tr data-cost="keyless" data-search="topic business google news rss"><td>Topic - business</td><td>Google News</td><td><code>news.google.com/rss/headlines/section/topic/BUSINESS</code></td><td><span class="badge badge-verified">Verified pattern</span></td></tr>
+    <tr data-cost="keyless" data-search="topic technology google news rss"><td>Topic - technology</td><td>Google News</td><td><code>news.google.com/rss/headlines/section/topic/TECHNOLOGY</code></td><td><span class="badge badge-verified">Verified pattern</span></td></tr>
+    <tr data-cost="keyless" data-search="topic sports google news rss"><td>Topic - sports</td><td>Google News</td><td><code>news.google.com/rss/headlines/section/topic/SPORTS</code></td><td><span class="badge badge-verified">Verified pattern</span></td></tr>
+    <tr data-cost="keyless" data-search="topic science google news rss"><td>Topic - science</td><td>Google News</td><td><code>news.google.com/rss/headlines/section/topic/SCIENCE</code></td><td><span class="badge badge-verified">Verified pattern</span></td></tr>
+    <tr data-cost="keyless" data-search="topic health google news rss"><td>Topic - health</td><td>Google News</td><td><code>news.google.com/rss/headlines/section/topic/HEALTH</code></td><td><span class="badge badge-verified">Verified pattern</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note-box info">
+  <strong>Google News RSS reminder.</strong> The verified pattern means the URL shape works. It does
+  not change the licence: the feed's own notice limits it to personal, non-commercial use in a feed
+  reader. Use it for prototyping and internal research, not as the production backbone.
+</div>
+
+<h2 id="changelog">Change log</h2>
+<div class="table-wrap">
+<table class="src-table">
+  <thead>
+    <tr><th>Version</th><th>Date</th><th>Change</th><th>Author</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1.0</td>
+      <td>2026-12-01</td>
+      <td>Initial catalog: 70+ distinct sources and 130+ catalog rows, 22 subject playbooks, sandbox integration paths, cost planning, implementation plan, legal rules and verification log.</td>
+      <td>Documentation pass</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note-box ok">
+  <strong>Next step.</strong> Pick one paid provider for Phase B and record the decision in SSOT
+  section 11. Keep the free keyless stack as the fallback so the tool never depends on a single
+  vendor.
+</div>
+
+<div class="footer">
+  News Generator - Live News Sources Catalog - version 1.0 - 2026-12-01.
+  Reference document; the SSOT wins on every behaviour decision.
+</div>
+</div>
+
+<script>
+(function () {
+  var searchInput = document.getElementById('source-search');
+  var costSelect = document.getElementById('cost-filter');
+  var countLabel = document.getElementById('filter-count');
+  if (!searchInput || !costSelect || !countLabel) return;
+
+  var entries = Array.prototype.slice.call(
+    document.querySelectorAll('[data-search]')
+  );
+
+  function applyFilter() {
+    var term = searchInput.value.trim().toLowerCase();
+    var cost = costSelect.value;
+    var shown = 0;
+
+    entries.forEach(function (entry) {
+      var haystack = (entry.getAttribute('data-search') || '').toLowerCase();
+      var entryCost = entry.getAttribute('data-cost') || '';
+      var matchesTerm = !term || haystack.indexOf(term) !== -1;
+      var matchesCost = cost === 'all' || entryCost === cost;
+      var visible = matchesTerm && matchesCost;
+      entry.classList.toggle('is-hidden', !visible);
+      if (visible) shown += 1;
+    });
+
+    countLabel.textContent = shown === entries.length
+      ? 'Showing all ' + entries.length + ' entries'
+      : 'Showing ' + shown + ' of ' + entries.length + ' entries';
+  }
+
+  searchInput.addEventListener('input', applyFilter);
+  costSelect.addEventListener('change', applyFilter);
+  applyFilter();
+})();
+</script>
+</body>
+</html>

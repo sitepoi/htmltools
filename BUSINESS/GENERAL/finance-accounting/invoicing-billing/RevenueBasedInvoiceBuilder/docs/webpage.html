@@ -1,6 +1,6 @@
 <!-- Revenue Based Invoice Builder - marketing webpage fragment.
      SSOT: ssot.html - this fragment retells the SSOT; when they disagree,
-     the SSOT wins. Updated: 2026-09-30.
+     the SSOT wins. Updated: 2026-12-04.
 
      WEBPAGE DESIGN SYSTEM (stable, shared by every tool page)
      - Design + behavior come from _docs/assets/webpage.css + webpage.js
@@ -82,11 +82,43 @@
         </div>
         <div class="wp-card">
           <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-          <h3>Branded invoices with your logo</h3><p>Upload your company logo once - printed and emailed invoices carry it on a polished branded layout.</p>
+          <h3>Company and product logos</h3><p>Add several images from the linked company profile or upload them, choose header or footer positions, and print only the ones you enable.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h16"/><path d="M18 12l3 3-3 3"/></svg></div>
+          <h3>Invoice design controls</h3><p>Choose the font, text size, accent color and divider style, with a live preview. The PDF and email read with the same clear typography.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg></div>
+          <h3>Email one or many recipients</h3><p>The customer email is prefilled, extra addresses can be added or removed, and every recipient gets a separate copy. A successful send marks the invoice Sent.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M8 17h3"/></svg></div>
+          <h3>Professional seller header</h3><p>The PDF and email show the legal company name, full address, contact line and GST/HST registration number next to the invoice number and status.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14l2-4 2 4 2-4 2 4"/></svg></div>
+          <h3>GST/HST by place of supply</h3><p>Pick the customer's country and province in known lists and the invoice applies the right rule: GST 5%, Ontario HST 13%, Nova Scotia HST 14%, NB/NL/PE HST 15%, Quebec GST + QST, or 0% export.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></div>
+          <h3>Correct an invoice status</h3><p>A Status selector allows Not sent, Sent, Paid and Void in either direction. Moving back clears later dates, so a test click is never permanent.</p>
         </div>
         <div class="wp-card">
           <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></svg></div>
           <h3>Per-customer waterfalls</h3><p>Everyone uses the default agreement; customers with their own deal get their own brackets, picked automatically on their invoices.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>One customer directory</h3><p>Customers come from customers-uniconbaseapps - edit only invoice-required fields here. Status options follow Customer Profile, and the list re-reads when you return to it.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></div>
+          <h3>Phone-ready invoice cards</h3><p>On small screens the invoice table becomes readable cards with clear labels, larger touch targets and stacked filters. Pricing tables and dialogs adapt the same way, with no sideways scrolling.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg></div>
+          <h3>Jump to the full profile app</h3><p>Open customer profile and Open company profile open the real applications in a new tab, so website and social details stay in the tools that own them.</p>
         </div>
       </div>
     </section>
@@ -102,6 +134,7 @@
             <li>Per-bracket revenue, rate and fee on every row</li>
             <li>Caps shown where they apply</li>
             <li>Per-customer waterfalls when a customer has their own rates</li>
+            <li>Focused invoice drawer with a separate Breakdown tab</li>
           </ul>
         </div>
       </div>
@@ -109,9 +142,10 @@
         <div class="wp-visual"><img src="" alt="Revenue Based Invoice Builder - frozen invoices" loading="lazy" /></div>
         <div>
           <h2>Issued means final</h2>
-          <p>From draft to paid, every invoice keeps the amounts it was issued with and the exact pricing snapshot behind them.</p>
+          <p>From Not sent to paid, every invoice keeps the amounts it was issued with and the exact pricing snapshot behind them.</p>
           <ul class="wp-checklist">
-            <li>Draft, sent, paid and void states</li>
+            <li>Not sent, Sent, Paid and Void states</li>
+            <li>A real issue date, due date and billing period on every PDF</li>
             <li>Automatic numbering: prefix + year + sequence</li>
             <li>Tax line separate from the subscription fee</li>
           </ul>
@@ -125,12 +159,12 @@
       <div class="wp-section-head">
         <span class="wp-section-eyebrow">Get started</span>
         <h2>Three steps to a correct invoice</h2>
-        <p>One record per customer, one agreement, every month accounted for.</p>
+        <p>One shared customer directory, one agreement, every month accounted for.</p>
       </div>
       <div class="wp-steps">
         <div class="wp-step"><div class="wp-step-num">1</div><h3>Enter the monthly ticket revenue</h3><p>The waterfall breakdown updates instantly as you type.</p></div>
-        <div class="wp-step"><div class="wp-step-num">2</div><h3>Review and save</h3><p>Check the bracket rows, tax and due date, then save - the amounts freeze.</p></div>
-        <div class="wp-step"><div class="wp-step-num">3</div><h3>Print or email</h3><p>Send the invoice with its full breakdown and mark it paid when it lands.</p></div>
+        <div class="wp-step"><div class="wp-step-num">2</div><h3>Review and save</h3><p>Check the bracket rows, tax and real due date, then save - the amounts freeze.</p></div>
+        <div class="wp-step"><div class="wp-step-num">3</div><h3>Print or email</h3><p>Print a clean PDF or email one or more recipients. A successful send marks the invoice Sent automatically.</p></div>
       </div>
     </section>
 
@@ -173,7 +207,15 @@
       <div class="wp-faq">
         <details><summary>How does the waterfall actually work?</summary><p>Each rate applies only to the revenue inside its bracket. A CA $160,000 month pays CA $300 minimum on the first $20,000, plus CA $550 (1.1% bracket, capped) and CA $680 (0.8% bracket) - CA $1,530 total.</p></details>
         <details><summary>What happens above CA $3,000,000?</summary><p>The standard brackets apply up to $3,000,000 and the invoice requires the agreed negotiated fee for the remainder before it can be saved.</p></details>
-        <details><summary>Can invoices carry extra work beyond the subscription?</summary><p>Yes - every invoice supports additional lines for custom work, one-time integrations or new agreements, plus a selectable support type with its own monthly fee.</p></details>
+        <details><summary>Can invoices carry extra work beyond the subscription?</summary><p>Yes - every invoice supports additional lines for custom work, one-time integrations or new agreements, plus a selectable support type with its own monthly fee. Only charges greater than zero are printed, so a zero support fee or a zero line never appears on the PDF.</p></details>
+        <details><summary>Can an invoice carry more than one logo?</summary><p>Yes. Add company, product and additional images in Settings, then give each one a header or footer position. Images are stored in the linked company profile and can be switched off without removing them.</p></details>
+        <details><summary>Where do I edit the full customer or company record?</summary><p>Use Open customer profile or Open company profile. Both open the real application in a new browser tab. The invoice tool keeps only the fields needed for billing, and customer statuses use the same options as Customer Profile.</p></details>
+        <details><summary>How does the tool choose GST or HST?</summary><p>From the customer's country and province, not the company's province. The invoice loads the customer's saved location and applies GST 5% in BC, AB, SK, MB, NT, NU and YT; HST 13% in Ontario; HST 14% in Nova Scotia; HST 15% in New Brunswick, Newfoundland and Labrador, and Prince Edward Island; GST 5% + QST 9.975% in Quebec; and 0% export outside Canada. You can change the invoice location or enter a manual tax rate.</p></details>
+        <details><summary>Can I undo a Sent or Paid status?</summary><p>Yes. Open the invoice and use the Status selector to move back to Not sent or Sent. Not sent clears both milestone dates, and Sent clears the Paid date. Void keeps the existing history.</p></details>
+        <details><summary>Does it work on a phone?</summary><p>Yes. Below 760 px each invoice becomes a labelled card with its status, customer, month, due date, revenue, fee, total and print/email actions. Pricing tables become bracket cards, filters stack, and dialogs keep their actions visible at the bottom.</p></details>
+        <details><summary>Can I see totals across the invoice list?</summary><p>Yes. The list shows regular charges before tax, GST/HST and grand total for the currently filtered invoices, with void invoices excluded.</p></details>
+        <details><summary>Can I compare monthly revenue with monthly invoice totals?</summary><p>Yes. The Reports section chart and table show both series by month for a chosen year and currency, including the amount and percentage change from the previous month. Void invoices are excluded and each currency is reported separately.</p></details>
+        <details><summary>Does the email include the invoice file?</summary><p>Yes. Each recipient gets a real PDF named <code>INV-....pdf</code> attached to a mobile-friendly email with a summary card, line items, totals and payment details. The PDF is generated from the same frozen invoice values shown on screen.</p></details>
       </div>
     </section>
   </div>

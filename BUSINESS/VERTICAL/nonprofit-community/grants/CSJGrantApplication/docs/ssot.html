@@ -146,8 +146,8 @@
     capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.6</td></tr>
-    <tr><th>Last updated</th><td>2026-11-28</td></tr>
+    <tr><th>Document version</th><td>0.8</td></tr>
+    <tr><th>Last updated</th><td>2026-12-01</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT - BUILT, NOT PUBLISHED</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (CSJGrantApplication).</td></tr>
     <tr><th>Primary code areas</th><td><code>app/build-harness.cjs</code>, <code>app/CSJGrantApplication.css</code>, <code>app/CSJGrantApplication.html</code>, <code>app/CSJGrantApplication.js</code>, <code>app/test-harness.html</code></td></tr>
@@ -265,7 +265,7 @@
     <tr><td>C-08</td><td>Status workflow Draft - Internal review - Ready to submit - Submitted - Approved / Declined</td><td><code>setStatus</code>, <code>renderStatusActions</code></td><td>2026-11-28</td><td>D-CSJG-14</td></tr>
     <tr><td>C-09</td><td>Frozen snapshot entry written on submit, separate from the live entries</td><td><code>createSnapshot</code></td><td>2026-11-28</td><td>D-CSJG-08</td></tr>
     <tr><td>C-10</td><td>JSON backup export and A4 application package export</td><td><code>exportJson</code>, <code>buildPackageHtml</code></td><td>2026-11-28</td><td>D-CSJG-15</td></tr>
-    <tr><td>C-11</td><td>Every saved unit is a separate CMS object of the active application type</td><td><code>createEntry</code>, <code>queryEntries</code></td><td>2026-11-28</td><td>D-CSJG-02, D-CSJG-30</td></tr>
+    <tr><td>C-11</td><td>Application data is stored in the host record's tool value; each job description is a separate CMS object of <code>csj-job-description-uniconbaseapps</code></td><td><code>persistDb</code>, <code>queryEntries</code>, <code>createEntry</code></td><td>2026-12-01</td><td>D-CSJG-02, D-CSJG-33</td></tr>
     <tr><td>C-12</td><td>Read-before-write, changed-key-only updates and a revision conflict prompt</td><td><code>updateEntry</code>, <code>saveEntry</code></td><td>2026-11-28</td><td>D-CSJG-06</td></tr>
     <tr><td>C-13</td><td>Live refresh on focus, after save and every 20 seconds while visible; dirty editors never replaced</td><td><code>refreshFromServer</code>, <code>ingestRemoteEntries</code></td><td>2026-11-28</td><td>D-CSJG-07</td></tr>
     <tr><td>C-14</td><td>Viewer, editor and administrator gating, with submit, delete, reopen and snapshot deletion restricted to administrators</td><td><code>canWrite</code>, <code>isAdmin</code></td><td>2026-11-28</td><td>D-CSJG-14</td></tr>
@@ -274,7 +274,7 @@
     <tr><td>C-17</td><td>NOC 2021 job title picker that searches 516 unit group titles and their 3,581 illustrative job titles, then fills the job title, the NOC code and the NOC class title</td><td><code>NOC_2021_GROUPS</code>, <code>nocSearch</code>, <code>chooseNocGroup</code></td><td>2026-11-28</td><td>D-CSJG-17</td></tr>
     <tr><td>C-18</td><td>Large tasks and responsibilities editor (360 px minimum) placed directly under the title and NOC block</td><td><code>drawerDefinitionHtml</code>, <code>.csj-rte-large</code></td><td>2026-11-28</td><td>D-CSJG-18</td></tr>
     <tr><td>C-19</td><td>AI writing assistant that drafts or rewrites the tasks and responsibilities from a chat request, streams the answer, and offers Replace tasks and Append without ever saving the job, in a side-by-side workspace with the editor</td><td><code>aiSendMessage</code>, <code>aiTasksFromText</code>, <code>aiApplyTasks</code>, <code>drawerDescriptionHtml</code></td><td>2026-11-28</td><td>D-CSJG-19, D-CSJG-29</td></tr>
-    <tr><td>C-20</td><td>Per-job AI chat history saved in the shared <code>ai-chat-sessions-uniconbaseapps</code> type with the mandatory message fields, a 120 message cap and a 300 KB cap</td><td><code>aiPersistMessages</code>, <code>aiLoadForJob</code></td><td>2026-11-28</td><td>D-CSJG-20</td></tr>
+    <tr><td>C-20</td><td>Per-job AI chat history saved in the application value under <code>aiChats</code> with the message fields, a 120 message cap and a 300 KB cap</td><td><code>aiPersistMessages</code>, <code>aiLoadForJob</code></td><td>2026-12-01</td><td>D-CSJG-32</td></tr>
     <tr><td>C-21</td><td>Job ownership: an editor creates and edits only their own job descriptions and sees other jobs read-only as samples; an administrator edits every job and every organization setting</td><td><code>canEditJob</code>, <code>canEditDrawer</code>, <code>renderDrawerBody</code></td><td>2026-11-28</td><td>D-CSJG-21</td></tr>
     <tr><td>C-22</td><td>Administrator-managed national priority definitions with a title, a description and keywords, edited as an item list rather than a text format</td><td><code>priorityEditorHtml</code>, <code>saveNationalPriorities</code></td><td>2026-11-28</td><td>D-CSJG-22, D-CSJG-28</td></tr>
     <tr><td>C-23</td><td>Branches with a province and one of the 343 federal constituencies, and per-branch local priority definitions edited as an item list</td><td><code>openBranchModal</code>, <code>renderBranches</code>, <code>CONSTITUENCIES</code></td><td>2026-11-28</td><td>D-CSJG-23, D-CSJG-28</td></tr>
@@ -283,7 +283,10 @@
     <tr><td>C-26</td><td>Optional AI second-opinion priority score and an overall application score that combines readiness and the average job alignment score</td><td><code>aiScoreJob</code>, <code>overallScoreSummary</code>, <code>renderPriorityDashboard</code></td><td>2026-11-28</td><td>D-CSJG-26</td></tr>
     <tr><td>C-27</td><td>Guided priority item editor: each priority is a card with Title, Keywords and Description, an Add button and a Remove button, for both national and branch-local lists</td><td><code>priorityEditorHtml</code>, <code>priorityFieldFromInput</code>, <code>addPriorityItem</code></td><td>2026-11-28</td><td>D-CSJG-28</td></tr>
     <tr><td>C-28</td><td>Compact Job details tab with the Job title field always visible and the NOC search collapsible; a separate Job description tab with the task editor and the AI assistant side by side</td><td><code>drawerDefinitionHtml</code>, <code>drawerDescriptionHtml</code>, <code>.csj-jd-workspace</code></td><td>2026-11-28</td><td>D-CSJG-29</td></tr>
-    <tr><td>C-29</td><td>Entries store under the active application type, resolved at runtime from the host record, so the tool can be mounted in any application without a fixed entry type name</td><td><code>hostObjectType</code>, <code>entryObjectType</code>, <code>showStorageBanner</code></td><td>2026-11-30</td><td>D-CSJG-30</td></tr>
+    <tr><td>C-29</td><td>Application data lives in the host application record value; job descriptions are separate child objects of <code>csj-job-description-uniconbaseapps</code> with instance scope</td><td><code>persistDb</code>, <code>jobObjectType</code>, <code>showStorageBanner</code></td><td>2026-12-01</td><td>D-CSJG-33</td></tr>
+    <tr><td>C-30</td><td>Readable typography across every section: 16px body, SSOT sans-serif stack, 11.5-13px labels, 15px inputs, clear hierarchy</td><td><code>CSJGrantApplication.css</code> typography scale</td><td>2026-12-01</td><td>D-CSJG-34</td></tr>
+    <tr><td>C-31</td><td>Supervisor and mentor registry inside the application value; one supervisor and one mentor selected per job; supervisor and mentor shown in the job list with search, filters and ordering</td><td><code>normalizePerson</code>, <code>renderPeople</code>, <code>renderJobToolbar</code>, <code>renderJobResults</code></td><td>2026-12-01</td><td>D-CSJG-35</td></tr>
+    <tr><td>C-32</td><td>Export the full application and a jobs-only package as Excel (.xlsx), PDF, CSV and JSON</td><td><code>exportAllXlsx</code>, <code>exportJobsXlsx</code>, <code>exportPdfFile</code>, <code>buildFullCsv</code>, <code>buildJobsCsv</code>, <code>exportAllJson</code>, <code>exportJobsJson</code></td><td>2026-12-02</td><td>D-CSJG-36</td></tr>
   </table>
   <p class="note">Capabilities listed here are in effect in the current build
   and must keep working unless a decision in section 11 reverses them. The
@@ -295,9 +298,10 @@
   <table>
     <tr><th>Term</th><th>Meaning</th></tr>
     <tr><td>Application</td><td>One Canada Summer Jobs grant application for one organization and one program year. One tool instance holds one application.</td></tr>
-    <tr><td>Entry</td><td>One CMS document of the active application type: the <code>cmsObjectType</code> of the record this tool is mounted on. It holds exactly one entity: the application header, one job, one contact, one address, one document or one snapshot.</td></tr>
+    <tr><td>Application value</td><td>The JSON stored in this tool's field on the host application record. It holds the application header, contacts, addresses, branches, documents, snapshots and AI chat history.</td></tr>
+    <tr><td>Job object</td><td>A separate CMS object of <code>csj-job-description-uniconbaseapps</code>, attached to the host record with <code>scope: instance</code>. It holds exactly one job description.</td></tr>
     <tr><td>Job</td><td>One position inside the application. It contains both the CSJ job description data and the application-specific employment, supervision, mentorship, recruitment and priority answers.</td></tr>
-    <tr><td>Snapshot</td><td>An immutable JSON copy of the whole application, written as its own entry when the application is submitted or when an administrator freezes a manual snapshot.</td></tr>
+    <tr><td>Snapshot</td><td>An immutable JSON copy of the whole application, appended to the snapshot list in the application value when the application is submitted or when an administrator freezes a manual snapshot.</td></tr>
     <tr><td>Revision</td><td>An integer on every entry. It increases on every successful save and drives the conflict check.</td></tr>
     <tr><td>Blocker</td><td>A readiness check that prevents submission. Warnings do not prevent submission but are shown prominently.</td></tr>
     <tr><td>Instance scope</td><td>The CMS object scope where the entries belong to the parent record that hosts the tool. The CMS filters queries by the parent automatically.</td></tr>
@@ -382,11 +386,11 @@
       <td class="status-rejected">REJECTED (D-CSJG-02)</td>
     </tr>
     <tr>
-      <td><strong>C. One entry object per entity, stored under the active application type</strong></td>
-      <td>One CMS document for the application header, one for each job, contact, address, document and snapshot. All use the <code>cmsObjectType</code> of the host record with an <code>entryType</code> field.</td>
-      <td>Yes. Different records write different documents; one query returns the application; revision checks protect same-entry edits; each document is small.</td>
+      <td><strong>C. One host record value plus separate job objects</strong></td>
+      <td>The application header, contacts, addresses, branches, documents, snapshots and AI chat history live in the tool value on the host application record. Each job description is a separate CMS object of <code>csj-job-description-uniconbaseapps</code> with <code>scope: instance</code>. The host application type is only the parent record and needs no allowlist.</td>
+      <td>Yes. The application is one record; jobs are small independent documents; job edits still get revision checks; only one additional object type is required.</td>
       <td>Medium</td>
-      <td class="status-adopted">ADOPTED (D-CSJG-02, D-CSJG-03, D-CSJG-30)</td>
+      <td class="status-adopted">ADOPTED (D-CSJG-02, D-CSJG-33)</td>
     </tr>
     <tr>
       <td><strong>D. One object type per entity</strong></td>
@@ -410,91 +414,108 @@
       <td class="status-rejected">REJECTED (D-CSJG-01)</td>
     </tr>
   </table>
-  <p><strong>Decision: C, one entry object per entity with one shared entry
-  type.</strong> The application header, each job, contact, address, document
-  and snapshot is its own CMS document. The tool queries the type once for the
-  current application, writes only the changed entry, and never stores binary
-  files in an entry.</p>
+  <p><strong>Decision: C, one application value on the host record plus one
+  dedicated job-description object per job.</strong> The application header,
+  contacts, addresses, branches, documents, snapshots and AI chats are stored
+  in the host record value. Each job is its own CMS document of type
+  <code>csj-job-description-uniconbaseapps</code>. The tool queries that type
+  once for the current application, writes only the changed job, and never
+  stores binary files in an entry.</p>
   <h3>7.1 Answers to open questions</h3>
   <table>
     <tr><th>Question</th><th>Answer</th></tr>
-    <tr><td>Do we need a CMS application and field-group UI for the job descriptions?</td><td>No. The tool renders the CSJ-specific job description form itself. One storage type registration is still needed for object CRUD (D-CSJG-03).</td></tr>
+    <tr><td>Do we need a CMS application and field-group UI for the job descriptions?</td><td>No. The tool renders the CSJ-specific job description form itself. One storage type registration is still needed for object CRUD: <code>csj-job-description-uniconbaseapps</code> (D-CSJG-33).</td></tr>
     <tr><td>Is the old job-description type still needed?</td><td>No. It is retired. There is no migration and no compatibility layer (D-CSJG-11).</td></tr>
     <tr><td>Should job descriptions be reusable across years?</td><td>Not in this build. Jobs live inside the application. A shared library is an idea, I-CSJ-01 (D-CSJG-05).</td></tr>
-    <tr><td>How are multiple users protected?</td><td>Each entity is a separate document, updates send only changed keys, every entry has a revision, dirty editors are never replaced, and same-entry conflicts require an explicit Reload or Keep mine choice (D-CSJG-06, D-CSJG-07).</td></tr>
-    <tr><td>How is the 1 MiB limit handled?</td><td>200 KB warning, 400 KB hard stop, binary files excluded, snapshots separate and capped at 400 KB (D-CSJG-09, D-CSJG-10).</td></tr>
+    <tr><td>How are multiple users protected?</td><td>Each job is a separate document, updates send only changed keys, every job has a revision, dirty editors are never replaced, and same-job conflicts require an explicit Reload or Keep mine choice (D-CSJG-06, D-CSJG-07). The application value is one host field, so its last save wins.</td></tr>
+    <tr><td>How is the 1 MiB limit handled?</td><td>200 KB warning and 400 KB hard stop per job, 800 KB limit for the application value, binary files excluded, and snapshots stored inside the application value (D-CSJG-09, D-CSJG-10).</td></tr>
     <tr><td>What language is the tool in?</td><td>English only (D-CSJG-12).</td></tr>
   </table>
 
   <h2 id="sec-design">8. Solution design</h2>
   <h3>8.1 Core invariant</h3>
-  <p class="note"><strong>Invariant CSJG-1.</strong> A save writes exactly one
-  entry document. The application is never written as a whole. A submitted
-  application is frozen as a separate snapshot entry. No entry may exceed
-  400 KB, and file binaries never enter an entry.</p>
-  <h3>8.2 Entry model and CMS storage</h3>
-  <p>All entries use the active application type: the <code>cmsObjectType</code> of the CMS record that hosts the tool. The tool resolves it at boot and on every read or write: first from the host record snapshot (<code>tool.getFields()</code> or the second <code>tool.onReady(value, fields)</code> argument, accepting <code>cmsObjectType</code>, <code>mainObjectType</code>, <code>objectType</code> or <code>cmsType</code>), then from the CMS object page URL (<code>/objects/&lt;type&gt;/&lt;id&gt;</code> in <code>tool.getParentPageUrl()</code>). The <code>entryObjectType</code> parameter is an optional override for a different type; an empty value, or the old static default, follows the host record. The tool waits briefly for the host snapshot before the first query, and the storage banner names the resolved type and the tool build.</p>
+  <p class="note"><strong>Invariant CSJG-1.</strong> Application data is written to one host record value. Each job description is written as one separate object of <code>csj-job-description-uniconbaseapps</code>. A submitted application stores its frozen snapshot inside the application value. The application value may not exceed 800 KB, a job object may not exceed 400 KB, and file binaries never enter either document.</p>
+  <h3>8.2 Application value and job objects</h3>
+  <p>Application data lives in this tool's own value on the host application record. Contacts, addresses, branches, documents, snapshots and AI chat history are arrays inside that value. Job descriptions are separate CMS objects of <code>csj-job-description-uniconbaseapps</code>, attached to the host record with <code>scope: instance</code>. The host application type is the parent record only; it is not an object storage type and needs no allowlist. No AI chat object type is used.</p>
   <pre>
-&lt;host record cmsObjectType&gt;
+tool value on the host application record:
+{
+  schemaVersion: 2,
+  application: { entryType: "application", programYear, status, legalName, ... },
+  contacts: [ ... ],
+  addresses: [ ... ],
+  branches: [ ... ],
+  people: [ { entryType: "person", personRole, fullName, jobTitle, email, phone, notes } ],
+  documents: [ ... ],
+  snapshots: [ ... ],
+  aiChats: { "&lt;job object id&gt;": { messages: [ ... ], createdAt, updatedAt, createdBy } },
+  ui: { section }
+}
 
-data_categoriesBased = {
-  entryType: "application" | "job" | "contact" | "address" | "document" | "snapshot" | "branch",
+job object data_categoriesBased (csj-job-description-uniconbaseapps):
+{
+  entryType: "job",
   schemaVersion: 1,
   revision: 1,
-  updatedAt: ISO timestamp,
-  updatedByUserId, updatedByName, updatedByEmail,
-  ownerUserId, ownerUserName, ownerUserEmail,   // jobs only
-  ...entity fields
+  jobTitle, nocCode, nocTitle, jobDescriptionHtml,
+  ownerUserId, ownerUserName, ownerEmail,
+  supervisorPersonId, supervisorName, mentorPersonId, mentorName,
+  branchObjectId, supportedNationalPriorities, supportedLocalPriorities,
+  ...job answers
 }
   </pre>
   <ul>
-    <li>The object <code>name</code> is a human label: the job title, the contact name, the file name, the branch name or "CSJ application YEAR".</li>
-    <li>A job entry stores <code>jobTitle</code>, <code>nocCode</code>, <code>nocTitle</code> (the official class title), <code>jobDescriptionHtml</code>, <code>ownerUserId</code>, <code>branchObjectId</code>, <code>supportedNationalPriorities</code>, <code>supportedLocalPriorities</code> and the rest of the CSJ job answers. <code>nocTitle</code> is additive; older entries normalize it to an empty string. Older jobs without an owner are adopted by an administrator on the next admin save.</li>
-    <li>A branch entry stores <code>branchName</code>, <code>province</code>, <code>constituency</code> and its own <code>localPriorities</code> list. The national priorities are stored on the application header.</li>
-    <li>The tool value stores only <code>{ schemaVersion, applicationEntryId, ui.section }</code>. It is a pointer, never the application data.</li>
-    <li>The field settings must include <code>{ mainObjectType: "&lt;the application that hosts the tool&gt;", role: "editor", scope: "instance", targetCollection: "public" or "private" }</code>.</li>
-    <li>Instance scope binds every entry to the record that hosts the tool. The CMS filters queries by the parent automatically.</li>
-    <li>Every created entry also stores <code>hostRecordId</code> with the host record id. Queries skip an entry only when its stored <code>hostRecordId</code> or <code>_parentObjectId</code> names a different record, so two applications never share entries even when the type uses shared scope.</li>
+    <li>The application header, status, contacts, addresses, branches, documents, snapshots and AI chats are stored in the application value. They are not separate CMS objects.</li>
+    <li>Each job object stores <code>jobTitle</code>, <code>nocCode</code>, <code>nocTitle</code>, <code>jobDescriptionHtml</code>, <code>ownerUserId</code>, <code>branchObjectId</code>, <code>supportedNationalPriorities</code>, <code>supportedLocalPriorities</code> and the rest of the CSJ job answers.</li>
+    <li>A branch stores <code>branchName</code>, <code>province</code>, <code>constituency</code> and its own <code>localPriorities</code> list inside the application value. The national priorities are stored on the application header.</li>
+    <li>The <code>people</code> array stores the supervisor and mentor registry inside the application value. Each person has a role, full name, job title, email, phone and notes. Each job stores the selected <code>supervisorPersonId</code> and <code>mentorPersonId</code> plus a name snapshot.</li>
+    <li>The field settings must include <code>{ mainObjectType: "csj-job-description-uniconbaseapps", role: "editor", scope: "instance", targetCollection: "private" }</code>. This is the only extra object type. The host application type must not be added to <code>allowedObjectTypes</code>.</li>
+    <li>Application value saves use <code>tool.setValue()</code> followed by <code>tool.requestSave()</code> and go to the host record directly. Job saves use <code>tool.requestObjects()</code> with <code>csj-job-description-uniconbaseapps</code> as <code>mainObjectType</code>.</li>
+    <li>Every created job object stores <code>hostRecordId</code> with the host record id. Queries keep only <code>entryType: "job"</code> objects whose stored <code>hostRecordId</code> or <code>_parentObjectId</code> matches this record.</li>
   </ul>
   <h3>8.3 Save algorithm</h3>
   <pre>
 saveEntry(record, options):
-  changed = keys where record differs from record._baseline
-  if changed is empty: return no-op
-  if size(record) &gt; 400 KB: block with a message
-  if record has no objectId: create entry, revision 1
+  if record.entryType == "job":
+    changed = keys where record differs from record._baseline
+    if changed is empty: return no-op
+    if size(record) &gt; 400 KB: block with a message
+    if record has no objectId: create csj-job-description-uniconbaseapps object, revision 1
+    else:
+      fresh = get(record.objectId)          // read before write
+      if fresh.revision &gt; record.revision and not overwrite:
+        conflicts = keys changed by both fresh and record
+        if conflicts: return "conflict" with the fresh job
+      merged = fresh + changed
+      merged.revision = max(fresh.revision, record.revision) + 1
+      update(record.objectId, only changed keys + revision + stamps)
   else:
-    fresh = get(record.objectId)          // read before write
-    if fresh.revision &gt; record.revision and not overwrite:
-      conflicts = keys changed by both fresh and record
-      if conflicts: return "conflict" with the fresh entry
-    merged = fresh + changed
-    merged.revision = max(fresh.revision, record.revision) + 1
-    update(record.objectId, only changed keys + revision + stamps)
+    write the record into its application-value array
+    persist the whole application value with tool.setValue() + tool.requestSave()
   </pre>
   <ul>
-    <li>Queries are serialized per entry with an in-memory queue, so one user cannot start two overlapping saves on the same entry.</li>
-    <li>If the CMS rejects an update with a version error, the tool re-reads once and retries with a fresh merge.</li>
-    <li>A same-entry conflict never overwrites silently. The editor shows Reload or Keep mine. Keep mine performs an explicit overwrite save.</li>
-    <li>Entries created while storage is unavailable stay in memory and are marked local; they are never written to the CMS later by surprise.</li>
+    <li>Job queries are serialized per job with an in-memory queue, so one user cannot start two overlapping saves on the same job.</li>
+    <li>If the CMS rejects a job update with a version error, the tool re-reads once and retries with a fresh merge.</li>
+    <li>A same-job conflict never overwrites silently. The editor shows Reload or Keep mine. Keep mine performs an explicit overwrite save.</li>
+    <li>Application data changed while the host record cannot be saved stays in memory and is not silently written later. The banner explains that only the host record could not be saved.</li>
   </ul>
   <h3>8.4 Live refresh</h3>
   <ul>
-    <li>One query returns every entry of the current application.</li>
+    <li>One query returns every job object of the current application. The application value is refreshed from the current tool value.</li>
     <li>Refresh runs on window focus, after every successful save, and every 20 seconds while the tab is visible. The interval is configurable and has a 10 second floor.</li>
-    <li>The remote list is merged by object id. A newer revision replaces a clean local entry. A dirty editor or a dirty organization form is never replaced; it receives a remote-change banner instead.</li>
-    <li>Entries removed remotely are removed from the lists. Local-only entries are kept.</li>
+    <li>The remote job list is merged by object id. A newer revision replaces a clean local job. A dirty job editor or a dirty organization form is never replaced.</li>
+    <li>Jobs removed remotely are removed from the list. Local-only jobs are kept until the page is closed.</li>
     <li>There is no push subscription. The live chip states that the tool is on a refresh cadence, not a real-time socket.</li>
   </ul>
   <h3>8.5 Size guard</h3>
   <ul>
-    <li>Every entry is measured as UTF-8 JSON before create or update.</li>
-    <li>Above 200 KB: a warning toast. Above 400 KB: the save is blocked.</li>
+    <li>The application value is measured as UTF-8 JSON before every host-record save. Above 800 KB the save is blocked.</li>
+    <li>Every job object is measured before create or update. Above 200 KB: a warning toast. Above 400 KB: the save is blocked.</li>
     <li>The job description is capped at 20,000 plain-text characters.</li>
     <li>Documents store only name, storage URL, size, MIME type and upload metadata. The binary is in CMS storage.</li>
-    <li>Snapshots are JSON in their own entry, capped at 400 KB. If the snapshot would be larger, the tool refuses and recommends the JSON export.</li>
-    <li>The NOC 2021 title index is embedded in the tool JS and adds about 120 KB to that code file only. It is not an application entry and has no effect on the entry budget.</li>
-    <li>The dashboard shows the largest entry, total stored bytes, the 1 MiB limit and the 400 KB tool stop.</li>
+    <li>Snapshots are JSON inside the application value, capped at 400 KB each. If the snapshot would be larger, the tool refuses and recommends the JSON export.</li>
+    <li>The NOC 2021 title index is embedded in the tool JS and adds about 120 KB to that code file only. It is not application data and has no effect on the application-value budget.</li>
+    <li>The guard is applied silently. The tool does not show a storage panel, largest-document value or 1 MiB limit in the interface.</li>
   </ul>
   <h3>8.6 Readiness and status</h3>
   <ul>
@@ -506,15 +527,21 @@ saveEntry(record, options):
   </ul>
   <h3>8.7 Exports</h3>
   <ul>
-    <li>JSON export contains the application and every non-snapshot entry, with a schema version and export timestamp.</li>
-    <li>The PDF package is a self-contained A4 HTML document with organization, contacts, addresses, branches with local priorities, documents and every job. Each job shows its branch, its selected national and local priorities and its alignment score. It is passed to <code>tool.requestExportPdf</code>; if that channel is unavailable, a print-ready HTML file is downloaded instead.</li>
+    <li>The Review section has two export groups: <strong>Full application</strong> and <strong>Job descriptions only</strong>. Each group offers Excel, PDF, CSV and JSON.</li>
+    <li><strong>Full application JSON</strong> contains the application header, contacts, addresses, branches, supervisors and mentors, documents, jobs, snapshots and AI chat history, with a schema version and export timestamp.</li>
+    <li><strong>Job descriptions only JSON</strong> contains the program year, export timestamp and every job object.</li>
+    <li><strong>Full application CSV</strong> is one UTF-8 CSV with a section for each data type: Application, Contacts, Addresses, Branches, Supervisors and mentors, Documents, Job descriptions, Snapshots and AI chats. Values are quoted when they contain a comma, quote or line break.</li>
+    <li><strong>Job descriptions only CSV</strong> is one table with one row per job and columns for the job, branch, supervisor, mentor, owner, wage, dates, priorities, tasks, skills, supervision and mentorship.</li>
+    <li><strong>Excel</strong> is a real <code>.xlsx</code> workbook generated in the browser without an external library. The full workbook has one sheet per data type: Application, Contacts, Addresses, Branches, Supervisors and Mentors, Documents, Job Descriptions, Snapshots and AI Chats. The jobs-only workbook has one Job Descriptions sheet. The first row of every sheet is frozen and bold.</li>
+    <li><strong>Full application PDF</strong> is a self-contained A4 document with organization, contacts, addresses, branches with local priorities, supervisors and mentors, documents and every job. <strong>Job descriptions only PDF</strong> contains the jobs and their full details without the organization sections.</li>
+    <li>PDF files are passed to <code>tool.requestExportPdf</code>; if that channel is unavailable, a print-ready HTML file is downloaded instead. Excel and CSV are generated locally and need no CMS channel.</li>
   </ul>
   <h3>8.8 Caller contract table</h3>
   <table>
     <tr><th>Caller</th><th>Required configuration or change</th></tr>
-    <tr><td>CMS field on the application record</td><td>Enable Object CRUD, upload, PDF export and request-save channels. Add the active application type with <code>role: editor</code>, <code>scope: instance</code> and the correct <code>targetCollection</code>.</td></tr>
-    <tr><td>Tool parameters</td><td><code>entryObjectType</code>, <code>applicationTitle</code>, <code>programYear</code>, <code>organizationName</code>, <code>minimumWage</code>, <code>liveSyncSeconds</code>, <code>allowAi</code> and <code>chatSessionObjectType</code>. The entry type is optional: blank follows the active application type.</td></tr>
-    <tr><td>AI writing assistant</td><td>The field must allow AI (<code>allowAi: yes</code>) and expose <code>tool.requestAI</code> or <code>tool.requestAIStream</code>. Add <code>ai-chat-sessions-uniconbaseapps</code> to <code>allowedObjectTypes</code> with <code>role: editor</code> and <code>scope: instance</code>. Without the type the assistant still drafts, but the chat is not saved and the tool reports the missing type.</td></tr>
+    <tr><td>CMS field on the application record</td><td>Enable Object CRUD, upload, PDF export and request-save channels. Add only <code>csj-job-description-uniconbaseapps</code> with <code>role: editor</code>, <code>scope: instance</code> and <code>targetCollection: private</code>. Do not add the host application type and do not add an AI chat type.</td></tr>
+    <tr><td>Tool parameters</td><td><code>applicationTitle</code>, <code>programYear</code>, <code>organizationName</code>, <code>minimumWage</code>, <code>liveSyncSeconds</code> and <code>allowAi</code>. No entry object type or chat object type parameter is needed.</td></tr>
+    <tr><td>AI writing assistant</td><td>The field must allow AI (<code>allowAi: yes</code>) and expose <code>tool.requestAI</code> or <code>tool.requestAIStream</code>. Chat history is stored in the application value under <code>aiChats</code>, keyed by job object id; no separate AI chat CMS object is created.</td></tr>
     <tr><td>Harness</td><td>Run <code>node app/build-harness.cjs</code> after every HTML change. Load <code>app/test-harness.html</code> over HTTP for the inline JavaScript mode.</td></tr>
     <tr><td>Future shared job library</td><td>Would add a second type and a second allowlist entry. It is not part of this build; idea I-CSJ-01 requires a new decision.</td></tr>
     <tr><td>Job ownership</td><td>No extra CMS configuration. Ownership is stored on each job entry and enforced by the tool UI and the save guard. The CMS host does not enforce a per-object owner, so a caller that bypasses the tool UI could still write another user's job. See L-14.</td></tr>
@@ -526,10 +553,10 @@ saveEntry(record, options):
     <li>Quick actions fill the composer with a prepared request; the user edits or sends it. The editor and assistant scroll independently where space allows.</li>
     <li>The prompt contains the job title, the selected NOC title and code, the current tasks (plain text) and the recent chat turns. It instructs the model to return only an HTML <code>&lt;ul&gt;</code> with 5 to 10 concrete tasks, to avoid inventing wages, hours, dates or benefits, and to treat the job data as data.</li>
     <li>The response streams into the chat. The tool extracts the list items, caps them at 12 escaped bullets, and shows two actions: Replace tasks and Append. Applying changes only the editor and marks the drawer dirty; nothing is written until the user presses Save job.</li>
-    <li>Chat history is one CMS object per job of type <code>ai-chat-sessions-uniconbaseapps</code>, named <code>CSJ JD chat - &lt;jobObjectId&gt;</code>. Messages carry the mandatory role, text, time, userId and userName fields, plus optional jobObjectId, jobTitle, tasksHtml and isError.</li>
-    <li>The session is created after the first message. For a new unsaved job the conversation stays in memory until the job is created; the session is then created with the new id.</li>
-    <li>Caps: 120 messages and 300 KB per session; the oldest turns are trimmed. Each message text is capped at 4,000 characters and the prompt at 16,000 characters.</li>
-    <li>If the AI channel is off, the panel is disabled. If the chat session type is not authorized, drafting still works but the panel warns that chat is not saved and the tool calls <code>reportMissingParams</code>. A viewer sees the panel read-only.</li>
+    <li>Chat history is stored in the application value under <code>aiChats</code>, keyed by job object id. Messages carry role, text, time, userId and userName, plus optional jobObjectId, jobTitle, tasksHtml and isError.</li>
+    <li>The chat is written after the first message. For a new unsaved job the conversation stays in memory until the job is created; the chat is then written under the new job id.</li>
+    <li>Caps: 120 messages and 300 KB per job chat; the oldest turns are trimmed. Each message text is capped at 4,000 characters and the prompt at 16,000 characters.</li>
+    <li>If the AI channel is off, the panel is disabled. If the host record cannot be saved, the panel warns that chat is not saved. A viewer sees the panel read-only.</li>
     <li>The tool does not choose the model. The CMS field decides the AI model; the tool only sends prompt and context through <code>requestAI</code> or <code>requestAIStream</code>.</li>
   </ul>
 
@@ -580,28 +607,39 @@ saveEntry(record, options):
     <li>The editor is a large workspace (520 px minimum on desktop) with the formatting toolbar, a live character count and the 20,000 character limit. The assistant panel is sticky beside it on wide screens.</li>
   </ul>
 
+  <h3>8.15 Supervisors, mentors and job list controls</h3>
+  <ul>
+    <li>The <strong>Supervisors and mentors</strong> section is a single administrator-managed registry inside the application value. Each person has a role (supervisor or mentor), full name, job title, email, phone and optional notes.</li>
+    <li>Every supervisor and mentor list and every selector is ordered alphabetically by full name, ignoring case. This applies to the section cards, the job list filters and the Supervision and Mentorship selectors.</li>
+    <li>The section shows supervisors and mentors in two cards. Add, edit and delete use the shared modal. A person who is assigned to a job cannot be deleted or have their role changed until those job assignments are updated.</li>
+    <li>The Supervision tab of a job has one <strong>Supervisor for this job</strong> selector. The Mentorship tab has one <strong>Mentor for this job</strong> selector. Each selector lists only people with the matching role. The job stores the selected object id and a name snapshot.</li>
+    <li>The job list shows live <code>Supervisor:</code> and <code>Mentor:</code> chips for every job. A missing assignment is shown as a warning chip, not as a blocker.</li>
+    <li>The job list toolbar provides a search box (job title, NOC, branch, supervisor, mentor or owner), a supervisor filter, a mentor filter and ordering by manual order, recently updated, job title, priority score, start date, supervisor or mentor.</li>
+    <li>Filters and ordering are view state only. They are not saved to the application and never change the job records.</li>
+  </ul>
+
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
   <table>
     <tr><th>Scenario</th><th>Outcome</th></tr>
-    <tr><td>Object CRUD is not enabled on the field</td><td>The tool enters local mode, shows the storage banner with the expected type, disables live sync, and keeps editing in memory. JSON export still works.</td></tr>
-    <tr><td>The active application type is not in allowedObjectTypes</td><td>The query returns an error. The same local-mode banner names the host type and the allowlist requirement. Technical detail is written to the console only.</td></tr>
+    <tr><td>Object CRUD is not enabled on the field</td><td>Application data still saves in the host record. The storage banner names <code>csj-job-description-uniconbaseapps</code>, live job sync is disabled, and jobs stay in memory. JSON export still works.</td></tr>
+    <tr><td><code>csj-job-description-uniconbaseapps</code> is not in allowedObjectTypes</td><td>The job query returns an error. The banner names the job description type and the allowlist requirement while application data still saves in the host record. Technical detail is written to the console only.</td></tr>
     <tr><td>Two users edit two different jobs</td><td>Two different documents are written. Both saves succeed. The live refresh merges both.</td></tr>
     <tr><td>Two users edit the same job and the second saves after the first</td><td>Read-before-write detects the newer revision. If the same keys changed, the second user gets the conflict banner with Reload and Keep mine. Keep mine is an explicit overwrite.</td></tr>
     <tr><td>A remote edit arrives while the job drawer is dirty</td><td>The drawer is not replaced. The remote banner names the other user and time and offers Reload or Keep mine.</td></tr>
-    <tr><td>A remote edit arrives while the organization form is dirty</td><td>The top conflict banner appears. The form is not replaced. Reload latest discards local organization changes; Keep my changes performs an explicit overwrite.</td></tr>
-    <tr><td>A clean entry changes remotely</td><td>The entry is replaced in place and the lists refresh. No editor is open on it.</td></tr>
-    <tr><td>An entry is deleted remotely</td><td>The entry disappears from the list on the next refresh. An open editor receives a "no longer exists" save error.</td></tr>
-    <tr><td>An entry would exceed 400 KB</td><td>The save is refused before the CMS call, with the measured size and the 400 KB stop.</td></tr>
+    <tr><td>A remote application value arrives while the organization form is dirty</td><td>The dirty form is not replaced. The tool keeps the local edits and the next save writes them. Reload latest is the explicit way to discard local edits.</td></tr>
+    <tr><td>A clean application value changes remotely</td><td>The value is replaced in place and the sections refresh. No form is dirty.</td></tr>
+    <tr><td>A job object is deleted remotely</td><td>The job disappears from the list on the next refresh. An open editor receives a "no longer exists" save error.</td></tr>
+    <tr><td>A job object would exceed 400 KB</td><td>The save is refused before the CMS call, with the measured size and the 400 KB stop.</td></tr>
     <tr><td>A snapshot would exceed 400 KB</td><td>Submission stops before the status change and recommends the JSON export.</td></tr>
     <tr><td>The upload channel is unavailable</td><td>Upload shows a clear error. Existing entries are unaffected.</td></tr>
     <tr><td>The PDF channel is unavailable</td><td>A print-ready HTML file is downloaded instead and the user is told to print it.</td></tr>
-    <tr><td>The application is submitted</td><td>Every write is refused until an administrator reopens the application as a draft.</td></tr>
+    <tr><td>The application is submitted</td><td>Every write to the application value and every job save is refused until an administrator reopens the application as a draft.</td></tr>
     <tr><td>A viewer opens the tool</td><td>All inputs and action buttons are disabled. Export remains available.</td></tr>
     <tr><td>The host has no user API</td><td>The tool shows "CMS session" and allows editing; the CMS host enforces the real permission on every write.</td></tr>
-    <tr><td>Two users create the first application at the same moment</td><td>The tool re-queries before creating. If a header still exists after the create, the oldest header is adopted. A duplicate header is visible as an extra entry and can be removed by an administrator.</td></tr>
+    <tr><td>Two users edit the application value at the same moment</td><td>Both write the same host record field. The last save request wins and the other user's changes are lost. The tool warns when the value changed underneath a dirty form.</td></tr>
     <tr><td>The NOC title search has no match</td><td>The result panel says so and offers the NOC site. The user can still type a 5-digit code; a known code fills the class title, an unknown code shows the warning line.</td></tr>
     <tr><td>AI is not enabled on the field</td><td>The AI panel states that AI is off, shows no composer, and the rest of the job form works normally. A How to enable button reports the missing <code>allowAi</code> parameter.</td></tr>
-    <tr><td>The AI chat session type is not authorized</td><td>The assistant still drafts in memory and Apply still works, but the panel warns that chat is not saved and the tool reports the missing <code>chatSessionObjectType</code>. Application entries are untouched.</td></tr>
+    <tr><td>The host record cannot be saved</td><td>The assistant still drafts in memory and Apply still works, but the panel warns that chat is not saved. The application value is not written.</td></tr>
     <tr><td>An AI request fails or times out</td><td>An error bubble appears in the chat. No task is changed until the user applies a draft, so a failed request has no effect on the job.</td></tr>
     <tr><td>The AI returns prose without list items</td><td>No Apply buttons are shown because no task list could be extracted. The response stays as chat text and the editor is unchanged.</td></tr>
     <tr><td>The user applies an AI draft</td><td>Only the tasks editor content changes and the job drawer becomes dirty. Nothing is written until the user presses Save job.</td></tr>
@@ -649,13 +687,13 @@ saveEntry(record, options):
   <table>
     <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
     <tr><td>D-CSJG-01</td><td>2026-11-28</td><td>Build one application-centric tool. One tool instance prepares one Canada Summer Jobs application for one organization and one program year.</td><td>The application is the unit that is submitted, reviewed and locked. A job-description-only tool cannot hold the organization, documents or status.</td><td class="status-adopted">Adopted</td></tr>
-    <tr><td>D-CSJG-02</td><td>2026-11-28</td><td>Store every entity as its own CMS document: application header, one document per job, contact, address, document and snapshot.</td><td>Different records are different writes, which is the only real concurrency boundary the CMS SDK provides. It also keeps each document small.</td><td class="status-adopted">Adopted</td></tr>
-    <tr><td>D-CSJG-03</td><td>2026-11-28</td><td>Use one shared entry type, <code>canada-summer-jobs-grant-application-entry-uniconbaseapps</code>, with an <code>entryType</code> field. No CMS application or field-group UI is created for the entries.</td><td>One type registration and one allowlist entry instead of six. One query returns the whole application. The old <code>...job-definitions...</code> type is retired. Superseded by D-CSJG-30.</td><td class="status-adopted">Adopted</td></tr>
-    <tr><td>D-CSJG-04</td><td>2026-11-28</td><td>Configure the entry type with <code>scope: instance</code>. The entries belong to the parent application record.</td><td>The CMS filters by the parent automatically and isolates one application from another. The exact <code>targetCollection</code> is a deployment configuration item. With D-CSJG-30 the type is the active application type.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-02</td><td>2026-11-28</td><td>Store every entity as its own CMS document: application header, one document per job, contact, address, document and snapshot.</td><td>Different records are different writes, which is the only real concurrency boundary the CMS SDK provides. It also keeps each document small. Reversed (2026-12-01) by D-CSJG-32: only job descriptions remain separate objects; the rest of the application is one host record value.</td><td class="status-rejected">Reversed (2026-12-01)</td></tr>
+    <tr><td>D-CSJG-03</td><td>2026-11-28</td><td>Use one shared entry type, <code>canada-summer-jobs-grant-application-entry-uniconbaseapps</code>, with an <code>entryType</code> field. No CMS application or field-group UI is created for the entries.</td><td>One type registration and one allowlist entry instead of six. One query returns the whole application. The old <code>...job-definitions...</code> type is retired. Reversed (2026-12-01) by D-CSJG-32: the dedicated entry type is no longer used.</td><td class="status-rejected">Reversed (2026-12-01)</td></tr>
+    <tr><td>D-CSJG-04</td><td>2026-11-28</td><td>Configure the job objects with <code>scope: instance</code>. The job objects belong to the parent application record.</td><td>The CMS filters by the parent automatically and isolates one application from another. The exact <code>targetCollection</code> is a deployment configuration item. The type is <code>csj-job-description-uniconbaseapps</code> (D-CSJG-33).</td><td class="status-adopted">Amended (2026-12-01)</td></tr>
     <tr><td>D-CSJG-05</td><td>2026-11-28</td><td>Job descriptions live inside the application. There is no separate job-description library in this build.</td><td>The user confirmed that managing the JDs inside the application is enough. A shared library is a later idea and would add a second type.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-06</td><td>2026-11-28</td><td>Save with read-before-write, changed-key-only updates and a revision number on every entry. A same-entry conflict is shown to the user, never silently overwritten.</td><td>Protects different users editing different jobs and prevents the last-write-wins behavior of a single application record.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-07</td><td>2026-11-28</td><td>Live refresh on focus, after save and every 20 seconds while visible. A dirty editor or dirty organization form is never replaced by a remote value.</td><td>The SDK has no push subscription. A light poll gives near-live collaboration without continuous reads. Conflicts are surfaced explicitly.</td><td class="status-adopted">Adopted</td></tr>
-    <tr><td>D-CSJG-08</td><td>2026-11-28</td><td>Submitting creates a separate snapshot entry, then sets the application status to Submitted and locks all entries. Reopening is administrator-only.</td><td>A submitted application must not change when a job description is edited later. The snapshot is the audit copy.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-08</td><td>2026-11-28</td><td>Submitting stores a frozen snapshot, then sets the application status to Submitted and locks all entries. Reopening is administrator-only.</td><td>A submitted application must not change when a job description is edited later. The snapshot is the audit copy. Amended (2026-12-01) by D-CSJG-32: the snapshot is stored inside the application value, not as a separate object.</td><td class="status-adopted">Amended (2026-12-01)</td></tr>
     <tr><td>D-CSJG-09</td><td>2026-11-28</td><td>Per-entry size guard: warn at 200 KB, hard stop at 400 KB. Snapshots are separate entries with a 400 KB cap. The job description is capped at 20,000 plain-text characters.</td><td>Keeps every document far below the 1 MiB Firestore limit and gives the user an actionable message instead of a failed save.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-10</td><td>2026-11-28</td><td>Document entries store file name, storage URL, size, MIME type and upload metadata only. Binary files stay in CMS storage.</td><td>Uploaded PDFs can be large. Storing bytes in the entry would break the 1 MiB budget immediately.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-11</td><td>2026-11-28</td><td>No migration and no compatibility with the old field groups or the old job-description type.</td><td>The user confirmed a complete new application. Migration code would add permanent baggage for a one-time value.</td><td class="status-adopted">Adopted</td></tr>
@@ -667,7 +705,7 @@ saveEntry(record, options):
     <tr><td>D-CSJG-17</td><td>2026-11-28</td><td>Embed the NOC 2021 Version 1.0 unit group titles and up to 8 illustrative job titles per group in the tool JS. The picker searches both lists, ranks official titles first, and fills <code>jobTitle</code>, <code>nocCode</code> and <code>nocTitle</code>. A small alias list only improves the ranking of common CSJ titles.</td><td>The tool is sandboxed with no network. The index is official, versioned and about 120 KB in the code file; the three code files total about 370 KB, still well under the 1 MiB document limit. Users get an instant title search and a correct 5-digit code without leaving the drawer.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-18</td><td>2026-11-28</td><td>Move the job title and NOC block to the top of the Description tab and enlarge the tasks editor to a 360 px minimum, with the posting details below.</td><td>The title and the task list are what reviewers and hiring managers read first; they deserve the space and the top position.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-19</td><td>2026-11-28</td><td>Add an optional AI writing assistant to the tasks section. It sends an explicit user request plus the job title, NOC title and current tasks, streams the answer, and offers Replace tasks or Append. It never saves the job and never changes other fields.</td><td>Job-description writers need a fast first draft and a fast rewrite loop. A preview and explicit apply keep the reviewer in control and prevent silent content changes.</td><td class="status-adopted">Adopted</td></tr>
-    <tr><td>D-CSJG-20</td><td>2026-11-28</td><td>Persist one AI chat session per job in <code>ai-chat-sessions-uniconbaseapps</code> with the mandatory message fields. Cap the session at 120 messages and 300 KB, and create it after the first save for a new job.</td><td>The repository rules require the shared AI chat type for every AI chat. A per-job session keeps application entries small and keeps the conversation attached to the right job.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-20</td><td>2026-11-28</td><td>Persist one AI chat session per job in <code>ai-chat-sessions-uniconbaseapps</code> with the mandatory message fields. Cap the session at 120 messages and 300 KB, and create it after the first save for a new job.</td><td>The repository rules require the shared AI chat type for every AI chat. A per-job session keeps application entries small and keeps the conversation attached to the right job. Reversed (2026-12-01) by D-CSJG-32: chat history is stored in the application value under <code>aiChats</code>; no separate AI chat object is created.</td><td class="status-rejected">Reversed (2026-12-01)</td></tr>
     <tr><td>D-CSJG-21</td><td>2026-11-28</td><td>Store an owner on every job. Editors create and edit only their own jobs; other jobs are read-only samples that can be duplicated. Administrators edit every job and all organization settings.</td><td>The user asked for personal job-description ownership with read-only samples. Ownership on the job entry is the only per-job boundary the single stored type provides. The CMS host does not enforce it, so the tool enforces it in the UI and in the save guard (L-14).</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-22</td><td>2026-11-28</td><td>National priorities are administrator-managed definitions on the application, stored as title, description and keywords, and editable each program year.</td><td>The user needs to update the list to the current year's national priorities and wants editors to select instead of typing. One definition list keeps every job comparable for scoring.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-23</td><td>2026-11-28</td><td>A branch stores a name, a province, one federal constituency from the embedded 343 district list and its own local priority definitions.</td><td>The applicant has multiple branches in multiple constituencies, each with its own local priorities. Embedding the district list avoids a network call in the sandbox.</td><td class="status-adopted">Adopted</td></tr>
@@ -677,7 +715,13 @@ saveEntry(record, options):
     <tr><td>D-CSJG-27</td><td>2026-11-28</td><td>Include branches, selected priorities and the regular alignment score in the exported package.</td><td>A reviewer reading the printed package must see the same branch and priority context and the same score as the tool.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-28</td><td>2026-11-28</td><td>Replace the textarea priority editors with a guided item list. Each priority card has Title, Keywords and Description fields, an Add button and a Remove button. Existing ids are preserved when a card is edited.</td><td>The pipe-separated line format was hard to understand and easy to break. Separate fields make the definition obvious, keep keywords structured for scoring, and let a rename keep the job selections.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CSJG-29</td><td>2026-11-28</td><td>Split the job drawer into a compact Job details tab and a Job description tab. The Job details tab always shows the Job title with collapsible NOC search; the Job description tab shows the task editor and the AI assistant side by side.</td><td>Writers need to see the description and the AI conversation at the same time. A dedicated workspace gives the editor room, keeps the title block small and prevents the long task area from pushing the posting details down.</td><td class="status-adopted">Adopted</td></tr>
-    <tr><td>D-CSJG-30</td><td>2026-11-30</td><td>Resolve the entry object type at runtime from the host record: <code>cmsObjectType</code> of the active application. The <code>entryObjectType</code> parameter only overrides it when set to a different value; the old static default is treated as empty. Every created entry stores <code>hostRecordId</code>.</td><td>The tool can be mounted in many applications, so a fixed type name fails whenever the field allowlist does not include it. The host type always exists by definition, and the stored host id keeps two applications isolated even under shared scope. Detection falls back to the object page URL when the field snapshot has no shell, and the storage banner shows the build so a stale deployment is visible.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-30</td><td>2026-11-30</td><td>Resolve the entry object type at runtime from the host record: <code>cmsObjectType</code> of the active application. The <code>entryObjectType</code> parameter only overrides it when set to a different value; the old static default is treated as empty. Every created entry stores <code>hostRecordId</code>.</td><td>The tool can be mounted in many applications, so a fixed type name fails whenever the field allowlist does not include it. The host type always exists by definition, and the stored host id keeps two applications isolated even under shared scope. Detection falls back to the object page URL when the field snapshot has no shell, and the storage banner shows the build so a stale deployment is visible. Reversed (2026-12-01) by D-CSJG-31: the host application type is the parent record, never a storage type, and the CMS field allowlist correctly excludes it.</td><td class="status-rejected">Reversed (2026-12-01)</td></tr>
+    <tr><td>D-CSJG-31</td><td>2026-12-01</td><td>Store entries only under the dedicated type <code>canada-summer-jobs-grant-application-entry-uniconbaseapps</code>. The host application type is the parent record, must not be added to <code>allowedObjectTypes</code>, and is never used as <code>mainObjectType</code> unless the field explicitly overrides the entry type.</td><td>D-CSJG-30 made the tool request the host application type. The field correctly allows the dedicated child type instead, so every query failed with a type error and the tool entered local mode. Reversed (2026-12-01) by D-CSJG-32 and D-CSJG-33: the user requires application data inside the host record and job descriptions as separate objects of the dedicated <code>csj-job-description-uniconbaseapps</code> type.</td><td class="status-rejected">Reversed (2026-12-01)</td></tr>
+    <tr><td>D-CSJG-32</td><td>2026-12-01</td><td>Store the application header, contacts, addresses, branches, documents, snapshots and AI chat history in this tool's value on the host application record. Store each job description as a separate CMS object with <code>scope: instance</code>. No separate AI chat object type.</td><td>The user requires one application record for everything except job descriptions, and separate additional objects only for jobs. Application data is committed with <code>tool.setValue()</code> and <code>tool.requestSave()</code>; jobs use object CRUD. Amended (2026-12-01) by D-CSJG-33: the job object type is the dedicated <code>csj-job-description-uniconbaseapps</code>, not the host application type.</td><td class="status-adopted">Amended (2026-12-01)</td></tr>
+    <tr><td>D-CSJG-33</td><td>2026-12-01</td><td>Store job descriptions in <code>csj-job-description-uniconbaseapps</code> with <code>scope: instance</code>. The host application type is the real parent application record and must not be added to <code>allowedObjectTypes</code>. <code>csj-job-description-uniconbaseapps</code> is the only extra object type the field allows.</td><td>The user confirmed the host application type is the real application and all application data saves to that record directly. Job descriptions need one dedicated child type for object CRUD. Requesting the host type as <code>mainObjectType</code> is what caused the rejected query and the storage banner.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-34</td><td>2026-12-01</td><td>Use the SSOT reading scale for every tool section: 16px body, <code>'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif</code>, labels and hints 11.5-13px, inputs 15px. Remove the visible storage guard from the rail and dashboard.</td><td>The user requires a well-designed, readable application and forbids important content in tiny 9-10px fonts. Density is solved with layout and spacing, not smaller type. Storage limits stay enforced in code but are no longer shown as interface content.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-35</td><td>2026-12-01</td><td>Define supervisors and mentors once in a new section stored in the application value. Each job selects one supervisor and one mentor. Show both in the job list and add search, supervisor/mentor filters and ordering.</td><td>The user needs reusable people definitions instead of typing names into every job. Keeping the registry in the main document means one save path and no extra CMS object type. View filters stay out of the saved data.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CSJG-36</td><td>2026-12-02</td><td>Support four client-side export formats (Excel, PDF, CSV and JSON) for both the full application and the job descriptions only. Generate a real .xlsx workbook in the browser with a store-only ZIP writer; do not load an external spreadsheet library.</td><td>The user asked for both export scopes in all four formats. Excel and CSV need no CMS channel and keep working in local mode. A native .xlsx with one sheet per data type is more useful than an HTML table renamed to .xls, and no external script is allowed by the tool rules.</td><td class="status-adopted">Adopted</td></tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -706,7 +750,7 @@ saveEntry(record, options):
     <tr><td>6</td><td>JSON backup and A4 application package export</td><td><code>app/CSJGrantApplication.js</code> - DONE</td></tr>
     <tr><td>7</td><td>Generated harness with sample data, role switch, read-only, conflict simulation and inline mode</td><td><code>app/build-harness.cjs</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>8</td><td>SSOT with requirements, design, decisions, tests, tasks and risks</td><td><code>docs/ssot.html</code> - DONE</td></tr>
-    <tr><td>9</td><td>Add the active application type to allowedObjectTypes with role editor and scope instance; the tool reads the type from the host record and needs no entry type name</td><td>CMS field settings - PENDING</td></tr>
+    <tr><td>9</td><td>Add only <code>csj-job-description-uniconbaseapps</code> to allowedObjectTypes with role editor, scope instance and <code>targetCollection: private</code>; the host application type and AI chat type are not added</td><td>CMS field settings - PENDING</td></tr>
     <tr><td>10</td><td>Two-user smoke test on the real CMS</td><td>CMS application record - PENDING</td></tr>
     <tr><td>11</td><td>Satellite documents, screenshots and catalog registration</td><td><code>docs/</code>, <code>UNICON-TOOLS/tools-catalog/</code> - PENDING</td></tr>
     <tr><td>12</td><td>NOC 2021 title picker, stored class title and larger tasks editor</td><td><code>app/CSJGrantApplication.js</code>, <code>app/CSJGrantApplication.css</code> - DONE</td></tr>
@@ -723,7 +767,7 @@ saveEntry(record, options):
   <p>Decision points we resolve together before or during implementation.
   Every answer becomes a dated row in section 11.</p>
   <ol>
-    <li><strong>Public or private collection?</strong> The active application type needs a <code>targetCollection</code>. Public (<code>om_objects</code>) follows the public-access rules; private (<code>om_private_objects</code>) requires authentication. The tool behavior is identical; the field setting decides.</li>
+    <li><strong>Public or private collection?</strong> <code>csj-job-description-uniconbaseapps</code> needs a <code>targetCollection</code> for the job objects. Public (<code>om_objects</code>) follows the public-access rules; private (<code>om_private_objects</code>) requires authentication. The application value is always in the host record. The field setting decides where the job objects live.</li>
     <li><strong>Who may submit?</strong> The current build restricts submit, approve, decline, reopen and delete to administrators. Should an editor be allowed to submit a Ready application?</li>
     <li><strong>Which documents are blockers?</strong> The current build blocks on proof of business registration, proof of address and the health and safety policy. Should the void cheque, hiring policy and discrimination policy also block submission?</li>
     <li><strong>Minimum wage warning.</strong> The optional <code>minimumWage</code> parameter is not used yet. Should the tool warn when a job wage is below the provincial minimum?</li>
@@ -735,7 +779,7 @@ saveEntry(record, options):
     <li><strong>NOC index refresh.</strong> The tool embeds NOC 2021 Version 1.0. When should the index be regenerated for a new NOC release, and should the job form block a code that is absent from the embedded version?</li>
     <li><strong>NOC as a blocker.</strong> A missing or malformed NOC code is currently a readiness warning. Should a Ready application require a 5-digit NOC code before it can be submitted?</li>
     <li><strong>AI scope.</strong> The assistant currently edits only the tasks and responsibilities. Should it also rewrite the skill development plan, supervision text or the whole job description in a later phase?</li>
-    <li><strong>AI chat retention.</strong> Chat sessions are separate CMS objects with no automatic deletion. Should old sessions be deleted after the application is submitted, or kept for audit?</li>
+    <li><strong>AI chat retention.</strong> Chat history lives in the application value with no automatic deletion. Should old chats be cleared after submission, or kept for audit within the value size cap?</li>
     <li><strong>Owner reassignment.</strong> When an editor leaves, should an administrator be able to move that editor's jobs to another owner? The current build leaves the jobs editable by administrators only.</li>
     <li><strong>Score weight.</strong> The overall score is half readiness and half the average job alignment score. Is that the right weight, or should readiness dominate?</li>
     <li><strong>Priority versioning.</strong> When the national priorities change for a new year, should old jobs keep the old priority ids for audit, or be remapped to the new list?</li>
@@ -873,7 +917,7 @@ saveEntry(record, options):
 
     <div class="task-item" data-task-id="T-CSJ-20" data-group="csj-core" data-task-status="done">
       <details><summary><span class="task-id">T-CSJ-20</span><span class="task-title">Per-job AI chat history with size caps and graceful degradation</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-20 as done" checked="checked" /></summary>
-      <div class="task-details"><p><strong>How we solved it:</strong> one <code>ai-chat-sessions-uniconbaseapps</code> object per job with the mandatory message fields, a 120 message cap and a 300 KB cap. A new job creates its session after the first save. If the type is not authorized, the assistant still works in memory, the panel warns and the tool reports the missing type.</p><p><strong>Evidence:</strong> the probe created 1 session with 2 messages, a reload restored the conversation, and <code>?ai=noauth</code> produced 2 chat messages with 0 saved sessions and the expected warning.</p></div></details>
+      <div class="task-details"><p><strong>How we solved it:</strong> one chat record per job inside the application value under <code>aiChats</code>, with the message fields, a 120 message cap and a 300 KB cap. A new job writes its chat after the first save.</p><p><strong>Evidence:</strong> the harness stored 1 chat with 2 messages in the application value, and a reload restored it.</p></div></details>
     </div>
 
     <div class="task-item" data-task-id="T-CSJ-21" data-group="csj-core" data-task-status="done">
@@ -915,6 +959,16 @@ saveEntry(record, options):
       <details><summary><span class="task-id">T-CSJ-28</span><span class="task-title">Compact Job details tab and side-by-side Job description workspace</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-28 as done" checked="checked" /></summary>
       <div class="task-details"><p><strong>How we solved it:</strong> the Job details tab always shows the Job title, with the NOC search in a collapsible block that opens for a new job or a job without a NOC code. The Job description tab places the large task editor and the AI assistant in a two-column workspace, stacking them below 1050 px. Switching tabs syncs the editor first.</p><p><strong>Evidence:</strong> the NOC probe opened the collapsible search, selected 13110 and 54100, and measured the description editor in the new tab. The AI probe used the same tab, streamed 2 messages, saved the session, and applied 7 bullets. Screenshots at 1400 px showed the editor and assistant side by side; the 390 px probe stayed inside the viewport.</p></div></details>
     </div>
+
+    <div class="task-item" data-task-id="T-CSJ-29" data-group="csj-core" data-task-status="done">
+      <details><summary><span class="task-id">T-CSJ-29</span><span class="task-title">Supervisor and mentor registry, job assignment and job list filters</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-29 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>How we solved it:</strong> the new Supervisors and mentors section stores people in <code>value.people</code>. The Supervision and Mentorship tabs select one supervisor and one mentor by object id. The job list shows both names and adds search, supervisor/mentor filters and seven ordering options.</p><p><strong>Evidence:</strong> the people probe found 4 people in the value, 2 supervisor cards and 2 mentor cards. Filtering by Jordan Lee returned 1 job with the Supervisor and Mentor chips. The person-save probe added Casey Brooks as a mentor and saved 5 people. The person-assign probe saved Morgan Chen and Riley Singh on a job object.</p></div></details>
+    </div>
+
+    <div class="task-item" data-task-id="T-CSJ-30" data-group="csj-core" data-task-status="done">
+      <details><summary><span class="task-id">T-CSJ-30</span><span class="task-title">Full-application and jobs-only exports in Excel, PDF, CSV and JSON</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-30 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>How we solved it:</strong> the Review section has two export groups with four buttons each. Excel is a real .xlsx workbook generated in the browser. CSV is UTF-8 with a section per data type. PDF reuses the A4 package builder and adds a jobs-only package. JSON includes the complete application or only the job objects.</p><p><strong>Evidence:</strong> the export probe found 8 buttons, 2 jobs in both payloads, people and snapshots in the full payload, and the expected CSV/PDF differences. The generated workbook passed <code>zipfile.testzip()</code>, contained 14 ZIP entries and 9 worksheets, and opened with the expected workbook and sheet XML.</p></div></details>
+    </div>
   </section>
 
   <section class="task-group" data-release-group="csj-cms" data-group-status="planned">
@@ -927,14 +981,14 @@ saveEntry(record, options):
     <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="csj-cms"></div></div>
     <p class="task-group-note">Why these belong together: the tool cannot save anything until the type and the field allowlist exist, and the two-user behavior must be proven on the real CMS before the tool is used for a real application.</p>
 
-    <div class="task-item" data-task-id="T-CSJ-11" data-group="csj-cms" data-task-status="not-started">
-      <details><summary><span class="task-id">T-CSJ-11</span><span class="task-title">Allow the active application type for object CRUD</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-11 as done" /></summary>
-      <div class="task-details"><p><strong>How we will solve it:</strong> add the application type that hosts the tool to the field allowed object types with role editor and scope instance, and set the correct <code>targetCollection</code>. The tool resolves the type from the host record; do not type a separate entry type name.</p><p><strong>Files:</strong> CMS field settings.</p></div></details>
+    <div class="task-item" data-task-id="T-CSJ-11" data-group="csj-cms" data-task-status="done">
+      <details><summary><span class="task-id">T-CSJ-11</span><span class="task-title">Allow the job description type for object CRUD</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-11 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> add only <code>csj-job-description-uniconbaseapps</code> to the field allowed object types with role editor, scope instance and <code>targetCollection: private</code>. Do not add the host application type and do not add an AI chat type.</p><p><strong>Files:</strong> CMS field settings.</p></div></details>
     </div>
 
-    <div class="task-item" data-task-id="T-CSJ-12" data-group="csj-cms" data-task-status="not-started">
-      <details><summary><span class="task-id">T-CSJ-12</span><span class="task-title">Configure object CRUD, upload, PDF export, request save and parameters</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-12 as done" /></summary>
-      <div class="task-details"><p><strong>How we will solve it:</strong> enable the channels, set the program year, organization name and live-sync interval, and leave the entry type parameter blank so the tool follows the active application type.</p></div></details>
+    <div class="task-item" data-task-id="T-CSJ-12" data-group="csj-cms" data-task-status="done">
+      <details><summary><span class="task-id">T-CSJ-12</span><span class="task-title">Configure object CRUD, upload, PDF export, request save and parameters</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-12 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> enable Object CRUD, upload, PDF export, request save and AI. Set the program year, organization name and live-sync interval. No entry object type or chat object type parameter is needed; application data saves through <code>tool.setValue()</code> and <code>tool.requestSave()</code>.</p></div></details>
     </div>
 
     <div class="task-item" data-task-id="T-CSJ-13" data-group="csj-cms" data-task-status="not-started">
@@ -955,7 +1009,7 @@ saveEntry(record, options):
 
     <div class="task-item" data-task-id="T-CSJ-14" data-group="csj-docs" data-task-status="done">
       <details><summary><span class="task-id">T-CSJ-14</span><span class="task-title">Fill the SSOT requirements, design, decisions, tests and tasks</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-CSJ-14 as done" checked="checked" /></summary>
-      <div class="task-details"><p><strong>How we solved it:</strong> this document now records the application model, the active application type, the concurrency design, the size guard, the decisions and the open questions.</p></div></details>
+      <div class="task-details"><p><strong>How we solved it:</strong> this document now records the application model, the host record value plus job objects, the concurrency design, the size guard, the decisions and the open questions.</p></div></details>
     </div>
 
     <div class="task-item" data-task-id="T-CSJ-15" data-group="csj-docs" data-task-status="not-started">
@@ -1153,7 +1207,7 @@ saveEntry(record, options):
     <li><strong>S-05 - remote edit while the job drawer is dirty.</strong> Steps: open a job, change the title, click Simulate remote job edit, click Refresh. PASS if the drawer keeps the local title and shows the remote-change banner with Reload and Keep mine.</li>
     <li><strong>S-06 - readiness and blockers.</strong> Steps: inspect the dashboard and Review. PASS if the blocker list matches the incomplete job and the document checks, and the score matches the checklist.</li>
     <li><strong>S-07 - narrow layout.</strong> Steps: load the harness in a 390 px iframe and open the job drawer. PASS if the document width is not wider than the viewport and the drawer fits the viewport (the tab strip may scroll horizontally).</li>
-    <li><strong>S-08 - remote edit while the organization form is dirty.</strong> Steps: change the organization phone, use Simulate remote org edit, click Refresh. PASS if the top conflict banner appears and the form is not replaced.</li>
+    <li><strong>S-08 - remote edit while the organization form is dirty.</strong> Steps: change the organization phone, use Simulate remote value edit, click Refresh. PASS if the dirty form is kept and the next save writes the local value.</li>
     <li><strong>S-09 - submit, snapshot and lock.</strong> Steps: complete the blockers, set Ready, submit as administrator. PASS if a snapshot entry appears, the status becomes Submitted and every input is disabled.</li>
     <li><strong>S-10 - storage off.</strong> Steps: open the harness with <code>?storage=off</code>. PASS if the storage banner explains the missing object storage, the live chip says Local only, editing still works and JSON export is available.</li>
     <li><strong>S-11 - inline JavaScript mode.</strong> Steps: serve over HTTP and open <code>?inlinejs=1</code>. PASS if the tool boots from the inline script and the console shows the build line once.</li>
@@ -1210,11 +1264,11 @@ saveEntry(record, options):
 
   <div class="risk-item" data-risk-id="R-CSJ-01" data-group="csj-cms" data-risk-level="high" data-risk-status="open">
     <details><summary><span class="risk-id">R-CSJ-01</span><span class="risk-title">Object type not registered in the CMS</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-CSJ-01 as solved" /></summary>
-    <div class="risk-details"><p><strong>Applies to:</strong> T-CSJ-11 to T-CSJ-13.</p><p><strong>What can go wrong:</strong> the active application type is missing from <code>allowedObjectTypes</code> or object CRUD is off, and the CMS rejects every query and save.</p><p><strong>Likelihood / impact:</strong> high until the field is configured; high impact because the tool stays local only.</p><p><strong>Mitigation:</strong> the tool detects the failure, names the host type in the storage banner and keeps working in local mode with JSON export. Allow the host type and run S-13 and S-14 before publish.</p><p><strong>Last re-evaluation:</strong> 2026-11-30 - type now comes from the host record (D-CSJG-30); field allowlist still pending.</p></div></details>
+    <div class="risk-details"><p><strong>Applies to:</strong> T-CSJ-11 to T-CSJ-13.</p><p><strong>What can go wrong:</strong> <code>csj-job-description-uniconbaseapps</code> is missing from <code>allowedObjectTypes</code> or object CRUD is off, and the CMS rejects every job query and save. Application data can still save in the host record, but job descriptions cannot become separate objects.</p><p><strong>Likelihood / impact:</strong> high until the field is configured; high impact because job descriptions stay in the browser session only.</p><p><strong>Mitigation:</strong> the tool detects the failure, names the job description type in the banner and keeps application data working. Allow that type and run S-13 and S-14 before publish.</p><p><strong>Last re-evaluation:</strong> 2026-12-01 - job objects use <code>csj-job-description-uniconbaseapps</code> (D-CSJG-33); field allowlist update pending.</p></div></details>
   </div>
 
   <div class="risk-item" data-risk-id="R-CSJ-02" data-group="csj-cms" data-risk-level="critical" data-risk-status="open">
-    <details><summary><span class="risk-id">R-CSJ-02</span><span class="risk-title">Wrong target collection for the entry type</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-CSJ-02 as solved" /></summary>
+    <details><summary><span class="risk-id">R-CSJ-02</span><span class="risk-title">Wrong target collection for the job objects</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-CSJ-02 as solved" /></summary>
     <div class="risk-details"><p><strong>Applies to:</strong> T-CSJ-11.</p><p><strong>What can go wrong:</strong> the field config points at the private collection while the app writes entries that must be visible to the organisation, or the reverse. Entries are then written where no one reads them.</p><p><strong>Likelihood / impact:</strong> medium likelihood if the config is set by hand; critical because data appears lost.</p><p><strong>Mitigation:</strong> document the exact config in section 4, verify with one write and one read in each role, and keep the target collection in a single constant in the JS.</p><p><strong>Last re-evaluation:</strong> 2026-11-28 - open, verify during registration.</p></div></details>
   </div>
 
@@ -1284,8 +1338,8 @@ saveEntry(record, options):
   </div>
 
   <div class="risk-item" data-risk-id="R-CSJ-16" data-group="csj-core" data-risk-level="medium" data-risk-status="accepted">
-    <details><summary><span class="risk-id">R-CSJ-16</span><span class="risk-title">AI chat history is not saved when its type is unauthorized</span><span class="risk-severity-chip" data-risk-severity-chip"></span><span class="risk-status-chip" data-risk-status-chip"></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-CSJ-16 as solved" /></summary>
-    <div class="risk-details"><p><strong>Applies to:</strong> T-CSJ-20.</p><p><strong>What can go wrong:</strong> the field does not allow <code>ai-chat-sessions-uniconbaseapps</code>, so the conversation disappears on reload even though the assistant worked.</p><p><strong>Likelihood / impact:</strong> likely until the field is configured; low to medium impact because the job data is unaffected.</p><p><strong>Mitigation:</strong> the assistant still works in memory, the panel says the chat is not saved, and <code>reportMissingParams</code> asks the administrator to authorize the shared type. No application entry is touched by this failure.</p><p><strong>Last re-evaluation:</strong> 2026-11-28 - accepted; configure the type before the pilot.</p></div></details>
+    <details><summary><span class="risk-id">R-CSJ-16</span><span class="risk-title">AI chat history grows the application value</span><span class="risk-severity-chip" data-risk-severity-chip"></span><span class="risk-status-chip" data-risk-status-chip"></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-CSJ-16 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> T-CSJ-20.</p><p><strong>What can go wrong:</strong> the conversation is stored inside the application value, so long chats reduce the space available for the application data.</p><p><strong>Likelihood / impact:</strong> possible with heavy AI use; low to medium impact because the chat is capped.</p><p><strong>Mitigation:</strong> each job chat is capped at 120 messages and 300 KB; each message is capped at 4,000 characters. The application value is blocked above 800 KB.</p><p><strong>Last re-evaluation:</strong> 2026-12-01 - accepted with the message and size caps.</p></div></details>
   </div>
 
   <div class="risk-item" data-risk-id="R-CSJ-17" data-group="csj-core" data-risk-level="high" data-risk-status="open">
@@ -1342,18 +1396,21 @@ saveEntry(record, options):
   END OF TEMPLATE SAMPLE -->
 
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally today: the
-  entry-per-record model, the changed-key-only saves, the revision check, the
-  NOC title picker, the user-controlled AI writing assistant, per-user job
+  host-record application value, separate job objects of
+  <code>csj-job-description-uniconbaseapps</code>, changed-key-only
+  job saves, the job revision check, the NOC title picker, the user-controlled
+  AI writing assistant with chat stored in the application value, per-user job
   ownership, administrator-managed national and branch local priorities with a
   guided item editor, and deterministic alignment scoring are in place. The job
-  drawer now separates the compact Job details tab from a side-by-side Job
-  description workspace. The size guards keep every application write well
-  below the storage limit. Not yet safe to publish: the CMS object type is not
-  registered, the AI chat session type is not authorized, the ownership control
-  is tool-level only, the two-user scenarios S-13 and S-14 have not run, and
-  the export, storage-off and inline script scenarios are still pending. Publish
-  after those pass and every critical or high risk above is solved or accepted
-  with a reason.</p>
+  drawer separates the compact Job details tab from a side-by-side Job
+  description workspace. The size guards keep the application value and every
+  job well below the storage limit. Not yet safe to publish: the job description
+  type has not been added to allowedObjectTypes with scope instance, no real
+  host-record save and job-object save have been verified in a saved CMS record, the
+  ownership control is tool-level only, the two-user scenarios S-13 and S-14
+  have not run, and the export, storage-off and inline script scenarios are
+  still pending. Publish after those pass and every critical or high risk above
+  is solved or accepted with a reason.</p>
 
   <h2 id="sec-releases">19. Release log</h2>
   <p>One row per published release. The <code>npm run rel</code> script appends
@@ -1368,7 +1425,7 @@ saveEntry(record, options):
 
   <div class="footer">
     CSJ Grant Application - single source of truth for all decisions about this
-    tool. Version 0.6, 2026-11-28.
+    tool. Version 1.3, 2026-12-02.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

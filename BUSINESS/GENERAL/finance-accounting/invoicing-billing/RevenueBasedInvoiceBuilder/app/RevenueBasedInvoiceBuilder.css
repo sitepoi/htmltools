@@ -324,15 +324,6 @@ textarea.rbi-input { min-height: 86px; resize: vertical; line-height: 1.5; }
 .rbi-sup-row .rbi-sup-fee-field { flex: 0 0 auto; width: 172px; }
 .rbi-sup-row .rbi-sup-fee-field .rbi-input.rbi-sup-fee { width: 100%; flex: 1 1 auto; }
 
-/* ── Company logo ── */
-.rbi-logo-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.rbi-logo-thumb {
-  width: 64px; height: 64px; border: 1px dashed var(--rbi-line); border-radius: 10px;
-  display: inline-flex; align-items: center; justify-content: center;
-  background: var(--rbi-bg); color: var(--rbi-muted); font-size: 10px;
-  overflow: hidden; flex: 0 0 auto;
-}
-.rbi-logo-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .rbi-profile-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .rbi-profile-row select { flex: 1 1 260px; min-width: 220px; }
 
@@ -340,4 +331,1357 @@ textarea.rbi-input { min-height: 86px; resize: vertical; line-height: 1.5; }
   .rbi-form-grid { grid-template-columns: 1fr; }
   .rbi-row { flex-wrap: wrap; }
   .rbi-row-total { width: 100%; text-align: left; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   V2 DESIGN SYSTEM - 2026-12-01
+   Shared typography and tokens with the Company Profile / Customer Profile
+   tools and the SSOT documents. Light shell, sidebar navigation, data
+   tables and a calmer invoice surface.
+   ══════════════════════════════════════════════════════════════════════ */
+.rbi-shell, .rbi-backdrop {
+  --rbi-primary: #4f46e5;
+  --rbi-primary-dark: #4338ca;
+  --rbi-primary-soft: #eef2ff;
+  --rbi-primary-line: #c7d2fe;
+  --rbi-ink: #0f172a;
+  --rbi-ink-2: #475569;
+  --rbi-muted: #86909f;
+  --rbi-line: #e4e9f3;
+  --rbi-line-soft: #eef2f8;
+  --rbi-line-strong: #d5ddec;
+  --rbi-bg: #f4f6fb;
+  --rbi-card: #ffffff;
+  --rbi-surface-2: #f8fafc;
+  --rbi-surface-3: #f1f5f9;
+  --rbi-red: #b91c1c;
+  --rbi-red-soft: #fef2f2;
+  --rbi-amber: #b45309;
+  --rbi-amber-soft: #fffbeb;
+  --rbi-blue: #1d4ed8;
+  --rbi-blue-soft: #eff6ff;
+  --rbi-green: #15803d;
+  --rbi-green-soft: #ecfdf5;
+  --rbi-radius-sm: 8px;
+  --rbi-radius: 12px;
+  --rbi-radius-lg: 16px;
+  --rbi-shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+  --rbi-shadow: 0 1px 3px rgba(15, 23, 42, .07), 0 8px 24px rgba(15, 23, 42, .05);
+  --rbi-shadow-lg: 0 24px 60px rgba(15, 23, 42, .18);
+  --rbi-font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: var(--rbi-font);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--rbi-ink);
+  -webkit-font-smoothing: antialiased;
+}
+.rbi-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.rbi-ico {
+  width: 16px; height: 16px; flex: 0 0 auto; display: inline-block;
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px;
+}
+.rbi-shell {
+  max-width: none; margin: 0; padding: 0;
+  background: var(--rbi-bg); min-height: 100vh; color: var(--rbi-ink);
+}
+.rbi-shell h1, .rbi-shell h2, .rbi-shell h3, .rbi-shell p { margin: 0; }
+
+/* ── App frame ── */
+.rbi-app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+.rbi-side {
+  position: sticky; top: 0; align-self: start; height: 100vh;
+  display: flex; flex-direction: column;
+  background: var(--rbi-card); border-right: 1px solid var(--rbi-line);
+  padding: 20px 16px 16px;
+}
+.rbi-brand { display: flex; align-items: center; gap: 11px; padding: 2px 4px 0; }
+.rbi-brand-mark {
+  width: 36px; height: 36px; border-radius: 11px; flex: 0 0 auto;
+  display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, #6366f1 0%, #7c3aed 55%, #0ea5e9 100%);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, .28);
+}
+.rbi-brand-mark .rbi-ico { width: 19px; height: 19px; stroke-width: 1.8; }
+.rbi-brand-text { display: flex; flex-direction: column; min-width: 0; }
+.rbi-brand-text strong { font-size: 14px; font-weight: 750; letter-spacing: -.25px; line-height: 1.2; }
+.rbi-brand-text span { font-size: 11px; color: var(--rbi-muted); font-weight: 500; }
+.rbi-side-cta { width: 100%; justify-content: center; margin: 20px 0 18px; min-height: 40px; }
+.rbi-nav { display: flex; flex-direction: column; gap: 3px; }
+.rbi-nav .rbi-tab-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 40px; padding: 0 10px; margin: 0;
+  border: 1px solid transparent; border-radius: 9px;
+  background: transparent; color: var(--rbi-ink-2);
+  font: inherit; font-size: 13.5px; font-weight: 600; text-align: left;
+}
+.rbi-nav .rbi-tab-btn .rbi-ico { width: 17px; height: 17px; color: var(--rbi-muted); }
+.rbi-nav .rbi-tab-btn:hover { background: var(--rbi-surface-2); color: var(--rbi-ink); }
+.rbi-nav .rbi-tab-btn:hover .rbi-ico { color: var(--rbi-ink-2); }
+.rbi-nav .rbi-tab-btn.is-active, .rbi-nav .rbi-tab-btn.active {
+  background: var(--rbi-primary-soft); color: var(--rbi-primary-dark);
+  border-color: var(--rbi-primary-line);
+}
+.rbi-nav .rbi-tab-btn.is-active .rbi-ico, .rbi-nav .rbi-tab-btn.active .rbi-ico { color: var(--rbi-primary-dark); }
+.rbi-nav-label { flex: 1; min-width: 0; }
+.rbi-nav-count {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 20px; padding: 0 7px; border-radius: 999px;
+  background: var(--rbi-surface-3); color: var(--rbi-ink-2);
+  font-size: 10.5px; font-weight: 700; line-height: 1;
+}
+.rbi-tab-btn.is-active .rbi-nav-count, .rbi-tab-btn.active .rbi-nav-count {
+  background: #fff; color: var(--rbi-primary-dark);
+}
+.rbi-side-foot { margin-top: auto; padding-top: 18px; }
+.rbi-side-card {
+  display: flex; flex-direction: column; gap: 4px;
+  background: var(--rbi-surface-2); border: 1px solid var(--rbi-line);
+  border-radius: var(--rbi-radius); padding: 12px;
+}
+.rbi-side-card-label { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--rbi-muted); }
+.rbi-side-card-value { font-size: 12.5px; font-weight: 650; color: var(--rbi-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbi-side-note { margin-top: 12px; padding: 0 4px; font-size: 11px; line-height: 1.45; color: var(--rbi-muted); }
+.rbi-linkbtn {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  margin-top: 4px; padding: 0; border: 0; background: transparent;
+  color: var(--rbi-primary-dark); font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer;
+}
+.rbi-linkbtn .rbi-ico { width: 13px; height: 13px; }
+.rbi-linkbtn:hover { color: var(--rbi-primary); text-decoration: underline; }
+
+/* ── Main column ── */
+.rbi-main { min-width: 0; width: 100%; max-width: 1560px; margin: 0 auto; padding: 24px 30px 44px; }
+.rbi-topbar {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 18px;
+  margin: 0 0 22px;
+}
+.rbi-topbar-text { min-width: 0; }
+.rbi-page-title { font-size: 22px; font-weight: 750; letter-spacing: -.5px; line-height: 1.15; color: var(--rbi-ink); }
+.rbi-page-sub { margin-top: 5px; font-size: 13px; color: var(--rbi-ink-2); max-width: 680px; }
+.rbi-topbar-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.rbi-section-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+  margin: 0 0 16px; flex-wrap: wrap;
+}
+.rbi-section-title { font-size: 18px; font-weight: 700; letter-spacing: -.3px; line-height: 1.2; }
+.rbi-section-sub { margin-top: 4px; font-size: 13px; color: var(--rbi-ink-2); max-width: 700px; }
+
+/* ── Lock banner ── */
+.rbi-lockbanner {
+  display: flex; align-items: center; gap: 9px;
+  background: var(--rbi-amber-soft); border-bottom: 1px solid #fde68a; color: #92400e;
+  padding: 9px 22px; font-size: 12.5px; font-weight: 600; margin: 0;
+}
+.rbi-lockbanner .rbi-ico { width: 15px; height: 15px; }
+
+/* ── Stats ── */
+.rbi-stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  background: transparent; border: 0; border-radius: 0; padding: 0; margin: 0 0 18px;
+}
+.rbi-stat {
+  flex: none; min-width: 0; background: var(--rbi-card);
+  border: 1px solid var(--rbi-line); border-radius: var(--rbi-radius);
+  padding: 15px 16px; box-shadow: var(--rbi-shadow-sm);
+}
+.rbi-stat-label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--rbi-muted); font-weight: 700;
+}
+.rbi-stat-value { font-size: 21px; font-weight: 750; letter-spacing: -.5px; margin-top: 5px; color: var(--rbi-ink); font-variant-numeric: tabular-nums; }
+.rbi-stat-value.rbi-stat-accent { color: var(--rbi-primary-dark); }
+.rbi-stat-hint { font-size: 11px; color: var(--rbi-muted); margin-top: 3px; }
+
+/* ── Panes ── */
+.rbi-pane { display: none; }
+.rbi-pane.active { display: block; animation: rbiFadeIn .18s ease; }
+
+/* ── Buttons ── */
+.rbi-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  font: inherit; font-size: 12.5px; font-weight: 650; line-height: 1.2;
+  cursor: pointer; border-radius: var(--rbi-radius-sm); padding: 9px 14px;
+  border: 1px solid var(--rbi-line-strong); background: var(--rbi-card); color: var(--rbi-ink);
+  transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.rbi-btn .rbi-ico { width: 15px; height: 15px; }
+.rbi-btn:hover { background: var(--rbi-surface-2); }
+.rbi-btn-primary { background: var(--rbi-primary); color: #fff; border-color: var(--rbi-primary); box-shadow: 0 1px 2px rgba(79, 70, 229, .25); }
+.rbi-btn-primary:hover { background: var(--rbi-primary-dark); border-color: var(--rbi-primary-dark); }
+.rbi-btn-ghost { background: var(--rbi-card); color: var(--rbi-ink); border-color: var(--rbi-line-strong); }
+.rbi-btn-danger { background: var(--rbi-card); color: var(--rbi-red); border-color: #fecaca; }
+.rbi-btn-danger:hover { background: var(--rbi-red-soft); }
+.rbi-btn-sm { padding: 6px 10px; font-size: 11.5px; }
+.rbi-btn:disabled, .rbi-btn:disabled:hover { opacity: .55; cursor: not-allowed; }
+.rbi-ro .rbi-btn-primary, .rbi-ro .rbi-btn-danger, .rbi-ro .rbi-btn-ghost { display: none; }
+.rbi-ro .rbi-rowbtn.rbi-rowbtn-danger { display: none; }
+.rbi-shell:not(.rbi-admin-mode) .rbi-admin { display: none; }
+
+/* ── Inputs ── */
+.rbi-input {
+  width: 100%; font: inherit; font-size: 13.5px; color: var(--rbi-ink);
+  border: 1px solid var(--rbi-line-strong); border-radius: var(--rbi-radius-sm);
+  padding: 8px 11px; background: var(--rbi-card); outline: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.rbi-input:hover { border-color: #c3cddd; }
+.rbi-input:focus { border-color: var(--rbi-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, .12); }
+.rbi-input:disabled, .rbi-select:disabled { background: var(--rbi-surface-3); color: #94a3b8; cursor: not-allowed; }
+textarea.rbi-input { min-height: 86px; resize: vertical; line-height: 1.5; }
+.rbi-select { appearance: auto; padding-right: 8px; }
+.rbi-label { font-size: 11.5px; font-weight: 650; color: var(--rbi-ink-2); }
+.rbi-hint { font-size: 11px; color: var(--rbi-muted); line-height: 1.4; }
+.rbi-req { color: var(--rbi-red); }
+.rbi-unit-field { display: flex; align-items: center; gap: 6px; }
+.rbi-unit-field .rbi-input { flex: 1 1 auto; min-width: 0; }
+.rbi-unit-suffix { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--rbi-muted); line-height: 1; }
+.rbi-price-table .rbi-unit-field { display: inline-flex; }
+.rbi-price-table .rbi-unit-field .rbi-input { width: 92px; flex: 0 0 auto; }
+.rbi-ro-value { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 650; color: var(--rbi-ink); line-height: 1.35; }
+.rbi-ro-value.rbi-ro-value-money { white-space: nowrap; }
+.rbi-check { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--rbi-ink-2); }
+.rbi-check input { width: 15px; height: 15px; accent-color: var(--rbi-primary); }
+.rbi-toggle-row {
+  display: flex; align-items: flex-start; gap: 11px; cursor: pointer;
+  padding: 2px 0 14px; border-bottom: 1px solid var(--rbi-line-soft); margin-bottom: 14px;
+}
+.rbi-toggle-row input { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--rbi-primary); }
+.rbi-toggle-text { display: flex; flex-direction: column; gap: 1px; }
+.rbi-toggle-text strong { font-size: 12.5px; font-weight: 650; }
+.rbi-toggle-text span { font-size: 11.5px; color: var(--rbi-muted); }
+
+/* ── Search / toolbar ── */
+.rbi-search {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--rbi-card); border: 1px solid var(--rbi-line-strong);
+  border-radius: var(--rbi-radius-sm); padding: 0 11px; min-width: 220px; flex: 1 1 260px;
+  transition: border-color .15s, box-shadow .15s;
+}
+.rbi-search .rbi-ico { width: 15px; height: 15px; color: var(--rbi-muted); }
+.rbi-search .rbi-input { border: 0; box-shadow: none; padding: 9px 0; flex: 1; background: transparent; }
+.rbi-search .rbi-input:focus { box-shadow: none; }
+.rbi-search:focus-within { border-color: var(--rbi-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, .12); }
+.rbi-table-toolbar { display: flex; align-items: center; gap: 9px; padding: 13px 16px; border-bottom: 1px solid var(--rbi-line); flex-wrap: wrap; }
+.rbi-table-toolbar .rbi-select { width: auto; min-width: 118px; flex: 0 0 auto; }
+.rbi-count-chip {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+  border-radius: 999px; background: var(--rbi-surface-3); color: var(--rbi-ink-2);
+  font-size: 11px; font-weight: 650; white-space: nowrap;
+}
+.rbi-inv-totals {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-bottom: 1px solid var(--rbi-line); background: var(--rbi-surface-2);
+}
+.rbi-inv-total-item {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  padding: 11px 16px; border-left: 1px solid var(--rbi-line);
+}
+.rbi-inv-total-item:first-child { border-left: 0; }
+.rbi-inv-total-item > span {
+  font-size: 9.5px; font-weight: 750; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--rbi-muted);
+}
+.rbi-inv-total-item > strong {
+  font-size: 15px; font-weight: 750; letter-spacing: -.2px; color: var(--rbi-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums;
+}
+.rbi-inv-total-item small {
+  font-size: 10px; color: var(--rbi-muted); white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.rbi-inv-total-grand { background: var(--rbi-primary-soft); }
+.rbi-inv-total-grand > strong { color: var(--rbi-primary-dark); }
+
+/* ── Cards ── */
+.rbi-card {
+  background: var(--rbi-card); border: 1px solid var(--rbi-line);
+  border-radius: var(--rbi-radius); padding: 18px; margin-bottom: 16px;
+  box-shadow: var(--rbi-shadow-sm);
+}
+.rbi-table-card { padding: 0; overflow: hidden; }
+.rbi-card-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 10px; flex-wrap: wrap; }
+.rbi-card-title { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; letter-spacing: -.15px; }
+.rbi-card-title .rbi-ico { width: 15px; height: 15px; color: var(--rbi-primary-dark); }
+.rbi-card-sub { font-size: 11.5px; color: var(--rbi-muted); }
+.rbi-card-foot { display: flex; gap: 9px; margin-top: 14px; flex-wrap: wrap; }
+.rbi-note { font-size: 12.5px; color: var(--rbi-ink-2); line-height: 1.55; margin: 6px 0 12px; }
+.rbi-note-tight { margin-top: -4px; }
+.rbi-cu-pricing-card { background: var(--rbi-surface-2); border: 1px solid var(--rbi-line); margin: 16px 0 0; }
+
+/* ── Invoice table ── */
+.rbi-table-wrap { overflow-x: auto; }
+.rbi-itable { width: 100%; border-collapse: collapse; min-width: 860px; font-size: 12.8px; }
+.rbi-itable thead th {
+  position: sticky; top: 0; z-index: 1;
+  text-align: left; white-space: nowrap;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--rbi-muted); background: var(--rbi-surface-2);
+  padding: 10px 14px; border-bottom: 1px solid var(--rbi-line);
+}
+.rbi-itable thead th.rbi-num { text-align: right; }
+.rbi-itable tbody td {
+  padding: 12px 14px; border-bottom: 1px solid var(--rbi-line-soft);
+  vertical-align: middle; color: var(--rbi-ink-2);
+}
+.rbi-itable tbody tr:last-child td { border-bottom: 0; }
+.rbi-itable tbody tr.rbi-inv-row { cursor: pointer; transition: background .12s; }
+.rbi-itable tbody tr.rbi-inv-row:hover { background: var(--rbi-surface-2); }
+.rbi-itable td.rbi-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rbi-igroup td {
+  padding: 8px 14px; background: var(--rbi-surface-2);
+  border-top: 1px solid var(--rbi-line); border-bottom: 1px solid var(--rbi-line);
+  font-size: 10.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--rbi-muted);
+}
+.rbi-inv-no { font-weight: 700; color: var(--rbi-ink); white-space: nowrap; }
+.rbi-inv-customer { font-weight: 600; color: var(--rbi-ink); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbi-inv-month { white-space: nowrap; }
+.rbi-inv-total { font-weight: 700; color: var(--rbi-ink); }
+.rbi-inv-actions { display: flex; gap: 5px; justify-content: flex-end; }
+.rbi-iconbtn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; padding: 0; border-radius: 7px;
+  border: 1px solid var(--rbi-line); background: var(--rbi-card);
+  color: var(--rbi-ink-2); cursor: pointer; transition: background .12s, color .12s, border-color .12s;
+}
+.rbi-iconbtn .rbi-ico { width: 14px; height: 14px; }
+.rbi-iconbtn:hover { background: var(--rbi-surface-3); color: var(--rbi-ink); border-color: var(--rbi-line-strong); }
+.rbi-iconbtn.rbi-iconbtn-danger:hover { background: var(--rbi-red-soft); color: var(--rbi-red); border-color: #fecaca; }
+.rbi-pager {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 11px 16px; border-top: 1px solid var(--rbi-line); background: var(--rbi-card);
+}
+.rbi-pager-info { font-size: 11.5px; color: var(--rbi-muted); font-weight: 600; }
+
+/* ── Status + badges ── */
+.rbi-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .05em;
+  border-radius: 999px; padding: 3px 9px; white-space: nowrap;
+}
+.rbi-status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.rbi-status.st-draft { background: var(--rbi-surface-3); color: #64748b; }
+.rbi-status.st-sent { background: var(--rbi-blue-soft); color: var(--rbi-blue); }
+.rbi-status.st-paid { background: var(--rbi-green-soft); color: var(--rbi-green); }
+.rbi-status.st-void { background: var(--rbi-red-soft); color: var(--rbi-red); }
+.rbi-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-weight: 700; letter-spacing: .03em;
+  border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+}
+.rbi-badge-default { background: var(--rbi-surface-3); color: var(--rbi-ink-2); }
+.rbi-badge-custom { background: var(--rbi-primary-soft); color: var(--rbi-primary-dark); }
+.rbi-badge-warn { background: var(--rbi-amber-soft); color: var(--rbi-amber); }
+.rbi-badge-active { background: var(--rbi-green-soft); color: var(--rbi-green); }
+.rbi-badge-inactive { background: var(--rbi-surface-3); color: var(--rbi-muted); }
+
+/* ── Customer grid ── */
+.rbi-cu-summary { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px 16px 0; }
+.rbi-cu-summary .rbi-badge { font-size: 10.5px; padding: 4px 9px; }
+.rbi-inline-alert {
+  display: flex; align-items: flex-start; gap: 9px; width: 100%;
+  background: var(--rbi-amber-soft); border: 1px solid #fde68a; color: #92400e;
+  border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.55;
+}
+.rbi-inline-alert .rbi-ico { color: var(--rbi-amber); margin-top: 2px; }
+.rbi-inline-alert code {
+  font-family: ui-monospace, 'SF Mono', 'Cascadia Code', monospace; font-size: 11px;
+  background: rgba(255, 255, 255, .65); border-radius: 4px; padding: 1px 4px;
+  word-break: break-all;
+}
+.rbi-inline-alert .rbi-linkbtn { margin-top: 5px; }
+.rbi-cu-summary .rbi-inline-alert { margin: 0; }
+.rbi-ro .rbi-cu-card-foot [data-act="cu-edit"],
+.rbi-ro .rbi-cu-card-foot [data-act="cu-new-invoice"] { display: none; }
+.rbi-cu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 14px 16px 16px; }
+.rbi-cu-card {
+  display: flex; flex-direction: column; gap: 11px;
+  border: 1px solid var(--rbi-line); border-radius: var(--rbi-radius);
+  background: var(--rbi-card); padding: 15px;
+  transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.rbi-cu-card:hover { border-color: #cbd5e1; box-shadow: var(--rbi-shadow); transform: translateY(-1px); }
+.rbi-cu-card-head { display: flex; align-items: flex-start; gap: 11px; }
+.rbi-cu-avatar {
+  width: 42px; height: 42px; border-radius: 12px; flex: 0 0 auto;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  color: var(--rbi-primary-dark); font-size: 13px; font-weight: 800; letter-spacing: .02em;
+}
+.rbi-cu-id { min-width: 0; flex: 1; }
+.rbi-cu-name { font-size: 14.5px; font-weight: 700; letter-spacing: -.2px; color: var(--rbi-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbi-cu-sub { font-size: 11.5px; color: var(--rbi-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbi-cu-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+.rbi-cu-details { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.rbi-cu-detail { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: var(--rbi-ink-2); min-width: 0; }
+.rbi-cu-detail .rbi-ico { width: 13px; height: 13px; color: var(--rbi-muted); margin-top: 2px; }
+.rbi-cu-detail span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbi-cu-card-foot { display: flex; gap: 7px; flex-wrap: wrap; padding-top: 2px; }
+
+/* ── Pricing / breakdown tables ── */
+.rbi-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.rbi-table th {
+  text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--rbi-muted); font-weight: 700; padding: 9px 10px;
+  border-bottom: 1px solid var(--rbi-line);
+}
+.rbi-table td { padding: 9px 10px; border-bottom: 1px solid var(--rbi-line-soft); vertical-align: middle; }
+.rbi-table tr:last-child td { border-bottom: none; }
+.rbi-price-wrap { overflow-x: auto; }
+.rbi-px-input { width: 110px; }
+.rbi-px-input.rbi-px-input-wide { width: 100%; min-width: 240px; }
+.rbi-num-right, .rbi-table td.rbi-num-right, .rbi-table th.rbi-num-right { text-align: right; }
+.rbi-breakdown-card { background: var(--rbi-surface-2); border: 1px solid var(--rbi-line); border-radius: var(--rbi-radius); padding: 15px; margin-top: 8px; }
+.rbi-breakdown-head { display: flex; align-items: baseline; gap: 9px; margin-bottom: 8px; flex-wrap: wrap; }
+.rbi-breakdown { width: 100%; border-collapse: collapse; font-size: 12.5px; display: table; }
+.rbi-breakdown-row { display: table-row; }
+.rbi-breakdown-row > span { display: table-cell; padding: 6px 8px; border-bottom: 1px solid var(--rbi-line-soft); }
+.rbi-breakdown-row:last-child > span { border-bottom: none; }
+.rbi-bd-label { font-weight: 600; color: var(--rbi-ink); }
+.rbi-bd-amount { text-align: right; white-space: nowrap; color: var(--rbi-ink-2); }
+.rbi-bd-applied { text-align: right; white-space: nowrap; font-weight: 700; color: var(--rbi-ink); }
+.rbi-bd-capped { color: var(--rbi-amber); font-size: 11px; font-weight: 600; }
+.rbi-bd-row-negotiated .rbi-bd-label { color: var(--rbi-amber); }
+.rbi-total-row { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--rbi-line); margin-top: 10px; padding-top: 11px; }
+.rbi-total-label { font-size: 11px; font-weight: 700; color: var(--rbi-muted); text-transform: uppercase; letter-spacing: .06em; }
+.rbi-total-value { font-size: 21px; font-weight: 800; letter-spacing: -.5px; color: var(--rbi-primary-dark); }
+
+/* ── Form grid ── */
+.rbi-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.rbi-fld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rbi-fld-full { grid-column: 1 / -1; }
+.rbi-profile-row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.rbi-profile-row select { flex: 1 1 260px; min-width: 220px; }
+.rbi-sup-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rbi-sup-row .rbi-input.rbi-sup-name { flex: 1; }
+.rbi-sup-row .rbi-sup-fee-field { flex: 0 0 auto; width: 172px; }
+.rbi-sup-row .rbi-sup-fee-field .rbi-input.rbi-sup-fee { width: 100%; flex: 1 1 auto; }
+.rbi-rowbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer;
+  border: 1px solid var(--rbi-line-strong); border-radius: 7px; padding: 5px 9px;
+  background: var(--rbi-card); color: var(--rbi-ink);
+}
+.rbi-rowbtn:hover { background: var(--rbi-surface-3); }
+.rbi-rowbtn.rbi-rowbtn-danger { color: var(--rbi-red); border-color: #fecaca; }
+.rbi-rowbtn.rbi-rowbtn-danger:hover { background: var(--rbi-red-soft); }
+
+/* ── Empty state ── */
+.rbi-empty { text-align: center; padding: 48px 18px; color: var(--rbi-ink-2); }
+.rbi-empty-ic {
+  width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 16px;
+  display: grid; place-items: center; background: var(--rbi-primary-soft); color: var(--rbi-primary-dark);
+}
+.rbi-empty-ic .rbi-ico { width: 24px; height: 24px; }
+.rbi-empty-title { font-size: 15px; font-weight: 700; color: var(--rbi-ink); }
+.rbi-empty-sub { font-size: 12.5px; max-width: 480px; margin: 6px auto 14px; line-height: 1.55; }
+.rbi-empty .rbi-btn + .rbi-btn { margin-left: 7px; }
+
+/* ── Modals ── */
+/* Only the overlay scrolls while it is open - the page behind it must not
+   produce a second scrollbar. */
+html.rbi-page-locked,
+html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: none; }
+.rbi-backdrop {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, .48);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 36px 16px; z-index: 9997; overflow-y: auto;
+  overscroll-behavior: contain;
+  backdrop-filter: blur(2px);
+}
+.rbi-modal {
+  background: var(--rbi-card); border-radius: var(--rbi-radius-lg); width: 100%; max-width: 820px;
+  box-shadow: var(--rbi-shadow-lg); overflow: hidden; border: 1px solid var(--rbi-line);
+}
+.rbi-modal-md { max-width: 780px; }
+.rbi-modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 18px 22px 15px; border-bottom: 1px solid var(--rbi-line);
+}
+.rbi-modal-head-text { min-width: 0; }
+.rbi-modal-title { font-size: 17px; font-weight: 750; letter-spacing: -.3px; margin: 0; }
+.rbi-modal-sub { margin-top: 3px; font-size: 11.5px; color: var(--rbi-muted); }
+.rbi-modal-x {
+  display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto;
+  background: var(--rbi-surface-2); border: 1px solid var(--rbi-line); border-radius: 8px;
+  color: var(--rbi-ink-2); cursor: pointer;
+}
+.rbi-modal-x .rbi-ico { width: 14px; height: 14px; }
+.rbi-modal-x:hover { background: var(--rbi-surface-3); color: var(--rbi-ink); }
+.rbi-modal-body { padding: 18px 22px; max-height: calc(100vh - 210px); overflow-y: auto; overscroll-behavior: contain; }
+.rbi-modal-foot {
+  display: flex; align-items: center; gap: 9px; padding: 13px 22px;
+  border-top: 1px solid var(--rbi-line); background: var(--rbi-surface-2); flex-wrap: wrap;
+}
+.rbi-foot-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.rbi-foot-total { display: flex; align-items: baseline; gap: 7px; padding: 0 3px; }
+.rbi-foot-total span {
+  font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--rbi-muted);
+}
+.rbi-foot-total strong { font-size: 15px; font-weight: 800; letter-spacing: -.2px; color: var(--rbi-primary-dark); }
+
+/* ── Invoice drawer ── */
+.rbi-backdrop.rbi-drawer-backdrop {
+  align-items: stretch; justify-content: flex-end; padding: 0; overflow: hidden;
+}
+.rbi-drawer {
+  width: min(780px, 100%); max-width: 100%; min-width: 0; flex: 0 0 auto;
+  height: 100vh; max-height: 100vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--rbi-card); border-left: 1px solid var(--rbi-line);
+  box-shadow: -24px 0 60px rgba(15, 23, 42, .22);
+  animation: rbiDrawerIn .22s ease;
+}
+@keyframes rbiDrawerIn { from { transform: translateX(28px); } to { transform: none; } }
+.rbi-drawer-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 20px 22px 15px; border-bottom: 1px solid var(--rbi-line); flex: 0 0 auto;
+}
+.rbi-drawer-tabs {
+  display: flex; align-items: center; gap: 0; padding: 0 22px;
+  border-bottom: 1px solid var(--rbi-line); background: var(--rbi-card); flex: 0 0 auto;
+  overflow-x: auto;
+}
+.rbi-drawer-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 12px 4px 11px; margin: 0 18px 0 0;
+  border: 0; border-bottom: 2px solid transparent; background: transparent;
+  color: var(--rbi-muted); font: inherit; font-size: 12.5px; font-weight: 650;
+  cursor: pointer; white-space: nowrap;
+}
+.rbi-drawer-tab .rbi-ico { width: 15px; height: 15px; }
+.rbi-drawer-tab:hover { color: var(--rbi-ink); }
+.rbi-drawer-tab.is-active { color: var(--rbi-primary-dark); border-bottom-color: var(--rbi-primary); }
+.rbi-drawer-tab.is-active .rbi-ico { color: var(--rbi-primary-dark); }
+.rbi-drawer-tab-badge {
+  display: inline-flex; align-items: center; height: 17px; padding: 0 6px;
+  border-radius: 999px; background: var(--rbi-surface-3); color: var(--rbi-muted);
+  font-size: 9.5px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase;
+}
+.rbi-drawer-actionbar {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  padding: 9px 22px; border-bottom: 1px solid var(--rbi-line);
+  background: var(--rbi-surface-2); flex: 0 0 auto;
+}
+.rbi-drawer-viewbar {
+  margin: 0; border-left: 0; border-right: 0; border-top: 0;
+  border-radius: 0; padding: 10px 22px; background: var(--rbi-surface-2);
+}
+.rbi-drawer-body {
+  flex: 1 1 auto; min-width: 0; min-height: 0; max-height: none;
+  overflow-y: auto; overflow-x: hidden;
+  padding: 20px 22px 26px; background: var(--rbi-bg);
+}
+.rbi-inv-panel { display: none; }
+.rbi-inv-panel.is-active { display: block; animation: rbiFadeIn .18s ease; }
+.rbi-form-section {
+  background: var(--rbi-card); border: 1px solid var(--rbi-line);
+  border-radius: var(--rbi-radius); padding: 16px; min-width: 0;
+  margin-bottom: 14px; box-shadow: var(--rbi-shadow-sm);
+}
+.rbi-form-section:last-child { margin-bottom: 0; }
+.rbi-form-section-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.rbi-form-section-title { font-size: 13.5px; font-weight: 750; letter-spacing: -.15px; color: var(--rbi-ink); }
+.rbi-form-section-sub { font-size: 11.5px; color: var(--rbi-muted); line-height: 1.45; }
+.rbi-breakdown-intro {
+  display: flex; align-items: flex-start; gap: 10px;
+  background: var(--rbi-primary-soft); border: 1px solid var(--rbi-primary-line);
+  border-radius: var(--rbi-radius); padding: 13px 15px; margin-bottom: 14px;
+}
+.rbi-breakdown-intro > .rbi-ico { width: 17px; height: 17px; color: var(--rbi-primary-dark); margin-top: 2px; }
+.rbi-breakdown-intro strong { display: block; font-size: 12.5px; font-weight: 750; color: var(--rbi-primary-dark); }
+.rbi-breakdown-intro p { margin-top: 3px; font-size: 11.5px; line-height: 1.55; color: var(--rbi-ink-2); }
+.rbi-drawer-foot { flex: 0 0 auto; }
+.rbi-viewbar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: var(--rbi-surface-2); border: 1px solid var(--rbi-line); border-radius: var(--rbi-radius);
+  padding: 10px 14px; margin-bottom: 14px;
+}
+.rbi-view-number { font-size: 14px; font-weight: 700; }
+.rbi-view-dates { font-size: 11.5px; color: var(--rbi-muted); }
+.rbi-check-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 550; margin: 10px 0; cursor: pointer; }
+.rbi-check-row input { width: 15px; height: 15px; accent-color: var(--rbi-primary); }
+.rbi-negotiated { background: var(--rbi-amber-soft); border: 1px solid #fde68a; border-radius: var(--rbi-radius); padding: 12px 14px; margin: 10px 0; }
+.rbi-lines-block { background: var(--rbi-surface-2); border: 1px solid var(--rbi-line); border-radius: var(--rbi-radius); padding: 13px 14px; margin: 12px 0; }
+.rbi-lines-block .rbi-card-head { margin-bottom: 7px; }
+.rbi-line-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rbi-line-row .rbi-input.rbi-line-desc { flex: 1; }
+.rbi-line-row .rbi-line-amt-field { flex: 0 0 auto; width: 190px; }
+.rbi-line-row .rbi-line-amt-field .rbi-input.rbi-line-amt { width: 100%; flex: 1 1 auto; }
+
+/* ── Read-only: keep the screen readable, hide write controls ── */
+.rbi-readonly-view { font-size: 14.5px; }
+.rbi-readonly-view .rbi-stat-label { font-size: 11px; }
+.rbi-readonly-view .rbi-stat-value { font-size: 23px; }
+.rbi-readonly-view .rbi-card-title { font-size: 15px; }
+.rbi-readonly-view .rbi-input:disabled,
+.rbi-readonly-view .rbi-select:disabled {
+  background: var(--rbi-surface-3); color: var(--rbi-ink); opacity: 1;
+  -webkit-text-fill-color: var(--rbi-ink); font-weight: 600; cursor: default;
+}
+.rbi-backdrop.rbi-readonly-view #rbi-cu-save,
+.rbi-backdrop.rbi-readonly-view #rbi-cu-copy-default { display: none; }
+
+/* ── Responsive ── */
+@media (max-width: 1180px) {
+  .rbi-app { grid-template-columns: 226px minmax(0, 1fr); }
+  .rbi-main { padding: 22px 22px 40px; }
+  .rbi-cu-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .rbi-app { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+  .rbi-side {
+    position: static; height: auto; flex-direction: column; gap: 12px;
+    min-width: 0; width: 100%;
+    border-right: 0; border-bottom: 1px solid var(--rbi-line); padding: 14px 16px;
+  }
+  .rbi-brand { padding: 0; }
+  .rbi-side-cta { margin: 0; width: auto; align-self: flex-start; min-height: 36px; }
+  .rbi-nav { flex-direction: row; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-width: 0; max-width: 100%; }
+  .rbi-nav .rbi-tab-btn { width: auto; white-space: nowrap; min-height: 36px; }
+  .rbi-nav-count { display: none; }
+  .rbi-side-foot { display: none; }
+  .rbi-main { padding: 20px 16px 34px; }
+  .rbi-topbar { align-items: center; }
+  .rbi-page-title { font-size: 19px; }
+  .rbi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rbi-drawer { width: 100%; }
+  .rbi-drawer-head { padding: 16px 16px 13px; }
+  .rbi-drawer-tabs { padding: 0 16px; }
+  .rbi-drawer-viewbar { padding-left: 16px; padding-right: 16px; }
+  .rbi-drawer-actionbar { padding: 9px 16px; }
+  .rbi-drawer-body { padding: 16px; }
+  .rbi-drawer-foot { padding-left: 16px; padding-right: 16px; }
+}
+@media (max-width: 640px) {
+  .rbi-stats { grid-template-columns: 1fr; }
+  .rbi-form-grid { grid-template-columns: 1fr; }
+  .rbi-modal-body { padding: 16px; }
+  .rbi-modal-head, .rbi-modal-foot { padding-left: 16px; padding-right: 16px; }
+  .rbi-table-toolbar .rbi-search { flex-basis: 100%; }
+  .rbi-table-toolbar .rbi-select { flex: 1 1 auto; min-width: 0; }
+  .rbi-topbar-actions .rbi-btn span { display: none; }
+  .rbi-topbar-actions .rbi-btn { padding: 9px; }
+  .rbi-brand-text strong { font-size: 13.5px; }
+  .rbi-pager { flex-wrap: wrap; }
+  .rbi-pager-info { order: 3; width: 100%; text-align: center; }
+  .rbi-drawer-tab { margin-right: 10px; font-size: 12px; }
+  .rbi-drawer-tab-badge { display: none; }
+  .rbi-drawer-foot .rbi-foot-total { margin-left: auto; }
+  .rbi-line-row { flex-wrap: wrap; }
+  .rbi-line-row .rbi-line-amt-field { width: 100%; }
+}
+
+/* ── Invoice logo manager ── */
+.rbi-logo-manager { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.rbi-logo-item {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 8px; border: 1px solid var(--rbi-line); border-radius: 10px;
+  background: var(--rbi-surface-2);
+}
+.rbi-logo-item-thumb {
+  width: 46px; height: 46px; border: 1px solid var(--rbi-line-strong); border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+  background: var(--rbi-card); flex: 0 0 auto;
+}
+.rbi-logo-item-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.rbi-logo-item-name { flex: 1 1 180px; min-width: 140px; }
+.rbi-logo-item-role { flex: 0 1 140px; min-width: 120px; }
+.rbi-logo-item-placement { flex: 0 1 150px; min-width: 130px; }
+.rbi-logo-print {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  font-size: 11.5px; font-weight: 600; color: var(--rbi-ink-2);
+}
+.rbi-logo-print input { width: 14px; height: 14px; accent-color: var(--rbi-primary); }
+.rbi-logo-add-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 9px; }
+.rbi-logo-add-row select { flex: 1 1 260px; min-width: 200px; }
+.rbi-logo-empty {
+  margin: 2px 0 0; padding: 10px 12px; border: 1px dashed var(--rbi-line-strong);
+  border-radius: 10px; background: var(--rbi-surface-2); color: var(--rbi-muted); font-size: 12px;
+}
+@media (max-width: 760px) {
+  .rbi-logo-item-name { flex: 1 1 calc(100% - 54px); }
+  .rbi-logo-item-role, .rbi-logo-item-placement { flex: 1 1 140px; }
+  .rbi-logo-print { order: 4; }
+  .rbi-logo-item [data-logo-remove] { order: 5; }
+  .rbi-logo-add-row select { flex-basis: 100%; }
+}
+
+/* ── Invoice design controls ── */
+.rbi-color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rbi-color-input {
+  width: 48px; height: 38px; padding: 3px; border: 1px solid var(--rbi-line-strong);
+  border-radius: 8px; background: var(--rbi-card); cursor: pointer; flex: 0 0 auto;
+}
+.rbi-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+.rbi-color-input::-webkit-color-swatch { border: 0; border-radius: 5px; }
+.rbi-color-swatches { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.rbi-color-swatch {
+  width: 24px; height: 24px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 2px solid var(--rbi-card); background: var(--swatch, var(--rbi-primary));
+  box-shadow: 0 0 0 1px var(--rbi-line-strong);
+}
+.rbi-color-swatch:hover { transform: scale(1.08); }
+.rbi-color-swatch.is-selected { box-shadow: 0 0 0 2px var(--rbi-ink); }
+.rbi-color-swatch:disabled { cursor: not-allowed; opacity: .55; }
+.rbi-design-preview {
+  border: 1px solid var(--rbi-line-strong); border-radius: 12px;
+  background: #eef1f6; padding: 14px; overflow: hidden;
+}
+.rbi-design-preview-page {
+  max-width: 640px; margin: 0 auto; background: #ffffff; color: #0f172a;
+  padding: 18px 20px 16px; border-top: 4px solid var(--preview-accent);
+  box-shadow: 0 7px 20px rgba(15, 23, 42, .10); line-height: 1.45;
+}
+.rbi-design-preview-head {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+  padding-bottom: 9px; border-bottom: 1px solid #e2e8f0;
+}
+.rbi-design-preview-co { font-size: 1.1em; font-weight: 750; letter-spacing: -.1px; }
+.rbi-design-preview-sub { margin-top: 2px; font-size: .82em; color: #64748b; }
+.rbi-design-preview-doc {
+  font-size: 1.5em; font-weight: 800; line-height: 1; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--preview-accent-strong);
+}
+.rbi-design-preview-meta {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+  margin-top: 10px; padding: 7px 10px; border: 1px solid var(--preview-accent-line);
+  border-radius: 8px; background: var(--preview-accent-soft);
+}
+.rbi-design-preview-meta span {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  padding: 0 9px; border-left: 1px solid var(--preview-accent-line);
+}
+.rbi-design-preview-meta span:first-child { padding-left: 0; border-left: none; }
+.rbi-design-preview-meta b,
+.rbi-design-preview-bill b {
+  font-size: .65em; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 1px; color: #64748b;
+}
+.rbi-design-preview-meta em,
+.rbi-design-preview-bill em { font-style: normal; font-weight: 650; font-size: .85em; }
+.rbi-design-preview-bill {
+  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; margin-top: 12px;
+}
+.rbi-design-preview-bill > div:first-child { padding-left: 10px; border-left: 3px solid var(--preview-accent); }
+.rbi-design-preview-due {
+  padding: 8px 10px; border: 1px solid var(--preview-accent-line);
+  border-radius: 8px; background: var(--preview-accent-soft); text-align: right;
+}
+.rbi-design-preview-due strong {
+  display: block; margin-top: 2px; font-size: 1.25em;
+  letter-spacing: -.3px; color: var(--preview-accent-strong);
+}
+.rbi-design-preview-table {
+  margin-top: 12px; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden;
+}
+.rbi-design-preview-th,
+.rbi-design-preview-tr {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 5px 8px;
+}
+.rbi-design-preview-th {
+  background: var(--preview-accent-soft); color: var(--preview-accent-strong);
+  font-size: .65em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+}
+.rbi-design-preview-tr { border-top: 1px solid #f1f5f9; font-size: .82em; }
+.rbi-design-preview-tr span:last-child,
+.rbi-design-preview-th span:last-child { text-align: right; font-weight: 650; }
+.rbi-design-preview-table.is-zebra .rbi-design-preview-tr:nth-child(even) { background: #f8fafc; }
+.rbi-design-preview-total {
+  display: flex; justify-content: space-between; gap: 12px; margin-top: 10px;
+  padding: 7px 9px; border-top: 2px solid var(--preview-accent);
+  border-radius: 0 0 6px 6px; background: var(--preview-accent-soft);
+  font-size: .8em; font-weight: 700; color: var(--preview-accent-strong);
+}
+.rbi-design-preview-total strong { font-size: 1.05em; }
+.rbi-design-preview-page.no-rules .rbi-design-preview-head { border-bottom-color: #f1f5f9; }
+.rbi-design-preview-page.no-rules .rbi-design-preview-th { background: #f8fafc; color: #334155; }
+@media (max-width: 640px) {
+  .rbi-design-preview { padding: 10px; }
+  .rbi-design-preview-page { padding: 14px; }
+  .rbi-design-preview-meta { grid-template-columns: 1fr; gap: 5px; padding: 8px 10px; }
+  .rbi-design-preview-meta span { padding: 0; border-left: none; }
+  .rbi-design-preview-bill { grid-template-columns: 1fr; gap: 8px; }
+  .rbi-design-preview-due { text-align: left; }
+}
+
+/* ── Invoice action bar ── */
+.rbi-drawer-actionbar {
+  gap: 8px; padding: 10px 22px;
+  background: linear-gradient(180deg, #ffffff 0%, var(--rbi-surface-2) 100%);
+}
+.rbi-drawer-actionbar .rbi-rowbtn {
+  min-height: 34px; padding: 7px 11px; border-radius: 9px;
+  background: var(--rbi-card); box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+  font-size: 12px; font-weight: 650;
+  transition: transform .12s ease, background .12s ease, border-color .12s ease;
+}
+.rbi-drawer-actionbar .rbi-rowbtn:hover {
+  background: var(--rbi-surface-2); transform: translateY(-1px);
+}
+.rbi-drawer-actionbar .rbi-rowbtn .rbi-ico { width: 14px; height: 14px; }
+.rbi-status-change { display: flex; align-items: center; gap: 7px; margin-right: 3px; }
+.rbi-status-change-label {
+  font-size: 10px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--rbi-muted); white-space: nowrap;
+}
+.rbi-status-change .rbi-select {
+  width: auto; min-width: 126px; padding: 7px 9px;
+  font-size: 12px; font-weight: 650; background: var(--rbi-card);
+}
+.rbi-rowbtn-accent {
+  color: var(--rbi-primary-dark); border-color: var(--rbi-primary-line);
+  background: var(--rbi-primary-soft);
+}
+.rbi-rowbtn-accent:hover, .rbi-rowbtn-accent:focus-visible {
+  background: #e0e7ff; border-color: #a5b4fc;
+}
+.rbi-rowbtn-accent .rbi-ico { color: var(--rbi-primary-dark); }
+.rbi-rowbtn-success {
+  color: var(--rbi-green); border-color: #bbf7d0; background: var(--rbi-green-soft);
+}
+.rbi-rowbtn-success:hover, .rbi-rowbtn-success:focus-visible {
+  background: #dcfce7; border-color: #86efac;
+}
+.rbi-rowbtn-success .rbi-ico { color: var(--rbi-green); }
+.rbi-rowbtn-danger {
+  color: var(--rbi-red); border-color: #fecaca; background: #fff;
+}
+.rbi-rowbtn-danger:hover, .rbi-rowbtn-danger:focus-visible {
+  background: var(--rbi-red-soft); border-color: #fca5a5;
+}
+.rbi-rowbtn-danger .rbi-ico { color: var(--rbi-red); }
+
+/* ── Email recipients ── */
+.rbi-email-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.rbi-email-row { display: flex; gap: 8px; align-items: center; }
+.rbi-email-row .rbi-input { flex: 1 1 auto; min-width: 0; }
+.rbi-email-status { min-height: 18px; margin-top: 9px; font-size: 12px; line-height: 1.45; color: var(--rbi-muted); }
+.rbi-email-status.is-error { color: var(--rbi-red); }
+.rbi-email-status.is-success { color: var(--rbi-green); }
+.rbi-email-status.is-busy { color: var(--rbi-primary-dark); }
+.rbi-email-row.is-invalid .rbi-input { border-color: #fca5a5; background: #fff7f7; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   MOBILE LAYOUT - 2026-12-04
+   The invoice table becomes a list of cards, pricing tables become compact
+   bracket cards, and every dialog action stays reachable on a phone.
+   ══════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 760px) {
+  /* Invoice table -> cards. data-label is rendered by the row builder. */
+  .rbi-table-wrap { overflow-x: visible; }
+  .rbi-itable { display: block; width: 100%; min-width: 0; font-size: 13px; }
+  .rbi-itable thead { display: none; }
+  .rbi-itable tbody { display: block; padding: 12px; }
+  .rbi-itable tbody tr.rbi-igroup { display: block; }
+  .rbi-itable tbody tr.rbi-igroup td {
+    display: block; width: auto; padding: 9px 11px; border: 0; border-radius: 9px;
+    background: var(--rbi-surface-2); color: var(--rbi-muted);
+    font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+  }
+  .rbi-itable tbody tr.rbi-igroup + tr.rbi-inv-row { margin-top: 8px; }
+  .rbi-itable tbody tr.rbi-inv-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(120px, auto);
+    grid-template-areas:
+      "invoice status"
+      "customer customer"
+      "month due"
+      "revenue revenue"
+      "fee total"
+      "actions actions";
+    gap: 9px 12px;
+    margin: 0 0 10px; padding: 14px;
+    border: 1px solid var(--rbi-line); border-radius: 14px;
+    background: var(--rbi-card); box-shadow: var(--rbi-shadow-sm);
+    cursor: pointer;
+  }
+  .rbi-itable tbody tr.rbi-inv-row:last-child { margin-bottom: 0; }
+  .rbi-itable tbody tr.rbi-inv-row:hover { background: var(--rbi-card); }
+  .rbi-itable tbody tr.rbi-inv-row > td {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    padding: 0; border: 0; text-align: left; white-space: normal;
+    color: var(--rbi-ink-2);
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td::before {
+    content: attr(data-label);
+    font-size: 9px; line-height: 1.2; font-weight: 750; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--rbi-muted);
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(1) { grid-area: invoice; align-self: start; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(2) { grid-area: customer; padding-bottom: 2px; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(3) { grid-area: month; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(4) {
+    grid-area: revenue; flex-direction: row; align-items: baseline; justify-content: space-between;
+    margin-top: 1px; padding-top: 9px; border-top: 1px solid var(--rbi-line-soft);
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(5) {
+    grid-area: fee; flex-direction: row; align-items: baseline; justify-content: space-between;
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(6) {
+    grid-area: total; flex-direction: row; align-items: baseline; justify-content: space-between;
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(7) { grid-area: status; align-items: flex-end; justify-self: end; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(8) { grid-area: due; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(9) {
+    grid-area: actions; padding-top: 10px; border-top: 1px solid var(--rbi-line-soft);
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(1)::before,
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(2)::before,
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(7)::before,
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(9)::before { display: none; }
+  .rbi-inv-row .rbi-inv-no { font-size: 16px; font-weight: 800; letter-spacing: -.2px; color: var(--rbi-ink); }
+  .rbi-inv-row .rbi-inv-customer {
+    max-width: none; overflow: visible; white-space: normal;
+    font-size: 14.5px; font-weight: 700; color: var(--rbi-ink);
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(3),
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(8) { font-size: 12.5px; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(4) { font-size: 12.5px; color: var(--rbi-muted); }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(5) { font-size: 12.5px; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(6) {
+    font-size: 15px; font-weight: 800; color: var(--rbi-primary-dark);
+  }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(6)::before { color: var(--rbi-muted); font-weight: 750; }
+  .rbi-inv-row .rbi-inv-actions { width: 100%; justify-content: flex-end; gap: 8px; }
+  .rbi-inv-row .rbi-iconbtn { width: 40px; height: 40px; border-radius: 9px; }
+  .rbi-inv-row .rbi-iconbtn .rbi-ico { width: 17px; height: 17px; }
+
+  /* Pricing tables -> bracket cards. Used in Settings and the customer form. */
+  .rbi-price-wrap { overflow-x: visible; }
+  .rbi-price-table { display: block; width: 100%; min-width: 0; }
+  .rbi-price-table thead { display: none; }
+  .rbi-price-table tbody { display: flex; flex-direction: column; gap: 10px; }
+  .rbi-price-table tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px;
+    padding: 12px; border: 1px solid var(--rbi-line); border-radius: 12px;
+    background: var(--rbi-card);
+  }
+  .rbi-price-table tbody td {
+    display: flex; flex-direction: column; gap: 3px;
+    min-width: 0; padding: 0; border: 0; text-align: left; vertical-align: top;
+  }
+  .rbi-price-table tbody td::before {
+    content: attr(data-label);
+    font-size: 9px; line-height: 1.2; font-weight: 750; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--rbi-muted);
+  }
+  .rbi-price-table tbody td:first-child {
+    grid-column: 1 / -1; padding-bottom: 8px; border-bottom: 1px solid var(--rbi-line-soft);
+    color: var(--rbi-ink); font-size: 13px; font-weight: 700;
+  }
+  .rbi-price-table tbody td:first-child::before { display: none; }
+  .rbi-price-table tbody td:nth-child(4) { text-align: left; }
+  .rbi-price-table .rbi-unit-field { width: 100%; }
+  .rbi-price-table .rbi-px-input,
+  .rbi-price-table .rbi-cux-input,
+  .rbi-price-table .rbi-unit-field .rbi-input { width: 100%; }
+  .rbi-price-table .rbi-px-input.rbi-px-input-wide { width: 100%; min-width: 0; }
+}
+
+@media (max-width: 640px) {
+  .rbi-side { padding: 12px 14px; gap: 10px; }
+  .rbi-side-cta { display: none; }
+  .rbi-nav {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px; overflow: visible; padding-bottom: 0;
+  }
+  .rbi-nav .rbi-tab-btn { width: 100%; min-height: 36px; padding: 0 9px; font-size: 12.5px; }
+  .rbi-nav .rbi-tab-btn .rbi-ico { width: 16px; height: 16px; }
+  .rbi-main { padding: 16px 12px 30px; }
+  .rbi-topbar { gap: 10px; margin-bottom: 16px; }
+  .rbi-page-title { font-size: 18px; }
+  .rbi-page-sub { font-size: 12.5px; }
+  .rbi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rbi-stat { padding: 12px; }
+  .rbi-stat-value { font-size: 19px; }
+  .rbi-card:not(.rbi-table-card) { padding: 14px; }
+  .rbi-form-section { padding: 14px; }
+  .rbi-form-grid { gap: 10px; }
+
+  /* Toolbars: one search row, then two-column filters and actions. */
+  #rbi-inv-card .rbi-table-toolbar,
+  #rbi-cu-card .rbi-table-toolbar {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px; padding: 12px;
+  }
+  #rbi-inv-card .rbi-table-toolbar .rbi-search,
+  #rbi-cu-card .rbi-table-toolbar .rbi-search { grid-column: 1 / -1; }
+  #rbi-inv-card .rbi-table-toolbar .rbi-spacer,
+  #rbi-cu-card .rbi-table-toolbar .rbi-spacer { display: none; }
+  #rbi-inv-card .rbi-table-toolbar .rbi-select,
+  #rbi-cu-card .rbi-table-toolbar .rbi-select { width: 100%; min-width: 0; }
+  #rbi-cu-card .rbi-table-toolbar #rbi-cu-status-filter { grid-column: 1 / -1; }
+  #rbi-inv-card .rbi-table-toolbar .rbi-count-chip,
+  #rbi-cu-card .rbi-table-toolbar .rbi-count-chip { grid-column: 1 / -1; justify-self: start; }
+  #rbi-cu-card .rbi-table-toolbar #rbi-cu-refresh,
+  #rbi-cu-card .rbi-table-toolbar #rbi-btn-new-customer { width: 100%; }
+  .rbi-inv-totals { grid-template-columns: 1fr; }
+  .rbi-inv-total-item {
+    flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; border-left: 0; border-top: 1px solid var(--rbi-line);
+  }
+  .rbi-inv-total-item:first-child { border-top: 0; }
+  .rbi-inv-total-item small { display: none; }
+
+  .rbi-cu-summary { padding: 10px 12px 0; }
+  .rbi-cu-grid { padding: 12px; gap: 10px; }
+  .rbi-cu-card { padding: 13px; }
+  .rbi-cu-card-foot .rbi-btn { flex: 1 1 calc(50% - 4px); }
+  .rbi-pager .rbi-btn { min-height: 38px; }
+
+  /* Form rows and profile controls stack cleanly. */
+  .rbi-profile-row select { flex-basis: 100%; min-width: 0; }
+  .rbi-profile-row .rbi-btn { flex: 1 1 calc(50% - 5px); }
+  .rbi-rowbtn { min-height: 38px; }
+  .rbi-email-row .rbi-iconbtn { width: 40px; height: 40px; }
+
+  /* Drawer actions: status first, then a two-column action grid. */
+  .rbi-drawer-head { padding: 14px 14px 12px; }
+  .rbi-drawer-tabs { padding: 0 14px; }
+  .rbi-drawer-tab { margin-right: 14px; }
+  .rbi-drawer-viewbar { padding-left: 14px; padding-right: 14px; }
+  .rbi-drawer-actionbar { padding: 9px 14px; gap: 8px; }
+  .rbi-status-change { width: 100%; }
+  .rbi-status-change .rbi-select { flex: 1 1 auto; min-width: 0; }
+  .rbi-drawer-actionbar .rbi-foot-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px; width: 100%;
+  }
+  .rbi-drawer-actionbar .rbi-rowbtn { width: 100%; min-height: 40px; }
+  .rbi-drawer-body { padding: 14px; }
+  .rbi-drawer-foot { padding-left: 14px; padding-right: 14px; gap: 8px; }
+  .rbi-drawer-foot .rbi-spacer { display: none; }
+  .rbi-drawer-foot #rbi-inv-cancel { flex: 1 1 40%; }
+  .rbi-drawer-foot .rbi-foot-total { flex: 1 1 auto; justify-content: flex-end; margin-left: 0; }
+  .rbi-drawer-foot #rbi-inv-save { flex: 1 1 100%; min-height: 42px; }
+
+  /* Dialog footers keep every action above the safe area. */
+  .rbi-backdrop:not(.rbi-drawer-backdrop) { padding: 12px; }
+  .rbi-backdrop:not(.rbi-drawer-backdrop) .rbi-modal {
+    display: flex; flex-direction: column;
+    max-height: calc(100vh - 24px);
+  }
+  .rbi-backdrop:not(.rbi-drawer-backdrop) .rbi-modal-body {
+    flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto;
+  }
+  .rbi-modal-foot { padding-left: 14px; padding-right: 14px; gap: 8px; }
+  .rbi-modal-foot .rbi-spacer { display: none; }
+  .rbi-modal-foot > .rbi-btn { flex: 1 1 calc(50% - 4px); }
+  .rbi-modal-foot #rbi-cu-open-app { flex-basis: 100%; }
+
+  /* Waterfall rows read as label, detail and amount instead of three columns. */
+  .rbi-breakdown { display: block; }
+  .rbi-breakdown-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 10px; padding: 8px 0;
+    border-bottom: 1px solid var(--rbi-line-soft);
+  }
+  .rbi-breakdown-row > span { display: block; padding: 0; border: 0; }
+  .rbi-breakdown-row .rbi-bd-label { grid-column: 1 / 2; font-size: 12.5px; }
+  .rbi-breakdown-row .rbi-bd-amount {
+    grid-column: 1 / 2; text-align: left; white-space: normal;
+    font-size: 11.5px; color: var(--rbi-muted);
+  }
+  .rbi-breakdown-row .rbi-bd-applied {
+    grid-column: 2 / 3; grid-row: 1 / 3; align-self: center;
+    text-align: right; white-space: nowrap;
+  }
+  .rbi-breakdown-row:last-child { border-bottom: 0; }
+}
+
+@media (max-width: 360px) {
+  .rbi-stats { grid-template-columns: 1fr; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(5) { font-size: 12px; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(6) { font-size: 14px; }
+  .rbi-price-table tbody tr { grid-template-columns: 1fr; }
+  .rbi-price-table tbody td:first-child { grid-column: 1; }
+}
+
+/* ── Live invoice line preview on the details tab ── */
+.rbi-live-preview { padding: 0; overflow: hidden; }
+.rbi-live-preview-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  padding: 16px 18px 13px; border-bottom: 1px solid var(--rbi-line-soft);
+}
+.rbi-live-preview-heading { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rbi-live-preview-count {
+  display: inline-flex; align-items: center; flex: 0 0 auto;
+  min-height: 24px; padding: 0 9px; border-radius: 999px;
+  background: var(--rbi-primary-soft); color: var(--rbi-primary-dark);
+  font-size: 10.5px; font-weight: 750; white-space: nowrap;
+}
+.rbi-live-meta {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--rbi-surface-2); border-bottom: 1px solid var(--rbi-line);
+}
+.rbi-live-meta-item {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  padding: 11px 16px; border-left: 1px solid var(--rbi-line);
+}
+.rbi-live-meta-item:first-child { border-left: 0; }
+.rbi-live-meta-item span {
+  font-size: 9.5px; font-weight: 750; letter-spacing: .07em;
+  text-transform: uppercase; color: var(--rbi-muted);
+}
+.rbi-live-meta-item strong {
+  font-size: 12.5px; font-weight: 750; line-height: 1.35; color: var(--rbi-ink);
+  overflow-wrap: anywhere;
+}
+.rbi-live-lines { padding: 14px 18px 2px; }
+.rbi-live-group { margin-bottom: 11px; }
+.rbi-live-group:last-child { margin-bottom: 0; }
+.rbi-live-group-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 6px 0 7px; border-bottom: 1px solid var(--rbi-line);
+}
+.rbi-live-group-title {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--rbi-primary-dark);
+}
+.rbi-live-group-count { font-size: 10px; font-weight: 650; color: var(--rbi-muted); white-space: nowrap; }
+.rbi-live-line {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 9px 0; border-bottom: 1px solid var(--rbi-line-soft);
+}
+.rbi-live-line:last-child { border-bottom: 0; }
+.rbi-live-line-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rbi-live-line-title { font-size: 12.5px; font-weight: 650; line-height: 1.35; color: var(--rbi-ink); }
+.rbi-live-line-sub { font-size: 11px; line-height: 1.4; color: var(--rbi-muted); }
+.rbi-live-line-amount {
+  flex: 0 0 auto; padding-top: 1px; font-size: 12.5px; font-weight: 750;
+  line-height: 1.35; white-space: nowrap; color: var(--rbi-ink);
+  font-variant-numeric: tabular-nums;
+}
+.rbi-live-empty {
+  padding: 18px 16px; border: 1px dashed var(--rbi-line-strong); border-radius: 10px;
+  background: var(--rbi-surface-2); color: var(--rbi-muted);
+  font-size: 12px; line-height: 1.5; text-align: center;
+}
+.rbi-live-totals { margin: 2px 18px 16px; padding-top: 4px; border-top: 2px solid var(--rbi-line); }
+.rbi-live-total-row {
+  display: flex; justify-content: space-between; gap: 12px; padding: 6px 0;
+  font-size: 12.5px; color: var(--rbi-ink-2);
+}
+.rbi-live-total-row > span:last-child {
+  font-weight: 700; white-space: nowrap; color: var(--rbi-ink);
+  font-variant-numeric: tabular-nums;
+}
+.rbi-live-total-row.is-grand-total {
+  margin-top: 5px; padding-top: 10px; border-top: 2px solid var(--rbi-primary);
+  font-size: 14px; font-weight: 750; color: var(--rbi-primary-dark);
+}
+.rbi-live-total-row.is-grand-total > span:last-child { font-size: 16px; color: var(--rbi-primary-dark); }
+.rbi-live-pending {
+  margin: 8px 0 4px; padding: 8px 10px; border-left: 3px solid var(--rbi-amber);
+  border-radius: 0 6px 6px 0; background: var(--rbi-amber-soft);
+  color: #92400e; font-size: 11.5px; line-height: 1.45;
+}
+@media (max-width: 640px) {
+  .rbi-live-preview-head { padding: 14px; }
+  .rbi-live-meta { grid-template-columns: 1fr; }
+  .rbi-live-meta-item { padding: 10px 14px; border-left: 0; border-top: 1px solid var(--rbi-line); }
+  .rbi-live-meta-item:first-child { border-top: 0; }
+  .rbi-live-lines { padding: 12px 14px 2px; }
+  .rbi-live-totals { margin: 2px 14px 14px; }
+}
+@media (max-width: 360px) {
+  .rbi-live-line { flex-direction: column; gap: 3px; }
+  .rbi-live-line-amount { align-self: flex-end; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   REPORTS - 2026-12-04
+   Monthly revenue and invoice amount. The two charts use independent scales
+   because ticket revenue and invoiced totals are different magnitudes.
+   ══════════════════════════════════════════════════════════════════════ */
+.rbi-rep-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  background: var(--rbi-card); border: 1px solid var(--rbi-line); border-radius: var(--rbi-radius);
+  padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--rbi-shadow-sm);
+}
+.rbi-rep-toolbar-copy { display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
+.rbi-rep-kicker {
+  font-size: 9.5px; font-weight: 750; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--rbi-muted);
+}
+.rbi-rep-period { font-size: 18px; font-weight: 750; letter-spacing: -.35px; color: var(--rbi-ink); }
+.rbi-rep-scope { font-size: 11.5px; color: var(--rbi-ink-2); }
+.rbi-rep-filters { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.rbi-rep-filter { display: flex; flex-direction: column; gap: 4px; min-width: 118px; }
+.rbi-rep-filter > span {
+  font-size: 9.5px; font-weight: 750; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--rbi-muted);
+}
+.rbi-rep-filter .rbi-select { width: auto; min-width: 118px; }
+.rbi-rep-card-head { justify-content: space-between; align-items: flex-start; }
+.rbi-rep-card-heading { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rbi-rep-card-heading .rbi-card-sub { margin: 2px 0 0; max-width: 660px; }
+.rbi-rep-legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.rbi-rep-legend-item {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 650; color: var(--rbi-ink-2); white-space: nowrap;
+}
+.rbi-rep-legend-item::before { content: ""; width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
+.rbi-rep-legend-revenue::before { background: linear-gradient(180deg, #6366f1, #4f46e5); }
+.rbi-rep-legend-invoice::before { background: linear-gradient(180deg, #14b8a6, #0f766e); }
+
+.rbi-rep-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.rbi-rep-chart-panel {
+  min-width: 0; padding: 13px 14px 11px;
+  border: 1px solid var(--rbi-line); border-radius: 12px; background: var(--rbi-surface-2);
+}
+.rbi-rep-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rbi-rep-chart-title { font-size: 12px; font-weight: 750; color: var(--rbi-ink); }
+.rbi-rep-chart-peak { font-size: 10px; font-weight: 650; color: var(--rbi-muted); white-space: nowrap; }
+.rbi-rep-chart-body {
+  display: grid; grid-template-columns: 42px minmax(0, 1fr);
+  gap: 8px; margin-top: 10px;
+}
+.rbi-rep-yaxis {
+  height: 200px; padding-bottom: 20px;
+  display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end;
+  font-size: 9px; font-weight: 600; color: var(--rbi-muted); font-variant-numeric: tabular-nums;
+}
+.rbi-rep-plot { position: relative; height: 200px; min-width: 0; }
+.rbi-rep-grid {
+  position: absolute; inset: 0 0 20px 0; display: flex; flex-direction: column;
+  justify-content: space-between; pointer-events: none;
+}
+.rbi-rep-grid span { width: 100%; border-top: 1px dashed var(--rbi-line-strong); }
+.rbi-rep-bars {
+  position: relative; z-index: 1; height: 100%;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px;
+}
+.rbi-rep-bar-slot {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-width: 0; height: 100%; text-align: center;
+}
+.rbi-rep-bar-track { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.rbi-rep-bar {
+  width: min(72%, 26px); border-radius: 5px 5px 2px 2px;
+  transition: height .2s ease, filter .15s ease;
+}
+.rbi-rep-bar:hover { filter: brightness(1.06); }
+.rbi-rep-bar-revenue { background: linear-gradient(180deg, #818cf8 0%, #4f46e5 100%); }
+.rbi-rep-bar-invoice { background: linear-gradient(180deg, #2dd4bf 0%, #0f766e 100%); }
+.rbi-rep-bar.is-zero { height: 2px !important; opacity: .18; }
+.rbi-rep-bar-label {
+  flex: 0 0 20px; height: 20px; line-height: 20px;
+  font-size: 9px; font-weight: 650; color: var(--rbi-muted); white-space: nowrap;
+}
+.rbi-rep-empty {
+  grid-column: 1 / -1; padding: 42px 18px; text-align: center;
+  border: 1px dashed var(--rbi-line-strong); border-radius: 12px;
+  background: var(--rbi-surface-2); color: var(--rbi-muted);
+  font-size: 12.5px; line-height: 1.55;
+}
+
+.rbi-rep-table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+.rbi-rep-table thead th {
+  text-align: left; white-space: nowrap;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--rbi-muted); background: var(--rbi-surface-2);
+  padding: 9px 11px; border-bottom: 1px solid var(--rbi-line);
+}
+.rbi-rep-table thead th.rbi-num,
+.rbi-rep-table tbody td.rbi-num { text-align: right; }
+.rbi-rep-table tbody td {
+  padding: 10px 11px; border-bottom: 1px solid var(--rbi-line-soft);
+  vertical-align: middle; color: var(--rbi-ink-2);
+}
+.rbi-rep-table tbody tr:last-child td { border-bottom: 0; }
+.rbi-rep-table tbody tr:hover { background: var(--rbi-surface-2); }
+.rbi-rep-table tbody td.rbi-num {
+  white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 650; color: var(--rbi-ink);
+}
+.rbi-rep-month { font-weight: 700; white-space: nowrap; color: var(--rbi-ink); }
+.rbi-rep-change { min-width: 126px; }
+.rbi-rep-delta {
+  display: block; font-size: 11.5px; font-weight: 750; line-height: 1.3;
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.rbi-rep-delta-pct { display: block; margin-top: 1px; font-size: 10px; font-weight: 650; line-height: 1.3; }
+.rbi-rep-delta.is-up, .rbi-rep-delta-pct.is-up { color: var(--rbi-green); }
+.rbi-rep-delta.is-down, .rbi-rep-delta-pct.is-down { color: var(--rbi-red); }
+.rbi-rep-delta.is-flat, .rbi-rep-delta-pct.is-flat { color: var(--rbi-muted); }
+.rbi-rep-empty-row td {
+  padding: 34px 16px !important; text-align: center !important;
+  color: var(--rbi-muted) !important; font-size: 12.5px; font-weight: 500 !important;
+}
+
+@media (max-width: 760px) {
+  .rbi-rep-toolbar { align-items: flex-start; }
+  .rbi-rep-filters { width: 100%; }
+  .rbi-rep-filter { flex: 1 1 0; min-width: 0; }
+  .rbi-rep-filter .rbi-select { width: 100%; min-width: 0; }
+  .rbi-rep-charts { grid-template-columns: 1fr; }
+  .rbi-rep-table, .rbi-rep-table tbody { display: block; width: 100%; }
+  .rbi-rep-table thead { display: none; }
+  .rbi-rep-table tbody tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px 12px; margin-bottom: 10px; padding: 13px;
+    border: 1px solid var(--rbi-line); border-radius: 12px;
+    background: var(--rbi-card); box-shadow: var(--rbi-shadow-sm);
+  }
+  .rbi-rep-table tbody tr:last-child { margin-bottom: 0; }
+  .rbi-rep-table tbody td {
+    display: flex; flex-direction: column; gap: 3px; min-width: 0;
+    padding: 0; border: 0; text-align: left; white-space: normal;
+  }
+  .rbi-rep-table tbody td::before {
+    content: attr(data-label);
+    font-size: 9px; line-height: 1.2; font-weight: 750; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--rbi-muted);
+  }
+  .rbi-rep-table tbody td:first-child {
+    grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between;
+    padding-bottom: 8px; border-bottom: 1px solid var(--rbi-line-soft);
+  }
+  .rbi-rep-table tbody td:first-child::before { display: none; }
+  .rbi-rep-table tbody td.rbi-num { text-align: left; }
+  .rbi-rep-table tbody td:nth-child(6) {
+    grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between;
+    padding-top: 8px; border-top: 1px solid var(--rbi-line-soft);
+  }
+  .rbi-rep-table tbody td:nth-child(6)::before { text-align: left; }
+  .rbi-rep-table tbody tr.rbi-rep-idle-row { grid-template-columns: 1fr; gap: 3px; padding: 10px 12px; }
+  .rbi-rep-table tbody tr.rbi-rep-idle-row td { display: none; }
+  .rbi-rep-table tbody tr.rbi-rep-idle-row td:first-child {
+    display: flex; grid-column: 1; padding-bottom: 0; border-bottom: 0;
+  }
+  .rbi-rep-table tbody tr.rbi-rep-idle-row td:first-child::after {
+    content: "No activity"; font-size: 10.5px; font-weight: 600; color: var(--rbi-muted);
+  }
+  .rbi-rep-table tbody tr.rbi-rep-empty-row { display: block; }
+  .rbi-rep-table tbody tr.rbi-rep-empty-row td { display: block; text-align: center !important; }
+  .rbi-rep-table tbody tr.rbi-rep-empty-row td::before { display: none; }
+}
+
+@media (max-width: 640px) {
+  .rbi-nav .rbi-tab-btn[data-tab="reports"] { grid-column: 1 / -1; }
+  .rbi-rep-toolbar { padding: 14px; gap: 12px; }
+  .rbi-rep-period { font-size: 16px; }
+  .rbi-rep-filters { flex-direction: column; align-items: stretch; }
+  .rbi-rep-filter { width: 100%; }
+  .rbi-rep-card-head { gap: 8px; }
+  .rbi-rep-legend { gap: 9px; }
+  .rbi-rep-chart-panel { padding: 12px 12px 9px; }
+  .rbi-rep-chart-body { grid-template-columns: 34px minmax(0, 1fr); gap: 6px; }
+  .rbi-rep-yaxis { height: 188px; padding-bottom: 18px; font-size: 8.5px; }
+  .rbi-rep-plot { height: 188px; }
+  .rbi-rep-grid { inset: 0 0 18px 0; }
+  .rbi-rep-bars { gap: 3px; }
+  .rbi-rep-bar-label { flex-basis: 18px; height: 18px; line-height: 18px; font-size: 8.5px; }
+}
+
+@media (max-width: 360px) {
+  .rbi-rep-chart-body { grid-template-columns: 30px minmax(0, 1fr); }
+  .rbi-rep-chart-peak { display: none; }
+  .rbi-rep-bar-label { font-size: 8px; }
 }

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const PORT = 9222;
-const BUILD = '2026-11-07-3';
+const BUILD = '2026-12-01-3';
 const SHOT_DIR = path.join(__dirname, 'qa-shots');
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 
@@ -107,14 +107,14 @@ async function main() {
 	check('Company sample starts with one selected set', s.keys.length === 1 && s.keys[0] === 'company-account', JSON.stringify(s.keys));
 	check('Picker lists all 12 question sets', s.packCount === 12, s.packCount);
 	check('Chip label says Question sets', s.chipTitle === 'Question sets', s.chipTitle);
-	check('One set keeps the 10-section profile', s.sections.length === 10, s.sections.length);
+	check('One set keeps the 12-section profile', s.sections.length === 12, s.sections.length);
 	await screenshot('question-set-picker');
 
 	await click('[data-profile-toggle="software-discovery"]');
 	await sleep(250);
 	s = await state();
 	check('Second set adds its sections', s.keys.length === 2 && s.keys.indexOf('software-discovery') > -1, JSON.stringify(s.keys));
-	check('Combination has 12 unique sections', s.sections.length === 12, s.sections.length);
+	check('Combination has 14 unique sections', s.sections.length === 14, s.sections.length);
 	check('Combination chip says 2 question sets', s.chipLabel.indexOf('2 question sets') > -1, s.chipLabel);
 	check('Technical infrastructure appears once', s.sections.filter(function (id) { return id.indexOf('technical-infrastructure') > -1; }).length === 1, JSON.stringify(s.sections));
 	check('Software tools appears once', s.sections.filter(function (id) { return id.indexOf('software-tools') > -1; }).length === 1, JSON.stringify(s.sections));
@@ -123,9 +123,9 @@ async function main() {
 	await sleep(250);
 	s = await state();
 	check('Third set adds support and SLA', s.keys.length === 3 && s.keys.indexOf('support-sla') > -1, JSON.stringify(s.keys));
-	check('Three-set combination has 13 unique sections', s.sections.length === 13, s.sections.length);
+	check('Three-set combination has 15 unique sections', s.sections.length === 15, s.sections.length);
 	check('Chip reports the combination size', s.chipLabel.indexOf('3 question sets') > -1, s.chipLabel);
-	check('Chip sub reports combined sections', s.chipSub.indexOf('13 sections') > -1, s.chipSub);
+	check('Chip sub reports combined sections', s.chipSub.indexOf('15 sections') > -1, s.chipSub);
 	check('No duplicate section ids', new Set(s.sections).size === s.sections.length, JSON.stringify(s.sections));
 	check('Exactly three checkboxes are selected', s.checkedPacks.length === 3, JSON.stringify(s.checkedPacks));
 	check('Legacy profileKey keeps the first set', s.legacyKey === 'company-account', s.legacyKey);
@@ -134,7 +134,7 @@ async function main() {
 	await click('[data-profile-toggle="support-sla"]');
 	await sleep(250);
 	s = await state();
-	check('Removing a set drops its unique section', s.keys.length === 2 && s.sections.length === 12, s.keys.length + ' / ' + s.sections.length);
+	check('Removing a set drops its unique section', s.keys.length === 2 && s.sections.length === 14, s.keys.length + ' / ' + s.sections.length);
 	await click('[data-profile-toggle="support-sla"]');
 	await sleep(250);
 
@@ -142,7 +142,7 @@ async function main() {
 	await sleep(300);
 	s = await state();
 	check('Type switch keeps all three sets', s.type === 'person' && s.keys.length === 3, s.type + ' / ' + JSON.stringify(s.keys));
-	check('Type switch keeps all 13 sections', s.sections.length === 13, s.sections.length);
+	check('Type switch keeps all 14 sections', s.sections.length === 14, s.sections.length);
 	check('All sets remain available after type switch', s.packCount === 12 && s.checkedPacks.length === 3, s.packCount + ' / ' + s.checkedPacks.length);
 	check('Type switch does not change the combination chip', s.chipLabel.indexOf('3 question sets') > -1, s.chipLabel);
 
@@ -150,14 +150,14 @@ async function main() {
 	await sleep(250);
 	s = await state();
 	check('Clear removes every set', s.keys.length === 0 && s.legacyKey === '', JSON.stringify(s.keys));
-	check('Clear leaves only basic sections', s.sections.length === 3, s.sections.length);
+	check('Clear leaves only basic sections', s.sections.length === 4, s.sections.length);
 	check('Clear clears focus', Array.isArray(s.focus) && s.focus.length === 0, JSON.stringify(s.focus));
 	check('Clear leaves all sets available', s.packCount === 12 && s.checkedPacks.length === 0, s.packCount);
 
 	await click('[data-profile-toggle="company-account"]');
 	await sleep(250);
 	s = await state();
-	check('Single set restores the 10-section profile', s.keys.length === 1 && s.sections.length === 10, s.keys.length + ' / ' + s.sections.length);
+	check('Single set restores the 11-section profile', s.keys.length === 1 && s.sections.length === 11, s.keys.length + ' / ' + s.sections.length);
 
 	await click('[data-profile-toggle="support-sla"]');
 	await sleep(250);
@@ -168,7 +168,7 @@ async function main() {
 	await waitFor('!document.querySelector("#cp-modal-overlay.open")', 'library close after use only');
 	await sleep(250);
 	s = await state();
-	check('Use only collapses a combination', s.keys.length === 1 && s.keys[0] === 'company-account' && s.sections.length === 10, JSON.stringify(s.keys) + ' / ' + s.sections.length);
+	check('Use only collapses a combination', s.keys.length === 1 && s.keys[0] === 'company-account' && s.sections.length === 11, JSON.stringify(s.keys) + ' / ' + s.sections.length);
 
 	await click('#cp-manage-profiles');
 	await waitFor('!!document.querySelector("#cp-modal-overlay.open")', 'library');
