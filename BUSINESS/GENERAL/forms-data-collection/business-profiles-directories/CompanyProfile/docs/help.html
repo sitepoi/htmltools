@@ -14,37 +14,79 @@
   tool works is its SSOT document (<a href="ssot.html">SSOT</a>) -
   this file explains the same behavior for end users, in plain words.
   Generated from the tool code + SSOT + AI chat by
-  scripts/generate-docs.js. Updated: 2026-09-21.
+  scripts/generate-docs.js. Updated: 2026-12-04.
 </p>
 
 <!-- GENERATED-START - generate-docs.js replaces the content between the two markers -->
 <h2 id="overview">1. Overview</h2>
-<p>[What the tool is, in one plain sentence.]</p>
-<p>[Who it is for and why they use it.]</p>
+<p>Company Profile is one saved company record that other tools can read: identity, contacts, capabilities, tax details, invoicing details and the payment methods clients should use.</p>
+<p>Use it when you need one clean source for company facts and invoice payment instructions, instead of copying the same details into every document.</p>
 
 <h2 id="before">2. Before you start</h2>
 <ul>
-  <li>[Permission or setup the user needs]</li>
-  <li>[Where to find the tool in the UI]</li>
+  <li>You need write access to edit the profile. A read-only profile still shows every saved value.</li>
+  <li>Choose the profile setup first: the industry, template or coverage areas decide which sections appear in the sidebar.</li>
+  <li>Invoice logos need the upload capability or a public image URL. Payment links must use HTTPS.</li>
+  <li>Attachments use the upload capability. If uploads are disabled, the attachment button is replaced by an explanation.</li>
 </ul>
 
 <h2 id="howto">3. Step by step</h2>
 <ol>
-  <li>[Step 1 - exact click or action]</li>
-  <li>[Step 2]</li>
-  <li>[Step 3]</li>
+  <li>Open <strong>Basic Information</strong> and set the legal name, company type and the profile setup.</li>
+  <li>Work through the sidebar sections. Each repeating list uses cards: add a record, open its Edit action, then Save.</li>
+  <li>Open <strong>Invoicing</strong> to set the invoice footer note, logo and payment methods.</li>
+  <li>In <strong>Payment methods</strong>, choose <strong>+ Add payment method</strong>, pick the type, fill the required details and save.</li>
+  <li>Use the card actions to edit, enable or disable, set the default, reorder, or delete a method.</li>
 </ol>
 
-<h2 id="faq">4. Common questions</h2>
+<h2 id="payment-methods">4. Payment methods</h2>
+<p>Payment methods tell invoice tools how clients can pay. Any number of methods can be stored; only enabled methods are used on new invoices.</p>
+<table>
+  <tr><th>Type</th><th>Details</th></tr>
+  <tr><td>Bank transfer</td><td>Payee, bank, account holder, banking region and the fields for that region. Canada uses transit, institution and account; the US uses ABA routing and account; Europe uses IBAN and SWIFT/BIC; the UK uses sort code and account; Australia uses BSB and account.</td></tr>
+  <tr><td>Interac e-Transfer</td><td>Payee, an email address and/or a phone number, plus instructions.</td></tr>
+  <tr><td>Credit-card link</td><td>A public HTTPS payment page. Never enter card numbers or CVV codes.</td></tr>
+  <tr><td>Cheque</td><td>Who the cheque is payable to, plus mailing instructions.</td></tr>
+  <tr><td>Cash / Other</td><td>A label and clear payment instructions.</td></tr>
+</table>
+<ul>
+  <li><strong>Banking region:</strong> choose it first. The form then shows only the details that exist in that region, so IBAN, routing and transit do not all appear at once. Changing the region keeps values you already typed but hides the fields that do not apply.</li>
+  <li><strong>Canada:</strong> account number, 5-digit transit number, 3-digit institution number, and an optional designation number for forms that use that label.</li>
+  <li><strong>United States:</strong> account number and 9-digit ABA routing number. <strong>Europe:</strong> IBAN and SWIFT/BIC. <strong>United Kingdom:</strong> sort code, account number and optional IBAN.</li>
+  <li><strong>Default:</strong> exactly one enabled method is the default. Setting another default clears the earlier one. If the default is disabled or deleted, the first enabled method becomes the default.</li>
+  <li><strong>Order:</strong> use the up and down buttons. Invoice tools follow this order and show the default first.</li>
+  <li><strong>Disabled:</strong> the method stays saved for later but is not used on new invoices.</li>
+  <li><strong>Masking:</strong> account, routing and IBAN values are masked in the list. Open Edit to see and change the saved value.</li>
+  <li><strong>Attachments:</strong> add up to 5 files, such as a direct deposit form or void cheque. PDF, PNG, JPG or WebP, up to 10 MB each. Uploaded files are stored by the CMS; only the link and file information are saved. Remove an attachment in the editor, then save the method.</li>
+  <li><strong>Legacy fallback:</strong> the older Payment instructions text is kept. Invoice tools use it only when no payment method is enabled.</li>
+  <li><strong>Read-only:</strong> add, edit, default, enable/disable, ordering and delete actions are hidden. Saved attachment links remain available.</li>
+</ul>
+<p><strong>Invoice builder note:</strong> the payment list is saved and ready for invoice tools. The invoice builder is updated separately; until that integration lands it keeps using the legacy Payment instructions.</p>
+
+<h2 id="faq">5. Common questions</h2>
 <table>
   <tr><th>Question</th><th>Answer</th></tr>
-  <tr><td>[Question]</td><td>[Short answer]</td></tr>
+  <tr><td>Which method appears on an invoice?</td><td>Every enabled method appears; the default method is shown first. Disabled methods are skipped.</td></tr>
+  <tr><td>Can I keep several bank accounts?</td><td>Yes. Add each account as its own bank-transfer method and mark the one clients should use as the default.</td></tr>
+  <tr><td>Why is the account number shortened?</td><td>The list shows only the last four characters. Edit the method to see the full saved value.</td></tr>
+  <tr><td>What happens if I remove the default?</td><td>The first enabled method becomes the new default. If no method is enabled, the legacy payment instructions are used.</td></tr>
+  <tr><td>Can I store card details?</td><td>No. Store only an HTTPS payment link. Never store card numbers, CVV codes, banking passwords or Interac security answers.</td></tr>
+  <tr><td>Why can I not see an IBAN field?</td><td>The banking region decides which fields are shown. Choose Europe or Other international when the account uses IBAN; US and Canadian accounts use local routing details instead.</td></tr>
+  <tr><td>Can I attach a direct deposit form?</td><td>Yes. Open the payment method, add the PDF or image under Attachments, then save the method. A removed attachment is only discarded when you save.</td></tr>
+  <tr><td>Why is a payment method missing from an old invoice?</td><td>Saved invoices keep a snapshot. Changing the profile updates new invoices, not invoices that were already issued.</td></tr>
 </table>
 
-<h2 id="troubleshooting">5. Troubleshooting</h2>
+<h2 id="troubleshooting">6. Troubleshooting</h2>
 <table>
   <tr><th>Problem</th><th>What to do</th></tr>
-  <tr><td>[Problem]</td><td>[Fix]</td></tr>
+  <tr><td>The save fails with a payment field message.</td><td>Fix the highlighted field. An enabled bank transfer needs a payee and an account number or IBAN; Interac needs an email or phone; a card link needs HTTPS; a cheque needs a payable-to name.</td></tr>
+  <tr><td>The Add payment method button is missing.</td><td>The profile is read-only. Ask for write access or open it in an editable context.</td></tr>
+  <tr><td>A method is not shown on an invoice.</td><td>Enable it, check its display order, and confirm the invoice was created after the change.</td></tr>
+  <tr><td>The IBAN or SWIFT code is rejected.</td><td>Remove spaces and check the country format. A valid IBAN passes its checksum; SWIFT/BIC is 8 or 11 letters and digits.</td></tr>
+  <tr><td>The Canadian transit or institution number is rejected.</td><td>Use exactly 5 digits for the transit number and 3 digits for the institution number. Find them on a void cheque or direct deposit form.</td></tr>
+  <tr><td>The US routing number is rejected.</td><td>Use the 9-digit ABA routing number. The app checks its checksum, so a copied or incomplete number fails.</td></tr>
+  <tr><td>The attachment upload is rejected.</td><td>Use a PDF, PNG, JPG or WebP file no larger than 10 MB, and keep at most 5 attachments on one method.</td></tr>
+  <tr><td>Payment instructions are used instead of the methods.</td><td>No method is enabled. Enable at least one method and save.</td></tr>
 </table>
 <!-- GENERATED-END -->
 

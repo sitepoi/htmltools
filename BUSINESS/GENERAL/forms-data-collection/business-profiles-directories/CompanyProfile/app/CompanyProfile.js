@@ -125,9 +125,21 @@ var PAYMENT_METHOD_TYPES = [
 var PAYMENT_METHOD_STRING_FIELDS = [
 	'payeeName', 'bankName', 'accountHolder', 'accountNumber',
 	'transitNumber', 'institutionNumber', 'routingNumber', 'iban', 'swift',
+	'bankRegion', 'designationNumber', 'sortCode', 'bsb',
 	'branchAddress', 'interacEmail', 'interacPhone', 'paymentUrl', 'chequePayableTo',
 	'instructions', 'notes', 'updatedAt'
 ];
+var PAYMENT_BANK_REGIONS = [
+	{ id: 'canada', label: 'Canada' },
+	{ id: 'united-states', label: 'United States' },
+	{ id: 'europe', label: 'Europe (IBAN)' },
+	{ id: 'united-kingdom', label: 'United Kingdom' },
+	{ id: 'australia', label: 'Australia' },
+	{ id: 'other', label: 'Other international' }
+];
+var PAYMENT_BANK_REGION_DEFAULT = 'canada';
+var PAYMENT_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+var PAYMENT_ATTACHMENT_LIMIT = 5;
 var PAYMENT_METHOD_DEFAULT_CURRENCY = 'CAD';
 var paymentMethodDraft = null;
 
@@ -182,6 +194,7 @@ var ICON_PATHS = {
 	share: '<circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 10.9 7.6-3.7M8.2 13.1l7.6 3.7"/>',
 	chart: '<path d="M4 20V4M4 20h16"/><path d="M8 20v-5M12.5 20V9M17 20v-7.5"/>',
 	folder: '<path d="M3 7.2a2 2 0 0 1 2-2h3.6l2 2.2H19a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.2Z"/>',
+	file: '<path d="M6 3.5h7l5 5v12H6z"/><path d="M13 3.5v5h5M9 13h6M9 16.5h4"/>',
 	check: '<path d="m5 12.5 4.5 4.5L19 7"/>',
 	plus: '<path d="M12 5v14M5 12h14"/>',
 	chevronLeft: '<path d="m14.5 6-6 6 6 6"/>',
@@ -304,6 +317,7 @@ function saveDB() {
 	if (indicator) { indicator.className = 'cp-save-indicator saving'; }
 	saveTimeout = setTimeout(function() {
 		normalizeResearchProductSources(DB.companyResearch);
+		if (DB.invoicing) DB.invoicing.paymentMethods = normalizePaymentMethods(DB.invoicing.paymentMethods);
 		selfSaving = true;
 		tool.setValue(DB);
 		selfSaving = false;
@@ -2186,7 +2200,12 @@ tool.onReady(function(val, fields) {
 		openRecordViewId = ''; openRecordIndex = -1; recordEditorDraft = null; openFieldGroupId = '';
 		loadDB(v); renderAll(); updateHeaderName();
 	});
-	tool.onReadonlyChange(function(ro) { isReadOnly = ro; lockUI(ro); renderProfileSetup(); });
+	tool.onReadonlyChange(function(ro) {
+		isReadOnly = ro;
+		lockUI(ro);
+		renderProfileSetup();
+		renderPaymentMethods();
+	});
 	tool.onFieldsChange(function(f) { /* react to sibling fields if needed */ });
 	tool.resize();
 });
@@ -5670,6 +5689,63 @@ function validPaymentCurrency(value) {
 	return /^[A-Z]{3}$/.test(code) ? code : PAYMENT_METHOD_DEFAULT_CURRENCY;
 }
 
+function validPaymentBankRegion(value) {
+	var regionId = String(value || '').trim();
+	for (var i = 0; i < PAYMENT_BANK_REGIONS.length; i++) {
+		if (PAYMENT_BANK_REGIONS[i].id === regionId) return regionId;
+	}
+	return '';
+}
+
+function paymentBankRegionLabel(regionId) {
+	for (var i = 0; i < PAYMENT_BANK_REGIONS.length; i++) {
+		if (PAYMENT_BANK_REGIONS[i].id === regionId) return PAYMENT_BANK_REGIONS[i].label;
+	}
+	return 'Other international';
+}
+
+function inferPaymentBankRegion(raw) {
+	var explicitRegion = validPaymentBankRegion(raw.bankRegion);
+	if (explicitRegion) return explicitRegion;
+	var country = String(raw.bankCountry || raw.bankAccountCountry || '').trim().toLowerCase();
+	if (country === 'ca' || country === 'canada') return 'canada';
+	if (country === 'us' || country === 'usa' || country === 'united states') return 'united-states';
+	if (country === 'gb' || country === 'uk' || country === 'united kingdom') return 'united-kingdom';
+	if (country === 'au' || country === 'australia') return 'australia';
+	if (country && country !== 'other') return 'other';
+	if (String(raw.iban || '').trim()) return 'europe';
+	if (String(raw.transitNumber || '').trim() || String(raw.institutionNumber || '').trim() || String(raw.designationNumber || '').trim()) return 'canada';
+	if (String(raw.routingNumber || '').trim()) return 'united-states';
+	if (String(raw.sortCode || '').trim()) return 'united-kingdom';
+	if (String(raw.bsb || '').trim()) return 'australia';
+	if (String(raw.currency || '').trim().toUpperCase() === 'CAD') return 'canada';
+	return 'other';
+}
+
+function normalizePaymentAttachments(value) {
+	if (!Array.isArray(value)) return [];
+	var attachments = [];
+	var seenIds = {};
+	for (var i = 0; i < value.length; i++) {
+		var raw = value[i];
+		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+		var attachment = {};
+		Object.keys(raw).forEach(function (key) { attachment[key] = raw[key]; });
+		attachment.url = String(raw.url || '').trim().slice(0, 1000);
+		if (!attachment.url) continue;
+		attachment.id = String(raw.id || '').trim();
+		if (!attachment.id || seenIds[attachment.id]) attachment.id = newId('pa');
+		seenIds[attachment.id] = true;
+		attachment.name = String(raw.name || '').trim().slice(0, 180) || 'Attachment';
+		attachment.type = String(raw.type || '').trim().toLowerCase().slice(0, 120);
+		var bytes = Number(raw.size);
+		attachment.size = isFinite(bytes) && bytes > 0 ? Math.round(bytes) : 0;
+		attachment.uploadedAt = String(raw.uploadedAt || '').trim().slice(0, 40);
+		attachments.push(attachment);
+	}
+	return attachments;
+}
+
 function paymentMethodDefaults() {
 	return {
 		id: newId('pm'),
@@ -5681,13 +5757,17 @@ function paymentMethodDefaults() {
 		displayOrder: 0,
 		payeeName: '',
 		bankName: '',
+		bankRegion: PAYMENT_BANK_REGION_DEFAULT,
 		accountHolder: '',
 		accountNumber: '',
 		transitNumber: '',
 		institutionNumber: '',
+		designationNumber: '',
 		routingNumber: '',
 		iban: '',
 		swift: '',
+		sortCode: '',
+		bsb: '',
 		branchAddress: '',
 		interacEmail: '',
 		interacPhone: '',
@@ -5695,6 +5775,7 @@ function paymentMethodDefaults() {
 		chequePayableTo: '',
 		instructions: '',
 		notes: '',
+		attachments: [],
 		updatedAt: ''
 	};
 }
@@ -5728,23 +5809,23 @@ function normalizePaymentMethods(value) {
 			var key = PAYMENT_METHOD_STRING_FIELDS[s];
 			method[key] = String(raw[key] === undefined || raw[key] === null ? '' : raw[key]).trim();
 		}
+		if (method.type === 'bank-transfer') method.bankRegion = inferPaymentBankRegion(raw);
+		method.attachments = normalizePaymentAttachments(raw.attachments);
 		methods.push(method);
 	}
 	methods.sort(function (a, b) { return a.displayOrder - b.displayOrder; });
 	methods.forEach(function (method, index) { method.displayOrder = index; });
-	var hadDefault = false;
 	methods.forEach(function (method) {
-		if (method.isDefault) {
-			hadDefault = true;
-			if (!method.enabled) method.isDefault = false;
-		}
+		if (method.isDefault && !method.enabled) method.isDefault = false;
 	});
 	var enabledMethods = methods.filter(function (method) { return method.enabled; });
 	var defaultMethods = enabledMethods.filter(function (method) { return method.isDefault; });
 	if (defaultMethods.length > 1) {
 		for (var d = 1; d < defaultMethods.length; d++) defaultMethods[d].isDefault = false;
 	}
-	if (hadDefault && !defaultMethods.length && enabledMethods.length) enabledMethods[0].isDefault = true;
+	// Enabled methods always keep one default; disabling or removing the
+	// current default promotes the first enabled method in display order.
+	if (enabledMethods.length && !defaultMethods.length) enabledMethods[0].isDefault = true;
 	return methods;
 }
 
@@ -5771,21 +5852,88 @@ function maskPaymentValue(value) {
 	return '•••• ' + text.slice(-4);
 }
 
+function safePaymentAttachmentUrl(value) {
+	var url = String(value || '').trim();
+	return /^(https?:\/\/|blob:|\/)/i.test(url) ? url : '';
+}
+
+function formatPaymentAttachmentSize(bytes) {
+	var size = Number(bytes);
+	if (!isFinite(size) || size <= 0) return '';
+	if (size < 1024) return Math.round(size) + ' B';
+	if (size < 1024 * 1024) return Math.round(size / 1024) + ' KB';
+	return (size / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function paymentAttachmentTypeLabel(attachment) {
+	var type = String((attachment && attachment.type) || '').toLowerCase();
+	if (type === 'application/pdf') return 'PDF';
+	if (type === 'image/png') return 'PNG';
+	if (type === 'image/jpeg') return 'JPG';
+	if (type === 'image/webp') return 'WebP';
+	var name = String((attachment && attachment.name) || '');
+	var match = name.match(/\.([a-z0-9]+)$/i);
+	return match ? match[1].toUpperCase() : 'File';
+}
+
+function paymentAttachmentMeta(attachment) {
+	var parts = [];
+	var typeLabel = paymentAttachmentTypeLabel(attachment);
+	if (typeLabel) parts.push(typeLabel);
+	var sizeLabel = formatPaymentAttachmentSize(attachment && attachment.size);
+	if (sizeLabel) parts.push(sizeLabel);
+	return parts.join(' · ');
+}
+
+function paymentAttachmentLinksHtml(attachments) {
+	var items = normalizePaymentAttachments(attachments);
+	if (!items.length) return '';
+	var links = '';
+	for (var i = 0; i < items.length; i++) {
+		var attachment = items[i];
+		var href = safePaymentAttachmentUrl(attachment.url);
+		var body = iconSvg('file') + '<span>' + esc(attachment.name) + '</span>';
+		links += href
+			? '<a class="cp-payment-attachment-link" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + body + '</a>'
+			: '<span class="cp-payment-attachment-link">' + body + '</span>';
+	}
+	return '<div class="cp-payment-attachments-read"><span class="cp-payment-attachments-label">Attachments</span><div class="cp-payment-attachment-links">' + links + '</div></div>';
+}
+
 function paymentMethodFacts(method) {
 	var facts = [];
 	function add(label, value) {
 		if (String(value || '').trim()) facts.push({ label: label, value: value });
 	}
 	if (method.type === 'bank-transfer') {
+		var region = method.bankRegion || PAYMENT_BANK_REGION_DEFAULT;
+		add('Region', paymentBankRegionLabel(region));
 		add('Payee', method.payeeName);
 		add('Bank', method.bankName);
 		add('Account holder', method.accountHolder);
-		add('Account', maskPaymentValue(method.accountNumber));
-		add('Transit', method.transitNumber);
-		add('Institution', method.institutionNumber);
-		add('Routing', maskPaymentValue(method.routingNumber));
-		add('IBAN', maskPaymentValue(method.iban));
-		add('SWIFT / BIC', method.swift);
+		if (region === 'canada') {
+			add('Account', maskPaymentValue(method.accountNumber));
+			add('Transit', method.transitNumber);
+			add('Institution', method.institutionNumber);
+			add('Designation number', method.designationNumber);
+		} else if (region === 'united-states') {
+			add('Account', maskPaymentValue(method.accountNumber));
+			add('Routing', maskPaymentValue(method.routingNumber));
+		} else if (region === 'europe') {
+			add('IBAN', maskPaymentValue(method.iban));
+			add('SWIFT / BIC', method.swift);
+		} else if (region === 'united-kingdom') {
+			add('Sort code', method.sortCode);
+			add('Account', maskPaymentValue(method.accountNumber));
+			add('IBAN', maskPaymentValue(method.iban));
+		} else if (region === 'australia') {
+			add('BSB', method.bsb);
+			add('Account', maskPaymentValue(method.accountNumber));
+		} else {
+			add('Account', maskPaymentValue(method.accountNumber));
+			add('IBAN', maskPaymentValue(method.iban));
+			add('SWIFT / BIC', method.swift);
+		}
 		add('Branch', method.branchAddress);
 	} else if (method.type === 'interac-e-transfer') {
 		add('Payee', method.payeeName);
@@ -5831,6 +5979,7 @@ function paymentMethodCardHtml(method, index, total) {
 		'</header>' +
 		recordFactsHtml(paymentMethodFacts(method)) +
 		note +
+		paymentAttachmentLinksHtml(method.attachments) +
 	'</article>';
 }
 
@@ -5871,6 +6020,7 @@ function commitPaymentMethods(message) {
 }
 
 function handlePaymentAction(button) {
+	if (isReadOnly) return;
 	var action = button.getAttribute('data-payment-action');
 	if (action === 'add') {
 		openPaymentMethodModal(null);
@@ -5958,30 +6108,97 @@ function paymentFieldHtml(key, label, options) {
 	'</div>';
 }
 
+function paymentAttachmentListHtml(method) {
+	var attachments = normalizePaymentAttachments(method.attachments);
+	if (!attachments.length) return '';
+	var html = '<div class="cp-payment-attachment-list">';
+	for (var i = 0; i < attachments.length; i++) {
+		var attachment = attachments[i];
+		var href = safePaymentAttachmentUrl(attachment.url);
+		var name = esc(attachment.name);
+		var fileBody = '<span class="cp-payment-attachment-icon">' + iconSvg('file') + '</span>' +
+			'<span class="cp-payment-attachment-body"><span class="cp-payment-attachment-name">' +
+			(href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + name + '</a>' : name) +
+			'</span><span class="cp-payment-attachment-meta">' + esc(paymentAttachmentMeta(attachment)) + '</span></span>';
+		html += '<div class="cp-payment-attachment" data-payment-attachment-id="' + esc(attachment.id) + '">' +
+			fileBody +
+			'<button type="button" class="cp-btn cp-btn-sm cp-btn-danger" data-payment-attachment-remove="' + esc(attachment.id) + '">Remove</button>' +
+		'</div>';
+	}
+	return html + '</div>';
+}
+
+function paymentAttachmentSectionHtml(method) {
+	var attachments = normalizePaymentAttachments(method.attachments);
+	// Keep generated ids stable for the remove buttons and for the saved draft.
+	method.attachments = attachments;
+	var canUpload = typeof tool.requestUpload === 'function';
+	var html = '<div class="cp-field cp-field-full cp-payment-attachments-field">' +
+		'<span class="cp-label">Attachments</span>' +
+		'<span class="cp-field-help">Optional files such as a direct deposit form or void cheque. PDF, PNG, JPG or WebP, up to 10 MB each.</span>' +
+		paymentAttachmentListHtml(method);
+	if (canUpload) {
+		html += '<div class="cp-payment-attachment-actions">' +
+			'<button type="button" class="cp-btn cp-btn-sm" id="cp-payment-attachment-upload"' + (attachments.length >= PAYMENT_ATTACHMENT_LIMIT ? ' disabled' : '') + '>' + iconSvg('file') + 'Add attachment</button>' +
+			'<span class="cp-payment-attachment-count">' + attachments.length + ' of ' + PAYMENT_ATTACHMENT_LIMIT + '</span>' +
+		'</div>';
+	} else {
+		html += '<p class="cp-payment-upload-note">File uploads are not available in this tool. Enable the upload permission to add a direct deposit form.</p>';
+	}
+	return html + '</div>';
+}
+
 function paymentMethodFormHtml(method) {
 	var type = method.type;
 	var typeFields = '';
 	if (type === 'bank-transfer') {
+		var bankRegion = method.bankRegion || PAYMENT_BANK_REGION_DEFAULT;
 		typeFields += '<div class="cp-field-row">' +
+			paymentFieldHtml('bankRegion', 'Banking region', { required: true, options: PAYMENT_BANK_REGIONS, help: 'Choose this first. It decides which bank details are asked for.' }) +
 			paymentFieldHtml('payeeName', 'Payee name', { required: true, placeholder: 'Name shown on the account' }) +
+		'</div>' +
+		'<div class="cp-field-row">' +
 			paymentFieldHtml('bankName', 'Bank name', { placeholder: 'e.g. Royal Bank of Canada' }) +
-		'</div>' +
-		'<div class="cp-field-row">' +
 			paymentFieldHtml('accountHolder', 'Account holder', { placeholder: 'Legal account holder' }) +
-			paymentFieldHtml('accountNumber', 'Account number', { placeholder: 'Business account number' }) +
-		'</div>' +
-		'<div class="cp-field-row">' +
-			paymentFieldHtml('transitNumber', 'Transit number', { placeholder: 'e.g. 00123' }) +
-			paymentFieldHtml('institutionNumber', 'Institution number', { placeholder: 'e.g. 003' }) +
-		'</div>' +
-		'<div class="cp-field-row">' +
-			paymentFieldHtml('routingNumber', 'Routing number', { placeholder: 'Routing / ABA number' }) +
-			paymentFieldHtml('iban', 'IBAN', { placeholder: 'International bank account number' }) +
-		'</div>' +
-		'<div class="cp-field-row">' +
-			paymentFieldHtml('swift', 'SWIFT / BIC', { placeholder: 'e.g. ROYCCAT2' }) +
-			paymentFieldHtml('branchAddress', 'Branch address', { placeholder: 'Bank branch address' }) +
 		'</div>';
+		if (bankRegion === 'canada') {
+			typeFields += '<div class="cp-field-row">' +
+				paymentFieldHtml('accountNumber', 'Account number', { required: true, placeholder: 'Business account number' }) +
+				paymentFieldHtml('transitNumber', 'Transit number', { required: true, placeholder: '5 digits, e.g. 00123', maxlength: 5 }) +
+			'</div>' +
+			'<div class="cp-field-row">' +
+				paymentFieldHtml('institutionNumber', 'Institution number', { required: true, placeholder: '3 digits, e.g. 003', maxlength: 3 }) +
+				paymentFieldHtml('designationNumber', 'Designation number', { placeholder: 'Optional', maxlength: 20, help: 'Some direct deposit forms call this the designation number.' }) +
+			'</div>';
+		} else if (bankRegion === 'united-states') {
+			typeFields += '<div class="cp-field-row">' +
+				paymentFieldHtml('accountNumber', 'Account number', { required: true, placeholder: 'Business account number' }) +
+				paymentFieldHtml('routingNumber', 'Routing number (ABA)', { required: true, placeholder: '9 digits', maxlength: 9 }) +
+			'</div>';
+		} else if (bankRegion === 'europe') {
+			typeFields += '<div class="cp-field-row">' +
+				paymentFieldHtml('iban', 'IBAN', { required: true, placeholder: 'e.g. DE89 3704 0044 0532 0130 00', help: 'The account number used in most European countries.' }) +
+				paymentFieldHtml('swift', 'SWIFT / BIC', { placeholder: 'e.g. COBADEFFXXX', help: 'Optional for some SEPA transfers; required for international wires.' }) +
+			'</div>';
+		} else if (bankRegion === 'united-kingdom') {
+			typeFields += '<div class="cp-field-row">' +
+				paymentFieldHtml('sortCode', 'Sort code', { required: true, placeholder: '6 digits, e.g. 12-34-56', maxlength: 8 }) +
+				paymentFieldHtml('accountNumber', 'Account number', { required: true, placeholder: '8 digits', maxlength: 8 }) +
+			'</div>' +
+			paymentFieldHtml('iban', 'IBAN (optional)', { full: true, placeholder: 'For international transfers', help: 'Leave blank if clients only pay by UK domestic transfer.' });
+		} else if (bankRegion === 'australia') {
+			typeFields += '<div class="cp-field-row">' +
+				paymentFieldHtml('bsb', 'BSB', { required: true, placeholder: '6 digits, e.g. 062-000', maxlength: 7 }) +
+				paymentFieldHtml('accountNumber', 'Account number', { required: true, placeholder: 'Business account number' }) +
+			'</div>';
+		} else {
+			typeFields += '<div class="cp-field-row">' +
+				paymentFieldHtml('accountNumber', 'Account number', { placeholder: 'Business account number' }) +
+				paymentFieldHtml('iban', 'IBAN (if used)', { placeholder: 'International bank account number' }) +
+			'</div>' +
+			paymentFieldHtml('swift', 'SWIFT / BIC', { full: true, placeholder: 'e.g. ROYCCAT2', help: 'Use this for international wires.' });
+		}
+		typeFields += paymentFieldHtml('branchAddress', 'Bank branch address', { full: true, placeholder: 'Street, city, state or province, postal code, country' });
 	} else if (type === 'interac-e-transfer') {
 		typeFields += '<div class="cp-field-row">' +
 			paymentFieldHtml('payeeName', 'Payee name', { required: true, placeholder: 'Account holder name' }) +
@@ -6000,7 +6217,7 @@ function paymentMethodFormHtml(method) {
 	}
 	typeFields += '<div class="cp-field-row">' +
 		paymentFieldHtml('instructions', 'Payment instructions', { textarea: true, rows: 3, full: true, placeholder: 'How the client should pay, reference to include, and anything else they need.' }) +
-		paymentFieldHtml('notes', 'Internal notes (optional)', { textarea: true, rows: 2, full: true, placeholder: 'Optional internal note - also shown on invoices as a note.' }) +
+		paymentFieldHtml('notes', 'Notes (optional)', { textarea: true, rows: 2, full: true, placeholder: 'Optional note shown with this payment method on invoices.' }) +
 	'</div>';
 	return '<div class="cp-payment-form-error" id="cp-payment-form-error" hidden></div>' +
 		'<div class="cp-field-row">' +
@@ -6015,7 +6232,8 @@ function paymentMethodFormHtml(method) {
 			'</div><span class="cp-field-error" data-payment-error="isDefault"></span></div>' +
 		'</div>' +
 		typeFields +
-		'<div class="cp-note cp-payment-security-note">Never store card numbers, CVV codes, online-banking passwords or Interac security answers. Only save the company\'s own payment details and instructions.</div>' +
+		paymentAttachmentSectionHtml(method) +
+		'<div class="cp-note cp-payment-security-note">Never store card numbers, CVV codes, online-banking passwords or Interac security answers. Only save the company\'s own payment details and instructions. Only attach documents you are authorized to keep.</div>' +
 		'<datalist id="pm-currency-list"><option value="CAD"></option><option value="USD"></option><option value="EUR"></option><option value="GBP"></option><option value="AUD"></option><option value="NZD"></option><option value="CHF"></option><option value="JPY"></option><option value="INR"></option><option value="TRY"></option></datalist>';
 }
 
@@ -6027,6 +6245,68 @@ function collectPaymentMethodModalFields() {
 		var key = input.getAttribute('data-payment-field');
 		paymentMethodDraft.method[key] = input.type === 'checkbox' ? input.checked : input.value;
 	});
+}
+
+function isAllowedPaymentAttachment(uploadedFile) {
+	var fileType = String(uploadedFile.type || '').toLowerCase();
+	if (fileType) {
+		return fileType === 'application/pdf' || fileType === 'image/png' || fileType === 'image/jpeg' || fileType === 'image/webp';
+	}
+	return /\.(pdf|png|jpe?g|webp)$/i.test(String(uploadedFile.name || '').toLowerCase());
+}
+
+function uploadPaymentAttachment() {
+	if (isReadOnly || !paymentMethodDraft) return;
+	if (typeof tool.requestUpload !== 'function') {
+		if (tool.notify) tool.notify('Uploads are not enabled - set allowUpload: yes in the field settings.', 'warning');
+		return;
+	}
+	var currentAttachments = normalizePaymentAttachments(paymentMethodDraft.method.attachments);
+	if (currentAttachments.length >= PAYMENT_ATTACHMENT_LIMIT) {
+		if (tool.notify) tool.notify('You can attach up to ' + PAYMENT_ATTACHMENT_LIMIT + ' files.', 'warning');
+		return;
+	}
+	var uploadDraft = paymentMethodDraft;
+	tool.requestUpload('.pdf,.png,.jpg,.jpeg,.webp', function(uploadError, uploadedFile) {
+		if (uploadError) {
+			if (tool.notify) tool.notify('Attachment upload failed: ' + uploadError, 'error');
+			return;
+		}
+		if (!uploadedFile || !uploadedFile.url) {
+			if (tool.notify) tool.notify('No attachment file selected.', 'warning');
+			return;
+		}
+		if (paymentMethodDraft !== uploadDraft || !el('cp-modal-overlay') || !el('cp-modal-overlay').classList.contains('open')) return;
+		if (uploadedFile.size && uploadedFile.size > PAYMENT_ATTACHMENT_MAX_BYTES) {
+			if (tool.notify) tool.notify('Each attachment must be 10 MB or smaller.', 'warning');
+			return;
+		}
+		if (!isAllowedPaymentAttachment(uploadedFile)) {
+			if (tool.notify) tool.notify('Use a PDF, PNG, JPG or WebP file.', 'warning');
+			return;
+		}
+		collectPaymentMethodModalFields();
+		paymentMethodDraft.method.attachments = normalizePaymentAttachments(paymentMethodDraft.method.attachments);
+		paymentMethodDraft.method.attachments.push({
+			id: newId('pa'),
+			name: String(uploadedFile.name || '').trim().slice(0, 180) || 'Attachment',
+			url: String(uploadedFile.url || '').trim(),
+			type: String(uploadedFile.type || '').toLowerCase(),
+			size: Number(uploadedFile.size) || 0,
+			uploadedAt: new Date().toISOString()
+		});
+		renderPaymentMethodForm();
+		if (tool.notify) tool.notify('Attachment added - save the payment method to keep it.', 'success');
+	});
+}
+
+function removePaymentAttachment(attachmentId) {
+	if (isReadOnly || !paymentMethodDraft) return;
+	collectPaymentMethodModalFields();
+	var attachments = normalizePaymentAttachments(paymentMethodDraft.method.attachments);
+	paymentMethodDraft.method.attachments = attachments.filter(function (attachment) { return attachment.id !== attachmentId; });
+	renderPaymentMethodForm();
+	if (tool.notify) tool.notify('Attachment removed - save the payment method to keep the change.', 'info');
 }
 
 function renderPaymentMethodForm() {
@@ -6059,6 +6339,21 @@ function renderPaymentMethodForm() {
 			this.value = this.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
 		});
 	}
+	var bankRegionSelect = el('pm-bankRegion');
+	if (bankRegionSelect) {
+		bankRegionSelect.addEventListener('change', function () {
+			collectPaymentMethodModalFields();
+			paymentMethodDraft.method.bankRegion = this.value;
+			renderPaymentMethodForm();
+		});
+	}
+	var attachmentUpload = el('cp-payment-attachment-upload');
+	if (attachmentUpload) attachmentUpload.addEventListener('click', uploadPaymentAttachment);
+	body.querySelectorAll('[data-payment-attachment-remove]').forEach(function (button) {
+		button.addEventListener('click', function () {
+			removePaymentAttachment(this.getAttribute('data-payment-attachment-remove'));
+		});
+	});
 	var labelInput = el('pm-label');
 	if (labelInput) labelInput.focus();
 }
@@ -6113,6 +6408,23 @@ function isValidSwift(value) {
 	return /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(String(value || '').trim().toUpperCase());
 }
 
+function paymentDigits(value) {
+	return String(value || '').replace(/[\s-]/g, '');
+}
+
+function hasPaymentDigits(value, length) {
+	return new RegExp('^\\d{' + length + '}$').test(paymentDigits(value));
+}
+
+function isValidUsRoutingNumber(value) {
+	var digits = paymentDigits(value);
+	if (!/^\d{9}$/.test(digits)) return false;
+	var sum = 3 * (Number(digits.charAt(0)) + Number(digits.charAt(3)) + Number(digits.charAt(6))) +
+		7 * (Number(digits.charAt(1)) + Number(digits.charAt(4)) + Number(digits.charAt(7))) +
+		(Number(digits.charAt(2)) + Number(digits.charAt(5)) + Number(digits.charAt(8)));
+	return sum % 10 === 0;
+}
+
 function paymentMethodValidationErrors(method) {
 	var errors = {};
 	var label = String(method.label || '').trim();
@@ -6125,22 +6437,61 @@ function paymentMethodValidationErrors(method) {
 	if (!/^[A-Z]{3}$/.test(String(method.currency || '').trim().toUpperCase())) {
 		errors.currency = 'Use a three-letter currency code such as CAD.';
 	}
-	if (String(method.interacEmail || '').trim() && !isValidEmail(method.interacEmail)) {
+	if (method.type === 'interac-e-transfer' && String(method.interacEmail || '').trim() && !isValidEmail(method.interacEmail)) {
 		errors.interacEmail = 'Enter a valid email address.';
 	}
-	if (String(method.paymentUrl || '').trim() && !isValidHttpsUrl(method.paymentUrl)) {
+	if (method.type === 'credit-card-link' && String(method.paymentUrl || '').trim() && !isValidHttpsUrl(method.paymentUrl)) {
 		errors.paymentUrl = 'Use a full HTTPS payment link, for example https://pay.example.com/company.';
 	}
-	if (String(method.iban || '').trim() && !isValidIban(method.iban)) {
-		errors.iban = 'Enter a valid IBAN.';
-	}
-	if (String(method.swift || '').trim() && !isValidSwift(method.swift)) {
-		errors.swift = 'Enter a valid SWIFT / BIC code.';
+	var bankRegion = validPaymentBankRegion(method.bankRegion);
+	if (method.type === 'bank-transfer') {
+		if (!bankRegion) {
+			errors.bankRegion = 'Choose the banking region for this account.';
+		} else {
+			if ((bankRegion === 'europe' || bankRegion === 'united-kingdom' || bankRegion === 'other') && String(method.iban || '').trim() && !isValidIban(method.iban)) {
+				errors.iban = 'Enter a valid IBAN.';
+			}
+			if ((bankRegion === 'europe' || bankRegion === 'other') && String(method.swift || '').trim() && !isValidSwift(method.swift)) {
+				errors.swift = 'Enter a valid SWIFT / BIC code.';
+			}
+			if (bankRegion === 'united-states' && String(method.routingNumber || '').trim() && !isValidUsRoutingNumber(method.routingNumber)) {
+				errors.routingNumber = 'Enter a valid 9-digit ABA routing number.';
+			}
+			if (bankRegion === 'canada' && String(method.transitNumber || '').trim() && !hasPaymentDigits(method.transitNumber, 5)) {
+				errors.transitNumber = 'Enter the 5-digit transit number.';
+			}
+			if (bankRegion === 'canada' && String(method.institutionNumber || '').trim() && !hasPaymentDigits(method.institutionNumber, 3)) {
+				errors.institutionNumber = 'Enter the 3-digit institution number.';
+			}
+			if (bankRegion === 'united-kingdom' && String(method.sortCode || '').trim() && !hasPaymentDigits(method.sortCode, 6)) {
+				errors.sortCode = 'Enter the 6-digit sort code.';
+			}
+			if (bankRegion === 'australia' && String(method.bsb || '').trim() && !hasPaymentDigits(method.bsb, 6)) {
+				errors.bsb = 'Enter the 6-digit BSB.';
+			}
+		}
 	}
 	if (method.enabled) {
 		if (method.type === 'bank-transfer') {
 			if (!String(method.payeeName || '').trim()) errors.payeeName = 'Enter the payee name.';
-			if (!String(method.accountNumber || '').trim() && !String(method.iban || '').trim()) {
+			if (!bankRegion) {
+				// The region error above explains what to fix.
+			} else if (bankRegion === 'canada') {
+				if (!String(method.accountNumber || '').trim()) errors.accountNumber = 'Enter the account number.';
+				if (!String(method.transitNumber || '').trim()) errors.transitNumber = 'Enter the 5-digit transit number.';
+				if (!String(method.institutionNumber || '').trim()) errors.institutionNumber = 'Enter the 3-digit institution number.';
+			} else if (bankRegion === 'united-states') {
+				if (!String(method.accountNumber || '').trim()) errors.accountNumber = 'Enter the account number.';
+				if (!String(method.routingNumber || '').trim()) errors.routingNumber = 'Enter the 9-digit ABA routing number.';
+			} else if (bankRegion === 'europe') {
+				if (!String(method.iban || '').trim()) errors.iban = 'Enter the IBAN.';
+			} else if (bankRegion === 'united-kingdom') {
+				if (!String(method.sortCode || '').trim()) errors.sortCode = 'Enter the 6-digit sort code.';
+				if (!String(method.accountNumber || '').trim()) errors.accountNumber = 'Enter the account number.';
+			} else if (bankRegion === 'australia') {
+				if (!String(method.bsb || '').trim()) errors.bsb = 'Enter the 6-digit BSB.';
+				if (!String(method.accountNumber || '').trim()) errors.accountNumber = 'Enter the account number.';
+			} else if (!String(method.accountNumber || '').trim() && !String(method.iban || '').trim()) {
 				errors.accountNumber = 'Enter an account number or an IBAN.';
 			}
 		} else if (method.type === 'interac-e-transfer') {
@@ -6183,6 +6534,7 @@ function showPaymentMethodErrors(errors) {
 
 function savePaymentMethodFromModal() {
 	if (!paymentMethodDraft) return false;
+	if (isReadOnly) return false;
 	collectPaymentMethodModalFields();
 	var method = paymentMethodDraft.method;
 	var errors = paymentMethodValidationErrors(method);
@@ -6196,6 +6548,8 @@ function savePaymentMethodFromModal() {
 	}
 	method.label = String(method.label || '').trim() || paymentMethodTypeLabel(method.type);
 	method.currency = validPaymentCurrency(method.currency);
+	if (method.type === 'bank-transfer') method.bankRegion = inferPaymentBankRegion(method);
+	method.attachments = normalizePaymentAttachments(method.attachments);
 	method.enabled = !!method.enabled;
 	method.isDefault = !!method.isDefault;
 	method.updatedAt = new Date().toISOString();
@@ -6207,6 +6561,12 @@ function savePaymentMethodFromModal() {
 		for (var m = 0; m < methods.length; m++) {
 			if (methods[m].id === method.id) { methods[m] = method; break; }
 		}
+	}
+	// The method the user just marked as default wins over any earlier default.
+	if (method.enabled && method.isDefault) {
+		methods.forEach(function (candidate) {
+			if (candidate.id !== method.id) candidate.isDefault = false;
+		});
 	}
 	DB.invoicing.paymentMethods = normalizePaymentMethods(methods);
 	saveDB();

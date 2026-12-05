@@ -113,9 +113,36 @@
     fontFamily: 'inter',
     fontSize: 13.5,
     accentColor: '#4f46e5',
+    colorSoftness: 18,
     zebraRows: true,
     showSectionRules: true
   };
+  /* Payment methods are owned by the linked CompanyProfile. This tool only
+     stores which methods should print on its invoices, plus a snapshot of the
+     payable details on each sent invoice. */
+  var COMPANY_PAYMENT_METHOD_TYPES = [
+    { id: 'bank-transfer', label: 'Bank transfer' },
+    { id: 'interac-e-transfer', label: 'Interac e-Transfer' },
+    { id: 'credit-card-link', label: 'Credit card link' },
+    { id: 'cheque', label: 'Cheque' },
+    { id: 'cash', label: 'Cash' },
+    { id: 'other', label: 'Other' }
+  ];
+  var COMPANY_PAYMENT_METHOD_BANK_REGIONS = [
+    { id: 'canada', label: 'Canada' },
+    { id: 'united-states', label: 'United States' },
+    { id: 'europe', label: 'Europe' },
+    { id: 'united-kingdom', label: 'United Kingdom' },
+    { id: 'australia', label: 'Australia' },
+    { id: 'other', label: 'Other' }
+  ];
+  var COMPANY_PAYMENT_METHOD_FIELDS = [
+    'payeeName', 'bankName', 'bankRegion', 'accountHolder', 'accountNumber',
+    'transitNumber', 'institutionNumber', 'designationNumber', 'routingNumber',
+    'iban', 'swift', 'sortCode', 'bsb', 'branchAddress', 'interacEmail',
+
+    'interacPhone', 'paymentUrl', 'chequePayableTo', 'instructions', 'notes'
+  ];
   var WRITE_ROLES = ['admin', 'owner', 'developer', 'user-manager', 'editor'];
   var ADMIN_ROLES = ['admin', 'owner', 'developer', 'user-manager'];
   var ROLE_POLL_DELAYS = [400, 1200, 2600, 5000];
@@ -224,9 +251,18 @@
     return INVOICE_FONT_OPTIONS[0].stack;
   }
   function invoiceDesignTokens(design) {
+    var colorSoftness = clampNum(numOf(design.colorSoftness), 0, 100);
+    /* 0% keeps the chosen accent; 100% mixes it 55% toward white. Only the
+       fill accent is softened; the text tone stays based on the chosen color
+       so headings and amounts stay readable. */
+    var accent = colorSoftness > 0
+      ? mixHexColors(design.accentColor, '#ffffff', colorSoftness * 0.0055)
+      : design.accentColor;
+    /* Keep the text tone based on the chosen accent so headings, amount due
+       and totals stay readable; only the fill accent is softened. */
     var accentStrong = invoiceAccentStrong(design.accentColor);
     return {
-      accent: design.accentColor,
+      accent: accent,
       strong: accentStrong,
       soft: hexToRgba(accentStrong, 0.08),
       line: hexToRgba(accentStrong, 0.22),
@@ -245,10 +281,14 @@
     }
     var accentColor = strOf(source.accentColor).trim();
     if (!/^#[0-9a-f]{6}$/i.test(accentColor)) accentColor = INVOICE_DESIGN_DEFAULT.accentColor;
+    var colorSoftness = source.colorSoftness === undefined || source.colorSoftness === null || source.colorSoftness === ''
+      ? INVOICE_DESIGN_DEFAULT.colorSoftness
+      : clampNum(numOf(source.colorSoftness), 0, 100);
     return {
       fontFamily: fontFamily,
       fontSize: fontSize,
       accentColor: accentColor.toLowerCase(),
+      colorSoftness: colorSoftness,
       zebraRows: source.zebraRows !== false,
       showSectionRules: source.showSectionRules !== false
     };
@@ -662,7 +702,43 @@
     var subtotal = inv.subtotal === undefined || inv.subtotal === null ? round2(fee + extraTotal) : round2(numOf(inv.subtotal));
     var storedTaxRate = clampNum(numOf(inv.taxRate), 0, 100);
     var storedTaxAmount = round2(numOf(inv.taxAmount));
-    var taxComponents = normalizeTaxComponents(inv.taxComponents, storedTaxRate, storedTaxAmount, subtotal);
+    var invoiceCountry = normalizeCountryValue(inv.customerCountry);
+    var invoiceProvince = normalizeProvinceValue(inv.customerProvince, invoiceCountry);
+    var locationTaxRule = taxRuleForLocation(invoiceCountry, invoiceProvince);
+    var storedTaxComponents = inv.taxComponents;
+    var hasOnlyGenericTax = Array.isArray(storedTaxComponents) &&
+      storedTaxComponents.length === 1 &&
+      (strOf(storedTaxComponents[0] && storedTaxComponents[0].code).toUpperCase() === 'TAX' ||
+        strOf(storedTaxComponents[0] && storedTaxComponents[0].label).toLowerCase() === 'tax');
+    /* Older invoices stored a generic "Tax" row even when the customer
+       province had a named tax. When the saved rate matches the provincial
+       rule exactly, normalise the row to HST/GST/QST so a legal Ontario
+       invoice shows "HST (13%)" rather than "Tax (13%)". */
+    if ((!Array.isArray(storedTaxComponents) || !storedTaxComponents.length || hasOnlyGenericTax) &&
+        storedTaxRate > 0 &&
+        locationTaxRule.components.length &&
+        Math.abs(locationTaxRule.totalRate - storedTaxRate) < 0.005) {
+      storedTaxComponents = locationTaxRule.components.map(function (component) {
+        return {
+          code: component.code,
+          label: component.label,
+          rate: component.rate,
+          amount: round2(storedTaxAmount * component.rate / locationTaxRule.totalRate)
+        };
+      });
+      /* Keep the saved tax amount exact. For a one-component tax such as
+         Ontario HST this reuses the stored amount; for a multi-component tax
+         such as Quebec GST + QST, put any rounding cent on the last row. */
+      var convertedTaxTotal = round2(storedTaxComponents.reduce(function (sum, component) {
+        return sum + component.amount;
+      }, 0));
+      var convertedTaxDelta = round2(storedTaxAmount - convertedTaxTotal);
+      if (convertedTaxDelta !== 0 && storedTaxComponents.length) {
+        var lastComponent = storedTaxComponents[storedTaxComponents.length - 1];
+        lastComponent.amount = round2(lastComponent.amount + convertedTaxDelta);
+      }
+    }
+    var taxComponents = normalizeTaxComponents(storedTaxComponents, storedTaxRate, storedTaxAmount, subtotal);
     var taxRate = taxComponents.length ? taxTotalRate(taxComponents) : storedTaxRate;
     var taxAmount = taxComponents.length
       ? round2(taxComponents.reduce(function (sum, component) { return sum + component.amount; }, 0))
@@ -694,8 +770,10 @@
       customerName: strOf(inv.customerName),
       customerEmail: strOf(inv.customerEmail),
       customerAddress: strOf(inv.customerAddress),
-      customerCountry: normalizeCountryValue(inv.customerCountry),
-      customerProvince: normalizeProvinceValue(inv.customerProvince, inv.customerCountry),
+      customerCountry: invoiceCountry,
+      customerProvince: invoiceProvince,
+      paymentMethods: normalizeInvoicePaymentMethods(inv.paymentMethods),
+      paymentMethodsCaptured: inv.paymentMethodsCaptured === true,
       status: ['draft', 'sent', 'paid', 'void'].indexOf(inv.status) !== -1 ? inv.status : 'draft',
       issuedAt: strOf(inv.issuedAt),
       dueDate: strOf(inv.dueDate),
@@ -947,7 +1025,7 @@
     var src = (raw && typeof raw === 'object') ? raw : {};
     var invoices = (Array.isArray(src.invoices) ? src.invoices : []).map(normalizeInvoice).filter(function (i) { return i !== null; });
     return {
-      version: 5,
+      version: 6,
       flags: (src.flags && typeof src.flags === 'object') ? src.flags : {},
       company: {
         /* The tool stores only the link. Company and invoicing details live in
@@ -963,6 +1041,7 @@
         defaultCustomerId: strOf(src.settings && src.settings.defaultCustomerId),
         defaultSupportTypeId: strOf(src.settings && src.settings.defaultSupportTypeId),
         supportTypes: normalizeSupportTypes(src.settings && src.settings.supportTypes),
+        invoicePaymentMethodIds: normalizePaymentMethodSelectionIds(src.settings && src.settings.invoicePaymentMethodIds),
         invoiceDesign: normalizeInvoiceDesign(src.settings && src.settings.invoiceDesign)
       },
       pricing: {
@@ -1747,6 +1826,207 @@
       };
     }).filter(function (asset) { return !!asset; });
   }
+
+  /* ── CompanyProfile payment methods ──
+     CompanyProfile owns the payment-method records. This tool reads the
+     linked profile, lets the user choose which methods appear on invoices,
+     and snapshots the chosen methods onto an invoice when it is saved. */
+  function paymentMethodTypeLabel(type) {
+    for (var i = 0; i < COMPANY_PAYMENT_METHOD_TYPES.length; i++) {
+      if (COMPANY_PAYMENT_METHOD_TYPES[i].id === type) return COMPANY_PAYMENT_METHOD_TYPES[i].label;
+    }
+    return COMPANY_PAYMENT_METHOD_TYPES[COMPANY_PAYMENT_METHOD_TYPES.length - 1].label;
+  }
+  function normalizePaymentMethodType(type) {
+    var cleanType = strOf(type).trim().toLowerCase();
+    return COMPANY_PAYMENT_METHOD_TYPES.some(function (option) { return option.id === cleanType; })
+      ? cleanType
+      : 'other';
+  }
+  function paymentMethodBankRegionLabel(region) {
+    for (var i = 0; i < COMPANY_PAYMENT_METHOD_BANK_REGIONS.length; i++) {
+      if (COMPANY_PAYMENT_METHOD_BANK_REGIONS[i].id === region) return COMPANY_PAYMENT_METHOD_BANK_REGIONS[i].label;
+    }
+    return '';
+  }
+  function normalizePaymentMethodBankRegion(region) {
+    var cleanRegion = strOf(region).trim().toLowerCase();
+    return COMPANY_PAYMENT_METHOD_BANK_REGIONS.some(function (option) { return option.id === cleanRegion; })
+      ? cleanRegion
+      : 'other';
+  }
+  function paymentMethodCurrency(value, fallback) {
+    var cleanCurrency = strOf(value).trim().toUpperCase();
+    if (/^[A-Z]{3}$/.test(cleanCurrency)) return cleanCurrency;
+    return fallback || (DB && DB.settings ? DB.settings.currency : 'CAD');
+  }
+  function normalizePaymentMethodSelectionIds(rawIds) {
+    if (!Array.isArray(rawIds)) return null;
+    var selection = [];
+    var seen = {};
+    rawIds.forEach(function (rawId) {
+      var id = strOf(rawId).trim();
+      if (!id || seen[id]) return;
+      seen[id] = true;
+      selection.push(id);
+    });
+    return selection;
+  }
+  function normalizePaymentMethodRecord(raw, index) {
+    if (!isPlainObject(raw)) return null;
+    var type = normalizePaymentMethodType(raw.type);
+    var method = {
+      id: strOf(raw.id).trim().slice(0, 100) || 'payment_method_' + (index + 1),
+      type: type,
+      label: strOf(raw.label).trim().slice(0, 120) || paymentMethodTypeLabel(type),
+      enabled: raw.enabled !== false && raw.enabled !== 'false' && raw.enabled !== 0,
+      isDefault: raw.isDefault === true || raw.isDefault === 'true',
+      currency: paymentMethodCurrency(raw.currency),
+      displayOrder: Math.max(0, Math.floor(numOf(raw.displayOrder)) || index)
+    };
+    COMPANY_PAYMENT_METHOD_FIELDS.forEach(function (field) {
+      method[field] = strOf(raw[field]).trim().slice(0, field === 'paymentUrl' ? 1200 : 1000);
+    });
+    method.bankRegion = normalizePaymentMethodBankRegion(raw.bankRegion);
+    return method;
+  }
+  function normalizeCompanyPaymentMethods(rawMethods) {
+    if (!Array.isArray(rawMethods)) return [];
+    var methods = [];
+    var seenIds = {};
+    rawMethods.forEach(function (raw, index) {
+      var method = normalizePaymentMethodRecord(raw, index);
+      if (!method) return;
+      if (seenIds[method.id]) method.id = method.id + '_' + (index + 1);
+      seenIds[method.id] = true;
+      methods.push(method);
+    });
+    methods.sort(function (left, right) {
+      if (left.displayOrder !== right.displayOrder) return left.displayOrder - right.displayOrder;
+      return paymentMethodLabel(left).localeCompare(paymentMethodLabel(right));
+    });
+    var defaultSeen = false;
+    methods.forEach(function (method, index) {
+      method.displayOrder = index;
+      if (method.isDefault && !defaultSeen) defaultSeen = true;
+      else method.isDefault = false;
+    });
+    return methods;
+  }
+  function normalizeInvoicePaymentMethods(rawMethods) {
+    if (!Array.isArray(rawMethods)) return [];
+    var methods = [];
+    rawMethods.forEach(function (raw, index) {
+      var method = normalizePaymentMethodRecord(raw, index);
+      if (method) methods.push(method);
+    });
+    methods.sort(function (left, right) {
+      if (left.displayOrder !== right.displayOrder) return left.displayOrder - right.displayOrder;
+      return paymentMethodLabel(left).localeCompare(paymentMethodLabel(right));
+    });
+    return methods;
+  }
+  function paymentMethodLabel(method) {
+    return strOf(method && method.label).trim() || paymentMethodTypeLabel(method && method.type);
+  }
+  function paymentMethodSnapshot(method) {
+    var snapshot = {
+      id: method.id,
+      type: method.type,
+      label: paymentMethodLabel(method),
+      currency: method.currency,
+      isDefault: method.isDefault === true,
+      displayOrder: method.displayOrder
+    };
+    COMPANY_PAYMENT_METHOD_FIELDS.forEach(function (field) {
+      snapshot[field] = strOf(method[field]);
+    });
+    return snapshot;
+  }
+  function selectedInvoicePaymentMethods() {
+    var methods = companyDetails().paymentMethods.filter(function (method) { return method.enabled; });
+    var configuredIds = DB.settings.invoicePaymentMethodIds;
+    if (!Array.isArray(configuredIds)) return methods;
+    return methods.filter(function (method) { return configuredIds.indexOf(method.id) !== -1; });
+  }
+  function invoicePaymentMethodSnapshot() {
+    return selectedInvoicePaymentMethods().map(paymentMethodSnapshot);
+  }
+  function paymentMethodsForInvoice(invoice) {
+    /* A sent invoice keeps the methods it was saved with. Drafts follow the
+       current Settings selection until they are saved again. Old invoices
+       without a snapshot fall back to the current selection. */
+    if (invoice && invoice.status !== 'draft' && invoice.paymentMethodsCaptured) {
+      return Array.isArray(invoice.paymentMethods) ? invoice.paymentMethods : [];
+    }
+    return selectedInvoicePaymentMethods();
+  }
+  function paymentMethodPaymentUrl(method) {
+    var url = strOf(method && method.paymentUrl).trim();
+    return /^https:\/\/[^\s]+$/i.test(url) ? url : '';
+  }
+  function maskedPaymentAccount(value) {
+    var cleanValue = strOf(value).replace(/\s+/g, '');
+    if (!cleanValue) return '';
+    if (cleanValue.length <= 4) return cleanValue;
+    return 'ending ' + cleanValue.slice(-4);
+  }
+  function paymentMethodSettingsSummary(method) {
+    if (!method) return '';
+    if (method.type === 'bank-transfer') {
+      return [method.bankName, method.accountHolder, maskedPaymentAccount(method.accountNumber || method.iban)]
+        .filter(function (part) { return !!part; }).join(' · ');
+    }
+    if (method.type === 'interac-e-transfer') {
+      return [method.interacEmail, method.interacPhone].filter(function (part) { return !!part; }).join(' · ');
+    }
+    if (method.type === 'credit-card-link') {
+      var url = paymentMethodPaymentUrl(method);
+      return url ? url.replace(/^https:\/\//i, '').split('/')[0] : 'No payment link set';
+    }
+    if (method.type === 'cheque') return method.chequePayableTo;
+    if (method.type === 'cash') return strOf(method.instructions).split('\n')[0];
+    return strOf(method.instructions).split('\n')[0];
+  }
+  function paymentMethodRows(method) {
+    var rows = [];
+    function addRow(label, value) {
+      var cleanValue = strOf(value).trim();
+      if (cleanValue) rows.push({ label: label, value: cleanValue });
+    }
+    if (!method) return rows;
+    if (method.type === 'bank-transfer') {
+      addRow('Bank region', paymentMethodBankRegionLabel(method.bankRegion));
+      addRow('Payee', method.payeeName);
+      addRow('Bank', method.bankName);
+      addRow('Account holder', method.accountHolder);
+      addRow('Account number', method.accountNumber);
+      addRow('Transit number', method.transitNumber);
+      addRow('Institution number', method.institutionNumber);
+      addRow('Designation number', method.designationNumber);
+      addRow('Routing number', method.routingNumber);
+      addRow('IBAN', method.iban);
+      addRow('SWIFT / BIC', method.swift);
+      addRow('Sort code', method.sortCode);
+      addRow('BSB', method.bsb);
+      addRow('Branch address', method.branchAddress);
+    } else if (method.type === 'interac-e-transfer') {
+      addRow('Payee', method.payeeName);
+      addRow('Email', method.interacEmail);
+      addRow('Phone', method.interacPhone);
+    } else if (method.type === 'credit-card-link') {
+      addRow('Payment link', method.paymentUrl);
+    } else if (method.type === 'cheque') {
+      addRow('Payable to', method.chequePayableTo);
+    } else if (method.type === 'cash') {
+      addRow('Payee', method.payeeName);
+    } else {
+      addRow('Payee', method.payeeName);
+    }
+    addRow('Instructions', method.instructions);
+    addRow('Notes', method.notes);
+    return rows;
+  }
   function invoiceRoleFromBrandKind(kind) {
     var normalizedKind = strOf(kind).toLowerCase();
     if (normalizedKind.indexOf('product') !== -1) return 'product';
@@ -1799,6 +2079,7 @@
       logoName: primaryLogo ? primaryLogo.name : '',
       invoiceLogos: invoiceLogos,
       brandAssets: normalizeCompanyBrandAssets(data.brandAssets),
+      paymentMethods: normalizeCompanyPaymentMethods(invoicing.paymentMethods),
       paymentInstructions: strOf(invoicing.paymentInstructions).trim(),
       invoiceFooterNote: strOf(invoicing.invoiceFooterNote).trim()
     };
@@ -2326,6 +2607,12 @@
     for (var j = 0; j < priceInputs.length; j++) priceInputs[j].disabled = !canAdmin();
     var customerPriceInputs = document.querySelectorAll('.rbi-cux-input');
     for (var k = 0; k < customerPriceInputs.length; k++) customerPriceInputs[k].disabled = !writable;
+    var paymentMethodToggles = document.querySelectorAll('[data-invoice-payment-method-id]');
+    for (var m = 0; m < paymentMethodToggles.length; m++) {
+      paymentMethodToggles[m].disabled = !writable || paymentMethodToggles[m].getAttribute('data-method-enabled') !== 'true';
+    }
+    var designSoftness = el('rbi-st-design-softness');
+    if (designSoftness) designSoftness.disabled = !writable;
     renderModalActions();
     renderSettingsProfilePicker();
   }
@@ -2958,6 +3245,7 @@
       fontFamily: el('rbi-st-design-font').value,
       fontSize: numOf(el('rbi-st-design-size').value),
       accentColor: el('rbi-st-design-accent').value,
+      colorSoftness: numOf(el('rbi-st-design-softness').value),
       zebraRows: el('rbi-st-design-zebra').checked,
       showSectionRules: el('rbi-st-design-rules').checked
     });
@@ -2978,6 +3266,8 @@
     if (!fontSelect) return;
     var sizeSelect = el('rbi-st-design-size');
     var accentInput = el('rbi-st-design-accent');
+    var softnessInput = el('rbi-st-design-softness');
+    var softnessValue = el('rbi-design-softness-value');
     var zebraInput = el('rbi-st-design-zebra');
     var rulesInput = el('rbi-st-design-rules');
     var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
@@ -2991,11 +3281,14 @@
         escHtml(option.label) + '</option>';
     }).join('');
     accentInput.value = design.accentColor;
+    if (softnessInput) softnessInput.value = design.colorSoftness;
+    if (softnessValue) softnessValue.textContent = Math.round(design.colorSoftness) + '%';
     zebraInput.checked = design.zebraRows;
     rulesInput.checked = design.showSectionRules;
     fontSelect.disabled = !writable;
     sizeSelect.disabled = !writable;
     accentInput.disabled = !writable;
+    if (softnessInput) softnessInput.disabled = !writable;
     zebraInput.disabled = !writable;
     rulesInput.disabled = !writable;
     var resetButton = el('rbi-btn-design-reset');
@@ -3025,6 +3318,7 @@
     renderSettingsDefaultCustomer();
     renderSettingsSupportTypes();
     renderSettingsDefaultSupport();
+    renderInvoicePaymentMethodsSettings();
     el('rbi-st-currency').value = DB.settings.currency;
     el('rbi-st-taxrate').value = DB.settings.taxRate;
     el('rbi-st-prefix').value = DB.settings.prefix;
@@ -3105,6 +3399,67 @@
     var chosenId = DB.settings.defaultSupportTypeId;
     if (chosenId && supportTypes.some(function (supportType) { return supportType.id === chosenId; })) select.value = chosenId;
     else if (supportTypes.length) select.value = supportTypes[0].id;
+  }
+
+  /* Settings card: the methods come from the linked CompanyProfile, while
+     the selection is stored in this tool so each invoice tool can choose its
+     own visible methods. */
+  function renderInvoicePaymentMethodsSettings() {
+    var container = el('rbi-st-payment-methods');
+    if (!container) return;
+    var source = el('rbi-st-payment-methods-source');
+    if (!hasLoadedCompanyProfile()) {
+      if (source) source.textContent = 'link a company profile to read its payment methods';
+      container.innerHTML = '<div class="rbi-pay-methods-empty">Link a company profile above to show its payment methods here.</div>';
+      return;
+    }
+    var methods = companyDetails().paymentMethods;
+    if (!methods.length) {
+      if (source) source.textContent = 'no methods in the linked company profile';
+      container.innerHTML = '<div class="rbi-pay-methods-empty">No payment methods are defined in the linked Company Profile. Add them in Company Profile &gt; Invoicing, then press <strong>Sync company profile</strong>.</div>';
+      return;
+    }
+    var configuredIds = DB.settings.invoicePaymentMethodIds;
+    var enabledMethods = methods.filter(function (method) { return method.enabled; });
+    var selectionIds = Array.isArray(configuredIds)
+      ? enabledMethods.filter(function (method) { return configuredIds.indexOf(method.id) !== -1; }).map(function (method) { return method.id; })
+      : enabledMethods.map(function (method) { return method.id; });
+    if (source) {
+      source.textContent = selectionIds.length + ' of ' + enabledMethods.length +
+        (enabledMethods.length === 1 ? ' enabled method shown' : ' enabled methods shown');
+    }
+    var writable = canWrite();
+    container.innerHTML = methods.map(function (method) {
+      var isSelected = method.enabled && selectionIds.indexOf(method.id) !== -1;
+      var isDisabled = !writable || !method.enabled;
+      var summary = paymentMethodSettingsSummary(method);
+      return '<label class="rbi-pay-method-row' + (method.enabled ? '' : ' is-disabled') + '">' +
+        '<input type="checkbox" class="rbi-pay-method-check" data-invoice-payment-method-id="' + escHtml(method.id) + '" data-method-enabled="' + (method.enabled ? 'true' : 'false') + '"' +
+          (isSelected ? ' checked' : '') + (isDisabled ? ' disabled' : '') + '>' +
+        '<span class="rbi-pay-method-copy">' +
+          '<span class="rbi-pay-method-title">' + escHtml(paymentMethodLabel(method)) +
+            (method.isDefault ? '<span class="rbi-pay-method-badge">Default</span>' : '') +
+            (method.enabled ? '' : '<span class="rbi-pay-method-badge is-off">Disabled</span>') +
+          '</span>' +
+          '<span class="rbi-pay-method-meta">' + escHtml(paymentMethodTypeLabel(method.type)) + ' · ' + escHtml(method.currency) + '</span>' +
+          (summary ? '<span class="rbi-pay-method-summary">' + escHtml(summary) + '</span>' : '') +
+        '</span>' +
+      '</label>';
+    }).join('');
+    var toggles = container.querySelectorAll('[data-invoice-payment-method-id]');
+    for (var i = 0; i < toggles.length; i++) {
+      toggles[i].addEventListener('change', function () {
+        if (!canWrite()) return;
+        var enabledToggles = container.querySelectorAll('[data-invoice-payment-method-id][data-method-enabled="true"]');
+        var nextIds = [];
+        for (var j = 0; j < enabledToggles.length; j++) {
+          if (enabledToggles[j].checked) nextIds.push(enabledToggles[j].getAttribute('data-invoice-payment-method-id'));
+        }
+        DB.settings.invoicePaymentMethodIds = nextIds;
+        persistNow();
+        renderInvoicePaymentMethodsSettings();
+      });
+    }
   }
 
   function addSupportType() {
@@ -3508,6 +3863,7 @@
     el('rbi-inv-save').style.display = canWrite() ? '' : 'none';
     renderModalActions();
     liveRecalc();
+    renderInvoicePaymentMethods(null);
     openModal();
   }
 
@@ -3518,7 +3874,10 @@
     _formLines = inv.lineItems.map(function (line) { return { id: line.id, description: line.description, amount: line.amount }; });
     var isNotSent = inv.status === 'draft';
     el('rbi-modal-title').textContent = 'Invoice';
-    setInvoiceTab(isNotSent ? 'details' : 'breakdown');
+    /* Every invoice opens on Invoice details. The waterfall remains a second
+       tab and is never selected implicitly, including for sent or paid
+       invoices. */
+    setInvoiceTab('details');
     var viewBar = el('rbi-view-bar');
     viewBar.style.display = 'flex';
     el('rbi-view-status').innerHTML = statusChipHtml(inv.status);
@@ -3561,7 +3920,50 @@
     } else {
       renderSavedInvoiceBreakdown(inv);
     }
+    renderInvoicePaymentMethods(inv);
     openModal();
+  }
+
+  function invoicePaymentMethodCardHtml(method) {
+    var methodRows = paymentMethodRows(method);
+    var payUrl = paymentMethodPaymentUrl(method);
+    var rowsHtml = methodRows.map(function (row) {
+      return '<div class="rbi-inv-pay-row">' +
+        '<span class="rbi-inv-pay-row-label">' + escHtml(row.label) + '</span>' +
+        '<span class="rbi-inv-pay-row-value">' + escHtml(row.value) + '</span>' +
+      '</div>';
+    }).join('');
+    return '<article class="rbi-inv-pay-card">' +
+      '<div class="rbi-inv-pay-head">' +
+        '<div class="rbi-inv-pay-heading">' +
+          '<strong class="rbi-inv-pay-name">' + escHtml(paymentMethodLabel(method)) + '</strong>' +
+          '<span class="rbi-inv-pay-type">' + escHtml(paymentMethodTypeLabel(method.type)) + ' · ' + escHtml(method.currency) + '</span>' +
+        '</div>' +
+        (method.isDefault ? '<span class="rbi-pay-method-badge">Preferred</span>' : '') +
+      '</div>' +
+      (rowsHtml ? '<div class="rbi-inv-pay-rows">' + rowsHtml + '</div>' : '') +
+      (payUrl ? '<a class="rbi-inv-pay-link" href="' + escHtml(payUrl) + '" target="_blank" rel="noopener noreferrer">Pay online</a>' : '') +
+    '</article>';
+  }
+
+  function renderInvoicePaymentMethods(inv) {
+    var section = el('rbi-inv-payment-methods-section');
+    var list = el('rbi-inv-payment-methods-list');
+    var source = el('rbi-inv-payment-methods-sub');
+    if (!section || !list) return;
+    var methods = paymentMethodsForInvoice(inv);
+    if (!methods.length) {
+      section.style.display = 'none';
+      list.innerHTML = '';
+      return;
+    }
+    section.style.display = '';
+    if (source) {
+      source.textContent = inv && inv.status !== 'draft' && inv.paymentMethodsCaptured
+        ? 'saved with this invoice'
+        : 'selected in Settings';
+    }
+    list.innerHTML = methods.map(invoicePaymentMethodCardHtml).join('');
   }
 
   /* Extra rows: support type and custom lines, shared by live and saved views. */
@@ -3922,6 +4324,8 @@
     };
     inv.dueDate = strOf(el('rbi-inv-due').value);
     inv.notes = strOf(el('rbi-inv-notes').value);
+    inv.paymentMethods = invoicePaymentMethodSnapshot();
+    inv.paymentMethodsCaptured = true;
     inv.updatedAt = nowIso;
 
     if (!existing) DB.invoices.push(inv);
@@ -3949,6 +4353,10 @@
     } else if (status === 'paid') {
       if (!inv.paidAt) inv.paidAt = todayIso();
     }
+    if ((status === 'sent' || status === 'paid') && !inv.paymentMethodsCaptured) {
+      inv.paymentMethods = invoicePaymentMethodSnapshot();
+      inv.paymentMethodsCaptured = true;
+    }
     inv.updatedAt = nowIso;
     persistNow();
     renderAll();
@@ -3966,6 +4374,8 @@
     copy.issuedAt = todayIso();
     copy.sentAt = '';
     copy.paidAt = '';
+    copy.paymentMethods = [];
+    copy.paymentMethodsCaptured = false;
     copy.createdAt = new Date().toISOString();
     copy.updatedAt = copy.createdAt;
     copy.notes = inv.notes ? inv.notes + ' (copy)' : 'Copy of invoice from ' + monthLabel(inv.month);
@@ -4532,10 +4942,14 @@
     return lines;
   }
 
-  /* ── PDF attachment ──
-     requestExportPdf produces printable HTML, not a PDF. A real PDF is drawn
-     here with the built-in Helvetica fonts, then uploaded with
-     requestUploadBinary so requestSendEmail can attach a .pdf file. */
+  /* ── HTML invoice PDF ──
+     Print and email use the same standalone invoice HTML. Print opens that
+     document locally (no storage upload). Email renders the document in an
+     off-screen frame, paints it through an SVG foreignObject onto a canvas,
+     slices the canvas into A4 pages and embeds those pages in a PDF. Only the
+     final PDF is uploaded with requestUploadBinary. There is intentionally no
+     second PDF design: if the HTML cannot be converted, the email is blocked
+     instead of sending a different-looking invoice. */
   var PDF_TEXT_REPLACEMENTS = {
     '\u015f': 's', '\u015e': 'S', '\u011f': 'g', '\u011e': 'G',
     '\u0131': 'i', '\u0130': 'I', '\u2013': '-', '\u2014': '-',
@@ -4622,283 +5036,319 @@
     if (!rgb) return '0.200 0.200 0.200';
     return (rgb.r / 255).toFixed(3) + ' ' + (rgb.g / 255).toFixed(3) + ' ' + (rgb.b / 255).toFixed(3);
   }
-  function buildInvoicePdfDataUrl(invoice) {
-    var pageWidth = 595.28;
-    var pageHeight = 841.89;
-    var marginX = 48;
-    var contentWidth = pageWidth - marginX * 2;
-    var company = companyDetails();
+  var INVOICE_CAPTURE_WIDTH = 794;
+  var INVOICE_CAPTURE_HEIGHT = 1123;
+  var INVOICE_PDF_WIDTH = 595.28;
+  var INVOICE_PDF_HEIGHT = 841.89;
+
+  function arrayBufferToBase64(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var binary = '';
+    var chunkSize = 0x8000;
+    for (var offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function buildInvoiceCaptureHtml(invoice) {
+    var html = buildInvoicePrintHtml(invoice);
     var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
-    var designTokens = invoiceDesignTokens(design);
-    var theme = {
-      accent: pdfColorFromHex(designTokens.accent),
-      accentStrong: pdfColorFromHex(designTokens.strong),
-      accentSoft: pdfColorFromHex(mixHexColors(designTokens.accent, '#ffffff', 0.92)),
-      accentLine: pdfColorFromHex(mixHexColors(designTokens.accent, '#ffffff', 0.72)),
-      ink: pdfColorFromHex('#0f172a'),
-      muted: pdfColorFromHex('#64748b'),
-      line: pdfColorFromHex('#e2e8f0'),
-      white: '1.000 1.000 1.000'
-    };
-    var currency = invoice.currency || 'CAD';
-    var invoiceDueDate = dueDateForInvoice(invoice);
-    var customerName = invoice.customerName || (findCustomerById(invoice.customerId) || {}).name || 'Customer';
-    var customerAddress = invoice.customerAddress || (findCustomerById(invoice.customerId) || {}).address || '';
-    var customerEmail = invoice.customerEmail || (findCustomerById(invoice.customerId) || {}).email || '';
-    var subtotal = invoice.subtotal !== undefined ? invoice.subtotal : round2(invoice.fee + invoice.extraTotal);
-    var taxComponents = invoiceTaxComponents(invoice, subtotal).filter(function (component) { return component.amount > 0; });
-    var chargeLines = invoiceChargeLines(invoice);
-    var companyAddressLines = (company.addressLines && company.addressLines.length) ? company.addressLines : (company.address ? [company.address] : []);
-    var contactLine = [company.email, company.phone, company.website]
-      .filter(function (part) { return part && String(part).trim(); })
-      .join(' | ');
-    var companyTaxLine = company.taxRegistrationNumber ? company.taxRegistrationLabel + ' ' + company.taxRegistrationNumber : '';
-    var pages = [];
-    var pageContent = '';
-    var cursorY = 0;
+    var tokens = invoiceDesignTokens(design);
+    var captureCss = '<style>' +
+      'html,body{margin:0!important;padding:0!important;background:#ffffff!important;overflow:hidden!important;}' +
+      'body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}' +
+      '.page{display:block!important;max-width:none!important;width:' + INVOICE_CAPTURE_WIDTH + 'px!important;min-height:' + INVOICE_CAPTURE_HEIGHT + 'px!important;margin:0!important;box-shadow:none!important;border-radius:0!important;' +
+      '--accent:' + tokens.accent + ';--accent-strong:' + tokens.strong + ';--accent-soft:' + tokens.soft + ';--accent-line:' + tokens.line + ';--fs:' + design.fontSize + 'px}' +
+      '</style>';
+    return html.replace('</head>', captureCss + '</head>');
+  }
 
-    function addCommand(command) { pageContent += command + '\n'; }
-    function textCommand(x, y, value, fontSize, fontName, color) {
-      return 'BT /' + fontName + ' ' + fontSize.toFixed(2) + ' Tf ' + color + ' rg ' +
-        x.toFixed(2) + ' ' + y.toFixed(2) + ' Td (' + pdfEscapeText(value) + ') Tj ET';
+  function inlineCaptureImages(html, callback) {
+    var doc;
+    try {
+      doc = new DOMParser().parseFromString(html, 'text/html');
+    } catch (parseError) {
+      callback(parseError);
+      return;
     }
-    function textRightCommand(rightX, y, value, fontSize, fontName, color) {
-      var x = rightX - pdfTextWidth(value, fontSize, fontName === 'F2');
-      return textCommand(x, y, value, fontSize, fontName, color);
+    var remoteImages = [];
+    var imageNodes = doc.querySelectorAll('img[src]');
+    for (var i = 0; i < imageNodes.length; i++) {
+      var imageSource = strOf(imageNodes[i].getAttribute('src')).trim();
+      if (imageSource && !/^data:/i.test(imageSource)) remoteImages.push(imageNodes[i]);
     }
-    function fillRectCommand(x, y, width, height, color) {
-      return color + ' rg ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' ' +
-        width.toFixed(2) + ' ' + height.toFixed(2) + ' re f';
+    if (!remoteImages.length) {
+      callback(null, doc);
+      return;
     }
-    function strokeRectCommand(x, y, width, height, color, thickness) {
-      return color + ' RG ' + (thickness || 0.6).toFixed(2) + ' w ' +
-        x.toFixed(2) + ' ' + y.toFixed(2) + ' ' + width.toFixed(2) + ' ' + height.toFixed(2) + ' re S';
-    }
-    function lineCommand(x1, y1, x2, y2, color, thickness) {
-      return color + ' RG ' + (thickness || 0.6).toFixed(2) + ' w ' +
-        x1.toFixed(2) + ' ' + y1.toFixed(2) + ' m ' + x2.toFixed(2) + ' ' + y2.toFixed(2) + ' l S';
-    }
-    function finishPage() {
-      if (pageContent) {
-        pages.push(pageContent);
-        pageContent = '';
-      }
-    }
-    function drawItemsHeader() {
-      var headerTop = cursorY;
-      addCommand(fillRectCommand(marginX, headerTop - 20, contentWidth, 20, theme.accent));
-      addCommand(textCommand(marginX + 9, headerTop - 14, 'DESCRIPTION', 7.8, 'F2', theme.white));
-      addCommand(textRightCommand(pageWidth - marginX - 9, headerTop - 14, 'AMOUNT (' + currency + ')', 7.8, 'F2', theme.white));
-      cursorY = headerTop - 30;
-    }
-    function drawFirstPageHeader() {
-      addCommand(fillRectCommand(0, pageHeight - 7, pageWidth, 7, theme.accent));
-      var brandMarkX = marginX;
-      var brandMarkY = 760;
-      var brandMarkSize = 30;
-      addCommand(fillRectCommand(brandMarkX, brandMarkY, brandMarkSize, brandMarkSize, theme.accent));
-      var brandInitials = initialsOf(company.name || 'Co');
-      var initialsFontSize = 11;
-      var initialsWidth = pdfTextWidth(brandInitials, initialsFontSize, true);
-      addCommand(textCommand(brandMarkX + (brandMarkSize - initialsWidth) / 2, brandMarkY + 10,
-        brandInitials, initialsFontSize, 'F2', theme.white));
-      var companyTextX = brandMarkX + brandMarkSize + 10;
-      addCommand(textCommand(companyTextX, 790,
-        pdfTruncateText(company.name || 'Your Company', 250, 18, true), 18, 'F2', theme.ink));
-      var headerY = 772;
-      companyAddressLines.forEach(function (line) {
-        addCommand(textCommand(companyTextX, headerY, pdfTruncateText(line, 250, 9, false), 9, 'F1', theme.muted));
-        headerY -= 11;
+    if (typeof tool.requestFileBinary !== 'function') {
+      remoteImages.forEach(function (imageNode) {
+        if (imageNode.parentNode) imageNode.parentNode.removeChild(imageNode);
       });
-      if (contactLine) {
-        addCommand(textCommand(companyTextX, headerY, pdfTruncateText(contactLine, 280, 8.5, false), 8.5, 'F1', theme.muted));
-        headerY -= 11;
-      }
-      if (companyTaxLine) {
-        addCommand(textCommand(companyTextX, headerY, pdfTruncateText(companyTaxLine, 280, 8, false), 8, 'F1', theme.muted));
-      }
-      addCommand(textRightCommand(pageWidth - marginX, 790, 'INVOICE', 25, 'F2', theme.accentStrong));
-      addCommand(textRightCommand(pageWidth - marginX, 772,
-        invoice.number ? 'No. ' + invoice.number : 'Unnumbered', 9, 'F1', theme.muted));
-      if (invoice.status !== 'draft') {
-        var statusText = invoiceStatusLabel(invoice.status).toUpperCase();
-        var statusWidth = pdfTextWidth(statusText, 7.5, true) + 16;
-        var statusX = pageWidth - marginX - statusWidth;
-        addCommand(fillRectCommand(statusX, 744, statusWidth, 15, theme.accentSoft));
-        addCommand(strokeRectCommand(statusX, 744, statusWidth, 15, theme.accentLine, 0.5));
-        addCommand(textCommand(statusX + 8, 748.5, statusText, 7.5, 'F2', theme.accentStrong));
-      }
-      addCommand(lineCommand(marginX, 720, pageWidth - marginX, 720, theme.line, 0.8));
-
-      var metaY = 660;
-      var metaHeight = 44;
-      addCommand(fillRectCommand(marginX, metaY, contentWidth, metaHeight, theme.accentSoft));
-      addCommand(strokeRectCommand(marginX, metaY, contentWidth, metaHeight, theme.accentLine, 0.5));
-      var columnWidth = contentWidth / 3;
-      [
-        { label: 'Issue date', value: fmtDate(invoice.issuedAt) },
-        { label: 'Due date', value: fmtDate(invoiceDueDate) },
-        { label: 'Billing period', value: monthLabel(invoice.month) }
-      ].forEach(function (item, index) {
-        var columnX = marginX + index * columnWidth + 12;
-        addCommand(textCommand(columnX, metaY + 28, item.label.toUpperCase(), 7, 'F2', theme.muted));
-        addCommand(textCommand(columnX, metaY + 13, pdfTruncateText(item.value, columnWidth - 22, 9, true), 9, 'F2', theme.ink));
-      });
-
-      addCommand(textCommand(marginX, 632, 'BILLED TO', 7.2, 'F2', theme.muted));
-      addCommand(textCommand(marginX, 617, pdfTruncateText(customerName, 250, 11.5, true), 11.5, 'F2', theme.ink));
-      var customerLineY = 603;
-      pdfWrapText(customerAddress, 250, 8.5, false).slice(0, 3).forEach(function (line) {
-        addCommand(textCommand(marginX, customerLineY, line, 8.5, 'F1', theme.muted));
-        customerLineY -= 10;
-      });
-      if (customerEmail) {
-        addCommand(textCommand(marginX, customerLineY, pdfTruncateText(customerEmail, 250, 8.5, false), 8.5, 'F1', theme.muted));
-      }
-
-      var dueBoxWidth = 210;
-      var dueBoxX = pageWidth - marginX - dueBoxWidth;
-      var dueBoxY = 580;
-      var dueBoxHeight = 64;
-      addCommand(fillRectCommand(dueBoxX, dueBoxY, dueBoxWidth, dueBoxHeight, theme.accentSoft));
-      addCommand(strokeRectCommand(dueBoxX, dueBoxY, dueBoxWidth, dueBoxHeight, theme.accentLine, 0.5));
-      addCommand(textCommand(dueBoxX + 12, dueBoxY + 47, 'AMOUNT DUE', 7.2, 'F2', theme.muted));
-      var totalText = currency + ' ' + fmtPlainNumber(invoice.total);
-      var totalFontSize = 17;
-      while (totalFontSize > 10 && pdfTextWidth(totalText, totalFontSize, true) > dueBoxWidth - 24) totalFontSize -= 0.5;
-      addCommand(textRightCommand(dueBoxX + dueBoxWidth - 12, dueBoxY + 28, totalText, totalFontSize, 'F2', theme.accentStrong));
-      addCommand(textRightCommand(dueBoxX + dueBoxWidth - 12, dueBoxY + 12,
-        invoiceDueDate ? 'Due ' + fmtDate(invoiceDueDate) : '', 8, 'F1', theme.muted));
-      cursorY = 556;
+      callback(null, doc);
+      return;
     }
-    function startPage(isFirstPage) {
-      pageContent = '';
-      if (isFirstPage) {
-        drawFirstPageHeader();
-      } else {
-        addCommand(textCommand(marginX, 790, pdfTruncateText(company.name || 'Invoice', 260, 11, true), 11, 'F2', theme.ink));
-        addCommand(textRightCommand(pageWidth - marginX, 790, invoice.number || '', 9, 'F1', theme.muted));
-        addCommand(lineCommand(marginX, 778, pageWidth - marginX, 778, theme.line, 0.8));
-        cursorY = 758;
+    var pending = remoteImages.length;
+    function finishOne() {
+      pending -= 1;
+      if (pending <= 0) callback(null, doc);
+    }
+    remoteImages.forEach(function (imageNode) {
+      var imageSource = imageNode.getAttribute('src');
+      try {
+        tool.requestFileBinary({ url: imageSource }, function (fetchError, result) {
+          if (!fetchError && result && result.bytes) {
+            var contentType = strOf(result.contentType).toLowerCase();
+            if (contentType.indexOf('image/') !== 0) contentType = 'image/png';
+            imageNode.setAttribute('src', 'data:' + contentType + ';base64,' + arrayBufferToBase64(result.bytes));
+          } else if (imageNode.parentNode) {
+            imageNode.parentNode.removeChild(imageNode);
+          }
+          finishOne();
+        });
+      } catch (fetchException) {
+        if (imageNode.parentNode) imageNode.parentNode.removeChild(imageNode);
+        finishOne();
       }
-    }
-    function drawItemLine(line) {
-      var titleLines = pdfWrapText(line.title, contentWidth - 120, 9.5, true);
-      var detailLines = line.detail ? pdfWrapText(line.detail, contentWidth - 120, 8, false) : [];
-      var rowHeight = 10 + titleLines.length * 12 + detailLines.length * 10;
-      if (cursorY - rowHeight < 100) {
-        finishPage();
-        startPage(false);
-        drawItemsHeader();
-      }
-      var lineY = cursorY - 10;
-      titleLines.forEach(function (text) {
-        addCommand(textCommand(marginX, lineY, text, 9.5, 'F2', theme.ink));
-        lineY -= 12;
-      });
-      detailLines.forEach(function (text) {
-        addCommand(textCommand(marginX, lineY, text, 8, 'F1', theme.muted));
-        lineY -= 10;
-      });
-      addCommand(textRightCommand(pageWidth - marginX, cursorY - 10, fmtPlainNumber(line.amount), 9.5, 'F2', theme.ink));
-      cursorY -= rowHeight + 3;
-      addCommand(lineCommand(marginX, cursorY + 2, pageWidth - marginX, cursorY + 2, theme.line, 0.5));
-    }
-    function drawTotals() {
-      var neededHeight = 70 + (taxComponents.length + 2) * 15;
-      if (cursorY - neededHeight < 90) {
-        finishPage();
-        startPage(false);
-        cursorY = 730;
-      }
-      var boxWidth = 238;
-      var boxX = pageWidth - marginX - boxWidth;
-      var topY = cursorY - 4;
-      var subtotalY = topY - 18;
-      var lastTaxY = subtotalY - taxComponents.length * 15;
-      var totalY = lastTaxY - 22;
-      var boxBottom = totalY - 10;
-      var boxTop = topY + 4;
-      addCommand(fillRectCommand(boxX, boxBottom, boxWidth, boxTop - boxBottom, theme.white));
-      addCommand(strokeRectCommand(boxX, boxBottom, boxWidth, boxTop - boxBottom, theme.line, 0.7));
-      addCommand(textCommand(boxX + 12, subtotalY, 'Subtotal', 8.5, 'F1', theme.muted));
-      addCommand(textRightCommand(boxX + boxWidth - 12, subtotalY, fmtPlainNumber(subtotal), 8.5, 'F2', theme.ink));
-      taxComponents.forEach(function (component, index) {
-        var taxY = subtotalY - (index + 1) * 15;
-        addCommand(textCommand(boxX + 12, taxY, component.label + ' (' + component.rate + '%)', 8.5, 'F1', theme.muted));
-        addCommand(textRightCommand(boxX + boxWidth - 12, taxY, fmtPlainNumber(component.amount), 8.5, 'F2', theme.ink));
-      });
-      addCommand(fillRectCommand(boxX, totalY - 8, boxWidth, 28, theme.accentSoft));
-      addCommand(lineCommand(boxX, totalY + 18, boxX + boxWidth, totalY + 18, theme.accent, 1));
-      addCommand(textCommand(boxX + 12, totalY, 'Total due', 9.5, 'F2', theme.accentStrong));
-      addCommand(textRightCommand(boxX + boxWidth - 12, totalY, currency + ' ' + fmtPlainNumber(invoice.total), 9.5, 'F2', theme.accentStrong));
-      cursorY = boxBottom - 18;
-    }
-    function drawNotes() {
-      var paymentText = strOf(company.paymentInstructions) || strOf(invoice.notes);
-      if (!paymentText) return;
-      var noteLines = pdfWrapText(paymentText, contentWidth, 8.5, false);
-      if (noteLines.length > 8) noteLines = noteLines.slice(0, 8).concat('...');
-      var neededHeight = 26 + noteLines.length * 11;
-      if (cursorY - neededHeight < 80) {
-        finishPage();
-        startPage(false);
-        cursorY = 730;
-      }
-      addCommand(textCommand(marginX, cursorY, company.paymentInstructions ? 'PAYMENT DETAILS' : 'NOTES', 7.5, 'F2', theme.muted));
-      cursorY -= 14;
-      noteLines.forEach(function (line) {
-        addCommand(textCommand(marginX, cursorY, line, 8.5, 'F1', theme.ink));
-        cursorY -= 11;
-      });
-    }
-    function footerCommand(pageIndex, totalPages) {
-      var footerText = (company.name || 'Invoice') + (invoice.number ? ' | ' + invoice.number : '');
-      return lineCommand(marginX, 46, pageWidth - marginX, 46, theme.line, 0.6) +
-        '\n' + textCommand(marginX, 32, pdfTruncateText(footerText, 330, 7.5, false), 7.5, 'F1', theme.muted) +
-        '\n' + textRightCommand(pageWidth - marginX, 32, 'Page ' + pageIndex + ' of ' + totalPages, 7.5, 'F1', theme.muted);
-    }
-
-    startPage(true);
-    drawItemsHeader();
-    if (chargeLines.length) {
-      chargeLines.forEach(drawItemLine);
-    } else {
-      addCommand(textCommand(marginX, cursorY - 10, 'No charge lines.', 9, 'F1', theme.muted));
-      cursorY -= 28;
-    }
-    drawTotals();
-    drawNotes();
-    if (company.invoiceFooterNote) {
-      if (cursorY - 30 > 70) {
-        cursorY -= 8;
-        addCommand(textCommand(marginX, cursorY, pdfTruncateText(company.invoiceFooterNote, contentWidth, 8, false), 8, 'F1', theme.muted));
-      }
-    }
-    finishPage();
-
-    var pageTotal = pages.length;
-    pages = pages.map(function (content, index) {
-      return content + footerCommand(index + 1, pageTotal);
     });
+  }
 
+  function measureCaptureDocument(html, callback) {
+    var frame = document.createElement('iframe');
+    frame.setAttribute('aria-hidden', 'true');
+    frame.setAttribute('scrolling', 'no');
+    frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:' + INVOICE_CAPTURE_WIDTH + 'px;height:200px;border:0;visibility:hidden;overflow:hidden;';
+    var settled = false;
+    var timeout = setTimeout(function () {
+      finish(new Error('The invoice HTML did not finish loading.'));
+    }, 6000);
+    function finish(error, result) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      try { if (frame.parentNode) frame.parentNode.removeChild(frame); } catch (removeError) {}
+      callback(error, result);
+    }
+    frame.onload = function () {
+      var doc = frame.contentDocument;
+      if (!doc) {
+        finish(new Error('The invoice HTML could not be loaded.'));
+        return;
+      }
+      var images = [];
+      try { images = Array.prototype.slice.call(doc.images || []); } catch (imageError) { images = []; }
+      var pending = images.length;
+      function pushStraddlingBlock(block) {
+        if (!block) return false;
+        var pageNode = doc.querySelector('.page');
+        if (!pageNode) return false;
+        var pageRect = pageNode.getBoundingClientRect();
+        var blockRect = block.getBoundingClientRect();
+        var top = blockRect.top - pageRect.top;
+        var height = blockRect.height;
+        if (height <= 0) return false;
+        var boundary = Math.ceil((top + 1) / INVOICE_CAPTURE_HEIGHT) * INVOICE_CAPTURE_HEIGHT;
+        if (top + height <= boundary) return false;
+        var spacerHeight = boundary - top;
+        if (spacerHeight <= 0) return false;
+        /* The section heading and the first payment card must start on the
+           next page together. A few extra pixels clear the text baseline
+           from the previous page slice. */
+        if (block.classList && block.classList.contains('payment-sec')) spacerHeight += 18;
+        /* Shift the whole block to the next page with its own margin. This is
+           more reliable than inserting a spacer element in the flex column:
+           the SVG foreignObject renderer keeps the section heading and its
+           first card together, exactly like the browser print layout. */
+        var currentMarginTop = 0;
+        try {
+          currentMarginTop = parseFloat(doc.defaultView.getComputedStyle(block).marginTop) || 0;
+        } catch (styleError) {
+          currentMarginTop = 0;
+        }
+        block.style.marginTop = (currentMarginTop + spacerHeight) + 'px';
+        return true;
+      }
+      function keepBlocksWhole() {
+        /* Document order matters: when an earlier block moves, later blocks
+           must be measured against its final position. querySelectorAll
+           returns nodes in document order. */
+        var blocks = doc.querySelectorAll('.meta, .split, .totals, .payment-sec, .foot');
+        for (var blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+          pushStraddlingBlock(blocks[blockIndex]);
+        }
+        if (doc.querySelector('.payment-sec') && doc.querySelector('.payment-sec').offsetHeight > INVOICE_CAPTURE_HEIGHT) {
+          var payCards = doc.querySelectorAll('.pay-card');
+          for (var cardIndex = 0; cardIndex < payCards.length; cardIndex++) {
+            pushStraddlingBlock(payCards[cardIndex]);
+          }
+        }
+      }
+      function measure() {
+        if (settled) return;
+        keepBlocksWhole();
+        var page = doc.querySelector('.page');
+        var height = page ? page.offsetHeight : (doc.documentElement ? doc.documentElement.scrollHeight : 0);
+        if (!height) height = INVOICE_CAPTURE_HEIGHT;
+        var styleText = '';
+        var styleNodes = doc.querySelectorAll('style');
+        for (var styleIndex = 0; styleIndex < styleNodes.length; styleIndex++) {
+          styleText += styleNodes[styleIndex].textContent + '\n';
+        }
+        var bodyHtml = '';
+        for (var child = doc.body.firstChild; child; child = child.nextSibling) {
+          bodyHtml += new XMLSerializer().serializeToString(child);
+        }
+        var links = [];
+        var anchors = doc.querySelectorAll('a[href^="https://"]');
+        for (var anchorIndex = 0; anchorIndex < anchors.length; anchorIndex++) {
+          var rect = anchors[anchorIndex].getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            links.push({
+              uri: anchors[anchorIndex].getAttribute('href'),
+              x: rect.left,
+              y: rect.top,
+              width: rect.width,
+              height: rect.height
+            });
+          }
+        }
+        var captureResult = {
+          height: Math.max(INVOICE_CAPTURE_HEIGHT, Math.ceil(height)),
+          styleText: styleText,
+          bodyHtml: bodyHtml,
+          links: links
+        };
+        window.__rbiCapture = captureResult;
+        finish(null, captureResult);
+      }
+      function imageSettled() {
+        pending -= 1;
+        if (pending <= 0) setTimeout(measure, 50);
+      }
+      if (!pending) {
+        setTimeout(measure, 80);
+        return;
+      }
+      images.forEach(function (image) {
+        if (image.complete) {
+          imageSettled();
+          return;
+        }
+        image.addEventListener('load', imageSettled, { once: true });
+        image.addEventListener('error', imageSettled, { once: true });
+      });
+      setTimeout(function () { if (!settled && pending > 0) measure(); }, 1500);
+    };
+    frame.srcdoc = html;
+    document.body.appendChild(frame);
+  }
+
+  function buildCaptureSvg(capture) {
+    var safeStyle = strOf(capture.styleText).replace(/\]\]>/g, ']]]]><![CDATA[>');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + INVOICE_CAPTURE_WIDTH + '" height="' + capture.height + '">' +
+      '<foreignObject x="0" y="0" width="' + INVOICE_CAPTURE_WIDTH + '" height="' + capture.height + '">' +
+      '<div xmlns="http://www.w3.org/1999/xhtml">' +
+      '<style><![CDATA[' + safeStyle + ']]></style>' +
+      capture.bodyHtml +
+      '</div></foreignObject></svg>';
+  }
+
+  function renderInvoiceHtmlToCanvas(invoice, callback) {
+    var html = buildInvoiceCaptureHtml(invoice);
+    inlineCaptureImages(html, function (inlineError, doc) {
+      if (inlineError) {
+        callback(inlineError);
+        return;
+      }
+      var measurementHtml = '<!DOCTYPE html>' + new XMLSerializer().serializeToString(doc.documentElement);
+      measureCaptureDocument(measurementHtml, function (measureError, capture) {
+        if (measureError) {
+          callback(measureError);
+          return;
+        }
+        var svg = buildCaptureSvg(capture);
+        /* A data-URL SVG keeps the canvas exportable. Drawing an SVG loaded
+           from a blob: URL marks the canvas as tainted in Chromium. */
+        var svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        var image = new Image();
+        var scale = 2;
+        image.onload = function () {
+          try {
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.round(INVOICE_CAPTURE_WIDTH * scale);
+            canvas.height = Math.round(capture.height * scale);
+            var context = canvas.getContext('2d');
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            callback(null, canvas, scale, capture.links || []);
+          } catch (drawError) {
+            callback(drawError);
+          }
+        };
+        image.onerror = function () {
+          callback(new Error('The invoice HTML could not be rendered as an image.'));
+        };
+        image.src = svgUrl;
+      });
+    });
+  }
+
+  function buildImagePdfDataUrl(pageJpegs, pageLinks, pageWidthPx, pageHeightPx) {
+    if (!pageJpegs.length) throw new Error('No PDF pages were generated.');
+    var objects = [null, '<< /Type /Catalog /Pages 2 0 R >>', ''];
     var kids = [];
-    for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
-      kids.push((5 + pageIndex * 2) + ' 0 R');
-    }
-    var fontOne = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
-    var fontTwo = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
-    var catalog = '<< /Type /Catalog /Pages 2 0 R >>';
-    var pageTree = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>';
-    var objects = [null, catalog, pageTree, fontOne, fontTwo];
-    for (var index = 0; index < pages.length; index++) {
-      var pageObjectNumber = 5 + index * 2;
-      var contentObjectNumber = pageObjectNumber + 1;
-      objects[pageObjectNumber] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageWidth + ' ' + pageHeight + ']' +
-        ' /Resources << /ProcSet [/PDF /Text] /Font << /F1 3 0 R /F2 4 0 R >> >>' +
+    var pageObjectNumbers = [];
+    for (var pageIndex = 0; pageIndex < pageJpegs.length; pageIndex++) {
+      var pageDataUrl = pageJpegs[pageIndex];
+      var base64 = pageDataUrl.indexOf(',') !== -1 ? pageDataUrl.split(',')[1] : pageDataUrl;
+      var imageBytes = atob(base64);
+      var pageObjectNumber = objects.length;
+      objects.push('');
+      var contentObjectNumber = objects.length;
+      objects.push('');
+      var imageObjectNumber = objects.length;
+      objects.push('');
+      var content = 'q ' + INVOICE_PDF_WIDTH + ' 0 0 ' + INVOICE_PDF_HEIGHT + ' 0 0 cm /Im0 Do Q';
+      objects[contentObjectNumber] = '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream';
+      objects[imageObjectNumber] = '<< /Type /XObject /Subtype /Image /Width ' + pageWidthPx +
+        ' /Height ' + pageHeightPx + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' +
+        imageBytes.length + ' >>\nstream\n' + imageBytes + '\nendstream';
+      objects[pageObjectNumber] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + INVOICE_PDF_WIDTH + ' ' + INVOICE_PDF_HEIGHT + ']' +
+        ' /Resources << /ProcSet [/PDF /ImageC] /XObject << /Im0 ' + imageObjectNumber + ' 0 R >> >>' +
         ' /Contents ' + contentObjectNumber + ' 0 R >>';
-      objects[contentObjectNumber] = '<< /Length ' + pages[index].length + ' >>\nstream\n' + pages[index] + '\nendstream';
+      kids.push(pageObjectNumber + ' 0 R');
+      pageObjectNumbers.push(pageObjectNumber);
     }
+    objects[2] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pageJpegs.length + ' >>';
+    var annotationsByPage = {};
+    (pageLinks || []).forEach(function (link) {
+      var linkPageIndex = Math.floor(link.y / INVOICE_CAPTURE_HEIGHT);
+      if (linkPageIndex < 0 || linkPageIndex >= pageObjectNumbers.length) return;
+      var pageTop = linkPageIndex * INVOICE_CAPTURE_HEIGHT;
+      var cssY = Math.max(0, link.y - pageTop);
+      var cssHeight = Math.min(link.height, INVOICE_CAPTURE_HEIGHT - cssY);
+      if (cssHeight <= 0) return;
+      var pdfX = link.x * (INVOICE_PDF_WIDTH / INVOICE_CAPTURE_WIDTH);
+      var pdfWidth = link.width * (INVOICE_PDF_WIDTH / INVOICE_CAPTURE_WIDTH);
+      var pdfHeight = cssHeight * (INVOICE_PDF_HEIGHT / INVOICE_CAPTURE_HEIGHT);
+      var pdfY = INVOICE_PDF_HEIGHT - (cssY + cssHeight) * (INVOICE_PDF_HEIGHT / INVOICE_CAPTURE_HEIGHT);
+      var annotationNumber = objects.length;
+      objects.push('<< /Type /Annot /Subtype /Link /Rect [' +
+        pdfX.toFixed(2) + ' ' + pdfY.toFixed(2) + ' ' + (pdfX + pdfWidth).toFixed(2) + ' ' + (pdfY + pdfHeight).toFixed(2) +
+        '] /Border [0 0 0] /A << /S /URI /URI (' + pdfEscapeText(link.uri) + ') >> >>');
+      if (!annotationsByPage[linkPageIndex]) annotationsByPage[linkPageIndex] = [];
+      annotationsByPage[linkPageIndex].push(annotationNumber + ' 0 R');
+    });
+    Object.keys(annotationsByPage).forEach(function (pageKey) {
+      var pageIndex = parseInt(pageKey, 10);
+      var pageObjectNumber = pageObjectNumbers[pageIndex];
+      objects[pageObjectNumber] = objects[pageObjectNumber].replace(
+        ' /Contents ',
+        ' /Annots [' + annotationsByPage[pageKey].join(' ') + '] /Contents '
+      );
+    });
     var pdf = '%PDF-1.4\n';
     var offsets = [0];
     for (var objectNumber = 1; objectNumber < objects.length; objectNumber++) {
@@ -4906,13 +5356,65 @@
       pdf += objectNumber + ' 0 obj\n' + objects[objectNumber] + '\nendobj\n';
     }
     var xrefOffset = pdf.length;
-    pdf += 'xref\n0 ' + objects.length + '\n';
-    pdf += '0000000000 65535 f \n';
+    pdf += 'xref\n0 ' + objects.length + '\n0000000000 65535 f \n';
     for (var offsetIndex = 1; offsetIndex < objects.length; offsetIndex++) {
       pdf += String(offsets[offsetIndex]).padStart(10, '0') + ' 00000 n \n';
     }
     pdf += 'trailer\n<< /Size ' + objects.length + ' /Root 1 0 R >>\nstartxref\n' + xrefOffset + '\n%%EOF';
     return 'data:application/pdf;base64,' + btoa(pdf);
+  }
+
+  function buildInvoiceHtmlPdfDataUrl(invoice, callback) {
+    renderInvoiceHtmlToCanvas(invoice, function (renderError, canvas, scale, links) {
+      if (renderError) {
+        callback(renderError);
+        return;
+      }
+      try {
+        var pageWidthPx = Math.round(INVOICE_CAPTURE_WIDTH * scale);
+        var pageHeightPx = Math.round(INVOICE_CAPTURE_HEIGHT * scale);
+        var pageCount = Math.max(1, Math.ceil(canvas.height / pageHeightPx));
+        var pageJpegs = [];
+        for (var pageIndex = 0; pageIndex < pageCount; pageIndex++) {
+          var sourceY = pageIndex * pageHeightPx;
+          var sliceHeight = Math.min(pageHeightPx, canvas.height - sourceY);
+          var pageCanvas = document.createElement('canvas');
+          pageCanvas.width = pageWidthPx;
+          pageCanvas.height = pageHeightPx;
+          var context = pageCanvas.getContext('2d');
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+          context.drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+          pageJpegs.push(pageCanvas.toDataURL('image/jpeg', 0.92));
+        }
+        callback(null, buildImagePdfDataUrl(pageJpegs, links || [], pageWidthPx, pageHeightPx));
+      } catch (pdfError) {
+        callback(pdfError);
+      }
+    });
+  }
+
+  function printPaymentMethodsHtml(paymentMethods) {
+    if (!paymentMethods.length) return '';
+    return '<div class="sec payment-sec"><div class="sec-title">Payment methods</div><div class="pay-grid">' +
+      paymentMethods.map(function (method) {
+        var methodRows = paymentMethodRows(method);
+        var payUrl = paymentMethodPaymentUrl(method);
+        return '<div class="pay-card">' +
+          '<div class="pay-head">' +
+            '<div><div class="pay-name">' + escHtml(paymentMethodLabel(method)) + '</div>' +
+              '<div class="pay-type">' + escHtml(paymentMethodTypeLabel(method.type)) + ' · ' + escHtml(method.currency) + '</div></div>' +
+            (method.isDefault ? '<span class="pay-preferred">Preferred</span>' : '') +
+          '</div>' +
+          (methodRows.length
+            ? '<table class="pay-rows">' + methodRows.map(function (row) {
+                return '<tr><td class="pay-label">' + escHtml(row.label) + '</td><td class="pay-value">' + escHtml(row.value) + '</td></tr>';
+              }).join('') + '</table>'
+            : '') +
+          (payUrl ? '<a class="pay-link" href="' + escHtml(payUrl) + '" target="_blank" rel="noopener noreferrer">Pay online</a>' : '') +
+        '</div>';
+      }).join('') +
+    '</div></div>';
   }
 
   function buildInvoicePrintHtml(inv) {
@@ -4934,6 +5436,11 @@
     var extrasRows = printExtrasRowsHtml(inv);
     var hasPrintedRows = !!(waterfallRows || extrasRows);
     var subtotal = inv.subtotal !== undefined ? inv.subtotal : round2(inv.fee + inv.extraTotal);
+    var invoicePaymentMethods = paymentMethodsForInvoice(inv);
+    var paymentMethodsHtml = printPaymentMethodsHtml(invoicePaymentMethods);
+    var fallbackPaymentText = invoicePaymentMethods.length
+      ? ''
+      : (strOf(company.paymentInstructions) || strOf(inv.notes));
     var headerLeftLogos = printLogoGroupHtml(company, 'header-left');
     var headerRightLogos = printLogoGroupHtml(company, 'header-right', 'logo-group-right');
     var footerLeftLogos = printLogoGroupHtml(company, 'footer-left', 'logo-group-foot');
@@ -4947,11 +5454,12 @@
     var questionLine = [company.email ? 'Questions? ' + company.email : '', company.phone || '']
       .filter(function (part) { return part && String(part).trim(); })
       .join(' · ');
-    return '<html><head><meta charset="utf-8"><title>Invoice' + (inv.number ? ' ' + escHtml(inv.number) : '') + '</title><style>' +
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Invoice' + (inv.number ? ' ' + escHtml(inv.number) : '') + '</title><style>' +
       ':root{--accent:' + accentColor + ';--accent-strong:' + accentStrong + ';--accent-soft:' + accentSoft + ';--accent-line:' + accentLine + ';--fs:' + design.fontSize + 'px}' +
       '*{box-sizing:border-box}' +
       'body{font-family:' + fontStack + ';color:#0f172a;margin:0;background:#eef1f6;font-size:var(--fs);line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
-      '.page{max-width:760px;min-height:297mm;margin:0 auto;background:#ffffff;padding:48px 52px 34px;display:flex;flex-direction:column;border-top:6px solid var(--accent);box-shadow:0 12px 40px rgba(15,23,42,.10)}' +
+      '@page{size:A4;margin:0}' +
+      '.page{width:794px;max-width:100%;min-height:1123px;margin:0 auto;background:#ffffff;padding:48px 52px 34px;display:flex;flex-direction:column;border-top:6px solid var(--accent);box-shadow:0 12px 40px rgba(15,23,42,.10);font-family:' + fontStack + ';font-size:var(--fs);line-height:1.55;color:#0f172a}' +
       '.head{display:flex;justify-content:space-between;align-items:flex-start;gap:28px;padding-bottom:20px;border-bottom:1px solid #e2e8f0}' +
       '.brand{display:flex;align-items:flex-start;gap:14px;min-width:0}' +
       '.brand-text{min-width:0}' +
@@ -4984,7 +5492,7 @@
       '.due-amount{margin-top:5px;font-size:calc(var(--fs) + 14px);font-weight:800;letter-spacing:-.7px;font-variant-numeric:tabular-nums;color:var(--accent-strong);line-height:1.15}' +
       '.due-amount .currency{font-size:calc(var(--fs) + 1px);font-weight:700;color:#475569;margin-right:6px}' +
       '.due-date{font-size:calc(var(--fs) - 2px);color:#64748b;margin-top:3px}' +
-      '.sec{margin-top:30px}' +
+      '.sec{margin-top:28px}' +
       '.sec-title{display:flex;align-items:center;gap:8px;font-size:calc(var(--fs) - 2px);font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent-strong);padding-bottom:9px;border-bottom:2px solid var(--accent)}' +
       '.sec-title::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;flex:0 0 auto}' +
       '.lines{width:100%;border-collapse:separate;border-spacing:0}' +
@@ -4992,20 +5500,31 @@
       '.lines th:first-child{border-radius:7px 0 0 0}' +
       '.lines th:last-child{border-radius:0 7px 0 0}' +
       '.lines th.num{text-align:right}' +
-      '.lines td{padding:10px;border-bottom:1px solid #e2e8f0;font-size:calc(var(--fs) - .5px);vertical-align:top;line-height:1.45}' +
+      '.lines td{padding:9px 10px;border-bottom:1px solid #e2e8f0;font-size:calc(var(--fs) - .5px);vertical-align:top;line-height:1.45}' +
       '.lines tbody tr:last-child td{border-bottom:none}' +
       '.lines td.desc{color:#334155}' +
       '.lines td.num{text-align:right;color:#0f172a;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650;border-left:1px solid #e2e8f0}' +
       '.lines .sub{font-size:calc(var(--fs) - 2.5px);color:#64748b;margin-top:2px;line-height:1.4}' +
       '.zebra .lines tbody tr:nth-child(even) td{background:#f8fafc}' +
-      '.totals{margin-top:24px;display:flex;justify-content:flex-end}' +
+      '.totals{margin-top:20px;display:flex;justify-content:flex-end}' +
       '.totals-inner{width:320px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;background:#ffffff}' +
-      '.t-row{display:flex;justify-content:space-between;align-items:baseline;padding:7px 14px;border-bottom:1px solid #f1f5f9;font-size:calc(var(--fs) - .5px);color:#334155}' +
+      '.t-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 14px;border-bottom:1px solid #f1f5f9;font-size:calc(var(--fs) - .5px);color:#334155}' +
       '.t-row:last-child{border-bottom:none}' +
       '.t-row .t-val{font-variant-numeric:tabular-nums;font-weight:600}' +
       '.t-row.t-total{padding:11px 14px;border-top:2px solid var(--accent);border-bottom:none;background:var(--accent-soft);font-size:calc(var(--fs) + 1px);font-weight:750;color:var(--accent-strong)}' +
       '.t-row.t-total .t-val{font-size:calc(var(--fs) + 5px);letter-spacing:-.4px}' +
       '.notes{margin-top:22px;max-width:560px;padding:11px 14px;border-left:4px solid var(--accent);border-radius:0 8px 8px 0;background:#f8fafc;font-size:calc(var(--fs) - 1px);color:#475569;white-space:pre-line;line-height:1.55}' +
+      '.payment-sec .pay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}' +
+      '.pay-card{border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;background:#f8fafc;break-inside:avoid}' +
+      '.pay-head{display:flex;align-items:flex-start;justify-content:space-between;gap:9px}' +
+      '.pay-name{font-size:calc(var(--fs) - .5px);font-weight:750;line-height:1.35}' +
+      '.pay-type{font-size:calc(var(--fs) - 3px);color:#64748b;margin-top:2px}' +
+      '.pay-preferred{display:inline-flex;padding:2px 7px;border:1px solid var(--accent-line);border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);font-size:calc(var(--fs) - 5px);font-weight:750;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap}' +
+      '.pay-rows{width:100%;border-collapse:collapse;margin-top:8px}' +
+      '.pay-rows td{padding:2px 0;vertical-align:top;font-size:calc(var(--fs) - 2px);line-height:1.45;overflow-wrap:anywhere}' +
+      '.pay-label{width:38%;padding-right:9px !important;color:#64748b}' +
+      '.pay-value{color:#0f172a;font-weight:600}' +
+      '.pay-link{display:inline-block;margin-top:10px;padding:7px 12px;border-radius:7px;background:var(--accent);color:#ffffff !important;text-decoration:none;font-size:calc(var(--fs) - 2px);font-weight:750}' +
       '.footer-note{margin-top:8px;font-size:calc(var(--fs) - 2px);color:#94a3b8}' +
       '.foot{margin-top:auto;padding-top:20px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:calc(var(--fs) - 2.5px);color:#64748b}' +
       '.foot-side{display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:330px}' +
@@ -5014,7 +5533,7 @@
       '.logo-group-foot .logo{max-height:24px;max-width:88px}' +
       '.foot .accent{color:var(--accent-strong);font-weight:750}' +
       '.no-rules .head{border-bottom-color:#f1f5f9}.no-rules .rule{background:#e2e8f0}.no-rules .sec-title{border-bottom-color:#e2e8f0}.no-rules .sec-title::before{display:none}' +
-      '@media print{body{background:#ffffff}.page{min-height:auto;box-shadow:none}.lines tr,.split,.totals,.notes{break-inside:avoid}.lines thead{display:table-header-group}}' +
+      '@media print{html,body{background:#ffffff;margin:0;padding:0}.page{width:210mm;max-width:none;min-height:297mm;margin:0;box-shadow:none;border-radius:0}.lines tr,.split,.totals,.notes,.payment-sec,.pay-card{break-inside:avoid;page-break-inside:avoid}.payment-sec{break-inside:avoid;page-break-inside:avoid}.sec-title{break-after:avoid;page-break-after:avoid}.lines thead{display:table-header-group}}' +
       '</style></head><body><div class="' + pageClass + '">' +
       '<div class="head">' +
         '<div class="brand">' + logoHtml +
@@ -5056,7 +5575,9 @@
       printTaxRowsHtml(inv, subtotal) +
       '<div class="t-row t-total"><span>Total due</span><span class="t-val">' + fmtMoneyPlain(inv.total, currency) + '</span></div>' +
       '</div></div>' +
-      ((company.paymentInstructions || inv.notes) ? '<p class="notes">' + escHtml(company.paymentInstructions || inv.notes) + '</p>' : '') +
+      paymentMethodsHtml +
+      (fallbackPaymentText ? '<p class="notes">' + escHtml(fallbackPaymentText) + '</p>' : '') +
+      (invoicePaymentMethods.length && inv.notes ? '<p class="notes">' + escHtml(inv.notes) + '</p>' : '') +
       (company.invoiceFooterNote ? '<p class="footer-note">' + escHtml(company.invoiceFooterNote) + '</p>' : '') +
       '<div class="foot">' +
         '<div class="foot-side">' + footerLeftLogos +
@@ -5089,6 +5610,7 @@
     var subtotal = inv.subtotal !== undefined ? inv.subtotal : round2(inv.fee + inv.extraTotal);
     var taxComponents = invoiceTaxComponents(inv, subtotal).filter(function (component) { return component.amount > 0; });
     var chargeLines = invoiceChargeLines(inv);
+    var invoicePaymentMethods = paymentMethodsForInvoice(inv);
     var emailLogo = emailLogoGroupHtml(company, ['header-left'], true);
     var emailFooterLogos = emailLogoGroupHtml(company, ['footer-left', 'footer-right'], false);
     var emailAddressHtml = (company.addressLines || []).map(function (addressLine) { return escHtml(addressLine); }).join('<br>') || escHtml(company.address);
@@ -5127,15 +5649,50 @@
         '</td></tr>';
     }).join('');
 
-    var paymentText = strOf(company.paymentInstructions) || strOf(inv.notes);
-    var paymentBox = paymentText
+    var paymentMethodsHtml = invoicePaymentMethods.map(function (method) {
+      var methodRows = paymentMethodRows(method);
+      var payUrl = paymentMethodPaymentUrl(method);
+      var rowsHtml = methodRows.map(function (row) {
+        return '<tr>' +
+          '<td style="padding:3px 10px 3px 0;width:38%;vertical-align:top;font-size:12px;line-height:1.45;color:' + muted + ';">' + escHtml(row.label) + '</td>' +
+          '<td style="padding:3px 0;vertical-align:top;font-size:12.5px;line-height:1.45;font-weight:600;color:' + ink + ';overflow-wrap:anywhere;">' + escHtml(row.value) + '</td>' +
+        '</tr>';
+      }).join('');
+      return '<div style="margin-top:11px;padding:13px 14px;border:1px solid ' + line + ';border-radius:11px;background:#ffffff;">' +
+        '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">' +
+          '<tr>' +
+            '<td style="vertical-align:top;padding:0;">' +
+              '<div style="font-size:13px;line-height:1.4;font-weight:750;color:' + ink + ';">' + escHtml(paymentMethodLabel(method)) + '</div>' +
+              '<div style="margin-top:2px;font-size:11px;line-height:1.4;color:' + muted + ';">' + escHtml(paymentMethodTypeLabel(method.type)) + ' · ' + escHtml(method.currency) + '</div>' +
+            '</td>' +
+            (method.isDefault ? '<td align="right" style="vertical-align:top;padding:0 0 0 8px;white-space:nowrap;">' +
+              '<span style="display:inline-block;padding:2px 7px;border:1px solid ' + accentLine + ';border-radius:999px;background:' + accentSoft + ';color:' + accentStrong + ';font-size:9px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;">Preferred</span>' +
+            '</td>' : '') +
+          '</tr>' +
+        '</table>' +
+        (rowsHtml ? '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:8px;">' + rowsHtml + '</table>' : '') +
+        (payUrl ? '<a href="' + escHtml(payUrl) + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:11px;padding:10px 16px;border-radius:8px;background:' + accent + ';color:#ffffff;text-decoration:none;font-size:13px;line-height:1.2;font-weight:750;">Pay online</a>' : '') +
+      '</div>';
+    }).join('');
+    var paymentMethodsBox = invoicePaymentMethods.length
       ? '<div style="margin-top:22px;padding:16px 18px;border:1px solid ' + line + ';border-radius:14px;background:' + surface + ';">' +
-          '<div style="font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:' + muted + ';">' +
-            (company.paymentInstructions ? 'Payment details' : 'Invoice notes') +
-          '</div>' +
-          '<div style="margin-top:8px;font-size:14px;line-height:1.65;color:' + inkSoft + ';white-space:pre-line;">' + escHtml(paymentText) + '</div>' +
+          '<div style="font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:' + muted + ';">Payment methods</div>' +
+          '<div style="margin-top:7px;font-size:12.5px;line-height:1.55;color:' + inkSoft + ';">Use one of the options below and quote invoice <strong style="color:' + ink + ';">' + escHtml(inv.number || 'Unnumbered') + '</strong> as the reference.</div>' +
+          paymentMethodsHtml +
+          (inv.notes ? '<div style="margin-top:12px;padding-top:10px;border-top:1px solid ' + line + ';font-size:12.5px;line-height:1.6;color:' + inkSoft + ';white-space:pre-line;">' + escHtml(inv.notes) + '</div>' : '') +
         '</div>'
       : '';
+    var paymentText = strOf(company.paymentInstructions) || strOf(inv.notes);
+    var paymentBox = invoicePaymentMethods.length
+      ? paymentMethodsBox
+      : (paymentText
+        ? '<div style="margin-top:22px;padding:16px 18px;border:1px solid ' + line + ';border-radius:14px;background:' + surface + ';">' +
+            '<div style="font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:' + muted + ';">' +
+              (company.paymentInstructions ? 'Payment details' : 'Invoice notes') +
+            '</div>' +
+            '<div style="margin-top:8px;font-size:14px;line-height:1.65;color:' + inkSoft + ';white-space:pre-line;">' + escHtml(paymentText) + '</div>' +
+          '</div>'
+        : '');
 
     return '<style>' +
       '@media only screen and (max-width:600px){' +
@@ -5214,18 +5771,90 @@
     return true;
   }
 
+  function printToolbarHtml() {
+    return '<div class="rbi-print-toolbar" role="toolbar" aria-label="Invoice document actions">' +
+      '<button type="button" class="rbi-print-btn" id="rbi-local-print" aria-label="Print or save this invoice as a PDF" onclick="if (!this.hasAttribute(\'data-rbi-wired\')) { window.print(); }">' +
+        '<svg class="rbi-print-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+          '<path d="M7 8V4h10v4" />' +
+          '<path d="M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />' +
+          '<path d="M7 14h10v6H7z" />' +
+        '</svg>' +
+        '<span>Print / Save as PDF</span>' +
+      '</button>' +
+    '</div>';
+  }
+  function wireLocalPrintDocument(printWindow) {
+    if (!printWindow) return;
+    var printDocument = null;
+    try { printDocument = printWindow.document; } catch (documentError) { return; }
+    var printButton = printDocument && printDocument.getElementById('rbi-local-print');
+    if (!printButton || printButton.getAttribute('data-rbi-wired') === '1') return;
+    printButton.setAttribute('data-rbi-wired', '1');
+    printButton.addEventListener('click', function (event) {
+      event.preventDefault();
+      try { printWindow.focus(); } catch (focusError) {}
+      setTimeout(function () {
+        try {
+          printWindow.print();
+        } catch (printError) {
+          try { printWindow.document.execCommand('print', false, null); } catch (execError) {}
+        }
+      }, 30);
+    });
+  }
+  function withPrintToolbar(html) {
+    var toolbarCss = '<style>' +
+      '.rbi-print-toolbar{position:fixed;top:18px;right:18px;z-index:2147483647;display:flex;align-items:center;padding:6px;border:1px solid rgba(148,163,184,.35);border-radius:14px;background:rgba(255,255,255,.94);box-shadow:0 18px 42px rgba(15,23,42,.18),0 2px 6px rgba(15,23,42,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}' +
+      '.rbi-print-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid #4338ca;border-radius:10px;padding:10px 15px;background:linear-gradient(180deg,#6366f1 0%,#4f46e5 100%);color:#fff;font:700 12.5px/1.2 Inter,"Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:.01em;cursor:pointer;box-shadow:0 6px 14px rgba(79,70,229,.28);transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}' +
+      '.rbi-print-btn:hover{transform:translateY(-1px);filter:brightness(1.04);box-shadow:0 9px 18px rgba(79,70,229,.34)}' +
+      '.rbi-print-btn:active{transform:translateY(0);box-shadow:0 4px 10px rgba(79,70,229,.24)}' +
+      '.rbi-print-btn:focus-visible{outline:3px solid rgba(79,70,229,.35);outline-offset:2px}' +
+      '.rbi-print-btn-icon{width:16px;height:16px;flex:0 0 auto}' +
+      '@media print{.rbi-print-toolbar{display:none!important}}' +
+      '</style>';
+    return html.replace('</head>', toolbarCss + '</head>').replace('<body>', '<body>' + printToolbarHtml());
+  }
+  function openLocalPrintDocument(html) {
+    var printHtml = withPrintToolbar(html);
+    var printWindow = null;
+    try { printWindow = window.open('', '_blank'); } catch (openError) { printWindow = null; }
+    if (printWindow && printWindow.document) {
+      try {
+        printWindow.document.open();
+        printWindow.document.write(printHtml);
+        printWindow.document.close();
+        wireLocalPrintDocument(printWindow);
+        try { printWindow.focus(); } catch (focusError) {}
+        tool.notify('Invoice opened in a print tab.', 'success');
+        return;
+      } catch (writeError) {
+        try { printWindow.close(); } catch (closeError) {}
+      }
+    }
+    var blob = new Blob([printHtml], { type: 'text/html;charset=utf-8' });
+    var blobUrl = URL.createObjectURL(blob);
+    try {
+      var fallbackWindow = null;
+      try { fallbackWindow = window.open(blobUrl, '_blank'); } catch (openError) { fallbackWindow = null; }
+      if (fallbackWindow) {
+        var wireFallback = function () { wireLocalPrintDocument(fallbackWindow); };
+        try { fallbackWindow.addEventListener('load', wireFallback); } catch (loadError) {}
+        setTimeout(wireFallback, 350);
+      } else {
+        tool.openUrl(blobUrl);
+      }
+      tool.notify('Invoice opened in a print tab.', 'success');
+      setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 120000);
+    } catch (blobError) {
+      URL.revokeObjectURL(blobUrl);
+      tool.notify('The print tab could not be opened. Allow pop-ups for this site and try again.', 'error');
+    }
+  }
   function printInvoice(invoiceId) {
     if (!requireCompanyProfile()) return;
     var inv = findInvoiceById(invoiceId);
     if (!inv) return;
-    tool.requestExportPdf({
-      html: buildInvoicePrintHtml(inv),
-      filename: inv.number || 'invoice'
-    }, function (err, file) {
-      if (err) { tool.notify('Export failed: ' + err, 'error'); return; }
-      tool.notify('Invoice opened for printing - use Print to save as PDF.', 'success');
-      tool.openUrl(file.url);
-    });
+    openLocalPrintDocument(buildInvoicePrintHtml(inv));
   }
 
   function isValidEmailAddress(value) {
@@ -5366,14 +5995,7 @@
     }
     return recipients;
   }
-  function prepareInvoicePdfAttachment(inv, callback) {
-    var pdfDataUrl;
-    try {
-      pdfDataUrl = buildInvoicePdfDataUrl(inv);
-    } catch (pdfError) {
-      callback(null, 'The PDF could not be created: ' + errorText(pdfError));
-      return;
-    }
+  function uploadInvoicePdf(inv, pdfDataUrl, callback) {
     if (!pdfDataUrl) {
       callback(null, 'The PDF could not be created.');
       return;
@@ -5401,6 +6023,22 @@
         url: uploadedFile.url
       }, '');
     });
+  }
+  function prepareInvoicePdfAttachment(inv, callback) {
+    /* One design only: the PDF is the same HTML document that Print opens.
+       If the conversion fails, stop and show the real error; never silently
+       send the old vector layout. */
+    try {
+      buildInvoiceHtmlPdfDataUrl(inv, function (htmlPdfError, htmlPdfDataUrl) {
+        if (htmlPdfError || !htmlPdfDataUrl) {
+          callback(null, 'The invoice HTML could not be converted to PDF: ' + errorText(htmlPdfError));
+          return;
+        }
+        uploadInvoicePdf(inv, htmlPdfDataUrl, callback);
+      });
+    } catch (htmlPdfException) {
+      callback(null, 'The invoice HTML could not be converted to PDF: ' + errorText(htmlPdfException));
+    }
   }
 
   function sendInvoiceEmails() {
@@ -5691,6 +6329,16 @@
       readInvoiceDesignFromForm(false);
     });
     el('rbi-st-design-accent').addEventListener('change', function () {
+      readInvoiceDesignFromForm(true);
+    });
+    el('rbi-st-design-softness').addEventListener('input', function () {
+      var valueLabel = el('rbi-design-softness-value');
+      if (valueLabel) valueLabel.textContent = Math.round(numOf(this.value)) + '%';
+      readInvoiceDesignFromForm(false);
+    });
+    el('rbi-st-design-softness').addEventListener('change', function () {
+      var valueLabel = el('rbi-design-softness-value');
+      if (valueLabel) valueLabel.textContent = Math.round(numOf(this.value)) + '%';
       readInvoiceDesignFromForm(true);
     });
     el('rbi-st-design-zebra').addEventListener('change', readInvoiceDesignFromForm);
@@ -6096,6 +6744,7 @@
       { name: 'companyProfileScope', label: 'Company Profile Scope', type: 'text', default: 'shared', hint: 'Scope used in allowedObjectTypes: shared (default) or instance.', severity: 'optional' },
       { name: 'allowObjectCRUD', label: 'Allow Object Access', type: 'toggle', default: 'yes', hint: 'Must be yes in the field settings so the tool can read the linked CompanyProfile object.', severity: 'goodToHave' },
       { name: 'allowBinaryUpload', label: 'Allow Binary Upload', type: 'toggle', default: 'yes', hint: 'Required to upload the generated invoice PDF before emailing it. Enable Binary Upload in the field settings.', severity: 'goodToHave' },
+      { name: 'allowFileFetch', label: 'Allow File Fetch', type: 'toggle', default: 'yes', hint: 'Required to inline company logos from storage into the HTML-rendered email PDF. Enable File Fetch in the field settings.', severity: 'goodToHave' },
       { name: 'allowSendEmail', label: 'Allow Send Email', type: 'toggle', default: 'yes', hint: 'Required to send invoice emails; the CMS must also have an email sender configured.', severity: 'goodToHave' }
     ]);
 

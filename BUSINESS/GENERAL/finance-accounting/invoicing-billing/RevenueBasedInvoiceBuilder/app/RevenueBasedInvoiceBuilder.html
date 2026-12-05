@@ -406,6 +406,15 @@
 
     <div class="rbi-card">
       <div class="rbi-card-head">
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-card"></use></svg> Invoice payment methods</span>
+        <span class="rbi-card-sub" id="rbi-st-payment-methods-source">from the linked company profile</span>
+      </div>
+      <p class="rbi-hint">Choose which payment methods appear on new invoices and their PDF and email. The bank, e-transfer and card-link details stay in Company Profile &gt; Invoicing.</p>
+      <div class="rbi-pay-methods" id="rbi-st-payment-methods"></div>
+    </div>
+
+    <div class="rbi-card">
+      <div class="rbi-card-head">
         <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-pencil"></use></svg> Invoice design</span>
         <span class="rbi-card-sub">typography, colour and lines on the PDF and email</span>
       </div>
@@ -426,6 +435,14 @@
             <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-design-reset">Reset style</button>
           </div>
           <span class="rbi-hint">Used for the header rule, table headings, amount due, total and footer accent.</span>
+        </div>
+        <div class="rbi-fld rbi-fld-full">
+          <label class="rbi-label" for="rbi-st-design-softness">Color softness</label>
+          <div class="rbi-softness-row">
+            <input type="range" id="rbi-st-design-softness" class="rbi-range" min="0" max="100" step="1" value="18" aria-label="Invoice color softness">
+            <span class="rbi-softness-value" id="rbi-design-softness-value">18%</span>
+          </div>
+          <span class="rbi-hint">0% keeps the accent strong. Higher values mix the accent with white for a softer invoice, PDF and email.</span>
         </div>
         <div class="rbi-fld rbi-fld-full">
           <label class="rbi-check"><input type="checkbox" id="rbi-st-design-zebra"> Soft alternating item rows</label>
@@ -594,6 +611,14 @@
           </div>
         </div>
         <p class="rbi-note" id="rbi-note-tax"></p>
+      </section>
+
+      <section class="rbi-form-section rbi-inv-payment-section" id="rbi-inv-payment-methods-section" style="display:none" aria-labelledby="rbi-inv-payment-methods-title">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title" id="rbi-inv-payment-methods-title">Payment methods</span>
+          <span class="rbi-form-section-sub" id="rbi-inv-payment-methods-sub">selected in Settings</span>
+        </div>
+        <div class="rbi-inv-pay-methods" id="rbi-inv-payment-methods-list"></div>
       </section>
     </div>
 

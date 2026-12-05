@@ -459,6 +459,15 @@ body.th-bare #app-container { min-height: 100vh; }
 
     <div class="rbi-card">
       <div class="rbi-card-head">
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-card"></use></svg> Invoice payment methods</span>
+        <span class="rbi-card-sub" id="rbi-st-payment-methods-source">from the linked company profile</span>
+      </div>
+      <p class="rbi-hint">Choose which payment methods appear on new invoices and their PDF and email. The bank, e-transfer and card-link details stay in Company Profile &gt; Invoicing.</p>
+      <div class="rbi-pay-methods" id="rbi-st-payment-methods"></div>
+    </div>
+
+    <div class="rbi-card">
+      <div class="rbi-card-head">
         <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-pencil"></use></svg> Invoice design</span>
         <span class="rbi-card-sub">typography, colour and lines on the PDF and email</span>
       </div>
@@ -479,6 +488,14 @@ body.th-bare #app-container { min-height: 100vh; }
             <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-design-reset">Reset style</button>
           </div>
           <span class="rbi-hint">Used for the header rule, table headings, amount due, total and footer accent.</span>
+        </div>
+        <div class="rbi-fld rbi-fld-full">
+          <label class="rbi-label" for="rbi-st-design-softness">Color softness</label>
+          <div class="rbi-softness-row">
+            <input type="range" id="rbi-st-design-softness" class="rbi-range" min="0" max="100" step="1" value="18" aria-label="Invoice color softness">
+            <span class="rbi-softness-value" id="rbi-design-softness-value">18%</span>
+          </div>
+          <span class="rbi-hint">0% keeps the accent strong. Higher values mix the accent with white for a softer invoice, PDF and email.</span>
         </div>
         <div class="rbi-fld rbi-fld-full">
           <label class="rbi-check"><input type="checkbox" id="rbi-st-design-zebra"> Soft alternating item rows</label>
@@ -647,6 +664,14 @@ body.th-bare #app-container { min-height: 100vh; }
           </div>
         </div>
         <p class="rbi-note" id="rbi-note-tax"></p>
+      </section>
+
+      <section class="rbi-form-section rbi-inv-payment-section" id="rbi-inv-payment-methods-section" style="display:none" aria-labelledby="rbi-inv-payment-methods-title">
+        <div class="rbi-form-section-head">
+          <span class="rbi-form-section-title" id="rbi-inv-payment-methods-title">Payment methods</span>
+          <span class="rbi-form-section-sub" id="rbi-inv-payment-methods-sub">selected in Settings</span>
+        </div>
+        <div class="rbi-inv-pay-methods" id="rbi-inv-payment-methods-list"></div>
       </section>
     </div>
 
@@ -875,6 +900,28 @@ body.th-bare #app-container { min-height: 100vh; }
           { id: 'sample_logo_company', name: 'Acme logo', url: SAMPLE_COMPANY_LOGO_URL, role: 'company', placement: 'header-left', enabled: true },
           { id: 'sample_logo_product', name: 'Acme Cloud', url: SAMPLE_PRODUCT_LOGO_URL, role: 'product', placement: 'header-right', enabled: true },
           { id: 'sample_logo_partner', name: 'Certified partner', url: SAMPLE_PARTNER_LOGO_URL, role: 'additional', placement: 'footer-left', enabled: true }
+        ],
+        paymentMethods: [
+          {
+            id: 'pm_bank_canada', type: 'bank-transfer', label: 'RBC business account', enabled: true, isDefault: true,
+            currency: 'CAD', displayOrder: 0, payeeName: 'Acme Software Inc.', bankName: 'RBC Royal Bank', bankRegion: 'canada',
+            accountHolder: 'Acme Software Inc.', accountNumber: '1234567890123', transitNumber: '12345', institutionNumber: '003',
+            swift: 'ROYCCAT2', branchAddress: '100 King St W, Toronto, ON', instructions: 'Use the invoice number as the payment reference.'
+          },
+          {
+            id: 'pm_interac', type: 'interac-e-transfer', label: 'Interac e-Transfer', enabled: true, isDefault: false,
+            currency: 'CAD', displayOrder: 1, payeeName: 'Acme Software Inc.', interacEmail: 'billing@acmesoftware.ca',
+            instructions: 'Send the e-Transfer to the billing email and include the invoice number in the message.'
+          },
+          {
+            id: 'pm_card', type: 'credit-card-link', label: 'Pay by credit card', enabled: true, isDefault: false,
+            currency: 'CAD', displayOrder: 2, paymentUrl: 'https://buy.stripe.com/test_123456',
+            instructions: 'Secure hosted checkout. Visa, Mastercard, American Express, Apple Pay and Google Pay.'
+          },
+          {
+            id: 'pm_cheque', type: 'cheque', label: 'Cheque', enabled: false, isDefault: false,
+            currency: 'CAD', displayOrder: 3, chequePayableTo: 'Acme Software Inc.'
+          }
         ]
       },
       brandAssets: [

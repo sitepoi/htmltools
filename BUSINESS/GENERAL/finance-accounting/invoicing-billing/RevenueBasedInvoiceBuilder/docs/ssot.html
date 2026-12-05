@@ -76,12 +76,12 @@ What would be the <!DOCTYPE html>
     updated to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>1.10</td></tr>
-    <tr><th>Last updated</th><td>2026-12-04</td></tr>
+    <tr><th>Document version</th><td>1.17</td></tr>
+    <tr><th>Last updated</th><td>2026-12-05</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (RevenueBasedInvoiceBuilder).</td></tr>
     <tr><th>Primary code areas</th><td><code>app/RevenueBasedInvoiceBuilder.css</code>, <code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.js</code>, <code>app/test-harness.html</code></td></tr>
-    <tr><th>Explicitly out of scope</th><td>Tax remittance and filing, payment collection and partial payments, deleting customer records from this tool, a CMS-side aggregated-list endpoint (the directory is aggregated from one scoped customer query), and currency conversion between records.</td></tr>
+    <tr><th>Explicitly out of scope</th><td>Tax remittance and filing, card processing or payment collection inside this tool (it displays hosted payment methods and links; it does not move money), partial payments, deleting customer records from this tool, a CMS-side aggregated-list endpoint (the directory is aggregated from one scoped customer query), and currency conversion between records.</td></tr>
     <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel)</td></tr>
   </table>
 
@@ -375,7 +375,7 @@ What would be the <!DOCTYPE html>
     </tr>
     <tr>
       <td>C-29</td>
-      <td>The invoice editor is a full-height right drawer, not a centered popup. It has two tabs: Invoice details (grouped into Customer &amp; billing, Revenue &amp; charges and Optional additions) and Waterfall breakdown (a read-only informational preview). Saved invoices open on Breakdown; new and Not sent invoices open on Details. The status/number/date strip, lifecycle actions and the live total stay outside the tabs so they remain visible.</td>
+      <td>The invoice editor is a full-height right drawer, not a centered popup. It has two tabs: Invoice details (grouped into Customer &amp; billing, Revenue &amp; charges and Optional additions) and Waterfall breakdown (a read-only informational preview). Every invoice opens on Invoice details, regardless of status; the breakdown is only selected by a user click. The status/number/date strip, lifecycle actions and the live total stay outside the tabs so they remain visible.</td>
       <td><code>setInvoiceTab</code>, <code>openNewInvoiceModal</code>, <code>openInvoiceModal</code>, <code>app/RevenueBasedInvoiceBuilder.html</code>, <code>app/RevenueBasedInvoiceBuilder.css</code></td>
       <td>2026-12-02</td>
       <td>D-RBIB-38 / verified with headless screenshots at desktop and narrow widths on 2026-12-02</td>
@@ -487,7 +487,7 @@ What would be the <!DOCTYPE html>
     </tr>
     <tr>
       <td>C-45</td>
-      <td>Tax is calculated from the customer's place of supply. Country and province are selectable fields in Settings (company), the customer form and the invoice drawer; the invoice snapshots them and the customer billing address uses the invoice values. Default rules: GST 5% in BC, AB, SK, MB, NT, NU and YT; HST 13% in Ontario; HST 14% in Nova Scotia; HST 15% in New Brunswick, Newfoundland and Labrador, and Prince Edward Island; GST 5% + QST 9.975% in Quebec; 0% export for customers outside Canada. The invoice stores every tax component and renders a separate GST/HST/QST line; the configured fallback rate is used only when no location rule exists.</td>
+      <td>Tax is calculated from the customer's place of supply. Country and province are selectable fields in Settings (company), the customer form and the invoice drawer; the invoice snapshots them and the customer billing address uses the invoice values. Default rules: GST 5% in BC, AB, SK, MB, NT, NU and YT; HST 13% in Ontario; HST 14% in Nova Scotia; HST 15% in New Brunswick, Newfoundland and Labrador, and Prince Edward Island; GST 5% + QST 9.975% in Quebec; 0% export for customers outside Canada. The invoice stores every tax component and renders a separate GST/HST/QST line; the configured fallback rate is used only when no location rule exists. An older invoice saved with a single generic <strong>Tax</strong> row is normalised to HST/GST/QST when its saved rate exactly matches the customer's provincial rule, so an Ontario invoice prints <strong>HST (13%)</strong>.</td>
       <td><code>taxRuleForLocation</code>, <code>taxComponentsForForm</code>, <code>computeInvoiceTotals</code>, <code>renderCountrySelect</code>, <code>renderProvinceSelect</code>, <code>rbi-inv-country</code>, <code>rbi-inv-province</code>, <code>taxComponents</code></td>
       <td>2026-12-04</td>
       <td>D-RBIB-54 / verified with BC, ON, NS, NB, QC and export tax assertions on 2026-12-04</td>
@@ -515,10 +515,10 @@ What would be the <!DOCTYPE html>
     </tr>
     <tr>
       <td>C-49</td>
-      <td>Invoice email attaches a real PDF file to every recipient. The PDF is drawn in the browser with the built-in Helvetica fonts, uploaded as <code>application/pdf</code> through <code>tool.requestUploadBinary</code>, and named <code>INV-....pdf</code>. The email body is a mobile-friendly single-column layout with a summary card, line items, totals, payment details and inline styles. If PDF creation or upload fails, no email is sent; the modal shows the exact error and the <code>allowBinaryUpload</code> / <code>allowSendEmail</code> checks.</td>
-      <td><code>buildInvoicePdfDataUrl</code>, <code>invoiceChargeLines</code>, <code>prepareInvoicePdfAttachment</code>, <code>buildEmailHtml</code>, <code>sendInvoiceEmails</code>, <code>tool.requestUploadBinary</code>, <code>tool.requestSendEmail</code></td>
-      <td>2026-12-04</td>
-      <td>D-RBIB-58 / generated PDF validated with pdftotext and PyMuPDF; email rendered at 1280 and 390 px on 2026-12-04</td>
+      <td>Invoice email attaches a real PDF file to every recipient. The PDF is rendered from the same standalone invoice HTML that Print opens: the HTML is loaded in an off-screen frame, painted through an SVG <code>foreignObject</code> onto a canvas, sliced into A4 pages and embedded in a PDF. The file is uploaded as <code>application/pdf</code> through <code>tool.requestUploadBinary</code> and named <code>INV-....pdf</code>. The email body is a mobile-friendly single-column layout with a summary card, line items, totals, payment details and inline styles. If the HTML cannot be converted or the PDF cannot be uploaded, no email is sent; the modal shows the exact error and the <code>allowBinaryUpload</code> / <code>allowSendEmail</code> checks. There is no second PDF design.</td>
+      <td><code>buildInvoicePrintHtml</code>, <code>buildInvoiceCaptureHtml</code>, <code>renderInvoiceHtmlToCanvas</code>, <code>buildInvoiceHtmlPdfDataUrl</code>, <code>buildImagePdfDataUrl</code>, <code>prepareInvoicePdfAttachment</code>, <code>buildEmailHtml</code>, <code>sendInvoiceEmails</code>, <code>tool.requestUploadBinary</code>, <code>tool.requestSendEmail</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-58 / HTML-to-PDF validated with PyMuPDF (2 image pages, 0 text characters); email HTML validated in headless Chrome on 2026-12-05</td>
     </tr>
     <tr>
       <td>C-50</td>
@@ -526,6 +526,27 @@ What would be the <!DOCTYPE html>
       <td><code>pane-reports</code>, <code>rbi-rep-year</code>, <code>rbi-rep-currency</code>, <code>rbi-rep-stats</code>, <code>rbi-rep-charts</code>, <code>rbi-rep-table-body</code>, <code>reportRows</code>, <code>reportDeltaHtml</code>, <code>reportChartPanelHtml</code>, <code>renderReports</code></td>
       <td>2026-12-04</td>
       <td>D-RBIB-59 / verified with the sample data at 1280, 390 and 320 px on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-51</td>
+      <td>Settings lists the payment methods defined in the linked CompanyProfile and lets this invoice tool choose which methods are visible on its invoices. The selection is stored in this tool as <code>settings.invoicePaymentMethodIds</code>; a missing value means all enabled methods are visible, and an empty array means none. Only enabled methods can be selected. New invoices, the invoice drawer, the print layout, the PDF and the email show the selected methods with their full payable details. A credit-card method with an HTTPS <code>paymentUrl</code> gets a clickable <strong>Pay online</strong> link in the email, the print layout and a PDF link annotation. When an invoice is saved, the selected methods are copied into <code>invoice.paymentMethods</code> with <code>paymentMethodsCaptured: true</code>; sent and paid invoices keep that snapshot so later CompanyProfile edits never rewrite an issued invoice.</td>
+      <td><code>rbi-st-payment-methods</code>, <code>rbi-st-payment-methods-source</code>, <code>rbi-inv-payment-methods-section</code>, <code>rbi-inv-payment-methods-list</code>, <code>normalizeCompanyPaymentMethods</code>, <code>normalizeInvoicePaymentMethods</code>, <code>selectedInvoicePaymentMethods</code>, <code>invoicePaymentMethodSnapshot</code>, <code>paymentMethodsForInvoice</code>, <code>paymentMethodRows</code>, <code>renderInvoicePaymentMethodsSettings</code>, <code>renderInvoicePaymentMethods</code>, <code>printPaymentMethodsHtml</code>, <code>drawPaymentMethods</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-60 / verified with the sample data in headless Chrome: 4 methods, 3 enabled/selected, 3 invoice cards, 1 payment link, 1 PDF attachment; PDF links verified with PyMuPDF on 2026-12-05</td>
+    </tr>
+    <tr>
+      <td>C-52</td>
+      <td>Print and email use one invoice design. <strong>Print / PDF</strong> opens a locally generated HTML tab with a <strong>Print / Save as PDF</strong> button; it does not upload the HTML to storage. The printed document uses exact A4 geometry (210 x 297 mm, zero page margin) and the same 794 px layout as the email PDF. Items and totals stay on page 1; when Payment methods do not fit, the whole section starts on page 2 instead of splitting its heading or cards. <strong>Email</strong> converts that same HTML to PDF in the browser and uploads only the PDF attachment. The HTML is generated on demand, so no old HTML files are left in Firebase Storage.</td>
+      <td><code>printInvoice</code>, <code>openLocalPrintDocument</code>, <code>wireLocalPrintDocument</code>, <code>withPrintToolbar</code>, <code>buildInvoicePrintHtml</code>, <code>buildInvoiceCaptureHtml</code>, <code>buildInvoiceHtmlPdfDataUrl</code>, <code>prepareInvoicePdfAttachment</code></td>
+      <td>2026-12-04</td>
+      <td>D-RBIB-63 / print PDF places totals on page 1 and Payment methods on page 2; email PDF matches page-for-page; a short invoice renders one A4 page; the local print button is wired and calls <code>window.print()</code> on 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-53</td>
+      <td>Invoice design includes a <strong>Color softness</strong> slider (0-100%, default 18%). It mixes the chosen accent color toward white for the header rule, table headings, amount due, total, payment section and footer accent. The text tone remains based on the chosen accent so amounts and headings stay readable. The same slider drives the live preview, print HTML, PDF and email because they all use one token set.</td>
+      <td><code>rbi-st-design-softness</code>, <code>rbi-design-softness-value</code>, <code>colorSoftness</code>, <code>invoiceDesignTokens</code>, <code>readInvoiceDesignFromForm</code>, <code>renderInvoiceDesignSettings</code>, <code>renderInvoiceDesignPreview</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-62 / verified with headless Chrome: 18% default gave a #6058e8 fill; 60% gave #8983ee while strong text stayed #4f46e5 on 2026-12-05</td>
     </tr>
   </table>
 
@@ -975,7 +996,7 @@ total      = round2(subtotal + taxAmount)
     </tr>
     <tr>
       <td>D-RBIB-38</td><td>2026-12-02</td>
-      <td>The invoice editor opens as a full-height right drawer (up to 780px on desktop, full width below 900px) instead of a centered popup. It is split into two tabs: Invoice details (Customer &amp; billing, Revenue &amp; charges, Optional additions) and Waterfall breakdown (read-only and marked Info). New and draft invoices open on Details; sent, paid and void invoices open on Breakdown. The invoice status strip and lifecycle actions sit above the panels, while the live total and Save stay in the sticky footer.</td>
+      <td>The invoice editor opens as a full-height right drawer (up to 780px on desktop, full width below 900px) instead of a centered popup. It is split into two tabs: Invoice details (Customer &amp; billing, Revenue &amp; charges, Optional additions) and Waterfall breakdown (read-only and marked Info). The initial tab default is defined by D-RBIB-64. The invoice status strip and lifecycle actions sit above the panels, while the live total and Save stay in the sticky footer.</td>
       <td>The centered modal cut off the lower fields on a laptop screen and mixed data entry with a long explanation. A drawer uses the full viewport height, and the tab split lets a user enter values without scrolling past the waterfall or review the math without accidentally editing it. Keeping the total and Save visible means the most important number and action are always in reach.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -1094,15 +1115,51 @@ total      = round2(subtotal + taxAmount)
       <td class="status-adopted">Adopted</td>
     </tr>
     <tr>
-      <td>D-RBIB-58</td><td>2026-12-04</td>
-      <td>Email attaches a real PDF, not printable HTML. <code>requestExportPdf</code> only returns an HTML print document, so the tool draws the invoice with the built-in PDF fonts, uploads the bytes with <code>requestUploadBinary</code>, and blocks sending when that fails. The callback surfaces the real server error, and the email body uses a mobile-friendly single-column layout.</td>
-      <td>Recipients expect a PDF attachment they can open immediately, and the previous HTML attachment had to be printed manually. A browser-generated vector PDF preserves the invoice layout and text without an external service. Blocking the send when PDF upload is unavailable prevents silently sending the wrong format. The responsive email avoids the fixed-width table that forced horizontal scrolling on phones.</td>
+      <td>D-RBIB-58</td><td>2026-12-05</td>
+      <td>Email attaches a real PDF rendered from the same HTML that Print opens, not a separate vector layout and not printable HTML. The HTML is painted through an SVG <code>foreignObject</code> onto a canvas, sliced into A4 pages, uploaded with <code>requestUploadBinary</code>, and blocked when conversion or upload fails. The callback surfaces the real error, and the email body uses a mobile-friendly single-column layout.</td>
+      <td>Recipients expect a PDF attachment they can open immediately, and the previous HTML attachment had to be printed manually. Two different layouts made the emailed invoice look unlike the printed one. Reusing the print HTML gives one design and one place to change it, while the browser-side conversion avoids an external PDF service. Blocking the send when conversion fails prevents silently sending the wrong layout. The responsive email avoids the fixed-width table that forced horizontal scrolling on phones.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
     <tr>
       <td>D-RBIB-59</td><td>2026-12-04</td>
       <td>Reports groups invoices by calendar month for one selected year and one selected currency. Revenue and invoice amount use independent chart scales, and the table presents both the amount and percentage change from the prior month. Void invoices are excluded, and January compares with the previous December so the first month is not left without a trend.</td>
       <td>Monthly revenue can be millions while an invoice is thousands, so a shared chart axis would flatten the invoice series into invisible bars. Independent scales preserve both trends. Currency totals cannot be added across CAD, USD and EUR without an exchange-rate policy, so the report isolates one currency. Comparing January with the prior December makes the first row actionable; excluding void keeps reported activity collectible and consistent with the invoice list totals.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-60</td><td>2026-12-05</td>
+      <td>Payment methods stay owned by the linked CompanyProfile. This tool stores only the visibility selection and a snapshot on each saved invoice. Sent and paid invoices use their snapshot; drafts follow the current Settings selection; old invoices without a snapshot fall back to the current selection. Only enabled CompanyProfile methods can be selected.</td>
+      <td>Duplicating bank and card data inside this tool would create a second source of truth and drift from CompanyProfile. The snapshot is necessary because an issued invoice is a legal record: if the company later changes its bank account or removes a card link, the customer's copy must keep the details that were sent. Drafts are not issued yet, so following current Settings is less surprising. Falling back for old invoices avoids blank payment sections on records created before this feature. Restricting selection to enabled methods respects the CompanyProfile owner's decision to disable a method without deleting its history.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-61</td><td>2026-12-05</td>
+      <td>Print generates the invoice HTML on demand and opens it in a local tab with a print button. It does not upload the HTML; only the PDF created for an email is uploaded to storage. The PDF is produced from that same HTML.</td>
+      <td>Opening an uploaded HTML file left one storage object per print, including stale versions, and the uploaded HTML was just an intermediate format. A local document has no storage lifecycle, always reflects the current invoice, and keeps the storage bucket for durable PDF attachments only. Using the same HTML for the email PDF removes the second design and the drift between printed and emailed invoices.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-62</td><td>2026-12-05</td>
+      <td>Add one color-softness parameter (0-100%, default 18%) instead of separate brightness and saturation controls. Softness mixes only the fill accent toward white; the strong text tone stays derived from the chosen accent.</td>
+      <td>Users wanted a calmer invoice without losing the accent identity. One slider is easier to understand than separate brightness/saturation controls and maps directly to the visible result. Keeping the text tone on the chosen accent preserves contrast for amounts, headings and links. Because the print HTML, PDF and email all read the same design tokens, one setting changes all three outputs consistently.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-63</td><td>2026-12-04</td>
+      <td>Print uses the same fixed A4 page as the email renderer: 210 x 297 mm, zero page margin, 794 px layout width and explicit typography on <code>.page</code> so the HTML renderer and the browser print engine measure the same content. Items and totals stay on page 1. Payment methods move as one block to page 2 when they do not fit, with <code>break-inside: avoid</code> on the section, its heading and each card. The print toolbar contains only a wired <strong>Print / Save as PDF</strong> button.</td>
+      <td>The browser's default A4 margins and narrower 760 px page caused an avoidable second page, while the email renderer used the full 794 px width. A fixed page geometry removes that difference. Moving Payment methods as a whole is better than shrinking the invoice text or splitting the payment heading from its cards. Wiring the button from the opener avoids inline-handler restrictions and duplicate print dialogs.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-64</td><td>2026-12-05</td>
+      <td>The invoice drawer always opens on Invoice details. The Waterfall breakdown remains a second tab and is selected only by an explicit user click or the explicit <code>demoInvoiceTab</code> test parameter, never by invoice status.</td>
+      <td>Opening a sent, paid or void invoice on Breakdown hid the customer, dates, tax and notes that a user normally checks first and forced an extra click. Details is the invoice record; the waterfall is supporting math and should stay secondary.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-65</td><td>2026-12-05</td>
+      <td>When an older invoice has only a generic <strong>Tax</strong> component and its saved rate matches the customer province's GST/HST/QST rule exactly, normalise the stored components to the named tax. Do not change the rate or total. A manual rate that does not match a location rule remains a generic <strong>Tax</strong> line.</td>
+      <td>Ontario and other HST provinces require the invoice to name HST, not a generic tax. Reusing the existing rate and subtotal keeps the invoice amount unchanged while making the printed and emailed tax line legally clear. The exact-match guard avoids relabeling intentional manual tax rates.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
   </table>
@@ -1658,7 +1715,7 @@ total      = round2(subtotal + taxAmount)
 
   <div class="footer">
     Revenue Based Invoice Builder - single source of truth for all decisions about this
-    tool. Version 1.12, 2026-12-04.
+    tool. Version 1.17, 2026-12-05.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

@@ -138,8 +138,8 @@
     capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>2.3</td></tr>
-    <tr><th>Last updated</th><td>2026-12-01</td></tr>
+    <tr><th>Document version</th><td>2.5</td></tr>
+    <tr><th>Last updated</th><td>2026-12-04</td></tr>
     <!-- TEMPLATE: pick one class - status-active (work in progress),
          status-implemented (shipped), status-proposal (plan not approved). -->
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
@@ -456,6 +456,20 @@
       <td>2026-11-29</td>
       <td>D-CP-26 / verified in the harness 2026-11-29</td>
     </tr>
+    <tr>
+      <td>C-33</td>
+      <td>Payment methods manager in Invoicing. Any number of bank-transfer, Interac e-Transfer, credit-card-link, cheque, cash and other methods are stored at <code>invoicing.paymentMethods</code> as a flat array of method maps. Each method carries id, type, label, enabled, isDefault, currency, displayOrder, type-specific details, instructions, notes, attachments and updatedAt. The list masks account, routing and IBAN values and offers Edit, Set default, Enable/Disable, up/down ordering and a two-step Delete. Add and edit use a type-driven form with required-field, email, HTTPS, IBAN and SWIFT validation. normalizePaymentMethods preserves unknown keys, regenerates duplicate ids, keeps one enabled default, promotes the first enabled method when the default is disabled or deleted, and renumbers displayOrder. Legacy <code>invoicing.paymentInstructions</code> is preserved and remains the fallback when no enabled method exists. Read-only mode hides every write action and keeps the masked details and attachment links visible.</td>
+      <td><code>app/CompanyProfile.js</code> - PAYMENT_METHOD_TYPES, PAYMENT_METHOD_STRING_FIELDS, paymentMethodDefaults, normalizePaymentMethods, paymentMethods, paymentMethodFacts, paymentMethodCardHtml, renderPaymentMethods, handlePaymentAction, paymentMethodFormHtml, paymentMethodValidationErrors, savePaymentMethodFromModal; <code>app/CompanyProfile.html</code> and <code>app/test-harness.html</code> - cp-payment-methods, cp-payment-add; <code>app/CompanyProfile.css</code> - cp-payment-*, cp-field-error, cp-input.is-invalid</td>
+      <td>2026-12-04</td>
+      <td>D-CP-30 / verified in the harness 2026-12-04</td>
+    </tr>
+    <tr>
+      <td>C-34</td>
+      <td>Bank transfer details use a banking-region selector so the form shows only fields that exist in that market. Canada shows account, 5-digit transit, 3-digit institution and an optional designation number; United States shows account and ABA routing; Europe shows IBAN and SWIFT/BIC; United Kingdom shows sort code, account and optional IBAN; Australia shows BSB and account; Other international shows account, IBAN and SWIFT. Validation follows the selected region, including digit lengths and the ABA checksum. Payment methods can carry up to five uploaded PDF, PNG, JPG or WebP attachments of 10 MB each. Attachments are stored as maps with id, name, url, type, size and uploadedAt; the modal adds and removes them in the draft, cards show links, and read-only mode keeps the links visible. No base64 data or card secrets are stored.</td>
+      <td><code>app/CompanyProfile.js</code> - PAYMENT_BANK_REGIONS, inferPaymentBankRegion, paymentMethodDefaults, normalizePaymentAttachments, paymentMethodFormHtml, renderPaymentMethodForm, uploadPaymentAttachment, removePaymentAttachment, paymentMethodValidationErrors, paymentMethodFacts; <code>app/CompanyProfile.css</code> - cp-payment-attachment-*; <code>app/test-harness.html</code> - Canada and Europe bank samples with an attachment</td>
+      <td>2026-12-04</td>
+      <td>D-CP-31 / verified in the harness 2026-12-04</td>
+    </tr>
   </table>
   <p class="note">When adopting this template for an existing tool, fill
   this section first: the current behavior is the baseline that the next
@@ -564,18 +578,70 @@
   schemaVersion: 3,
   ...
   invoicing: {
-    paymentInstructions: '',   // free text, printed as written
+    paymentInstructions: '',   // legacy free text, fallback only
     invoiceFooterNote: '',     // max 160 characters, one line
     logoUrl: '',               // CMS upload link or external image URL
-    logoName: ''               // file name for display, never a path
+    logoName: '',              // file name for display, never a path
+    paymentMethods: [          // flat array of objects, no nested arrays
+      {
+        id: 'pm_...',
+        type: 'bank-transfer',  // bank-transfer | interac-e-transfer |
+                               // credit-card-link | cheque | cash | other
+        label: 'Primary bank',
+        enabled: true,
+        isDefault: true,
+        currency: 'CAD',
+        displayOrder: 0,
+        bankRegion: 'canada',     // canada | united-states | europe |
+                                  // united-kingdom | australia | other
+        payeeName: '', bankName: '', accountHolder: '', accountNumber: '',
+        transitNumber: '', institutionNumber: '', designationNumber: '',
+        routingNumber: '', iban: '', swift: '', sortCode: '', bsb: '',
+        branchAddress: '', interacEmail: '', interacPhone: '',
+        paymentUrl: '', chequePayableTo: '', instructions: '', notes: '',
+        attachments: [
+          {
+            id: 'pa_...',
+            name: 'Direct deposit form.pdf',
+            url: 'https://files.example.com/direct-deposit-form.pdf',
+            type: 'application/pdf',
+            size: 248000,
+            uploadedAt: '2026-12-04T00:00:00.000Z'
+          }
+        ],
+        updatedAt: ''
+      }
+    ]
   }
 }
   </pre>
   <ul>
-    <li>normalizeDB creates the four keys when a record predates schema version 3, so old records open unchanged.</li>
+    <li>normalizeDB creates <code>paymentMethods: []</code> when a record predates it, so old records open unchanged; <code>paymentInstructions</code> is never overwritten.</li>
+    <li>Method fields are strings, numbers or booleans; <code>attachments</code> is an array of maps. The CMS rejects a direct array-inside-array, so methods stay one flat array of maps with no nested arrays, and unknown keys are preserved.</li>
+    <li>normalizePaymentMethods infers <code>bankRegion</code> for legacy bank records from IBAN, transit/institution/designation, routing, sort code, BSB or CAD currency. The explicit region is preserved when present.</li>
+    <li>normalizePaymentMethods keeps one enabled default, promotes the first enabled method when the default is disabled or removed, regenerates duplicate ids and renumbers displayOrder from 0.</li>
+    <li>The list masks accountNumber, routingNumber and iban; the editor shows the saved values so the owner can correct them. Card numbers, CVV, passwords and Interac security answers are never stored.</li>
+    <li>Invoice tools read only <code>enabled === true</code>, order by <code>displayOrder</code>, put the default first and fall back to <code>paymentInstructions</code> only when no enabled method exists.</li>
     <li>The summary reads basicInfo.legalName, billingAddress.email (or headquarters.email) and salesTaxDefinitions; it never writes them.</li>
     <li>The logo field shows Upload, Replace and Remove when tool.requestUpload exists, and a logo URL input when it does not; both paths save only logoUrl and logoName.</li>
     <li>sectionProgress returns no criteria for invoicing, so updateCompletion prints Optional and leaves the section out of the completion ring.</li>
+  </ul>
+
+  <h3>8.4.1 Payment methods contract</h3>
+  <ul>
+    <li><strong>Types:</strong> <code>bank-transfer</code> (region-specific bank details), <code>interac-e-transfer</code> (payee, email and/or phone), <code>credit-card-link</code> (HTTPS payment URL; never card data), <code>cheque</code> (payable-to), <code>cash</code> and <code>other</code> (instructions).</li>
+    <li><strong>Required for an enabled method:</strong> label and type always; bank transfer needs payee plus the selected region's required bank details; Interac needs payee and email or phone; credit-card link needs an HTTPS URL; cheque needs payable-to; cash and other need instructions. Disabled methods stay stored without blocking on those details.</li>
+    <li><strong>Validation:</strong> currency is a three-letter ISO code; email, HTTPS URL, IBAN, SWIFT/BIC and region-specific bank formats are checked. Canada requires 5-digit transit and 3-digit institution; the US checks the 9-digit ABA checksum; the UK checks a 6-digit sort code; Australia checks a 6-digit BSB. Errors render under the field and as a summary inside the modal, never as a toast only.</li>
+    <li><strong>Availability:</strong> any method may be enabled or disabled. One enabled method is always the default; setting a new default clears the earlier one. Disabling or deleting the default promotes the first enabled method in display order, or leaves no default when no method is enabled.</li>
+    <li><strong>Ordering:</strong> up and down swap displayOrder values; normalizePaymentMethods renumbers the list from 0. The profile list follows displayOrder; invoice consumers put the default first.</li>
+    <li><strong>Read-only:</strong> Add, Edit, Set default, Enable/Disable, ordering and Delete are not rendered and the delegated handler refuses to run. Masked facts, attachment links and legacy fallback text stay readable.</li>
+  </ul>
+
+  <h3>8.4.2 Banking region and attachment contract</h3>
+  <ul>
+    <li><strong>Progressive disclosure:</strong> the bank-transfer form starts with the banking region. Only the fields for that region are rendered: Canada account/transit/institution/designation, US account/routing, Europe IBAN/SWIFT, UK sort code/account/optional IBAN, Australia BSB/account, Other account/IBAN/SWIFT. Common fields stay visible: label, type, currency, availability, payee, bank, account holder, branch address, instructions, notes and attachments.</li>
+    <li><strong>Canadian designation number:</strong> the optional field is shown only for Canada. It covers payroll or direct deposit forms that use the designation number label; the standard Canadian route remains transit, institution and account number. The field is stored as a string and is never required.</li>
+    <li><strong>Attachments:</strong> up to 5 files, each PDF, PNG, JPG or WebP and at most 10 MB, uploaded through <code>tool.requestUpload</code>. Only the returned URL and metadata (name, type, size, uploadedAt) are saved. The modal adds and removes attachments in the draft; Cancel leaves the saved record untouched. Cards render safe HTTPS, blob or same-origin links. No base64 data, card numbers, CVV or security answers are stored.</li>
   </ul>
 
   <h3>8.5 Record card contract</h3>
@@ -806,7 +872,7 @@
   <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
   <table>
     <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
-    <tr><td>L-01</td><td>[What is NOT covered]</td><td>[What can go wrong because of it]</td><td>[Accepted / deferred to task T-xx / decision ID]</td></tr>
+    <tr><td>L-01</td><td>The Company Profile exposes <code>invoicing.paymentMethods</code> and their attachments, but RevenueBasedInvoiceBuilder is not changed in this task. It keeps reading the legacy <code>invoicing.paymentInstructions</code> until its own integration is updated.</td><td>New payment methods, bank regions and attachments are saved and ready, but they do not appear on an invoice, PDF or email until the invoice builder reads and snapshots the enabled methods. The contract is fixed in D-CP-30 and D-CP-31.</td><td>Deferred to a separate invoice-builder task.</td></tr>
   </table>
 
   <h2 id="sec-decisions">11. Decision register</h2>
@@ -994,6 +1060,18 @@
       <td>D-CP-29</td><td>2026-12-01</td>
       <td>Product source attribution is stored as an object keyed by product index, <code>companyResearch.fieldSources.productsServices = { "0": [{label,url}], "1": [...] }</code>, never as an array of arrays. <code>normalizeResearchProductSources</code> migrates legacy <code>[[...], [...]]</code> data on load, before every save, and immediately after an AI research result. <code>researchProductSourceRefs</code> reads both the object shape and legacy arrays, so old records keep their sources.</td>
       <td>The CMS document store rejects nested arrays. A research run created <code>fieldSources.productsServices[p] = [sourceRefs]</code>, which made the field an array of arrays and caused the save error "Nested arrays are not supported". Arrays of maps and arrays inside map fields are allowed; only a direct array-inside-array is rejected. Moving the product index into object keys preserves every source without the forbidden shape. Staff skills and custom-section fields are arrays inside map objects, not direct nested arrays, so they are not affected.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-CP-30</td><td>2026-12-04</td>
+      <td>Payment methods live in <code>invoicing.paymentMethods</code> as a flat array of primitive-value objects; <code>invoicing.paymentInstructions</code> is preserved as the legacy fallback. <code>normalizePaymentMethods</code> keeps one enabled default, promotes the first enabled method when the default is disabled or removed, regenerates duplicate ids, renumbers displayOrder and preserves unknown keys. The list masks account, routing and IBAN, hides all write actions in read-only mode, and the add/edit form validates type-specific required details, email, HTTPS URLs, IBAN and SWIFT. Invoice consumers read enabled methods ordered by displayOrder, put the default first, and use paymentInstructions only when no enabled method exists.</td>
+      <td>Invoice tools need structured, active payment methods rather than one free-text blob, but existing profiles already store paymentInstructions and the CMS rejects direct nested arrays. A flat, primitive-only array of maps fits the CMS data model and the existing normalization pattern, and keeping the legacy field preserves old records and consumers. The trade-off is that full account details stay in the profile and are only masked in the list; the editor needs them, and card secrets are never stored. Ordering is explicit, while the default-first rule belongs to the invoice consumer so editing never silently moves a method.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-CP-31</td><td>2026-12-04</td>
+      <td>Bank transfer details use progressive disclosure by banking region instead of one universal form. Canada uses transit, institution and account plus an optional designation number; the US uses ABA routing and account; Europe uses IBAN and SWIFT/BIC; the UK uses sort code and account with optional IBAN; Australia uses BSB and account; other international accounts use account, IBAN and SWIFT. Validation is region-specific. Payment methods may also store up to five PDF/image attachments of 10 MB each, with only the uploaded URL and metadata saved.</td>
+      <td>Public payment-provider guidance uses a routing number plus account number in the US, a sort code plus account number in the UK, and an IBAN plus BIC in the EU. Canadian bank and payments-industry guidance uses the 5-digit transit number, the 3-digit institution number and the account number, with a void cheque or direct deposit form as supporting proof. A single form with IBAN, routing, transit and SWIFT for every user was long and invited irrelevant or invalid values. Progressive disclosure keeps the form short and lets the selected region drive validation. The optional designation number covers payroll or direct deposit forms that use that label; the standard Canadian route remains transit, institution and account. Hidden values are retained when the region changes but are ignored by validation and facts, so switching regions does not create phantom errors. Attachments are limited to document types and stored as links because CMS storage already exists; the trade-off is that a read-only viewer with the profile can open an attached direct deposit form, which is necessary for its purpose.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
   </table>

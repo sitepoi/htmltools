@@ -1013,6 +1013,29 @@ html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: no
 
 /* ── Invoice design controls ── */
 .rbi-color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rbi-softness-row { display: flex; align-items: center; gap: 12px; }
+.rbi-range {
+  flex: 1 1 auto; min-width: 0; height: 8px; margin: 0; padding: 0;
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  border-radius: 999px; background: linear-gradient(90deg, var(--rbi-primary) 0%, #ffffff 100%);
+  outline: none;
+}
+.rbi-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 18px; height: 18px;
+  border: 2px solid #ffffff; border-radius: 50%; background: var(--rbi-primary-dark);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .28); cursor: pointer;
+}
+.rbi-range::-moz-range-thumb {
+  width: 16px; height: 16px; border: 2px solid #ffffff; border-radius: 50%;
+  background: var(--rbi-primary-dark); box-shadow: 0 1px 4px rgba(15, 23, 42, .28); cursor: pointer;
+}
+.rbi-range:focus-visible { box-shadow: 0 0 0 3px rgba(79, 70, 229, .18); }
+.rbi-range:disabled { cursor: not-allowed; opacity: .55; }
+.rbi-softness-value {
+  flex: 0 0 auto; min-width: 42px; text-align: right;
+  font-size: 12px; font-weight: 750; color: var(--rbi-primary-dark);
+  font-variant-numeric: tabular-nums;
+}
 .rbi-color-input {
   width: 48px; height: 38px; padding: 3px; border: 1px solid var(--rbi-line-strong);
   border-radius: 8px; background: var(--rbi-card); cursor: pointer; flex: 0 0 auto;
@@ -1684,4 +1707,84 @@ html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: no
   .rbi-rep-chart-body { grid-template-columns: 30px minmax(0, 1fr); }
   .rbi-rep-chart-peak { display: none; }
   .rbi-rep-bar-label { font-size: 8px; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   PAYMENT METHODS - 2026-12-05
+   The list in Settings shows the methods defined in the linked
+   CompanyProfile. The invoice drawer shows the methods selected for the
+   invoice, with full payable details and a hosted card-payment link.
+   ══════════════════════════════════════════════════════════════════════ */
+.rbi-pay-methods { display: flex; flex-direction: column; gap: 8px; }
+.rbi-pay-methods-empty {
+  padding: 13px 14px; border: 1px dashed var(--rbi-line-strong); border-radius: 10px;
+  background: var(--rbi-surface-2); color: var(--rbi-muted);
+  font-size: 12px; line-height: 1.55;
+}
+.rbi-pay-method-row {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 11px 12px; border: 1px solid var(--rbi-line); border-radius: 10px;
+  background: var(--rbi-card); cursor: pointer;
+  transition: border-color .14s ease, background .14s ease;
+}
+.rbi-pay-method-row:hover { border-color: var(--rbi-primary-line); background: var(--rbi-primary-soft); }
+.rbi-pay-method-row.is-disabled { cursor: default; opacity: .72; background: var(--rbi-surface-2); }
+.rbi-pay-method-row.is-disabled:hover { border-color: var(--rbi-line); background: var(--rbi-surface-2); }
+.rbi-pay-method-check { width: 16px; height: 16px; margin-top: 2px; flex: 0 0 auto; accent-color: var(--rbi-primary); }
+.rbi-pay-method-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rbi-pay-method-title {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  font-size: 12.8px; font-weight: 750; line-height: 1.35; color: var(--rbi-ink);
+}
+.rbi-pay-method-meta { font-size: 11px; font-weight: 600; color: var(--rbi-muted); }
+.rbi-pay-method-summary {
+  font-size: 11.5px; line-height: 1.45; color: var(--rbi-ink-2);
+  overflow-wrap: anywhere;
+}
+.rbi-pay-method-badge {
+  display: inline-flex; align-items: center; min-height: 18px; padding: 0 6px;
+  border: 1px solid var(--rbi-primary-line); border-radius: 999px;
+  background: var(--rbi-primary-soft); color: var(--rbi-primary-dark);
+  font-size: 9px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+}
+.rbi-pay-method-badge.is-off {
+  border-color: var(--rbi-line-strong); background: var(--rbi-surface-2); color: var(--rbi-muted);
+}
+
+.rbi-inv-payment-section { margin-top: 14px; }
+.rbi-inv-pay-methods {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+  min-width: 0;
+}
+.rbi-inv-pay-card {
+  display: flex; flex-direction: column; gap: 9px; min-width: 0; max-width: 100%;
+  padding: 12px 13px; border: 1px solid var(--rbi-line); border-radius: 10px;
+  background: var(--rbi-surface-2);
+}
+.rbi-inv-pay-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; }
+.rbi-inv-pay-heading { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rbi-inv-pay-name { font-size: 13px; font-weight: 750; line-height: 1.35; color: var(--rbi-ink); overflow-wrap: anywhere; }
+.rbi-inv-pay-type { font-size: 10.5px; font-weight: 650; color: var(--rbi-muted); }
+.rbi-inv-pay-rows { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.rbi-inv-pay-row {
+  display: grid; grid-template-columns: minmax(74px, 38%) minmax(0, 1fr);
+  gap: 8px; align-items: baseline; min-width: 0;
+}
+.rbi-inv-pay-row-label { font-size: 10.5px; font-weight: 650; color: var(--rbi-muted); }
+.rbi-inv-pay-row-value {
+  font-size: 11.8px; line-height: 1.42; color: var(--rbi-ink);
+  overflow-wrap: anywhere; word-break: break-word; min-width: 0;
+}
+.rbi-inv-pay-link {
+  align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 32px; padding: 0 13px; border-radius: 8px;
+  background: var(--rbi-primary); color: #ffffff;
+  font-size: 11.5px; font-weight: 750; text-decoration: none;
+}
+.rbi-inv-pay-link:hover { background: var(--rbi-primary-dark); color: #ffffff; }
+
+@media (max-width: 640px) {
+  .rbi-inv-pay-methods { grid-template-columns: minmax(0, 1fr); }
+  .rbi-inv-pay-row { grid-template-columns: minmax(0, 1fr); gap: 1px; }
+  .rbi-pay-method-row { padding: 10px; }
 }

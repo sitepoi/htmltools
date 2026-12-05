@@ -86,7 +86,11 @@
         </div>
         <div class="wp-card">
           <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h16"/><path d="M18 12l3 3-3 3"/></svg></div>
-          <h3>Invoice design controls</h3><p>Choose the font, text size, accent color and divider style, with a live preview. The PDF and email read with the same clear typography.</p>
+          <h3>Invoice design controls</h3><p>Choose the font, text size, accent color, color softness and divider style, with a live preview. Softness calms the accent without hurting readability, and the PDF and email use the same design.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/></svg></div>
+          <h3>Payment methods from Company Profile</h3><p>Show the bank account, Interac e-Transfer, cheque or hosted card-payment link defined in the linked company profile. Choose which methods print, and keep a snapshot of the exact details on every issued invoice.</p>
         </div>
         <div class="wp-card">
           <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="m4 7 8 6 8-6"/></svg></div>
@@ -215,7 +219,8 @@
         <details><summary>Does it work on a phone?</summary><p>Yes. Below 760 px each invoice becomes a labelled card with its status, customer, month, due date, revenue, fee, total and print/email actions. Pricing tables become bracket cards, filters stack, and dialogs keep their actions visible at the bottom.</p></details>
         <details><summary>Can I see totals across the invoice list?</summary><p>Yes. The list shows regular charges before tax, GST/HST and grand total for the currently filtered invoices, with void invoices excluded.</p></details>
         <details><summary>Can I compare monthly revenue with monthly invoice totals?</summary><p>Yes. The Reports section chart and table show both series by month for a chosen year and currency, including the amount and percentage change from the previous month. Void invoices are excluded and each currency is reported separately.</p></details>
-        <details><summary>Does the email include the invoice file?</summary><p>Yes. Each recipient gets a real PDF named <code>INV-....pdf</code> attached to a mobile-friendly email with a summary card, line items, totals and payment details. The PDF is generated from the same frozen invoice values shown on screen.</p></details>
+        <details><summary>Does the email include the invoice file?</summary><p>Yes. Each recipient gets a real PDF named <code>INV-....pdf</code> attached to a mobile-friendly email with a summary card, line items, totals and payment details. The PDF uses the same fixed A4 invoice HTML as Print / PDF, so the printed and emailed pages match, including the page break before payment methods when space runs out.</p></details>
+        <details><summary>Can the invoice show how to pay?</summary><p>Yes. Payment methods are defined once in Company Profile and selected in this tool's Settings. The invoice drawer, print layout, PDF and email show the chosen bank account, e-transfer address, cheque details or card payment link. Credit-card links open a hosted checkout page, so the invoice never handles card numbers itself.</p></details>
       </div>
     </section>
   </div>
