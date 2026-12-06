@@ -1011,6 +1011,96 @@ html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: no
   .rbi-logo-add-row select { flex-basis: 100%; }
 }
 
+/* ── Billing modes ── */
+/* The mode map in RevenueBasedInvoiceBuilder.js adds .rbi-mode-hidden to
+   containers whose data-invoice-feature is not supported by the active
+   invoice type. Keep this rule !important so sections with inline display
+   values still obey the map. */
+.rbi-mode-hidden { display: none !important; }
+.rbi-mode-badge {
+  display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px;
+  border: 1px solid var(--rbi-primary-line); border-radius: 999px;
+  background: var(--rbi-primary-soft); color: var(--rbi-primary-dark);
+  font-size: 9.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.rbi-mode-badge[data-mode="standard"] {
+  border-color: var(--rbi-line-strong); background: var(--rbi-surface-3); color: var(--rbi-ink-2);
+}
+.rbi-inv-no + .rbi-mode-badge { margin-left: 7px; vertical-align: middle; }
+.rbi-line-row.rbi-line-row-standard {
+  display: grid; grid-template-columns: minmax(0, 1fr) 74px 112px 112px 32px;
+  gap: 8px; align-items: center;
+}
+.rbi-line-row.rbi-line-row-head {
+  margin-bottom: 4px; padding: 0 2px;
+  font-size: 9px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--rbi-muted);
+}
+.rbi-line-row.rbi-line-row-head span:nth-child(n+2) { text-align: right; }
+.rbi-line-row-standard .rbi-line-amount-value {
+  display: inline-flex; align-items: center; justify-content: flex-end;
+  min-height: 36px; font-size: 12.5px; font-weight: 700; color: var(--rbi-ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.rbi-line-row-standard .rbi-line-qty,
+.rbi-line-row-standard .rbi-line-unit { text-align: right; }
+@media (max-width: 760px) {
+  .rbi-line-row.rbi-line-row-standard {
+    grid-template-columns: minmax(0, 1fr) 64px 96px 96px 32px;
+  }
+}
+@media (max-width: 640px) {
+  .rbi-line-row.rbi-line-row-standard {
+    grid-template-columns: minmax(0, 1fr) 64px 96px 32px;
+    grid-template-areas:
+      "desc desc desc remove"
+      "qty unit amount amount";
+    gap: 7px;
+  }
+  .rbi-line-row-standard .rbi-line-desc { grid-area: desc; }
+  .rbi-line-row-standard .rbi-line-qty { grid-area: qty; }
+  .rbi-line-row-standard .rbi-line-unit { grid-area: unit; }
+  .rbi-line-row-standard .rbi-line-amount-value { grid-area: amount; }
+  .rbi-line-row-standard [data-act="inv-line-remove"] { grid-area: remove; }
+  .rbi-line-row.rbi-line-row-head { display: none; }
+}
+
+/* ── Invoice selection and bulk actions ── */
+.rbi-select-check {
+  width: 15px; height: 15px; margin: 0 7px 0 0; padding: 0;
+  vertical-align: middle; cursor: pointer; accent-color: var(--rbi-primary);
+}
+.rbi-itable tbody tr.rbi-inv-row.is-selected { background: var(--rbi-primary-soft); }
+.rbi-itable tbody tr.rbi-inv-row.is-selected:hover { background: #e7ecff; }
+.rbi-bulkbar {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  padding: 10px 16px; border-bottom: 1px solid var(--rbi-line);
+  background: var(--rbi-primary-soft);
+}
+.rbi-bulk-count {
+  min-width: 74px; font-size: 11px; font-weight: 750; letter-spacing: .02em;
+  color: var(--rbi-primary-dark); white-space: nowrap;
+}
+.rbi-bulkbar .rbi-spacer { flex: 1 1 auto; }
+.rbi-bulk-email-list { display: flex; flex-direction: column; gap: 8px; }
+.rbi-bulk-email-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 280px);
+  gap: 10px 14px; align-items: center;
+  padding: 11px 12px; border: 1px solid var(--rbi-line); border-radius: 10px;
+  background: var(--rbi-surface-2);
+}
+.rbi-bulk-email-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rbi-bulk-email-meta strong { font-size: 12.5px; font-weight: 750; color: var(--rbi-ink); }
+.rbi-bulk-email-meta span { font-size: 11.5px; color: var(--rbi-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rbi-bulk-email-row.is-invalid { border-color: #fca5a5; background: #fff7f7; }
+@media (max-width: 640px) {
+  .rbi-bulkbar { padding: 9px 12px; }
+  .rbi-bulkbar .rbi-btn { flex: 1 1 calc(50% - 4px); }
+  .rbi-bulkbar .rbi-spacer { display: none; }
+  .rbi-bulk-email-row { grid-template-columns: 1fr; gap: 7px; }
+}
+
 /* ── Invoice design controls ── */
 .rbi-color-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .rbi-softness-row { display: flex; align-items: center; gap: 12px; }
@@ -1181,8 +1271,12 @@ html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: no
 
 /* ── Email recipients ── */
 .rbi-email-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+#rbi-cu-additional-emails { margin: 2px 0 9px; }
+#rbi-cu-additional-emails .rbi-hint { margin: 0; }
+#rbi-cu-additional-emails:empty { display: none; }
 .rbi-email-row { display: flex; gap: 8px; align-items: center; }
 .rbi-email-row .rbi-input { flex: 1 1 auto; min-width: 0; }
+.rbi-input.is-invalid { border-color: #fca5a5; background: #fff7f7; }
 .rbi-email-status { min-height: 18px; margin-top: 9px; font-size: 12px; line-height: 1.45; color: var(--rbi-muted); }
 .rbi-email-status.is-error { color: var(--rbi-red); }
 .rbi-email-status.is-success { color: var(--rbi-green); }
@@ -1236,7 +1330,10 @@ html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: no
     font-size: 9px; line-height: 1.2; font-weight: 750; letter-spacing: .08em;
     text-transform: uppercase; color: var(--rbi-muted);
   }
-  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(1) { grid-area: invoice; align-self: start; }
+  .rbi-itable tbody tr.rbi-inv-row > td:nth-child(1) {
+    grid-area: invoice; align-self: start;
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 5px;
+  }
   .rbi-itable tbody tr.rbi-inv-row > td:nth-child(2) { grid-area: customer; padding-bottom: 2px; }
   .rbi-itable tbody tr.rbi-inv-row > td:nth-child(3) { grid-area: month; }
   .rbi-itable tbody tr.rbi-inv-row > td:nth-child(4) {

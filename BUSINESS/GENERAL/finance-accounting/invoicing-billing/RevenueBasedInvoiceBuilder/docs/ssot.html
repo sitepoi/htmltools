@@ -67,16 +67,16 @@ What would be the <!DOCTYPE html>
   <div id="view-document" class="view">
   <h1>Revenue Based Invoice Builder</h1>
   <p class="meta">
-    SINGLE SOURCE OF TRUTH for every decision about the revenue-based
-    invoicing this tool owns: the waterfall fee calculation over the pricing
-    agreement, the invoice history, invoice numbering, and the pricing
-    configuration. Every decision made for this tool is logged in section 11
+    SINGLE SOURCE OF TRUTH for every decision about the invoicing modes this
+    tool owns: the revenue-based waterfall fee calculation over the pricing
+    agreement, standard itemized invoices, the invoice history, invoice
+    numbering, and the pricing configuration. Every decision made for this tool is logged in section 11
     and this document is updated in the same change as the code. When this
     document or the code disagree, this document is the tiebreaker - it is
     updated to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>1.17</td></tr>
+    <tr><th>Document version</th><td>1.24</td></tr>
     <tr><th>Last updated</th><td>2026-12-05</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (RevenueBasedInvoiceBuilder).</td></tr>
@@ -186,10 +186,10 @@ What would be the <!DOCTYPE html>
     </tr>
     <tr>
       <td>C-02</td>
-      <td>Invoice creation with automatic numbering (prefix + year + sequence)</td>
-      <td><code>assignInvoiceNumber</code></td>
-      <td>2026-09-30</td>
-      <td>D-RBIB-02 / verified in code on 2026-09-30</td>
+      <td>Invoice creation with automatic numbering: prefix + issue date + daily sequence, for example <code>INV-2026-12-05-1</code></td>
+      <td><code>assignInvoiceNumber</code>, <code>invoiceNumberDateKey</code>, <code>settings.invoiceDailyCounters</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-67 / verified in headless Chrome with two same-day invoices on 2026-12-05</td>
     </tr>
     <tr>
       <td>C-03</td>
@@ -501,7 +501,7 @@ What would be the <!DOCTYPE html>
     </tr>
     <tr>
       <td>C-47</td>
-      <td>The invoice details tab ends with an <strong>Invoice lines</strong> preview: monthly ticket revenue, revenue-based fee, tax treatment, every contributing subscription bracket, negotiated fee, support and custom charges, subtotal, each tax component and the invoice total. It updates live as the user edits revenue, customer, support, tax, negotiated fee or custom lines, and it shows the frozen saved values when a sent or paid invoice is opened. When revenue exceeds CA $3,000,000 without a negotiated fee, the preview shows a pending state instead of a misleading total.</td>
+      <td>The invoice details tab ends with an <strong>Invoice lines</strong> preview: monthly ticket revenue, revenue-based fee, tax treatment, every contributing subscription bracket, negotiated fee, support and custom charges, subtotal, each tax component and the invoice total. It updates live as the user edits revenue, customer, support, tax, negotiated fee or custom lines, and it shows the frozen saved values when a sent or paid invoice is opened. When revenue exceeds CA $3,000,000 without a negotiated fee, the preview shows a pending state instead of a misleading total. Standard invoices show their itemized lines with quantity x unit price instead of the revenue bands.</td>
       <td><code>rbi-inv-live-preview</code>, <code>rbi-inv-live-meta</code>, <code>rbi-inv-live-lines</code>, <code>rbi-inv-live-totals</code>, <code>renderInvoiceLinePreview</code>, <code>invoicePreviewGroupHtml</code>, <code>liveRecalc</code>, <code>renderSavedInvoiceBreakdown</code></td>
       <td>2026-12-04</td>
       <td>D-RBIB-56 / verified with live revenue recalculation and frozen saved-invoice values on 2026-12-04</td>
@@ -548,6 +548,69 @@ What would be the <!DOCTYPE html>
       <td>2026-12-05</td>
       <td>D-RBIB-62 / verified with headless Chrome: 18% default gave a #6058e8 fill; 60% gave #8983ee while strong text stayed #4f46e5 on 2026-12-05</td>
     </tr>
+    <tr>
+      <td>C-54</td>
+      <td>Invoices have a saved <strong>billing mode</strong>. <code>revenue</code> keeps the monthly ticket revenue, pricing waterfall, support and billing month. <code>standard</code> is an itemized invoice with description, quantity, unit price and amount; it has no revenue, waterfall, support or billing month, and the line total is always quantity x unit price. A declarative <code>INVOICE_MODE_FEATURES</code> map decides which editor containers are visible: it is the single source for mode visibility, so future modes add an entry to the mode list and the feature map instead of scattering mode checks through the UI. The Invoice type selector is available on a new invoice and on a draft; the Settings page chooses the default for new invoices. Existing invoices without a saved mode migrate to <code>revenue</code>, so old data and the existing waterfall behavior are unchanged. The invoice list shows a Revenue or Standard badge, standard invoices show dashes in the Revenue and Fee columns, and Print/PDF and email use a four-column Description / Qty / Unit price / Amount table for standard invoices.</td>
+      <td><code>INVOICE_BILLING_MODES</code>, <code>INVOICE_MODE_FEATURES</code>, <code>normalizeBillingMode</code>, <code>invoiceModeSupports</code>, <code>billingModeConfig</code>, <code>invoiceBillingMode</code>, <code>applyInvoiceBillingModeUi</code>, <code>renderLineRows</code>, <code>saveInvoiceFromForm</code>, <code>buildInvoicePrintHtml</code>, <code>printStandardRowsHtml</code>, <code>rbi-inv-mode</code>, <code>rbi-st-billingmode</code>, <code>data-invoice-feature</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-66 / verified in headless Chrome on 2026-12-05: Standard opens with Revenue and Billing month hidden, 6 x 150 + 1 x 120 = 1,020 subtotal, saved and reopened with the same quantity/unit price; print table showed Description / Qty / Unit price / Amount; email attached INV-2026-009.pdf; Revenue invoice still opened with the waterfall and no standard rows</td>
+    </tr>
+    <tr>
+      <td>C-55</td>
+      <td>Every invoice row has a selection checkbox. The bulk bar can select the current page or every filtered invoice, clear the selection, export the selected rows to CSV, prepare one combined PDF containing every selected invoice (each invoice keeps its own pages and payment links), and send selected invoices by email. The CSV contains invoice identity, dates, status, customer, mode, amounts and line-item summaries. Bulk email sends one separate email and one separate PDF per invoice to the customer address, with every recipient editable before sending; void invoices are rejected.</td>
+      <td><code>rbi-select-check</code>, <code>rbi-inv-bulkbar</code>, <code>toggleInvoiceSelection</code>, <code>selectInvoicePage</code>, <code>selectAllInvoices</code>, <code>exportSelectedInvoicesCsv</code>, <code>buildInvoicesPdfDataUrl</code>, <code>openBulkEmailModal</code>, <code>sendBulkInvoiceEmails</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-68 / verified in headless Chrome: 5 selected invoices produced a 6-line CSV; 2 selected invoices produced a 4-page A4 combined PDF; 2 selected invoices sent 2 emails with separate PDF attachments on 2026-12-05</td>
+    </tr>
+    <tr>
+      <td>C-56</td>
+      <td><strong>Copy invoice</strong> copies a versioned JSON representation of the open invoice to the clipboard and a localStorage fallback. <strong>Paste invoice</strong> reads either source, creates a new draft with a new ID, issue date, daily invoice number, blank sent/paid dates and no inherited payment-method snapshot, and preserves the copied billing mode, customer snapshot, amounts, lines, tax, due date and notes. The clipboard path works across tabs and tool instances on the same setup.</td>
+      <td><code>invoiceClipboardText</code>, <code>copyInvoiceToClipboard</code>, <code>pasteInvoiceFromClipboard</code>, <code>readTextFromClipboard</code>, <code>rbi-btn-paste-invoice</code>, <code>inv-copy</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-69 / verified in headless Chrome: copied invoice pasted as a new row with a new date-based number while the source was unchanged</td>
+    </tr>
+    <tr>
+      <td>C-57</td>
+      <td>Settings can migrate old <code>prefix-year-sequence</code> invoice numbers to the current date-based format. The action appears only while old-format invoices exist, requires admin rights and a second confirmation click, renumbers in issue-date/old-sequence order, uses the persisted daily counters, and leaves existing date-based numbers untouched.</td>
+      <td><code>oldInvoiceNumberMatch</code>, <code>oldFormatInvoices</code>, <code>requestRenumberOldInvoices</code>, <code>rbi-btn-renumber-old</code>, <code>assignInvoiceNumber</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-70 / verified in headless Chrome: one old ID was replaced, the old-ID button disappeared, and date-based IDs were unchanged</td>
+    </tr>
+    <tr>
+      <td>C-58</td>
+      <td>Customers can save multiple invoice email addresses. The primary address stays the printed billing email; every saved address is preselected when the invoice Email popup opens. A saved invoice snapshots <code>customerEmails</code>, and a successful send records the actual delivery addresses in <code>emailRecipients</code>. Bulk email shows a comma-separated recipient list per invoice and sends one separate email and PDF to every valid address. CustomerProfile records keep additional addresses in <code>lists.invoiceEmails</code> and the primary in <code>values.billingEmail</code>; generic customer bags use <code>invoiceEmails</code>.</td>
+      <td><code>normalizeEmailAddresses</code>, <code>customerListEmails</code>, <code>invoiceEmailRecipients</code>, <code>recordInvoiceEmailRecipients</code>, <code>renderCustomerEmailRows</code>, <code>collectCustomerAdditionalEmails</code>, <code>collectBulkEmailRecipients</code>, <code>sendBulkInvoiceEmails</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-71 / verified in headless Chrome: 3 saved customer emails, add/reload, 3 prefilled recipients, successful send recorded 3 recipients, bulk row prefilled 3 addresses and bulk send recorded 3 recipients</td>
+    </tr>
+    <tr>
+      <td>C-59</td>
+      <td>CustomerProfile is the source of truth for invoice defaults. The customer editor reads and writes payment terms, invoice currency, tax-exempt status, invoice delivery, PO requirement/number, account number, credit limit and invoice notes. A new invoice applies those defaults: terms set the due date, currency sets the money format, tax exempt starts at 0%, and invoice notes prefill the invoice note. Customer edits made in this tool write back to the same CustomerProfile record.</td>
+      <td><code>resolveCustomerRecord</code>, <code>buildCustomerProfileWritePayload</code>, <code>buildCustomerWritePayload</code>, <code>customerInvoiceCurrency</code>, <code>customerInvoiceTerms</code>, <code>applyCustomerInvoiceDefaults</code>, <code>applyTaxRuleToInvoiceForm</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-72 / verified in headless Chrome with a CustomerProfile-shaped fixture: fields loaded, edits written back, currency/terms/tax/notes applied to a new invoice, and all invoice recipients prefilled</td>
+    </tr>
+    <tr>
+      <td>C-60</td>
+      <td>Email PDF images are embedded before the document is rendered. Company, product and footer logos are read through <code>tool.requestFileBinary</code> when File Fetch is enabled, with a browser download fallback when it is not. Fetched bytes are converted to data URLs with MIME sniffing, so JPEG, PNG, WebP, GIF and SVG logos keep their real type even when the storage response says <code>application/octet-stream</code>. Successful reads are cached for the session and shared by every invoice in a bulk PDF. If a header image cannot be read, the PDF shows the company monogram instead of a blank brand slot. Print HTML and email HTML keep the original logo URLs.</td>
+      <td><code>inlineCaptureImages</code>, <code>resolveCaptureImageDataUrl</code>, <code>requestCaptureImageWithTool</code>, <code>requestCaptureImageWithFetch</code>, <code>requestCaptureImageWithImageElement</code>, <code>captureImageDataUrlFromBinary</code>, <code>captureImageMimeTypeFromBytes</code>, <code>showCaptureLogoFallbacks</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-73 / verified in headless Chrome with remote JPEG and PNG logos while the file fetch returned <code>application/octet-stream</code>, and again with File Fetch disabled: both email PDFs kept COMPANY LOGO and PRODUCT LOGO, stayed at 2 A4 pages, and each page reported 1 embedded image in PyMuPDF</td>
+    </tr>
+    <tr>
+      <td>C-61</td>
+      <td>Invoice loading is non-destructive. Existing invoices are recovered from the current field value, a JSON-string value, a <code>value</code>/<code>data</code>/<code>payload</code> wrapper, an invoice map, or a sibling field in the same record. The loader compares the invoice count from <code>onReady</code>, <code>tool.getValue()</code> and <code>tool.getFields()</code> and uses the candidate with the most invoices. An empty external value update is ignored when invoices are already loaded, and an empty normalized database is never saved over a record that reported saved invoices. If recovery uses a sibling field, a warning says the invoices are shown but are not yet saved to the current field.</td>
+      <td><code>findInvoiceSource</code>, <code>invoiceArrayFromSource</code>, <code>looksLikeInvoiceArray</code>, <code>invoiceCountFromValue</code>, <code>mergeInvoiceSource</code>, <code>loadBestSavedValue</code>, <code>_loadedRawInvoiceCount</code>, <code>_emptyInvoiceSaveApproved</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-74 / verified in headless Chrome: 5 saved invoices loaded normally, from a <code>{value: ...}</code> wrapper, from a JSON string, and from a sibling field; an empty external update did not clear the list</td>
+    </tr>
+    <tr>
+      <td>C-62</td>
+      <td>PDF logo capture rasterizes SVG logos to PNG before rendering, including SVG data URLs. Relative and protocol-relative logo URLs are resolved to absolute URLs before the file fetch, so header-left and header-right images use the same reliable path. If SVG rasterization fails, the original SVG data URL is kept instead of dropping the image. Images that still cannot be embedded are reported in <code>window.__rbiCaptureImageFailures</code> and in a console warning.</td>
+      <td><code>rasterizeCaptureSvgDataUrl</code>, <code>absoluteCaptureImageUrl</code>, <code>captureSvgRasterizedByDataUrl</code>, <code>inlineCaptureImages</code>, <code>__rbiCaptureImageFailures</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-75 / verified in headless Chrome: remote PNG company logo plus remote SVG product logo both appeared in the email PDF; the sample data-URL SVG logos also both appeared; 2 A4 pages and no capture failures</td>
+    </tr>
   </table>
 
   <h2 id="sec-glossary">4. Glossary</h2>
@@ -556,6 +619,12 @@ What would be the <!DOCTYPE html>
   reader and every AI sees the same definition.</p>
   <table>
     <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Billing mode</td><td>The saved invoice type: <code>revenue</code> for the monthly revenue waterfall or <code>standard</code> for an itemized invoice. The mode decides which editor features and document sections are visible.</td></tr>
+    <tr><td>Standard invoice</td><td>An itemized invoice whose lines each have a description, quantity, unit price and amount. It has no monthly revenue, waterfall, support fee or billing month.</td></tr>
+    <tr><td>Feature map</td><td><code>INVOICE_MODE_FEATURES</code>: the declarative list of feature keys and the billing modes that may display them. HTML containers opt in with <code>data-invoice-feature</code>.</td></tr>
+    <tr><td>Daily invoice sequence</td><td>The last segment of a new invoice number: the count of invoices numbered for the same issue date, starting at 1. It is stored per date in <code>settings.invoiceDailyCounters</code> so a number is not reused after deletion.</td></tr>
+    <tr><td>Invoice clipboard</td><td>The versioned JSON payload produced by Copy invoice and consumed by Paste invoice. It carries invoice content but not the source identity, number, status or payment-method snapshot.</td></tr>
+    <tr><td>Combined PDF</td><td>One PDF file containing the pages of every selected invoice, in issue-date order, assembled from the same print/PDF page pipeline as a single invoice.</td></tr>
     <tr><td>Monthly ticket revenue</td><td>The customer's revenue from ticket sales in one billing month, entered per invoice; the only driver of the subscription fee.</td></tr>
     <tr><td>Waterfall</td><td>Fee calculation where each bracket rate applies only to the revenue inside its bracket, never to the whole revenue.</td></tr>
     <tr><td>Bracket</td><td>One row of the pricing agreement: a revenue range with a minimum fee, a rate, or the negotiated marker.</td></tr>
@@ -603,7 +672,7 @@ What would be the <!DOCTYPE html>
     <li>Charge the CA $300 minimum on the first $20,000 whenever revenue is above zero, with a per-invoice opt-out.</li>
     <li>Treat revenue above CA $3,000,000 as negotiated: the standard waterfall stops at $3,000,000 and the user enters the agreed fee for the remainder; saving without that fee is blocked.</li>
     <li>Freeze every saved invoice: fee, tax, total, customer details and a pricing snapshot are stored at save time and never recomputed from later changes.</li>
-    <li>Number invoices automatically (prefix + year + running sequence) and support draft, sent, paid and void states.</li>
+    <li>Number invoices automatically (prefix + issue date + daily sequence) and support draft, sent, paid and void states.</li>
     <li>Export a printable invoice document and an email body from the frozen breakdown; allow PDF export and email through the CMS channels.</li>
     <li>Keep invoices, pricing and settings in the tool's own field value, read company identity from the linked CompanyProfile object and customer identity from <code>customers-uniconbaseapps</code>, autosave after changes, and gate pricing editing and invoice deletion to admins.</li>
     <li>Read customers from <code>customers-uniconbaseapps</code> and allow adding and editing them from this tool; never store a second customer copy in this record.</li>
@@ -742,6 +811,43 @@ total      = round2(subtotal + taxAmount)
     <li>Support fee and custom lines are frozen on the invoice with their snapshots, like every other amount.</li>
   </ul>
 
+  <h3>8.6 Invoice email addresses</h3>
+  <pre>
+// CustomerProfile is the source of truth; one normalized list feeds every invoice
+customer.emails = normalizeEmailAddresses([
+  values.billingEmail,          // primary billing email
+  lists.invoiceEmails,          // additional invoice recipients
+  bag.invoiceEmails             // generic customer bag fallback
+])
+invoice.customerEmails = snapshot of customer.emails at save
+invoice.customerEmail  = customerEmails[0]       // legacy readers
+invoice.emailRecipients = successful delivery addresses
+  </pre>
+  <ul>
+    <li>Only valid, deduplicated addresses are used. The primary billing email stays in <code>values.billingEmail</code>; additional recipients live in <code>lists.invoiceEmails</code> and never mix into general contact emails.</li>
+    <li>Older CustomerProfile records with no <code>lists.invoiceEmails</code> key fall back to legacy email rows labelled Billing, Invoice, Accounts, AP or Finance. The CustomerProfile tool migrates those rows once; this tool reads the migrated list on the next refresh.</li>
+    <li>Saving a customer from this tool writes additional addresses to <code>lists.invoiceEmails</code> and preserves the existing general <code>lists.emails</code> rows and ids.</li>
+    <li>The Email invoice popup starts with <code>emailRecipients</code> when present, otherwise the live customer list for a draft, otherwise the frozen <code>customerEmails</code> snapshot.</li>
+    <li>Bulk email uses one recipient field per invoice. Commas, semicolons and new lines separate addresses; each address gets its own email and the same PDF attachment.</li>
+  </ul>
+
+  <h3>8.7 CustomerProfile invoice defaults</h3>
+  <pre>
+// New invoice defaults copied from the selected CustomerProfile record
+currency       = values.currency || tool default
+dueDate        = today + paymentTermsDays(values.paymentTerms)
+taxRate        = values.taxExempt ? 0 : location tax rule
+invoiceNotes   = values.invoiceNotes
+customer editor = values.paymentTerms, currency, taxExempt, invoiceDelivery,
+                  purchaseOrderRequired, purchaseOrderNumber, invoiceNotes,
+                  accountNumber, creditLimit
+  </pre>
+  <ul>
+    <li>The customer editor in this tool and Customer Profile &gt; Billing &amp; invoicing edit the same fields; saving either one writes the CustomerProfile record.</li>
+    <li>Defaults apply only when a customer is selected for a new draft or changed on an existing draft. A saved invoice keeps its own due date, currency, tax and notes.</li>
+    <li>Tax exempt is a default, not a lock: the invoice tax rate can still be overridden for a specific invoice. A customer currency of <code>Other</code> falls back to the tool default currency.</li>
+  </ul>
+
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
   <table>
     <tr><th>Scenario</th><th>Outcome</th></tr>
@@ -753,10 +859,15 @@ total      = round2(subtotal + taxAmount)
     <tr><td>requestSave is denied (autosave not enabled)</td><td>One-time warning toast: changes are staged; the value is still written via tool.setValue.</td></tr>
     <tr><td>The value changes externally</td><td>Echo guard skips self-writes; a real external change reloads the database and re-renders with an info toast.</td></tr>
     <tr><td>Customer email is empty and the user clicks Email</td><td>The recipient popup opens with one blank row; the user can type or add addresses and send. No warning blocks the action.</td></tr>
-    <tr><td>Email is sent to several recipients</td><td>One separate email per valid, deduplicated address. After at least one success, an invoice still Not sent becomes Sent with <code>sentAt</code>; Paid and Void are not changed.</td></tr>
+    <tr><td>Email is sent to several recipients</td><td>One separate email per valid, deduplicated address. After at least one success, an invoice still Not sent becomes Sent with <code>sentAt</code>; Paid and Void are not changed. The successful addresses are stored on the invoice as <code>emailRecipients</code>.</td></tr>
+    <tr><td>The customer has several saved invoice emails</td><td>The Email popup starts with every saved address in order. The first one remains the primary billing email printed on the invoice; additional addresses can be edited or removed for this send.</td></tr>
+    <tr><td>A bulk recipient field contains several addresses</td><td>Each comma- or semicolon-separated address is validated and sent separately with the invoice PDF. The invoice is marked Sent when at least one address succeeds, and all successful addresses are recorded.</td></tr>
     <tr><td>Every email recipient fails</td><td>The modal stays open with an error naming the failures; the invoice status and <code>sentAt</code> stay as they were.</td></tr>
     <tr><td>The invoice has no saved due date</td><td>The due date is computed from the issue date plus the payment terms; the PDF, email and list show that date.</td></tr>
     <tr><td>PDF export channel fails</td><td>Error toast with the channel message; the invoice remains untouched.</td></tr>
+    <tr><td>A CustomerProfile record has no <code>lists.invoiceEmails</code> key</td><td>This tool falls back to legacy email rows labelled Billing, Invoice, Accounts, AP or Finance; the CustomerProfile tool migrates them once, and the next refresh reads the new list.</td></tr>
+    <tr><td>A customer is marked tax exempt in CustomerProfile</td><td>A new invoice starts at 0% tax and shows the tax-exempt hint; the invoice-level tax rate remains editable.</td></tr>
+    <tr><td>A customer currency is <code>Other</code></td><td>The new invoice uses the tool default currency; the customer record keeps the <code>Other</code> value for the CustomerProfile display.</td></tr>
   </table>
 
   <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
@@ -781,8 +892,8 @@ total      = round2(subtotal + taxAmount)
     <tr>
       <td>D-RBIB-02</td><td>2026-09-30</td>
       <td>Invoice numbers are prefix + billing year + 3-digit running sequence (for example INV-2026-001), assigned at the first save of a Not sent invoice.</td>
-      <td>Human-readable, sortable, and unambiguous across years.</td>
-      <td class="status-adopted">Adopted</td>
+      <td>Human-readable, sortable, and unambiguous across years. Reversed on 2026-12-05 by D-RBIB-67 because the number now carries the issue date and a daily sequence.</td>
+      <td>Reversed 2026-12-05</td>
     </tr>
     <tr>
       <td>D-RBIB-03</td><td>2026-09-30</td>
@@ -942,7 +1053,7 @@ total      = round2(subtotal + taxAmount)
     </tr>
     <tr>
       <td>D-RBIB-29</td><td>2026-11-04</td>
-      <td>Settings save automatically: every control writes into the tool value as it changes (<code>persist()</code> while typing, <code>persistNow()</code> when a control settles) and the CMS host saves the field like any other html-tool. The Save Settings button, its action row and the per-save success toast are removed. Change events also normalise the prefix (INV fallback), the sequence (minimum 1) and the tax rate (0-100).</td>
+      <td>Settings save automatically: every control writes into the tool value as it changes (<code>persist()</code> while typing, <code>persistNow()</code> when a control settles) and the CMS host saves the field like any other html-tool. The Save Settings button, its action row and the per-save success toast are removed. Change events also normalise the prefix (INV fallback) and the tax rate (0-100); the per-date invoice counter is maintained automatically when a number is assigned.</td>
       <td>A second save button duplicates the CMS Save and makes the user think the tool owns persistence. Company and invoicing fields now write to the profile instead (D-RBIB-31).</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -1162,6 +1273,66 @@ total      = round2(subtotal + taxAmount)
       <td>Ontario and other HST provinces require the invoice to name HST, not a generic tax. Reusing the existing rate and subtotal keeps the invoice amount unchanged while making the printed and emailed tax line legally clear. The exact-match guard avoids relabeling intentional manual tax rates.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-RBIB-66</td><td>2026-12-05</td>
+      <td>Model invoice types as saved billing modes plus a declarative feature map. Start with <code>revenue</code> and <code>standard</code>; default missing saved modes to <code>revenue</code>; let Settings choose the starting mode for new invoices; hide editor containers through <code>data-invoice-feature</code> and <code>INVOICE_MODE_FEATURES</code>; keep one calculation and document pipeline with mode branches only where the data shape differs.</td>
+      <td>The tool is expected to serve more invoice needs than the revenue waterfall. Scattering <code>if (mode)</code> checks through the editor, save path, print and email would make each future mode fragile. A declarative map gives one place to declare visibility, so a new mode can reuse the existing shell, tax, customer, payment, email and storage infrastructure. Saving the mode on each invoice protects issued records when the default changes. Defaulting old invoices and old saved values to <code>revenue</code> keeps the existing waterfall behavior unchanged, so this is an additive change rather than a migration risk.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-67</td><td>2026-12-05</td>
+      <td>New invoice numbers use <code>prefix-YYYY-MM-DD-dailySequence</code>, for example <code>INV-2026-12-05-1</code>. The prefix comes from Settings and defaults to <code>INV</code>; the date is the invoice issue date; the sequence starts at 1 for each issue date and is stored in <code>settings.invoiceDailyCounters</code>. Existing invoices keep their old numbers and are never renumbered automatically.</td>
+      <td>The date in the number makes each invoice's origin readable without a lookup, and a daily sequence keeps the last segment short. Persisting the counter prevents a deleted invoice's number from being silently reused on the same day. Reading existing new-format numbers as a floor protects imported or restored records from duplicate numbers. Defaulting the prefix to INV keeps the format useful before Settings is configured, and leaving existing numbers untouched preserves issued records.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-68</td><td>2026-12-05</td>
+      <td>Add row selection and a bulk bar for CSV export, one combined PDF, and separate emails per selected invoice. The combined PDF is assembled from the same per-invoice HTML/PDF page pipeline, preserving the existing invoice design and page sizes. Bulk email uses one editable recipient per invoice and one PDF attachment per email.</td>
+      <td>Users need to run month-end and customer batches without repeating print/email one invoice at a time. Reusing the existing HTML page pipeline avoids a second document design. Sending separate emails prevents customers from seeing other customers' invoices and keeps each PDF named for its own invoice. A combined PDF is still available when the user needs one archive file.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-69</td><td>2026-12-05</td>
+      <td>Copy/paste uses a versioned JSON payload in the clipboard plus a localStorage fallback. Pasting always creates a new draft, never overwrites the source, and resets identity, status, dates, number and payment-method snapshot while preserving invoice content.</td>
+      <td>Users copy invoices between records or tool instances, so clipboard content must be portable and explicitly identified. Writing a fallback keeps the feature usable when browser clipboard permissions are restricted. Resetting identity and status prevents accidental duplicate numbers or paid/sent states, while preserving content makes the pasted draft useful immediately.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-70</td><td>2026-12-05</td>
+      <td>Old-format invoice IDs are migrated only by an explicit admin action in Settings. The migration is two-step, processes old-format numbers in issue-date order, uses the current daily counters, and does not touch date-based numbers.</td>
+      <td>Renumbering an issued invoice is a sensitive record change, so it must not happen silently during load or save. The explicit second click gives the user a chance to stop. Sorting by issue date keeps replacement IDs chronological; the daily counter prevents collisions and preserves the no-reuse rule.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-71</td><td>2026-12-05</td>
+      <td>Invoice email addresses are a list, not a single field. Customer records expose every saved billing/invoice address; invoices snapshot the list at save and record the addresses that actually received the email. The primary address remains <code>customerEmail</code> for legacy readers; new data lives in <code>customerEmails</code> and <code>emailRecipients</code>.</td>
+      <td>Accounts-payable teams often need the same invoice sent to several people, and a customer may keep separate billing, AP and approver addresses. Keeping one primary field preserves existing print/CSV readers and old records, while the normalized list makes the Email popup predictable and gives each invoice an auditable delivery record. Resetting recipients on copy/paste avoids inheriting another invoice's delivery history.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-72</td><td>2026-12-05</td>
+      <td>CustomerProfile is the source of truth for customer invoice details. Additional invoice emails live in <code>lists.invoiceEmails</code>; payment terms, currency, tax-exempt status, invoice delivery, PO details, account number, credit limit and invoice notes are read as defaults and written back when a customer is edited in this tool.</td>
+      <td>Keeping customer data in one record avoids a second customer database and lets AP teams manage invoice recipients and defaults in the CRM. Invoice-level overrides remain on the invoice, so a customer change never rewrites an issued document.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-73</td><td>2026-12-05</td>
+      <td>Logo bytes are embedded in the PDF capture, not just referenced by URL. The capture prefers <code>tool.requestFileBinary</code>, then a CORS browser download, then an image-to-canvas conversion; it sniffs the actual image type and keeps a session cache. Print HTML and email HTML keep the storage URL.</td>
+      <td>The email PDF is an SVG <code>foreignObject</code> rasterized from a data URL, so remote images are not loaded by the renderer. Storage responses also do not always carry a trustworthy MIME type; wrapping JPEG bytes as <code>image/png</code> makes Chromium drop the logo. The fallback chain removes the dependency on one field permission, and the monogram fallback keeps the seller block readable if every read fails.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-74</td><td>2026-12-05</td>
+      <td>Invoice loading never trusts one wrapper shape and never overwrites a non-empty saved record with an empty normalized list. The loader selects the richest of the <code>onReady</code> value, <code>tool.getValue()</code> and <code>tool.getFields()</code>; the final save guard is released only when the user deliberately deletes the last invoice.</td>
+      <td>A CMS field or deployment can change the shape or timing of the value while the invoice objects still exist in the record. Silently normalizing that value to an empty list made the invoice screen look empty and a later autosave could overwrite the source. The guard keeps the existing data visible and blocks the destructive save until the user acts.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-75</td><td>2026-12-05</td>
+      <td>SVG logos are rasterized to PNG before the PDF capture, and relative logo URLs are converted to absolute URLs before fetching. The PDF capture keeps the original SVG if rasterization fails and publishes failed-image diagnostics.</td>
+      <td>A PNG company logo could appear while an SVG product logo disappeared because nested SVG images inside the data-URL SVG <code>foreignObject</code> are not reliable in Chromium. Rasterizing every SVG logo to PNG makes both header positions follow the same path. Absolute URL resolution covers storage links that are relative or protocol-relative.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -1294,7 +1465,7 @@ total      = round2(subtotal + taxAmount)
         </summary>
         <div class="task-details">
           <p><strong>Problem it solves:</strong> invoices were produced outside the CMS.</p>
-          <p><strong>How we will solve it:</strong> invoice objects in the tool value with prefix-year-sequence numbering, draft/sent/paid/void states, search, filter and stats ribbon.</p>
+          <p><strong>How we will solve it:</strong> invoice objects in the tool value with prefix-date-daily-sequence numbering, draft/sent/paid/void states, search, filter and stats ribbon.</p>
           <p><strong>Benefit:</strong> the full invoice history lives with the customer record.</p>
           <p><strong>Files:</strong> <code>app/RevenueBasedInvoiceBuilder.js</code>, <code>.html</code>, <code>.css</code></p>
           <p><strong>Status:</strong> done</p>
@@ -1598,7 +1769,7 @@ total      = round2(subtotal + taxAmount)
     <li><strong>S-03 - Zero revenue.</strong> Steps: enter revenue 0. PASS if: fee shows CA $0.00 and the invoice can still be saved.</li>
     <li><strong>S-04 - Negotiated block.</strong> Steps: enter revenue 3450000. PASS if: the negotiated block appears, the total reads "Enter the negotiated fee", and Save shows a blocking toast until a fee is entered; with 1250 entered the fee shows CA $10,900.00.</li>
     <li><strong>S-05 - Fee freeze.</strong> Steps: save a draft, then change a bracket rate in Pricing (admin) and save pricing. PASS if: the saved invoice still shows its original breakdown and totals.</li>
-    <li><strong>S-06 - Numbering.</strong> Steps: save two new drafts. PASS if: numbers are prefix + billing year + consecutive sequence.</li>
+    <li><strong>S-06 - Numbering.</strong> Steps: save two new drafts on the same day. PASS if: numbers use prefix + issue date + daily sequence, the second number increments, and an existing invoice keeps its number.</li>
     <li><strong>S-07 - Print and email.</strong> Steps: open a sent invoice, click Print / PDF and Email. PASS if: the printable document opens in a new tab with the full breakdown, and the email flow reports the recipient from Settings.</li>
     <li><strong>S-08 - Permissions.</strong> Steps: switch the harness role to viewer (or press Ctrl+Shift+R). PASS if: editing buttons disappear, inputs disable, and only view, print and email remain.</li>
     <li><strong>S-09 - Customers and custom waterfalls.</strong> Steps: open Customers from the left menu, add a customer, uncheck "Use the default waterfall", change the minimum and a rate, save. PASS if: the customer appears in the directory with a "Custom waterfall" badge and their brackets match what was entered.</li>
@@ -1606,6 +1777,9 @@ total      = round2(subtotal + taxAmount)
     <li><strong>S-11 - Support types and custom lines.</strong> Steps: open New Invoice, add a line "POS integration setup" with amount 800, pick Priority support (fee 500). PASS if: the breakdown shows both rows and the total includes them with tax on the subtotal.</li>
     <li><strong>S-12 - Branded document.</strong> Steps: open a sent invoice and click Print / PDF. PASS if: the document shows the green header band, monogram or logo, grouped waterfall, support and custom lines, subtotal/tax/total and the notes box.</li>
     <li><strong>S-13 - Only contributing rows print.</strong> Steps: print a minimum-only invoice (revenue below CA $20,000). PASS if: exactly one subscription line appears (the minimum fee) with no zero brackets, and the status pill matches the invoice state.</li>
+    <li><strong>S-14 - Bulk invoice run.</strong> Steps: tick two invoice checkboxes; click Export CSV, Combined PDF and Email selected. PASS if: the CSV contains both rows, the PDF contains both invoices in issue-date order, and each invoice sends its own email/PDF.</li>
+    <li><strong>S-15 - Copy and paste.</strong> Steps: open an invoice, Copy invoice, close it, click Paste invoice. PASS if: a new draft appears with a new date-based number and the source invoice is unchanged.</li>
+    <li><strong>S-16 - Old ID migration.</strong> Steps: give one invoice an old prefix-year-sequence number, open Settings, click Update old invoice IDs twice. PASS if: only that invoice gets a current date-based number and date-based IDs stay unchanged.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -1709,13 +1883,13 @@ total      = round2(subtotal + taxAmount)
     <tr><th>Date</th><th>Version</th><th>Commit</th><th>What shipped</th></tr>
     <tbody id="release-log-rows">
     <!-- RELEASE-LOG-ROWS - release.js appends new rows before this marker -->
-    <tr><td>2026-09-30</td><td>v0.1.9</td><td>5db125c</td><td>First release: revenue-based pricing with the waterfall agreement, customers and per-customer waterfalls, support types, custom lines, branded PDF with logo, and the indigo design.</td></tr>
+    <tr><td>2026-09-38</td><td>v0.1.9</td><td>5db125c</td><td>First release: revenue-based pricing with the waterfall agreement, customers and per-customer waterfalls, support types, custom lines, branded PDF with logo, and the indigo design.</td></tr>
     </tbody>
   </table>
 
   <div class="footer">
     Revenue Based Invoice Builder - single source of truth for all decisions about this
-    tool. Version 1.17, 2026-12-05.
+    tool. Version 1.24, 2026-12-05.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

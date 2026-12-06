@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const PORT = 9222;
-const BUILD = '2026-12-01-3';
+const BUILD = '2026-12-05-1';
 const SHOT_DIR = path.join(__dirname, 'qa-shots');
 fs.mkdirSync(SHOT_DIR, { recursive: true });
 

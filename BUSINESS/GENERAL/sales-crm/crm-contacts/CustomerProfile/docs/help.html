@@ -14,37 +14,59 @@
   tool works is its SSOT document (<a href="ssot.html">SSOT</a>) -
   this file explains the same behavior for end users, in plain words.
   Generated from the tool code + SSOT + AI chat by
-  scripts/generate-docs.js. Updated: 2026-11-05.
+  scripts/generate-docs.js. Updated: 2026-12-05.
 </p>
 
 <!-- GENERATED-START - generate-docs.js replaces the content between the two markers -->
 <h2 id="overview">1. Overview</h2>
-<p>[What the tool is, in one plain sentence.]</p>
-<p>[Who it is for and why they use it.]</p>
+<p>Customer Profile is the customer record used by the sales, CRM and invoicing tools. It keeps identity, contacts, addresses, relationships, research notes and the billing details used to issue invoices.</p>
+<p>RevenueBasedInvoiceBuilder reads the customer's billing email, additional invoice emails and invoice defaults from this record. When a customer is edited inside the invoice tool, the same Customer Profile record is updated.</p>
 
 <h2 id="before">2. Before you start</h2>
 <ul>
-  <li>[Permission or setup the user needs]</li>
-  <li>[Where to find the tool in the UI]</li>
+  <li>Open the customer record in the Customer Profile tool. Records are stored in <code>customers-uniconbaseapps</code>.</li>
+  <li>Choose at least one question set. The <strong>Billing &amp; invoicing</strong> section appears when the selected question set includes it.</li>
+  <li>Editors can change the record; read-only users can view and export it.</li>
 </ul>
 
 <h2 id="howto">3. Step by step</h2>
 <ol>
-  <li>[Step 1 - exact click or action]</li>
-  <li>[Step 2]</li>
-  <li>[Step 3]</li>
+  <li>On <strong>Dashboard</strong>, review the customer summary and the invoice readiness card.</li>
+  <li>Open <strong>Basic Information</strong> and confirm the legal name, trade name and status.</li>
+  <li>Open <strong>Contact &amp; Links</strong> for general email addresses and phone numbers. These are not automatically used as invoice recipients.</li>
+  <li>Open <strong>Billing &amp; invoicing</strong> and fill in:
+    <ul>
+      <li>The primary <strong>Billing email</strong> and billing contact.</li>
+      <li><strong>Additional invoice emails</strong> for accounts payable, a second approver or a CC address. Use <strong>Add invoice email</strong>, then edit the label and address.</li>
+      <li>Billing address, tax / VAT number, payment terms, currency, tax-exempt flag, invoice delivery, PO requirement, account number, credit limit and invoice notes.</li>
+    </ul>
+  </li>
+  <li>Use <strong>People</strong>, <strong>Other addresses</strong> and <strong>Interactions</strong> for relationship data that is not invoice-specific.</li>
+  <li>Changes save automatically. The invoice readiness checklist updates immediately.</li>
 </ol>
 
 <h2 id="faq">4. Common questions</h2>
 <table>
   <tr><th>Question</th><th>Answer</th></tr>
-  <tr><td>[Question]</td><td>[Short answer]</td></tr>
+  <tr><td>How do I send an invoice to more than one person?</td><td>In <strong>Billing &amp; invoicing</strong>, keep the main address in <strong>Billing email</strong> and add every other recipient under <strong>Additional invoice emails</strong>. RevenueBasedInvoiceBuilder opens the invoice email popup with all of them.</td></tr>
+  <tr><td>What is the difference between the primary and additional invoice emails?</td><td>The primary billing email is the printed and CSV billing address. Additional invoice emails are extra recipients and do not replace it. Duplicates of the primary address are ignored.</td></tr>
+  <tr><td>Where does RevenueBasedInvoiceBuilder get customer data?</td><td>From this Customer Profile record. It reads the billing contact, primary and additional invoice emails, billing address, tax number, payment terms, currency, tax-exempt flag, invoice delivery, PO details and invoice notes.</td></tr>
+  <tr><td>If I edit a customer inside RevenueBasedInvoiceBuilder, where is it saved?</td><td>It writes back to the same Customer Profile record. The Customer Profile remains the main source; the invoice tool does not keep a second customer copy.</td></tr>
+  <tr><td>Are general contact emails used for invoices?</td><td>No. Use the invoice email list so a design lead or general inbox does not receive invoices by accident.</td></tr>
+  <tr><td>What happens to invoice emails saved by the old invoice tool?</td><td>On the first load of an older record that has no invoice email list, rows labelled Billing, Invoice, Accounts, AP or Finance move into <strong>Additional invoice emails</strong> and are removed from the general email list. The migration runs once.</td></tr>
+  <tr><td>Do invoice defaults change invoices that were already issued?</td><td>No. Customer Profile supplies defaults for new invoices. A saved invoice keeps its own dates, amounts, currency, tax and notes.</td></tr>
+  <tr><td>What does tax exempt do?</td><td>A new invoice for that customer starts at 0% tax. The user can still override the tax rate on an individual invoice.</td></tr>
+  <tr><td>Why is the Billing &amp; invoicing section missing?</td><td>The selected question set does not include it. Choose a company question set such as <strong>Company account</strong> or turn on <strong>Show all sections</strong>.</td></tr>
 </table>
 
 <h2 id="troubleshooting">5. Troubleshooting</h2>
 <table>
   <tr><th>Problem</th><th>What to do</th></tr>
-  <tr><td>[Problem]</td><td>[Fix]</td></tr>
+  <tr><td>An additional invoice email does not appear in the invoice tool</td><td>Save the customer, then press <strong>Refresh</strong> on the invoice tool's Customers tab. Confirm the address is in <strong>Additional invoice emails</strong>, not only in Contact &amp; Links.</td></tr>
+  <tr><td>I cannot add another invoice email</td><td>The record is read-only, or the account does not allow editing. Ask an editor to update the billing section.</td></tr>
+  <tr><td>I typed the primary billing email again in the additional list</td><td>The duplicate is ignored automatically when the record saves. Keep the primary address only in the <strong>Billing email</strong> field.</td></tr>
+  <tr><td>An old invoice email moved out of Contact &amp; Links</td><td>That is the one-time migration for rows labelled Billing, Invoice, Accounts, AP or Finance. The address is now under Additional invoice emails.</td></tr>
+  <tr><td>Invoice readiness still shows a missing item</td><td>Open the highlighted Billing &amp; invoicing item and complete it. The checklist requires a billing name, contact, email, address, tax number, terms, currency and delivery method.</td></tr>
 </table>
 <!-- GENERATED-END -->
 

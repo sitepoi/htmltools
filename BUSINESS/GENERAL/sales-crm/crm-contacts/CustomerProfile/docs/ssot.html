@@ -92,7 +92,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.7</span>
+      <span>v0.8</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -139,8 +139,8 @@
     copy presets, then record the selected preset in section 4.1.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.7</td></tr>
-    <tr><th>Last updated</th><td>2026-12-02</td></tr>
+    <tr><th>Document version</th><td>0.8</td></tr>
+    <tr><th>Last updated</th><td>2026-12-05</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The CustomerProfile app, its profile preset library, its docs copy page, its test harness and its QA runners.</td></tr>
     <tr><th>Primary code areas</th><td><code>app/CustomerProfile.css</code>, <code>app/CustomerProfile.html</code>, <code>app/CustomerProfile.js</code>, <code>app/test-harness.html</code>, <code>app/qa-cdp.js</code>, <code>app/qa-appcontext.js</code>, <code>app/qa-invoice-research.js</code>, <code>app/qa-datapacks.js</code>, <code>app/qa-segments.js</code>, <code>app/qa-presets.js</code>, <code>profiles/</code>, <code>docs/profiles.html</code></td></tr>
@@ -237,6 +237,7 @@
     <tr><td>C-04</td><td>Nine preset configurations, a schema and a copy page are available in <code>profiles/</code> and <code>docs/profiles.html</code>.</td><td><code>profiles/index.json</code>, <code>scripts/build-profile-docs.js</code></td><td>2026-11-07</td><td>D-CP-03</td></tr>
     <tr><td>C-05</td><td>The test harness can load any preset as the <code>profileConfig</code> parameter.</td><td><code>app/test-harness.html</code>, <code>app/build-harness-presets.js</code></td><td>2026-11-07</td><td>D-CP-04</td></tr>
     <tr><td>C-06</td><td>Segment switching preserves values by field id; <code>segmentKey</code> is persisted and exported.</td><td><code>setSegment()</code>, <code>snapshotForValue()</code></td><td>2026-11-07</td><td>D-CP-06</td></tr>
+    <tr><td>C-07</td><td>Billing &amp; invoicing keeps the primary billing email plus any number of additional invoice emails. Additional addresses live in <code>lists.invoiceEmails</code>, are offered to RevenueBasedInvoiceBuilder, and are excluded from the general Contact &amp; Links email list. Legacy rows labelled Billing, Invoice, Accounts, AP or Finance migrate once when the invoice email list is first absent.</td><td><code>LIST_DEFINITIONS.invoiceEmails</code>, <code>migrateLegacyInvoiceEmails()</code>, <code>invoiceEmailValues()</code></td><td>2026-12-05</td><td>D-CP-11 / verified in headless Chrome on 2026-12-05</td></tr>
   </table>
   <p class="note">When adopting this template for an existing tool, fill
   this section first: the current behavior is the baseline that the next
@@ -252,7 +253,7 @@
     <tr><td>Question set</td><td>A request or application pack: a named group of sections and fields selected for a record independently of the customer's identity type. Stored in <code>profileKeys</code>.</td></tr>
     <tr><td>Profile configuration</td><td>The full app-level JSON stored in the CMS <code>profileConfig</code> parameter. When it defines segments, it takes precedence over <code>applicationType</code>.</td></tr>
     <tr><td>Application type</td><td>A built-in shortcut stored in <code>applicationType</code> that selects a named question-set catalog, app title, labels and default keys. It never filters by customer type; the question-set library can still select any set.</td></tr>
-    <tr><td>Invoice readiness</td><td>The checklist and merged <code>billing-invoicing</code> section that confirm billing name, contact, email, address, tax/VAT, terms, currency, delivery and PO information.</td></tr>
+    <tr><td>Invoice readiness</td><td>The checklist and merged <code>billing-invoicing</code> section that confirm billing name, contact, primary email, additional invoice emails, address, tax/VAT, terms, currency, delivery and PO information.</td></tr>
     <tr><td>Research brief</td><td>The source-attributed company facts stored in <code>research</code> after a website read and AI extraction. Applying the brief is opt-in per field.</td></tr>
     <tr><td>Segment</td><td>An app-defined customer or profile type, such as Student, Guardian, Client or Supplier. Stored in <code>segmentKey</code>.</td></tr>
     <tr><td>Base type</td><td>The core identity layout a segment uses: <code>person</code> or <code>company</code>.</td></tr>
@@ -375,6 +376,26 @@
     <td>[exact obligation of this caller]</td></tr>
   </table>
 
+  <h3>8.4 Invoice email addresses and RevenueBasedInvoiceBuilder hand-off</h3>
+  <pre>
+// The customer record is the source of truth for invoice recipients and defaults
+values.billingEmail        = primary billing address
+lists.invoiceEmails        = additional invoice recipients only
+values.paymentTerms        = default terms for new invoices
+values.currency            = default invoice currency
+values.taxExempt           = new invoices start at 0% tax
+values.invoiceDelivery     = Email, Portal, Mail, EDI or Other
+values.purchaseOrderRequired / purchaseOrderNumber
+values.invoiceNotes        = invoice reference or instruction text
+// RevenueBasedInvoiceBuilder reads these fields when a customer is selected
+// and writes edits back to the same CustomerProfile record.
+  </pre>
+  <ul>
+    <li>The primary billing email stays in <code>values.billingEmail</code>; additional recipients are stored in <code>lists.invoiceEmails</code> so general contact emails never become invoice recipients by accident.</li>
+    <li>When an older record has no <code>lists.invoiceEmails</code> key, the first load migrates rows labelled Billing, Invoice, Accounts, AP or Finance, de-duplicates them and removes the migrated rows from the general email list. A record with an existing empty list is never re-migrated.</li>
+    <li>RevenueBasedInvoiceBuilder treats the CustomerProfile values above as defaults for a new invoice. A change made on an individual invoice stays on that invoice; a customer edit made in either tool writes back to the CustomerProfile record.</li>
+  </ul>
+
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
   <table>
     <tr><th>Scenario</th><th>Outcome</th></tr>
@@ -382,6 +403,9 @@
          an acceptable cell value. -->
     <tr><td>[Scenario]</td><td>[Deterministic outcome]</td></tr>
     <tr><td>[Failure scenario]</td><td>[How it resolves - which dialog, which retry, which log]</td></tr>
+    <tr><td>A legacy customer has no <code>lists.invoiceEmails</code> key but has invoice-labelled rows in <code>lists.emails</code></td><td>On first load the labelled rows are copied to <code>lists.invoiceEmails</code>, de-duplicated against the primary billing email, and removed from the general email list; the next save persists the new shape.</td></tr>
+    <tr><td>RevenueBasedInvoiceBuilder saves a customer with a new additional invoice email</td><td>The primary email stays in <code>values.billingEmail</code>; every additional address is written to <code>lists.invoiceEmails</code>; existing general emails and their ids are preserved.</td></tr>
+    <tr><td>A customer is marked tax exempt in CustomerProfile</td><td>A new invoice starts at 0% tax and shows the tax-exempt hint; the user can still override the rate on that invoice.</td></tr>
   </table>
 
   <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
@@ -405,6 +429,7 @@
     <tr><td>D-CP-08</td><td>2026-11-07</td><td>Question sets are application/request-driven and selectable for any customer. <code>applicationType</code> selects a named catalog, labels and defaults; explicit <code>profileConfig.segments</code> take precedence; customer type remains identity-only.</td><td>A software seller can profile any customer without tying the questions to the customer's company type or vertical. The library keeps every question set reachable, while a catalog keeps common app flows short.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CP-09</td><td>2026-12-02</td><td>Invoice readiness is a merged <code>billing-invoicing</code> question section with explicit billing contact, address, tax, delivery and PO fields. Company research is an optional company-only section that stores a source-attributed brief under <code>research</code> and applies values only after review.</td><td>Billing terms alone did not provide enough information to issue an invoice. The former Account and billing and Invoice details sections were merged so billing data is not scattered. Research mirrors the CompanyProfile capability but remains inside the customer record, never overwrites filled fields automatically, and can be hidden with <code>showResearch</code>.</td><td class="status-adopted">Adopted</td></tr>
     <tr><td>D-CP-10</td><td>2026-12-02</td><td>The first section is a <code>Dashboard</code> overview, not a standard question section. It uses a cover/logo hero, KPI cards, relationship, contact, billing, people, interaction, research and notes cards, and an <code>All profile details</code> card that lists every filled field and list row.</td><td>The record already held enough data to understand a customer at a glance, but the first screen only opened an editable form with a section header. The dashboard removes that header, makes the company name, logo and cover image the visual anchor, keeps all entered data visible without switching sections, and refreshes whenever the user returns to it. Image URLs are optional and restricted to http(s) or data:image so the sandbox never renders arbitrary markup.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CP-11</td><td>2026-12-05</td><td>CustomerProfile owns the primary billing email, additional invoice emails and invoice defaults. Additional recipients are stored in <code>lists.invoiceEmails</code>, not mixed into general contact emails. RevenueBasedInvoiceBuilder reads these values for new invoices and writes customer edits back to the same record.</td><td>Invoice sending needs several recipients while general contact emails serve a different purpose. A dedicated list keeps both tools unambiguous, and one CustomerProfile record prevents the invoice tool from becoming a second customer database.</td><td class="status-adopted">Adopted</td></tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -921,7 +946,7 @@
 
   <div class="footer">
     Customer Profile - single source of truth for all decisions about this
-    tool. Version 0.3, 2026-11-07.
+    tool. Version 0.8, 2026-12-05.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

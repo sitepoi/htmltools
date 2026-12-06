@@ -1,4 +1,4 @@
-/* CDP QA runner for CustomerProfile build 2026-12-01-3 */
+/* CDP QA runner for CustomerProfile build 2026-12-05-1 */
 'use strict';
 
 const fs = require('fs');
@@ -6,7 +6,7 @@ const path = require('path');
 
 const PORT = 9222;
 const SHOT_DIR = path.join(__dirname, 'qa-shots');
-	const BUILD = '2026-12-01-3';
+	const BUILD = '2026-12-05-1';
 const EXPECTED_COMPANY_NAV = [
 	'overview',
 	'basic',

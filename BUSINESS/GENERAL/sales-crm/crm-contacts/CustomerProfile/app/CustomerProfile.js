@@ -9,7 +9,7 @@
 (function () {
 	'use strict';
 
-	var TOOL_BUILD = '2026-12-01-3';
+	var TOOL_BUILD = '2026-12-05-1';
 
 	/* ── SDK handle + fallback shim ── */
 	var tool = (typeof window !== 'undefined' && window.tool) ? window.tool : null;
@@ -769,6 +769,21 @@
 			metaFor: function (row) { return [row.label, row.value]; },
 			summaryFor: function (row) { return [row.label, row.value].filter(Boolean).join(': '); }
 		},
+		invoiceEmails: {
+			title: 'Additional invoice emails', icon: 'mail', addLabel: 'Add invoice email', rowLabel: 'Invoice email',
+			description: 'Extra recipients for invoices. The billing email above stays the primary recipient.',
+			empty: 'No additional invoice emails yet. Add accounts payable, a second approver or a CC address.',
+			fields: [
+				{ id: 'label', label: 'Label', type: 'text', placeholder: 'Accounts payable' },
+				{ id: 'value', label: 'Email address', type: 'email', placeholder: 'ap@customer.com' }
+			],
+			blank: function () { return { label: 'Invoice', value: '' }; },
+			hasContent: function (row) { return trimString(row.value) !== ''; },
+			titleFor: function (row, index) { return trimString(row.label) || ('Invoice email ' + (index + 1)); },
+			subtitleFor: function (row) { return trimString(row.value); },
+			metaFor: function (row) { return [row.label, row.value]; },
+			summaryFor: function (row) { return [row.label, row.value].filter(Boolean).join(': '); }
+		},
 		phones: {
 			title: 'Phone numbers', icon: 'phone', addLabel: 'Add phone', rowLabel: 'Phone',
 			empty: 'No phone numbers yet. Add the first one.',
@@ -867,7 +882,7 @@
 		presetFocus: [],
 		showAllSections: false,
 		values: {},
-		lists: { emails: [], phones: [], addresses: [], contacts: [], interactions: [] },
+		lists: { emails: [], invoiceEmails: [], phones: [], addresses: [], contacts: [], interactions: [] },
 		research: defaultResearch(),
 		customProfiles: [],
 		ui: { theme: 'light' },
@@ -1604,10 +1619,68 @@
 		return lists;
 	}
 
+	function invoiceEmailLabelText(row) {
+		return [row && row.label, row && row.type, row && row.role].filter(Boolean).join(' ');
+	}
+
+	function normalizeInvoiceEmailRows(lists, values) {
+		if (!lists) return [];
+		var primary = trimString(values && values.billingEmail).toLowerCase();
+		var seen = {};
+		lists.invoiceEmails = (Array.isArray(lists.invoiceEmails) ? lists.invoiceEmails : []).filter(function (row) {
+			var value = trimString(row && row.value);
+			var key = value.toLowerCase();
+			if (!value) return true;
+			if (key === primary || seen[key]) return false;
+			seen[key] = true;
+			if (!trimString(row.label)) row.label = 'Invoice';
+			return true;
+		});
+		return lists.invoiceEmails;
+	}
+
+	function migrateLegacyInvoiceEmails(lists, values, hadInvoiceEmails) {
+		normalizeInvoiceEmailRows(lists, values);
+		if (hadInvoiceEmails) return;
+		var primary = trimString(values && values.billingEmail).toLowerCase();
+		var seen = {};
+		var legacy = (Array.isArray(lists.emails) ? lists.emails : []).filter(function (row) {
+			var value = trimString(row && row.value);
+			var key = value.toLowerCase();
+			if (!value || key === primary || seen[key]) return false;
+			if (!/billing|invoice|accounts|\bap\b|finance/i.test(invoiceEmailLabelText(row))) return false;
+			seen[key] = true;
+			return true;
+		});
+		if (!legacy.length) return;
+		lists.invoiceEmails = legacy.map(function (row) {
+			return { id: trimString(row.id) || uid('row'), label: trimString(row.label) || 'Invoice', value: trimString(row.value) };
+		});
+		var migratedIds = {};
+		legacy.forEach(function (row) {
+			var id = trimString(row.id);
+			if (id) migratedIds[id] = true;
+		});
+		if (Object.keys(migratedIds).length) {
+			lists.emails = (Array.isArray(lists.emails) ? lists.emails : []).filter(function (row) {
+				return !migratedIds[trimString(row && row.id)];
+			});
+		}
+	}
+
+	function invoiceEmailValues() {
+		return (Array.isArray(customerRecord.lists && customerRecord.lists.invoiceEmails) ? customerRecord.lists.invoiceEmails : [])
+			.map(function (row) { return trimString(row && row.value); })
+			.filter(Boolean);
+	}
+
 	function hydrateValue(value) {
 		hydrated = true;
+		var rawLists = value && value.lists;
+		var hadInvoiceEmails = !!(isObject(rawLists) && Object.prototype.hasOwnProperty.call(rawLists, 'invoiceEmails'));
 		customerRecord.values = sanitizeValues(value && value.values);
-		customerRecord.lists = sanitizeLists(value && value.lists);
+		customerRecord.lists = sanitizeLists(rawLists);
+		migrateLegacyInvoiceEmails(customerRecord.lists, customerRecord.values, hadInvoiceEmails);
 		customerRecord.research = sanitizeResearch(value && value.research);
 		researchUrlDraft = '';
 		researchNotesDraft = '';
@@ -1701,6 +1774,7 @@
 	}
 
 	function snapshotForValue() {
+		normalizeInvoiceEmailRows(customerRecord.lists, customerRecord.values);
 		var effectiveKeys = currentProfileKeys();
 		return {
 			version: 2,
@@ -2386,7 +2460,7 @@
 		var email = overviewFirstListValue('emails', 'value');
 		var phone = overviewFirstListValue('phones', 'value');
 		var website = overviewLinkUrl(research.website);
-		var billingEmail = trimString(values.billingEmail) || overviewFirstListValue('emails', 'value');
+		var billingEmail = trimString(values.billingEmail) || invoiceEmailValues()[0] || overviewFirstListValue('emails', 'value');
 		var people = overviewListRows('contacts');
 		var interactions = overviewListRows('interactions').slice().sort(function (a, b) {
 			return String(b.date || '').localeCompare(String(a.date || ''));
@@ -2479,6 +2553,7 @@
 		var billingFacts = [
 			{ label: 'Billing name', value: trimString(values.billingLegalName) || (isCompany ? trimString(values.core_legalName) : name), wide: true },
 			{ label: 'Billing email', value: billingEmail, mail: true },
+			{ label: 'Additional invoice emails', value: invoiceEmailValues().join(', '), wide: true },
 			{ label: 'Payment terms', value: overviewOptionLabel({ options: PAYMENT_TERM_OPTIONS }, trimString(values.paymentTerms)) },
 			{ label: 'Currency', value: trimString(values.currency) },
 			{ label: 'Invoice delivery', value: overviewOptionLabel({ options: INVOICE_DELIVERY_OPTIONS }, trimString(values.invoiceDelivery)) },
@@ -2927,7 +3002,7 @@
 		var headHtml = showHead === false ? '' : '<div class="cp-subsection-head">' +
 			'<h3 class="cp-subsection-title">' + esc(definition.title) + '</h3>' +
 			'<span class="cp-subsection-count">' + rows.length + '</span>' +
-		'</div>';
+		'</div>' + (definition.description ? '<p class="cp-subsection-desc">' + esc(definition.description) + '</p>' : '');
 		return '<div class="cp-subsection">' +
 			headHtml +
 			arrayContainerHtml(listKey) +
@@ -2951,7 +3026,6 @@
 		var values = customerRecord.values || {};
 		var billingAddress = billingAddressRow();
 		var contacts = (customerRecord.lists && customerRecord.lists.contacts) || [];
-		var emails = (customerRecord.lists && customerRecord.lists.emails) || [];
 		var invoiceSection = currentSections.filter(function (section) { return section.kind === 'invoice'; })[0];
 		var invoiceTarget = invoiceSection ? invoiceSection.id : 'basic';
 		var commercialTarget = invoiceTarget;
@@ -2962,7 +3036,7 @@
 		}
 		add('billingName', 'Billing name', !!(trimString(values.billingLegalName) || trimString(values.core_legalName) || trimString(values.core_tradeName) || personName), 'Add the legal or billing name in Basic Information.', 'basic');
 		add('billingContact', 'Billing contact', !!(trimString(values.billingContactName) || contacts.some(function (row) { return trimString(row.name) && (trimString(row.roleInPurchase) === 'Billing contact' || trimString(row.department).toLowerCase().indexOf('financ') > -1); })), 'Add a billing contact in Billing & invoicing or People.', invoiceTarget);
-		add('billingEmail', 'Billing email', !!(trimString(values.billingEmail) || emails.some(function (row) { return trimString(row.value); }) || contacts.some(function (row) { return trimString(row.email); })), 'Add a billing email in Billing & invoicing, Contact & Links or People.', invoiceTarget);
+		add('billingEmail', 'Billing email or invoice recipients', !!(trimString(values.billingEmail) || invoiceEmailValues().length || contacts.some(function (row) { return trimString(row.email); })), 'Add a billing email or an additional invoice email in Billing & invoicing.', invoiceTarget);
 		add('billingAddress', 'Billing address', !!(trimString(values.billingAddressLine1) || trimString(values.billingCity) || (billingAddress && LIST_DEFINITIONS.addresses.hasContent(billingAddress))), 'Add the invoice address in Billing & invoicing or mark an address as Billing in Other addresses.', invoiceTarget);
 		add('taxId', 'Tax / VAT number', !!(trimString(values.billingTaxId) || trimString(values.core_taxNumber)), 'Add the tax or VAT number in Basic Information or Billing & invoicing.', invoiceTarget);
 		add('paymentTerms', 'Payment terms', !!trimString(values.paymentTerms), 'Choose payment terms in Billing & invoicing.', commercialTarget);
@@ -3553,6 +3627,10 @@
 					if (value === null || value === undefined || String(value).trim() === '') return;
 					rows.push('- ' + field.label + ': ' + String(value).trim());
 				});
+				if (section.kind === 'invoice') {
+					var invoiceEmails = invoiceEmailValues();
+					if (invoiceEmails.length) rows.push('- Additional invoice emails: ' + invoiceEmails.join(', '));
+				}
 				if (rows.length) block = section.title.toUpperCase() + '\n' + rows.join('\n') + '\n\n';
 			}
 			if (block) lines.push(block.replace(/\n+$/, ''));
@@ -3673,7 +3751,7 @@
 		if (section.kind === 'basic') body = basicSectionBodyHtml();
 		else if (section.kind === 'contact') body = listSubsectionHtml('emails') + listSubsectionHtml('phones');
 		else if (section.kind === 'lists') body = (section.lists || []).map(function (listKey) { return listSubsectionHtml(listKey, false); }).join('');
-		else if (section.kind === 'invoice') body = invoiceReadinessHtml() + fieldRowsHtml(section.fields);
+		else if (section.kind === 'invoice') body = invoiceReadinessHtml() + fieldRowsHtml(section.fields) + listSubsectionHtml('invoiceEmails', true);
 		else if (section.kind === 'research') body = researchSectionBodyHtml();
 		else body = fieldRowsHtml(section.fields);
 		return '<section class="cp-section' + (section.id === currentSection ? ' active' : '') + '" id="sec-' + esc(section.id) + '" data-section-id="' + esc(section.id) + '">' +
@@ -3725,6 +3803,9 @@
 	function sectionItemCount(section) {
 		if (section.kind === 'contact') {
 			return (customerRecord.lists.emails || []).length + (customerRecord.lists.phones || []).length;
+		}
+		if (section.kind === 'invoice') {
+			return invoiceEmailValues().length;
 		}
 		if (section.kind === 'research') {
 			return (customerRecord.research && Array.isArray(customerRecord.research.sources)) ? customerRecord.research.sources.length : 0;
@@ -4964,6 +5045,12 @@
 						rowsHtml += '<tr><th style="text-align:left;padding:5px 7px;border:1px solid #dfe5ef;background:#f5f7fb;width:34%">' + esc(field.label) + '</th><td style="padding:5px 7px;border:1px solid #dfe5ef">' + esc(value) + '</td></tr>';
 					});
 				}
+				if (section.kind === 'invoice') {
+					var invoiceEmailRows = (customerRecord.lists.invoiceEmails || []).filter(LIST_DEFINITIONS.invoiceEmails.hasContent);
+					if (invoiceEmailRows.length) {
+						rowsHtml += '<tr><th style="text-align:left;padding:5px 7px;border:1px solid #dfe5ef;background:#f5f7fb;width:34%">Additional invoice emails</th><td style="padding:5px 7px;border:1px solid #dfe5ef">' + invoiceEmailRows.map(function (row) { return esc([row.label, row.value].filter(Boolean).join(': ')); }).join('<br>') + '</td></tr>';
+					}
+				}
 				if (rowsHtml) content = '<table style="width:100%;border-collapse:collapse;margin:0 0 12px;font-size:11px"><tbody>' + rowsHtml + '</tbody></table>';
 			}
 			if (!content) return;
@@ -5057,7 +5144,7 @@
 					presetFocus: { type: 'array' },
 					showAllSections: { type: 'boolean' },
 					values: { type: 'object', description: 'Field id to value map' },
-					lists: { type: 'object', description: 'emails, phones, addresses, contacts, interactions' },
+					lists: { type: 'object', description: 'emails, invoiceEmails, phones, addresses, contacts, interactions' },
 					research: { type: 'object', description: 'Company research brief, source links and generated timestamp' },
 					customProfiles: { type: 'array', description: 'Question set definitions stored with this record' },
 					ui: { type: 'object', description: 'theme' },
