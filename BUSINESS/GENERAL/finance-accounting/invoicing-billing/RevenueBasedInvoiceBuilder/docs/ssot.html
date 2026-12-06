@@ -76,7 +76,7 @@ What would be the <!DOCTYPE html>
     updated to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>1.24</td></tr>
+    <tr><th>Document version</th><td>1.27</td></tr>
     <tr><th>Last updated</th><td>2026-12-05</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (RevenueBasedInvoiceBuilder).</td></tr>
@@ -610,6 +610,55 @@ What would be the <!DOCTYPE html>
       <td><code>rasterizeCaptureSvgDataUrl</code>, <code>absoluteCaptureImageUrl</code>, <code>captureSvgRasterizedByDataUrl</code>, <code>inlineCaptureImages</code>, <code>__rbiCaptureImageFailures</code></td>
       <td>2026-12-05</td>
       <td>D-RBIB-75 / verified in headless Chrome: remote PNG company logo plus remote SVG product logo both appeared in the email PDF; the sample data-URL SVG logos also both appeared; 2 A4 pages and no capture failures</td>
+    </tr>
+    <tr>
+      <td>C-63</td>
+      <td>SVG logo capture has a content-extraction fallback: when binary file fetch is blocked for an <code>.svg</code> URL, <code>tool.requestFileContent</code> is tried and its SVG markup becomes a data URL. A rasterized SVG with no visible pixels is rejected and the original SVG is kept. If an image still cannot be embedded, the email flow shows a warning naming the failed logo and the full reason stays in <code>window.__rbiCaptureImageFailures</code> and the console; each failure carries the logo <code>role</code> and <code>placement</code>. The exact logo list received by the print/PDF document is published as <code>window.__rbiInvoiceLogoDebug</code>. Uploaded logos stored as <code>data:</code> URLs are kept in full; only remote URLs are capped at 2000 characters. Storage images are recognized as PNG, JPEG, GIF, WebP, AVIF, BMP, ICO, and SVG even when the URL has no file extension.</td>
+      <td><code>requestCaptureImageWithFileContent</code>, <code>allowFileContent</code>, <code>rasterizeCaptureSvgDataUrl</code>, <code>prepareInvoicePdfAttachment</code>, <code>__rbiCaptureImageFailures</code>, <code>__rbiInvoiceLogoDebug</code>, <code>captureImageMimeTypeFromBytes</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-76 / verified in headless Chrome: PNG company + SVG product logos still render; the SVG content fallback is attempted only for SVG URLs and does not affect PNG/JPG logos</td>
+    </tr>
+    <tr>
+      <td>C-64</td>
+      <td>Image-proxy URLs from the linked company profile are unwrapped before printing. For a Next.js <code>/_next/image</code> or Vercel <code>/_vercel/image</code> URL, the nested <code>url</code> parameter becomes the real image URL. Data URLs are unchanged.</td>
+      <td><code>unwrapImageProxyUrl</code>, <code>normalizeStoredImageUrl</code>, <code>normalizeInvoiceLogoEntry</code>, <code>normalizeCompanyBrandAssets</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-77 / the reported product logo URL was <code>https://www.ticpoi.com/_next/image?url=...</code>; the unwrapped URL was the Firebase Storage file <code>.../TICPOI_WEBSITE%2FCORPORATE%2Flogo-400.png?alt=media&amp;token=...</code></td>
+    </tr>
+    <tr>
+      <td>C-65</td>
+      <td>Settings has a Developer data card for admin-level roles. <strong>Copy settings JSON</strong> copies settings and the company link; <strong>Copy full tool JSON</strong> and <strong>Open data inspector</strong> expose the tool value, linked company profile object and data, customer objects, parameters, roles, current normalized logos, and PDF capture diagnostics.</td>
+      <td><code>canDeveloperTools</code>, <code>buildSettingsExportPayload</code>, <code>buildFullToolExportPayload</code>, <code>openDataInspector</code>, <code>rbi-data-backdrop</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-78 / verified in headless Chrome with the sample profile: the inspector opened and rendered a 55 KB payload containing <code>toolValue</code>, <code>companyProfile</code>, <code>customers</code>, and logo diagnostics</td>
+    </tr>
+    <tr>
+      <td>C-66</td>
+      <td><strong>Paste invoice</strong> lives in the New invoice drawer footer, not in the main invoice toolbar. After a clipboard paste succeeds, the new draft opens in the drawer.</td>
+      <td><code>rbi-btn-paste-invoice</code>, <code>pasteInvoiceFromClipboard</code>, <code>openInvoiceModal</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-79 / the action remains write-only and uses the existing clipboard parser and number assignment</td>
+    </tr>
+    <tr>
+      <td>C-67</td>
+      <td>The email message header includes enabled logos from both <code>header-left</code> and <code>header-right</code>; its footer includes both footer placements. This keeps the email body logo set aligned with the PDF.</td>
+      <td><code>emailLogoGroupHtml</code>, <code>buildEmailHtml</code></td>
+      <td>2026-12-05</td>
+      <td>D-RBIB-80 / the product logo was configured at <code>header-right</code>; the previous email header only requested <code>header-left</code></td>
+    </tr>
+    <tr>
+      <td>C-68</td>
+      <td>Every invoice owns an <code>activityLog</code> array. Each event has <code>id</code>, <code>eventType</code>, <code>occurredAt</code>, actor fields, <code>summary</code>, and a <code>details</code> object. Single and bulk email sends append one <code>email.sent</code> or <code>email.failed</code> event per recipient with subject, attachment name, send mode, provider message ID and failure reason. The log keeps the latest 300 events. Copying or duplicating an invoice starts a new empty log.</td>
+      <td><code>normalizeInvoiceActivityEvent</code>, <code>normalizeInvoiceActivityLog</code>, <code>appendInvoiceActivityEvent</code>, <code>appendInvoiceEmailActivity</code>, <code>activityLog</code></td>
+      <td>2026-12-06</td>
+      <td>D-RBIB-81 / verified in headless Chrome: a sample single-invoice send produced three recipient events with <code>email.sent</code>, and the Activity tab rendered the timeline</td>
+    </tr>
+    <tr>
+      <td>C-69</td>
+      <td>The invoice drawer has a third <strong>Activity</strong> tab. It renders the invoice's events newest first, shows the event count, and displays recipient, subject, attachment, actor and error details. New invoices show an empty state.</td>
+      <td><code>rbi-inv-tab-activity</code>, <code>rbi-invoice-activity</code>, <code>renderInvoiceActivity</code>, <code>setInvoiceTab</code></td>
+      <td>2026-12-06</td>
+      <td>D-RBIB-82 / the tab is read-only and works with the same event array stored in the invoice value</td>
     </tr>
   </table>
 
@@ -1333,6 +1382,48 @@ customer editor = values.paymentTerms, currency, taxExempt, invoiceDelivery,
       <td>A PNG company logo could appear while an SVG product logo disappeared because nested SVG images inside the data-URL SVG <code>foreignObject</code> are not reliable in Chromium. Rasterizing every SVG logo to PNG makes both header positions follow the same path. Absolute URL resolution covers storage links that are relative or protocol-relative.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-RBIB-76</td><td>2026-12-05</td>
+      <td>Blocked SVG binary fetch falls back to the CMS text-extraction channel, and failed image embedding becomes user-visible instead of silent.</td>
+      <td>Some logo hosts allow normal image rendering in HTML but block binary fetch because of host permissions or CORS. SVG is text, so the file-content channel can still return its markup. For non-SVG images that cannot be fetched, the only reliable fixes are re-hosting the logo in CMS storage, enabling the host in File Fetch, or enabling the CORS mirror; the warning tells the user which image failed.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-77</td><td>2026-12-05</td>
+      <td>Logo and brand-asset reads unwrap known image-proxy URLs to the storage URL inside the proxy query.</td>
+      <td>The product logo was stored as a website optimization URL on ticpoi.com, while the company logo was a direct Firebase Storage URL. Both had the same upload origin, but the proxy host was an unnecessary cross-origin dependency and could block the PDF fetch. Unwrapping the nested URL restores the same Firebase access path as the company logo and also repairs the brand-asset picker without rewriting the saved profile.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-78</td><td>2026-12-05</td>
+      <td>Full diagnostic exports are limited to admin-level roles; the settings copy is part of the same card. The export includes related object data because the flat tool value alone cannot explain logo and customer issues.</td>
+      <td>A support report needs the tool value plus the linked CompanyProfile object, its resolved data, the customer records and the latest logo diagnostics. The JSON viewer makes that relationship visible without manually joining separate console dumps. The card warns that the payload contains company and customer data.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-79</td><td>2026-12-05</td>
+      <td>Paste invoice is a drawer action. A successful paste opens the new draft in the drawer.</td>
+      <td>Paste was competing with New invoice in the main toolbar even though it belongs to the new-invoice workflow. Moving it into the drawer keeps the main toolbar focused on creating an invoice and lets the user see the pasted draft immediately.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-80</td><td>2026-12-05</td>
+      <td>The email header uses the same enabled header logos as the PDF instead of only the left group.</td>
+      <td>The product logo is stored at <code>header-right</code>. The email body previously requested only <code>header-left</code>, so the email and PDF could disagree even when both used the same company profile. Including both header placements removes that inconsistency.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-81</td><td>2026-12-06</td>
+      <td>Delivery history belongs to the invoice record, not only to transient UI state.</td>
+      <td>An invoice can be emailed from a list, the drawer or a bulk action, in different sessions. If the history lived only in the email modal, it would disappear after the send. Storing typed events on the invoice keeps the record self-contained and gives later event types a stable place to append. The 300-event cap prevents unbounded growth; copy and duplicate deliberately start clean.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-RBIB-82</td><td>2026-12-06</td>
+      <td>Activity is a dedicated drawer tab rather than a section that lengthens the invoice details form.</td>
+      <td>The details tab is already long and optimized for editing. A separate read-only timeline keeps the send history visible without mixing it into editable fields and leaves room for future event types.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -1889,7 +1980,7 @@ customer editor = values.paymentTerms, currency, taxExempt, invoiceDelivery,
 
   <div class="footer">
     Revenue Based Invoice Builder - single source of truth for all decisions about this
-    tool. Version 1.24, 2026-12-05.
+    tool. Version 1.27, 2026-12-06.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

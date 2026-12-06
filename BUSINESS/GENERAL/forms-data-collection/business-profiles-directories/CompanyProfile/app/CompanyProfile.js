@@ -107,8 +107,29 @@ var CUSTOM_FIELD_TYPES = [
 	{ id: 'email',    label: 'Email' }
 ];
 
-var CURRENT_SCHEMA_VERSION = 3;
-var INVOICE_LOGO_MAX_BYTES = 1024 * 1024;
+var CURRENT_SCHEMA_VERSION = 4;
+var BRAND_IMAGE_KINDS = [
+	'Company logo',
+	'Logo variant',
+	'Product logo',
+	'Invoice image',
+	'Icon / favicon',
+	'Hero / banner',
+	'Team / office photo',
+	'Product image',
+	'Other'
+];
+var BRAND_IMAGE_KIND_ALIASES = {
+	'logo': 'Logo variant',
+	'brand logo': 'Logo variant',
+	'logo for dark backgrounds': 'Logo variant',
+	'logo for light backgrounds': 'Logo variant',
+	'team photo': 'Team / office photo',
+	'office photo': 'Team / office photo',
+	'product photo': 'Product image',
+	'invoice logo': 'Invoice image'
+};
+var BRAND_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 var editingStatementKey = null;
 
 /* ── Payment methods ──
@@ -313,6 +334,8 @@ var profileSetupOpenOverride = null; // null = follow the saved data, true/false
 /* ── Persistence ── */
 function saveDB() {
 	clearTimeout(saveTimeout);
+	normalizeBrandAssets();
+	normalizeInvoiceBranding();
 	var indicator = el('cp-save-indicator');
 	if (indicator) { indicator.className = 'cp-save-indicator saving'; }
 	saveTimeout = setTimeout(function() {
@@ -394,16 +417,7 @@ function normalizeDB() {
 	DB.companyResearch.images = DB.companyResearch.images.filter(function(image) {
 		return !!(image && String(image.url || '').trim());
 	});
-	if (!Array.isArray(DB.brandAssets)) DB.brandAssets = [];
-	DB.brandAssets = DB.brandAssets.filter(function(brandAsset) {
-		if (!brandAsset || typeof brandAsset !== 'object') return false;
-		if (!brandAsset.id || typeof brandAsset.id !== 'string') brandAsset.id = newId('bi');
-		brandAsset.kind = String(brandAsset.kind || '').slice(0, 60);
-		brandAsset.name = String(brandAsset.name || '').slice(0, 120);
-		brandAsset.url = String(brandAsset.url || '').slice(0, 1000);
-		brandAsset.caption = String(brandAsset.caption || '').slice(0, 160);
-		return !!brandAsset.url;
-	});
+	normalizeBrandAssets();
 	if (!DB.invoicing || typeof DB.invoicing !== 'object' || Array.isArray(DB.invoicing)) {
 		DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
 	}
@@ -412,6 +426,7 @@ function normalizeDB() {
 	DB.invoicing.logoUrl = String(DB.invoicing.logoUrl || '');
 	DB.invoicing.logoName = String(DB.invoicing.logoName || '').slice(0, 160);
 	DB.invoicing.paymentMethods = normalizePaymentMethods(DB.invoicing.paymentMethods);
+	normalizeInvoiceBranding();
 }
 
 function normalizeCustomFields(fields) {
@@ -1572,17 +1587,292 @@ function readinessTone(readiness) {
 	return 'warning';
 }
 
+/* ── Shared media library and invoice branding ──
+   brandAssets is the only image library. Invoicing stores references to
+   library images in invoicing.logos, which is also the invoice builder's
+   layout contract. logoUrl and logoName are compatibility mirrors only -
+   they are always derived and never edited directly. */
+function normalizeBrandImageUrl(value) {
+	return String(value || '').trim().slice(0, 2000);
+}
+
+function normalizeBrandAssetKind(value) {
+	var kind = String(value || '').trim();
+	if (!kind) return 'Other';
+	var kinds = Array.isArray(BRAND_IMAGE_KINDS) ? BRAND_IMAGE_KINDS : [];
+	for (var i = 0; i < kinds.length; i++) {
+		if (kinds[i].toLowerCase() === kind.toLowerCase()) return kinds[i];
+	}
+	var aliases = BRAND_IMAGE_KIND_ALIASES || {};
+	var aliasKey = kind.toLowerCase();
+	var alias = Object.prototype.hasOwnProperty.call(aliases, aliasKey) ? aliases[aliasKey] : '';
+	return alias || 'Other';
+}
+
+function brandAssetById(assetId) {
+	var cleanId = String(assetId || '').trim();
+	if (!cleanId || !Array.isArray(DB.brandAssets)) return null;
+	for (var i = 0; i < DB.brandAssets.length; i++) {
+		if (String(DB.brandAssets[i].id || '') === cleanId) return DB.brandAssets[i];
+	}
+	return null;
+}
+
+function brandAssetByUrl(imageUrl) {
+	var cleanUrl = normalizeBrandImageUrl(imageUrl);
+	if (!cleanUrl || !Array.isArray(DB.brandAssets)) return null;
+	for (var i = 0; i < DB.brandAssets.length; i++) {
+		if (normalizeBrandImageUrl(DB.brandAssets[i].url) === cleanUrl) return DB.brandAssets[i];
+	}
+	return null;
+}
+
+function mergeBrandAssetMetadata(targetAsset, duplicateAsset) {
+	if (!targetAsset || !duplicateAsset) return;
+	var targetKind = String(targetAsset.kind || '').trim();
+	var duplicateKind = String(duplicateAsset.kind || '').trim();
+	if (duplicateKind.toLowerCase() === 'company logo') {
+		targetAsset.kind = duplicateKind;
+	} else if ((!targetKind || targetKind === 'Other') && duplicateKind) {
+		targetAsset.kind = duplicateKind;
+	}
+	if (!String(targetAsset.name || '').trim() && String(duplicateAsset.name || '').trim()) {
+		targetAsset.name = duplicateAsset.name;
+	}
+	if (!String(targetAsset.caption || '').trim() && String(duplicateAsset.caption || '').trim()) {
+		targetAsset.caption = duplicateAsset.caption;
+	}
+	Object.keys(duplicateAsset).forEach(function(key) {
+		if (targetAsset[key] === undefined || targetAsset[key] === null || targetAsset[key] === '') {
+			targetAsset[key] = duplicateAsset[key];
+		}
+	});
+}
+
+function normalizeBrandAssets() {
+	if (!Array.isArray(DB.brandAssets)) DB.brandAssets = [];
+	var seenAssetIds = Object.create(null);
+	var assetByUrl = Object.create(null);
+	var normalizedAssets = [];
+	DB.brandAssets.forEach(function(rawAsset) {
+		if (!rawAsset || typeof rawAsset !== 'object' || Array.isArray(rawAsset)) return;
+		var brandAsset = rawAsset;
+		var assetId = String(brandAsset.id || '').trim();
+		if (!assetId || seenAssetIds[assetId]) assetId = newId('bi');
+		seenAssetIds[assetId] = true;
+		brandAsset.id = assetId;
+		brandAsset.url = normalizeBrandImageUrl(brandAsset.url);
+		if (!brandAsset.url) return;
+		brandAsset.kind = normalizeBrandAssetKind(brandAsset.kind);
+		brandAsset.name = String(brandAsset.name || '').trim().slice(0, 120);
+		brandAsset.caption = String(brandAsset.caption || '').trim().slice(0, 160);
+		if (assetByUrl[brandAsset.url]) {
+			mergeBrandAssetMetadata(assetByUrl[brandAsset.url], brandAsset);
+			return;
+		}
+		assetByUrl[brandAsset.url] = brandAsset;
+		normalizedAssets.push(brandAsset);
+	});
+	var companyLogoSeen = false;
+	normalizedAssets.forEach(function(brandAsset) {
+		if (brandAsset.kind !== 'Company logo') return;
+		if (companyLogoSeen) brandAsset.kind = 'Logo variant';
+		companyLogoSeen = true;
+	});
+	DB.brandAssets = normalizedAssets;
+}
+
+function ensureBrandAssetForImage(imageUrl, imageName, imageKind, imageCaption) {
+	var cleanUrl = normalizeBrandImageUrl(imageUrl);
+	if (!cleanUrl) return null;
+	var existingAsset = brandAssetByUrl(cleanUrl);
+	if (existingAsset) {
+		if (!String(existingAsset.name || '').trim() && String(imageName || '').trim()) {
+			existingAsset.name = String(imageName).trim().slice(0, 120);
+		}
+		if (!String(existingAsset.caption || '').trim() && String(imageCaption || '').trim()) {
+			existingAsset.caption = String(imageCaption).trim().slice(0, 160);
+		}
+		return existingAsset;
+	}
+	var brandAsset = {
+		id: newId('bi'),
+		kind: normalizeBrandAssetKind(imageKind || 'Other'),
+		name: String(imageName || '').trim().slice(0, 120),
+		url: cleanUrl,
+		caption: String(imageCaption || '').trim().slice(0, 160)
+	};
+	DB.brandAssets.push(brandAsset);
+	return brandAsset;
+}
+
+function invoiceLogoEntries() {
+	return DB.invoicing && Array.isArray(DB.invoicing.logos) ? DB.invoicing.logos : null;
+}
+
+function invoicePrimaryLogoIndex() {
+	var logos = invoiceLogoEntries();
+	if (!logos) return -1;
+	for (var i = 0; i < logos.length; i++) {
+		var logo = logos[i];
+		if (!logo || logo.enabled === false) continue;
+		if (String(logo.role || '') === 'company' && String(logo.placement || '') === 'header-left') return i;
+	}
+	for (var j = 0; j < logos.length; j++) {
+		if (logos[j] && logos[j].enabled !== false) return j;
+	}
+	return -1;
+}
+
+function invoiceLogoAssetFromEntry(entry) {
+	if (!entry) return null;
+	return brandAssetById(entry.brandAssetId) || brandAssetByUrl(entry.url);
+}
+
+function invoiceLogoAsset() {
+	var primaryIndex = invoicePrimaryLogoIndex();
+	if (primaryIndex !== -1) return invoiceLogoAssetFromEntry(invoiceLogoEntries()[primaryIndex]);
+	if (invoiceLogoEntries()) return null;
+	if (!DB.invoicing) return null;
+	return brandAssetByUrl(DB.invoicing.logoUrl);
+}
+
+function normalizeInvoiceLogoRole(role) {
+	var cleanRole = String(role || '').trim();
+	return cleanRole === 'company' || cleanRole === 'product' || cleanRole === 'additional'
+		? cleanRole
+		: 'additional';
+}
+
+function normalizeInvoiceLogoPlacement(placement) {
+	var cleanPlacement = String(placement || '').trim();
+	return cleanPlacement === 'header-left' || cleanPlacement === 'header-right' ||
+		cleanPlacement === 'footer-left' || cleanPlacement === 'footer-right'
+		? cleanPlacement
+		: 'header-left';
+}
+
+function brandAssetKindForInvoiceRole(role) {
+	if (role === 'company') return 'Company logo';
+	if (role === 'product') return 'Product logo';
+	return 'Invoice image';
+}
+
+function updateInvoiceLogoEntryFromAsset(entry, asset, forceName) {
+	if (!entry || !asset) return entry;
+	if (forceName || !String(entry.name || '').trim()) {
+		entry.name = String(asset.name || asset.kind || 'Invoice image').slice(0, 80);
+	}
+	entry.brandAssetId = asset.id;
+	entry.url = asset.url;
+	if (!String(entry.id || '').trim()) entry.id = newId('logo');
+	if (!String(entry.role || '').trim()) entry.role = 'company';
+	if (!String(entry.placement || '').trim()) entry.placement = 'header-left';
+	if (entry.enabled === undefined) entry.enabled = true;
+	return entry;
+}
+
+function normalizeInvoiceLogosForLibrary() {
+	if (!DB.invoicing || !Array.isArray(DB.invoicing.logos)) return;
+	var seenLogoIds = Object.create(null);
+	var normalizedLogos = [];
+	DB.invoicing.logos.forEach(function(rawLogo) {
+		if (!rawLogo || typeof rawLogo !== 'object' || Array.isArray(rawLogo)) return;
+		var logo = rawLogo;
+		var logoUrl = normalizeBrandImageUrl(logo.url);
+		var brandAsset = brandAssetById(logo.brandAssetId) || brandAssetByUrl(logoUrl);
+		if (!brandAsset && logoUrl) {
+			brandAsset = ensureBrandAssetForImage(
+				logoUrl,
+				logo.name,
+				brandAssetKindForInvoiceRole(logo.role),
+				'Used on invoices'
+			);
+		}
+		if (!brandAsset) return;
+		logo.id = String(logo.id || '').trim();
+		if (!logo.id || seenLogoIds[logo.id]) logo.id = newId('logo');
+		seenLogoIds[logo.id] = true;
+		updateInvoiceLogoEntryFromAsset(logo, brandAsset, false);
+		logo.name = String(logo.name || '').trim().slice(0, 80);
+		logo.role = normalizeInvoiceLogoRole(logo.role);
+		logo.placement = normalizeInvoiceLogoPlacement(logo.placement);
+		logo.enabled = logo.enabled !== false;
+		normalizedLogos.push(logo);
+	});
+	DB.invoicing.logos = normalizedLogos;
+}
+
+function syncInvoiceLogoCompatibility() {
+	if (!DB.invoicing) return;
+	var primaryIndex = invoicePrimaryLogoIndex();
+	var primaryEntry = primaryIndex === -1 ? null : invoiceLogoEntries()[primaryIndex];
+	var primaryAsset = invoiceLogoAssetFromEntry(primaryEntry);
+	var legacyAsset = invoiceLogoEntries() ? null : brandAssetByUrl(DB.invoicing.logoUrl);
+	var invoiceAsset = primaryAsset || legacyAsset;
+	if (invoiceAsset) {
+		DB.invoicing.logoUrl = invoiceAsset.url;
+		DB.invoicing.logoName = String(
+			(primaryEntry && primaryEntry.name) || invoiceAsset.name || invoiceAsset.kind || 'Invoice logo'
+		).slice(0, 160);
+	} else {
+		DB.invoicing.logoUrl = '';
+		DB.invoicing.logoName = '';
+	}
+}
+
+function normalizeInvoiceBranding() {
+	if (!DB.invoicing || typeof DB.invoicing !== 'object' || Array.isArray(DB.invoicing)) return;
+	if (!Array.isArray(DB.brandAssets)) DB.brandAssets = [];
+	if (Array.isArray(DB.invoicing.logos)) {
+		normalizeInvoiceLogosForLibrary();
+	} else {
+		if (DB.invoicing.logos !== undefined && DB.invoicing.logos !== null) delete DB.invoicing.logos;
+		var legacyLogoUrl = normalizeBrandImageUrl(DB.invoicing.logoUrl);
+		if (legacyLogoUrl) {
+			var legacyKind = identityLogoAsset() ? 'Invoice image' : 'Company logo';
+			ensureBrandAssetForImage(
+				legacyLogoUrl,
+				DB.invoicing.logoName || 'Invoice logo',
+				legacyKind,
+				'Imported from the invoice logo'
+			);
+		}
+	}
+	/* Invoice imports can add a second Company logo. Re-run the library
+	   normalizer so the one-company-logo rule still holds. */
+	normalizeBrandAssets();
+	syncInvoiceLogoCompatibility();
+}
+
+function removeInvoiceReferencesForAsset(brandAsset) {
+	if (!DB.invoicing || !brandAsset) return;
+	var brandAssetUrl = normalizeBrandImageUrl(brandAsset.url);
+	if (Array.isArray(DB.invoicing.logos)) {
+		DB.invoicing.logos = DB.invoicing.logos.filter(function(logo) {
+			if (!logo || typeof logo !== 'object') return false;
+			return String(logo.brandAssetId || '') !== String(brandAsset.id || '') &&
+				normalizeBrandImageUrl(logo.url) !== brandAssetUrl;
+		});
+	}
+	if (normalizeBrandImageUrl(DB.invoicing.logoUrl) === brandAssetUrl) {
+		DB.invoicing.logoUrl = '';
+		DB.invoicing.logoName = '';
+	}
+}
+
 /* ── Company identity hero ──
    The identity card reads as a compact company page: cover, logo, legal name,
    chips and the three contact channels, with a single Edit action. The logo
-   is stored with the brand images so invoices and documents reuse it. */
+   is stored in the shared image library so invoices and documents reuse it. */
 function identityLogoAssetIndex() {
 	var assets = DB.brandAssets || [];
 	for (var i = 0; i < assets.length; i++) {
 		if (String(assets[i].kind || '').toLowerCase() === 'company logo') return i;
 	}
 	for (var j = 0; j < assets.length; j++) {
-		if (String(assets[j].kind || '').toLowerCase().indexOf('logo') !== -1) return j;
+		var fallbackKind = String(assets[j].kind || '').toLowerCase();
+		if (fallbackKind.indexOf('logo') !== -1 && fallbackKind.indexOf('product') === -1) return j;
 	}
 	return -1;
 }
@@ -1692,7 +1982,7 @@ function identityLogoFieldInnerHtml() {
 				'<div class="cp-identity-logo-url-row"><input type="url" class="cp-input" id="cp-identity-logo-url" placeholder="https://example.com/logo.png" value="' + esc(asset ? asset.url : '') + '">' +
 				'<button type="button" class="cp-btn cp-btn-sm" data-identity-logo-action="apply-url">Use link</button></div></div>' : '') +
 		'</div>' +
-		'<span class="cp-field-help">The logo is stored with the brand images and reused on documents, invoices and listings.</span>';
+		'<span class="cp-field-help">The logo is stored in the shared image library and reused on documents, invoices and listings.</span>';
 }
 
 function identityLogoFieldHtml() {
@@ -1719,23 +2009,32 @@ function handleIdentityLogoAction(button) {
 }
 
 function setIdentityLogo(url, name) {
-	var cleanUrl = String(url || '').trim();
+	var cleanUrl = normalizeBrandImageUrl(url);
 	if (!cleanUrl) return;
 	if (!Array.isArray(DB.brandAssets)) DB.brandAssets = [];
-	var index = identityLogoAssetIndex();
-	if (index === -1) {
-		DB.brandAssets.push({
-			id: newId('bi'),
-			kind: 'Company logo',
-			name: String(name || 'Company logo').slice(0, 120),
-			url: cleanUrl,
-			caption: 'Used on documents and invoices'
-		});
-	} else {
-		DB.brandAssets[index].url = cleanUrl;
-		DB.brandAssets[index].kind = 'Company logo';
-		if (name) DB.brandAssets[index].name = String(name).slice(0, 120);
+	var currentCompanyIndex = identityLogoAssetIndex();
+	var currentCompanyAsset = currentCompanyIndex === -1 ? null : DB.brandAssets[currentCompanyIndex];
+	var logoAsset = brandAssetByUrl(cleanUrl);
+	if (!logoAsset) {
+		logoAsset = currentCompanyAsset;
+		if (logoAsset) {
+			logoAsset.url = cleanUrl;
+		} else {
+			logoAsset = ensureBrandAssetForImage(
+				cleanUrl,
+				name || 'Company logo',
+				'Company logo',
+				'Used on documents and invoices'
+			);
+		}
 	}
+	if (!logoAsset) return;
+	if (currentCompanyAsset && currentCompanyAsset !== logoAsset && String(currentCompanyAsset.kind || '').toLowerCase() === 'company logo') {
+		currentCompanyAsset.kind = 'Logo variant';
+	}
+	logoAsset.kind = 'Company logo';
+	if (name) logoAsset.name = String(name).slice(0, 120);
+	if (!String(logoAsset.caption || '').trim()) logoAsset.caption = 'Used on documents and invoices';
 	saveDB();
 	renderIdentityLogoField();
 	renderBrandAssets();
@@ -1745,11 +2044,8 @@ function setIdentityLogo(url, name) {
 function removeIdentityLogo() {
 	var index = identityLogoAssetIndex();
 	if (index === -1) return;
-	DB.brandAssets.splice(index, 1);
-	saveDB();
+	removeBrandAssetAt(index, 'Company logo removed.');
 	renderIdentityLogoField();
-	renderBrandAssets();
-	if (tool.notify) tool.notify('Company logo removed.', 'info');
 }
 
 function applyIdentityLogoUrl() {
@@ -2329,14 +2625,6 @@ function wireAppControls() {
 			if (!isReadOnly) handlePaymentAction(paymentAction);
 			return;
 		}
-		var invoiceAction = e.target.closest('[data-invoice-action]');
-		if (invoiceAction) {
-			if (isReadOnly) return;
-			var invoiceActionName = invoiceAction.getAttribute('data-invoice-action');
-			if (invoiceActionName === 'upload') uploadInvoiceLogo();
-			else if (invoiceActionName === 'remove') removeInvoiceLogo();
-			return;
-		}
 		var researchOpenButton = e.target.closest('[data-research-open-section]');
 		if (researchOpenButton) { showResearchTargetSection(researchOpenButton.getAttribute('data-research-open-section')); return; }
 		var gotoButton = e.target.closest('[data-goto-section]');
@@ -2362,12 +2650,6 @@ function wireAppControls() {
 		var customType = e.target.closest('[data-custom-prop="type"]');
 		if (customType) {
 			updateCustomFieldProp(customType);
-		}
-		if (e.target.id === 'f-invoice-logo-url' && !isReadOnly) {
-			DB.invoicing.logoUrl = e.target.value.trim().slice(0, 500);
-			DB.invoicing.logoName = DB.invoicing.logoUrl ? 'Logo from link' : '';
-			saveDB();
-			renderInvoicing();
 		}
 	});
 
@@ -2803,30 +3085,44 @@ function renderMission() {
 	renderBrandCopyPanel();
 }
 
-/* ── Brand images ──
-   Logo, icon and company images used on documents and listings. They follow
-   the same read-card pattern as the other sections: a gallery of saved images
-   and one editor at a time. */
-var BRAND_IMAGE_KINDS = [
-	'Company logo',
-	'Logo for dark backgrounds',
-	'Logo for light backgrounds',
-	'Icon / favicon',
-	'Hero / banner',
-	'Team photo',
-	'Office photo',
-	'Product photo',
-	'Other'
-];
-var BRAND_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/* ── Shared image library ──
+   One library holds every logo and company image. The profile logo and the
+   invoice image are references to library entries, never separate uploads.
+   The gallery follows the same read-card pattern as the other sections: a
+   gallery of saved images and one editor at a time. */
 var brandAssetDraft = null;
 
 function brandAssetKindOptions(selectedKind) {
+	var normalizedKind = normalizeBrandAssetKind(selectedKind);
 	var html = '<option value="">Choose an image type</option>';
 	for (var i = 0; i < BRAND_IMAGE_KINDS.length; i++) {
-		html += '<option value="' + esc(BRAND_IMAGE_KINDS[i]) + '"' + (BRAND_IMAGE_KINDS[i] === selectedKind ? ' selected' : '') + '>' + esc(BRAND_IMAGE_KINDS[i]) + '</option>';
+		html += '<option value="' + esc(BRAND_IMAGE_KINDS[i]) + '"' + (BRAND_IMAGE_KINDS[i] === normalizedKind ? ' selected' : '') + '>' + esc(BRAND_IMAGE_KINDS[i]) + '</option>';
 	}
 	return html;
+}
+
+function brandAssetUsageTags(item) {
+	if (!item) return [];
+	var tags = [];
+	var profileLogo = identityLogoAsset();
+	if (profileLogo && String(profileLogo.id) === String(item.id)) tags.push('Profile logo');
+	var invoiceLogos = invoiceLogoEntries();
+	var usedOnInvoice = invoiceLogos
+		? invoiceLogos.some(function(logo) {
+			if (!logo || logo.enabled === false) return false;
+			return String(logo.brandAssetId || '') === String(item.id) || normalizeBrandImageUrl(logo.url) === normalizeBrandImageUrl(item.url);
+		})
+		: !!(DB.invoicing && normalizeBrandImageUrl(DB.invoicing.logoUrl) === normalizeBrandImageUrl(item.url));
+	if (usedOnInvoice) tags.push('Invoice image');
+	return tags;
+}
+
+function brandAssetUsageHtml(item) {
+	var tags = brandAssetUsageTags(item);
+	if (!tags.length) return '';
+	return '<div class="cp-brand-usage">' + tags.map(function(tag) {
+		return '<span class="cp-tag ' + (tag === 'Profile logo' ? 'cp-tag-success' : 'cp-tag-accent') + '">' + esc(tag) + '</span>';
+	}).join('') + '</div>';
 }
 
 function brandAssetCardHtml(item, index) {
@@ -2838,6 +3134,7 @@ function brandAssetCardHtml(item, index) {
 		'<div class="cp-brand-body">' +
 			(item.kind ? '<span class="cp-tag cp-tag-accent">' + esc(item.kind) + '</span>' : '') +
 			'<h4 class="cp-brand-name">' + esc(item.name || 'Untitled image') + '</h4>' +
+			brandAssetUsageHtml(item) +
 			(item.caption ? '<p class="cp-brand-caption">' + esc(item.caption) + '</p>' : '') +
 		'</div>' +
 		'<button type="button" class="cp-btn cp-btn-sm cp-card-edit" data-brand-action="edit" data-brand-index="' + index + '">' + iconSvg('pencil') + 'Edit</button>' +
@@ -2851,8 +3148,8 @@ function brandAssetEditorHtml() {
 		'<header class="cp-card-head">' +
 			'<span class="cp-card-avatar is-editing">' + iconSvg('spark') + '</span>' +
 			'<div class="cp-card-titles">' +
-				'<h4 class="cp-card-title">' + (brandAssetDraft.index === -1 ? 'Add a brand image' : 'Edit brand image') + '</h4>' +
-				'<p class="cp-card-sub">The logo and company images used on documents, invoices and listings.</p>' +
+				'<h4 class="cp-card-title">' + (brandAssetDraft.index === -1 ? 'Add an image' : 'Edit image') + '</h4>' +
+				'<p class="cp-card-sub">One shared library for the profile, invoices, documents and listings.</p>' +
 			'</div>' +
 		'</header>' +
 		'<div class="cp-card-form">' +
@@ -2903,12 +3200,13 @@ function renderBrandAssets() {
 	if (!html) {
 		html = '<div class="cp-record-empty">' +
 			'<span class="cp-record-empty-icon">' + iconSvg('spark') + '</span>' +
-			'<div class="cp-record-empty-text"><strong>No brand images yet</strong><span>Add the company logo first, then any image used on documents or listings.</span></div>' +
+			'<div class="cp-record-empty-text"><strong>No images yet</strong><span>Add the company logo first, then any image used in the profile, invoices or documents.</span></div>' +
 		'</div>';
 	}
 	grid.innerHTML = html;
 	attachBrandImageErrorHandlers();
 	renderWebsiteImageCandidates();
+	renderInvoiceLogoField();
 }
 
 function attachBrandImageErrorHandlers() {
@@ -2925,9 +3223,10 @@ function attachBrandImageErrorHandlers() {
 
 function addBrandAsset() {
 	if (brandAssetDraft) saveBrandAsset(true);
+	var defaultKind = identityLogoAssetIndex() === -1 ? 'Company logo' : 'Other';
 	brandAssetDraft = {
 		index: -1,
-		item: { id: newId('bi'), kind: 'Company logo', name: '', url: '', caption: '' }
+		item: { id: newId('bi'), kind: defaultKind, name: '', url: '', caption: '' }
 	};
 	renderBrandAssets();
 	var nameInput = el('bf-name');
@@ -2958,18 +3257,27 @@ function collectBrandAssetFields() {
 function saveBrandAsset(silent) {
 	if (!brandAssetDraft) return false;
 	collectBrandAssetFields();
-	if (!String(brandAssetDraft.item.url || '').trim()) {
+	var item = brandAssetDraft.item;
+	item.url = normalizeBrandImageUrl(item.url);
+	if (!item.url) {
 		if (!silent && tool.notify) tool.notify('Upload or paste an image before saving.', 'warning');
 		return false;
 	}
-	var item = brandAssetDraft.item;
+	item.kind = normalizeBrandAssetKind(item.kind);
+	item.name = String(item.name || '').trim().slice(0, 120);
+	item.caption = String(item.caption || '').trim().slice(0, 160);
+	var duplicateAsset = brandAssetByUrl(item.url);
+	if (duplicateAsset && (brandAssetDraft.index === -1 || DB.brandAssets.indexOf(duplicateAsset) !== brandAssetDraft.index)) {
+		if (!silent && tool.notify) tool.notify('That image is already in the library. Edit the existing image instead.', 'warning');
+		return false;
+	}
 	if (brandAssetDraft.index === -1) {
 		DB.brandAssets.push(item);
 	} else {
 		DB.brandAssets[brandAssetDraft.index] = item;
 	}
 	saveDB();
-	if (!silent && tool.notify) tool.notify('Brand image saved.', 'success');
+	if (!silent && tool.notify) tool.notify('Image saved.', 'success');
 	closeBrandAssetEditor();
 	return true;
 }
@@ -2983,13 +3291,20 @@ function cancelBrandAsset() {
 	closeBrandAssetEditor();
 }
 
-function removeBrandAsset(index) {
+function removeBrandAssetAt(index, notification) {
 	var items = DB.brandAssets || [];
 	if (index < 0 || index >= items.length) return;
-	items.splice(index, 1);
+	var removedAsset = items.splice(index, 1)[0];
+	removeInvoiceReferencesForAsset(removedAsset);
+	brandAssetDraft = null;
 	saveDB();
-	closeBrandAssetEditor();
-	if (tool.notify) tool.notify('Brand image removed.', 'info');
+	renderIdentityLogoField();
+	renderBrandAssets();
+	if (notification && tool.notify) tool.notify(notification, 'info');
+}
+
+function removeBrandAsset(index) {
+	removeBrandAssetAt(index, 'Image removed.');
 }
 
 function requestRemoveBrandAsset(button) {
@@ -3848,7 +4163,7 @@ function renderCompanyResearch() {
 			if (!savedImageUrls[String(research.images[foundIndex].url || '')]) unsavedImageCount++;
 		}
 		if (unsavedImageCount) {
-			html += '<p class="cp-card-foot-note">' + unsavedImageCount + (unsavedImageCount === 1 ? ' image' : ' images') + ' found on the read pages - add them under Brand images.</p>';
+			html += '<p class="cp-card-foot-note">' + unsavedImageCount + (unsavedImageCount === 1 ? ' image' : ' images') + ' found on the read pages - add them in the Image library.</p>';
 		}
 		html += '<footer class="cp-card-foot">' +
 			'<span class="cp-card-foot-note">' + esc(researchGeneratedLabel(research)) + '</span>' +
@@ -5210,7 +5525,7 @@ function renderWebsiteImageCandidates() {
 		holder.innerHTML = '';
 		return;
 	}
-	// Images that are already in the brand gallery are not offered twice.
+	// Images that are already in the shared image library are not offered twice.
 	var savedImageUrls = {};
 	for (var s = 0; s < DB.brandAssets.length; s++) savedImageUrls[String(DB.brandAssets[s].url || '')] = true;
 	var html = '<div class="cp-subsection-head">' +
@@ -5264,18 +5579,23 @@ function addWebsiteImage(index) {
 	var research = ensureCompanyResearch();
 	var candidate = research.images[index];
 	if (!candidate) return;
-	if (!Array.isArray(DB.brandAssets)) DB.brandAssets = [];
-	DB.brandAssets.push({
-		id: newId('bi'),
-		kind: candidate.kind || 'Other',
-		name: candidate.name || 'Website image',
-		url: candidate.url,
-		caption: 'Found on the company website'
-	});
+	var existingAsset = brandAssetByUrl(candidate.url);
 	research.images.splice(index, 1);
+	if (existingAsset) {
+		saveDB();
+		renderBrandAssets();
+		if (tool.notify) tool.notify('That image is already in the library.', 'info');
+		return;
+	}
+	ensureBrandAssetForImage(
+		candidate.url,
+		candidate.name || 'Website image',
+		candidate.kind || 'Other',
+		'Found on the company website'
+	);
 	saveDB();
 	renderBrandAssets();
-	if (tool.notify) tool.notify('Image added to the brand gallery.', 'success');
+	if (tool.notify) tool.notify('Image added to the shared library.', 'success');
 }
 
 
@@ -6591,8 +6911,6 @@ function readInvoicing() {
 	if (!DB.invoicing) DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
 	DB.invoicing.paymentInstructions = val('f-invoice-payment');
 	DB.invoicing.invoiceFooterNote = val('f-invoice-footer').slice(0, 160);
-	var logoUrlInput = el('f-invoice-logo-url');
-	if (logoUrlInput) DB.invoicing.logoUrl = logoUrlInput.value.trim().slice(0, 500);
 }
 
 function renderInvoiceSummary() {
@@ -6631,31 +6949,40 @@ function renderInvoiceSummary() {
 function renderInvoiceLogoField() {
 	var field = el('cp-invoice-logo-field');
 	if (!field) return;
-	var logoUrl = DB.invoicing.logoUrl || '';
-	var logoName = DB.invoicing.logoName || '';
-	var canUpload = typeof tool.requestUpload === 'function';
+	var assets = Array.isArray(DB.brandAssets) ? DB.brandAssets : [];
+	var logoAsset = invoiceLogoAsset();
 	var html = '';
-	if (logoUrl) {
+	if (logoAsset) {
 		html += '<div class="cp-logo-preview" id="cp-invoice-logo-preview">' +
-			'<img id="cp-invoice-logo-img" src="' + esc(logoUrl) + '" alt="Invoice logo preview">' +
+			'<img id="cp-invoice-logo-img" src="' + esc(logoAsset.url) + '" alt="Invoice image preview">' +
 			'<span class="cp-logo-fallback">Preview unavailable - the image link did not load.</span>' +
-			'<span class="cp-logo-meta"><strong>' + esc(logoName || 'Invoice logo') + '</strong><span class="cp-logo-note">Shown at the top of invoices.</span></span>' +
+			'<span class="cp-logo-meta"><strong>' + esc(logoAsset.name || 'Invoice image') + '</strong>' +
+			'<span class="cp-logo-note">' + esc(logoAsset.kind || 'Shared library image') + ' - printed on invoices</span></span>' +
+			'</div>';
+	} else {
+		html += '<div class="cp-logo-preview cp-invoice-logo-empty" id="cp-invoice-logo-preview">' +
+			'<span class="cp-logo-empty-icon">' + iconSvg('receipt') + '</span>' +
+			'<span class="cp-logo-meta"><strong>No invoice image</strong><span class="cp-logo-note">Choose an image from the shared library.</span></span>' +
 			'</div>';
 	}
-	html += '<div class="cp-logo-actions">';
-	if (canUpload) {
-		html += '<button type="button" class="cp-btn cp-btn-sm" data-invoice-action="upload">' + (logoUrl ? 'Replace logo' : 'Upload logo') + '</button>';
+	if (assets.length) {
+		html += '<div class="cp-invoice-logo-picker">' +
+			'<label class="cp-label" for="f-invoice-logo-asset">Library image</label>' +
+			'<select class="cp-input cp-select" id="f-invoice-logo-asset"' + (isReadOnly ? ' disabled' : '') + '>' +
+				'<option value="__none__"' + (!logoAsset ? ' selected' : '') + '>No invoice image</option>' +
+				assets.map(function(asset) {
+					var optionLabel = (asset.name || 'Untitled image') + (asset.kind ? ' - ' + asset.kind : '');
+					return '<option value="' + esc(asset.id) + '"' + (logoAsset && String(logoAsset.id) === String(asset.id) ? ' selected' : '') + '>' + esc(optionLabel) + '</option>';
+				}).join('') +
+			'</select>' +
+			'<button type="button" class="cp-btn cp-btn-sm" data-goto-section="mission">Manage library</button>' +
+		'</div>';
 	} else {
-		html += '<div class="cp-logo-url"><label class="cp-label" for="f-invoice-logo-url">Logo URL</label>' +
-			'<input type="url" class="cp-input" id="f-invoice-logo-url" placeholder="https://example.com/logo.png" value="' + esc(logoUrl) + '"></div>';
+		html += '<div class="cp-logo-actions"><button type="button" class="cp-btn cp-btn-sm" data-goto-section="mission">Add an image in Brand &amp; Positioning</button></div>';
 	}
-	if (logoUrl) {
-		html += '<button type="button" class="cp-btn cp-btn-sm cp-btn-danger" data-invoice-action="remove">Remove</button>';
-	}
-	html += '</div>';
-	html += '<span class="cp-field-help">PNG, JPG or SVG, up to 1 MB. ' +
-		(canUpload ? 'Uploads go to CMS storage; only the link and the file name are saved.' : 'Paste a public image link; only the link is saved.') +
-		'</span>';
+	html += '<span class="cp-field-help">' + (assets.length
+		? 'One image from the shared library. Extra invoice images and placements are managed by the invoice tool.'
+		: 'The shared image library is empty. Add the company logo first.') + '</span>';
 	field.innerHTML = html;
 	var logoImage = el('cp-invoice-logo-img');
 	if (logoImage) {
@@ -6666,51 +6993,40 @@ function renderInvoiceLogoField() {
 	}
 }
 
-function uploadInvoiceLogo() {
-	if (typeof tool.requestUpload !== 'function') {
-		if (tool.notify) tool.notify('Uploads are not enabled - set allowUpload: yes in the field settings.', 'warning');
+function setInvoiceLogoAsset(assetId) {
+	if (!DB.invoicing) DB.invoicing = { paymentInstructions: '', invoiceFooterNote: '', logoUrl: '', logoName: '', paymentMethods: [] };
+	if (assetId === '__none__' || !assetId) {
+		DB.invoicing.logos = [];
+		DB.invoicing.logoUrl = '';
+		DB.invoicing.logoName = '';
+		saveDB();
+		renderBrandAssets();
+		renderInvoiceLogoField();
+		if (tool.notify) tool.notify('Invoice image removed.', 'info');
 		return;
 	}
-	tool.requestUpload('.png,.jpg,.jpeg,.svg', function(uploadError, uploadedFile) {
-		if (uploadError) {
-			if (tool.notify) tool.notify('Logo upload failed: ' + uploadError, 'error');
-			return;
-		}
-		if (!uploadedFile || !uploadedFile.url) {
-			if (tool.notify) tool.notify('No logo file selected.', 'warning');
-			return;
-		}
-		if (uploadedFile.size && uploadedFile.size > INVOICE_LOGO_MAX_BYTES) {
-			if (tool.notify) tool.notify('The logo must be 1 MB or smaller.', 'warning');
-			return;
-		}
-		if (!isAllowedInvoiceLogo(uploadedFile)) {
-			if (tool.notify) tool.notify('Use a PNG, JPG or SVG image.', 'warning');
-			return;
-		}
-		DB.invoicing.logoUrl = uploadedFile.url;
-		DB.invoicing.logoName = String(uploadedFile.name || '').slice(0, 160);
-		saveDB();
-		renderInvoicing();
-		if (tool.notify) tool.notify('Invoice logo saved.', 'success');
-	});
-}
-
-function isAllowedInvoiceLogo(uploadedFile) {
-	var fileType = String(uploadedFile.type || '').toLowerCase();
-	if (fileType) {
-		return fileType === 'image/png' || fileType === 'image/jpeg' || fileType === 'image/svg+xml';
+	var brandAsset = brandAssetById(assetId);
+	if (!brandAsset) {
+		if (tool.notify) tool.notify('That image is not in the library anymore.', 'warning');
+		return;
 	}
-	var fileName = String(uploadedFile.name || '').toLowerCase();
-	return /\.(png|jpe?g|svg)$/.test(fileName);
-}
-
-function removeInvoiceLogo() {
-	DB.invoicing.logoUrl = '';
-	DB.invoicing.logoName = '';
+	if (!Array.isArray(DB.invoicing.logos)) DB.invoicing.logos = [];
+	var primaryIndex = invoicePrimaryLogoIndex();
+	if (primaryIndex === -1 && DB.invoicing.logos.length) primaryIndex = 0;
+	if (primaryIndex === -1) {
+		DB.invoicing.logos.push(updateInvoiceLogoEntryFromAsset({}, brandAsset, true));
+	} else {
+		if (!DB.invoicing.logos[primaryIndex] || typeof DB.invoicing.logos[primaryIndex] !== 'object') {
+			DB.invoicing.logos[primaryIndex] = {};
+		}
+		updateInvoiceLogoEntryFromAsset(DB.invoicing.logos[primaryIndex], brandAsset, true);
+		DB.invoicing.logos[primaryIndex].enabled = true;
+	}
+	syncInvoiceLogoCompatibility();
 	saveDB();
-	renderInvoicing();
-	if (tool.notify) tool.notify('Invoice logo removed.', 'info');
+	renderBrandAssets();
+	renderInvoiceLogoField();
+	if (tool.notify) tool.notify('Invoice image saved.', 'success');
 }
 
 /* ── Geographic Coverage ── */
@@ -7181,6 +7497,11 @@ document.getElementById('app').addEventListener('change', function(e) {
 	var target = e.target;
 	if (!target.closest('.cp-input, .cp-select')) return;
 	if (target.closest('[data-record-editor], [data-group-editor], [data-brand-editor], #cp-research-notes, #cp-modal-body')) return;
+
+	if (target.id === 'f-invoice-logo-asset') {
+		setInvoiceLogoAsset(target.value);
+		return;
+	}
 
 	// Billing same-as-HQ toggle
 	if (target.id === 'f-billing-same') {

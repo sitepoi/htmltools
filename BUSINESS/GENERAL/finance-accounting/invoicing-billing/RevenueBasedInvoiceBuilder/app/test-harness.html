@@ -144,10 +144,6 @@ body.th-bare #app-container { min-height: 100vh; }
           <p class="rbi-page-sub" id="rbi-page-sub">Every invoice for this billing relationship, grouped by year.</p>
         </div>
         <div class="rbi-topbar-actions">
-          <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-btn-paste-invoice" aria-label="Paste invoice" title="Paste an invoice copied from this tool">
-            <svg class="rbi-ico"><use href="#rbi-i-invoice"></use></svg>
-            <span>Paste invoice</span>
-          </button>
           <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-btn-new-invoice" aria-label="New invoice" title="New invoice">
             <svg class="rbi-ico"><use href="#rbi-i-plus"></use></svg>
             <span>New invoice</span>
@@ -555,6 +551,19 @@ body.th-bare #app-container { min-height: 100vh; }
         <div class="rbi-fld"><label class="rbi-label" for="rbi-st-terms">Default payment terms</label><select id="rbi-st-terms" class="rbi-input rbi-select"></select><span class="rbi-hint">Sets the default due date on a new invoice. Net 15 means 15 days after the issue date.</span></div>
       </div>
     </div>
+
+    <div class="rbi-card" id="rbi-developer-card" style="display:none">
+      <div class="rbi-card-head">
+        <span class="rbi-card-title"><svg class="rbi-ico"><use href="#rbi-i-settings"></use></svg> Developer data</span>
+        <span class="rbi-card-sub">export this record with its linked company profile</span>
+      </div>
+      <p class="rbi-hint">This export contains company and customer data. Use it for debugging only and share it only with the developer.</p>
+      <div class="rbi-developer-actions">
+        <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-copy-settings-json">Copy settings JSON</button>
+        <button type="button" class="rbi-btn rbi-btn-ghost rbi-btn-sm" id="rbi-btn-copy-tool-json">Copy full tool JSON</button>
+        <button type="button" class="rbi-btn rbi-btn-primary rbi-btn-sm" id="rbi-btn-open-data-inspector">Open data inspector</button>
+      </div>
+    </div>
   </section>
 
     </main>
@@ -581,6 +590,11 @@ body.th-bare #app-container { min-height: 100vh; }
         <svg class="rbi-ico"><use href="#rbi-i-chart"></use></svg>
         <span>Waterfall breakdown</span>
         <span class="rbi-drawer-tab-badge">Info</span>
+      </button>
+      <button type="button" class="rbi-drawer-tab" id="rbi-inv-tab-activity" data-inv-tab="activity" role="tab" aria-selected="false" aria-controls="rbi-inv-panel-activity">
+        <svg class="rbi-ico"><use href="#rbi-i-clock"></use></svg>
+        <span>Activity</span>
+        <span class="rbi-drawer-tab-badge" id="rbi-inv-activity-count">0</span>
       </button>
     </div>
 
@@ -705,6 +719,16 @@ body.th-bare #app-container { min-height: 100vh; }
         <p class="rbi-note" id="rbi-note-tax"></p>
       </section>
 
+      <section class="rbi-inv-panel" id="rbi-inv-panel-activity" data-inv-panel="activity" role="tabpanel" aria-labelledby="rbi-inv-tab-activity">
+        <div class="rbi-form-section">
+          <div class="rbi-form-section-head">
+            <span class="rbi-form-section-title">Activity</span>
+            <span class="rbi-form-section-sub">Emails and other events recorded on this invoice.</span>
+          </div>
+          <div class="rbi-activity-list" id="rbi-invoice-activity"></div>
+        </div>
+      </section>
+
       <section class="rbi-form-section rbi-inv-payment-section" id="rbi-inv-payment-methods-section" style="display:none" aria-labelledby="rbi-inv-payment-methods-title">
         <div class="rbi-form-section-head">
           <span class="rbi-form-section-title" id="rbi-inv-payment-methods-title">Payment methods</span>
@@ -715,6 +739,10 @@ body.th-bare #app-container { min-height: 100vh; }
     </div>
 
     <div class="rbi-modal-foot rbi-drawer-foot">
+      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-btn-paste-invoice" aria-label="Paste invoice" title="Paste an invoice copied from this tool">
+        <svg class="rbi-ico"><use href="#rbi-i-invoice"></use></svg>
+        <span>Paste invoice</span>
+      </button>
       <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-inv-cancel">Cancel</button>
       <div class="rbi-spacer"></div>
       <div class="rbi-foot-total">
@@ -916,6 +944,29 @@ body.th-bare #app-container { min-height: 100vh; }
         <svg class="rbi-ico"><use href="#rbi-i-mail"></use></svg>
         <span>Send email</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<div class="rbi-backdrop" id="rbi-data-backdrop" style="display:none">
+  <div class="rbi-modal rbi-modal-md" role="dialog" aria-modal="true" aria-labelledby="rbi-data-title">
+    <div class="rbi-modal-head">
+      <div class="rbi-modal-head-text">
+        <h2 class="rbi-modal-title" id="rbi-data-title">Data inspector</h2>
+        <p class="rbi-modal-sub">This tool value, its linked company profile, customers, and the latest PDF logo diagnostics.</p>
+      </div>
+      <button type="button" class="rbi-modal-x" id="rbi-data-close" aria-label="Close">
+        <svg class="rbi-ico"><use href="#rbi-i-x"></use></svg>
+      </button>
+    </div>
+    <div class="rbi-modal-body">
+      <p class="rbi-hint">Contains company and customer data. Copy it only when sharing with the developer.</p>
+      <pre class="rbi-json-view" id="rbi-data-json"></pre>
+    </div>
+    <div class="rbi-modal-foot">
+      <button type="button" class="rbi-btn rbi-btn-primary" id="rbi-data-copy">Copy full JSON</button>
+      <div class="rbi-spacer"></div>
+      <button type="button" class="rbi-btn rbi-btn-ghost" id="rbi-data-close-foot">Close</button>
     </div>
   </div>
 </div>

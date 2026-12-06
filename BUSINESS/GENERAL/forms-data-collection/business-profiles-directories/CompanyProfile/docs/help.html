@@ -14,7 +14,7 @@
   tool works is its SSOT document (<a href="ssot.html">SSOT</a>) -
   this file explains the same behavior for end users, in plain words.
   Generated from the tool code + SSOT + AI chat by
-  scripts/generate-docs.js. Updated: 2026-12-04.
+  scripts/generate-docs.js. Updated: 2026-12-05.
 </p>
 
 <!-- GENERATED-START - generate-docs.js replaces the content between the two markers -->
@@ -26,7 +26,7 @@
 <ul>
   <li>You need write access to edit the profile. A read-only profile still shows every saved value.</li>
   <li>Choose the profile setup first: the industry, template or coverage areas decide which sections appear in the sidebar.</li>
-  <li>Invoice logos need the upload capability or a public image URL. Payment links must use HTTPS.</li>
+  <li>Images are uploaded once in the shared Image library. The invoice image is chosen from that library; there is no separate invoice upload. Payment links must use HTTPS.</li>
   <li>Attachments use the upload capability. If uploads are disabled, the attachment button is replaced by an explanation.</li>
 </ul>
 
@@ -34,12 +34,24 @@
 <ol>
   <li>Open <strong>Basic Information</strong> and set the legal name, company type and the profile setup.</li>
   <li>Work through the sidebar sections. Each repeating list uses cards: add a record, open its Edit action, then Save.</li>
-  <li>Open <strong>Invoicing</strong> to set the invoice footer note, logo and payment methods.</li>
+  <li>Open <strong>Brand &amp; Positioning</strong> to add the company logo and other images to the shared Image library.</li>
+  <li>Open <strong>Invoicing</strong> to choose the invoice image, set the footer note and manage payment methods.</li>
   <li>In <strong>Payment methods</strong>, choose <strong>+ Add payment method</strong>, pick the type, fill the required details and save.</li>
   <li>Use the card actions to edit, enable or disable, set the default, reorder, or delete a method.</li>
 </ol>
 
-<h2 id="payment-methods">4. Payment methods</h2>
+<h2 id="images">4. Image library and invoice image</h2>
+<p>The Image library in Brand &amp; Positioning is the only place images are uploaded. The same company logo and supporting images can be reused by the profile, invoices, documents and other tools.</p>
+<ul>
+  <li><strong>Company logo:</strong> set it in the Basic Information identity editor, or add an image of type Company logo in the library. There is one company logo; choosing another one moves the old image to Logo variant.</li>
+  <li><strong>Invoice image:</strong> open Invoicing and choose an image from the library. No second upload is needed. Choose <strong>No invoice image</strong> to remove it from invoice branding.</li>
+  <li><strong>Usage badges:</strong> a library card shows Profile logo or Invoice image when that image is used somewhere, so reuse is visible at a glance.</li>
+  <li><strong>Duplicates:</strong> one image URL is stored once. Uploading or pasting an image that is already in the library is rejected; older duplicate entries are merged on load.</li>
+  <li><strong>Deleting:</strong> removing an image also removes it from the invoice image selection. Invoices that were already issued keep their saved copy.</li>
+  <li><strong>Extra invoice images:</strong> the invoice tool can manage additional images and their placements. This profile selects the primary invoice image only.</li>
+</ul>
+
+<h2 id="payment-methods">5. Payment methods</h2>
 <p>Payment methods tell invoice tools how clients can pay. Any number of methods can be stored; only enabled methods are used on new invoices.</p>
 <table>
   <tr><th>Type</th><th>Details</th></tr>
@@ -63,7 +75,7 @@
 </ul>
 <p><strong>Invoice builder note:</strong> the payment list is saved and ready for invoice tools. The invoice builder is updated separately; until that integration lands it keeps using the legacy Payment instructions.</p>
 
-<h2 id="faq">5. Common questions</h2>
+<h2 id="faq">6. Common questions</h2>
 <table>
   <tr><th>Question</th><th>Answer</th></tr>
   <tr><td>Which method appears on an invoice?</td><td>Every enabled method appears; the default method is shown first. Disabled methods are skipped.</td></tr>
@@ -74,9 +86,12 @@
   <tr><td>Why can I not see an IBAN field?</td><td>The banking region decides which fields are shown. Choose Europe or Other international when the account uses IBAN; US and Canadian accounts use local routing details instead.</td></tr>
   <tr><td>Can I attach a direct deposit form?</td><td>Yes. Open the payment method, add the PDF or image under Attachments, then save the method. A removed attachment is only discarded when you save.</td></tr>
   <tr><td>Why is a payment method missing from an old invoice?</td><td>Saved invoices keep a snapshot. Changing the profile updates new invoices, not invoices that were already issued.</td></tr>
+  <tr><td>Why can I not upload a separate invoice logo?</td><td>All images live in the shared library. Open Brand &amp; Positioning, add the image once, then choose it in Invoicing. This prevents the same file from being stored twice.</td></tr>
+  <tr><td>Why does one image show both Profile logo and Invoice image?</td><td>The same library image is used for both roles. The badges are read from the current selections; they do not duplicate the image.</td></tr>
+  <tr><td>Why was my old duplicate image removed?</td><td>Two library entries with the same URL are merged on load. The first entry keeps its id, and its missing name, type or caption is filled from the duplicate. The same image is never shown twice.</td></tr>
 </table>
 
-<h2 id="troubleshooting">6. Troubleshooting</h2>
+<h2 id="troubleshooting">7. Troubleshooting</h2>
 <table>
   <tr><th>Problem</th><th>What to do</th></tr>
   <tr><td>The save fails with a payment field message.</td><td>Fix the highlighted field. An enabled bank transfer needs a payee and an account number or IBAN; Interac needs an email or phone; a card link needs HTTPS; a cheque needs a payable-to name.</td></tr>
@@ -87,6 +102,8 @@
   <tr><td>The US routing number is rejected.</td><td>Use the 9-digit ABA routing number. The app checks its checksum, so a copied or incomplete number fails.</td></tr>
   <tr><td>The attachment upload is rejected.</td><td>Use a PDF, PNG, JPG or WebP file no larger than 10 MB, and keep at most 5 attachments on one method.</td></tr>
   <tr><td>Payment instructions are used instead of the methods.</td><td>No method is enabled. Enable at least one method and save.</td></tr>
+  <tr><td>The invoice image selector is empty.</td><td>The shared library has no images. Open Brand &amp; Positioning, add the company logo or another image, then return to Invoicing and choose it.</td></tr>
+  <tr><td>The Image library rejects my image.</td><td>That URL is already saved, or the upload is not a PNG, JPG, SVG or WebP file under 5 MB. Edit the existing card instead of adding a duplicate.</td></tr>
 </table>
 <!-- GENERATED-END -->
 

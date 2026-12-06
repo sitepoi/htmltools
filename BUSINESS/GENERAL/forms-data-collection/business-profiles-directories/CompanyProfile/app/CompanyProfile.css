@@ -645,6 +645,14 @@
 .cp-logo-note { font-size: 10px; color: var(--cp-ink-3); }
 .cp-logo-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cp-logo-url { display: flex; flex-direction: column; gap: 5px; flex: 1 1 260px; min-width: 0; }
+.cp-logo-empty-icon {
+	flex-shrink: 0; width: 34px; height: 34px; display: grid; place-items: center;
+	border-radius: 9px; background: var(--cp-surface-3); color: var(--cp-ink-3);
+}
+.cp-logo-empty-icon .cp-ico { width: 16px; height: 16px; stroke-width: 1.8; }
+.cp-invoice-logo-picker { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cp-invoice-logo-picker .cp-label { flex-basis: 100%; margin: 0; }
+.cp-invoice-logo-picker .cp-select { flex: 1 1 260px; min-width: 0; }
 
 /* ── Record cards ── */
 .cp-record-stack { display: flex; flex-direction: column; gap: 10px; }
@@ -841,6 +849,8 @@ a.cp-hero-contact:hover { border-color: var(--cp-accent-line); background: var(-
 .cp-brand-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; flex: 1; }
 .cp-brand-name { margin: 0; font-size: var(--cp-value-title-size); font-weight: 700; color: var(--cp-ink); overflow-wrap: anywhere; }
 .cp-brand-caption { margin: 0; font-size: var(--cp-value-subtitle-size); line-height: 1.5; color: var(--cp-ink-3); overflow-wrap: anywhere; }
+.cp-brand-usage { display: flex; flex-wrap: wrap; gap: 4px; }
+.cp-brand-usage .cp-tag { padding: 2px 8px; font-size: 10px; }
 .cp-brand-card > .cp-card-edit { align-self: flex-start; margin: 0 12px 12px; }
 .cp-readonly [data-brand-action="edit"] { display: none !important; }
 

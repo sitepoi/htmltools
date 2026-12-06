@@ -138,6 +138,11 @@
      CustomerProfile also accepts a statusOptions parameter; this tool reads
      the same parameter so both applications show one status vocabulary. */
   var DEFAULT_CUSTOMER_STATUS_OPTIONS = ['Lead', 'Prospect', 'Active', 'Dormant', 'Inactive', 'Blocked'];
+  var INVOICE_ACTIVITY_LOG_LIMIT = 300;
+  var INVOICE_ACTIVITY_LABELS = {
+    'email.sent': 'Email sent',
+    'email.failed': 'Email failed'
+  };
   var INVOICE_LOGO_ROLES = [
     { id: 'company', label: 'Company logo' },
     { id: 'product', label: 'Product logo' },
@@ -438,6 +443,13 @@
     var parts = iso.slice(0, 10).split('-');
     if (parts.length !== 3) return iso;
     return parts[2] + ' ' + MONTH_NAMES[parseInt(parts[1], 10) - 1].slice(0, 3) + ' ' + parts[0];
+  }
+  function fmtActivityTime(iso) {
+    var activityDate = new Date(iso);
+    if (isNaN(activityDate.getTime())) return strOf(iso) || '-';
+    return activityDate.toLocaleString('en-CA', {
+      year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
   }
   function paymentTermsDays(terms) {
     var text = strOf(terms);
@@ -784,6 +796,107 @@
     };
   }
 
+  function normalizeActivityDetails(details) {
+    if (!isPlainObject(details)) return {};
+    var normalizedDetails = {};
+    Object.keys(details).forEach(function (key) {
+      var value = details[key];
+      if (value === null || value === undefined) return;
+      if (typeof value === 'string') {
+        var trimmedValue = value.trim();
+        if (trimmedValue) normalizedDetails[key] = trimmedValue.slice(0, 500);
+      } else if (typeof value === 'number' || typeof value === 'boolean') {
+        normalizedDetails[key] = value;
+      } else if (Array.isArray(value)) {
+        normalizedDetails[key] = value.slice(0, 20).map(function (item) { return strOf(item).slice(0, 200); });
+      } else {
+        normalizedDetails[key] = strOf(value).slice(0, 500);
+      }
+    });
+    return normalizedDetails;
+  }
+  function normalizeInvoiceActivityEvent(activityEvent, index) {
+    if (!isPlainObject(activityEvent)) return null;
+    var eventType = strOf(activityEvent.eventType).trim().slice(0, 80);
+    var occurredAt = strOf(activityEvent.occurredAt).trim();
+    if (!eventType || !occurredAt) return null;
+    var actorRoles = Array.isArray(activityEvent.actorRoles) ? activityEvent.actorRoles : [];
+    return {
+      id: strOf(activityEvent.id) || 'event_' + index,
+      eventType: eventType,
+      occurredAt: occurredAt,
+      actorId: strOf(activityEvent.actorId).slice(0, 120),
+      actorName: strOf(activityEvent.actorName).slice(0, 120),
+      actorEmail: strOf(activityEvent.actorEmail).slice(0, 200),
+      actorRoles: actorRoles.map(function (role) { return strOf(role).slice(0, 40); }).filter(function (role) { return !!role; }).slice(0, 10),
+      summary: strOf(activityEvent.summary).slice(0, 300),
+      details: normalizeActivityDetails(activityEvent.details)
+    };
+  }
+  function normalizeInvoiceActivityLog(rawLog) {
+    if (!Array.isArray(rawLog)) return [];
+    return rawLog.map(normalizeInvoiceActivityEvent)
+      .filter(function (activityEvent) { return !!activityEvent; })
+      .slice(-INVOICE_ACTIVITY_LOG_LIMIT);
+  }
+  function currentActivityActor() {
+    var user = _user || {};
+    var firstName = strOf(user.firstName).trim();
+    var lastName = strOf(user.lastName).trim();
+    var actorName = strOf(user.name).trim() || strOf(user.displayName).trim() ||
+      [firstName, lastName].filter(function (namePart) { return !!namePart; }).join(' ').trim() ||
+      strOf(user.email).trim() || 'Unknown user';
+    return {
+      id: strOf(user.id) || strOf(user.uid),
+      name: actorName.slice(0, 120),
+      email: strOf(user.email).slice(0, 200),
+      roles: effectiveRoles().slice(0, 10)
+    };
+  }
+  function appendInvoiceActivityEvent(inv, eventType, summary, details) {
+    if (!inv || !canWrite()) return null;
+    var occurredAt = new Date().toISOString();
+    var actor = currentActivityActor();
+    var activityEvent = {
+      id: uid('evt'),
+      eventType: strOf(eventType).slice(0, 80),
+      occurredAt: occurredAt,
+      actorId: actor.id,
+      actorName: actor.name,
+      actorEmail: actor.email,
+      actorRoles: actor.roles,
+      summary: strOf(summary).slice(0, 300),
+      details: normalizeActivityDetails(details)
+    };
+    if (!activityEvent.eventType) return null;
+    if (!Array.isArray(inv.activityLog)) inv.activityLog = [];
+    inv.activityLog.push(activityEvent);
+    if (inv.activityLog.length > INVOICE_ACTIVITY_LOG_LIMIT) {
+      inv.activityLog = inv.activityLog.slice(-INVOICE_ACTIVITY_LOG_LIMIT);
+    }
+    inv.updatedAt = occurredAt;
+    return activityEvent;
+  }
+  function appendInvoiceEmailActivity(inv, emailResult) {
+    var emailSent = !!(emailResult && emailResult.sent);
+    var recipient = strOf(emailResult && emailResult.recipient).trim();
+    var summary = emailSent
+      ? 'Invoice emailed to ' + recipient
+      : 'Email to ' + (recipient || 'the recipient') + ' failed';
+    return appendInvoiceActivityEvent(inv, emailSent ? 'email.sent' : 'email.failed', summary, {
+      recipient: recipient,
+      subject: emailResult && emailResult.subject,
+      attachmentName: emailResult && emailResult.attachmentName,
+      sendMode: emailResult && emailResult.sendMode,
+      providerMessageId: emailResult && emailResult.providerMessageId,
+      error: emailResult && emailResult.error
+    });
+  }
+  function invoiceActivityEventLabel(eventType) {
+    if (INVOICE_ACTIVITY_LABELS[eventType]) return INVOICE_ACTIVITY_LABELS[eventType];
+    var readableType = strOf(eventType).replace(/[._-]+/g, ' ').trim();
+    return readableType ? readableType.charAt(0).toUpperCase() + readableType.slice(1) : 'Activity';
+  }
   function normalizeInvoice(inv) {
     if (!inv || typeof inv !== 'object') return null;
     var billingMode = normalizeBillingMode(inv.billingMode);
@@ -876,6 +989,7 @@
       customerEmails: customerEmails,
       emailRecipients: emailRecipients,
       emailRecipientsUpdatedAt: strOf(inv.emailRecipientsUpdatedAt),
+      activityLog: normalizeInvoiceActivityLog(inv.activityLog),
       customerAddress: strOf(inv.customerAddress),
       customerCountry: invoiceCountry,
       customerProvince: invoiceProvince,
@@ -2115,9 +2229,26 @@
     }
     return INVOICE_LOGO_ROLES[INVOICE_LOGO_ROLES.length - 1].label;
   }
+  function unwrapImageProxyUrl(value) {
+    var rawUrl = strOf(value).trim();
+    if (!rawUrl || /^data:/i.test(rawUrl)) return rawUrl;
+    try {
+      var parsedUrl = new URL(rawUrl, window.location.href);
+      var isImageProxy = parsedUrl.pathname.indexOf('/_next/image') !== -1 ||
+        parsedUrl.pathname.indexOf('/_vercel/image') !== -1;
+      if (!isImageProxy) return rawUrl;
+      var proxiedUrl = parsedUrl.searchParams.get('url');
+      if (proxiedUrl && /^https?:\/\//i.test(proxiedUrl)) return proxiedUrl;
+    } catch (urlError) {}
+    return rawUrl;
+  }
+  function normalizeStoredImageUrl(value) {
+    var storedUrl = unwrapImageProxyUrl(value);
+    return /^data:/i.test(storedUrl) ? storedUrl : storedUrl.slice(0, 2000);
+  }
   function normalizeInvoiceLogoEntry(entry, index) {
     if (!entry || typeof entry !== 'object') return null;
-    var logoUrl = strOf(entry.url).trim();
+    var logoUrl = normalizeStoredImageUrl(entry.url);
     if (!logoUrl) return null;
     var role = strOf(entry.role);
     if (!INVOICE_LOGO_ROLES.some(function (option) { return option.id === role; })) role = 'additional';
@@ -2128,7 +2259,7 @@
       id: strOf(entry.id) || 'invoice_logo_' + index,
       brandAssetId: strOf(entry.brandAssetId),
       name: strOf(entry.name).trim().slice(0, 80) || defaultName,
-      url: logoUrl.slice(0, 1000),
+      url: logoUrl,
       role: role,
       placement: placement,
       enabled: entry.enabled !== false
@@ -2140,13 +2271,13 @@
     if (Array.isArray(source.logos)) {
       logos = source.logos.map(normalizeInvoiceLogoEntry).filter(function (logo) { return !!logo; });
     }
-    var singleLogoUrl = strOf(source.logoUrl).trim();
+    var singleLogoUrl = normalizeStoredImageUrl(source.logoUrl);
     if (singleLogoUrl && !logos.some(function (logo) { return logo.url === singleLogoUrl; })) {
       logos.unshift({
         id: 'legacy_invoice_logo',
         brandAssetId: '',
         name: strOf(source.logoName).trim().slice(0, 80) || 'Invoice logo',
-        url: singleLogoUrl.slice(0, 1000),
+        url: singleLogoUrl,
         role: 'company',
         placement: 'header-left',
         enabled: true
@@ -2158,13 +2289,13 @@
     if (!Array.isArray(rawAssets)) return [];
     return rawAssets.map(function (asset, index) {
       if (!asset || typeof asset !== 'object') return null;
-      var assetUrl = strOf(asset.url).trim();
+      var assetUrl = normalizeStoredImageUrl(asset.url);
       if (!assetUrl) return null;
       return {
         id: strOf(asset.id) || 'brand_asset_' + index,
         name: strOf(asset.name).trim().slice(0, 120) || 'Company image',
         kind: strOf(asset.kind).trim().slice(0, 60),
-        url: assetUrl.slice(0, 1000)
+        url: assetUrl
       };
     }).filter(function (asset) { return !!asset; });
   }
@@ -2934,6 +3065,10 @@
   }
 
   /* ── Permission-driven UI state ── */
+  function updateInvoicePasteButtonVisibility() {
+    var pasteButton = el('rbi-btn-paste-invoice');
+    if (pasteButton) pasteButton.style.display = (canWrite() && !_editInvoiceId) ? '' : 'none';
+  }
   function applyPermissions() {
     var writable = canWrite();
     var admin = canAdmin();
@@ -2943,9 +3078,9 @@
       shell.classList.toggle('rbi-readonly-view', !writable);
       shell.classList.toggle('rbi-admin-mode', admin);
     }
-    var pasteButton = el('rbi-btn-paste-invoice');
-    if (pasteButton) pasteButton.style.display = writable ? '' : 'none';
-    ['rbi-backdrop', 'rbi-cu-backdrop', 'rbi-email-backdrop', 'rbi-bulk-email-backdrop'].forEach(function (backdropId) {
+    renderDeveloperTools();
+    updateInvoicePasteButtonVisibility();
+    ['rbi-backdrop', 'rbi-cu-backdrop', 'rbi-email-backdrop', 'rbi-bulk-email-backdrop', 'rbi-data-backdrop'].forEach(function (backdropId) {
       var backdrop = el(backdropId);
       if (backdrop) backdrop.classList.toggle('rbi-readonly-view', !writable);
     });
@@ -3847,7 +3982,147 @@
     el('rbi-st-prefix').value = DB.settings.prefix;
     el('rbi-st-terms').value = DB.settings.paymentTerms;
     renderInvoiceNumberingSettings();
+    renderDeveloperTools();
     renderNavCounts();
+  }
+
+  function canDeveloperTools() {
+    /* Admin-level roles can export diagnostics, including read-only preview.
+       Editors and viewers cannot. */
+    if (_noIdentity) return true;
+    var roles = effectiveRoles();
+    if (ADMIN_ROLES.some(function (role) { return roles.indexOf(role) !== -1; })) return true;
+    return !!(_user && _user.effectiveAccess && _user.effectiveAccess.isManager);
+  }
+  function canSettingsExport() {
+    return canDeveloperTools();
+  }
+  function stringifyExportPayload(payload) {
+    var seenObjects = [];
+    try {
+      return JSON.stringify(payload, function (key, value) {
+        if (value && typeof value === 'object') {
+          if (seenObjects.indexOf(value) !== -1) return '[Circular]';
+          seenObjects.push(value);
+        }
+        return value;
+      }, 2);
+    } catch (serializeError) {
+      return JSON.stringify({
+        error: 'The data could not be serialized.',
+        detail: errorText(serializeError)
+      }, null, 2);
+    }
+  }
+  function buildSettingsExportPayload() {
+    return {
+      exportedAt: new Date().toISOString(),
+      settings: DB.settings,
+      company: DB.company
+    };
+  }
+  function toolParamSnapshot() {
+    var paramNames = ['customerType', 'customerScope', 'customerFieldKey', 'statusOptions',
+      'companyProfileType', 'companyProfileScope', 'companyProfileId', 'tenantBaseUrl'];
+    var snapshot = {};
+    paramNames.forEach(function (paramName) {
+      try { snapshot[paramName] = strOf(tool.param(paramName, '')); }
+      catch (paramError) { snapshot[paramName] = ''; }
+    });
+    return snapshot;
+  }
+  function currentInvoiceLogosForExport() {
+    try {
+      return (companyDetails().invoiceLogos || []).map(function (logo) {
+        return {
+          name: logo.name,
+          role: logo.role,
+          placement: logo.placement,
+          enabled: logo.enabled,
+          brandAssetId: logo.brandAssetId,
+          url: logo.url
+        };
+      });
+    } catch (logoReadError) {
+      return [];
+    }
+  }
+  function buildFullToolExportPayload() {
+    var logoDiagnostics = [];
+    var captureFailures = [];
+    try { logoDiagnostics = window.__rbiInvoiceLogoDebug || []; } catch (logoDebugError) {}
+    try { captureFailures = window.__rbiCaptureImageFailures || []; } catch (captureError) {}
+    return {
+      exportedAt: new Date().toISOString(),
+      access: {
+        roles: effectiveRoles(),
+        canWrite: canWrite(),
+        canAdmin: canAdmin(),
+        canDeveloperTools: canDeveloperTools()
+      },
+      params: toolParamSnapshot(),
+      toolValue: DB,
+      relations: {
+        companyProfile: {
+          id: DB.company.profileId,
+          mainObjectType: companyProfileType(),
+          scope: companyProfileScope(),
+          fieldKey: _companyProfileFieldKey,
+          storedAsString: _companyProfileAsString,
+          loaded: hasLoadedCompanyProfile(),
+          data: _companyProfileData,
+          object: _companyProfileObject
+        },
+        companyProfiles: _companyProfiles,
+        customers: _customerObjects
+      },
+      diagnostics: {
+        currentInvoiceLogos: currentInvoiceLogosForExport(),
+        invoiceLogos: logoDiagnostics,
+        captureImageFailures: captureFailures
+      }
+    };
+  }
+  function copyJsonExport(payload, exportLabel) {
+    copyTextToClipboard(stringifyExportPayload(payload), function (clipboardError) {
+      if (clipboardError) {
+        tool.notify('Could not copy ' + exportLabel + ': ' + errorText(clipboardError), 'error');
+        return;
+      }
+      tool.notify(exportLabel + ' copied to the clipboard.', 'success');
+    });
+  }
+  function copySettingsJson() {
+    if (!canSettingsExport()) return;
+    copyJsonExport(buildSettingsExportPayload(), 'Settings JSON');
+  }
+  function copyFullToolJson() {
+    if (!canDeveloperTools()) return;
+    copyJsonExport(buildFullToolExportPayload(), 'Full tool JSON');
+  }
+  function openDataInspector() {
+    if (!canDeveloperTools()) return;
+    var jsonView = el('rbi-data-json');
+    jsonView.textContent = stringifyExportPayload(buildFullToolExportPayload());
+    jsonView.scrollTop = 0;
+    el('rbi-data-backdrop').style.display = 'flex';
+    syncPageScrollLock();
+    tool.resize();
+  }
+  function closeDataInspector() {
+    el('rbi-data-backdrop').style.display = 'none';
+    syncPageScrollLock();
+  }
+  function renderDeveloperTools() {
+    var card = el('rbi-developer-card');
+    if (!card) return;
+    var canExportSettings = canSettingsExport();
+    card.style.display = canExportSettings ? '' : 'none';
+    var developerOnlyButtonIds = ['rbi-btn-copy-tool-json', 'rbi-btn-open-data-inspector'];
+    developerOnlyButtonIds.forEach(function (buttonId) {
+      var button = el(buttonId);
+      if (button) button.style.display = canDeveloperTools() ? '' : 'none';
+    });
   }
 
   function renderSettingsDefaultCustomer() {
@@ -4158,9 +4433,54 @@
   }
 
   /* ── Modal / drawer ── */
+  function renderInvoiceActivity(inv) {
+    var container = el('rbi-invoice-activity');
+    if (!container) return;
+    var activityEvents = inv && Array.isArray(inv.activityLog) ? inv.activityLog.slice() : [];
+    activityEvents.sort(function (leftEvent, rightEvent) {
+      return strOf(rightEvent.occurredAt).localeCompare(strOf(leftEvent.occurredAt));
+    });
+    var countBadge = el('rbi-inv-activity-count');
+    if (countBadge) {
+      countBadge.textContent = String(activityEvents.length);
+      countBadge.style.display = activityEvents.length ? '' : 'none';
+    }
+    if (!activityEvents.length) {
+      container.innerHTML = '<p class="rbi-activity-empty">No activity yet. Emails sent from this invoice will appear here.</p>';
+      return;
+    }
+    container.innerHTML = activityEvents.map(function (activityEvent) {
+      var eventDetails = activityEvent.details || {};
+      var eventFailed = activityEvent.eventType === 'email.failed';
+      var detailParts = [];
+      if (eventDetails.recipient) detailParts.push('To ' + eventDetails.recipient);
+      if (eventDetails.subject) detailParts.push('Subject: ' + eventDetails.subject);
+      if (eventDetails.attachmentName) detailParts.push('Attachment: ' + eventDetails.attachmentName);
+      if (activityEvent.actorName || activityEvent.actorEmail) {
+        detailParts.push('By ' + [activityEvent.actorName, activityEvent.actorEmail].filter(function (part) { return !!part; }).join(' · '));
+      }
+      if (eventDetails.providerMessageId) detailParts.push('Message ID: ' + eventDetails.providerMessageId);
+      var errorHtml = eventDetails.error
+        ? '<div class="rbi-activity-error">' + escHtml(eventDetails.error) + '</div>'
+        : '';
+      return '<article class="rbi-activity-item' + (eventFailed ? ' is-failed' : '') + '">' +
+        '<span class="rbi-activity-dot" aria-hidden="true"></span>' +
+        '<div class="rbi-activity-main">' +
+          '<div class="rbi-activity-head">' +
+            '<strong class="rbi-activity-title">' + escHtml(invoiceActivityEventLabel(activityEvent.eventType)) + '</strong>' +
+            '<time class="rbi-activity-time" datetime="' + escHtml(activityEvent.occurredAt) + '">' + escHtml(fmtActivityTime(activityEvent.occurredAt)) + '</time>' +
+          '</div>' +
+          '<div class="rbi-activity-summary">' + escHtml(activityEvent.summary || invoiceActivityEventLabel(activityEvent.eventType)) + '</div>' +
+          (detailParts.length ? '<div class="rbi-activity-meta">' + detailParts.map(function (part) { return escHtml(part); }).join(' · ') + '</div>' : '') +
+          errorHtml +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
   function setInvoiceTab(tabName) {
-    var activeTab = tabName === 'breakdown' ? 'breakdown' : 'details';
-    ['details', 'breakdown'].forEach(function (name) {
+    var validTabs = ['details', 'breakdown', 'activity'];
+    var activeTab = validTabs.indexOf(tabName) !== -1 ? tabName : 'details';
+    validTabs.forEach(function (name) {
       var tab = el('rbi-inv-tab-' + name);
       var panel = el('rbi-inv-panel-' + name);
       var isActive = name === activeTab;
@@ -4221,7 +4541,7 @@
   /* The backdrop is its own scroll container. While any overlay is open the
      page behind it must not scroll too, otherwise two scrollbars appear. */
   function syncPageScrollLock() {
-    var overlayIds = ['rbi-backdrop', 'rbi-cu-backdrop', 'rbi-email-backdrop', 'rbi-bulk-email-backdrop'];
+    var overlayIds = ['rbi-backdrop', 'rbi-cu-backdrop', 'rbi-email-backdrop', 'rbi-bulk-email-backdrop', 'rbi-data-backdrop'];
     var hasOpenOverlay = overlayIds.some(function (backdropId) {
       var backdrop = el(backdropId);
       return !!(backdrop && backdrop.style.display && backdrop.style.display !== 'none');
@@ -4495,6 +4815,8 @@
     }
     _editInvoiceId = null;
     _formLines = [];
+    updateInvoicePasteButtonVisibility();
+    renderInvoiceActivity(null);
     el('rbi-modal-title').textContent = 'New invoice';
     setInvoiceTab('details');
     el('rbi-view-bar').style.display = 'none';
@@ -4527,6 +4849,7 @@
     var inv = findInvoiceById(invoiceId);
     if (!inv) return;
     _editInvoiceId = invoiceId;
+    updateInvoicePasteButtonVisibility();
     _formLines = inv.lineItems.map(function (line) {
       return {
         id: line.id, description: line.description,
@@ -4584,6 +4907,7 @@
       renderSavedInvoiceBreakdown(inv);
     }
     renderInvoicePaymentMethods(inv);
+    renderInvoiceActivity(inv);
     openModal();
   }
 
@@ -5098,6 +5422,7 @@
     delete copy.updatedAt;
     delete copy.sentAt;
     delete copy.paidAt;
+    delete copy.activityLog;
     copy.paymentMethods = [];
     copy.paymentMethodsCaptured = false;
     return JSON.stringify({ kind: 'rbi-invoice', version: 1, invoice: copy });
@@ -5205,6 +5530,7 @@
       DB.invoices.push(pasted);
       persistNow();
       renderAll();
+      openInvoiceModal(pasted.id);
       tool.notify('Invoice pasted as a new draft' + (pasted.number ? ' (' + pasted.number + ')' : '') + '.' +
         (copiedCustomerMissing ? ' The customer is not in the current list; the copied customer details were kept.' : ''),
         copiedCustomerMissing ? 'warning' : 'success');
@@ -5286,7 +5612,8 @@
       id: uid('inv'),
       status: 'draft',
       issuedAt: todayIso(),
-      createdAt: nowIso
+      createdAt: nowIso,
+      activityLog: []
     };
     if (!inv.number) inv.number = assignInvoiceNumber(inv.issuedAt);
     inv.billingMode = mode;
@@ -5378,6 +5705,7 @@
     copy.issuedAt = todayIso();
     copy.sentAt = '';
     copy.paidAt = '';
+    copy.activityLog = [];
     copy.paymentMethods = [];
     copy.paymentMethodsCaptured = false;
     copy.createdAt = new Date().toISOString();
@@ -6010,7 +6338,8 @@
     });
     if (!logos.length) return '';
     return '<span class="logo-group' + (extraClass ? ' ' + extraClass : '') + '">' + logos.map(function (logo) {
-      return '<img class="logo" src="' + escHtml(logo.url) + '" alt="' + escHtml(logo.name || invoiceLogoRoleLabel(logo.role)) + '">';
+      return '<img class="logo" src="' + escHtml(logo.url) + '" alt="' + escHtml(logo.name || invoiceLogoRoleLabel(logo.role)) + '"' +
+        ' data-logo-role="' + escHtml(logo.role) + '" data-logo-placement="' + escHtml(logo.placement) + '">';
     }).join('') + (fallbackHtml || '') + '</span>';
   }
 
@@ -6299,6 +6628,12 @@
       bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
       return 'image/webp';
     }
+    if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70 &&
+      bytes[8] === 0x61 && bytes[9] === 0x76 && bytes[10] === 0x69 && (bytes[11] === 0x66 || bytes[11] === 0x73)) {
+      return 'image/avif';
+    }
+    if (bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) return 'image/bmp';
+    if (bytes.length >= 4 && bytes[0] === 0x00 && bytes[1] === 0x00 && bytes[2] === 0x01 && bytes[3] === 0x00) return 'image/x-icon';
     var head = '';
     var headLength = Math.min(bytes.length, 160);
     for (var headIndex = 0; headIndex < headLength; headIndex++) {
@@ -6392,6 +6727,46 @@
       });
     } catch (requestError) {
       finish(new Error(strOf(requestError && requestError.message) || 'The image fetch failed.'));
+    }
+  }
+
+  function requestCaptureImageWithFileContent(imageUrl, callback) {
+    if (!/\.svg(?:[?#]|$)/i.test(imageUrl)) {
+      callback(new Error('The file content fallback is only used for SVG logos.'));
+      return;
+    }
+    if (typeof tool.requestFileContent !== 'function') {
+      callback(new Error('File content extraction is not enabled.'));
+      return;
+    }
+    var finished = false;
+    var timeout = setTimeout(function () {
+      if (finished) return;
+      finished = true;
+      callback(new Error('The SVG content fetch timed out.'));
+    }, CAPTURE_IMAGE_FETCH_TIMEOUT_MS);
+    function finish(error, dataUrl) {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timeout);
+      if (!error && dataUrl) callback(null, dataUrl);
+      else callback(error || new Error('The SVG content could not be read.'));
+    }
+    try {
+      tool.requestFileContent(imageUrl, function (contentError, contentText) {
+        if (contentError || typeof contentText !== 'string') {
+          finish(new Error(strOf(contentError) || 'The SVG content fetch returned no text.'));
+          return;
+        }
+        var svgText = contentText.trim();
+        if (svgText.indexOf('<svg') === -1) {
+          finish(new Error('The file content did not contain SVG markup.'));
+          return;
+        }
+        finish(null, 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText));
+      });
+    } catch (contentException) {
+      finish(new Error(strOf(contentException && contentException.message) || 'The SVG content fetch failed.'));
     }
   }
 
@@ -6559,6 +6934,18 @@
           return;
         }
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        var pixelData = context.getImageData(0, 0, canvas.width, canvas.height).data;
+        var hasVisiblePixel = false;
+        for (var pixelIndex = 3; pixelIndex < pixelData.length; pixelIndex += 4) {
+          if (pixelData[pixelIndex] !== 0) {
+            hasVisiblePixel = true;
+            break;
+          }
+        }
+        if (!hasVisiblePixel) {
+          finish(new Error('The SVG logo rasterized with no visible pixels.'), svgDataUrl);
+          return;
+        }
         var pngDataUrl = canvas.toDataURL('image/png');
         if (!/^data:image\/png/i.test(pngDataUrl)) {
           finish(new Error('The SVG logo could not be encoded.'), svgDataUrl);
@@ -6615,6 +7002,7 @@
     }
     var strategies = [
       requestCaptureImageWithTool,
+      requestCaptureImageWithFileContent,
       requestCaptureImageWithFetch,
       requestCaptureImageWithImageElement
     ];
@@ -6711,6 +7099,8 @@
           if (imageError) {
             captureImageFailures.push({
               alt: strOf(imageNode.getAttribute('alt')),
+              role: strOf(imageNode.getAttribute('data-logo-role')),
+              placement: strOf(imageNode.getAttribute('data-logo-placement')),
               source: imageSource.slice(0, 240),
               reason: strOf(imageError && imageError.message) || 'rasterization failed',
               keptOriginal: true
@@ -6719,6 +7109,8 @@
         } else {
           captureImageFailures.push({
             alt: strOf(imageNode.getAttribute('alt')),
+            role: strOf(imageNode.getAttribute('data-logo-role')),
+            placement: strOf(imageNode.getAttribute('data-logo-placement')),
             source: imageSource.slice(0, 240),
             reason: strOf(imageError && imageError.message) || 'unknown error'
           });
@@ -7098,6 +7490,19 @@
   function buildInvoicePrintHtml(inv) {
     var currency = inv.currency;
     var company = companyDetails();
+    try {
+      window.__rbiInvoiceLogoDebug = (company.invoiceLogos || []).map(function (logo) {
+        var debugUrl = strOf(logo.url);
+        return {
+          name: logo.name,
+          role: logo.role,
+          placement: logo.placement,
+          enabled: logo.enabled,
+          urlPrefix: debugUrl.slice(0, 80),
+          urlLength: debugUrl.length
+        };
+      });
+    } catch (logoDebugError) {}
     var design = normalizeInvoiceDesign(DB.settings && DB.settings.invoiceDesign);
     var designTokens = invoiceDesignTokens(design);
     var accentColor = designTokens.accent;
@@ -7297,7 +7702,7 @@
     var taxComponents = invoiceTaxComponents(inv, subtotal).filter(function (component) { return component.amount > 0; });
     var chargeLines = invoiceChargeLines(inv);
     var invoicePaymentMethods = paymentMethodsForInvoice(inv);
-    var emailLogo = emailLogoGroupHtml(company, ['header-left'], true);
+    var emailLogo = emailLogoGroupHtml(company, ['header-left', 'header-right'], true);
     var emailFooterLogos = emailLogoGroupHtml(company, ['footer-left', 'footer-right'], false);
     var emailAddressHtml = (company.addressLines || []).map(function (addressLine) { return escHtml(addressLine); }).join('<br>') || escHtml(company.address);
     var emailContactLine = [company.email, company.phone, company.website]
@@ -7740,6 +8145,16 @@
           callback(null, 'The invoice HTML could not be converted to PDF: ' + errorText(htmlPdfError));
           return;
         }
+        var captureFailures = [];
+        try { captureFailures = window.__rbiCaptureImageFailures || []; } catch (failureReadError) { captureFailures = []; }
+        if (captureFailures.length) {
+          var failedLabels = captureFailures.map(function (failure) {
+            return strOf(failure && failure.alt).trim() || 'invoice image';
+          }).filter(function (label, index, labels) { return labels.indexOf(label) === index; });
+          if (typeof tool.notify === 'function') {
+            tool.notify('PDF created, but these images were not embedded: ' + failedLabels.join(', ') + '. Check the browser console for the reason.', 'warning');
+          }
+        }
         uploadInvoicePdf(inv, htmlPdfDataUrl, callback);
       });
     } catch (htmlPdfException) {
@@ -7769,11 +8184,12 @@
       setEmailStatus('Sending to ' + recipients.length + (recipients.length === 1 ? ' recipient...' : ' recipients...'), 'busy');
       var sentRecipients = [];
       var failedRecipients = [];
+      var activityChanged = false;
       function finish() {
         setEmailBusy(false);
         var recordedRecipients = sentRecipients.length ? recordInvoiceEmailRecipients(inv, sentRecipients) : false;
         var markedSent = sentRecipients.length ? markInvoiceSentAfterEmail(inv) : false;
-        if (recordedRecipients && !markedSent) persistNow();
+        if (activityChanged || (recordedRecipients && !markedSent)) persistNow();
         if (!sentRecipients.length) {
           var firstFailure = failedRecipients.length ? failedRecipients[0].error : '';
           var failureMessage = 'No email was sent.';
@@ -7797,10 +8213,12 @@
           return;
         }
         var recipient = recipients[index];
+        var emailSubject = 'Invoice' + (inv.number ? ' ' + inv.number : '') + ' - ' + invoicePeriodLabel(inv);
+        var emailTitle = 'Invoice' + (inv.number ? ' ' + inv.number : '');
         tool.requestSendEmail({
           to: recipient,
-          subject: 'Invoice' + (inv.number ? ' ' + inv.number : '') + ' - ' + invoicePeriodLabel(inv),
-          title: 'Invoice' + (inv.number ? ' ' + inv.number : ''),
+          subject: emailSubject,
+          title: emailTitle,
           htmlBody: buildEmailHtml(inv),
           attachments: [attachment]
         }, function (err, result) {
@@ -7816,6 +8234,16 @@
           } else {
             sentRecipients.push(recipient);
           }
+          var loggedActivity = appendInvoiceEmailActivity(inv, {
+            sent: !failure,
+            recipient: recipient,
+            subject: emailSubject,
+            attachmentName: attachment && attachment.filename,
+            sendMode: 'single',
+            providerMessageId: result && (result.messageId || result.message_id || result.id),
+            error: failure
+          });
+          if (loggedActivity) activityChanged = true;
           setEmailStatus('Sent ' + sentRecipients.length + ' of ' + recipients.length + '...', 'busy');
           sendNext(index + 1);
         });
@@ -7955,6 +8383,7 @@
     var sentByInvoice = {};
     var failed = [];
     var sentEmailCount = 0;
+    var activityChanged = false;
     setBulkEmailBusy(true);
     setBulkEmailStatus('Preparing invoice 1 of ' + totalInvoices + '...', 'busy');
     function finish() {
@@ -7965,11 +8394,12 @@
         recordInvoiceEmailRecipients(sentInvoice, sentByInvoice[invoiceId]);
         markInvoiceSentAfterEmail(sentInvoice);
       });
-      if (Object.keys(sentByInvoice).length) persistNow();
+      if (activityChanged || Object.keys(sentByInvoice).length) persistNow();
       _selectedInvoiceIds = {};
       failed.forEach(function (failure) { _selectedInvoiceIds[failure.invoice.id] = true; });
       closeBulkEmailModal();
       renderAll();
+      if (_editInvoiceId) renderInvoiceActivity(findInvoiceById(_editInvoiceId));
       var summary = 'Sent ' + sentEmailCount + ' of ' + totalEmails + ' invoice email' + (totalEmails === 1 ? '' : 's') + '.';
       if (failed.length) {
         summary += ' Failed: ' + failed.map(function (failure) { return (failure.invoice.number || 'Unnumbered') + ' to ' + failure.email; }).join(', ') + '.';
@@ -7998,11 +8428,13 @@
             return;
           }
           var recipient = list[recipientIndex];
+          var emailSubject = 'Invoice' + (invoice.number ? ' ' + invoice.number : '') + ' - ' + invoicePeriodLabel(invoice);
+          var emailTitle = 'Invoice' + (invoice.number ? ' ' + invoice.number : '');
           setBulkEmailStatus('Sending invoice ' + (index + 1) + ' of ' + totalInvoices + ' to ' + recipient + '...', 'busy');
           tool.requestSendEmail({
             to: recipient,
-            subject: 'Invoice' + (invoice.number ? ' ' + invoice.number : '') + ' - ' + invoicePeriodLabel(invoice),
-            title: 'Invoice' + (invoice.number ? ' ' + invoice.number : ''),
+            subject: emailSubject,
+            title: emailTitle,
             htmlBody: buildEmailHtml(invoice),
             attachments: [attachment]
           }, function (sendError, result) {
@@ -8020,6 +8452,16 @@
               sentByInvoice[invoice.id].push(recipient);
               sentEmailCount++;
             }
+            var loggedActivity = appendInvoiceEmailActivity(invoice, {
+              sent: !failure,
+              recipient: recipient,
+              subject: emailSubject,
+              attachmentName: attachment && attachment.filename,
+              sendMode: 'bulk',
+              providerMessageId: result && (result.messageId || result.message_id || result.id),
+              error: failure
+            });
+            if (loggedActivity) activityChanged = true;
             sendRecipient(recipientIndex + 1);
           });
         }
@@ -8285,7 +8727,7 @@
     el('rbi-modal-x').addEventListener('click', closeModal);
     el('rbi-inv-cancel').addEventListener('click', closeModal);
     el('rbi-inv-save').addEventListener('click', saveInvoiceFromForm);
-    ['details', 'breakdown'].forEach(function (tabName) {
+    ['details', 'breakdown', 'activity'].forEach(function (tabName) {
       var tabButton = el('rbi-inv-tab-' + tabName);
       if (tabButton) tabButton.addEventListener('click', function () { setInvoiceTab(tabName); });
     });
@@ -8380,6 +8822,19 @@
       if (addButton) addButton.disabled = !this.value || this.disabled;
     });
     el('rbi-btn-add-support-type').addEventListener('click', addSupportType);
+    function bindDeveloperClick(elementId, handler) {
+      var element = el(elementId);
+      if (element) element.addEventListener('click', handler);
+    }
+    bindDeveloperClick('rbi-btn-copy-settings-json', copySettingsJson);
+    bindDeveloperClick('rbi-btn-copy-tool-json', copyFullToolJson);
+    bindDeveloperClick('rbi-btn-open-data-inspector', openDataInspector);
+    bindDeveloperClick('rbi-data-copy', copyFullToolJson);
+    bindDeveloperClick('rbi-data-close', closeDataInspector);
+    bindDeveloperClick('rbi-data-close-foot', closeDataInspector);
+    bindDeveloperClick('rbi-data-backdrop', function (e) {
+      if (e.target === el('rbi-data-backdrop')) closeDataInspector();
+    });
     el('rbi-btn-link-profile').addEventListener('click', linkSelectedCompanyProfile);
     el('rbi-btn-sync-profile').addEventListener('click', function () { syncLinkedCompanyProfile(false); });
     el('rbi-btn-unlink-profile').addEventListener('click', unlinkCompanyProfile);
@@ -8398,7 +8853,8 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
-      if (el('rbi-bulk-email-backdrop').style.display !== 'none') closeBulkEmailModal();
+      if (el('rbi-data-backdrop').style.display !== 'none') closeDataInspector();
+      else if (el('rbi-bulk-email-backdrop').style.display !== 'none') closeBulkEmailModal();
       else if (el('rbi-email-backdrop').style.display !== 'none') closeEmailModal();
       else if (el('rbi-cu-backdrop').style.display !== 'none') closeCustomerModal();
       else if (el('rbi-backdrop').style.display !== 'none') closeModal();
@@ -8767,6 +9223,7 @@
       { name: 'companyProfileScope', label: 'Company Profile Scope', type: 'text', default: 'shared', hint: 'Scope used in allowedObjectTypes: shared (default) or instance.', severity: 'optional' },
       { name: 'allowObjectCRUD', label: 'Allow Object Access', type: 'toggle', default: 'yes', hint: 'Must be yes in the field settings so the tool can read the linked CompanyProfile object.', severity: 'goodToHave' },
       { name: 'allowBinaryUpload', label: 'Allow Binary Upload', type: 'toggle', default: 'yes', hint: 'Required to upload the generated invoice PDF before emailing it. Enable Binary Upload in the field settings.', severity: 'goodToHave' },
+      { name: 'allowFileContent', label: 'Allow File Content', type: 'toggle', default: 'yes', hint: 'Optional fallback for SVG logos whose host blocks binary file fetch. Enable File Content in the field settings.', severity: 'goodToHave' },
       { name: 'allowFileFetch', label: 'Allow File Fetch', type: 'toggle', default: 'yes', hint: 'Required to inline company logos from storage into the HTML-rendered email PDF. Enable File Fetch in the field settings.', severity: 'goodToHave' },
       { name: 'allowSendEmail', label: 'Allow Send Email', type: 'toggle', default: 'yes', hint: 'Required to send invoice emails; the CMS must also have an email sender configured.', severity: 'goodToHave' }
     ]);

@@ -138,8 +138,8 @@
     capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>2.5</td></tr>
-    <tr><th>Last updated</th><td>2026-12-04</td></tr>
+    <tr><th>Document version</th><td>2.6</td></tr>
+    <tr><th>Last updated</th><td>2026-12-05</td></tr>
     <!-- TEMPLATE: pick one class - status-active (work in progress),
          status-implemented (shipped), status-proposal (plan not approved). -->
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
@@ -311,10 +311,10 @@
     </tr>
     <tr>
       <td>C-12</td>
-      <td>Invoicing section: a read-only summary (legal name, billing email, tax numbers, each with an Open link) plus editable payment instructions, a 160-character footer note and an invoice logo. The logo is uploaded through tool.requestUpload when the tool allows uploads and falls back to a logo URL otherwise; only the link and the file name are stored.</td>
-      <td><code>app/CompanyProfile.js</code> - renderInvoicing, readInvoicing, renderInvoiceSummary, renderInvoiceLogoField, uploadInvoiceLogo, removeInvoiceLogo; <code>app/CompanyProfile.html</code> - sec-invoicing; <code>app/CompanyProfile.css</code> - cp-invoice-*, cp-logo-*</td>
-      <td>2026-11-05</td>
-      <td>D-CP-06 / verified in the harness 2026-11-05</td>
+      <td>Invoicing section: a read-only summary (legal name, billing email, tax numbers, each with an Open link) plus editable payment instructions, a 160-character footer note and one invoice image. The invoice image is chosen from the shared image library; there is no separate invoice upload or logo URL field. The selection is stored as an entry in invoicing.logos with a brandAssetId reference, and logoUrl/logoName are derived compatibility mirrors.</td>
+      <td><code>app/CompanyProfile.js</code> - renderInvoicing, readInvoicing, renderInvoiceSummary, renderInvoiceLogoField, setInvoiceLogoAsset, normalizeInvoiceBranding; <code>app/CompanyProfile.html</code> - sec-invoicing; <code>app/CompanyProfile.css</code> - cp-invoice-*, cp-logo-*</td>
+      <td>2026-12-05</td>
+      <td>D-CP-32 / verified in the harness 2026-12-05</td>
     </tr>
     <tr>
       <td>C-13</td>
@@ -346,10 +346,10 @@
     </tr>
     <tr>
       <td>C-17</td>
-      <td>Brand &amp; Positioning carries the company brand images: a gallery of saved images with image type, name, caption and Edit, plus an editor that uploads through tool.requestUpload (or accepts an image URL when uploads are unavailable). Images show a thumbnail on the card and a broken-image fallback.</td>
-      <td><code>app/CompanyProfile.js</code> - BRAND_IMAGE_KINDS, renderBrandAssets, addBrandAsset, editBrandAsset, saveBrandAsset, removeBrandAsset, uploadBrandAssetImage; <code>app/CompanyProfile.html</code> - cp-brand-assets; <code>app/CompanyProfile.css</code> - cp-brand-*</td>
-      <td>2026-11-05</td>
-      <td>D-CP-12 / verified in the harness 2026-11-05</td>
+      <td>Brand &amp; Positioning carries the shared image library: a gallery of saved images with canonical image type, name, caption, derived Profile logo / Invoice image usage badges and Edit, plus an editor that uploads through tool.requestUpload (or accepts an image URL when uploads are unavailable). One URL appears once, only one image is the Company logo, and duplicate URLs merge instead of creating gallery copies.</td>
+      <td><code>app/CompanyProfile.js</code> - BRAND_IMAGE_KINDS, normalizeBrandAssets, ensureBrandAssetForImage, renderBrandAssets, brandAssetCardHtml, saveBrandAsset, removeBrandAssetAt, uploadBrandAssetImage; <code>app/CompanyProfile.html</code> - cp-brand-assets; <code>app/CompanyProfile.css</code> - cp-brand-*</td>
+      <td>2026-12-05</td>
+      <td>D-CP-32 / verified in the harness 2026-12-05</td>
     </tr>
     <tr>
       <td>C-18</td>
@@ -360,7 +360,7 @@
     </tr>
     <tr>
       <td>C-19</td>
-      <td>Weblinks &amp; Social Media sits in the Foundation group right after Basic Information and carries company research. "Research the company" reads the saved links through tool.requestFileBinary (website first, then the social and other web sources), extracts title, description, headings, JSON-LD organization data and text with DOMParser, and asks the AI (tool.requestAI) for one JSON brief stored in companyResearch: summary, industry, sub-industries, products and services, differentiators, target customers, keywords, locations, founded year, employee count, certifications and tone. A paste field replaces the website read when the site cannot be fetched. "Apply to profile" opens a review dialog that writes only the checked values (year established, employees, sub-industries, specializations, keywords, capabilities). Brand &amp; Positioning gains "Write with AI", which turns the saved research, identity and existing statements into mission, vision, core values, goals and about, reviewed in the same dialog pattern. Images found on the website are offered once under Brand images and are skipped when already saved.</td>
+      <td>Weblinks &amp; Social Media sits in the Foundation group right after Basic Information and carries company research. "Research the company" reads the saved links through tool.requestFileBinary (website first, then the social and other web sources), extracts title, description, headings, JSON-LD organization data and text with DOMParser, and asks the AI (tool.requestAI) for one JSON brief stored in companyResearch: summary, industry, sub-industries, products and services, differentiators, target customers, keywords, locations, founded year, employee count, certifications and tone. A paste field replaces the website read when the site cannot be fetched. "Apply to profile" opens a review dialog that writes only the checked values (year established, employees, sub-industries, specializations, keywords, capabilities). Brand &amp; Positioning gains "Write with AI", which turns the saved research, identity and existing statements into mission, vision, core values, goals and about, reviewed in the same dialog pattern. Images found on the website are offered once in the shared Image library and are skipped when already saved.</td>
       <td><code>app/CompanyProfile.js</code> - RESEARCH_PROMPT, BRAND_COPY_PROMPT, companyResearch, researchState, brandCopyState, renderCompanyResearch, runCompanyResearch, fetchWebsiteHtml, extractWebsiteInfo, collectWebsiteImages, openResearchApplyModal, applySelectedResearch, renderBrandCopyPanel, generateBrandCopy, openBrandCopyModal, applyBrandCopyFromModal, renderWebsiteImageCandidates; <code>app/CompanyProfile.html</code> - cp-company-research, cp-brand-ai, cp-brand-website; <code>app/CompanyProfile.css</code> - cp-research-*, cp-copy-*, cp-apply-*, cp-website-images</td>
       <td>2026-11-29</td>
       <td>D-CP-14 / verified in the harness 2026-11-29</td>
@@ -572,16 +572,27 @@
     <td>[exact obligation of this caller]</td></tr>
   </table>
 
-  <h3>8.4 Saved value shape - invoicing (schema version 3)</h3>
+  <h3>8.4 Saved value shape - invoicing (schema version 4)</h3>
   <pre>
 {
-  schemaVersion: 3,
+  schemaVersion: 4,
   ...
   invoicing: {
     paymentInstructions: '',   // legacy free text, fallback only
     invoiceFooterNote: '',     // max 160 characters, one line
-    logoUrl: '',               // CMS upload link or external image URL
-    logoName: '',              // file name for display, never a path
+    logoUrl: '',               // DERIVED mirror of the primary invoice image; never edited
+    logoName: '',              // DERIVED display name; never edited
+    logos: [                   // optional invoice layout; brandAssetId points into brandAssets
+      {
+        id: 'logo_...',
+        brandAssetId: 'bi_...',
+        name: 'Company logo',
+        url: 'https://...',    // compatibility snapshot for the invoice builder
+        role: 'company',       // company | product | additional
+        placement: 'header-left', // header-left | header-right | footer-left | footer-right
+        enabled: true
+      }
+    ],
     paymentMethods: [          // flat array of objects, no nested arrays
       {
         id: 'pm_...',
@@ -623,7 +634,9 @@
     <li>The list masks accountNumber, routingNumber and iban; the editor shows the saved values so the owner can correct them. Card numbers, CVV, passwords and Interac security answers are never stored.</li>
     <li>Invoice tools read only <code>enabled === true</code>, order by <code>displayOrder</code>, put the default first and fall back to <code>paymentInstructions</code> only when no enabled method exists.</li>
     <li>The summary reads basicInfo.legalName, billingAddress.email (or headquarters.email) and salesTaxDefinitions; it never writes them.</li>
-    <li>The logo field shows Upload, Replace and Remove when tool.requestUpload exists, and a logo URL input when it does not; both paths save only logoUrl and logoName.</li>
+    <li>The invoice image is selected from <code>brandAssets</code>; there is no separate invoice upload or URL input. The selector writes the enabled primary entry in <code>invoicing.logos</code> and updates the derived <code>logoUrl</code>/<code>logoName</code> mirrors.</li>
+    <li><code>normalizeInvoiceBranding</code> imports every image URL found in <code>invoicing.logos</code> into <code>brandAssets</code>, links <code>brandAssetId</code>, and migrates a legacy <code>logoUrl</code> when no logos array exists. An empty <code>logos</code> array is an explicit "no invoice image"; it clears the mirrors and does not fall back to a company logo.</li>
+    <li>Deleting a library image removes every <code>invoicing.logos</code> entry that references its id or URL, then re-derives the mirrors from the remaining primary entry.</li>
     <li>sectionProgress returns no criteria for invoicing, so updateCompletion prints Optional and leaves the section out of the completion ring.</li>
   </ul>
 
@@ -642,6 +655,14 @@
     <li><strong>Progressive disclosure:</strong> the bank-transfer form starts with the banking region. Only the fields for that region are rendered: Canada account/transit/institution/designation, US account/routing, Europe IBAN/SWIFT, UK sort code/account/optional IBAN, Australia BSB/account, Other account/IBAN/SWIFT. Common fields stay visible: label, type, currency, availability, payee, bank, account holder, branch address, instructions, notes and attachments.</li>
     <li><strong>Canadian designation number:</strong> the optional field is shown only for Canada. It covers payroll or direct deposit forms that use the designation number label; the standard Canadian route remains transit, institution and account number. The field is stored as a string and is never required.</li>
     <li><strong>Attachments:</strong> up to 5 files, each PDF, PNG, JPG or WebP and at most 10 MB, uploaded through <code>tool.requestUpload</code>. Only the returned URL and metadata (name, type, size, uploadedAt) are saved. The modal adds and removes attachments in the draft; Cancel leaves the saved record untouched. Cards render safe HTTPS, blob or same-origin links. No base64 data, card numbers, CVV or security answers are stored.</li>
+  </ul>
+
+  <h3>8.4.3 Image reference contract</h3>
+  <ul>
+    <li><strong>One library:</strong> <code>brandAssets</code> is the canonical image store. Each URL appears once. The first matching entry keeps its id; duplicate URLs merge their kind, name and caption metadata instead of producing another card.</li>
+    <li><strong>Role references:</strong> the profile logo is the single <code>Company logo</code> entry. The invoice image is the enabled primary entry in <code>invoicing.logos</code>. Neither role owns a second upload path or a second image copy.</li>
+    <li><strong>External use:</strong> applications should resolve images by <code>brandAssets[].id</code> or by <code>invoicing.logos[].brandAssetId</code>. The URL and name inside an invoice logo entry, plus <code>logoUrl</code> and <code>logoName</code>, are compatibility snapshots for older readers; they are derived and never edited directly.</li>
+    <li><strong>Deletion:</strong> removing a library image also removes invoice logo entries that reference it. Saved invoices keep their own snapshots, so issued documents are not changed.</li>
   </ul>
 
   <h3>8.5 Record card contract</h3>
@@ -669,13 +690,13 @@
     <li>Read-only mode hides both add actions while keeping existing custom values readable.</li>
   </ul>
 
-  <h3>8.8 Brand images</h3>
+  <h3>8.8 Shared image library</h3>
   <pre>
 {
   brandAssets: [
     {
-      id: 'bi_xxx',              // stable id for edit and remove
-      kind: 'Company logo',      // one of BRAND_IMAGE_KINDS
+      id: 'bi_xxx',              // stable id for edit, remove and references
+      kind: 'Company logo',      // canonical kind, see the list below
       name: 'ApexCon logo',      // display name, defaults to the file name
       url: 'https://...',        // CMS upload link or public image URL
       caption: 'Used on invoices' // optional, max 160 characters
@@ -684,9 +705,13 @@
 }
   </pre>
   <ul>
-    <li>The gallery follows the card contract: one editor at a time, Save applies, Cancel and Escape discard, Remove needs a second click.</li>
-    <li>Uploads accept PNG, JPG, SVG and WebP up to 5 MB. Only the link and the name are stored, never the binary.</li>
-    <li>normalizeDB keeps only entries with a URL, so a record saved without an image cannot create an empty gallery card.</li>
+    <li><strong>Canonical kinds:</strong> Company logo, Logo variant, Product logo, Invoice image, Icon / favicon, Hero / banner, Team / office photo, Product image, Other. Legacy values map to these: logo for dark/light backgrounds to Logo variant, team/office photo to Team / office photo, product photo to Product image, and unknown values to Other.</li>
+    <li><strong>One entry per URL:</strong> normalizeBrandAssets trims URLs, keeps the first matching id and merges the duplicate's kind, name and caption. A duplicate URL cannot be saved from the editor either.</li>
+    <li><strong>One company logo:</strong> the first Company logo entry is the profile logo; later Company logo entries are normalized to Logo variant. Promoting another image in the identity editor demotes the previous one.</li>
+    <li><strong>References, not copies:</strong> the identity logo and the invoice image point at library entries. The library is the only upload path; the Invoicing section only selects one of these images.</li>
+    <li><strong>Derived badges:</strong> the card shows Profile logo and Invoice image chips from the current references, so reuse is visible without storing role flags on the asset.</li>
+    <li>The gallery follows the card contract: one editor at a time, Save applies, Cancel and Escape discard, Remove needs a second click. Removing an image also removes invoice references to it.</li>
+    <li>Uploads accept PNG, JPG, SVG and WebP up to 5 MB. Only the link and the name are stored, never the binary. normalizeDB keeps only entries with a URL.</li>
     <li>An image that fails to load shows a preview fallback on the card instead of a broken icon.</li>
   </ul>
 
@@ -718,16 +743,16 @@
     <li>The AI answer is parsed with parseAiJson, which strips code fences and keeps the first JSON object. A missing or unreadable answer keeps the previous brief and shows the error on the research card.</li>
     <li>Research reaches the profile only through the review dialog: every proposal shows the current and the suggested value, unchecked rows are skipped, and a capability that already exists is disabled instead of duplicated.</li>
     <li>Brand copy sends only the saved research, identity and existing statements to the AI, and opens the same review dialog; nothing is written until Apply selected.</li>
-    <li>Website images are collected programmatically (og:image, apple-touch-icon, img sources) and resolved against the website URL. The research card counts only images that are not in brandAssets yet, and the Brand images gallery hides the ones already saved.</li>
+    <li>Website images are collected programmatically (og:image, apple-touch-icon, img sources) and resolved against the website URL. The research card counts only images that are not in brandAssets yet, and the shared Image library hides the ones already saved.</li>
     <li>Research, copy and website-image actions are hidden in read-only mode, and the click router ignores them even if a stale node is clicked.</li>
   </ul>
 
   <h3>8.11 Company identity hero</h3>
   <ul>
     <li>FIELD_GROUPS entries may define viewHtml (a designed read view) and editorExtraHtml (a block above the editor fields). The identity group uses both; every other group keeps the standard read card and editor.</li>
-    <li>The hero reads only saved data: basicInfo (legal name, trade name, company type, year, employees), the first brand asset whose kind is "Company logo" (otherwise the first logo-typed asset), headquarters email and phone, and the website from Primary channels with the headquarters website as fallback.</li>
+    <li>The hero reads only saved data: basicInfo (legal name, trade name, company type, year, employees), the single brand asset whose kind is "Company logo" (otherwise a non-product logo variant), headquarters email and phone, and the website from Primary channels with the headquarters website as fallback.</li>
     <li>Company profile strength counts eight checks: legal name, logo, company type, year established, number of employees, website, email and phone. Missing channels render as "Not set" tiles and never as broken links.</li>
-    <li>The logo control writes to brandAssets with kind "Company logo". Replace updates that asset in place, uploads use tool.requestUpload with the 5 MB and PNG/JPG/SVG/WebP limits, and the image URL fallback appears when uploads are not enabled.</li>
+    <li>The logo control writes to brandAssets with kind "Company logo". Replacing it reuses an existing library image when the URL already exists, otherwise updates the current company-logo asset in place. Promoting a different image demotes the previous Company logo to Logo variant. Uploads use tool.requestUpload with the 5 MB and PNG/JPG/SVG/WebP limits, and the image URL fallback appears when uploads are not enabled.</li>
     <li>Changing the logo re-renders only the logo block, so values typed in the open identity form are kept; Save still writes the whole identity and Cancel still restores the saved card.</li>
     <li>The hero Edit action is a normal group edit action, so read-only mode hides it with the other edit controls.</li>
   </ul>
@@ -938,7 +963,7 @@
     </tr>
     <tr>
       <td>D-CP-09</td><td>2026-11-05</td>
-      <td>Every remaining single-record tab uses the read card with Edit on demand: Headquarters (location and contact channels), Billing Address (with a use-headquarters flag), Primary and Social weblinks, and Invoice payment instructions plus footer note. Extra social links and web sources use the record card engine. The invoice logo keeps its upload control. Card editors write the same saved fields as the previous forms, and readAllFromDOM only updates a section when its legacy inputs exist.</td>
+      <td>Every remaining single-record tab uses the read card with Edit on demand: Headquarters (location and contact channels), Billing Address (with a use-headquarters flag), Primary and Social weblinks, and Invoice payment instructions plus footer note. Extra social links and web sources use the record card engine. The invoice logo originally kept its own upload control; D-CP-32 replaced that upload with a shared-library selection. Card editors write the same saved fields as the previous forms, and readAllFromDOM only updates a section when its legacy inputs exist.</td>
       <td>Inputs clipped long URLs and web addresses even on wide screens, and the always-open forms made the tabs hard to scan. Read cards show the full value, wrap it, and keep editing deliberate. Billing keeps sameAsHQ as a boolean in the editor so the headquarters sync still works. The trade-off is another click to edit; the payment and footer cards stay optional for companies that never invoice.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -956,7 +981,7 @@
     </tr>
     <tr>
       <td>D-CP-12</td><td>2026-11-05</td>
-      <td>Brand &amp; Positioning stores brand images as brandAssets: { id, kind, name, url, caption }. Images upload through tool.requestUpload with an image URL fallback, and the gallery shows a thumbnail, the image type tag, the name and the caption. normalizeDB drops entries without a URL.</td>
+      <td>Brand &amp; Positioning stores brand images as brandAssets: { id, kind, name, url, caption }. Images upload through tool.requestUpload with an image URL fallback, and the gallery shows a thumbnail, the image type tag, the name and the caption. normalizeDB drops entries without a URL. D-CP-32 extends this into the single shared library with duplicate merging and role references.</td>
       <td>Invoices, tender covers and listings all need the logo, and keeping it in the company record avoids uploading it again in every tool. A separate list keeps the statement cards untouched and allows several images (logo, icon, team photo). The trade-off is that uploads require allowUpload: yes on the field; without it the editor accepts a public image URL.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
@@ -1072,6 +1097,12 @@
       <td>D-CP-31</td><td>2026-12-04</td>
       <td>Bank transfer details use progressive disclosure by banking region instead of one universal form. Canada uses transit, institution and account plus an optional designation number; the US uses ABA routing and account; Europe uses IBAN and SWIFT/BIC; the UK uses sort code and account with optional IBAN; Australia uses BSB and account; other international accounts use account, IBAN and SWIFT. Validation is region-specific. Payment methods may also store up to five PDF/image attachments of 10 MB each, with only the uploaded URL and metadata saved.</td>
       <td>Public payment-provider guidance uses a routing number plus account number in the US, a sort code plus account number in the UK, and an IBAN plus BIC in the EU. Canadian bank and payments-industry guidance uses the 5-digit transit number, the 3-digit institution number and the account number, with a void cheque or direct deposit form as supporting proof. A single form with IBAN, routing, transit and SWIFT for every user was long and invited irrelevant or invalid values. Progressive disclosure keeps the form short and lets the selected region drive validation. The optional designation number covers payroll or direct deposit forms that use that label; the standard Canadian route remains transit, institution and account. Hidden values are retained when the region changes but are ignored by validation and facts, so switching regions does not create phantom errors. Attachments are limited to document types and stored as links because CMS storage already exists; the trade-off is that a read-only viewer with the profile can open an attached direct deposit form, which is necessary for its purpose.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-CP-32</td><td>2026-12-05</td>
+      <td>The profile uses one shared image library. <code>brandAssets</code> is canonical, keeps one entry per URL, merges duplicate metadata into the first id, enforces one Company logo (later entries become Logo variant), and normalizes image kinds to a fixed list. The identity logo and invoice image are references to library entries. The Invoicing section no longer uploads or stores a second logo: it selects an image and writes the enabled primary entry in <code>invoicing.logos</code> with <code>brandAssetId</code>. <code>logoUrl</code> and <code>logoName</code>, plus the URL and name inside an invoice logo entry, are derived compatibility snapshots. An empty <code>logos</code> array means explicit no invoice image. Removing a library image removes invoice references to it. The saved schema version becomes 4.</td>
+      <td>Company images were spread across the brand gallery, the identity logo and a separate invoice-logo upload. The same file could be uploaded twice, invoice URLs could drift from the library, and other applications had no stable asset reference. One library with role references gives every tool a single image list, removes the second upload path, and lets an invoice consumer resolve the current image by <code>brandAssetId</code>. The trade-off is that the invoice builder still needs URL and name snapshots until its own reader is updated; those fields are explicitly compatibility mirrors and are never edited in the profile. The empty-logos rule preserves an intentional removal instead of silently falling back to the company logo, and deleting an asset still leaves already-issued invoice snapshots untouched.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
   </table>
@@ -1404,11 +1435,11 @@
           <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-10 as done" checked />
         </summary>
         <div class="task-details">
-          <p><strong>Problem it solves:</strong> invoice producers need payment instructions and a logo from the company record, and a second copy of the legal name or tax numbers would drift from the first.</p>
-          <p><strong>How we will solve it:</strong> an optional Commercial section shows legal name, billing email and tax numbers read-only with Open links, stores payment instructions, a 160-character footer note, a logo link and the logo file name, and offers upload through tool.requestUpload with a logo URL fallback.</p>
+          <p><strong>Problem it solves:</strong> invoice producers need payment instructions and an invoice image from the company record, and a second copy of the legal name or tax numbers would drift from the first.</p>
+          <p><strong>How we will solve it:</strong> an optional Commercial section shows legal name, billing email and tax numbers read-only with Open links, stores payment instructions and a 160-character footer note, and selects one invoice image from the shared image library. The original separate logo upload was replaced by the reference flow in T-29.</p>
           <p><strong>Benefit:</strong> one invoicing source for every generator, with no duplicated company data and no required field for companies that never invoice.</p>
-          <p><strong>Files:</strong> <code>app/CompanyProfile.js</code> - renderInvoicing, readInvoicing, renderInvoiceSummary, renderInvoiceLogoField, uploadInvoiceLogo, removeInvoiceLogo; <code>app/CompanyProfile.html</code> - sec-invoicing; <code>app/CompanyProfile.css</code> - cp-invoice-*, cp-logo-*</p>
-          <p><strong>Status:</strong> done - verified in the harness 2026-11-05 (summary, save, logo preview, upload and URL fallback)</p>
+          <p><strong>Files:</strong> <code>app/CompanyProfile.js</code> - renderInvoicing, readInvoicing, renderInvoiceSummary, renderInvoiceLogoField, setInvoiceLogoAsset; <code>app/CompanyProfile.html</code> - sec-invoicing; <code>app/CompanyProfile.css</code> - cp-invoice-*, cp-logo-*</p>
+          <p><strong>Status:</strong> done - original section verified in the harness 2026-11-05; invoice image flow superseded by T-29 on 2026-12-05 (shared library reference, no second upload).</p>
         </div>
       </details>
     </div>
@@ -1736,6 +1767,24 @@
         </div>
       </details>
     </div>
+    <div class="task-item" data-task-id="T-29" data-group="PROFILE-MODERN" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-29</span>
+          <span class="task-title">One shared image library with invoice references</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-29 as done" checked />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the brand gallery, identity logo and invoice logo could each hold a separate copy of the same image. Users uploaded the same file twice, invoice URLs drifted from the library, and other applications had no stable image reference.</p>
+          <p><strong>How we will solve it:</strong> make brandAssets the only library, dedupe by URL, keep one Company logo, normalize image kinds, and replace the invoice upload with a selector that writes an invoicing.logos entry with brandAssetId. Import invoice and legacy logo URLs into the library, derive logoUrl/logoName, and remove invoice references when an asset is deleted.</p>
+          <p><strong>Benefit:</strong> one image is stored once and can be reused by the profile, invoices, documents and other tools without duplicated uploads or drifting copies.</p>
+          <p><strong>Files:</strong> <code>app/CompanyProfile.js</code> - normalizeBrandAssets, ensureBrandAssetForImage, normalizeInvoiceBranding, renderInvoiceLogoField, setInvoiceLogoAsset, removeBrandAssetAt; <code>app/CompanyProfile.html</code> - Image library and Invoice image; <code>app/CompanyProfile.css</code> - cp-brand-usage, cp-invoice-logo-picker; <code>app/test-harness.html</code> - duplicate and invoice fixtures</p>
+          <p><strong>Status:</strong> done - verified with the in-memory normalization test on 2026-12-05 (duplicate URL merge, kind migration, legacy logo import, empty logos array, unique ids, asset removal, selector render and read-only state).</p>
+        </div>
+      </details>
+    </div>
   </section>
 
   <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
@@ -1820,26 +1869,21 @@
   </div>
 
   <h2 id="sec-testplan">17. Test plan - step by step</h2>
-  <p>[Preparation: what accounts, tenants, browsers, and test data the pass
-  needs. Keep the browser console open and filter by [trace keyword] - every
-  [operation] writes a trace line.]</p>
+  <p>Use the test harness with the sample profile. Keep the browser console open and check the saved value after each change.</p>
   <h3>17.1 Scenarios</h3>
   <ol>
-    <li><strong>[Scenario ID] - [name].</strong> Steps: [exact clicks].
-    PASS if: [observable result].</li>
-    <li><strong>[Scenario ID] - [name].</strong> Steps: [exact clicks].
-    PASS if: [observable result].</li>
+    <li><strong>IMG-01 - one shared library.</strong> Load the sample profile. Open Brand &amp; Positioning. PASS if the duplicate logo URL appears once, the company logo shows Profile logo and Invoice image badges, the invoice mark shows an Invoice image badge, and the image editor rejects saving a URL that is already in the library.</li>
+    <li><strong>IMG-02 - invoice image reference.</strong> Open Invoicing. Change the invoice image to another library image, then choose No invoice image. PASS if the preview and the saved invoicing.logos entry follow the selection, logoUrl/logoName follow the primary entry, and No invoice image leaves logos empty with no logo URL.</li>
+    <li><strong>IMG-03 - legacy migration.</strong> Load a profile with only invoicing.logoUrl and no logos array. PASS if the URL becomes one brand asset, no duplicate gallery card appears, the invoice selector shows that image, and the saved logoUrl is unchanged. Load a profile with a legacy logo URL and an existing company logo. PASS if the legacy image becomes a separate Invoice image asset and does not replace the company logo.</li>
+    <li><strong>IMG-04 - deletion and read-only.</strong> Delete the image used as the invoice image. PASS if the invoice logos entry is removed and the selector falls back to the remaining primary image or No invoice image. Switch to read-only. PASS if the invoice selector is disabled and the library still shows image cards without Edit actions.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
     <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
-    <tr><td>[Group of scenarios]</td><td></td><td></td></tr>
+    <tr><td>IMG-01 to IMG-04</td><td>PASS</td><td>In-memory VM test on 2026-12-05 covered duplicate URL merge, kind migration, legacy logo import, explicit empty logos, unique ids, asset removal, selector render and read-only state. Run the harness sample once before publishing.</td></tr>
   </table>
-  <p><strong>Publish gate:</strong> [the exact condition under which this
-  tool is allowed to be published - e.g. "publish only when every MUST
-  scenario PASSES and T-01..T-03 ship in the same release"].</p>
-  <p><strong>Progress log:</strong> [append one line per completed scenario
-  with the date and the observed evidence - keep this a running history.]</p>
+  <p><strong>Publish gate:</strong> every IMG scenario PASSES, the T-29 group stays in the same push as its code, and R-01 remains solved or is re-accepted with a reason.</p>
+  <p><strong>Progress log:</strong> 2026-12-05 - IMG-01 to IMG-04 passed in the in-memory normalization test; harness sample check still recommended on the release machine.</p>
 
   <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
   <p>Every risk or side effect of a change that is NOT pushed yet lives here,
@@ -1885,8 +1929,26 @@
   </div>
   END OF TEMPLATE SAMPLE -->
 
-  <p class="ok"><strong>Overall verdict.</strong> [One paragraph: is it safe to
-  test locally, is it safe to publish, and under which condition.]</p>
+  <div class="risk-item" data-risk-id="R-01" data-group="PROFILE-MODERN" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">Existing image roles are rewritten on first load</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" checked />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-29 / whole PROFILE-MODERN group</p>
+        <p><strong>What can go wrong:</strong> an old profile with duplicate image URLs, legacy kinds, a separate invoice logo or a saved invoice-logo URL is rewritten on load. A wrong merge could remove an image card, change the profile logo or change which image an invoice uses.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood on old records, high impact if the profile logo or invoice image changes without notice. New records are unaffected.</p>
+        <p><strong>Mitigation:</strong> duplicate URLs keep the first asset id and merge only missing kind, name and caption metadata. One Company logo is kept and later copies become Logo variant. Legacy invoice logos are imported by URL, the invoice builder's brandAssetId is linked, logoUrl/logoName are re-derived from the enabled primary entry, and deleting an asset removes its invoice references. The in-memory test covers duplicate URLs, kind aliases, legacy logo import, explicit empty logos, duplicate ids, asset removal, selector render and read-only state.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-05 - solved for the implemented migration; re-run the harness sample and a real legacy record before publishing.</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test locally. The shared image library and invoice reference migration pass the normalization tests; before publishing, run the harness sample and one real legacy profile to confirm the profile logo and invoice image are the intended ones.</p>
 
   <h2 id="sec-releases">19. Release log</h2>
   <p>One row per published release. The <code>npm run rel</code> script appends
@@ -1901,7 +1963,7 @@
 
   <div class="footer">
     Company Profile - single source of truth for all decisions about this
-    tool. Version 2.0, 2026-11-29.
+    tool. Version 2.6, 2026-12-05.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

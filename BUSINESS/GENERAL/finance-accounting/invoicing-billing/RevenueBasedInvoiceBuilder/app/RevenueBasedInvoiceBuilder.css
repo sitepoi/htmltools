@@ -823,6 +823,25 @@ html.rbi-page-locked body { overflow: hidden !important; overscroll-behavior: no
   color: var(--rbi-muted);
 }
 .rbi-foot-total strong { font-size: 15px; font-weight: 800; letter-spacing: -.2px; color: var(--rbi-primary-dark); }
+.rbi-developer-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.rbi-activity-list { display: flex; flex-direction: column; gap: 9px; }
+.rbi-activity-item { display: flex; gap: 10px; padding: 12px 13px; border: 1px solid var(--rbi-line); border-radius: 10px; background: var(--rbi-surface-2); }
+.rbi-activity-dot { width: 8px; height: 8px; margin-top: 5px; flex: 0 0 auto; border-radius: 50%; background: #16a34a; }
+.rbi-activity-item.is-failed .rbi-activity-dot { background: #dc2626; }
+.rbi-activity-main { min-width: 0; flex: 1 1 auto; }
+.rbi-activity-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rbi-activity-title { font-size: 12px; font-weight: 750; }
+.rbi-activity-time { font-size: 10.5px; color: var(--rbi-muted); }
+.rbi-activity-summary { margin-top: 3px; font-size: 12px; line-height: 1.45; }
+.rbi-activity-meta { margin-top: 4px; font-size: 10.5px; line-height: 1.5; color: var(--rbi-muted); overflow-wrap: anywhere; }
+.rbi-activity-error { margin-top: 4px; font-size: 11px; line-height: 1.45; color: #b91c1c; }
+.rbi-activity-empty { margin: 0; padding: 14px; border: 1px dashed var(--rbi-line); border-radius: 10px; font-size: 12px; color: var(--rbi-muted); text-align: center; }
+.rbi-json-view {
+  margin: 8px 0 0; padding: 14px; max-height: calc(100vh - 330px); overflow: auto;
+  border: 1px solid var(--rbi-line); border-radius: 10px; background: #0f172a; color: #dbeafe;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55;
+  white-space: pre; tab-size: 2;
+}
 
 /* ── Invoice drawer ── */
 .rbi-backdrop.rbi-drawer-backdrop {

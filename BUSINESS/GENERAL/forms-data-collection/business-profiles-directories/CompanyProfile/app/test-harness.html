@@ -382,12 +382,12 @@ body { padding-top: 28px !important; margin: 0; }
 					<div class="cp-stmt-grid" id="cp-stmts"></div>
 					<div class="cp-subsection">
 						<div class="cp-subsection-head">
-							<h3 class="cp-subsection-title">Brand images</h3>
-							<span class="cp-subsection-note">Logo, icon and company images used on documents and listings</span>
+							<h3 class="cp-subsection-title">Image library</h3>
+							<span class="cp-subsection-note">One shared library for the profile, invoices, documents and listings</span>
 						</div>
 						<div class="cp-brand-grid" id="cp-brand-assets"></div>
 						<div class="cp-website-images" id="cp-brand-website"></div>
-						<button class="cp-btn cp-btn-add" data-action="add-brand-asset">+ Add a brand image</button>
+						<button class="cp-btn cp-btn-add" data-action="add-brand-asset">+ Add image</button>
 					</div>
 				</div>
 			</section>
@@ -480,7 +480,7 @@ body { padding-top: 28px !important; margin: 0; }
 					<div class="cp-record-stack" id="cp-invoice-payment-card"></div>
 					<div class="cp-record-stack" id="cp-invoice-footer-card"></div>
 					<div class="cp-field cp-field-full">
-						<span class="cp-label">Invoice Logo</span>
+						<span class="cp-label">Invoice image</span>
 						<div class="cp-logo-field" id="cp-invoice-logo-field"></div>
 					</div>
 				</div>
@@ -919,11 +919,20 @@ function initTestHarnessControls() {
         currentLiabilities: '18700000',
         workingCapital: '23800000'
       },
+      brandAssets: [
+        { id: 'bi_sample_logo', kind: 'Company logo', name: 'ApexCon logo', url: 'https://placehold.co/240x80/1f2937/ffffff?text=Company+logo', caption: 'Used in the profile, invoices and documents' },
+        { id: 'bi_sample_invoice', kind: 'Invoice image', name: 'Invoice footer mark', url: 'https://placehold.co/320x90/0f766e/ffffff?text=Invoice+mark', caption: 'Extra image printed on invoices' },
+        { id: 'bi_sample_logo_duplicate', kind: 'Logo for dark backgrounds', name: 'Old logo copy', url: 'https://placehold.co/240x80/1f2937/ffffff?text=Company+logo', caption: '' }
+      ],
       invoicing: {
         paymentInstructions: 'Bank: Royal Bank of Canada\nAccount name: Apex Construction & Engineering Ltd.\nAccount number: 12345-678-9012\nTransit: 00123 - Institution: 003\nSWIFT: ROYCCAT2\nPayment terms: Net 30 days from invoice date',
         invoiceFooterNote: 'Registered in British Columbia - GST and PST numbers shown above.',
         logoUrl: 'https://placehold.co/240x80/1f2937/ffffff?text=Company+logo',
-        logoName: 'company-logo.png',
+        logoName: 'ApexCon logo',
+        logos: [
+          { id: 'logo_sample_company', brandAssetId: 'bi_sample_logo', name: 'ApexCon logo', url: 'https://placehold.co/240x80/1f2937/ffffff?text=Company+logo', role: 'company', placement: 'header-left', enabled: true },
+          { id: 'logo_sample_footer', brandAssetId: 'bi_sample_invoice', name: 'Invoice footer mark', url: 'https://placehold.co/320x90/0f766e/ffffff?text=Invoice+mark', role: 'additional', placement: 'footer-right', enabled: true }
+        ],
         paymentMethods: [
           { id: 'pm_sample_bank', type: 'bank-transfer', label: 'Bank transfer', enabled: true, isDefault: true, currency: 'CAD', displayOrder: 0, payeeName: 'Apex Construction & Engineering Ltd.', bankName: 'Royal Bank of Canada', accountHolder: 'Apex Construction & Engineering Ltd.', bankRegion: 'canada', accountNumber: '12345-678-9012', transitNumber: '00123', institutionNumber: '003', designationNumber: '', routingNumber: '', iban: '', swift: '', sortCode: '', bsb: '', branchAddress: 'Vancouver, BC', instructions: 'Use the invoice number as the payment reference.', notes: '', attachments: [{ id: 'pa_sample_form', name: 'Direct deposit form.pdf', url: 'https://example.com/direct-deposit-form.pdf', type: 'application/pdf', size: 248000, uploadedAt: '2026-12-04T00:00:00.000Z' }], updatedAt: '' },
           { id: 'pm_sample_europe', type: 'bank-transfer', label: 'European bank account', enabled: false, isDefault: false, currency: 'EUR', displayOrder: 1, payeeName: 'Apex Construction & Engineering Ltd.', bankName: 'Example European Bank', accountHolder: 'Apex Construction & Engineering Ltd.', bankRegion: 'europe', accountNumber: '', transitNumber: '', institutionNumber: '', designationNumber: '', routingNumber: '', iban: 'DE89370400440532013000', swift: 'COBADEFFXXX', sortCode: '', bsb: '', branchAddress: 'Berlin, Germany', instructions: 'Use the invoice number as the payment reference.', notes: '', attachments: [], updatedAt: '' },
