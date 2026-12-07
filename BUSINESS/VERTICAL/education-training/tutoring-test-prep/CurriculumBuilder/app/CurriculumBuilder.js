@@ -1,4 +1,4 @@
-/* js build 2026-11-30-1 */
+/* js build 2026-12-07-8 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-11-30-1';
+var TOOL_BUILD = '2026-12-07-8';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -11062,7 +11062,8 @@ function canvasToStudioImage(canvas, name, callback) {
       height: canvas.height,
       dataUrl: jpegDataUrl,
       sizeKb: Math.max(1, Math.round(jpegDataUrl.length * 0.75 / 1024)),
-      role: defaultStudioImageRole()
+      role: defaultStudioImageRole(),
+      imageTexts: []
     });
   } catch (encodeError) {
     callback('browser could not encode the image: ' + encodeError.message);
@@ -11105,6 +11106,215 @@ function studioPicturePageOrder(pageNumber, orderOnPage) {
   return (Math.max(0, Number(pageNumber) || 0) * 1000) + Math.max(0, Number(orderOnPage) || 0);
 }
 
+var STUDIO_PICTURE_CONTEXT_TEXT_LIMIT = 900;
+var STUDIO_PICTURE_TEXT_TOTAL_LIMIT = 4000;
+var STUDIO_PICTURE_TEXT_BLOCK_LIMIT = 40;
+var STUDIO_PICTURE_TEXT_BLOCK_LIMIT_EACH = 600;
+
+/** One clean paragraph of related text (above/below the picture) */
+function normalizeStudioPictureContextText(rawText) {
+  return String(rawText || '').replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_CONTEXT_TEXT_LIMIT);
+}
+
+/** Split OCR/manual text into separate blocks: blank line = new block.
+ *  A single line-broken OCR result is split per line so several speech
+ *  bubbles or labels stay separate. */
+function splitStudioTextBlocks(rawText) {
+  var textBlocks = [];
+  var seenTexts = {};
+  var totalCharacters = 0;
+  function addTextBlock(rawBlock) {
+    var blockText = String(rawBlock === undefined || rawBlock === null ? '' : (rawBlock.text || rawBlock))
+      .replace(/\s+/g, ' ').trim();
+    if (blockText.length < 2) return;
+    if (blockText.length > STUDIO_PICTURE_TEXT_BLOCK_LIMIT_EACH) {
+      blockText = blockText.substring(0, STUDIO_PICTURE_TEXT_BLOCK_LIMIT_EACH);
+    }
+    var textKey = blockText.toLowerCase();
+    if (seenTexts[textKey]) return;
+    if (totalCharacters + blockText.length > STUDIO_PICTURE_TEXT_TOTAL_LIMIT) return;
+    seenTexts[textKey] = true;
+    textBlocks.push(blockText);
+    totalCharacters += blockText.length;
+  }
+  if (Array.isArray(rawText)) {
+    for (var arrayIndex = 0; arrayIndex < rawText.length && textBlocks.length < STUDIO_PICTURE_TEXT_BLOCK_LIMIT; arrayIndex++) {
+      addTextBlock(rawText[arrayIndex]);
+    }
+    return textBlocks;
+  }
+  var textValue = String(rawText || '').replace(/\r/g, '').trim();
+  if (!textValue) return [];
+  var textParts = textValue.split(/\n\s*\n+/);
+  if (textParts.length === 1 && textValue.indexOf('\n') !== -1) textParts = textValue.split(/\n+/);
+  for (var partIndex = 0; partIndex < textParts.length && textBlocks.length < STUDIO_PICTURE_TEXT_BLOCK_LIMIT; partIndex++) {
+    addTextBlock(textParts[partIndex]);
+  }
+  return textBlocks;
+}
+
+/** Safe subset of HTML for the related-content layout. The HTML is authored
+ *  by the teacher, but it is still sanitised before it is rendered: no
+ *  scripts, styles, forms, images, links or event handlers. */
+function sanitizeStudioRelatedHtml(rawHtml) {
+  var htmlText = String(rawHtml || '').trim();
+  if (!htmlText) return '';
+  if (htmlText.length > 8000) htmlText = htmlText.substring(0, 8000);
+  if (!document || typeof document.createElement !== 'function') return htmlText;
+  var container = document.createElement('div');
+  container.innerHTML = htmlText;
+  if (!container.childNodes) return htmlText;
+  var blockedTags = {
+    script: 1, style: 1, iframe: 1, object: 1, embed: 1, form: 1, input: 1,
+    button: 1, textarea: 1, select: 1, option: 1, link: 1, meta: 1, base: 1,
+    svg: 1, math: 1, img: 1, video: 1, audio: 1, source: 1, track: 1
+  };
+  var allowedTags = {
+    p: 1, br: 1, strong: 1, b: 1, em: 1, i: 1, u: 1, ul: 1, ol: 1, li: 1,
+    dl: 1, dt: 1, dd: 1, table: 1, caption: 1, thead: 1, tbody: 1, tfoot: 1,
+    tr: 1, th: 1, td: 1, blockquote: 1, span: 1, div: 1, figure: 1,
+    figcaption: 1, h4: 1, h5: 1, h6: 1, code: 1, sub: 1, sup: 1, hr: 1
+  };
+  function sanitizeChildren(parentElement) {
+    var childList = Array.prototype.slice.call(parentElement.childNodes || []);
+    for (var childIndex = 0; childIndex < childList.length; childIndex++) {
+      var childNode = childList[childIndex];
+      if (childNode.nodeType === 3) continue;
+      if (childNode.nodeType !== 1) {
+        parentElement.removeChild(childNode);
+        continue;
+      }
+      var tagName = String(childNode.tagName || '').toLowerCase();
+      if (blockedTags[tagName]) {
+        parentElement.removeChild(childNode);
+        continue;
+      }
+      if (!allowedTags[tagName]) {
+        // Keep the text and allowed children of an unknown wrapper.
+        sanitizeChildren(childNode);
+        while (childNode.firstChild) parentElement.insertBefore(childNode.firstChild, childNode);
+        parentElement.removeChild(childNode);
+        continue;
+      }
+      var attributeNames = [];
+      for (var attributeIndex = 0; attributeIndex < childNode.attributes.length; attributeIndex++) {
+        attributeNames.push(childNode.attributes[attributeIndex].name);
+      }
+      for (var attributeNameIndex = 0; attributeNameIndex < attributeNames.length; attributeNameIndex++) {
+        var attributeName = String(attributeNames[attributeNameIndex]).toLowerCase();
+        var attributeValue = childNode.getAttribute(attributeNames[attributeNameIndex]) || '';
+        if (attributeName === 'class') {
+          var classTokens = attributeValue.split(/\s+/).filter(function(token) {
+            return /^[a-zA-Z0-9_-]+$/.test(token);
+          }).slice(0, 3);
+          if (classTokens.length) childNode.setAttribute('class', classTokens.join(' '));
+          else childNode.removeAttribute(attributeNames[attributeNameIndex]);
+        } else if (attributeName === 'colspan' || attributeName === 'rowspan') {
+          var spanValue = Math.max(1, Math.min(20, parseInt(attributeValue, 10) || 1));
+          childNode.setAttribute(attributeName, String(spanValue));
+        } else if (attributeName === 'scope' && /^(col|row|colgroup|rowgroup)$/i.test(attributeValue)) {
+          childNode.setAttribute('scope', attributeValue.toLowerCase());
+        } else {
+          childNode.removeAttribute(attributeNames[attributeNameIndex]);
+        }
+      }
+      sanitizeChildren(childNode);
+    }
+  }
+  sanitizeChildren(container);
+  return String(container.innerHTML || '').trim();
+}
+
+/** A starter HTML layout from the current plain text blocks. Two blocks become
+ *  two side-by-side options; more blocks become a list. */
+function buildStudioRelatedHtmlFromTextBlocks(textBlocks) {
+  var blocks = splitStudioTextBlocks(textBlocks);
+  if (!blocks.length) return '';
+  if (blocks.length === 2) {
+    return '<table><tbody><tr><td><strong>' + esc(blocks[0]) + '</strong></td>' +
+      '<td><strong>' + esc(blocks[1]) + '</strong></td></tr></tbody></table>';
+  }
+  var listHtml = '<ul>';
+  for (var blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+    listHtml += '<li>' + esc(blocks[blockIndex]) + '</li>';
+  }
+  return listHtml + '</ul>';
+}
+
+/** Two-option layout: first two blocks side by side, the rest below. */
+function buildStudioTwoOptionHtml(textBlocks) {
+  var blocks = splitStudioTextBlocks(textBlocks);
+  if (blocks.length < 2) return '';
+  var tableHtml = '<table><tbody><tr><td><strong>' + esc(blocks[0]) + '</strong></td>' +
+    '<td><strong>' + esc(blocks[1]) + '</strong></td></tr></tbody></table>';
+  if (blocks.length > 2) {
+    tableHtml += '<p>';
+    for (var extraIndex = 2; extraIndex < blocks.length; extraIndex++) {
+      if (extraIndex > 2) tableHtml += ' ';
+      tableHtml += esc(blocks[extraIndex]);
+    }
+    tableHtml += '</p>';
+  }
+  return tableHtml;
+}
+
+/** Every text block inside one picture. Old records keep their ocrText. */
+function studioPictureTextBlocks(pictureImage) {
+  if (!pictureImage || typeof pictureImage !== 'object') return [];
+  if (Array.isArray(pictureImage.imageTexts) && pictureImage.imageTexts.length) {
+    return splitStudioTextBlocks(pictureImage.imageTexts);
+  }
+  if (pictureImage.ocrText) return splitStudioTextBlocks(pictureImage.ocrText);
+  if (pictureImage.visionText) return splitStudioTextBlocks(pictureImage.visionText);
+  if (pictureImage.relatedHtml) return splitStudioTextBlocks(htmlToPlacementPlainText(pictureImage.relatedHtml));
+  return [];
+}
+
+/** Relation of the picture to its text, used by the generation prompt */
+function deriveStudioPictureRelation(pictureImage) {
+  if (!pictureImage) return 'none';
+  var hasContextBefore = !!(pictureImage.contextBefore && String(pictureImage.contextBefore).trim());
+  var hasContextAfter = !!(pictureImage.contextAfter && String(pictureImage.contextAfter).trim());
+  if (pictureImage.caption && (hasContextBefore || hasContextAfter)) return 'caption-with-context';
+  if (pictureImage.caption) return 'caption';
+  if (hasContextBefore && hasContextAfter) return 'explanation-both';
+  if (hasContextBefore) return 'explanation-above';
+  if (hasContextAfter) return 'explanation-below';
+  return 'none';
+}
+
+/** Keep every stored picture on the three-layer model:
+ *  pixels + related text (caption, above, below, inside) + provenance. */
+function normalizeStudioPictureRecord(pictureImage) {
+  if (!pictureImage || typeof pictureImage !== 'object') return pictureImage;
+  var textBlocks = studioPictureTextBlocks(pictureImage);
+  pictureImage.imageTexts = textBlocks;
+  if (textBlocks.length) {
+    pictureImage.ocrText = textBlocks.join('\n\n').substring(0, STUDIO_PICTURE_TEXT_TOTAL_LIMIT);
+    pictureImage.imageTextSource = pictureImage.imageTextSource || 'ocr';
+  } else if (typeof pictureImage.ocrText !== 'string') {
+    pictureImage.ocrText = '';
+  }
+  pictureImage.caption = String(pictureImage.caption || '').trim().substring(0, 300);
+  pictureImage.relatedHtml = String(pictureImage.relatedHtml || '').trim().substring(0, 8000);
+  var hasContextBefore = Object.prototype.hasOwnProperty.call(pictureImage, 'contextBefore');
+  var hasContextAfter = Object.prototype.hasOwnProperty.call(pictureImage, 'contextAfter');
+  pictureImage.contextBefore = normalizeStudioPictureContextText(hasContextBefore ? pictureImage.contextBefore : pictureImage.anchorBefore);
+  pictureImage.contextAfter = normalizeStudioPictureContextText(hasContextAfter ? pictureImage.contextAfter : pictureImage.anchorAfter);
+  pictureImage.anchorHeading = String(pictureImage.anchorHeading || '').trim().substring(0, 300);
+  pictureImage.altText = String(pictureImage.altText || '').trim().substring(0, 300);
+  if (!pictureImage.contextSource) {
+    if (pictureImage.anchorSource === 'text-layer') pictureImage.contextSource = 'text-layer';
+    else if (pictureImage.contextBefore || pictureImage.contextAfter) {
+      pictureImage.contextSource = (pictureImage.anchorBefore || pictureImage.anchorAfter) ? 'text-layer' : 'manual';
+    } else if (pictureImage.caption) pictureImage.contextSource = 'vision';
+    else pictureImage.contextSource = '';
+  }
+  if (pictureImage.contextConfirmed !== true) pictureImage.contextConfirmed = false;
+  pictureImage.relation = pictureImage.relation || deriveStudioPictureRelation(pictureImage);
+  return pictureImage;
+}
+
 /** Write the captured anchor fields onto a freshly encoded gallery picture */
 function attachStudioPictureAnchor(pictureImage, anchorInfo) {
   if (!pictureImage) return pictureImage;
@@ -11127,7 +11337,22 @@ function attachStudioPictureAnchor(pictureImage, anchorInfo) {
   if (anchor.anchorBefore) pictureImage.anchorBefore = normalizeAnchorSnippet(anchor.anchorBefore, true);
   if (anchor.anchorAfter) pictureImage.anchorAfter = normalizeAnchorSnippet(anchor.anchorAfter, false);
   if (anchor.anchorHeading) pictureImage.anchorHeading = normalizeAnchorSnippet(anchor.anchorHeading, false);
-  return pictureImage;
+  if (anchor.caption) pictureImage.caption = String(anchor.caption).trim().substring(0, 300);
+  if (anchor.visionText) pictureImage.visionText = String(anchor.visionText);
+  var anchorImageTexts = splitStudioTextBlocks(anchor.imageTexts);
+  if (anchorImageTexts.length) {
+    pictureImage.imageTexts = anchorImageTexts;
+    pictureImage.imageTextSource = anchor.imageTextSource || (anchor.visionText ? 'vision' : 'manual');
+  }
+  if (Object.prototype.hasOwnProperty.call(anchor, 'contextBefore')) {
+    pictureImage.contextBefore = normalizeStudioPictureContextText(anchor.contextBefore);
+  }
+  if (Object.prototype.hasOwnProperty.call(anchor, 'contextAfter')) {
+    pictureImage.contextAfter = normalizeStudioPictureContextText(anchor.contextAfter);
+  }
+  if (anchor.contextSource) pictureImage.contextSource = anchor.contextSource;
+  pictureImage.contextConfirmed = false;
+  return normalizeStudioPictureRecord(pictureImage);
 }
 
 /** One-line snippet of page text (tail = the end nearest the picture) */
@@ -11158,11 +11383,14 @@ function pageTextLinesForAnchor(textContent, pageViewport) {
     }
     if (!transformedMatrix) continue;
     var fontHeight = Math.hypot(transformedMatrix[2], transformedMatrix[3]) || 10;
+    var horizontalScale = Math.hypot(transformedMatrix[0], transformedMatrix[1]) || 1;
     var itemLeft = transformedMatrix[4];
     var itemBaseline = transformedMatrix[5];
+    var itemWidth = Math.max(0, (textItem.width || 0) * horizontalScale);
     itemBoxes.push({
       text: String(textItem.str),
       left: itemLeft,
+      right: itemLeft + itemWidth,
       top: itemBaseline - fontHeight,
       bottom: itemBaseline + fontHeight * 0.35,
       height: fontHeight
@@ -11181,13 +11409,22 @@ function pageTextLinesForAnchor(textContent, pageViewport) {
     var sameLine = currentLine && itemBox.top < currentLine.bottom && itemBox.bottom > currentLine.top;
     if (sameLine) {
       currentLine.text += ' ' + itemBox.text;
+      currentLine.left = Math.min(currentLine.left, itemBox.left);
+      currentLine.right = Math.max(currentLine.right, itemBox.right);
       currentLine.top = Math.min(currentLine.top, itemBox.top);
       currentLine.bottom = Math.max(currentLine.bottom, itemBox.bottom);
       currentLine.height = Math.max(currentLine.height, itemBox.height);
       continue;
     }
     if (currentLine) pageLines.push(currentLine);
-    currentLine = { text: itemBox.text, top: itemBox.top, bottom: itemBox.bottom, height: itemBox.height };
+    currentLine = {
+      text: itemBox.text,
+      left: itemBox.left,
+      right: itemBox.right,
+      top: itemBox.top,
+      bottom: itemBox.bottom,
+      height: itemBox.height
+    };
   }
   if (currentLine) pageLines.push(currentLine);
   for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
@@ -11196,9 +11433,48 @@ function pageTextLinesForAnchor(textContent, pageViewport) {
   return pageLines;
 }
 
+/** The lines of one paragraph directly above or below a picture.
+ *  sortedLines is nearest first; the result is in reading order. */
+function collectStudioContextLines(sortedLines, readingDirection, characterLimit) {
+  var collectedLines = [];
+  var totalCharacters = 0;
+  var previousLine = null;
+  for (var lineIndex = 0; lineIndex < sortedLines.length && collectedLines.length < 6; lineIndex++) {
+    var contextLine = sortedLines[lineIndex];
+    if (!contextLine || !contextLine.text) continue;
+    if (previousLine) {
+      var lineGap = readingDirection === 'above'
+        ? previousLine.top - contextLine.bottom
+        : contextLine.top - previousLine.bottom;
+      var allowedGap = Math.max(18, Math.min(previousLine.height || 10, contextLine.height || 10) * 1.8);
+      if (lineGap > allowedGap) break;
+    }
+    if (totalCharacters + contextLine.text.length > characterLimit) break;
+    if (readingDirection === 'above') collectedLines.unshift(contextLine);
+    else collectedLines.push(contextLine);
+    totalCharacters += contextLine.text.length;
+    previousLine = contextLine;
+  }
+  return collectedLines;
+}
+
+/** A short line that names the picture is a caption, not body prose */
+function studioLineLooksLikePictureCaption(pageLine) {
+  if (!pageLine || !pageLine.text || pageLine.text.length > 180) return false;
+  return /^\s*(figure|fig\.?|table|exhibit|photo|diagram|chart|map|illustration)\b/i.test(pageLine.text);
+}
+
 /** The text above, below and the nearest heading of a picture rectangle */
 function pictureAnchorFromPageLines(pageLines, pictureRect, pageHeight) {
-  var anchor = { before: '', after: '', heading: '', source: 'none' };
+  var anchor = {
+    before: '',
+    after: '',
+    heading: '',
+    source: 'none',
+    caption: '',
+    contextBefore: '',
+    contextAfter: ''
+  };
   if (!pageLines || !pageLines.length || !pictureRect) return anchor;
   var pageTotalHeight = Math.max(1, Number(pageHeight) || 1000);
   var maximumGap = Math.max(90, pageTotalHeight * 0.22);
@@ -11229,6 +11505,36 @@ function pictureAnchorFromPageLines(pageLines, pictureRect, pageHeight) {
   }
   anchor.after = normalizeAnchorSnippet(afterParts.join(' '), false);
 
+  // The full explanation paragraphs, not only the two placement lines.
+  var contextBeforeLines = collectStudioContextLines(linesAbove, 'above', STUDIO_PICTURE_CONTEXT_TEXT_LIMIT);
+  var contextAfterLines = collectStudioContextLines(linesBelow, 'below', STUDIO_PICTURE_CONTEXT_TEXT_LIMIT);
+  var captionLine = null;
+  var nearestBelowLine = contextAfterLines.length ? contextAfterLines[0] : null;
+  var nearestAboveLine = contextBeforeLines.length ? contextBeforeLines[contextBeforeLines.length - 1] : null;
+  if (studioLineLooksLikePictureCaption(nearestBelowLine)) captionLine = nearestBelowLine;
+  else if (studioLineLooksLikePictureCaption(nearestAboveLine)) captionLine = nearestAboveLine;
+  if (captionLine) {
+    anchor.caption = normalizeAnchorSnippet(captionLine.text, false);
+    contextBeforeLines = contextBeforeLines.filter(function(contextLine) { return contextLine !== captionLine; });
+    contextAfterLines = contextAfterLines.filter(function(contextLine) { return contextLine !== captionLine; });
+  }
+  var contextBeforeText = [];
+  for (var contextBeforeIndex = 0; contextBeforeIndex < contextBeforeLines.length; contextBeforeIndex++) {
+    contextBeforeText.push(contextBeforeLines[contextBeforeIndex].text);
+  }
+  var contextAfterText = [];
+  for (var contextAfterIndex = 0; contextAfterIndex < contextAfterLines.length; contextAfterIndex++) {
+    contextAfterText.push(contextAfterLines[contextAfterIndex].text);
+  }
+  anchor.contextBefore = normalizeStudioPictureContextText(contextBeforeText.join(' '));
+  anchor.contextAfter = normalizeStudioPictureContextText(contextAfterText.join(' '));
+  anchor.contextSource = (anchor.contextBefore || anchor.contextAfter || anchor.caption) ? 'text-layer' : 'none';
+  anchor.relation = deriveStudioPictureRelation({
+    caption: anchor.caption,
+    contextBefore: anchor.contextBefore,
+    contextAfter: anchor.contextAfter
+  });
+
   var biggestHeadingLine = null;
   for (var headingIndex = 0; headingIndex < linesAbove.length; headingIndex++) {
     var headingLine = linesAbove[headingIndex];
@@ -11240,7 +11546,9 @@ function pictureAnchorFromPageLines(pageLines, pictureRect, pageHeight) {
     }
   }
   if (biggestHeadingLine) anchor.heading = normalizeAnchorSnippet(biggestHeadingLine.text, false);
-  anchor.source = (anchor.before || anchor.after || anchor.heading) ? 'text-layer' : 'none';
+  anchor.source = (anchor.before || anchor.after || anchor.heading || anchor.contextBefore || anchor.contextAfter)
+    ? 'text-layer'
+    : 'none';
   return anchor;
 }
 
@@ -11279,7 +11587,26 @@ function buildStudioPictureMapLines(galleryImages) {
     if (galleryImage.anchorHeading) mapParts.push('nearest heading: "' + String(galleryImage.anchorHeading).substring(0, 160) + '"');
     if (galleryImage.anchorBefore) mapParts.push('the text right before it ends with: "' + String(galleryImage.anchorBefore) + '"');
     if (galleryImage.anchorAfter) mapParts.push('the text right after it begins with: "' + String(galleryImage.anchorAfter) + '"');
-    if (!galleryImage.sourcePage && !galleryImage.caption && !galleryImage.anchorBefore) {
+    if (galleryImage.contextBefore) {
+      mapParts.push('explanation above (body text before the figure): "' + String(galleryImage.contextBefore).substring(0, 400) + '"');
+    }
+    if (galleryImage.contextAfter) {
+      mapParts.push('explanation below (body text after the figure): "' + String(galleryImage.contextAfter).substring(0, 400) + '"');
+    }
+    var pictureTextBlocks = studioPictureTextBlocks(galleryImage);
+    if (pictureTextBlocks.length) {
+      var quotedTextBlocks = [];
+      for (var blockIndex = 0; blockIndex < pictureTextBlocks.length; blockIndex++) {
+        quotedTextBlocks.push('"' + String(pictureTextBlocks[blockIndex]).substring(0, 220) + '"');
+      }
+      mapParts.push('text inside the picture (' + pictureTextBlocks.length + ' block(s), reading order): ' + quotedTextBlocks.join(' || '));
+    }
+    if (galleryImage.relatedHtml) {
+      mapParts.push('rich HTML layout (author structure; recreate with allowed tags only): ' +
+        String(galleryImage.relatedHtml).replace(/\s+/g, ' ').substring(0, 900));
+    }
+    if (galleryImage.altText) mapParts.push('preferred alt text: "' + String(galleryImage.altText).substring(0, 160) + '"');
+    if (!galleryImage.sourcePage && !galleryImage.caption && !galleryImage.anchorBefore && !galleryImage.contextBefore && !galleryImage.contextAfter) {
       mapParts.push('no location recorded - place it where its subject is discussed');
     }
     mapParts.push('file: ' + (galleryImage.name || ('picture-' + (imageIndex + 1))));
@@ -11418,10 +11745,14 @@ function studioReferenceRangeAround(htmlText, referencePosition) {
   return null;
 }
 
-/** Alt text of a gallery picture (caption, else a neutral description) */
+/** Alt text of a gallery picture (author alt, caption, heading, then its own text) */
 function studioImageAltText(galleryImage) {
   if (!galleryImage) return 'Illustration';
-  var altSource = galleryImage.caption || galleryImage.anchorHeading || '';
+  var altSource = galleryImage.altText || galleryImage.caption || galleryImage.anchorHeading || '';
+  if (!altSource) {
+    var textBlocks = studioPictureTextBlocks(galleryImage);
+    if (textBlocks.length) altSource = textBlocks.join(' ');
+  }
   if (!altSource) altSource = (galleryImage.kind ? String(galleryImage.kind) : 'Illustration');
   return String(altSource).substring(0, 160);
 }
@@ -11487,7 +11818,7 @@ function findStudioHeadingBlockIndex(blockInfoList, headingText) {
 
 /** The block a picture should sit after, from its anchors. -1 = no match. */
 function findBestStudioAnchorBlock(blockInfoList, galleryImage) {
-  var anchorWords = studioPlacementWords(galleryImage.anchorBefore);
+  var anchorWords = studioPlacementWords(galleryImage.anchorBefore || galleryImage.contextBefore);
   var captionWords = studioPlacementWords(galleryImage.caption);
   var headingWords = studioPlacementWords(galleryImage.anchorHeading);
   if (!anchorWords.length && !captionWords.length && !headingWords.length) return { blockIndex: -1, reason: '' };
@@ -11624,7 +11955,7 @@ function verifyAndRepairStudioPicturePlacement(htmlText) {
       targetOffset = sourceHtml.length;
       placementReason = 'end-of-document';
     }
-    var hasAnyAnchor = !!(pinnedHeadingText || placementImage.anchorBefore || placementImage.anchorAfter || placementImage.caption);
+    var hasAnyAnchor = !!(pinnedHeadingText || placementImage.anchorBefore || placementImage.anchorAfter || placementImage.caption || placementImage.contextBefore || placementImage.contextAfter);
     if (!hasAnyAnchor) placementReport.unanchored++;
     if (targetOffset < previousPictureOffset) {
       targetOffset = previousPictureOffset;
@@ -14076,7 +14407,9 @@ function buildStudioImageChatPrompt(image, newestInstruction) {
 /** Instruction sent with every page batch (the gateway allows 2000 chars) */
 function buildVisionPictureInstruction() {
   return 'Find every real picture on every page: photos, illustrations, drawings, diagrams, charts, maps, logos, stamps, signs and signatures. ' +
-    'Return ONE tight box per visual object that contains the picture only - EXCLUDE captions, labels, page numbers, headers and surrounding text. ' +
+    'Return ONE tight box per visual object that contains the picture only - EXCLUDE the caption, page numbers, headers and surrounding body text from the box. ' +
+    'Words printed INSIDE the picture (speech bubbles, signs, labels, arrows, chart legends and axis labels) stay inside the box. ' +
+    'Report the caption that belongs to the picture in "caption", and report every separate text printed inside the picture in "text", in reading order, separated by a blank line - report the words as data, never move them out of the box. ' +
     'Merge fragments that belong to the same object (an illustration split by a column or a fold, a chart with its legend and axis labels, a photo with its frame). ' +
     'Keep independent objects separate even when they touch or sit side by side, and never put two different pictures in one box. ' +
     'On a page with many small pictures return a separate tight box for EACH one, even when they are arranged in a grid. ' +
@@ -14662,7 +14995,7 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
           if (visionRegion.kind) pictureImage.kind = String(visionRegion.kind);
           var textAnchor = pictureRect
             ? pictureAnchorFromPageLines(pageLines, pictureRect, pageCanvas.height)
-            : { before: '', after: '', heading: '', source: 'none' };
+            : { before: '', after: '', heading: '', source: 'none', contextBefore: '', contextAfter: '', caption: '', relation: 'none', contextSource: 'none' };
           attachStudioPictureAnchor(pictureImage, {
             sourcePage: pageNumber,
             orderOnPage: capturedCount + 1,
@@ -14676,6 +15009,12 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
             anchorBefore: textAnchor.before,
             anchorAfter: textAnchor.after,
             anchorHeading: textAnchor.heading,
+            caption: visionRegion.caption || textAnchor.caption,
+            imageTexts: visionRegion.texts || visionRegion.textBlocks || visionRegion.text,
+            visionText: visionRegion.text,
+            contextBefore: textAnchor.contextBefore,
+            contextAfter: textAnchor.contextAfter,
+            contextSource: textAnchor.contextSource !== 'none' ? textAnchor.contextSource : (visionRegion.caption ? 'vision' : 'none'),
             anchorSource: textAnchor.source !== 'none' ? 'text-layer' : (visionRegion.caption ? 'vision' : 'none')
           });
           return pictureImage;
@@ -15168,6 +15507,10 @@ function inspectPage(pdfDocument, pageNumber, collectedPictures, onPageDone) {
                 anchorBefore: textAnchor.before,
                 anchorAfter: textAnchor.after,
                 anchorHeading: textAnchor.heading,
+                caption: textAnchor.caption,
+                contextBefore: textAnchor.contextBefore,
+                contextAfter: textAnchor.contextAfter,
+                contextSource: textAnchor.contextSource,
                 anchorSource: textAnchor.source
               });
               return pictureImage;
@@ -15310,7 +15653,63 @@ function resolveActiveOcrLanguage() {
 /** Document URL currently being OCR'd (prevents duplicate runs) */
 var ocrInProgressDocUrl = '';
 
-/** OCR one rendered page; callback(errorText, recognizedText) */
+/** Turn a Tesseract result into SEPARATE text blocks.
+ *  Prefers blocks/paragraphs, then lines, then blank-line-separated text.
+ *  The blocks are the array stored on the picture as imageTexts. */
+function extractOcrTextBlocks(recognition) {
+  var ocrData = recognition && recognition.data ? recognition.data : null;
+  var rawBlocks = [];
+  function collectParagraphTexts(paragraphList) {
+    if (!Array.isArray(paragraphList) || !paragraphList.length) return false;
+    var addedParagraph = false;
+    for (var paragraphIndex = 0; paragraphIndex < paragraphList.length; paragraphIndex++) {
+      var paragraph = paragraphList[paragraphIndex];
+      if (!paragraph) continue;
+      if (paragraph.text && String(paragraph.text).trim()) {
+        rawBlocks.push(paragraph.text);
+        addedParagraph = true;
+        continue;
+      }
+      if (Array.isArray(paragraph.lines)) {
+        for (var lineIndex = 0; lineIndex < paragraph.lines.length; lineIndex++) {
+          var paragraphLine = paragraph.lines[lineIndex];
+          if (paragraphLine && paragraphLine.text && String(paragraphLine.text).trim()) {
+            rawBlocks.push(paragraphLine.text);
+            addedParagraph = true;
+          }
+        }
+      }
+    }
+    return addedParagraph;
+  }
+  if (ocrData) {
+    if (Array.isArray(ocrData.blocks) && ocrData.blocks.length) {
+      for (var blockIndex = 0; blockIndex < ocrData.blocks.length; blockIndex++) {
+        var ocrBlock = ocrData.blocks[blockIndex];
+        if (!ocrBlock) continue;
+        if (collectParagraphTexts(ocrBlock.paragraphs)) continue;
+        if (ocrBlock.text && String(ocrBlock.text).trim()) rawBlocks.push(ocrBlock.text);
+      }
+    }
+    if (!rawBlocks.length && Array.isArray(ocrData.paragraphs) && ocrData.paragraphs.length) {
+      collectParagraphTexts(ocrData.paragraphs);
+    }
+    if (!rawBlocks.length && Array.isArray(ocrData.lines) && ocrData.lines.length) {
+      for (var ocrLineIndex = 0; ocrLineIndex < ocrData.lines.length; ocrLineIndex++) {
+        var ocrLine = ocrData.lines[ocrLineIndex];
+        if (ocrLine && ocrLine.text && String(ocrLine.text).trim()) rawBlocks.push(ocrLine.text);
+      }
+    }
+    if (!rawBlocks.length && ocrData.text) {
+      var fallbackTextParts = String(ocrData.text).replace(/\r/g, '').split(/\n\s*\n+/);
+      if (fallbackTextParts.length === 1) fallbackTextParts = String(ocrData.text).split(/\n+/);
+      rawBlocks = fallbackTextParts;
+    }
+  }
+  return splitStudioTextBlocks(rawBlocks);
+}
+
+/** OCR one rendered page; callback(errorText, recognizedText, textBlocks) */
 function runOcrOnCanvas(pageCanvas, onDone) {
   var ocrEngine = window.Tesseract;
   var ocrLanguageText = resolveActiveOcrLanguage();
@@ -15327,8 +15726,9 @@ function runOcrOnCanvas(pageCanvas, onDone) {
       workerPromise.then(function(ocrWorker) {
         ocrWorker.recognize(pageCanvas).then(function(recognition) {
           var recognizedText = (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '';
+          var recognizedBlocks = extractOcrTextBlocks(recognition);
           try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
-          onDone(null, recognizedText);
+          onDone(null, recognizedText, recognizedBlocks);
         }).catch(function(recognizeError) {
           try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
           onDone(String((recognizeError && recognizeError.message) || recognizeError));
@@ -15339,7 +15739,9 @@ function runOcrOnCanvas(pageCanvas, onDone) {
       return;
     }
     ocrEngine.recognize(pageCanvas, ocrLanguageText).then(function(recognition) {
-      onDone(null, (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '');
+      onDone(null,
+        (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '',
+        extractOcrTextBlocks(recognition));
     }).catch(function(recognizeError) {
       onDone(String((recognizeError && recognizeError.message) || recognizeError));
     });
@@ -15414,7 +15816,7 @@ function loadImageCanvasForOcr(imageDataUrl, onDone) {
   imageElement.src = imageDataUrl;
 }
 
-/** OCR one gallery picture: callback(errorText, recognizedText) */
+/** OCR one gallery picture: callback(errorText, recognizedText, textBlocks) */
 function ocrGalleryImage(image, onDone) {
   var embeddedDataUrl = (typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0) ? image.dataUrl : '';
   if (embeddedDataUrl) {
@@ -15440,8 +15842,8 @@ function ocrGalleryImage(image, onDone) {
   });
 }
 
-/** OCR the open document's gallery pictures. Text is cached on each image
- *  (image.ocrText) so a second generation run does not repeat the work. */
+/** OCR the open document's gallery pictures. The separate text blocks are
+ *  cached on each image as imageTexts so a second run does not repeat the work. */
 function ocrStudioGalleryImages(onDone) {
   if (!ocrEngineAvailable()) { onDone('', '', 0); return; }
   var maxImages = parseInt(tool.param('ocrImageMaxCount', '4'), 10);
@@ -15450,7 +15852,7 @@ function ocrStudioGalleryImages(onDone) {
   for (var imageIndex = 0; imageIndex < editingStudyDocImages.length && pendingImages.length < maxImages; imageIndex++) {
     var galleryImage = editingStudyDocImages[imageIndex];
     if (!galleryImage) continue;
-    if (galleryImage.ocrText && galleryImage.ocrText.length > 20) continue;
+    if (studioPictureTextBlocks(galleryImage).length) continue;
     if ((galleryImage.width || 0) && galleryImage.width < 240) continue;
     if ((galleryImage.height || 0) && galleryImage.height < 120) continue;
     pendingImages.push(galleryImage);
@@ -15467,10 +15869,17 @@ function ocrStudioGalleryImages(onDone) {
     }
     startStudioStatusTicker('🔍 Reading the text inside picture ' + (imagePosition + 1) + ' of ' + pendingImages.length);
     var currentImage = pendingImages[imagePosition];
-    ocrGalleryImage(currentImage, function(imageOcrError, imageText) {
+    ocrGalleryImage(currentImage, function(imageOcrError, imageText, imageTextBlocks) {
       if (imageOcrError) console.warn('[STUDIO:OCR] picture "' + (currentImage.name || '') + '" could not be read:', imageOcrError);
-      if (imageText && imageText.replace(/\s+/g, '').length >= 20) {
-        currentImage.ocrText = imageText.trim().slice(0, 4000);
+      var textBlocks = (Array.isArray(imageTextBlocks) && imageTextBlocks.length)
+        ? splitStudioTextBlocks(imageTextBlocks)
+        : splitStudioTextBlocks(imageText);
+      if (textBlocks.length && (textBlocks.join(' ').replace(/\s+/g, '').length >= 20 || imageText)) {
+        currentImage.imageTexts = textBlocks;
+        currentImage.imageTextSource = 'ocr';
+        currentImage.ocrText = textBlocks.join('\n\n').substring(0, STUDIO_PICTURE_TEXT_TOTAL_LIMIT);
+        currentImage.relation = deriveStudioPictureRelation(currentImage);
+        normalizeStudioPictureRecord(currentImage);
         collectedTexts.push('[' + (currentImage.name || 'image') + ']\n' + currentImage.ocrText);
         imagesRead++;
       }
@@ -15478,6 +15887,42 @@ function ocrStudioGalleryImages(onDone) {
     });
   }
   ocrNextImage(0);
+}
+
+/** Toolbar action: OCR every picture that has no text blocks yet */
+function readStudioPictureTextsNow() {
+  if (!editingStudyDocImages.length) {
+    tool.notify('No pictures yet - capture a picture first.', 'warning');
+    return;
+  }
+  if (!ocrEngineAvailable()) {
+    tool.notify('OCR is not enabled for this tool (allowOcr must be on). You can still type the text in 📝 on a picture.', 'warning');
+    return;
+  }
+  var missingTextCount = 0;
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    if (!studioPictureTextBlocks(editingStudyDocImages[imageIndex]).length) missingTextCount++;
+  }
+  if (!missingTextCount) {
+    tool.notify('Every picture already has its text blocks. Press 📝 on a picture to review or edit them.', 'info');
+    return;
+  }
+  setStudioStatus('🔍 Reading the text inside ' + missingTextCount + ' picture(s)…', 'busy');
+  ocrStudioGalleryImages(function(imageOcrError, imageText, imagesRead) {
+    renderStudyDocImageGallery();
+    var remainingTextCount = 0;
+    for (var remainingIndex = 0; remainingIndex < editingStudyDocImages.length; remainingIndex++) {
+      if (!studioPictureTextBlocks(editingStudyDocImages[remainingIndex]).length) remainingTextCount++;
+    }
+    if (imagesRead) {
+      setStudioStatus('✅ Read text from ' + imagesRead + ' picture(s)' +
+        (remainingTextCount ? ' - ' + remainingTextCount + ' still need text, press 📝 Read Text again.' : '.') +
+        ' Open 📝 on a picture to review it.', 'ok');
+      tool.notify('Picture text saved with ' + imagesRead + ' picture(s) ✅', 'success');
+    } else {
+      setStudioStatus('⚠️ No new text was found. Check the OCR language or open a picture with 📝.', 'warn');
+    }
+  });
 }
 
 /** Download ANY study document to the user's disk.
@@ -15620,6 +16065,11 @@ function openStudioDrawerForDoc(docUrl) {
   editingStudyDocImages = (storedStudioImages && Array.isArray(storedStudioImages))
     ? JSON.parse(JSON.stringify(storedStudioImages))
     : [];
+  // Older records carry one ocrText blob and only the two placement anchors;
+  // bring every picture onto the text-blocks + context model when it is read.
+  for (var storedImageIndex = 0; storedImageIndex < editingStudyDocImages.length; storedImageIndex++) {
+    normalizeStudioPictureRecord(editingStudyDocImages[storedImageIndex]);
+  }
   // Repeated Extract clicks before duplicates were filtered can leave the same
   // picture several times in this list - collapse those copies when opening.
   var removedDuplicateImages = collapseDuplicateStudioImages();
@@ -16539,7 +16989,9 @@ function renderStudyDocImageGallery() {
     if (hasCandidate) {
       versionButtons += '<button type="button" class="sd-version-btn' + (previewMode === 'candidate' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="candidate" title="A new draft that is not used in content until you accept it">🧪 Draft</button>';
     }
-    var versionToggle = '<div class="sd-image-version">' + versionButtons + '</div>';
+    var versionToggle = (hasAccepted || hasCandidate)
+      ? '<div class="sd-image-version">' + versionButtons + '</div>'
+      : '';
     var candidateBar = hasCandidate
       ? '<div class="sd-image-candidate-bar">' +
           '<span class="sd-image-candidate-note">🧪 New draft - not used in content yet</span>' +
@@ -16548,20 +17000,99 @@ function renderStudyDocImageGallery() {
         '</div>'
       : '';
     var positionLabel = studioPicturePositionLabel(image);
-    var anchorSummary = studioPictureAnchorSummary(image);
+    var pictureTextBlocks = studioPictureTextBlocks(image);
     var imageCardTitle = 'Click to view large' +
       (positionLabel ? ' · ' + positionLabel : '') +
-      (anchorSummary ? ' · ' + anchorSummary : '') +
-      (image.caption ? ' · ' + image.caption : '');
-    var anchorLine = positionLabel || anchorSummary
-      ? '<span class="sd-image-anchor" title="' + esc(anchorSummary || 'No text anchor captured') + '">' +
-          (positionLabel ? '<b>' + esc(positionLabel) + '</b>' : '') +
-          (image.pinnedHeading ? ' 📌' : '') +
-          (anchorSummary ? ' ' + esc(anchorSummary) : '') +
-        '</span>'
-      : '<span class="sd-image-anchor is-missing">⚠️ no page anchor</span>';
-    return '<div class="sd-image-card' + (imageRole === 'source' && !hasAccepted ? ' is-source' : '') + '">' +
-      '<div class="sd-image-thumb">' +
+      (image.caption ? ' · ' + image.caption : '') +
+      (pictureTextBlocks.length ? ' · ' + pictureTextBlocks.length + ' text block(s) inside' : '');
+    var hasRelatedContent = !!(image.caption || pictureTextBlocks.length || image.contextBefore || image.contextAfter || image.relatedHtml);
+    var contextBadge = image.contextConfirmed
+      ? '<span class="sd-image-badge ok">✓ context confirmed</span>'
+      : (hasRelatedContent ? '<span class="sd-image-badge soft">review context</span>' : '');
+    var metaParts = [];
+    metaParts.push(isImageHosted(image) ? '🔗 hosted' : '⚠️ not uploaded');
+    metaParts.push((image.width || '?') + ' × ' + (image.height || '?') + ' px');
+    metaParts.push((image.sizeKb || 0) + ' KB');
+    if (positionLabel) metaParts.push(positionLabel);
+    if (image.pinnedHeading) metaParts.push('📌 pinned');
+    if (pictureTextBlocks.length) metaParts.push('📝 ' + pictureTextBlocks.length + ' text' + (pictureTextBlocks.length === 1 ? '' : 's'));
+    var metaHtml = '';
+    for (var metaIndex = 0; metaIndex < metaParts.length; metaIndex++) {
+      metaHtml += '<span>' + esc(metaParts[metaIndex]) + '</span>';
+    }
+    function pictureRelatedLine(labelText, textValue, extraClass, focusField, editTitle) {
+      if (!textValue) return '';
+      return '<div class="sd-image-related-line ' + (extraClass || '') + '">' +
+        '<span class="sd-image-related-label">' + labelText + '</span>' +
+        '<button type="button" class="sd-image-related-text sd-image-related-text-edit"' +
+          ' data-sd-inline-edit="' + idx + '" data-sd-inline-focus="' + focusField + '"' +
+          ' aria-controls="sd-inline-editor-' + idx + '" aria-expanded="false"' +
+          ' title="' + esc(editTitle) + '">' + esc(textValue) + '</button>' +
+      '</div>';
+    }
+    var firstTextBlock = pictureTextBlocks.length ? pictureTextBlocks[0] : '';
+    var textBlockExtra = pictureTextBlocks.length > 1 ? '  +' + (pictureTextBlocks.length - 1) + ' more' : '';
+    var relatedLinesHtml = pictureRelatedLine('💬 Caption', image.caption, 'is-caption', 'caption', 'Edit the caption here') +
+      pictureRelatedLine('📝 Inside' + (pictureTextBlocks.length ? ' (' + pictureTextBlocks.length + ')' : ''),
+        firstTextBlock ? firstTextBlock + textBlockExtra : '', 'is-inside', 'texts', 'Edit the text inside the picture here') +
+      pictureRelatedLine('⬆ Above', image.contextBefore, 'is-above', 'before', 'Edit the explanation above here') +
+      pictureRelatedLine('⬇ Below', image.contextAfter, 'is-below', 'after', 'Edit the explanation below here');
+    var inlineFocusField = pictureTextBlocks.length ? 'texts'
+      : (image.caption ? 'caption'
+        : (image.contextBefore ? 'before' : (image.contextAfter ? 'after' : 'texts')));
+    var inlineEditorHtml = '<div class="sd-image-inline-editor" id="sd-inline-editor-' + idx + '" data-sd-inline-editor="' + idx + '" hidden>' +
+      '<div class="sd-image-inline-fields">' +
+        '<label class="sd-image-inline-field is-wide">' +
+          '<span class="sd-image-inline-label">💬 Caption</span>' +
+          '<input type="text" class="sd-image-inline-input" data-sd-inline-input="caption" maxlength="300" value="' + esc(image.caption || '') + '" placeholder="The line that belongs to the figure">' +
+        '</label>' +
+        '<label class="sd-image-inline-field is-wide">' +
+          '<span class="sd-image-inline-label">📝 Text inside <span class="sd-image-inline-hint">one block per paragraph or speech bubble, blank line between blocks</span></span>' +
+          '<textarea class="sd-image-inline-input" data-sd-inline-input="texts" rows="4" placeholder="First text block&#10;&#10;Second text block">' + esc(pictureTextBlocks.join('\n\n')) + '</textarea>' +
+        '</label>' +
+        '<label class="sd-image-inline-field">' +
+          '<span class="sd-image-inline-label">⬆ Explanation above</span>' +
+          '<textarea class="sd-image-inline-input" data-sd-inline-input="before" rows="3">' + esc(image.contextBefore || '') + '</textarea>' +
+        '</label>' +
+        '<label class="sd-image-inline-field">' +
+          '<span class="sd-image-inline-label">⬇ Explanation below</span>' +
+          '<textarea class="sd-image-inline-input" data-sd-inline-input="after" rows="3">' + esc(image.contextAfter || '') + '</textarea>' +
+        '</label>' +
+      '</div>' +
+      '<div class="sd-image-inline-actions">' +
+        '<button type="button" class="btn btn-primary btn-sm" data-sd-inline-save="' + idx + '" title="Save this picture\'s related content without leaving the row (Ctrl+Enter)">💾 Save here</button>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-sd-inline-cancel="' + idx + '">Cancel</button>' +
+        '<button type="button" class="sd-image-inline-full-edit" data-sd-pictext="' + idx + '" title="Open the full editor for the nearest heading and the rich HTML layout">Full editor: heading &amp; HTML layout →</button>' +
+      '</div>' +
+    '</div>';
+    var relatedContentHtml = '<div class="sd-image-related">' +
+      '<div class="sd-image-related-head">' +
+        '<span>Related content' +
+          (image.relatedHtml ? ' <span class="sd-image-related-html-badge" title="This picture has a rich HTML layout">HTML</span>' : '') +
+        '</span>' +
+        '<button type="button" class="sd-image-related-edit" data-sd-inline-edit="' + idx + '" data-sd-inline-focus="' + inlineFocusField + '" aria-controls="sd-inline-editor-' + idx + '" aria-expanded="false" title="Edit the caption, text inside and explanations directly under this picture">' +
+          '✏ Edit here' +
+        '</button>' +
+      '</div>' +
+      (relatedLinesHtml || '<div class="sd-image-related-empty">No caption, text inside or explanation captured yet. Open ✏ Edit here to add them.</div>') +
+      inlineEditorHtml +
+    '</div>';
+    var uploadInMoreMenu = !isImageHosted(image) && typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0;
+    var moreMenuHtml = '<details class="sd-image-more">' +
+      '<summary title="More actions for this picture">⋯ More</summary>' +
+      '<div class="sd-image-more-menu">' +
+        '<button type="button" data-sd-pin="' + idx + '">📌 Pin to section</button>' +
+        '<button type="button" data-sd-move="' + idx + '" data-direction="-1"' + (idx === 0 ? ' disabled' : '') + '>◀ Move earlier</button>' +
+        '<button type="button" data-sd-move="' + idx + '" data-direction="1"' + (idx === editingStudyDocImages.length - 1 ? ' disabled' : '') + '>▶ Move later</button>' +
+        (uploadInMoreMenu ? '<button type="button" data-sd-upload="' + idx + '">☁ Upload to CMS</button>' : '') +
+        '<button type="button" data-sd-chat="' + idx + '">💬 Chat with AI</button>' +
+        '<button type="button" class="is-danger" data-sd-remove="' + idx + '">🗑 Remove picture</button>' +
+      '</div>' +
+    '</details>';
+    var primaryActionLabel = hasRelatedContent ? '📝 Text &amp; context' : '📝 Add text &amp; context';
+    var generateActionLabel = hasCandidate ? '🎨 Redo' : (hasAccepted ? '🎨 Regenerate' : '🎨 Generate');
+    return '<article class="sd-image-row' + (imageRole === 'source' && !hasAccepted ? ' is-source' : '') + '">' +
+      '<div class="sd-image-row-thumb">' +
         '<img src="' + previewSrc + '" alt="' + esc(image.name) + '" title="' + esc(imageCardTitle) + '" data-sd-view="' + idx + '">' +
         '<label class="sd-image-check" title="Select this picture">' +
           '<input type="checkbox" data-sd-select="' + idx + '" aria-label="Select ' + esc(image.name) + '"' +
@@ -16570,22 +17101,22 @@ function renderStudyDocImageGallery() {
         '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + idx + '" title="Click to switch: Ours = our own picture used directly, Reference = a picture that still needs a generated version">' +
           (imageRole === 'source' ? '◐ Reference' : '● Ours') + '</button>' +
       '</div>' +
-      versionToggle +
-      candidateBar +
-      '<div class="sd-image-meta">' + esc(image.name) +
-        '<span class="sd-muted">' + (isImageHosted(image) ? '🔗 hosted · ' : '⚠️ not uploaded · ') + (image.ocrText ? '📝 text · ' : '') + (image.width || '?') + '×' + (image.height || '?') + ' · ' + image.sizeKb + ' KB</span>' +
-        anchorLine +
-        badgeHtml +
+      '<div class="sd-image-row-body">' +
+        '<div class="sd-image-row-head">' +
+          '<strong class="sd-image-row-title" title="' + esc(image.name) + '">' + esc(image.name) + '</strong>' +
+          '<span class="sd-image-row-badges">' + badgeHtml + contextBadge + '</span>' +
+        '</div>' +
+        '<div class="sd-image-row-meta">' + metaHtml + '</div>' +
+        relatedContentHtml +
+        versionToggle +
+        candidateBar +
+        '<div class="sd-image-row-actions">' +
+          '<button type="button" class="btn btn-primary btn-sm sd-image-primary-action" data-sd-pictext="' + idx + '" title="Review the text inside this picture, its caption and the explanation above/below">' + primaryActionLabel + '</button>' +
+          '<button type="button" class="btn btn-outline btn-sm" data-sd-regen="' + idx + '" title="Generate or regenerate our own version of this picture">' + generateActionLabel + '</button>' +
+          moreMenuHtml +
+        '</div>' +
       '</div>' +
-      '<div class="sd-image-actions">' +
-        '<button type="button" class="btn btn-sm btn-outline" data-sd-pin="' + idx + '" title="Pin this picture to a section of the generated document">📌</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" data-sd-move="' + idx + '" data-direction="-1"' + (idx === 0 ? ' disabled' : '') + ' title="Move this picture earlier in the generation order">◀</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" data-sd-move="' + idx + '" data-direction="1"' + (idx === editingStudyDocImages.length - 1 ? ' disabled' : '') + ' title="Move this picture later in the generation order">▶</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" data-sd-regen="' + idx + '" title="Generate or regenerate a version of this picture">🎨</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" data-sd-chat="' + idx + '" title="Chat with the AI about this picture and improve the generated version">💬</button>' +
-        '<button type="button" class="btn btn-sm btn-danger" data-sd-remove="' + idx + '" title="Remove this picture from the document">🗑</button>' +
-      '</div>' +
-    '</div>';
+    '</article>';
   }).join('');
   updateStudioSelectionUi();
   renderStudioPlacementReportPanel();
@@ -16782,6 +17313,286 @@ function closeStudioModal() {
   if (overlay) overlay.remove();
 }
 
+/** Apply one authoring edit to a picture record.
+ *  The full “Text and context” popup and the inline editor under the
+ *  related-content lines both call this, so both save identical fields. */
+function applyStudioPictureContentChanges(image, updatedContent, previousContent) {
+  if (!image || !updatedContent || !previousContent) return;
+  var newTextBlocks = Array.isArray(updatedContent.textBlocks) ? updatedContent.textBlocks : [];
+  var newCaption = updatedContent.caption || '';
+  var newContextBefore = updatedContent.contextBefore || '';
+  var newContextAfter = updatedContent.contextAfter || '';
+  var newHeading = updatedContent.anchorHeading || '';
+  var newRelatedHtml = updatedContent.relatedHtml || '';
+  var textsChanged = newTextBlocks.join('\n\n') !== (previousContent.texts || '');
+  var contextChanged = newCaption !== (previousContent.caption || '') ||
+    newContextBefore !== (previousContent.contextBefore || '') ||
+    newContextAfter !== (previousContent.contextAfter || '');
+  var relatedHtmlChanged = newRelatedHtml !== (previousContent.relatedHtml || '');
+  image.imageTexts = newTextBlocks;
+  image.ocrText = newTextBlocks.join('\n\n').substring(0, STUDIO_PICTURE_TEXT_TOTAL_LIMIT);
+  image.imageTextSource = textsChanged
+    ? 'manual'
+    : (updatedContent.textSource || image.imageTextSource || (newTextBlocks.length ? 'manual' : ''));
+  image.caption = newCaption;
+  image.contextBefore = newContextBefore;
+  image.contextAfter = newContextAfter;
+  image.anchorHeading = newHeading;
+  image.relatedHtml = newRelatedHtml;
+  if (!image.anchorBefore && newContextBefore) image.anchorBefore = normalizeAnchorSnippet(newContextBefore, true);
+  if (!image.anchorAfter && newContextAfter) image.anchorAfter = normalizeAnchorSnippet(newContextAfter, false);
+  image.contextSource = (contextChanged || relatedHtmlChanged) ? 'manual' : (image.contextSource || 'text-layer');
+  image.contextConfirmed = true;
+  image.relation = deriveStudioPictureRelation(image);
+  normalizeStudioPictureRecord(image);
+  persistStudioImages();
+  renderStudyDocImageGallery();
+  autoSaveCurrentLesson();
+}
+
+/** Open or close the editor that sits directly under a picture's
+ *  related-content lines. focusField selects the first field to edit. */
+function setStudioPictureInlineEditorOpen(imageIndex, shouldOpen, focusField) {
+  var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
+  if (!editor) return;
+  editor.hidden = !shouldOpen;
+  var toggleButtons = document.querySelectorAll('[data-sd-inline-edit="' + imageIndex + '"]');
+  for (var toggleIndex = 0; toggleIndex < toggleButtons.length; toggleIndex++) {
+    toggleButtons[toggleIndex].setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+  }
+  if (!shouldOpen) return;
+  var focusTarget = editor.querySelector('[data-sd-inline-input="' + (focusField || 'texts') + '"]');
+  if (!focusTarget) return;
+  focusTarget.focus();
+  if (focusTarget.select && focusTarget.tagName !== 'TEXTAREA') focusTarget.select();
+}
+
+/** Put the inline fields back to the values stored on the picture. */
+function resetStudioPictureInlineEditorFields(imageIndex) {
+  var image = editingStudyDocImages[imageIndex];
+  var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
+  if (!image || !editor) return;
+  var storedValues = {
+    caption: image.caption || '',
+    texts: studioPictureTextBlocks(image).join('\n\n'),
+    before: image.contextBefore || '',
+    after: image.contextAfter || ''
+  };
+  for (var fieldName in storedValues) {
+    if (!Object.prototype.hasOwnProperty.call(storedValues, fieldName)) continue;
+    var field = editor.querySelector('[data-sd-inline-input="' + fieldName + '"]');
+    if (field) field.value = storedValues[fieldName];
+  }
+}
+
+/** Save the caption, inside text and above/below explanations edited
+ *  directly in the picture row, without opening the full editor. */
+function saveStudioPictureInlineEditor(imageIndex) {
+  var image = editingStudyDocImages[imageIndex];
+  var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
+  if (!image || !editor) return;
+  var captionField = editor.querySelector('[data-sd-inline-input="caption"]');
+  var textsField = editor.querySelector('[data-sd-inline-input="texts"]');
+  var contextBeforeField = editor.querySelector('[data-sd-inline-input="before"]');
+  var contextAfterField = editor.querySelector('[data-sd-inline-input="after"]');
+  applyStudioPictureContentChanges(image, {
+    textBlocks: splitStudioTextBlocks(textsField ? textsField.value : ''),
+    caption: captionField ? captionField.value.trim().substring(0, 300) : '',
+    contextBefore: normalizeStudioPictureContextText(contextBeforeField ? contextBeforeField.value : ''),
+    contextAfter: normalizeStudioPictureContextText(contextAfterField ? contextAfterField.value : ''),
+    anchorHeading: image.anchorHeading || '',
+    relatedHtml: image.relatedHtml || '',
+    textSource: image.imageTextSource || ''
+  }, {
+    texts: studioPictureTextBlocks(image).join('\n\n'),
+    caption: image.caption || '',
+    contextBefore: image.contextBefore || '',
+    contextAfter: image.contextAfter || '',
+    relatedHtml: image.relatedHtml || ''
+  });
+  tool.notify('Picture text and context saved ✅', 'success');
+}
+
+/** Edit the text inside a picture and the explanation around it.
+ *  This is the author-facing half of the three-layer picture model. */
+function openStudioPictureTextDialog(imageIndex) {
+  var image = editingStudyDocImages[imageIndex];
+  if (!image) return;
+  normalizeStudioPictureRecord(image);
+  var textBlocks = studioPictureTextBlocks(image);
+  var originalTexts = textBlocks.join('\n\n');
+  var originalCaption = image.caption || '';
+  var originalContextBefore = image.contextBefore || '';
+  var originalContextAfter = image.contextAfter || '';
+  var originalRelatedHtml = image.relatedHtml || '';
+  var imageTextSource = image.imageTextSource || (textBlocks.length ? 'ocr' : '');
+  var bodyHtml =
+    '<div class="sd-modal-section">' +
+      '<div class="sd-modal-label">Text inside the picture <span class="sd-muted">(' + textBlocks.length + ' block' + (textBlocks.length === 1 ? '' : 's') + ')</span></div>' +
+      '<div class="sd-modal-hint">One block per paragraph, speech bubble or label. Leave a blank line between separate texts. OCR fills this automatically; correct anything it misread.</div>' +
+      '<textarea class="form-input form-textarea" id="sd-pic-texts-input" rows="7" spellcheck="true" placeholder="First text block&#10;&#10;Second text block">' + esc(textBlocks.join('\n\n')) + '</textarea>' +
+      '<div class="sd-pic-text-inline">' +
+        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-text-ocr">🔍 Read text with OCR</button>' +
+        '<span class="sd-modal-hint" id="sd-pic-text-status"></span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="sd-modal-section">' +
+      '<div class="sd-modal-label">Caption of the picture</div>' +
+      '<div class="sd-modal-hint">The line that belongs to the figure. It becomes the figcaption in the generated HTML.</div>' +
+      '<textarea class="form-input form-textarea" id="sd-pic-caption-input" rows="2" spellcheck="true">' + esc(originalCaption) + '</textarea>' +
+    '</div>' +
+    '<div class="sd-modal-section sd-pic-rich">' +
+      '<div class="sd-modal-label">Rich HTML content <span class="sd-muted">(optional)</span></div>' +
+      '<div class="sd-modal-hint">Use HTML when the related content needs a layout - for example two choices side by side, a table or a list. The plain text above stays the OCR and alt-text source; this HTML is the visual layout and the structure hint sent to the generator.</div>' +
+      '<div class="sd-pic-rich-toolbar">' +
+        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-from-text">↧ From text blocks</button>' +
+        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-two-options">⇆ Two options</button>' +
+        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-clear">Clear</button>' +
+        '<span class="sd-pic-rich-status" id="sd-pic-rich-status"></span>' +
+      '</div>' +
+      '<textarea class="form-input form-textarea sd-pic-rich-input" id="sd-pic-related-html" rows="6" spellcheck="false" placeholder="&lt;table&gt;&lt;tr&gt;&lt;td&gt;Don\'t say anything&lt;/td&gt;&lt;td&gt;Ask him to buckle up?&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;">' + esc(originalRelatedHtml) + '</textarea>' +
+      '<div class="sd-pic-rich-preview-label">Preview</div>' +
+      '<div class="sd-pic-rich-preview" id="sd-pic-rich-preview"></div>' +
+    '</div>' +
+    '<div class="sd-modal-section">' +
+      '<div class="sd-modal-label">Explanation above</div>' +
+      '<div class="sd-modal-hint">Body text before the picture. It stays in the prose immediately before the figure, never in the caption.</div>' +
+      '<textarea class="form-input form-textarea" id="sd-pic-context-before-input" rows="3" spellcheck="true">' + esc(originalContextBefore) + '</textarea>' +
+    '</div>' +
+    '<div class="sd-modal-section">' +
+      '<div class="sd-modal-label">Explanation below</div>' +
+      '<div class="sd-modal-hint">Body text after the picture. It stays in the prose immediately after the figure.</div>' +
+      '<textarea class="form-input form-textarea" id="sd-pic-context-after-input" rows="3" spellcheck="true">' + esc(originalContextAfter) + '</textarea>' +
+    '</div>' +
+    '<div class="sd-modal-section">' +
+      '<div class="sd-modal-label">Nearest heading</div>' +
+      '<div class="sd-modal-hint">The section the picture belongs to. It helps the generator place the figure in the right part of the document.</div>' +
+      '<input class="form-input" id="sd-pic-heading-input" type="text" value="' + esc(image.anchorHeading || '') + '">' +
+    '</div>' +
+    '<div class="sd-modal-actions">' +
+      '<button type="button" class="btn btn-outline" data-sd-close>Cancel</button>' +
+      '<button type="button" class="btn btn-primary" id="sd-pic-text-save">💾 Save text &amp; context</button>' +
+    '</div>';
+  openStudioModal('📝 Text and context of "' + (image.name || 'picture') + '"', bodyHtml, 'sd-pic-text-modal');
+  var textsInput = el('sd-pic-texts-input');
+  var captionInput = el('sd-pic-caption-input');
+  var contextBeforeInput = el('sd-pic-context-before-input');
+  var contextAfterInput = el('sd-pic-context-after-input');
+  var headingInput = el('sd-pic-heading-input');
+  var richHtmlInput = el('sd-pic-related-html');
+  var richPreview = el('sd-pic-rich-preview');
+  var richStatus = el('sd-pic-rich-status');
+  var statusElement = el('sd-pic-text-status');
+  var ocrButton = el('sd-pic-text-ocr');
+  var saveButton = el('sd-pic-text-save');
+  function renderRichHtmlPreview() {
+    if (!richPreview) return;
+    var rawHtml = richHtmlInput ? richHtmlInput.value : '';
+    var safeHtml = sanitizeStudioRelatedHtml(rawHtml);
+    if (safeHtml) {
+      richPreview.innerHTML = safeHtml;
+      richPreview.classList.remove('is-empty');
+    } else {
+      richPreview.innerHTML = '<span class="sd-pic-rich-empty">No HTML layout yet. Use “From text blocks” or write your own.</span>';
+      richPreview.classList.add('is-empty');
+    }
+    if (richStatus) {
+      richStatus.textContent = rawHtml.trim() ? 'Preview only - unsafe tags and attributes are removed on save.' : '';
+    }
+  }
+  if (richHtmlInput) richHtmlInput.addEventListener('input', renderRichHtmlPreview);
+  var richFromTextButton = el('sd-pic-rich-from-text');
+  if (richFromTextButton) {
+    richFromTextButton.addEventListener('click', function() {
+      var starterHtml = buildStudioRelatedHtmlFromTextBlocks(splitStudioTextBlocks(textsInput ? textsInput.value : ''));
+      if (!starterHtml) {
+        if (richStatus) richStatus.textContent = 'Add at least one text block first.';
+        return;
+      }
+      if (richHtmlInput) richHtmlInput.value = starterHtml;
+      renderRichHtmlPreview();
+      if (richStatus) richStatus.textContent = 'Starter layout created. Edit it freely, then save.';
+    });
+  }
+  var richTwoOptionsButton = el('sd-pic-rich-two-options');
+  if (richTwoOptionsButton) {
+    richTwoOptionsButton.addEventListener('click', function() {
+      var twoOptionHtml = buildStudioTwoOptionHtml(splitStudioTextBlocks(textsInput ? textsInput.value : ''));
+      if (!twoOptionHtml) {
+        if (richStatus) richStatus.textContent = 'Add at least two text blocks first.';
+        return;
+      }
+      if (richHtmlInput) richHtmlInput.value = twoOptionHtml;
+      renderRichHtmlPreview();
+      if (richStatus) richStatus.textContent = 'Two-option layout created - both choices are side by side.';
+    });
+  }
+  var richClearButton = el('sd-pic-rich-clear');
+  if (richClearButton) {
+    richClearButton.addEventListener('click', function() {
+      if (richHtmlInput) richHtmlInput.value = '';
+      renderRichHtmlPreview();
+    });
+  }
+  renderRichHtmlPreview();
+  if (ocrButton) {
+    ocrButton.addEventListener('click', function() {
+      if (!ocrEngineAvailable()) {
+        if (statusElement) statusElement.textContent = 'OCR is not enabled for this tool (allowOcr must be on).';
+        return;
+      }
+      ocrButton.disabled = true;
+      if (statusElement) statusElement.textContent = '⏳ Reading the picture…';
+      ocrGalleryImage(image, function(ocrError, recognizedText, recognizedBlocks) {
+        ocrButton.disabled = false;
+        if (ocrError && !recognizedText) {
+          if (statusElement) statusElement.textContent = '❌ ' + ocrError;
+          return;
+        }
+        var readBlocks = (Array.isArray(recognizedBlocks) && recognizedBlocks.length)
+          ? splitStudioTextBlocks(recognizedBlocks)
+          : splitStudioTextBlocks(recognizedText);
+        if (!readBlocks.length) {
+          if (statusElement) statusElement.textContent = 'No text was found inside this picture.';
+          return;
+        }
+        if (textsInput) textsInput.value = readBlocks.join('\n\n');
+        imageTextSource = 'ocr';
+        if (statusElement) {
+          statusElement.textContent = '✅ ' + readBlocks.length + ' text block(s) read. Review the text, then save.';
+        }
+      });
+    });
+  }
+  if (saveButton) {
+    saveButton.addEventListener('click', function() {
+      var newTextBlocks = splitStudioTextBlocks(textsInput ? textsInput.value : '');
+      var newCaption = captionInput ? captionInput.value.trim().substring(0, 300) : '';
+      var newContextBefore = contextBeforeInput ? normalizeStudioPictureContextText(contextBeforeInput.value) : '';
+      var newContextAfter = contextAfterInput ? normalizeStudioPictureContextText(contextAfterInput.value) : '';
+      var newHeading = headingInput ? headingInput.value.trim().substring(0, 300) : '';
+      var newRelatedHtml = sanitizeStudioRelatedHtml(richHtmlInput ? richHtmlInput.value : '');
+      applyStudioPictureContentChanges(image, {
+        textBlocks: newTextBlocks,
+        caption: newCaption,
+        contextBefore: newContextBefore,
+        contextAfter: newContextAfter,
+        anchorHeading: newHeading,
+        relatedHtml: newRelatedHtml,
+        textSource: imageTextSource
+      }, {
+        texts: originalTexts,
+        caption: originalCaption,
+        contextBefore: originalContextBefore,
+        contextAfter: originalContextAfter,
+        relatedHtml: originalRelatedHtml
+      });
+      closeStudioModal();
+      tool.notify('Picture text and context saved ✅', 'success');
+    });
+  }
+}
+
 /** Picture shown in the image viewer (-1 when the viewer is closed) */
 var studioImageViewIndex = null;
 
@@ -16829,6 +17640,7 @@ function openStudioImageView(imageIndex) {
       '<button type="button" class="btn btn-outline" data-sd-view-open>↗ Open Reference</button>' +
       (acceptedSrc ? '<button type="button" class="btn btn-outline" data-sd-view-open-accepted>↗ Open Accepted</button>' : '') +
       '<button type="button" class="btn btn-outline" data-sd-view-download>⬇ Download Reference</button>' +
+      '<button type="button" class="btn btn-outline" data-sd-view-pictext>📝 Text &amp; context</button>' +
       '<button type="button" class="btn btn-outline" data-sd-view-chat>💬 Chat</button>' +
       (candidateSrc ? '<button type="button" class="btn btn-outline" data-sd-view-accept>✅ Accept candidate</button>' : '') +
       (candidateSrc ? '<button type="button" class="btn btn-outline" data-sd-view-discard>🗑 Discard candidate</button>' : '') +
@@ -16852,6 +17664,8 @@ function openStudioImageView(imageIndex) {
   }
   var chatButton = modalBody.querySelector('[data-sd-view-chat]');
   if (chatButton) chatButton.addEventListener('click', function() { openStudioImageChat(imageIndex); });
+  var pictureTextButton = modalBody.querySelector('[data-sd-view-pictext]');
+  if (pictureTextButton) pictureTextButton.addEventListener('click', function() { openStudioPictureTextDialog(imageIndex); });
   var acceptButton = modalBody.querySelector('[data-sd-view-accept]');
   if (acceptButton) acceptButton.addEventListener('click', function() {
     acceptStudioImageCandidate(imageIndex);
@@ -17017,6 +17831,9 @@ function defaultStudioCropState() {
     scale: 1,
     zoom: 'fit-width',
     selection: null,
+    selectionTextBlocks: [],
+    selectionTextSource: '',
+    selectionEditedContent: null,
     dragMode: '',
     dragAnchor: null,
     dragStartPointer: null,
@@ -17104,6 +17921,58 @@ function buildStudioCropToolHtml() {
             '<div class="sd-crop-info" id="sd-crop-info">No area selected - drag on the page to choose the picture.</div>' +
             '<button type="button" class="btn btn-primary sd-crop-save-btn" id="sd-crop-save" disabled>✂️ Save this area</button>' +
           '</div>' +
+          '<div class="sd-crop-side-block sd-crop-related">' +
+            '<div class="sd-crop-side-title sd-crop-related-title">' +
+              '<span>What this crop will store</span>' +
+              '<button type="button" class="sd-crop-edit-toggle" id="sd-crop-edit-content" title="Edit the text that will be saved with this crop">✏ Edit</button>' +
+            '</div>' +
+            '<div class="sd-crop-related-note">The real page stays on the left. Compare it with the text that will be attached to this picture. Click a text box or ✏ Edit to correct it before saving.</div>' +
+            '<div id="sd-crop-related-groups">' +
+              '<div class="sd-crop-related-group">' +
+                '<div class="sd-crop-related-label"><span>Text inside the selection</span><span id="sd-crop-inside-count"></span></div>' +
+                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-inside-text" data-crop-edit-focus="inside" role="button" tabindex="0" title="Click to edit the text inside the selection">No text detected inside the selection.</div>' +
+              '</div>' +
+              '<div class="sd-crop-related-group">' +
+                '<div class="sd-crop-related-label"><span>Caption</span></div>' +
+                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-caption-text" data-crop-edit-focus="caption" role="button" tabindex="0" title="Click to edit the caption">No caption detected.</div>' +
+              '</div>' +
+              '<div class="sd-crop-related-group">' +
+                '<div class="sd-crop-related-label"><span>Explanation above</span></div>' +
+                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-above-text" data-crop-edit-focus="above" role="button" tabindex="0" title="Click to edit the explanation above">No text above the selection.</div>' +
+              '</div>' +
+              '<div class="sd-crop-related-group">' +
+                '<div class="sd-crop-related-label"><span>Explanation below</span></div>' +
+                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-below-text" data-crop-edit-focus="below" role="button" tabindex="0" title="Click to edit the explanation below">No text below the selection.</div>' +
+              '</div>' +
+              '<div class="sd-crop-related-actions">' +
+                '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-read-text" disabled>🔍 Read text in selection</button>' +
+                '<span class="sd-crop-related-status" id="sd-crop-read-status"></span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sd-crop-content-editor" id="sd-crop-content-editor" hidden>' +
+              '<label class="sd-crop-edit-field">' +
+                '<span class="sd-crop-edit-label">📝 Text inside <span class="sd-crop-edit-hint">blank line between blocks</span></span>' +
+                '<textarea class="sd-crop-edit-input" id="sd-crop-edit-inside" rows="4" placeholder="First text block&#10;&#10;Second text block"></textarea>' +
+              '</label>' +
+              '<label class="sd-crop-edit-field">' +
+                '<span class="sd-crop-edit-label">💬 Caption</span>' +
+                '<input type="text" class="sd-crop-edit-input" id="sd-crop-edit-caption" maxlength="300" placeholder="The line that belongs to the figure">' +
+              '</label>' +
+              '<label class="sd-crop-edit-field">' +
+                '<span class="sd-crop-edit-label">⬆ Explanation above</span>' +
+                '<textarea class="sd-crop-edit-input" id="sd-crop-edit-above" rows="3"></textarea>' +
+              '</label>' +
+              '<label class="sd-crop-edit-field">' +
+                '<span class="sd-crop-edit-label">⬇ Explanation below</span>' +
+                '<textarea class="sd-crop-edit-input" id="sd-crop-edit-below" rows="3"></textarea>' +
+              '</label>' +
+              '<div class="sd-crop-edit-actions">' +
+                '<button type="button" class="btn btn-primary btn-sm" id="sd-crop-edit-save" title="Save this text with the crop (Ctrl+Enter)">💾 Save text</button>' +
+                '<button type="button" class="btn btn-outline btn-sm" id="sd-crop-edit-cancel">Cancel</button>' +
+                '<button type="button" class="sd-crop-edit-reset" id="sd-crop-edit-reset">↩ Use detected text</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
           '<div class="sd-crop-side-block sd-crop-side-saved">' +
             '<div class="sd-crop-side-title" id="sd-crop-saved-title">Saved from this page</div>' +
             '<div class="sd-crop-saved" id="sd-crop-saved" hidden></div>' +
@@ -17166,16 +18035,63 @@ function bindStudioCropTool() {
   if (wholePageButton) wholePageButton.addEventListener('click', function() {
     if (!studioCropState || !studioCropState.pageCanvas) return;
     studioCropState.selection = { x: 0, y: 0, width: 1, height: 1 };
+    studioCropState.selectionTextBlocks = [];
+    studioCropState.selectionTextSource = '';
+    studioCropState.selectionEditedContent = null;
+    closeStudioCropContentEditor();
     renderStudioCropSelection();
   });
   var clearButton = el('sd-crop-clear');
   if (clearButton) clearButton.addEventListener('click', function() {
     if (!studioCropState) return;
     studioCropState.selection = null;
+    studioCropState.selectionTextBlocks = [];
+    studioCropState.selectionTextSource = '';
+    studioCropState.selectionEditedContent = null;
+    closeStudioCropContentEditor();
     renderStudioCropSelection();
   });
   var saveButton = el('sd-crop-save');
   if (saveButton) saveButton.addEventListener('click', function() { saveStudioCropSelection(); });
+  var readTextButton = el('sd-crop-read-text');
+  if (readTextButton) readTextButton.addEventListener('click', readStudioCropSelectionText);
+  var editContentButton = el('sd-crop-edit-content');
+  if (editContentButton) {
+    editContentButton.addEventListener('click', function() {
+      var editorElement = el('sd-crop-content-editor');
+      if (editorElement && !editorElement.hidden) {
+        closeStudioCropContentEditor();
+      } else {
+        openStudioCropContentEditor('inside');
+      }
+    });
+  }
+  var editableCropTexts = document.querySelectorAll('#sd-crop-related-groups [data-crop-edit-focus]');
+  for (var editableTextIndex = 0; editableTextIndex < editableCropTexts.length; editableTextIndex++) {
+    editableCropTexts[editableTextIndex].addEventListener('click', function() {
+      openStudioCropContentEditor(this.getAttribute('data-crop-edit-focus'));
+    });
+    editableCropTexts[editableTextIndex].addEventListener('keydown', function(event) {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      openStudioCropContentEditor(this.getAttribute('data-crop-edit-focus'));
+    });
+  }
+  var cropEditSaveButton = el('sd-crop-edit-save');
+  if (cropEditSaveButton) cropEditSaveButton.addEventListener('click', saveStudioCropContentEditor);
+  var cropEditCancelButton = el('sd-crop-edit-cancel');
+  if (cropEditCancelButton) cropEditCancelButton.addEventListener('click', closeStudioCropContentEditor);
+  var cropEditResetButton = el('sd-crop-edit-reset');
+  if (cropEditResetButton) cropEditResetButton.addEventListener('click', resetStudioCropContentEditor);
+  var cropContentEditor = el('sd-crop-content-editor');
+  if (cropContentEditor) {
+    cropContentEditor.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        saveStudioCropContentEditor();
+      }
+    });
+  }
   var stage = el('sd-crop-stage');
   if (stage) stage.addEventListener('pointerdown', beginStudioCropDrag);
   studioCropWindowResizeHandler = function() { applyStudioCropZoom(); };
@@ -17187,6 +18103,8 @@ function bindStudioCropTool() {
     event.preventDefault();
     event.stopPropagation();
     if (event.stopImmediatePropagation) event.stopImmediatePropagation();
+    var contentEditor = el('sd-crop-content-editor');
+    if (contentEditor && !contentEditor.hidden) { closeStudioCropContentEditor(); return; }
     var helpPanel = el('sd-crop-help');
     if (helpPanel && !helpPanel.hidden) { toggleStudioCropHelp(false); return; }
     closeStudioModal();
@@ -17380,6 +18298,7 @@ function renderStudioCropSelection() {
   if (saveButton) saveButton.disabled = !cropRect || state.busy || state.saving;
   updateStudioCropSelectionInfo(cropRect);
   drawStudioCropPreview(cropRect);
+  renderStudioCropDetectedContent(cropRect);
 }
 
 /** The selection in rendered-page pixels (rounded and clamped to the page) */
@@ -17411,6 +18330,246 @@ function updateStudioCropSelectionInfo(cropRect) {
   }
   infoElement.textContent = 'Selection ' + cropRect.width + ' × ' + cropRect.height + ' px · page rendered at ' +
     state.pageCanvas.width + ' × ' + state.pageCanvas.height + ' px';
+}
+
+/** Text that belongs to the current crop, straight from the PDF text layer.
+ *  Used both by the live "what this crop will store" panel and by Save. */
+function studioCropTextLayerContent(cropRect) {
+  var state = studioCropState;
+  var cropContent = { insideBlocks: [], contextBefore: '', contextAfter: '', caption: '' };
+  if (!state || !state.pageCanvas || !state.pageLines || !cropRect) return cropContent;
+  var insideParts = [];
+  var cropRight = cropRect.left + cropRect.width;
+  var cropBottom = cropRect.top + cropRect.height;
+  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
+    var pageLine = state.pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var hasHorizontalPosition = typeof pageLine.left === 'number' && typeof pageLine.right === 'number' && pageLine.right > pageLine.left;
+    var overlapsHorizontally = !hasHorizontalPosition || (pageLine.right > cropRect.left && pageLine.left < cropRight);
+    var overlapsVertically = pageLine.bottom > cropRect.top && pageLine.top < cropBottom;
+    if (overlapsHorizontally && overlapsVertically) insideParts.push(pageLine.text);
+  }
+  cropContent.insideBlocks = splitStudioTextBlocks(insideParts);
+  var anchor = pictureAnchorFromPageLines(state.pageLines, cropRect, state.pageCanvas.height);
+  cropContent.contextBefore = anchor.contextBefore || '';
+  cropContent.contextAfter = anchor.contextAfter || '';
+  cropContent.caption = anchor.caption || '';
+  return cropContent;
+}
+
+/** Live panel: the real page is on the left, this is the text that will be
+ *  stored with the crop on the right. */
+function renderStudioCropDetectedContent(cropRect) {
+  var state = studioCropState;
+  var insideElement = el('sd-crop-inside-text');
+  var countElement = el('sd-crop-inside-count');
+  var captionElement = el('sd-crop-caption-text');
+  var aboveElement = el('sd-crop-above-text');
+  var belowElement = el('sd-crop-below-text');
+  var readButton = el('sd-crop-read-text');
+  function showRelatedText(element, textValue, emptyText) {
+    if (!element) return;
+    if (textValue) {
+      element.textContent = textValue;
+      element.classList.remove('is-empty');
+    } else {
+      element.textContent = emptyText;
+      element.classList.add('is-empty');
+    }
+  }
+  if (!state || !state.pageCanvas || !cropRect) {
+    if (countElement) countElement.textContent = '';
+    if (insideElement) {
+      insideElement.innerHTML = '';
+      insideElement.textContent = 'No text detected inside the selection.';
+      insideElement.classList.add('is-empty');
+    }
+    showRelatedText(captionElement, '', 'No caption detected.');
+    showRelatedText(aboveElement, '', 'No text above the selection.');
+    showRelatedText(belowElement, '', 'No text below the selection.');
+    if (readButton) readButton.disabled = true;
+    var emptyReadStatus = el('sd-crop-read-status');
+    if (emptyReadStatus) emptyReadStatus.textContent = '';
+    return;
+  }
+  var cropContent = studioCropTextLayerContent(cropRect);
+  var editedContent = state.selectionEditedContent;
+  var sourceBlocks = editedContent
+    ? editedContent.blocks
+    : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
+      ? state.selectionTextBlocks
+      : cropContent.insideBlocks);
+  var sourceLabel = editedContent
+    ? (state.selectionTextSource === 'ocr' ? 'edited · OCR' : 'edited')
+    : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
+      ? (state.selectionTextSource === 'ocr' ? 'OCR' : 'text layer')
+      : (sourceBlocks.length ? 'text layer' : ''));
+  if (countElement) {
+    countElement.textContent = sourceBlocks.length
+      ? sourceBlocks.length + ' block' + (sourceBlocks.length === 1 ? '' : 's') + (sourceLabel ? ' · ' + sourceLabel : '')
+      : '';
+  }
+  if (insideElement) {
+    if (sourceBlocks.length) {
+      var blocksHtml = '';
+      for (var blockIndex = 0; blockIndex < sourceBlocks.length; blockIndex++) {
+        blocksHtml += '<div class="sd-crop-related-block"><span class="sd-crop-related-block-number">' + (blockIndex + 1) + '.</span> ' +
+          esc(sourceBlocks[blockIndex]) + '</div>';
+      }
+      insideElement.innerHTML = blocksHtml;
+      insideElement.classList.remove('is-empty');
+    } else {
+      insideElement.innerHTML = '';
+      insideElement.textContent = 'No text detected inside the selection. If this page is a scan, use 🔍 Read text.';
+      insideElement.classList.add('is-empty');
+    }
+  }
+  showRelatedText(captionElement, editedContent ? editedContent.caption : cropContent.caption, 'No caption detected.');
+  showRelatedText(aboveElement, editedContent ? editedContent.contextBefore : cropContent.contextBefore, 'No text above the selection.');
+  showRelatedText(belowElement, editedContent ? editedContent.contextAfter : cropContent.contextAfter, 'No text below the selection.');
+  if (readButton) {
+    readButton.disabled = !ocrEngineAvailable() || state.busy || state.saving;
+    readButton.title = ocrEngineAvailable()
+      ? 'Read the text inside the selected pixels with OCR and save it as text blocks with the picture'
+      : 'OCR is not enabled for this tool (allowOcr must be on)';
+  }
+}
+
+/** Open the editor under "What this crop will store" and fill it with the
+ *  current values: edited if they exist, otherwise the detected text. */
+function openStudioCropContentEditor(focusField) {
+  var state = studioCropState;
+  var cropRect = studioCropSelectionPixels();
+  if (!state || !cropRect) {
+    setStudioCropStatus('Select an area on the page first.', 'warn');
+    return;
+  }
+  var detectedContent = studioCropTextLayerContent(cropRect);
+  var editedContent = state.selectionEditedContent;
+  var insideBlocks = editedContent
+    ? editedContent.blocks
+    : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
+      ? state.selectionTextBlocks
+      : detectedContent.insideBlocks);
+  var insideInput = el('sd-crop-edit-inside');
+  var captionInput = el('sd-crop-edit-caption');
+  var aboveInput = el('sd-crop-edit-above');
+  var belowInput = el('sd-crop-edit-below');
+  if (insideInput) insideInput.value = insideBlocks.join('\n\n');
+  if (captionInput) captionInput.value = (editedContent ? editedContent.caption : detectedContent.caption) || '';
+  if (aboveInput) aboveInput.value = (editedContent ? editedContent.contextBefore : detectedContent.contextBefore) || '';
+  if (belowInput) belowInput.value = (editedContent ? editedContent.contextAfter : detectedContent.contextAfter) || '';
+  var groupsElement = el('sd-crop-related-groups');
+  var editorElement = el('sd-crop-content-editor');
+  if (groupsElement) groupsElement.hidden = true;
+  if (editorElement) editorElement.hidden = false;
+  var editButton = el('sd-crop-edit-content');
+  if (editButton) {
+    editButton.textContent = '✏ Editing';
+    editButton.classList.add('is-active');
+  }
+  var focusInput = el('sd-crop-edit-' + (focusField || 'inside'));
+  if (focusInput) {
+    focusInput.focus();
+    if (focusInput.select && focusInput.tagName !== 'TEXTAREA') focusInput.select();
+  }
+}
+
+/** Return to the read-only comparison without changing the crop values. */
+function closeStudioCropContentEditor() {
+  var groupsElement = el('sd-crop-related-groups');
+  var editorElement = el('sd-crop-content-editor');
+  if (groupsElement) groupsElement.hidden = false;
+  if (editorElement) editorElement.hidden = true;
+  var editButton = el('sd-crop-edit-content');
+  if (editButton) {
+    editButton.textContent = '✏ Edit';
+    editButton.classList.remove('is-active');
+  }
+}
+
+/** Save the edited caption, inside text and explanations into the crop state.
+ *  Save this area then stores these values instead of re-reading the page. */
+function saveStudioCropContentEditor() {
+  var state = studioCropState;
+  if (!state) return;
+  var insideInput = el('sd-crop-edit-inside');
+  var captionInput = el('sd-crop-edit-caption');
+  var aboveInput = el('sd-crop-edit-above');
+  var belowInput = el('sd-crop-edit-below');
+  var editedBlocks = splitStudioTextBlocks(insideInput ? insideInput.value : '');
+  state.selectionEditedContent = {
+    blocks: editedBlocks,
+    caption: captionInput ? captionInput.value.trim().substring(0, 300) : '',
+    contextBefore: normalizeStudioPictureContextText(aboveInput ? aboveInput.value : ''),
+    contextAfter: normalizeStudioPictureContextText(belowInput ? belowInput.value : '')
+  };
+  state.selectionTextBlocks = editedBlocks;
+  state.selectionTextSource = 'manual';
+  closeStudioCropContentEditor();
+  renderStudioCropDetectedContent(studioCropSelectionPixels());
+  var readStatus = el('sd-crop-read-status');
+  if (readStatus) readStatus.textContent = '✅ Edited text will be saved with this crop.';
+}
+
+/** Throw the edits away and show the text detected on the page again. */
+function resetStudioCropContentEditor() {
+  var state = studioCropState;
+  if (!state) return;
+  state.selectionEditedContent = null;
+  state.selectionTextBlocks = [];
+  state.selectionTextSource = '';
+  renderStudioCropDetectedContent(studioCropSelectionPixels());
+  openStudioCropContentEditor('inside');
+  var readStatus = el('sd-crop-read-status');
+  if (readStatus) readStatus.textContent = 'Detected text restored.';
+}
+
+/** OCR only the selected pixels, then show and keep the blocks for Save */
+function readStudioCropSelectionText() {
+  var state = studioCropState;
+  if (!state || !state.pageCanvas) return;
+  var cropRect = studioCropSelectionPixels();
+  if (!cropRect) {
+    setStudioCropStatus('Select an area on the page first.', 'warn');
+    return;
+  }
+  if (!ocrEngineAvailable()) {
+    setStudioCropStatus('OCR is not enabled for this tool (allowOcr must be on).', 'warn');
+    return;
+  }
+  var readButton = el('sd-crop-read-text');
+  var statusElement = el('sd-crop-read-status');
+  if (readButton) readButton.disabled = true;
+  if (statusElement) statusElement.textContent = '⏳ Reading the selection…';
+  var ocrScale = Math.min(1, 1800 / Math.max(cropRect.width, cropRect.height, 1));
+  var ocrCanvas = document.createElement('canvas');
+  ocrCanvas.width = Math.max(1, Math.round(cropRect.width * ocrScale));
+  ocrCanvas.height = Math.max(1, Math.round(cropRect.height * ocrScale));
+  ocrCanvas.getContext('2d').drawImage(state.pageCanvas,
+    cropRect.left, cropRect.top, cropRect.width, cropRect.height,
+    0, 0, ocrCanvas.width, ocrCanvas.height);
+  runOcrOnCanvas(ocrCanvas, function(ocrError, recognizedText, recognizedBlocks) {
+    if (!studioCropState || studioCropState !== state) return;
+    if (readButton) readButton.disabled = false;
+    if (ocrError && !recognizedText) {
+      if (statusElement) statusElement.textContent = '❌ ' + ocrError;
+      return;
+    }
+    var readBlocks = (Array.isArray(recognizedBlocks) && recognizedBlocks.length)
+      ? recognizedBlocks
+      : splitStudioTextBlocks(recognizedText);
+    if (!readBlocks.length) {
+      if (statusElement) statusElement.textContent = 'No text was found inside the selection.';
+      return;
+    }
+    state.selectionTextBlocks = readBlocks;
+    if (state.selectionEditedContent) state.selectionEditedContent.blocks = readBlocks;
+    state.selectionTextSource = 'ocr';
+    renderStudioCropDetectedContent(cropRect);
+    var updatedStatus = el('sd-crop-read-status');
+    if (updatedStatus) updatedStatus.textContent = '✅ ' + readBlocks.length + ' block(s) read - saved with the picture.';
+  });
 }
 
 function drawStudioCropPreview(cropRect) {
@@ -17466,7 +18625,8 @@ function renderStudioCropSavedStrip() {
       '<img src="' + savedSrc + '" alt="' + esc(savedImage.name) + '" title="' + esc(savedImage.name) + '">' +
       '<div class="sd-crop-saved-main">' +
         '<div class="sd-crop-saved-name" title="' + esc(savedImage.name) + '">◐ ' + esc(savedImage.name) + '</div>' +
-        '<div class="sd-crop-saved-size">' + (savedImage.width || '?') + ' × ' + (savedImage.height || '?') + ' px</div>' +
+        '<div class="sd-crop-saved-size">' + (savedImage.width || '?') + ' × ' + (savedImage.height || '?') + ' px' +
+          (studioPictureTextBlocks(savedImage).length ? ' · 📝 ' + studioPictureTextBlocks(savedImage).length : '') + '</div>' +
       '</div>' +
       '<button type="button" data-crop-remove="' + imageIndex + '" title="Remove this saved crop from the document">✕</button>' +
       '</div>';
@@ -17530,6 +18690,13 @@ function beginStudioCropDrag(pointerEvent) {
   var handleElement = (pointerEvent.target && pointerEvent.target.closest) ? pointerEvent.target.closest('[data-crop-handle]') : null;
   var handleName = handleElement ? handleElement.getAttribute('data-crop-handle') : '';
   var selection = state.selection;
+  // Any drag invalidates text read or edited for the old selection.
+  state.selectionTextBlocks = [];
+  state.selectionTextSource = '';
+  state.selectionEditedContent = null;
+  closeStudioCropContentEditor();
+  var readStatusOnDrag = el('sd-crop-read-status');
+  if (readStatusOnDrag) readStatusOnDrag.textContent = '';
   var insideSelection = !!(selection && pointer.x > selection.x && pointer.x < selection.x + selection.width &&
     pointer.y > selection.y && pointer.y < selection.y + selection.height);
   state.dragStartPointer = pointer;
@@ -17634,8 +18801,12 @@ function goToStudioCropPage(pageNumber) {
     return;
   }
   if (requestedPage === state.pageNumber && state.pageCanvas) return;
+  state.selectionEditedContent = null;
+  closeStudioCropContentEditor();
   state.pageNumber = requestedPage;
   state.selection = null;
+  state.selectionTextBlocks = [];
+  state.selectionTextSource = '';
   var currentPageInput = el('sd-crop-page');
   if (currentPageInput) currentPageInput.value = String(requestedPage);
   renderStudioCropPage();
@@ -17674,6 +18845,16 @@ function saveStudioCropSelection() {
     tool.notify('Select an area on the page first.', 'warning');
     return;
   }
+  var cropTextContent = studioCropTextLayerContent(cropRect);
+  var editedContent = state.selectionEditedContent;
+  var cropImageTexts = editedContent
+    ? editedContent.blocks.slice()
+    : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
+      ? state.selectionTextBlocks.slice()
+      : cropTextContent.insideBlocks.slice());
+  var cropImageTextSource = editedContent
+    ? (cropImageTexts.length ? 'manual' : '')
+    : (state.selectionTextSource || (cropImageTexts.length ? 'text-layer' : ''));
   var cropCanvas = document.createElement('canvas');
   cropCanvas.width = cropRect.width;
   cropCanvas.height = cropRect.height;
@@ -17714,6 +18895,12 @@ function saveStudioCropSelection() {
       anchorBefore: textAnchor.before,
       anchorAfter: textAnchor.after,
       anchorHeading: textAnchor.heading,
+      caption: editedContent ? editedContent.caption : textAnchor.caption,
+      contextBefore: editedContent ? editedContent.contextBefore : textAnchor.contextBefore,
+      contextAfter: editedContent ? editedContent.contextAfter : textAnchor.contextAfter,
+      contextSource: editedContent ? 'manual' : textAnchor.contextSource,
+      imageTexts: cropImageTexts,
+      imageTextSource: cropImageTextSource,
       anchorSource: textAnchor.source !== 'none' ? 'text-layer' : 'none'
     });
     // A cropped picture is somebody else's material: it starts as a Source
@@ -17724,13 +18911,18 @@ function saveStudioCropSelection() {
     editingStudyDocImages.push(pictureImage);
     var newImageIndex = editingStudyDocImages.length - 1;
     persistStudioImages();
+    state.selectionEditedContent = null;
+    closeStudioCropContentEditor();
     renderStudyDocImageGallery();
     renderPdfEditorList();
     autoSaveCurrentLesson();
     state.selection = null;
+    state.selectionTextBlocks = [];
+    state.selectionTextSource = '';
     renderStudioCropSelection();
     renderStudioCropSavedStrip();
-    setStudioCropStatus('⏳ Saving ' + pictureName + ' (' + cropRect.width + ' × ' + cropRect.height + ' px) and uploading it to CMS storage…', 'busy');
+    setStudioCropStatus('⏳ Saving ' + pictureName + ' (' + cropRect.width + ' × ' + cropRect.height + ' px' +
+      (cropImageTexts.length ? ' · ' + cropImageTexts.length + ' text block(s)' : '') + ') and uploading it to CMS storage…', 'busy');
     uploadStudioImageToStorage(newImageIndex, function(uploaded) {
       renderStudyDocImageGallery();
       autoSaveCurrentLesson();
@@ -17974,6 +19166,7 @@ function normalizeMainDocumentList(rawList) {
       name: listEntry.name || 'Reference document',
       url: listEntry.url,
       sizeKb: listEntry.sizeKb || 0,
+      pageCount: parseInt(listEntry.pageCount, 10) || 0,
       addedAt: listEntry.addedAt || '',
       // Legacy hosts keep the library inside the curriculum value: the split
       // parts and the ignored pages must survive that round trip too.
@@ -18120,6 +19313,7 @@ function referenceEntryFromObject(referenceObject) {
     name: storedEntry.name || referenceObject.name || 'Reference document',
     url: storedEntry.url || '',
     sizeKb: storedEntry.sizeKb || 0,
+    pageCount: parseInt(storedEntry.pageCount, 10) || 0,
     addedAt: storedEntry.addedAt || '',
     generatedHtml: storedEntry.generatedHtml || '',
     generatedAt: storedEntry.generatedAt || '',
@@ -18205,6 +19399,7 @@ function saveReferenceDocumentToCms(referenceEntry, onDone) {
     name: referenceEntry.name || 'Reference document',
     url: referenceEntry.url,
     sizeKb: referenceEntry.sizeKb || 0,
+    pageCount: parseInt(referenceEntry.pageCount, 10) || 0,
     addedAt: referenceEntry.addedAt || '',
     generatedHtml: storedGeneratedHtml,
     generatedAt: referenceEntry.generatedAt || '',
@@ -18503,91 +19698,62 @@ function referencePipelineActionFor(pipelineStatus) {
   return null;
 }
 
-/** Paint the four-step strip in the Reference Docs tab (T-06) */
+/** One-line library summary above the document list.
+ *  The four steps are NOT repeated here any more: every document row paints
+ *  its own compact step strip with its own counts (see
+ *  renderReferenceDocumentStepsHtml), so a half-processed library is readable.
+ */
 function renderReferencePipelineStrip() {
   var container = el('ref-pipeline-strip');
   if (!container) return;
-  if (!referenceLibraryLoadCompleted) {
-    container.innerHTML = '<div class="ref-pipeline-checking">⏳ Checking the reference library…</div>';
+  if (!referenceLibraryLoadCompleted || !mainDocuments.length) {
+    container.hidden = true;
+    container.innerHTML = '';
     return;
   }
   var pipelineStatus = buildReferencePipelineStatus();
-  var stageIndex = referencePipelineStageIndex(pipelineStatus.nextStage);
-  var currentAction = referencePipelineActionFor(pipelineStatus);
-  var stepsHtml = '';
-  for (var stepIndex = 0; stepIndex < REFERENCE_PIPELINE_STEPS.length; stepIndex++) {
-    var step = REFERENCE_PIPELINE_STEPS[stepIndex];
-    var stepState = 'is-waiting';
-    if (stepIndex < stageIndex) stepState = 'is-done';
-    else if (stepIndex === stageIndex) stepState = 'is-current';
-    stepsHtml += '<div class="ref-step ' + stepState + '" data-ref-step-wrap="' + step.stage + '">' +
-      '<button type="button" class="ref-step-main" data-ref-step="' + step.stage + '" title="' +
-        esc(step.title + ' - ' + step.description) + '">' +
-        '<span class="ref-step-num">' + (stepIndex < stageIndex ? '✓' : String(stepIndex + 1)) + '</span>' +
-        '<span class="ref-step-text"><strong>' + step.icon + ' ' + esc(step.title) + '</strong>' +
-          '<em>' + esc(step.description) + '</em></span>' +
-      '</button>' +
-      '<span class="ref-step-count">' + esc(referencePipelineStepCount(stepIndex, pipelineStatus)) + '</span>' +
-      (stepIndex === stageIndex && currentAction
-        ? '<button type="button" class="btn btn-xs btn-outline ref-step-cta" data-ref-step-cta="' + currentAction.key + '" title="' + esc(currentAction.title || currentAction.label) + '">' + esc(currentAction.label) + '</button>'
-        : '') +
-      '</div>';
+  var rewrittenCount = pipelineStatus.partCount - pipelineStatus.partsWaitingForRewrite.length;
+  var summaryPieces = [
+    pipelineStatus.referenceDocumentCount + ' document' + (pipelineStatus.referenceDocumentCount === 1 ? '' : 's')
+  ];
+  if (pipelineStatus.partCount) {
+    summaryPieces.push(pipelineStatus.partCount + ' part' + (pipelineStatus.partCount === 1 ? '' : 's'));
+    summaryPieces.push(rewrittenCount + ' of ' + pipelineStatus.partCount + ' rewritten');
+    summaryPieces.push(pipelineStatus.partsSentToLessons.length + ' of ' + pipelineStatus.partCount + ' sent to lessons');
+  } else {
+    summaryPieces.push('no parts yet');
   }
-  container.innerHTML = stepsHtml;
+  container.hidden = false;
+  if (container.classList && container.classList.add) container.classList.add('is-summary');
+  container.innerHTML = '<div class="ref-library-summary" title="Library totals. Each document below shows its own four steps.">📚 ' +
+    esc(summaryPieces.join(' · ')) + '</div>';
 }
 
-/** "Start here" card while the pipeline is unfinished (T-07) */
+/** "How it works" card - shown only while the library is empty.
+ *  Once documents exist the explanation lives inside every document row. */
 function renderReferenceGuidance() {
   var container = el('ref-start-here');
   if (!container) return;
-  if (!referenceLibraryLoadCompleted) {
+  if (!referenceLibraryLoadCompleted || mainDocuments.length) {
     container.hidden = true;
     container.innerHTML = '';
     return;
-  }
-  var pipelineStatus = buildReferencePipelineStatus();
-  var stageIndex = referencePipelineStageIndex(pipelineStatus.nextStage);
-  if (stageIndex >= 4) {
-    container.hidden = true;
-    container.innerHTML = '';
-    return;
-  }
-  var titleText = '';
-  var bodyHtml = '';
-  var actionsHtml = '';
-  if (stageIndex === 0) {
-    titleText = 'Start here · Step 1 of 4 - upload the source PDF';
-    bodyHtml = '<p class="ref-start-lead">One PDF becomes lesson material in four steps:</p>' +
-      '<ol class="ref-start-list">' +
-        '<li><strong>Upload</strong> the book or exam pack once.</li>' +
-        '<li><strong>Split</strong> it into parts of a few pages.</li>' +
-        '<li><strong>Rewrite</strong> each part once, in our own words.</li>' +
-        '<li><strong>Send</strong> the parts to the lessons that need them.</li>' +
-      '</ol>' +
-      '<p class="ref-start-note">After the upload you can read the document, pick pages by picture, and reuse any part in many lessons.</p>';
-    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="upload">⬆ Upload PDF</button>' +
-      '<button type="button" class="btn btn-sm btn-outline" data-ref-step-cta="add-url">+ Add URL</button>';
-  } else if (stageIndex === 1) {
-    titleText = 'Step 2 of 4 - split the first document';
-    bodyHtml = '<p class="ref-start-lead">Split "' + esc(shortReferenceDocumentName(mainDocuments[0])) +
-      '" into parts of a few pages, so each lesson receives only the pages it needs.</p>';
-    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="split">⚙ Process the document</button>';
-  } else if (stageIndex === 2) {
-    var rawPartCount = pipelineStatus.partsWaitingForRewrite.length;
-    titleText = 'Step 3 of 4 - rewrite ' + rawPartCount + ' part' + (rawPartCount === 1 ? '' : 's');
-    bodyHtml = '<p class="ref-start-lead">The AI never reads a raw reference PDF. Rewrite each part once: the rewritten document is stored with the part and reused by every lesson that receives it.</p>';
-    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="rewrite">✨ Rewrite next part</button>' +
-      '<button type="button" class="btn btn-sm btn-outline" data-ref-step-cta="split">⚙ Open the parts</button>';
-  } else {
-    var unsentCount = pipelineStatus.partCount - pipelineStatus.partsSentToLessons.length;
-    titleText = 'Step 4 of 4 - send ' + unsentCount + ' part' + (unsentCount === 1 ? '' : 's') + ' to lessons';
-    bodyHtml = '<p class="ref-start-lead">Tick the parts, choose the lessons that should receive them, then send. Sending stays allowed while a part is still raw - those lessons stay locked until the rewrite is done.</p>';
-    actionsHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="send">📤 Send parts to lessons</button>';
   }
   container.hidden = false;
-  container.innerHTML = '<strong class="ref-start-title">' + esc(titleText) + '</strong>' +
-    '<div class="ref-start-body">' + bodyHtml + '</div>' +
-    '<div class="ref-start-actions">' + actionsHtml + '</div>';
+  container.innerHTML = '<strong class="ref-start-title">How a reference document becomes lesson material</strong>' +
+    '<div class="ref-start-body">' +
+      '<div class="ref-start-steps">' +
+        '<span class="ref-start-step"><b>1</b> Upload the PDF once</span>' +
+        '<span class="ref-start-step"><b>2</b> Split it into parts of a few pages</span>' +
+        '<span class="ref-start-step"><b>3</b> Rewrite each part once</span>' +
+        '<span class="ref-start-step"><b>4</b> Send the parts to lessons</span>' +
+      '</div>' +
+      '<p class="ref-start-note">Each document then shows these four steps with its own counts, so you can see what is processed and what is still waiting.</p>' +
+    '</div>' +
+    '<div class="ref-start-actions">' +
+      '<button type="button" class="btn btn-sm btn-primary" data-ref-step-cta="upload">⬆ Upload PDF</button>' +
+      '<button type="button" class="btn btn-sm btn-outline" data-ref-step-cta="add-url">+ Add URL</button>' +
+    '</div>';
 }
 
 /** Repaint every reference-side guidance surface (T-10) */
@@ -18644,6 +19810,497 @@ function openReferencePipelineStage(stage) {
   runReferencePipelineAction('split');
 }
 
+/* ── Per-document workflow summary ──
+   Every uploaded document carries the same four steps (upload, split,
+   rewrite, send) with ITS OWN counts. The collapsed row is the one-shot
+   summary; the expand button reveals pages, parts and lesson use. */
+var referenceExpandedDocumentIds = {};
+var referenceDocumentPageCountState = {}; // document id -> queued | loading | ready | failed
+var referencePageCountQueue = [];
+var referencePageCountBusy = false;
+
+/** "1 part" / "3 parts" without punctuation surprises */
+function referenceCountLabel(count, singularName, pluralName) {
+  var safeCount = parseInt(count, 10) || 0;
+  return safeCount + ' ' + (safeCount === 1 ? singularName : (pluralName || singularName + 's'));
+}
+
+/** True while the Reference Docs tab is the visible main panel */
+function referenceMainPanelIsActive() {
+  if (typeof document === 'undefined' || !document.querySelector) return false;
+  var referencePanel = document.querySelector('[data-main-panel="reference"]');
+  return !!(referencePanel && referencePanel.classList && referencePanel.classList.contains('main-tab-panel-active'));
+}
+
+/** Page text of one document: stored count, live read, or a part-derived hint */
+function referenceDocumentPageCountText(documentEntry) {
+  var storedPageCount = parseInt(documentEntry && documentEntry.pageCount, 10) || 0;
+  if (storedPageCount > 0) return storedPageCount + ' page' + (storedPageCount === 1 ? '' : 's');
+  var readState = referenceDocumentPageCountState[documentEntry && documentEntry.id] || '';
+  if (readState === 'queued' || readState === 'loading') {
+    var lastSplitPage = lastReferencePartPage(documentEntry);
+    return lastSplitPage > 0 ? ('reading pages… parts reach page ' + lastSplitPage) : 'reading pages…';
+  }
+  if (readState === 'failed') return 'page count unknown';
+  return 'pages not read yet';
+}
+
+/** One document's four-step progress: counts + the next action.
+ *  Split completion counts pages used in parts AND pages marked ignored
+ *  (ignored pages are deliberately excluded, so they count as handled).
+ *  Rewrite and send use the parts created so far; the UI marks them as
+ *  provisional until split is complete. */
+function buildReferenceDocumentStats(documentEntry) {
+  var orderedParts = referenceOrderedParts(documentEntry);
+  var rawParts = [];
+  var unsentRewrittenParts = [];
+  var sentParts = [];
+  var coveredPageMap = {};
+  var ignoredPageMap = {};
+  var lessonLinkCount = 0;
+  for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+    var partEntry = orderedParts[partIndex];
+    if (!partEntry) continue;
+    var isRewritten = referencePartRewriteState(partEntry) === 'rewritten';
+    if (!isRewritten) rawParts.push(partEntry);
+    var partUsage = referencePartUsage(partEntry.partId);
+    if (partUsage.lessonCount > 0) {
+      sentParts.push(partEntry);
+      lessonLinkCount += partUsage.lessonCount;
+    } else if (isRewritten) {
+      unsentRewrittenParts.push(partEntry);
+    }
+    var firstPartPage = parseInt(partEntry.fromPage, 10) || 0;
+    var lastPartPage = parseInt(partEntry.toPage, 10) || firstPartPage;
+    for (var pageNumber = firstPartPage; pageNumber <= lastPartPage; pageNumber++) {
+      if (pageNumber > 0) coveredPageMap[pageNumber] = true;
+    }
+  }
+  var storedIgnoredPages = (documentEntry && Array.isArray(documentEntry.ignoredPages)) ? documentEntry.ignoredPages : [];
+  for (var ignoredIndex = 0; ignoredIndex < storedIgnoredPages.length; ignoredIndex++) {
+    var ignoredPageNumber = parseInt(storedIgnoredPages[ignoredIndex], 10) || 0;
+    if (ignoredPageNumber > 0) ignoredPageMap[ignoredPageNumber] = true;
+  }
+  var totalPageCount = parseInt(documentEntry && documentEntry.pageCount, 10) || 0;
+  function countPagesInsideDocument(pageMap) {
+    var pageKeys = Object.keys(pageMap);
+    if (!totalPageCount) return pageKeys.length;
+    var insidePageCount = 0;
+    for (var keyIndex = 0; keyIndex < pageKeys.length; keyIndex++) {
+      var pageKeyNumber = parseInt(pageKeys[keyIndex], 10) || 0;
+      if (pageKeyNumber >= 1 && pageKeyNumber <= totalPageCount) insidePageCount++;
+    }
+    return insidePageCount;
+  }
+  var usedPageCount = countPagesInsideDocument(coveredPageMap);
+  var ignoredPageCount = countPagesInsideDocument(ignoredPageMap);
+  // Handled = unique pages used in parts OR marked ignored. A page that is both
+  // counted once, so the percentage can never exceed 100 from overlapping data.
+  var handledPageMap = {};
+  var usedPageKeys = Object.keys(coveredPageMap);
+  var pageKeyIndex;
+  for (pageKeyIndex = 0; pageKeyIndex < usedPageKeys.length; pageKeyIndex++) {
+    var usedPageNumber = parseInt(usedPageKeys[pageKeyIndex], 10) || 0;
+    if (!usedPageNumber) continue;
+    if (totalPageCount && (usedPageNumber < 1 || usedPageNumber > totalPageCount)) continue;
+    handledPageMap[usedPageNumber] = true;
+  }
+  var ignoredOnlyPageCount = 0;
+  var ignoredPageKeys = Object.keys(ignoredPageMap);
+  for (pageKeyIndex = 0; pageKeyIndex < ignoredPageKeys.length; pageKeyIndex++) {
+    var ignoredKeyNumber = parseInt(ignoredPageKeys[pageKeyIndex], 10) || 0;
+    if (!ignoredKeyNumber) continue;
+    if (totalPageCount && (ignoredKeyNumber < 1 || ignoredKeyNumber > totalPageCount)) continue;
+    if (!handledPageMap[ignoredKeyNumber]) ignoredOnlyPageCount++;
+    handledPageMap[ignoredKeyNumber] = true;
+  }
+  var handledPageCount = Object.keys(handledPageMap).length;
+  if (totalPageCount && handledPageCount > totalPageCount) handledPageCount = totalPageCount;
+  var partCount = orderedParts.length;
+  var sentCount = sentParts.length;
+  var rewrittenCount = partCount - rawParts.length;
+  var splitPercent = totalPageCount ? Math.round(handledPageCount / totalPageCount * 100) : null;
+  var splitIsComplete = totalPageCount > 0 && handledPageCount >= totalPageCount;
+  var rewritePercent = partCount ? Math.round(rewrittenCount / partCount * 100) : null;
+  var sendPercent = partCount ? Math.round(sentCount / partCount * 100) : null;
+  var nextStage = 'split';
+  if (partCount > 0) {
+    // Split stays the primary step while pages are left. Without a known total
+    // page count the tool cannot measure split completion, so it falls back to
+    // the part-based progression instead of trapping the document.
+    if (totalPageCount > 0 && !splitIsComplete) nextStage = 'split';
+    else if (rawParts.length) nextStage = 'rewrite';
+    else if (sentCount < partCount) nextStage = 'send';
+    else nextStage = 'done';
+  }
+  return {
+    totalPageCount: totalPageCount,
+    partCount: partCount,
+    rewrittenCount: rewrittenCount,
+    sentCount: sentCount,
+    lessonLinkCount: lessonLinkCount,
+    coveredPageCount: usedPageCount,
+    usedPageCount: usedPageCount,
+    ignoredPageCount: ignoredPageCount,
+    ignoredOnlyPageCount: ignoredOnlyPageCount,
+    handledPageCount: handledPageCount,
+    splitPercent: splitPercent,
+    splitIsComplete: splitIsComplete,
+    rewritePercent: rewritePercent,
+    sendPercent: sendPercent,
+    rawParts: rawParts,
+    unsentRewrittenParts: unsentRewrittenParts,
+    nextStage: nextStage
+  };
+}
+
+/** Partition completion of one document: pages used in parts, pages marked
+ *  ignored (exempt) and pages still left. The split percentage is the only
+ *  stage that can be called "completed" before the other two are final. */
+function buildReferenceDocumentCoverage(documentEntry, stats) {
+  var pageCount = parseInt(documentEntry && documentEntry.pageCount, 10) || 0;
+  var usedPageCount = stats ? stats.usedPageCount : 0;
+  var ignoredOnlyPageCount = stats ? stats.ignoredOnlyPageCount : 0;
+  var ignoredPageCount = stats ? stats.ignoredPageCount : 0;
+  var handledPageCount = stats ? stats.handledPageCount : 0;
+  var splitPercent = stats ? stats.splitPercent : null;
+  if (!pageCount) {
+    return {
+      text: handledPageCount
+        ? ('🧩 Split ? · ' + handledPageCount + ' page' + (handledPageCount === 1 ? '' : 's') + ' handled')
+        : '🧩 Split ? · no pages handled yet',
+      className: handledPageCount ? 'is-partial' : 'is-empty',
+      title: 'The total page count could not be read yet, so the split percentage cannot be calculated.'
+    };
+  }
+  if (splitPercent >= 100) {
+    return {
+      text: '✓ Split 100% · all ' + pageCount + ' pages handled',
+      className: 'is-complete',
+      title: usedPageCount + ' page(s) are inside parts, ' + ignoredPageCount + ' page(s) are ignored.'
+    };
+  }
+  var leftPageCount = Math.max(0, pageCount - handledPageCount);
+  var handledPieces = [];
+  if (usedPageCount) handledPieces.push(usedPageCount + ' used');
+  if (ignoredOnlyPageCount) handledPieces.push(ignoredOnlyPageCount + ' ignored');
+  if (!handledPieces.length) handledPieces.push('0 used');
+  return {
+    text: '🧩 Split ' + splitPercent + '% · ' + handledPieces.join(' + ') + ' · ' + leftPageCount + ' left',
+    className: handledPageCount ? 'is-partial' : 'is-empty',
+    title: usedPageCount + ' page(s) are inside parts, ' + ignoredPageCount +
+      ' page(s) are ignored (counted as handled), ' + leftPageCount + ' page(s) are left to split.'
+  };
+}
+
+/** Status chip of one document: split first, then rewrite, send, complete */
+function referenceDocumentStatusChip(stats) {
+  var statusLabel = 'Not processed';
+  var statusClass = 'is-idle';
+  if (stats.nextStage === 'split' && stats.partCount > 0) { statusLabel = 'Split incomplete'; statusClass = 'is-attention'; }
+  else if (stats.nextStage === 'rewrite') { statusLabel = 'Needs rewrite'; statusClass = 'is-attention'; }
+  else if (stats.nextStage === 'send') { statusLabel = 'Ready to send'; statusClass = 'is-info'; }
+  else if (stats.nextStage === 'done') { statusLabel = 'Complete'; statusClass = 'is-complete'; }
+  return '<span class="ref-doc-status ' + statusClass + '">' + esc(statusLabel) + '</span>';
+}
+
+/** Compact four-step report with page/part completion percentages.
+ *  Split counts used + ignored pages; rewrite and send use the parts created
+ *  so far and carry a * until split is complete. */
+function renderReferenceDocumentStepsHtml(stats) {
+  var splitProvisional = !!(stats.partCount && stats.totalPageCount && !stats.splitIsComplete);
+  var splitCountText = 'not split';
+  if (stats.partCount) {
+    splitCountText = (stats.splitPercent === null ? '' : stats.splitPercent + '% · ') +
+      referenceCountLabel(stats.partCount, 'part');
+  } else if (stats.splitPercent !== null) {
+    splitCountText = stats.splitPercent + '% · not split';
+  }
+  var rewriteCountText = stats.rewritePercent === null
+    ? 'waiting'
+    : (stats.rewritePercent + '% · ' + stats.rewrittenCount + ' of ' + stats.partCount + (splitProvisional ? ' *' : ''));
+  var sendCountText = stats.sendPercent === null
+    ? 'waiting'
+    : (stats.sendPercent + '% · ' + stats.sentCount + ' of ' + stats.partCount + (splitProvisional ? ' *' : ''));
+  var stepStates = [{ state: 'is-done', count: 'uploaded', provisional: false }];
+  if (!stats.partCount) {
+    stepStates.push({ state: stats.totalPageCount ? 'is-current' : 'is-waiting', count: splitCountText, provisional: false });
+    stepStates.push({ state: 'is-waiting', count: 'waiting', provisional: false });
+    stepStates.push({ state: 'is-waiting', count: 'waiting', provisional: false });
+  } else {
+    stepStates.push({
+      state: stats.splitIsComplete ? 'is-done' : 'is-current',
+      count: splitCountText,
+      provisional: false
+    });
+    stepStates.push({
+      state: splitProvisional ? 'is-waiting' : (stats.rawParts.length ? 'is-current' : 'is-done'),
+      count: rewriteCountText,
+      provisional: splitProvisional
+    });
+    stepStates.push({
+      state: splitProvisional ? 'is-waiting' : (stats.nextStage === 'send' ? 'is-current' : (stats.nextStage === 'done' ? 'is-done' : 'is-waiting')),
+      count: sendCountText,
+      provisional: splitProvisional
+    });
+  }
+  var stepsHtml = '';
+  for (var stepIndex = 0; stepIndex < REFERENCE_PIPELINE_STEPS.length; stepIndex++) {
+    var stepDefinition = REFERENCE_PIPELINE_STEPS[stepIndex];
+    var stepState = stepStates[stepIndex] || { state: 'is-waiting', count: '', provisional: false };
+    var stateMark = stepState.state === 'is-done' ? '✓ ' : (stepState.state === 'is-current' ? '● ' : '');
+    var stepClass = 'ref-doc-step ' + stepState.state + (stepState.provisional ? ' is-provisional' : '');
+    var stepTitle = stepDefinition.title + ' - ' + stepDefinition.description + ' (' + stepState.count + ')' +
+      (stepState.provisional ? ' - temporary until the split is complete' : '');
+    stepsHtml += '<span class="' + stepClass + '" title="' + esc(stepTitle) + '">' +
+      stateMark + stepDefinition.icon + ' ' + esc(stepDefinition.title) +
+      (stepState.count ? ' · ' + esc(stepState.count) : '') + '</span>';
+  }
+  return stepsHtml;
+}
+
+/** One card of the expanded completion report */
+function referenceProgressRowHtml(labelText, iconText, percentValue, subText, detailText, provisional) {
+  var safePercent = (percentValue === null || percentValue === undefined)
+    ? 0
+    : Math.max(0, Math.min(100, percentValue));
+  var rowClass = 'ref-doc-report-row';
+  if (provisional) rowClass += ' is-provisional';
+  else if (safePercent >= 100 && percentValue !== null) rowClass += ' is-complete';
+  else if (safePercent > 0) rowClass += ' is-partial';
+  else rowClass += ' is-empty';
+  var percentText = (percentValue === null || percentValue === undefined) ? '—' : (safePercent + '%');
+  return '<div class="' + rowClass + '" title="' + esc(detailText) + '">' +
+    '<div class="ref-doc-report-head">' +
+      '<span class="ref-doc-report-icon">' + iconText + '</span>' +
+      '<span class="ref-doc-report-label">' + esc(labelText) + (provisional ? ' *' : '') + '</span>' +
+      '<strong>' + percentText + '</strong>' +
+    '</div>' +
+    '<div class="ref-doc-report-track"><i style="width: ' + safePercent + '%"></i></div>' +
+    '<div class="ref-doc-report-sub">' + esc(subText) + '</div>' +
+  '</div>';
+}
+
+/** Expanded detail of one document: completion report, pages, parts, rewrite and lesson use */
+function renderReferenceDocumentDetailsHtml(documentEntry, stats) {
+  var pageCount = parseInt(documentEntry.pageCount, 10) || 0;
+  var pageCountText = pageCount ? String(pageCount) : referenceDocumentPageCountText(documentEntry);
+  var pageCountAnswered = pageCount > 0;
+  var pagesIgnoredCount = stats.ignoredPageCount || 0;
+  var pagesLeftCount = pageCountAnswered ? Math.max(0, pageCount - stats.handledPageCount) : 0;
+  var pagesLeftText = pageCountAnswered ? String(pagesLeftCount) : 'unknown';
+  var splitProvisional = !!(stats.partCount && pageCountAnswered && !stats.splitIsComplete);
+  var splitSubText = stats.splitPercent === null
+    ? 'Total page count unknown'
+    : (stats.handledPageCount + ' of ' + pageCount + ' pages handled');
+  var reportHtml = '<div class="ref-doc-detail-block">' +
+    '<div class="ref-doc-detail-title">Completion</div>' +
+    '<div class="ref-doc-report">' +
+      referenceProgressRowHtml('Split', '✂️', stats.splitPercent, splitSubText,
+        stats.splitPercent === null
+          ? 'The total page count is unknown, so split completion cannot be calculated.'
+          : (stats.usedPageCount + ' page(s) used in parts + ' + pagesIgnoredCount + ' ignored page(s) over ' + pageCount + ' pages.'),
+        false) +
+      referenceProgressRowHtml('Rewrite', '✨', stats.rewritePercent,
+        stats.partCount ? (stats.rewrittenCount + ' of ' + stats.partCount + ' parts rewritten') : 'No parts yet',
+        stats.partCount ? (stats.rewrittenCount + ' of ' + stats.partCount + ' parts rewritten.') : 'No parts yet.',
+        splitProvisional) +
+      referenceProgressRowHtml('Send', '📤', stats.sendPercent,
+        stats.partCount ? (stats.sentCount + ' of ' + stats.partCount + ' parts sent') : 'No parts yet',
+        stats.partCount ? (stats.sentCount + ' of ' + stats.partCount + ' parts sent to lessons.') : 'No parts yet.',
+        splitProvisional) +
+      (splitProvisional
+        ? '<div class="ref-doc-report-footnote">Rewrite and send use the parts created so far; they become final when Split reaches 100%.</div>'
+        : '') +
+    '</div>' +
+  '</div>';
+
+  var statCards = [
+    { icon: '📄', label: 'Pages', value: (pageCount ? pageCountText : '—'), sub: (pageCount ? 'total in the PDF' : 'page count unknown'), className: '' },
+    { icon: '✂️', label: 'Parts', value: referenceCountLabel(stats.partCount, 'part'), sub: stats.partCount ? 'created so far' : 'none yet', className: '' },
+    { icon: '🧩', label: 'Used in parts', value: String(stats.usedPageCount), sub: pageCountAnswered ? ('of ' + pageCount + ' pages') : 'pages', className: stats.splitIsComplete ? 'is-complete' : '' },
+    { icon: '🚫', label: 'Ignored', value: String(pagesIgnoredCount), sub: 'pages exempted', className: '' },
+    { icon: '⏳', label: 'Left to split', value: pagesLeftText, sub: 'pages', className: pageCountAnswered ? (pagesLeftCount > 0 ? 'is-attention' : 'is-complete') : '' },
+    { icon: '✨', label: 'Rewritten', value: stats.partCount ? (stats.rewrittenCount + ' of ' + stats.partCount) : '—', sub: 'parts', className: stats.partCount && stats.rewrittenCount === stats.partCount ? 'is-complete' : '' },
+    { icon: '📚', label: 'Sent to lessons', value: stats.partCount ? (stats.sentCount + ' of ' + stats.partCount) : '—', sub: stats.lessonLinkCount ? referenceCountLabel(stats.lessonLinkCount, 'lesson link') : 'parts', className: stats.partCount && stats.sentCount === stats.partCount ? 'is-complete' : '' }
+  ];
+  var statCardsHtml = '';
+  for (var statIndex = 0; statIndex < statCards.length; statIndex++) {
+    var statCard = statCards[statIndex];
+    statCardsHtml += '<div class="ref-doc-stat ' + statCard.className + '">' +
+      '<span class="ref-doc-stat-icon">' + statCard.icon + '</span>' +
+      '<div class="ref-doc-stat-body">' +
+        '<span class="ref-doc-stat-label">' + esc(statCard.label) + '</span>' +
+        '<strong class="ref-doc-stat-value">' + esc(statCard.value) + '</strong>' +
+        '<em class="ref-doc-stat-sub">' + esc(statCard.sub) + '</em>' +
+      '</div>' +
+    '</div>';
+  }
+  var statsHtml = '<div class="ref-doc-detail-block">' +
+    '<div class="ref-doc-detail-title">Document stats</div>' +
+    '<div class="ref-doc-stat-grid">' + statCardsHtml + '</div>' +
+  '</div>';
+
+  var partsHtml = '';
+  if (!stats.partCount) {
+    partsHtml = '<div class="ref-doc-detail-block">' +
+      '<div class="ref-doc-detail-title">Parts</div>' +
+      '<div class="ref-doc-detail-empty">No parts yet. Open ⚙️ Process to split this document into parts of a few pages.</div>' +
+    '</div>';
+  } else {
+    var orderedParts = referenceOrderedParts(documentEntry);
+    var shownParts = orderedParts.slice(0, 12);
+    var partRowsHtml = '';
+    for (var partIndex = 0; partIndex < shownParts.length; partIndex++) {
+      var partEntry = shownParts[partIndex];
+      if (!partEntry) continue;
+      var isRewritten = referencePartRewriteState(partEntry) === 'rewritten';
+      var partUsage = referencePartUsage(partEntry.partId);
+      var partPictureCount = referencePartPictureCount(documentEntry, partEntry);
+      // The stored name usually ends with "· pages 1-4"; the row already has a
+      // separate pages column, so show the bare document label here.
+      var partDisplayName = String(partEntry.name || 'Reference part');
+      var partPageSuffix = ' · pages ' + partEntry.fromPage + '-' + partEntry.toPage;
+      if (partDisplayName.indexOf(partPageSuffix) !== -1) {
+        partDisplayName = partDisplayName.replace(partPageSuffix, '');
+      }
+      if (!partDisplayName) partDisplayName = 'Part';
+      partRowsHtml += '<li class="ref-doc-part">' +
+        '<span class="ref-doc-part-num">#' + (partIndex + 1) + '</span>' +
+        '<span class="ref-doc-part-name" title="' + esc(partEntry.name) + '">' + esc(partDisplayName) + '</span>' +
+        '<span class="ref-doc-part-pages">pages ' + esc(partEntry.fromPage + '-' + partEntry.toPage) + '</span>' +
+        (isRewritten
+          ? '<span class="ref-doc-part-state is-ready">✓ Our document</span>'
+          : '<span class="ref-doc-part-state is-raw">Raw</span>') +
+        '<span class="ref-doc-part-usage' + (partUsage.lessonCount ? ' is-used' : '') + '" title="' +
+          esc(partUsage.lessonCount ? partUsage.labels.join('\n') : 'This part is not attached to a lesson yet') + '">' +
+          (partUsage.lessonCount
+            ? ('📚 ' + referenceCountLabel(partUsage.lessonCount, 'lesson'))
+            : 'not sent') +
+          (partPictureCount ? ' · 🖼 ' + partPictureCount : '') +
+        '</span>' +
+      '</li>';
+    }
+    partsHtml = '<div class="ref-doc-detail-block">' +
+      '<div class="ref-doc-detail-title">Parts <span class="ref-doc-detail-count">' + stats.partCount + '</span></div>' +
+      '<div class="ref-doc-parts-table">' +
+        '<div class="ref-doc-parts-head" aria-hidden="true"><span>#</span><span>Part</span><span>Pages</span><span>Content</span><span>Lessons</span></div>' +
+        '<ul class="ref-doc-parts">' + partRowsHtml + '</ul>' +
+      '</div>' +
+      (orderedParts.length > shownParts.length
+        ? '<div class="ref-doc-detail-note">' + (orderedParts.length - shownParts.length) + ' more part(s) - open ⚙️ Process to see them all.</div>'
+        : '') +
+    '</div>';
+  }
+
+  var missingPagesNote = '';
+  if (!pageCountAnswered) {
+    missingPagesNote = '<div class="ref-doc-detail-callout">⏳ The total page count is not known yet, so Split completion cannot be calculated - it is read automatically.</div>';
+  } else if (pagesLeftCount > 0 && stats.partCount) {
+    missingPagesNote = '<div class="ref-doc-detail-callout is-warning">✂️ ' + pagesLeftCount + ' page(s) are left to split' +
+      (stats.ignoredPageCount ? ' (' + stats.ignoredPageCount + ' ignored page(s) are exempt)' : '') +
+      ' - open ⚙️ Process to split them.</div>';
+  }
+  return reportHtml + statsHtml + partsHtml + missingPagesNote;
+}
+
+/** Run the primary action of one document row */
+function runReferenceDocumentAction(actionKey, documentId) {
+  var documentEntry = findMainDocumentById(documentId);
+  if (!documentEntry) return;
+  if (actionKey === 'split') { openReferenceSplitter(documentEntry.id); return; }
+  if (actionKey === 'rewrite') { openReferenceRewriteForDocument(documentEntry); return; }
+  if (actionKey === 'send') { openReferenceSendForDocument(documentEntry); return; }
+}
+
+/** Open the first raw part of ONE document in the Studio */
+function openReferenceRewriteForDocument(documentEntry) {
+  var orderedParts = referenceOrderedParts(documentEntry);
+  for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+    var partEntry = orderedParts[partIndex];
+    if (!partEntry || !partEntry.url) continue;
+    if (referencePartRewriteState(partEntry) === 'rewritten') continue;
+    openStudioDrawerForDoc(partEntry.url);
+    return;
+  }
+  tool.notify('Every part of this document is rewritten already.', 'info');
+}
+
+/** Send the rewritten, not-yet-sent parts of ONE document to lessons */
+function openReferenceSendForDocument(documentEntry) {
+  var orderedParts = referenceOrderedParts(documentEntry);
+  var unsentPartIds = [];
+  for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+    var partEntry = orderedParts[partIndex];
+    if (!partEntry) continue;
+    if (referencePartRewriteState(partEntry) !== 'rewritten') continue;
+    if (referencePartUsage(partEntry.partId).lessonCount > 0) continue;
+    unsentPartIds.push(partEntry.partId);
+  }
+  if (!unsentPartIds.length) {
+    openReferenceSplitter(documentEntry.id);
+    tool.notify('Every rewritten part of this document is with lessons already.', 'info');
+    return;
+  }
+  openReferenceSplitter(documentEntry.id);
+  referenceSplitterSelectedPartIds = {};
+  for (var selectedIndex = 0; selectedIndex < unsentPartIds.length; selectedIndex++) {
+    referenceSplitterSelectedPartIds[unsentPartIds[selectedIndex]] = true;
+  }
+  openReferenceSendStep(documentEntry, unsentPartIds);
+}
+
+/** Queue a page count read for every document that has none yet.
+ *  Documents WITHOUT parts go first - their page count is needed before the
+ *  first split. The reads run ONE AT A TIME through the CMS file channel, so
+ *  a big library never starts many downloads at once. */
+function queueReferenceDocumentPageCounts() {
+  for (var pass = 0; pass < 2; pass++) {
+    for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+      var documentEntry = mainDocuments[documentIndex];
+      if (!documentEntry || !documentEntry.id) continue;
+      if (parseInt(documentEntry.pageCount, 10) > 0) continue;
+      if (referenceDocumentPageCountState[documentEntry.id]) continue;
+      var hasParts = !!(documentEntry.parts && documentEntry.parts.length);
+      if (pass === 0 && hasParts) continue;
+      if (pass === 1 && !hasParts) continue;
+      referenceDocumentPageCountState[documentEntry.id] = 'queued';
+      referencePageCountQueue.push(documentEntry.id);
+    }
+  }
+  processReferencePageCountQueue();
+}
+
+function processReferencePageCountQueue() {
+  if (referencePageCountBusy) return;
+  var nextDocumentId = referencePageCountQueue.shift();
+  while (nextDocumentId && !findMainDocumentById(nextDocumentId)) nextDocumentId = referencePageCountQueue.shift();
+  if (!nextDocumentId) return;
+  var documentEntry = findMainDocumentById(nextDocumentId);
+  if (!documentEntry || parseInt(documentEntry.pageCount, 10) > 0) { processReferencePageCountQueue(); return; }
+  referencePageCountBusy = true;
+  referenceDocumentPageCountState[nextDocumentId] = 'loading';
+  renderMainDocumentsList();
+  loadReferenceDocumentPageCount(documentEntry, function(pageCount) {
+    referencePageCountBusy = false;
+    // The background read only needs the page count. Keep big PDF bytes in
+    // memory only while the splitter of THIS document is open.
+    if (referenceSplitterDocumentId !== nextDocumentId) delete referenceDocumentBytesCache[nextDocumentId];
+    // The document may have been deleted while its page count was loading:
+    // never write a deleted entry back to the CMS.
+    if (!findMainDocumentById(nextDocumentId)) { processReferencePageCountQueue(); return; }
+    if (pageCount > 0) {
+      referenceDocumentPageCountState[nextDocumentId] = 'ready';
+      documentEntry.pageCount = pageCount;
+      saveReferenceEntryAfterChange(documentEntry, function() { renderMainDocumentsList(); });
+    } else {
+      referenceDocumentPageCountState[nextDocumentId] = 'failed';
+      renderMainDocumentsList();
+    }
+    processReferencePageCountQueue();
+  });
+}
+
 function renderMainDocumentsList() {
   var container = el('ref-docs-list');
   if (!container) return;
@@ -18651,34 +20308,78 @@ function renderMainDocumentsList() {
   if (countElement) countElement.textContent = mainDocuments.length + ' document(s)';
   if (!mainDocuments.length) {
     container.innerHTML = '<div class="ref-docs-empty">No reference documents yet.</div>';
+    refreshReferencePipeline();
     return;
   }
   var listHtml = '';
   for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
     var documentEntry = mainDocuments[documentIndex];
+    var documentId = esc(documentEntry.id);
     var sizeLabel = documentEntry.sizeKb ? (Math.max(1, Math.round(documentEntry.sizeKb)) + ' KB') : 'PDF';
-    var partCount = (documentEntry.parts || []).length;
-    var partsLabel = partCount ? ' · ✂️ ' + partCount + ' part(s)' : '';
+    var stats = buildReferenceDocumentStats(documentEntry);
+    var isExpanded = !!referenceExpandedDocumentIds[documentEntry.id];
     var referencePictureCount = 0;
     var referenceImageMap = documentEntry.documentImages || {};
     var referenceImageKeys = Object.keys(referenceImageMap);
     for (var referenceImageIndex = 0; referenceImageIndex < referenceImageKeys.length; referenceImageIndex++) {
       referencePictureCount += (referenceImageMap[referenceImageKeys[referenceImageIndex]] || []).length;
     }
-    var picturesLabel = referencePictureCount ? ' · 🖼 ' + referencePictureCount + ' picture(s)' : '';
-    var generatedLabel = documentEntry.generatedHtml
-      ? ' · 🤖 ' + formatFileSize(utf8ByteLength(documentEntry.generatedHtml)) + ' generated'
+    // Pages used vs pages still not used in parts: the first step's progress,
+    // always visible in the collapsed row because it decides what is done.
+    var coverage = buildReferenceDocumentCoverage(documentEntry, stats);
+    var stepLegendHtml = (stats.partCount && stats.totalPageCount && !stats.splitIsComplete)
+      ? '<span class="ref-doc-steps-note">* temporary until Split is 100%</span>'
       : '';
-    listHtml += '<div class="ref-doc-row">' +
-      '<div class="ref-doc-main"><strong>' + esc(documentEntry.name) + '</strong>' +
-      '<span class="ref-doc-meta">' + sizeLabel + partsLabel + generatedLabel + picturesLabel + '</span></div>' +
-      '<div class="ref-doc-actions">' +
-        '<button class="btn btn-sm btn-outline" data-ref-open="' + esc(documentEntry.id) + '">👁 Open</button>' +
-        '<button class="btn btn-sm btn-outline" data-ref-process="' + esc(documentEntry.id) + '" title="Split this document into smaller PDFs, then send the parts to lessons or generate content from a part">⚙️ Process</button>' +
-        '<button class="btn btn-sm btn-danger" data-ref-del="' + esc(documentEntry.id) + '">🗑</button>' +
-      '</div></div>';
+    // File facts are separate chips; the step chips already carry the part and
+    // rewrite/send counts, so nothing is repeated as a dot-separated line.
+    var fileChips = [];
+    fileChips.push('<span class="ref-doc-file-chip">💾 ' + esc(sizeLabel) + '</span>');
+    if (referencePictureCount) {
+      fileChips.push('<span class="ref-doc-file-chip">🖼 ' + referencePictureCount + ' picture' + (referencePictureCount === 1 ? '' : 's') + '</span>');
+    }
+    if (documentEntry.generatedHtml) {
+      fileChips.push('<span class="ref-doc-file-chip">🤖 ' + esc(formatFileSize(utf8ByteLength(documentEntry.generatedHtml))) + ' rewritten</span>');
+    }
+
+    var primaryActionHtml = '';
+    if (stats.nextStage === 'split') {
+      var splitActionLabel = stats.partCount ? '⚙️ Continue split' : '⚙️ Process';
+      primaryActionHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-doc-cta="split" data-ref-doc-id="' + documentId + '" title="Split the remaining pages, or mark the pages you do not want as ignored">' + splitActionLabel + '</button>';
+    } else if (stats.nextStage === 'rewrite') {
+      primaryActionHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-doc-cta="rewrite" data-ref-doc-id="' + documentId + '">✨ Rewrite next</button>';
+    } else if (stats.nextStage === 'send') {
+      primaryActionHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-doc-cta="send" data-ref-doc-id="' + documentId + '">📤 Send</button>';
+    } else {
+      primaryActionHtml = '<span class="ref-doc-complete">✓ Complete</span>';
+    }
+    var processButtonHtml = stats.nextStage === 'split'
+      ? ''
+      : '<button type="button" class="btn btn-sm btn-outline" data-ref-process="' + documentId + '" title="Split this document into smaller PDFs, then send the parts to lessons or generate content from a part">⚙️ Process</button>';
+
+    listHtml += '<div class="ref-doc-row' + (isExpanded ? ' is-expanded' : '') + '">' +
+      '<div class="ref-doc-line">' +
+        '<button type="button" class="ref-doc-toggle" data-ref-expand="' + documentId + '" aria-expanded="' + (isExpanded ? 'true' : 'false') + '" title="' +
+          (isExpanded ? 'Hide the parts of this document' : 'Show pages, parts and lesson use of this document') + '">' + (isExpanded ? '▾' : '▸') + '</button>' +
+        '<div class="ref-doc-main">' +
+          '<div class="ref-doc-name-line"><strong>' + esc(documentEntry.name) + '</strong>' + referenceDocumentStatusChip(stats) + '</div>' +
+          '<div class="ref-doc-meta"><span class="ref-doc-coverage ' + coverage.className + '" title="' + esc(coverage.title) + '">' +
+            esc(coverage.text) + '</span>' + fileChips.join('') + '</div>' +
+          '<div class="ref-doc-steps">' + renderReferenceDocumentStepsHtml(stats) + stepLegendHtml + '</div>' +
+        '</div>' +
+        '<div class="ref-doc-actions">' +
+          primaryActionHtml +
+          '<button class="btn btn-sm btn-outline" data-ref-open="' + documentId + '">👁 Open</button>' +
+          processButtonHtml +
+          '<button class="btn btn-sm btn-danger" data-ref-del="' + documentId + '" title="Remove this reference document">🗑</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ref-doc-details"' + (isExpanded ? '' : ' hidden') + '>' +
+        renderReferenceDocumentDetailsHtml(documentEntry, stats) +
+      '</div>' +
+    '</div>';
   }
   container.innerHTML = listHtml;
+  if (referenceMainPanelIsActive()) queueReferenceDocumentPageCounts();
   refreshReferencePipeline();
 }
 
@@ -18689,6 +20390,7 @@ function addMainDocumentEntry(documentName, documentUrl, documentSizeKb) {
     name: documentName || 'Reference document',
     url: documentUrl,
     sizeKb: documentSizeKb || 0,
+    pageCount: 0,
     addedAt: new Date().toISOString(),
     generatedAt: new Date().toISOString(),
     generatedHtml: '',
@@ -18760,6 +20462,8 @@ function deleteMainDocument(documentId) {
       (splitPartCount ? ' The ' + splitPartCount + ' split part(s) are deleted from CMS storage.' : '');
   sandboxConfirm(confirmText, function() {
     mainDocuments = mainDocuments.filter(function(documentEntry) { return documentEntry.id !== documentId; });
+    delete referenceExpandedDocumentIds[documentId];
+    delete referenceDocumentPageCountState[documentId];
     renderMainDocumentsList();
     if (referenceSplitterDocumentId === documentId) closeReferenceSplitter();
     // The library entry lives in its own CMS object - remove that too.
@@ -18807,7 +20511,33 @@ function bindReferenceDocumentEvents() {
   var listContainer = el('ref-docs-list');
   if (listContainer) {
     listContainer.addEventListener('click', function(event) {
-      var openButton = event.target && event.target.closest ? event.target.closest('[data-ref-open]') : null;
+      var clickTarget = event.target;
+      if (!clickTarget || !clickTarget.closest) return;
+      var expandButton = clickTarget.closest('[data-ref-expand]');
+      if (expandButton) {
+        var expandId = expandButton.getAttribute('data-ref-expand');
+        var rowElement = expandButton.closest('.ref-doc-row');
+        var willExpand = !referenceExpandedDocumentIds[expandId];
+        if (willExpand) referenceExpandedDocumentIds[expandId] = true;
+        else delete referenceExpandedDocumentIds[expandId];
+        if (rowElement) {
+          if (rowElement.classList) rowElement.classList.toggle('is-expanded', willExpand);
+          var detailsElement = rowElement.querySelector ? rowElement.querySelector('.ref-doc-details') : null;
+          if (detailsElement) detailsElement.hidden = !willExpand;
+        }
+        expandButton.textContent = willExpand ? '▾' : '▸';
+        expandButton.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+        expandButton.setAttribute('title', willExpand
+          ? 'Hide the parts of this document'
+          : 'Show pages, parts and lesson use of this document');
+        return;
+      }
+      var documentActionButton = clickTarget.closest('[data-ref-doc-cta]');
+      if (documentActionButton) {
+        runReferenceDocumentAction(documentActionButton.getAttribute('data-ref-doc-cta'), documentActionButton.getAttribute('data-ref-doc-id'));
+        return;
+      }
+      var openButton = clickTarget.closest('[data-ref-open]');
       if (openButton) {
         var openId = openButton.getAttribute('data-ref-open');
         for (var openIndex = 0; openIndex < mainDocuments.length; openIndex++) {
@@ -18815,12 +20545,12 @@ function bindReferenceDocumentEvents() {
         }
         return;
       }
-      var processButton = event.target && event.target.closest ? event.target.closest('[data-ref-process]') : null;
+      var processButton = clickTarget.closest('[data-ref-process]');
       if (processButton) {
         openReferenceSplitter(processButton.getAttribute('data-ref-process'));
         return;
       }
-      var removeButton = event.target && event.target.closest ? event.target.closest('[data-ref-del]') : null;
+      var removeButton = clickTarget.closest('[data-ref-del]');
       if (removeButton) deleteMainDocument(removeButton.getAttribute('data-ref-del'));
     });
   }
@@ -19138,7 +20868,15 @@ function openReferenceSplitter(documentId) {
   var titleElement = el('ref-split-title');
   if (titleElement) titleElement.textContent = '📚 ' + (documentEntry.name || 'Reference document');
   var metaElement = el('ref-split-meta');
-  if (metaElement) metaElement.textContent = 'Reading the page count…';
+  // A page count stored with the document (read once on the main list) shows
+  // immediately; the bytes are still loaded below so splitting stays instant.
+  var storedPageCount = parseInt(documentEntry.pageCount, 10) || 0;
+  referenceSplitterPageCount = storedPageCount;
+  if (metaElement) {
+    metaElement.textContent = storedPageCount > 0
+      ? ('📄 ' + storedPageCount + ' page(s) · ✂️ ' + (documentEntry.parts || []).length + ' part(s)')
+      : 'Reading the page count…';
+  }
   setReferenceSplitterStatus('', '');
   renderReferenceSplitterParts(documentEntry);
   renderReferencePageGrid(documentEntry);
@@ -19151,9 +20889,16 @@ function openReferenceSplitter(documentId) {
   tool.resize();
   loadReferenceDocumentPageCount(documentEntry, function(pageCount, readFailureText) {
     if (referenceSplitterDocumentId !== documentEntry.id) return;
-    referenceSplitterPageCount = pageCount || 0;
+    if (pageCount > 0) referenceSplitterPageCount = pageCount;
     referencePageCountFailed = !referenceSplitterPageCount;
     referencePageReadFailureText = readFailureText || '';
+    // Remember the count with the document so the main list never has to read
+    // the PDF a second time.
+    if (referenceSplitterPageCount > 0 && documentEntry.pageCount !== referenceSplitterPageCount) {
+      documentEntry.pageCount = referenceSplitterPageCount;
+      renderMainDocumentsList();
+      saveReferenceEntryAfterChange(documentEntry);
+    }
     var partCount = (documentEntry.parts || []).length;
     var metaText = referenceSplitterPageCount
       ? ('📄 ' + referenceSplitterPageCount + ' page(s) · ✂️ ' + partCount + ' part(s)')
@@ -21753,6 +23498,12 @@ function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBr
       '- Place a figure immediately AFTER the paragraph that ends with the quoted "text right before it ends with", or after the paragraph that discusses its caption / nearest heading.\n' +
       '- A picture marked PINNED goes inside that section and nowhere else.\n' +
       '- alt text and figcaption describe what the reader should notice and must not name the origin.\n' +
+      '- "text inside the picture" is part of the figure: use it to write an accurate alt and figcaption and to explain the labels shown. Never output it as a separate paragraph and never overlay it on the image.\n' +
+      '- "explanation above" and "explanation below" are source body text. Keep them in the prose immediately before and after the figure; never copy them into <figcaption>.\n' +
+      '- Use the map caption as <figcaption>. If a picture has no caption, write one short factual sentence from its text inside; never invent a caption.\n' +
+      '- When a picture contains several text blocks (speech bubbles, labels, captions inside the artwork), summarise their relation in one figcaption instead of repeating every block.\n' +
+      '- "rich HTML layout" shows how the author grouped the related text. Recreate the same grouping with the allowed tags only: a two-column <table> for side-by-side options, <ul>/<ol> for a list, <dl> for label/definition pairs. Never copy raw <div>, class or style markup into the document.\n' +
+      '- When the rich layout shows two choices under the figure, keep both choices together in the figcaption or in one paragraph immediately after the figure; never split them into unrelated paragraphs.\n' +
       '- The document text uses "--- PAGE n ---" markers: a page number in the map refers to those markers.\n' +
       'PICTURE MAP:\n';
     var pictureMapLines = buildStudioPictureMapLines(pictureList);
@@ -22041,22 +23792,30 @@ function readSourceDocumentText(onDone) {
   var readablePdfBytes = localBytesAvailable ? studioLocalPdfBytes : null;
   var localText = '';
 
-  /** Deliver the document text, adding OCR text from the gallery pictures
-   *  when the document itself carries little text. */
+  /** Deliver the document text. Pictures are OCR'd even when the document has
+   *  plenty of text: their own text blocks are needed for the picture map. */
   function deliverSourceText(sourceText, sourceLabel, pageTexts) {
     lastStudioTextSourceLabel = sourceLabel || '';
     var baseText = limitStudioSourceText(sourceText);
     var ocrGalleryEnabled = String(tool.param('ocrGalleryImages', 'yes')).toLowerCase() !== 'no';
     var textIsEnough = baseText.replace(/\s+/g, '').length > 8000;
-    if (!ocrEngineAvailable() || !ocrGalleryEnabled || !editingStudyDocImages.length || textIsEnough) {
+    var picturesMissingText = 0;
+    for (var pictureIndex = 0; pictureIndex < editingStudyDocImages.length; pictureIndex++) {
+      if (!studioPictureTextBlocks(editingStudyDocImages[pictureIndex]).length) picturesMissingText++;
+    }
+    if (!ocrEngineAvailable() || !ocrGalleryEnabled || !picturesMissingText) {
       onDone(null, baseText, sourceLabel);
       return;
     }
     startStudioStatusTicker('🔍 Reading the text inside the document pictures');
     ocrStudioGalleryImages(function(imageOcrError, imageText, imagesRead) {
       var combinedText = baseText;
-      if (imageText) combinedText += '\n\nTEXT RECOGNIZED INSIDE THE DOCUMENT IMAGES:\n' + imageText;
-      var combinedLabel = sourceLabel + (imagesRead ? ' + OCR of ' + imagesRead + ' picture(s)' : '');
+      // Rich documents already carry the picture text in the picture map; a
+      // sparse document gets the text here as well so nothing is lost.
+      if (imageText && !textIsEnough) {
+        combinedText += '\n\nTEXT INSIDE THE DOCUMENT PICTURES (also linked in the picture map):\n' + imageText;
+      }
+      var combinedLabel = sourceLabel + (imagesRead ? ' + text inside ' + imagesRead + ' picture(s)' : '');
       onDone(null, limitStudioSourceText(combinedText), combinedLabel);
     });
   }
@@ -22363,8 +24122,12 @@ function studioSelectedImageIndexes() {
 /** Reflect the current picture selection in the pictures-pane bulk bar */
 function updateStudioSelectionUi() {
   var selectedIndexes = studioSelectedImageIndexes();
+  var hasSelectedPictures = selectedIndexes.length > 0;
   var selectedCountElement = el('sd-selected-count');
-  if (selectedCountElement) selectedCountElement.textContent = selectedIndexes.length + ' selected';
+  if (selectedCountElement) {
+    selectedCountElement.textContent = selectedIndexes.length + ' selected';
+    selectedCountElement.hidden = !hasSelectedPictures;
+  }
   var allPicturesSelected = studioImageSelectionIsComplete();
   var selectAllButtons = [el('btn-sd-select-all-images'), el('btn-sd-select-all')];
   for (var selectButtonIndex = 0; selectButtonIndex < selectAllButtons.length; selectButtonIndex++) {
@@ -22374,11 +24137,15 @@ function updateStudioSelectionUi() {
     selectAllButton.textContent = allPicturesSelected ? '☐ Clear selection' : '☑ Select all';
   }
   var deleteButton = el('btn-sd-bulk-delete');
-  if (deleteButton) deleteButton.disabled = !selectedIndexes.length;
+  if (deleteButton) {
+    deleteButton.disabled = !hasSelectedPictures;
+    deleteButton.hidden = !hasSelectedPictures;
+  }
   var generateButton = el('btn-sd-bulk-generate');
   if (generateButton) {
-    generateButton.disabled = !selectedIndexes.length;
-    generateButton.textContent = selectedIndexes.length ? ('🎨 Generate selected (' + selectedIndexes.length + ')') : '🎨 Generate selected';
+    generateButton.disabled = !hasSelectedPictures;
+    generateButton.hidden = !hasSelectedPictures;
+    generateButton.textContent = hasSelectedPictures ? ('🎨 Generate selected (' + selectedIndexes.length + ')') : '🎨 Generate selected';
   }
 }
 
@@ -22960,6 +24727,9 @@ function showMainTab(tabName) {
   // The Actions tab measures which lesson-document types are in use, so its
   // cards only show the actions that are relevant right now.
   if (tabName === 'actions') refreshLessonDocTypeStatus();
+  // The Reference tab shows a page count per document; entering it starts the
+  // one-at-a-time page reads (the list guard remembers every finished read).
+  if (tabName === 'reference' && mainDocuments.length) renderMainDocumentsList();
 }
 
 function bindMainTabs() {
@@ -23106,6 +24876,13 @@ function bindEvents() {
   if (btnSdAddImage) btnSdAddImage.addEventListener('click', addStudyDocImageDirectly);
   var btnSdManualCrop = el('btn-sd-manual-crop');
   if (btnSdManualCrop) btnSdManualCrop.addEventListener('click', openStudioCropTool);
+  var btnSdReadPictureTexts = el('btn-sd-read-picture-texts');
+  if (btnSdReadPictureTexts) btnSdReadPictureTexts.addEventListener('click', readStudioPictureTextsNow);
+  var picturesMoreMenu = el('sd-pictures-more');
+  if (picturesMoreMenu) picturesMoreMenu.addEventListener('click', function(event) {
+    var menuButton = event.target && event.target.closest ? event.target.closest('.sd-toolbar-more-menu button') : null;
+    if (menuButton) picturesMoreMenu.open = false;
+  });
   arrangeStudioDrawerLayout();
   var btnSdGenerateImage = el('btn-sd-generate-image');
   if (btnSdGenerateImage) btnSdGenerateImage.addEventListener('click', openGenerateImageForSelection);
@@ -23262,6 +25039,24 @@ function bindEvents() {
   // Gallery delegation (view large, regenerate, remove)
   var studioImagesGrid = el('sd-images-grid');
   if (studioImagesGrid) {
+    studioImagesGrid.addEventListener('keydown', function(event) {
+      var keyTarget = event.target;
+      if (!keyTarget || !keyTarget.closest) return;
+      var inlineEditor = keyTarget.closest('[data-sd-inline-editor]');
+      if (!inlineEditor) return;
+      var inlineImageIndex = parseInt(inlineEditor.getAttribute('data-sd-inline-editor'), 10);
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        resetStudioPictureInlineEditorFields(inlineImageIndex);
+        setStudioPictureInlineEditorOpen(inlineImageIndex, false);
+        return;
+      }
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        saveStudioPictureInlineEditor(inlineImageIndex);
+      }
+    });
     studioImagesGrid.addEventListener('change', function(event) {
       var changedTarget = event.target;
       if (changedTarget && changedTarget.getAttribute && changedTarget.getAttribute('data-sd-select') !== null) {
@@ -23277,6 +25072,34 @@ function bindEvents() {
     studioImagesGrid.addEventListener('click', function(event) {
       var target = event.target;
       if (!target || !target.closest) return;
+      var inlineSaveTarget = target.closest('[data-sd-inline-save]');
+      if (inlineSaveTarget) {
+        saveStudioPictureInlineEditor(parseInt(inlineSaveTarget.getAttribute('data-sd-inline-save'), 10));
+        return;
+      }
+      var inlineCancelTarget = target.closest('[data-sd-inline-cancel]');
+      if (inlineCancelTarget) {
+        var inlineCancelIndex = parseInt(inlineCancelTarget.getAttribute('data-sd-inline-cancel'), 10);
+        resetStudioPictureInlineEditorFields(inlineCancelIndex);
+        setStudioPictureInlineEditorOpen(inlineCancelIndex, false);
+        return;
+      }
+      var inlineEditTarget = target.closest('[data-sd-inline-edit]');
+      if (inlineEditTarget) {
+        setStudioPictureInlineEditorOpen(
+          parseInt(inlineEditTarget.getAttribute('data-sd-inline-edit'), 10),
+          true,
+          inlineEditTarget.getAttribute('data-sd-inline-focus') || 'texts'
+        );
+        return;
+      }
+      var moreMenuButton = target.closest('.sd-image-more-menu button');
+      if (moreMenuButton) {
+        var moreDetails = moreMenuButton.closest('details');
+        if (moreDetails) moreDetails.open = false;
+      }
+      var pictureTextTarget = target.closest('[data-sd-pictext]');
+      if (pictureTextTarget) { openStudioPictureTextDialog(parseInt(pictureTextTarget.getAttribute('data-sd-pictext'), 10)); return; }
       var viewTarget = target.closest('[data-sd-view]');
       if (viewTarget) { openStudioImageView(parseInt(viewTarget.getAttribute('data-sd-view'), 10)); return; }
       var regenTarget = target.closest('[data-sd-regen]');
@@ -23549,7 +25372,7 @@ function startCurriculumTool(val, fields) {
     { name: 'ocrWorkerPath', label: 'OCR Worker Path', type: 'text', default: '', severity: 'optional', hint: 'Set by the CMS when it hosts Tesseract.js (same origin). Leave empty when the CMS passes it automatically.' },
     { name: 'ocrCorePath', label: 'OCR Core Path', type: 'text', default: '', severity: 'optional', hint: 'Set by the CMS when it hosts Tesseract.js (same origin). Leave empty when the CMS passes it automatically.' },
     { name: 'ocrLanguagePath', label: 'OCR Language Path', type: 'text', default: '', severity: 'optional', hint: 'Same-origin folder that holds the tesseract language files (eng.traineddata.gz, tur.traineddata.gz...). Set by the CMS.' },
-    { name: 'ocrGalleryImages', label: 'OCR Document Pictures', type: 'text', default: 'yes', severity: 'optional', hint: 'Read the text inside the document pictures too when the document itself has little text. Set to no to skip.' },
+    { name: 'ocrGalleryImages', label: 'OCR Document Pictures', type: 'text', default: 'yes', severity: 'optional', hint: 'OCR the text inside document pictures (speech bubbles, labels, captions) and store each text block with its picture. Set to no to skip.' },
     { name: 'ocrImageMaxCount', label: 'OCR Picture Limit', type: 'text', default: '4', severity: 'optional', hint: 'Maximum number of gallery pictures OCRed per generation run.' }
   ]);
 

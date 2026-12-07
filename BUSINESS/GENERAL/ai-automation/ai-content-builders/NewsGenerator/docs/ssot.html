@@ -379,6 +379,78 @@
       <td>Prevents unattributed content and makes the citation component reliable.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-NG-04</td><td>2026-12-06</td>
+      <td>The product is subject-centric. The subject page is the canonical object; developments are append-only entries with citations, and the page accumulates background, timeline, entities, data and corrections over time. One-off articles are optional derivatives that link back to the subject page.</td>
+      <td>Creates a durable asset that compounds and cannot be copied by generating another article. Risk: a larger object model and a migration away from one-page-per-instance thinking.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-05</td><td>2026-12-06</td>
+      <td>Three agents run the pipeline: A defines categories and subjects, B finds and clusters news, C drafts and updates the subject page. Editors approve; autonomous publishing is not allowed for person, legal, conflict or health categories.</td>
+      <td>Keeps human accountability where defamation and safety risk is highest. Risk: editor throughput becomes the bottleneck.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-06</td><td>2026-12-06</td>
+      <td>The category owns the schema, page blocks, data widgets, required fields and source policy. The six MVP categories are company/stock, policy/regulation, person, event/disaster, sports and grant programme.</td>
+      <td>Category-specific design is the main differentiator from a generic news page builder. Risk: six templates is more build work than one flexible template.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-07</td><td>2026-12-06</td>
+      <td>Revenue hypothesis: subscription by active subjects, seats and AI credits, plus enterprise and white-label plans. Pricing and the finance model are deferred by D-NG-12; validate demand with design partners before publishing prices.</td>
+      <td>Aligns price with the two cost drivers (subjects and AI usage). Risk: the market may prefer flat per-seat pricing.</td>
+      <td class="status-proposal">Proposal - validate</td>
+    </tr>
+    <tr>
+      <td>D-NG-08</td><td>2026-12-06</td>
+      <td>Articles are first-class and many-to-many with subjects. An article has one primary subject and up to five secondary subjects; publishing it appends a dated development to each linked subject. The subject page is the hub, not the only output. This amends D-NG-04.</td>
+      <td>Matches how readers and editors work: one piece often covers several subjects. Risk: link sprawl and duplicate developments, controlled by the secondary-subject cap and a link audit.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-09</td><td>2026-12-06</td>
+      <td>Category roadmap confirmed: wave 1 company/stock, policy/regulation and grant programme; wave 2 person, war/conflict and health; wave 3 AI, technology, sports and event/disaster.</td>
+      <td>Builds the categories with the clearest official sources and reader demand first. Risk: later waves may be more valuable; review after wave 1 retention.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-10</td><td>2026-12-06</td>
+      <td>Own-brand niche reader service first, with stocks as the working market; platform licensing to niche publishers second.</td>
+      <td>Reader willingness to pay validates the product fastest and generates the editorial data the platform needs. Risk: audience acquisition cost and a longer path to revenue than a B2B licence.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-11</td><td>2026-12-06</td>
+      <td>First niche is stocks. Crypto becomes the second subject set. The first category is company and stock.</td>
+      <td>Stocks have official filings, earnings dates and a clear reader workflow, so subject pages can be validated with citable data.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-12</td><td>2026-12-06</td>
+      <td>Pricing and the finance model are deferred. No billing work starts until a later dated decision records the plans, prices and cost model.</td>
+      <td>Demand validation comes before monetization design. Risk: the product could be built without a tested willingness to pay; mitigated by reader interviews before billing.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-13</td><td>2026-12-06</td>
+      <td>Technical architecture for v1: four HTML tools (Subject Manager, News Generator Studio, Article Manager, Agent Console) plus one public CMS site; tenant-local news* object types; AI through requestAI and requestAIStream; generated HTML stored in newsPages; no separate backend.</td>
+      <td>Matches the CMS sandbox, keeps every key out of the tool, separates editorial data from public pages, and avoids nine separate apps. Risk: the tool split and object schema must be fixed before any tenant data exists.</td>
+      <td class="status-proposal">Proposal - object naming superseded by D-NG-14</td>
+    </tr>
+    <tr>
+      <td>D-NG-14</td><td>2026-12-07</td>
+      <td>All news cmsObjectType ids are kebab-case helper-application ids ending with <code>-uniconbaseapps</code>, published in the application store under the uniconbaseapps tenant: <code>news-categories-uniconbaseapps</code>, <code>news-subjects-uniconbaseapps</code>, <code>news-sources-uniconbaseapps</code>, <code>news-articles-uniconbaseapps</code>, <code>news-developments-uniconbaseapps</code>, <code>news-agent-runs-uniconbaseapps</code>, <code>news-pages-uniconbaseapps</code>, <code>news-subscriptions-uniconbaseapps</code>. This replaces the tenant-local camelCase wording of D-NG-13.</td>
+      <td>The platform rule requires every helper type id to carry the reserved suffix and to be declared in the application store; tenant-local camelCase ids would make the tools non-portable and would break the cross-tenant route.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-NG-15</td><td>2026-12-07</td>
+      <td>v1 object family is six types, not eight: <code>news-article-blocks-uniconbaseapps</code> is dropped because the article body stays in <code>bodyBlocks</code> inside the article; <code>news-agent-runs-uniconbaseapps</code> ships in phase 3 and <code>news-subscriptions-uniconbaseapps</code> after pricing. Only <code>news-pages-uniconbaseapps</code> is public; <code>news-articles-uniconbaseapps</code> holds the full article content, its primary subject and up to five secondary subject links with angle summaries, not only a relation.</td>
+      <td>One MiB per object covers a long article, so an overflow type is premature; developments stay separate because they grow without bound per subject; a public article type would expose drafts, rejected claims and review notes because public access is granted per type, not per status.</td>
+      <td class="status-proposal">Proposal - confirm</td>
+    </tr>
     <!--
     <tr>
       <td>D-NG-01</td><td>YYYY-MM-DD</td>
@@ -422,10 +494,17 @@
   Every answer becomes a dated row in section 11.</p>
   <ol>
     <li><strong>Which paid provider ships in Phase B?</strong> Candidates: The News API Basic (19 USD/month, 2,500 requests/day), GNews Essential (49.99 EUR/month, 1,000/day, full content), Currents Builder (69 USD/month, 2,500/day). The choice depends on the required refresh rate and whether full article content is needed.</li>
-    <li><strong>Which subjects ship first?</strong> Proposed: world, business, technology, sport, health and grants. Confirm with the first real tenant.</li>
+    <li><strong>Which stock subjects ship first?</strong> Proposed: 20 company and stock subjects covering large-cap tickers, sector themes, regulators and market-wide themes. Confirm the seed list before Phase 1.</li>
     <li><strong>Where does the proxy live and who owns it?</strong> Options: a Vercel function beside the existing pdf-proxy helper, or a platform-owned service. It needs an owner, monitoring and a quota policy.</li>
     <li><strong>Is a wire licence already available to a tenant?</strong> If yes, Path C (licensed feed written into CMS objects) may replace the paid aggregator for that tenant.</li>
     <li><strong>What is the first refresh rate we promise?</strong> A 10-minute cache with a 15-minute UI label is the proposed starting promise; a live claim requires a real-time feed.</li>
+    <li><strong>Who is the first customer and what is the first niche?</strong> Resolved 2026-12-06: own-brand reader service first (D-NG-10), stocks first and crypto second (D-NG-11).</li>
+    <li><strong>White-label or our own brand?</strong> Resolved 2026-12-06: own brand first (D-NG-10). Platform licensing follows after retention is proven.</li>
+    <li><strong>Which categories ship after the first three?</strong> Confirmed wave 2: person, war/conflict and health. Wave 3: AI, technology, sports and event/disaster. Confirm the order before template work starts.</li>
+    <li><strong>What is the article-to-subject limit?</strong> Recommendation: one primary subject and up to five secondary subjects; every published article creates a dated development on each linked subject. The worked example is in the business model, section 4. Confirm the cap and the link audit rule.</li>
+    <li><strong>When is human review mandatory?</strong> Recommendation: always for person, war/conflict, legal, health and any claim about a named individual; optional for official data and sport results.</li>
+    <li><strong>Do we backfill 12 months of history at onboarding?</strong> Recommendation: yes for paid reader and platform plans, because the archive is the main switching cost.</li>
+    <li><strong>Is the v1 tool split and object family confirmed?</strong> Recommendation: four HTML tools plus one public CMS site; the object ids are fixed by D-NG-14 (kebab-case <code>-uniconbaseapps</code>); the six-type family and the public-page boundary are proposed in D-NG-15. Confirm both before the field groups are created.</li>
   </ol>
 
   <h2 id="sec-tasklist">15. Development task list</h2>
@@ -577,6 +656,134 @@
           <p><strong>Benefit:</strong> Editors see the real state before a story goes live.</p>
           <p><strong>Files:</strong> proxy service, <code>NewsGenerator.html</code>, <code>NewsGenerator.js</code></p>
           <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="subject-platform" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Subject-first news platform</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="subject-platform">0/6</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="subject-platform"></div></div>
+    <p class="task-group-note">Why these belong together: the category schema defines the subject object,
+    the subject object defines the page template, and the agent pipeline writes articles and developments
+    into both. One article can update many subjects, so the link model must ship with the page model.
+    Shipping one without the others produces pages with no history or agents with nowhere to write.
+    Business decisions and pricing live in <a href="subject-business-model-v2.html">docs/subject-business-model-v2.html</a>.</p>
+
+    <div class="task-item" data-task-id="T-SP-01" data-group="subject-platform" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-SP-01</span>
+          <span class="task-title">Category schema and subject registry</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SP-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> There is no managed list of categories and subjects, so nothing can be planned or related.</p>
+          <p><strong>How we will solve it:</strong> Define the wave 1 category schemas (company/stock, policy/regulation, grant programme) plus the wave 2 and 3 roadmap, and a subject registry with identity, aliases, scope, related subjects, importance, coverage plan, owner and status.</p>
+          <p><strong>Benefit:</strong> One authoritative list that the agents and editors share.</p>
+          <p><strong>Files:</strong> new Subject Registry tool, CMS object types</p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-SP-02" data-group="subject-platform" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-SP-02</span>
+          <span class="task-title">Subject, development and article object model</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SP-02 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The current tool saves one page value, not a subject with an append-only history plus first-class articles linked to many subjects.</p>
+          <p><strong>How we will solve it:</strong> Store subject, development and article records separately; add many-to-many subject links with primary, secondary and mention roles; publishing an article appends a dated development to each linked subject.</p>
+          <p><strong>Benefit:</strong> The archive becomes the durable asset, articles stay standalone, and every link is traceable.</p>
+          <p><strong>Files:</strong> <code>NewsGenerator.js</code>, CMS object types, page renderer</p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-SP-03" data-group="subject-platform" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-SP-03</span>
+          <span class="task-title">Agent A/B/C pipeline and console</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SP-03 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Source collection, subject matching and drafting are separate manual steps with no queue, log or cost control.</p>
+          <p><strong>How we will solve it:</strong> Build the three-agent pipeline with queues, runs, logs, cost and approval states; one source item must flow from watch to approved draft with citations.</p>
+          <p><strong>Benefit:</strong> Editors review instead of assembling; every run is auditable.</p>
+          <p><strong>Files:</strong> new Agent Console, proxy, <code>NewsGenerator.js</code></p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-SP-04" data-group="subject-platform" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-SP-04</span>
+          <span class="task-title">Category templates and data widgets</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SP-04 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A company page, a policy page and a sports page need different blocks and data, not one generic template.</p>
+          <p><strong>How we will solve it:</strong> Build the wave 1 category templates and the shared blocks: price chart and filings, policy document tracker, grant deadline table, plus the subject hub with latest developments, AI angle summaries, article list and related subjects.</p>
+          <p><strong>Benefit:</strong> The page looks and works like the subject type, which is the differentiator.</p>
+          <p><strong>Files:</strong> category templates, <code>NewsGenerator.css</code>, widget renderers</p>
+          <p><strong>Status:</strong> Not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-SP-05" data-group="subject-platform" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-SP-05</span>
+          <span class="task-title">Usage metering and plan limits</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-optional">Optional - needs decision</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SP-05 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> There is no way to enforce subjects, seats or AI credits, so the pricing hypothesis cannot be tested.</p>
+          <p><strong>How we will solve it:</strong> Meter usage per tenant and block actions above plan limits; expose cost per subject and per development.</p>
+          <p><strong>Benefit:</strong> Pricing can be tested with design partners without rebuilding the product.</p>
+          <p><strong>Files:</strong> billing module, proxy usage counters</p>
+          <p><strong>Status:</strong> Not started. Pricing and finance are deferred by D-NG-12; revisit after the pricing decision.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-SP-06" data-group="subject-platform" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-SP-06</span>
+          <span class="task-title">Reader plans, paywall and alerts</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SP-06 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The reader revenue line cannot be tested without a plan, a paywall and a reason to return.</p>
+          <p><strong>How we will solve it:</strong> Add Free, Pro and Desk plans, subject watchlists, email and push alerts, saved reading history, and gates for premium subject pages and angle summaries.</p>
+          <p><strong>Benefit:</strong> The first niche can prove willingness to pay before platform licensing starts.</p>
+          <p><strong>Files:</strong> reader subscription module, <code>NewsGenerator.html</code>, <code>NewsGenerator.js</code></p>
+          <p><strong>Status:</strong> Not started. Depends on T-SP-02 and T-SP-04. Plan names and prices are deferred by D-NG-12.</p>
         </div>
       </details>
     </div>
@@ -766,6 +973,82 @@
         <p><strong>Likelihood / impact:</strong> Medium likelihood, medium impact: the tool falls back to manual briefs.</p>
         <p><strong>Mitigation:</strong> Keep the keyless publisher RSS path working independently, show a readable error, and cache the last successful subject response.</p>
         <p><strong>Last re-evaluation:</strong> 2026-12-01 - open, planning stage.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SP-01" data-group="subject-platform" data-risk-level="critical" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SP-01</span>
+        <span class="risk-title">Copyright, defamation and rights breach</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SP-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SP-02, T-SP-03 and every published development.</p>
+        <p><strong>What can go wrong:</strong> The platform republishes article text or images without a licence, or publishes a false claim about a person or company.</p>
+        <p><strong>Likelihood / impact:</strong> Medium likelihood, critical impact: takedowns, damages and loss of publisher trust.</p>
+        <p><strong>Mitigation:</strong> Link-only default, short quote limits, rights flag on every source, human review for risky categories, correction ledger, legal review before launch.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-06 - open, pre-development.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SP-02" data-group="subject-platform" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SP-02</span>
+        <span class="risk-title">Hallucinated facts or quotes</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SP-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> Agent C and every generated development.</p>
+        <p><strong>What can go wrong:</strong> The writer invents a number, a quote or a causal link that the cited source does not support.</p>
+        <p><strong>Likelihood / impact:</strong> High likelihood without controls, high impact.</p>
+        <p><strong>Mitigation:</strong> Retrieval-only generation, one citation per claim, a fact-check pass, block publish when a claim has no source, and evaluation on real editor corrections.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-06 - open, pre-development.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SP-04" data-group="subject-platform" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SP-04</span>
+        <span class="risk-title">Article-subject link sprawl</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SP-04 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SP-02, T-SP-03 and T-SP-04.</p>
+        <p><strong>What can go wrong:</strong> Every broad article links to too many subjects, duplicate developments flood timelines, and subject pages lose focus.</p>
+        <p><strong>Likelihood / impact:</strong> High likelihood without a cap, medium impact: noisy pages and editor cleanup work.</p>
+        <p><strong>Mitigation:</strong> One primary subject plus at most five secondary subjects, link-role labels, dedupe by article id, a link audit view, and an editor unlink action.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-06 - open, pre-development.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SP-03" data-group="subject-platform" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SP-03</span>
+        <span class="risk-title">Unvalidated demand and pricing</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SP-03 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> The whole subject-platform group and D-NG-07.</p>
+        <p><strong>What can go wrong:</strong> We build six categories and a billing system before a customer commits to a paid pilot.</p>
+        <p><strong>Likelihood / impact:</strong> Medium likelihood, high impact: wasted build time and a product without a buyer.</p>
+        <p><strong>Mitigation:</strong> Five design partners, a paid pilot before M3, and a written kill criterion for each category template.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-06 - open, pre-development.</p>
       </div>
     </details>
   </div>

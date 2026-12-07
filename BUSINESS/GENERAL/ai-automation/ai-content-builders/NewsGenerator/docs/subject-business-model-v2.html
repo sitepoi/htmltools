@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>News Generator - Business Model</title>
+<link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+<style>
+  /* White documentation page, readable sizes, no em dashes in this file. */
+  body { background: #ffffff; font-size: 16px; }
+  #content { max-width: 1220px; padding-bottom: 120px; }
+  @media (min-width: 1440px) {
+    #content { margin-left: auto; margin-right: auto; }
+  }
+  .doc-hero {
+    background: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px 24px 18px;
+    margin-bottom: 18px;
+  }
+  .doc-hero h1 { margin-bottom: 4px; }
+  .doc-hero .lede { font-size: 1.02rem; color: var(--text); max-width: 940px; }
+  .doc-meta { color: var(--muted); font-size: 0.86rem; margin-top: 10px; }
+  .summary-grid { grid-template-columns: repeat(4, 1fr); }
+  .summary-big { font-size: 1.5rem; }
+  .table-wrap { overflow-x: auto; margin: 12px 0 18px; }
+  table.bm-table { font-size: 14px; min-width: 720px; }
+  table.bm-table td { vertical-align: top; }
+  table.bm-table tr:nth-child(even) { background: #fbfdff; }
+  .note-line {
+    border-left: 3px solid #bfdbfe;
+    background: #f8fbff;
+    padding: 10px 14px;
+    margin: 10px 0 16px;
+    font-size: 0.92rem;
+    border-radius: 0 8px 8px 0;
+  }
+  .decision-box {
+    border: 1px solid #a7f3d0;
+    background: #f0fdf4;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin: 17px 0 8px;
+    font-size: 0.95rem;
+  }
+  .rules-list li { margin: 6px 0; }
+  .doc-footer {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+  @media (max-width: 900px) {
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="content">
+
+<div class="doc-hero">
+  <h1>Business model - a subject-first intelligence service</h1>
+  <p class="lede">
+    We publish living subject pages and first-class articles that link to many subjects.
+    Readers follow subjects, not feeds. We start with stocks under our own brand; crypto
+    becomes the second subject set. Platform licensing to niche publishers comes later.
+  </p>
+  <p class="doc-meta">
+    Version 0.5 - 2026-12-07. A short working model, not a contract. Pricing and cost figures
+    are placeholders until the pricing and finance model is decided.
+  </p>
+  <p class="doc-meta">
+    Companion to <a href="ssot.html">ssot.html</a> and <a href="news-sources.html">news-sources.html</a>.
+    Decisions are recorded in SSOT section 11, open questions in section 14, tasks in section 15,
+    and risks in section 18.
+  </p>
+</div>
+
+<div class="summary-grid">
+  <div class="summary-card">
+    <div class="summary-big">6</div>
+    <div class="summary-label">core objects: category, subject, development, article, angle summary, subject page</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-big">3</div>
+    <div class="summary-label">AI agents: category and subject, news finder, news generator</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-big">4 + 1</div>
+    <div class="summary-label">four HTML tools plus one public CMS site; nine capabilities grouped into them</div>
+  </div>
+  <div class="summary-card">
+    <div class="summary-big">2</div>
+    <div class="summary-label">revenue streams: reader subscriptions first, platform licensing second</div>
+  </div>
+</div>
+
+<h2 id="contents">Contents</h2>
+<ul>
+  <li><a href="#glance">1. Business model at a glance</a></li>
+  <li><a href="#revenue">2. Revenue model (pricing deferred)</a></li>
+  <li><a href="#economics">3. Unit economics (planning assumptions)</a></li>
+  <li><a href="#product">4. Product model: subjects and articles</a></li>
+  <li><a href="#categories">5. Category roadmap</a></li>
+  <li><a href="#agents">6. The three AI agents</a></li>
+  <li><a href="#tools">7. Capabilities to build (9 modules)</a></li>
+  <li><a href="#mvp">8. MVP plan</a></li>
+  <li><a href="#decisions">9. Decisions and open items</a></li>
+  <li><a href="#technical">10. Technical build plan: CMS tools and applications</a></li>
+</ul>
+
+<h2 id="glance">1. Business model at a glance</h2>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Element</th><th>The model</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Customer</th>
+      <td>First a niche reader market - stocks first and crypto second - under our own brand. Later, niche trade publishers who license the platform.</td>
+    </tr>
+    <tr>
+      <th>Problem</th>
+      <td>News is scattered and repeats the same story. Readers cannot follow a subject over time, and generic feeds do not explain what changed or why it matters.</td>
+    </tr>
+    <tr>
+      <th>Offer</th>
+      <td>Living subject pages that collect every development, AI angle summaries that explain the impact for that subject, and first-class articles linked to all relevant subjects.</td>
+    </tr>
+    <tr>
+      <th>Why now</th>
+      <td>Cheap language models, reliable RSS and official APIs, and readers already paying for specialist information.</td>
+    </tr>
+    <tr>
+      <th>Revenue</th>
+      <td>Reader subscriptions first (Free, Pro, Desk, Enterprise). Platform licensing second (Starter, Publisher, Enterprise).</td>
+    </tr>
+    <tr>
+      <th>Costs</th>
+      <td>AI tokens, data and API access, infrastructure, editorial review, sales and support.</td>
+    </tr>
+    <tr>
+      <th>Channels</th>
+      <td>Search and subject pages, newsletters and alerts, analyst communities, publisher partnerships.</td>
+    </tr>
+    <tr>
+      <th>Moat</th>
+      <td>The subject graph and its history, category schemas, editorial standards, the source trust graph, and workflow and agent quality.</td>
+    </tr>
+    <tr>
+      <th>Main risks</th>
+      <td>Copyright and defamation, AI hallucination, unvalidated demand, and subject or link sprawl.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  <strong>What is a trade publisher?</strong> A B2B media company that serves one profession
+  or industry - lawyers, doctors, farmers, logistics operators - with news, regulation and
+  market intelligence. In this model it is a platform customer, not the first customer.
+  Serving traders directly makes us the niche publisher for that market.
+</p>
+
+<h2 id="revenue">2. Revenue model (pricing deferred)</h2>
+<p class="note-line">
+  <strong>Pricing and finance are deferred.</strong> The plan names, prices and unit figures
+  in this section are placeholders used only to size the opportunity. They are not a proposal
+  or a decision. Pricing and the finance model will be decided later, after reader demand is
+  validated.
+</p>
+<h3>2.1 Reader subscriptions</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Plan</th><th>Price</th><th>What the reader gets</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Free</th>
+      <td>0 USD</td>
+      <td>Follow three subjects, weekly digest, article summaries.</td>
+    </tr>
+    <tr>
+      <th>Pro</th>
+      <td>19 USD per month</td>
+      <td>Unlimited subject follows, instant alerts, full angle summaries, full archive.</td>
+    </tr>
+    <tr>
+      <th>Desk</th>
+      <td>79 USD per month</td>
+      <td>Five seats, shared watchlists, exports, lightweight API access.</td>
+    </tr>
+    <tr>
+      <th>Enterprise</th>
+      <td>From 499 USD per month</td>
+      <td>Single sign-on, custom subjects, service level agreement, dedicated support.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h3>2.2 Platform licensing</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Plan</th><th>Price</th><th>What the publisher gets</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Starter</th>
+      <td>199 USD per month</td>
+      <td>One brand, 25 subjects, 500 articles per month.</td>
+    </tr>
+    <tr>
+      <th>Publisher</th>
+      <td>799 USD per month</td>
+      <td>Five brands, 250 subjects, 5,000 articles per month, editor workflow.</td>
+    </tr>
+    <tr>
+      <th>Enterprise</th>
+      <td>Custom</td>
+      <td>Unlimited subjects, single sign-on, custom agents, private connectors.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  No billing work starts until the pricing decision is recorded in the SSOT. Until then,
+  treat every number on this page as a placeholder.
+</p>
+
+<h2 id="economics">3. Unit economics (planning assumptions)</h2>
+<p class="note-line">
+  <strong>Not a finance model.</strong> These figures are planning assumptions for cost
+  sizing, not a budget, forecast or pricing decision. Revisit them when the pricing and
+  finance model is decided.
+</p>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Item</th><th>Planning assumption</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>AI cost per item</th>
+      <td>0.05 to 0.40 USD for extraction, an angle summary and an article draft.</td>
+    </tr>
+    <tr>
+      <th>Data and API cost per item</th>
+      <td>0 to 0.02 USD, because most collection uses free RSS and keyless official sources.</td>
+    </tr>
+    <tr>
+      <th>Infrastructure per item</th>
+      <td>Under 0.01 USD at modest volume.</td>
+    </tr>
+    <tr>
+      <th>Reader average revenue</th>
+      <td>15 to 25 USD per month across the paid plans.</td>
+    </tr>
+    <tr>
+      <th>Platform revenue per tenant</th>
+      <td>200 to 800 USD per month.</td>
+    </tr>
+    <tr>
+      <th>Gross margin target</th>
+      <td>70 to 80 percent after AI, data and infrastructure costs.</td>
+    </tr>
+    <tr>
+      <th>Break-even example</th>
+      <td>About 400 Pro readers or 20 Publisher tenants cover a small team and the data budget.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  Margin depends on review depth. Reviewing every article by hand cuts margin; reviewing by
+  exception - risk, low confidence, paywalled sources - keeps it. The review policy is an
+  open decision in section 9.
+</p>
+
+<h2 id="product">4. Product model: subjects and articles</h2>
+<p>
+  The product has six objects. The category owns the rules; the subject owns the living page;
+  the article remains a first-class publication that can serve many subjects at once.
+</p>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Object</th><th>What it is</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Category</th>
+      <td>Owns the schema, source policy, page design, agent prompts and quality rules. Example: company and stock.</td>
+    </tr>
+    <tr>
+      <th>Subject</th>
+      <td>A living entity or theme. Examples: a ticker, a regulation, a grant programme.</td>
+    </tr>
+    <tr>
+      <th>Development</th>
+      <td>A dated, atomic change on a subject. Examples: an earnings beat, a new clause, a deadline moved.</td>
+    </tr>
+    <tr>
+      <th>Article</th>
+      <td>A first-class news or analysis piece with its own URL, byline, date, SEO and share card. It can link to many subjects.</td>
+    </tr>
+    <tr>
+      <th>Angle summary</th>
+      <td>Three to six sentences written for one subject, explaining what the development means for that subject and its readers.</td>
+    </tr>
+    <tr>
+      <th>Subject page</th>
+      <td>The living page. Shows the latest developments, angle summaries, articles, timeline and related subjects.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<div class="note-line">
+  <strong>What the article-to-subject cap means.</strong> The primary subject is the main
+  subject that drives the headline. Secondary subjects are the other subjects the same
+  article also affects. The cap limits only the second group. Example: an article about a
+  new tariff has "steel prices" as its primary subject and "Company X", "EU policy" and
+  "shipping costs" as secondary subjects. Each link gets its own short angle summary, so
+  the same article reads differently on each subject page. The recommended cap is one
+  primary plus five secondary subjects. It is not a limit on how many subjects the article
+  may mention in its text.
+</div>
+<h3>4.1 Linking rules</h3>
+<ul class="rules-list">
+  <li>An article has one primary subject and up to five secondary subjects. The primary subject owns the headline angle.</li>
+  <li>Every article-to-subject link carries its own angle summary. The same article reads differently on each subject page.</li>
+  <li>Publishing an article creates a dated development on every linked subject and updates each subject page.</li>
+  <li>A subject page can also receive developments without an article: a data point, a filing, a price move.</li>
+  <li>Subjects can link to other subjects (supplier, regulator, competitor, parent, cause, effect) so readers can move through the graph.</li>
+  <li>Articles stay first-class. Subject pages are the second path into the same content, not a replacement for the article.</li>
+</ul>
+<p class="note-line">
+  This is deliberately many-to-many. A single regulation can touch a company, a sector, a
+  grant programme and a person. The article is written once, then each subject page gets its
+  own angle summary and its own place in the timeline.
+</p>
+
+<h2 id="categories">5. Category roadmap</h2>
+<p>
+  Each category ships with its own schema, source policy, page design and agent prompts.
+  Do not launch a category until all four are defined.
+</p>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Wave</th><th>Category</th><th>Page capabilities</th><th>Source policy</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Wave 1</th>
+      <th>Company and stock</th>
+      <td>Price, filings, earnings, products, people, competitors; developments and angle summaries; article links.</td>
+      <td>Filings, company investor relations, exchange data, licensed market data, publisher RSS.</td>
+    </tr>
+    <tr>
+      <th>Wave 1</th>
+      <th>Policy and regulation</th>
+      <td>Jurisdiction, status, affected parties, dates, documents; change tracking.</td>
+      <td>Official gazettes, regulator sites, committee calendars, legal publishers.</td>
+    </tr>
+    <tr>
+      <th>Wave 1</th>
+      <th>Grant programme</th>
+      <td>Eligibility, amounts, deadlines, documents, past awards; deadline alerts.</td>
+      <td>Funder sites, government portals, official PDFs.</td>
+    </tr>
+    <tr>
+      <th>Wave 2</th>
+      <th>Person</th>
+      <td>Roles, affiliations, statements, timeline.</td>
+      <td>Official biographies, filings, reputable press, public records.</td>
+    </tr>
+    <tr>
+      <th>Wave 2</th>
+      <th>War and conflict</th>
+      <td>Actors, locations, events, casualty and aid data, timeline.</td>
+      <td>Wire services, official statements, verified open-source intelligence, humanitarian agencies.</td>
+    </tr>
+    <tr>
+      <th>Wave 2</th>
+      <th>Health</th>
+      <td>Conditions, treatments, regulators, trials, outbreaks.</td>
+      <td>Regulators, journals, health agencies, WHO and CDC.</td>
+    </tr>
+    <tr>
+      <th>Wave 3</th>
+      <th>AI</th>
+      <td>Models, companies, benchmarks, regulation, incidents.</td>
+      <td>Papers, model cards, company blogs, regulators.</td>
+    </tr>
+    <tr>
+      <th>Wave 3</th>
+      <th>Technology</th>
+      <td>Products, standards, vulnerabilities, adoption.</td>
+      <td>Vendor documentation, standards bodies, vulnerability feeds.</td>
+    </tr>
+    <tr>
+      <th>Wave 3</th>
+      <th>Sports</th>
+      <td>Competitions, teams, players, transfers, results.</td>
+      <td>Leagues, official statistics, press.</td>
+    </tr>
+    <tr>
+      <th>Wave 3</th>
+      <th>Event and disaster</th>
+      <td>Incidents, locations, response, damage, recovery.</td>
+      <td>Official alerts, humanitarian agencies, wire services.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  The first three categories are company and stock, policy and regulation, and grant
+  programmes. They share a useful property: official, dated source documents that can be
+  cited, checked and linked.
+</p>
+
+<h2 id="agents">6. The three AI agents</h2>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Agent</th><th>What it does</th><th>Output</th><th>Human approval</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Agent A - Category and Subject</th>
+      <td>Defines and maintains categories and subjects. Proposes schema fields, relationships, aliases, source policy and page sections. Flags duplicate or ambiguous subjects.</td>
+      <td>Category schema and subject registry entries.</td>
+      <td>Category setup and subject merges.</td>
+    </tr>
+    <tr>
+      <th>Agent B - News Finder and Categorizer</th>
+      <td>Watches sources, deduplicates, extracts facts, and proposes the primary and secondary subjects, an angle for each subject, and the format: news, analysis, explainer or update.</td>
+      <td>Ranked candidate items with subject links and confidence.</td>
+      <td>Low-confidence matches.</td>
+    </tr>
+    <tr>
+      <th>Agent C - News Generator and Publisher</th>
+      <td>Drafts articles, subject developments, angle summaries, SEO fields and social copy. Updates the subject page and requests publishing.</td>
+      <td>Draft article and page updates.</td>
+      <td>All publishing.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<h3>6.1 Workflow</h3>
+<ol>
+  <li><strong>Define:</strong> admin and editors define categories, schemas, subjects and sources.</li>
+  <li><strong>Watch and match:</strong> Agent B collects items, deduplicates, and proposes subject links and angles.</li>
+  <li><strong>Select and draft:</strong> editors pick items; Agent C drafts the article, developments and angle summaries.</li>
+  <li><strong>Review and publish:</strong> editors check facts, rights and tone; publishing updates every linked subject page.</li>
+  <li><strong>Update and learn:</strong> analytics show what readers use; Agent A refines subjects and relationships; prompts and source policy improve.</li>
+</ol>
+<h3>6.2 Human roles</h3>
+<ul>
+  <li><strong>Admin:</strong> categories, schemas, billing, permissions, platform tenants.</li>
+  <li><strong>Editors:</strong> subject quality, source approval, article review, corrections.</li>
+  <li><strong>Readers and analysts:</strong> follow subjects, read articles, request new subjects, give feedback.</li>
+</ul>
+
+<h2 id="tools">7. Capabilities to build (9 modules)</h2>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Tool</th><th>What it does</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Subject Registry and Relationship Manager</th>
+      <td>Create and merge subjects, aliases, relationships and category membership.</td>
+    </tr>
+    <tr>
+      <th>Source Hub</th>
+      <td>Register sources, rights, fetch method, rate limits, reliability and category mapping.</td>
+    </tr>
+    <tr>
+      <th>Agent Console</th>
+      <td>Run Agents A, B and C, inspect proposals, confidence, cost and logs.</td>
+    </tr>
+    <tr>
+      <th>Subject Page Builder</th>
+      <td>Configure sections, layout, timeline, related subjects and SEO per category.</td>
+    </tr>
+    <tr>
+      <th>Article Builder and Editor Workbench</th>
+      <td>Draft, edit, fact-check, link subjects and angle summaries, preview.</td>
+    </tr>
+    <tr>
+      <th>Publishing and CMS adapter</th>
+      <td>Publish articles and page updates, schedule, version, roll back.</td>
+    </tr>
+    <tr>
+      <th>Trust and Compliance</th>
+      <td>Source citations, rights status, correction log, review trail, takedown workflow.</td>
+    </tr>
+    <tr>
+      <th>Reader Subscriptions and Alerts</th>
+      <td>Plans, paywall, follows, email and push alerts, trials.</td>
+    </tr>
+    <tr>
+      <th>Analytics and Billing</th>
+      <td>Reader usage, subject performance, conversion, churn, agent cost, invoices.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  These nine rows are capabilities, not nine separate apps. Section 10 groups them into four
+  HTML tools plus one public CMS site. Build order: Subject Manager, News Generator Studio,
+  Article Manager, Agent Console, Public News Site. Reader subscriptions and billing wait
+  for the pricing decision.
+</p>
+
+<h2 id="mvp">8. MVP plan</h2>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Milestone</th><th>Scope</th><th>Success test</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>M1 Foundation</th>
+      <td>1 category, 20 subjects, 30 articles, 10 sources, manual review.</td>
+      <td>Every subject page has 5 or more developments and 3 or more articles; no broken links.</td>
+    </tr>
+    <tr>
+      <th>M2 Agents</th>
+      <td>Agents B and C in daily use; Agent A for subject suggestions.</td>
+      <td>70 percent of items matched to subjects with editor approval; draft time under 10 minutes.</td>
+    </tr>
+    <tr>
+      <th>M3 Paying readers</th>
+      <td>100 paying readers, 5 percent visitor-to-paid conversion, 40 percent monthly retention.</td>
+      <td>Positive contribution margin after AI and data costs.</td>
+    </tr>
+    <tr>
+      <th>M4 Platform</th>
+      <td>3 publisher tenants, 1,000 subjects, white-label.</td>
+      <td>Each tenant publishes weekly without our editors.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  <strong>Stop rule.</strong> If M3 fails after two pricing and onboarding iterations, keep the
+  reader product as a focused niche publication and do not build the platform. The platform is
+  a second business, not a rescue plan for the first.
+</p>
+
+<h2 id="decisions">9. Decisions and open items</h2>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Decision</th><th>Options</th><th>Recommendation</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>First niche</th>
+      <td>Stocks, crypto, or both.</td>
+      <td><strong>Decided: stocks first; crypto second.</strong> Stocks give official filings, earnings dates and a clear reader workflow.</td>
+    </tr>
+    <tr>
+      <th>Own brand or platform first</th>
+      <td>Own reader service or publisher platform.</td>
+      <td><strong>Decided: own brand first.</strong> It validates the subject pages, the agents and the willingness to pay. Platform licensing comes later.</td>
+    </tr>
+    <tr>
+      <th>Article-to-subject cap</th>
+      <td>1 primary plus 3 secondary, 1 primary plus 5 secondary, or unlimited.</td>
+      <td>Recommended: 1 primary plus 5 secondary. See the worked example in section 4. Still to confirm; revisit after 100 published articles.</td>
+    </tr>
+    <tr>
+      <th>Review policy</th>
+      <td>Review every article, review by exception, or no review.</td>
+      <td>Review by exception with explicit risk rules. Never publish unreviewed content in a regulated niche.</td>
+    </tr>
+    <tr>
+      <th>Pricing and finance model</th>
+      <td>Reader plans, platform plans, unit economics.</td>
+      <td><strong>Deferred.</strong> Decide later, after reader demand is validated. No billing work starts until the decision is recorded in the SSOT.</td>
+    </tr>
+    <tr>
+      <th>Backfill</th>
+      <td>12 months of history or start fresh.</td>
+      <td>12 months for launch subjects only. A subject page with no history is not a living page.</td>
+    </tr>
+    <tr>
+      <th>Build order</th>
+      <td>Registry first or analytics first.</td>
+      <td>Registry first, analytics last. Do not measure a product that does not yet have clean subjects.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<div class="decision-box">
+  <strong>Decision summary.</strong> Reader-first and subject-first. Articles stay first-class
+  and link to many subjects, each with its own angle summary. We start with stocks under our
+  own brand, with crypto as the second subject set. Pricing and the finance model are deferred.
+  The only product rule still to confirm is the article-to-subject cap; the recommendation is
+  one primary plus five secondary subjects.
+</div>
+
+<h2 id="technical">10. Technical build plan: CMS tools and applications</h2>
+<p class="note-line">
+  This is the implementation of sections 4 to 6. The CMS is the database, the permission layer
+  and the AI relay. The HTML tools are editors; the public site is made of CMS page objects.
+  There is no separate backend in v1.
+</p>
+
+<h3>10.1 Architecture layers</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Layer</th><th>What it is</th><th>What it does</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>CMS data layer</th>
+      <td>Helper-application object types and their fields.</td>
+      <td>Stores categories, subjects, sources, articles, developments, agent runs and public pages as <code>*-uniconbaseapps</code> applications. One MiB per object.</td>
+    </tr>
+    <tr>
+      <th>HTML tools</th>
+      <td>Four sandboxed editor apps.</td>
+      <td>Create and review data. They never call an outside host directly and never hold an API key.</td>
+    </tr>
+    <tr>
+      <th>AI relay</th>
+      <td>tool.requestAI and tool.requestAIStream.</td>
+      <td>The CMS chooses the model from the field setting and returns text. The tools own the prompts and the JSON contracts.</td>
+    </tr>
+    <tr>
+      <th>Public site</th>
+      <td>CMS website pages.</td>
+      <td>Reads published <code>news-pages-uniconbaseapps</code> objects only. No draft articles, agent logs or source records reach the public site.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  A separate server is needed only for features the CMS does not provide: scheduled ingestion,
+  email delivery or a payment provider. Do not add one for v1.
+</p>
+
+<h3>10.2 CMS object types</h3>
+<p class="note-line">
+  Every id is kebab-case and ends with <code>-uniconbaseapps</code>, because each type is a helper
+  application published in the application store under the <code>uniconbaseapps</code> tenant.
+  These are the only ids the tools may use; never abbreviate, re-case or pluralize them, and
+  never mint a different suffix.
+</p>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Object type</th><th>Holds</th><th>Key fields</th><th>Access</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th><code>news-categories-uniconbaseapps</code></th>
+      <td>Category schema and rules. Phase 1.</td>
+      <td><code>categoryKey</code>, <code>name</code>, <code>schemaJson</code>, <code>pageTemplateJson</code>, <code>sourcePolicyJson</code>, <code>promptVersion</code>, <code>status</code>.</td>
+      <td>Private</td>
+    </tr>
+    <tr>
+      <th><code>news-subjects-uniconbaseapps</code></th>
+      <td>Living subject identity, aliases and relationships. Phase 1.</td>
+      <td><code>subjectKey</code>, <code>categoryKey</code>, <code>name</code>, <code>aliases</code>, <code>relationships</code>, <code>sourceIds</code>, <code>pageId</code>, <code>latestDevelopmentAt</code>, <code>articleCount</code>, <code>status</code>.</td>
+      <td>Private</td>
+    </tr>
+    <tr>
+      <th><code>news-sources-uniconbaseapps</code></th>
+      <td>Source registry, rights and reliability. Phase 1.</td>
+      <td><code>name</code>, <code>homeUrl</code>, <code>feedUrl</code>, <code>sourceType</code>, <code>rightsStatus</code>, <code>categoryKeys</code>, <code>reliability</code>, <code>status</code>, <code>lastCheckedAt</code>.</td>
+      <td>Private</td>
+    </tr>
+    <tr>
+      <th><code>news-articles-uniconbaseapps</code></th>
+      <td>The article itself: full content, subject links, angle summaries and review state. Phase 2.</td>
+      <td><code>title</code>, <code>standfirst</code>, <code>slug</code>, <code>status</code>, <code>primarySubjectId</code>, <code>subjectLinks[]</code> (each with <code>subjectId</code>, <code>role</code> and <code>angleSummary</code>), <code>bodyBlocks</code>, <code>sourceCitations</code>, <code>seo</code>, <code>pageId</code>, <code>reviewStatus</code>, <code>version</code>.</td>
+      <td>Private</td>
+    </tr>
+    <tr>
+      <th><code>news-developments-uniconbaseapps</code></th>
+      <td>One dated change per linked subject; this is the subject timeline. Phase 2.</td>
+      <td><code>subjectId</code>, <code>articleId</code>, <code>occurredAt</code>, <code>title</code>, <code>summary</code>, <code>angleSummary</code>, <code>sourceIds</code>, <code>status</code>.</td>
+      <td>Private</td>
+    </tr>
+    <tr>
+      <th><code>news-agent-runs-uniconbaseapps</code></th>
+      <td>AI audit log: prompts, validation, confidence and cost. Phase 3.</td>
+      <td><code>agent</code>, <code>status</code>, <code>inputRef</code>, <code>promptVersion</code>, <code>model</code>, <code>confidence</code>, <code>resultJson</code>, <code>estimatedCost</code>, <code>reviewedBy</code>.</td>
+      <td>Private</td>
+    </tr>
+    <tr>
+      <th><code>news-pages-uniconbaseapps</code></th>
+      <td>The rendered public artifact: article pages, subject pages and hubs. Phases 2 and 4.</td>
+      <td><code>pageKind</code>, <code>slug</code>, <code>status</code>, <code>htmlPage.code.html</code>, <code>htmlPage.code.css</code>, <code>seo</code>, <code>sourceObjectId</code>, <code>version</code>, <code>publishedAt</code>.</td>
+      <td><strong>Public</strong></td>
+    </tr>
+    <tr>
+      <th><code>news-subscriptions-uniconbaseapps</code></th>
+      <td>Reader plan and follows. After a pricing decision (D-NG-12).</td>
+      <td><code>readerId</code>, <code>plan</code>, <code>status</code>, <code>subjectIds</code>, <code>renewalAt</code>.</td>
+      <td>Private</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  Six types in v1, not eight. The article body stays inside
+  <code>news-articles-uniconbaseapps</code> as <code>bodyBlocks</code>: one object holds up to
+  one MiB (about 1,048,000 characters) and a long analysis is 10,000 to 30,000, so a separate
+  block type is premature. <code>news-article-blocks-uniconbaseapps</code> is dropped; add it
+  only if a real article ever approaches the limit. Developments stay separate because they
+  grow without bound per subject: hundreds of dated rows inside the subject object would reach
+  the limit and would force a rewrite of the subject on every publish. Agent runs and
+  subscriptions are listed now so the field groups are designed once, but they are built in
+  phase 3 and after pricing.
+</p>
+<p class="note-line">
+  Register the six v1 types as helper applications in the application store, and create every
+  field in CMS App Designer before the first write, because field ids are permanent. Add each
+  type to every tool's <code>allowedObjectTypes</code> setting with the right role and scope. Set
+  <code>targetCollection</code> to <code>public</code> for
+  <code>news-pages-uniconbaseapps</code> and <code>private</code> for every editorial type.
+</p>
+<p class="note-line">
+  Why only the page type is public: a public type is readable record by record, so a public
+  article type would also expose drafts, rejected claims, review notes and agent metadata,
+  because all of them are records of the same type. The article record is therefore private and
+  holds the real content; publishing compiles that content into a page object that carries only
+  the approved HTML, SEO, slug and publish date. The page versions separately, so a correction
+  never changes what readers see until the editor republishes.
+</p>
+
+<h3>10.3 The four HTML tools and the public site</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Tool</th><th>Job</th><th>Data</th><th>AI use</th><th>Phase</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Subject Manager</th>
+      <td>Create categories, subjects, aliases and relationships. Merge or rename subjects. Manage the source registry in a Source Hub tab. Test a feed and link the subject page.</td>
+      <td>Read and write <code>news-categories-uniconbaseapps</code>, <code>news-subjects-uniconbaseapps</code>, <code>news-sources-uniconbaseapps</code>; read <code>news-pages-uniconbaseapps</code>.</td>
+      <td>Agent A suggestions; source classification.</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <th>News Generator Studio</th>
+      <td>The existing NewsGenerator app. Compose one article and its page from a brief, source URLs and chat. Preview the page and create a draft page object.</td>
+      <td>Read <code>news-subjects-uniconbaseapps</code>, <code>news-sources-uniconbaseapps</code>; read and write <code>news-articles-uniconbaseapps</code>, <code>news-pages-uniconbaseapps</code>; write <code>news-agent-runs-uniconbaseapps</code> in phase 3.</td>
+      <td>Agent C draft, headline, SEO, subject angles.</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <th>Article Manager</th>
+      <td>Run the article queue: assign, set metadata, link subjects, edit angle summaries, review, publish, correct and audit links.</td>
+      <td>Read and write <code>news-articles-uniconbaseapps</code>, <code>news-developments-uniconbaseapps</code>, <code>news-subjects-uniconbaseapps</code>, <code>news-pages-uniconbaseapps</code>, <code>news-agent-runs-uniconbaseapps</code>.</td>
+      <td>Agent B and C reruns; claim checks.</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <th>Agent Console</th>
+      <td>Run Agents A, B and C. Inspect prompt versions, JSON validation, confidence, retries and estimated cost.</td>
+      <td>Read all input types; read and write <code>news-agent-runs-uniconbaseapps</code> and draft outputs.</td>
+      <td>All agent runs.</td>
+      <td>3</td>
+    </tr>
+    <tr>
+      <th>Public News Site</th>
+      <td>A CMS website, not an HTML tool. Home, category hub, subject page, article page, search and policy pages.</td>
+      <td>Read published <code>news-pages-uniconbaseapps</code> only.</td>
+      <td>None.</td>
+      <td>4</td>
+    </tr>
+    <tr>
+      <th>Reader and Billing</th>
+      <td>Plans, alerts and subscriptions. Later.</td>
+      <td>Read and write <code>news-subscriptions-uniconbaseapps</code>.</td>
+      <td>None.</td>
+      <td>After pricing</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  Source Hub is a tab inside Subject Manager. Publishing, Trust and Link Audit are tabs inside
+  Article Manager. Do not build nine separate apps. The existing NewsGenerator app becomes the
+  News Generator Studio; its <code>pageTypeId</code> parameter is set to
+  <code>news-pages-uniconbaseapps</code> and its <code>relatedTypeId</code> parameter to the same
+  type, so the related picker reads page objects only.
+</p>
+<p class="note-line">
+  Every HTML tool field needs <code>allowAi: 'yes'</code>, <code>allowObjectCRUD: 'yes'</code>,
+  <code>allowFileContent: 'yes'</code> for source reading, and <code>allowedObjectTypes</code>
+  entries for every type it touches. Viewer role is read-only; editor role can write.
+</p>
+
+<h3>10.4 AI usage contract</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Agent</th><th>Input</th><th>Output JSON</th><th>Human gate</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Agent A</th>
+      <td>Category brief and a sample of the existing registry.</td>
+      <td>Category schema, subjects, aliases, relationships, source policy and warnings.</td>
+      <td>Category setup and merges.</td>
+    </tr>
+    <tr>
+      <th>Agent B</th>
+      <td>One normalized item: title, summary, source, date and extracted text.</td>
+      <td>Primary subject, secondary subjects, angles, format, confidence, duplicate reference and reasons.</td>
+      <td>Low-confidence matches.</td>
+    </tr>
+    <tr>
+      <th>Agent C</th>
+      <td>Brief, verified facts and the confirmed subject links.</td>
+      <td>Title, dek, body blocks, angle summaries, developments, SEO and social copy.</td>
+      <td>All publishing.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<ol>
+  <li>Call <code>tool.requestAI(prompt, context, callback)</code> or <code>tool.requestAIStream(prompt, context, callbacks)</code>. The CMS sets the model; there is no model argument and no API key.</li>
+  <li>Require strict JSON. Validate it, retry once, then mark the run failed. Never parse a prose answer as data.</li>
+  <li>Prefilter and deduplicate before AI. Send one item per call. Truncate source text to a fixed limit and log the input and output size.</li>
+  <li><code>requestAI</code> has a 120 second timeout and one concurrent call. Use streaming for interactive drafting and a queue for scans.</li>
+  <li>Write every run to <code>news-agent-runs-uniconbaseapps</code> with prompt version, confidence, estimated cost and reviewer.</li>
+  <li>AI never publishes. An editor approves every article. AI never asserts a fact without a source citation.</li>
+  <li>v1 scans are manual. Scheduled collection is a later platform automation, not an HTML tool timer.</li>
+</ol>
+
+<h3>10.5 Publishing pipeline</h3>
+<ol>
+  <li><strong>Ingest:</strong> manual URL or source feed through <code>requestFileContent</code>; normalize the text, canonical URL and title hash.</li>
+  <li><strong>Match:</strong> Agent B proposes the primary and secondary subjects and the angle for each; the editor accepts or edits.</li>
+  <li><strong>Draft:</strong> Agent C writes the article blocks, angle summaries, developments and SEO; the editor edits.</li>
+  <li><strong>Review:</strong> check facts, citations, rights, defamation and the link audit; set the article to approved.</li>
+  <li><strong>Publish:</strong> update the article; create one development per linked subject; create or update the article page and each affected subject page; update subject counters; write the audit row.</li>
+  <li><strong>Correct:</strong> create a new version, update the pages and add a correction note. Never overwrite silently.</li>
+  <li><strong>Archive:</strong> set the status to archived, remove public links and keep the data.</li>
+</ol>
+<p class="note-line">
+  Use <code>requestObjects('batch')</code> for the publish writes: up to 500 operations, atomic.
+  Generate the page HTML before the batch. Make developments idempotent on
+  <code>articleId + subjectId</code> so a retry does not duplicate the timeline.
+</p>
+
+<h3>10.6 Build sequence</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Phase</th><th>Build</th><th>Exit test</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>0 Contracts</th>
+      <td>Field groups, allowed object types, prompt JSON contracts, page type parameter and seed data.</td>
+      <td>Every tool reads and writes its types in the test harness.</td>
+    </tr>
+    <tr>
+      <th>1 Registry</th>
+      <td>Subject Manager and the Source Hub tab.</td>
+      <td>One category, 20 subjects and 10 sources; merge and feed test pass.</td>
+    </tr>
+    <tr>
+      <th>2 Newsroom</th>
+      <td>Article Manager and News Generator Studio.</td>
+      <td>Draft, link one primary plus five secondary subjects, write angle summaries, review and publish one article and its subject pages.</td>
+    </tr>
+    <tr>
+      <th>3 AI</th>
+      <td>Agent Console and Agents A, B and C.</td>
+      <td>20 items classified, one article drafted, every run logged and the low-confidence queue works.</td>
+    </tr>
+    <tr>
+      <th>4 Public site</th>
+      <td>Category hub, five subject pages and ten article pages.</td>
+      <td>SEO, mobile layout, no draft leakage and all links resolve.</td>
+    </tr>
+    <tr>
+      <th>5 Operations</th>
+      <td>Scheduled scan, link audit, cost dashboard and corrections.</td>
+      <td>100 articles; a weekly publish runs without manual repair.</td>
+    </tr>
+    <tr>
+      <th>6 Reader and billing</th>
+      <td>Subscriptions, alerts and payment. Later.</td>
+      <td>Do not start before D-NG-12 is replaced by a pricing decision.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+<p class="note-line">
+  This maps to the MVP: M1 is phases 0 to 2; M2 is phase 3; M3 is phase 4 plus reader validation;
+  M4 is a separate tenant configuration of the same tools, not new code.
+</p>
+
+<h3>10.7 Technical decisions to confirm</h3>
+<div class="table-wrap">
+<table class="bm-table">
+  <thead>
+    <tr><th>Decision</th><th>Recommendation</th><th>Why</th></tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Object type family</th>
+      <td>Kebab-case helper ids ending with <code>-uniconbaseapps</code>, published in the application store.</td>
+      <td>The platform reserves the suffix for helper applications, so the ids are portable across tenants and the CMS routes them natively.</td>
+    </tr>
+    <tr>
+      <th>Public page type</th>
+      <td><code>news-pages-uniconbaseapps</code>, with <code>pageKind</code> for category, subject and article. Set <code>pageTypeId=news-pages-uniconbaseapps</code>.</td>
+      <td>One page contract, simple routing and one place for SEO.</td>
+    </tr>
+    <tr>
+      <th>Article storage</th>
+      <td>Structured blocks in <code>news-articles-uniconbaseapps</code>; rendered HTML only in <code>news-pages-uniconbaseapps</code>.</td>
+      <td>Avoids duplicate HTML and keeps each object under the one MiB limit.</td>
+    </tr>
+    <tr>
+      <th>Source fetching</th>
+      <td><code>requestFileContent</code> through the CMS.</td>
+      <td>Follows the sandbox rule and keeps every key out of the tool.</td>
+    </tr>
+    <tr>
+      <th>AI execution</th>
+      <td><code>requestAI</code> and <code>requestAIStream</code> only.</td>
+      <td>The CMS owns the model and key; the run log makes cost and quality auditable.</td>
+    </tr>
+    <tr>
+      <th>Scheduling</th>
+      <td>Manual scan in v1; platform automation later.</td>
+      <td>An HTML tool cannot schedule itself, and the first volume does not need a scheduler.</td>
+    </tr>
+    <tr>
+      <th>Draft privacy</th>
+      <td>Editorial types private; only <code>news-pages-uniconbaseapps</code> public.</td>
+      <td>Prevents drafts, review notes and agent logs from leaking to readers.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="doc-footer">
+  News Generator - business model - version 0.5 - 2026-12-07.
+  This document describes the business, not the current build. The SSOT wins for behavior.
+</div>
+
+</div>
+</body>
+</html>
