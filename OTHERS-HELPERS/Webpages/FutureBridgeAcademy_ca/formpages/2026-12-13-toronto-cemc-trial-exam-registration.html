@@ -1,22 +1,23 @@
 <!-- =============================================================================
      CEMC Trial Exam registration - CMS fragment for a public website page
-     Route /2026-11-07-toronto-cemc-trial-exam-registration
+     Route /2026-12-13-toronto-cemc-trial-exam-registration
      - No doctype, html, head, body or chrome tags: the CMS owns the page shell.
      - One parent div (.fba-page .fba-trial), one h1, one form, no .html links.
 
      FILE NAME FORMAT (one file per date and city):
        <YYYY-MM-DD>-<city>-<exam-slug>-registration.html
-       -> 2026-11-07-toronto-cemc-trial-exam-registration.html
+       -> 2026-12-13-toronto-cemc-trial-exam-registration.html
+     This instance is the SUNDAY 13 DECEMBER 2026 sitting.
      The CITY is the area the registration belongs to, not necessarily the venue
      town: this page covers the Greater Toronto area. The venue for this city
      has NOT been confirmed yet - the page shows "Venue to be confirmed" and
      has no directions link until the address is supplied.
-     Vancouver, Calgary, Edmonton, Toronto, Ottawa and Victoria are separate
-     pages with the same date, the same fields and their own venue.
+     Every other city in the trial exam series has its own page with the same
+     fields and its own venue.
 
      - Submits over the CMS public API (PUBLICWEBSITE-GUIDE--form-submission.txt):
        destination cmsObjectType form-submissions-uniconbaseapps,
-       label formTypeId 2026-11-07-toronto-cemc-trial-exam-registration.
+       label formTypeId 2026-12-13-toronto-cemc-trial-exam-registration.
      - form-submissions-uniconbaseapps is the GENERAL form application: every form
        uses it unless that page names a specific application of its own. A page
        with its own cmsObjectType keeps it (contact-us-forms-uniconbaseapps,
@@ -31,7 +32,7 @@
        This page sends BOTH keys, so the CMS can match an existing folder or
        create it: data-fba-form-folder-id (empty until the folder exists, then the
        real id) becomes payload.typeId, and data-fba-form-folder
-       ("2026-11-07-toronto-cemc-trial-exam-registration") becomes
+       ("2026-12-13-toronto-cemc-trial-exam-registration") becomes
        payload.folder = { name }. The CMS uses the id when it exists and falls
        back to the name, which is find-or-created and reused afterwards. The
        declaration is consumed by the CMS and is NOT stored on the object.
@@ -136,7 +137,7 @@
 							<rect x="3" y="5" width="18" height="16" rx="3"></rect>
 							<path d="M8 3v4M16 3v4M3 11h18"></path>
 						</svg>
-						Saturday 7 November 2026
+						Sunday 13 December 2026
 					</li>
 					<li>
 						<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -174,7 +175,7 @@
 						</svg>
 					</span>
 					<h2>When</h2>
-					<p class="fba-trial-info-main">Saturday 7 November 2026</p>
+					<p class="fba-trial-info-main">Sunday 13 December 2026</p>
 					<p class="fba-trial-info-sub">One sitting on this date.</p>
 				</article>
 
@@ -208,9 +209,9 @@
 				     Object name (D-PFI-30): the template is rendered by the CMS from the
 				     answers, so the record is titled with the student name. -->
 				<form class="fba-trial-form" data-fba-form
-					data-fba-form-type="2026-11-07-toronto-cemc-trial-exam-registration"
+					data-fba-form-type="2026-12-13-toronto-cemc-trial-exam-registration"
 					data-fba-form-folder-id=""
-					data-fba-form-folder="2026-11-07-toronto-cemc-trial-exam-registration"
+					data-fba-form-folder="2026-12-13-toronto-cemc-trial-exam-registration"
 					data-fba-form-object-name-field="student_name" novalidate>
 					<div class="fba-trial-form-head">
 						<h2>Register for this exam</h2>
@@ -278,7 +279,7 @@
 
 					<!-- which exam this registration belongs to (readable in the CMS export) -->
 					<input type="hidden" name="exam" value="CEMC Trial Exam">
-					<input type="hidden" name="exam_date" value="2026-11-07">
+					<input type="hidden" name="exam_date" value="2026-12-13">
 					<input type="hidden" name="city" value="Toronto">
 					<input type="hidden" name="area" value="Greater Toronto">
 					<input type="hidden" name="venue_city" value="TBC">

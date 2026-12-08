@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future Bridge Academy - CEMC Trial Exam - Vancouver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="flyer.css">
+<style>
+	/* Vancouver palette, sampled from vancouver-cemc.pdf */
+	:root {
+		--brand-pill: #004E7A;
+		--grad: linear-gradient(112deg, #004E7A 0%, #005A8A 55%, #0F66B7 100%);
+		--sheen:
+			radial-gradient(85% 58% at 100% 100%, rgba(30, 155, 215, 0.9), transparent 70%),
+			linear-gradient(180deg, transparent 55%, rgba(0, 50, 80, 0.22) 100%);
+		--photo-tint: linear-gradient(to bottom,
+			rgba(0, 78, 122, 0) 22%,
+			rgba(0, 78, 122, 0.22) 45%,
+			rgba(0, 78, 122, 0.7) 62%,
+			rgba(0, 78, 122, 0.95) 84%,
+			#004E7A 100%);
+		--city-text: #1267B8;
+		--city-size: 30.8pt;
+		--pill-h: 55pt;
+		--pill-bottom: 6pt;
+		--pill-min: 230pt;
+		--facts-size: 16.5pt;
+	}
+</style>
+</head>
+<body>
+
+<div class="export-bar">
+	<button type="button" onclick="window.print()">Save as PDF - Letter, 1 page</button>
+	<span>In the print dialog choose Destination "Save as PDF", paper size Letter, margins "None", and turn Background graphics on.</span>
+</div>
+
+<div class="flyer">
+	<article class="sheet" aria-label="CEMC Math Contest Practice Test - Vancouver, November 7, 2026">
+
+		<div class="photo-wrap">
+			<img class="photo" src="assets/classroom-photo.jpg" alt="">
+		</div>
+
+		<div class="brand">
+			<img src="assets/fba-logo-white.png" alt="Future Bridge Academy">
+		</div>
+
+		<div class="register-tab">
+			<span>Register</span>
+			<span>Now!</span>
+		</div>
+
+		<h1 class="headline">CEMC Math<br>Contest</h1>
+
+		<svg class="practice" viewBox="0 0 381 78" role="img" aria-label="Practice Test" focusable="false">
+			<defs>
+				<linearGradient id="practice-vancouver" x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0" stop-color="#7EE8EF"/>
+					<stop offset="1" stop-color="#43B8EA"/>
+				</linearGradient>
+			</defs>
+			<text x="0" y="57" fill="url(#practice-vancouver)" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700" textLength="379" lengthAdjust="spacingAndGlyphs">Practice Test</text>
+		</svg>
+
+		<p class="lede">Join us for an exciting opportunity to demonstrate your math skills with our CEMC Contest Trial Exam, for grades 6 to 11.</p>
+
+		<div class="divider" aria-hidden="true"></div>
+
+		<div class="facts">
+			<img class="qr" src="assets/qr-vancouver.png" alt="QR code - register for the Vancouver CEMC trial exam">
+			<ul class="details">
+				<li class="detail">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<rect x="3" y="4" width="18" height="17" rx="3" fill="#fff" stroke="none"></rect>
+						<path d="M8 2v4M16 2v4M3 9h18" fill="none"></path>
+						<path d="M8 13h2M14 13h2M8 17h2M14 17h2" stroke="rgba(0,0,0,0.42)" stroke-width="1.6"></path>
+					</svg>
+					<p>November 7, 2026<br>Saturday</p>
+				</li>
+				<li class="detail">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<circle cx="12" cy="12" r="9"></circle>
+						<path d="M12 7v5l3.2 2"></path>
+					</svg>
+					<p>10:00 AM</p>
+				</li>
+				<li class="detail">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"></path>
+						<circle cx="12" cy="10" r="2.6"></circle>
+					</svg>
+					<p>93 6th St, Unit 102,<br>New Westminster, BC</p>
+				</li>
+			</ul>
+		</div>
+
+		<div class="sponsor">
+			<img src="assets/partner-centrecanada.png" alt="CentreCanada">
+			<p>This event is complimentary for students and is proudly sponsored by the CentreCanada Newcomer Services Society, a registered charitable organization.</p>
+		</div>
+
+		<div class="city-pill">Vancouver</div>
+
+	</article>
+</div>
+
+</body>
+</html>

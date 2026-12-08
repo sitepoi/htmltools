@@ -1,0 +1,473 @@
+/* =============================================================================
+   FUTURE BRIDGE ACADEMY - CEMC TRIAL EXAM CITY FLYERS
+   Shared print stylesheet for the six city HTML files in this folder.
+
+   The layout reproduces the Canva PDF samples in this folder:
+     - US Letter, 612 x 792 pt (8.5 x 11 in), one page, no margins.
+     - Classroom photo across the top, torn lower edge.
+     - Full-bleed colour band underneath, one palette per city.
+     - Future Bridge Academy badge, "Register Now!" tab, poster headline,
+       QR code, date / time / venue rows, partner logo and city pill.
+
+   Each HTML file only sets its palette and copy in a small :root block.
+   Print: Letter, margins None, background graphics ON.
+   ========================================================================== */
+
+:root {
+	--tab-red: #CC0000;
+	--ink: #101828;
+	--sheet-w: 612pt;
+	--sheet-h: 792pt;
+}
+
+* {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+html {
+	-webkit-text-size-adjust: 100%;
+}
+
+body {
+	background: #111827;
+	color: #fff;
+	font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+	line-height: 1.4;
+}
+
+@page {
+	size: 8.5in 11in;
+	margin: 0;
+}
+
+/* ---------- screen-only export bar ---------- */
+.export-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 10px 16px;
+	padding: 14px 18px;
+	background: #1F2937;
+	border-bottom: 1px solid #374151;
+	font-size: 13px;
+	color: #D1D5DB;
+}
+
+.export-bar button {
+	min-height: 40px;
+	padding: 9px 18px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--tab-red);
+	color: #fff;
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.export-bar button:hover,
+.export-bar button:focus-visible {
+	background: #A80000;
+}
+
+.export-bar span {
+	max-width: 54ch;
+	line-height: 1.45;
+}
+
+.flyer {
+	display: flex;
+	justify-content: center;
+	padding: 22pt 10pt 42pt;
+}
+
+/* ---------- the sheet ---------- */
+.sheet {
+	position: relative;
+	isolation: isolate;
+	width: var(--sheet-w);
+	height: var(--sheet-h);
+	overflow: hidden;
+	background: var(--grad);
+	color: #fff;
+	border-radius: 5pt;
+	box-shadow: 0 16pt 38pt rgba(0, 0, 0, 0.42);
+}
+
+/* soft light / deep wedge per city */
+.sheet::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: var(--sheen);
+	pointer-events: none;
+}
+
+/* faint paper grain from the Canva samples */
+.sheet::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+	opacity: 0.06;
+	mix-blend-mode: overlay;
+	pointer-events: none;
+}
+
+/* ---------- classroom photo with the torn lower edge ---------- */
+.photo-wrap {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 449.5pt;
+	overflow: hidden;
+	z-index: 0;
+	clip-path: polygon(0 0, 100% 0, 100% 95.8%,
+		100% 96.13%, 98% 95.95%, 96% 94.41%, 94% 93.1%, 92% 92.94%, 90% 92.23%,
+		88% 90.66%, 86% 90.09%, 84% 90.37%, 82% 89.59%, 80% 88.24%, 78% 87.96%,
+		76% 87.73%, 74% 86.18%, 72% 84.77%, 70% 84.63%, 68% 84.17%, 66% 82.75%,
+		64% 82.14%, 62% 82.44%, 60% 81.7%, 58% 80.18%, 56% 79.66%, 54% 79.42%,
+		52% 77.96%, 50% 76.52%, 48% 76.45%, 46% 76.24%, 44% 74.94%, 42% 74.21%,
+		40% 74.42%, 38% 73.67%, 36% 71.99%, 34% 71.27%, 32% 71.09%, 30% 69.81%,
+		28% 68.42%, 26% 68.4%, 24% 68.37%, 22% 67.13%, 20% 66.2%, 18% 66.26%,
+		16% 65.51%, 14% 63.74%, 12% 62.9%, 10% 62.84%, 8% 61.8%, 6% 60.47%,
+		4% 60.44%, 2% 60.5%, 0 59%);
+}
+
+.photo {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center 34%;
+	filter: saturate(1.02) contrast(1.02);
+}
+
+/* photo falls into the colour band */
+.photo-wrap::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--photo-tint);
+}
+
+/* ---------- brand badge ---------- */
+.brand {
+	position: absolute;
+	left: 14.2pt;
+	top: 17.3pt;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 170.1pt;
+	height: 87.8pt;
+	border-radius: 28pt;
+	background: var(--brand-pill);
+	box-shadow: 0 3pt 8pt rgba(0, 0, 0, 0.28);
+}
+
+.brand img {
+	display: block;
+	width: 152pt;
+	height: auto;
+}
+
+/* ---------- register now tab ---------- */
+.register-tab {
+	position: absolute;
+	top: -14pt;
+	right: 21.2pt;
+	z-index: 6;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 149.2pt;
+	height: 184pt;
+	padding-top: 33pt;
+	gap: 6pt;
+	border-radius: 0 0 74pt 74pt;
+	background: var(--tab-red);
+	box-shadow: 0 5pt 12pt rgba(0, 0, 0, 0.28);
+	color: #fff;
+	text-decoration: none;
+}
+
+.register-tab span {
+	display: block;
+	padding-bottom: 2pt;
+	border-bottom: 3pt solid #fff;
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: 33.2pt;
+	font-weight: 700;
+	line-height: 1.05;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+}
+
+/* ---------- poster headline ---------- */
+.headline {
+	position: absolute;
+	left: 8.5pt;
+	top: 279pt;
+	z-index: 5;
+	font-size: 72pt;
+	font-weight: 800;
+	line-height: 0.94;
+	letter-spacing: -0.05em;
+	color: #fff;
+}
+
+/* SVG text keeps the gradient clean in print (no background-clip box edge) */
+.practice {
+	position: absolute;
+	left: 10.3pt;
+	top: 421pt;
+	z-index: 5;
+	display: block;
+	width: 381pt;
+	height: 78pt;
+	overflow: visible;
+}
+
+.lede {
+	position: absolute;
+	left: 14.2pt;
+	top: 492pt;
+	z-index: 5;
+	width: 330pt;
+	font-size: 20.5pt;
+	font-weight: 700;
+	line-height: 1.51;
+	color: #fff;
+}
+
+/* ---------- divider between poster copy and facts ---------- */
+.divider {
+	position: absolute;
+	left: 344.5pt;
+	top: 538pt;
+	z-index: 5;
+	width: 1.4pt;
+	height: 152pt;
+	background: rgba(255, 255, 255, 0.62);
+}
+
+/* ---------- QR and facts ---------- */
+.facts {
+	position: absolute;
+	left: 360pt;
+	top: var(--facts-top, 406pt);
+	z-index: 5;
+	width: 246pt;
+}
+
+/* optional deep corner wedge used by the Toronto palette */
+.wedge {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	background: rgba(64, 18, 104, 0.96);
+	clip-path: polygon(54% 100%, 100% 82%, 100% 100%);
+	pointer-events: none;
+}
+
+.qr {
+	display: block;
+	width: 118pt;
+	height: 118pt;
+	margin-left: 54pt;
+	background: #fff;
+}
+
+.qr-link {
+	display: block;
+}
+
+.register-link {
+	margin: 6pt 0 0 54pt;
+	width: 192pt;
+	font-size: 8.5pt;
+	font-weight: 600;
+	line-height: 1.3;
+	color: #fff;
+	overflow-wrap: anywhere;
+}
+
+.register-link a {
+	color: #fff;
+	text-decoration: underline;
+	text-underline-offset: 2pt;
+}
+
+.register-link a:hover,
+.register-link a:focus-visible {
+	color: #fff;
+}
+
+.details {
+	display: grid;
+	gap: 17pt;
+	margin-top: var(--facts-gap, 9pt);
+	list-style: none;
+}
+
+.detail {
+	display: grid;
+	grid-template-columns: 36pt minmax(0, 1fr);
+	align-items: start;
+	gap: 10pt;
+}
+
+.detail svg {
+	display: block;
+	width: 30pt;
+	height: 30pt;
+	margin-top: 1pt;
+	fill: none;
+	stroke: #fff;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.detail p {
+	font-size: var(--facts-size, 17.5pt);
+	font-weight: 700;
+	line-height: 1.36;
+	color: #fff;
+}
+
+/* ---------- partner / sponsor strip ---------- */
+.partner-card {
+	position: absolute;
+	z-index: 5;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: #fff;
+	border-radius: 10pt;
+	padding: 6pt 10pt;
+}
+
+.partner-card img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.partner-nile {
+	left: 22pt;
+	bottom: 6pt;
+	width: 186pt;
+}
+
+.partner-atic {
+	left: 20pt;
+	bottom: 17pt;
+	width: 118pt;
+	padding: 0;
+	background: transparent;
+	border-radius: 0;
+}
+
+.sponsor {
+	position: absolute;
+	left: 14.2pt;
+	bottom: 36pt;
+	z-index: 5;
+	display: flex;
+	align-items: flex-start;
+	gap: 8pt;
+	width: 290pt;
+}
+
+.sponsor img {
+	display: block;
+	flex: 0 0 auto;
+	width: 66pt;
+	height: auto;
+	margin-top: 2pt;
+}
+
+.sponsor p {
+	width: 205pt;
+	font-size: 11.2pt;
+	font-weight: 600;
+	line-height: 1.32;
+	color: #fff;
+}
+
+/* ---------- city pill ---------- */
+.city-pill {
+	position: absolute;
+	right: -30pt;
+	bottom: var(--pill-bottom);
+	z-index: 6;
+	display: flex;
+	align-items: center;
+	min-width: var(--pill-min, 220pt);
+	height: var(--pill-h);
+	padding: 0 58pt 0 18pt;
+	border-radius: 999pt;
+	background: #fff;
+	color: var(--city-text);
+	font-family: Arial, Helvetica, sans-serif;
+	font-size: var(--city-size);
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.02em;
+	white-space: nowrap;
+	box-shadow: 0 5pt 12pt rgba(0, 0, 0, 0.2);
+}
+
+.city-pill.is-red {
+	background: #CC0000;
+	color: #fff;
+	border: 2pt solid #fff;
+}
+
+/* ---------- print ---------- */
+@media print {
+	html,
+	body {
+		background: #fff !important;
+	}
+
+	.export-bar {
+		display: none !important;
+	}
+
+	.flyer {
+		display: block;
+		padding: 0 !important;
+	}
+
+	.sheet {
+		width: 8.5in;
+		height: 11in;
+		border-radius: 0;
+		box-shadow: none;
+		page-break-after: auto;
+		break-after: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		box-shadow: none !important;
+	}
+
+	/* keep the photo readable when a viewer drops the translucent tint */
+	.photo {
+		filter: brightness(0.82) saturate(1.02) contrast(1.06);
+	}
+}

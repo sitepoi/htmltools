@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future Bridge Academy - CEMC Trial Exam - Ottawa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="flyer.css">
+<style>
+	/* Ottawa palette, sampled from ottawa-cemc.pdf */
+	:root {
+		--brand-pill: #256B61;
+		--grad: linear-gradient(112deg, #113421 0%, #256B61 50%, #3AA98B 100%);
+		--sheen: radial-gradient(78% 52% at 100% 100%, rgba(83, 205, 179, 0.85), transparent 68%);
+		--photo-tint: linear-gradient(to bottom,
+			rgba(37, 107, 97, 0) 22%,
+			rgba(37, 107, 97, 0.22) 45%,
+			rgba(37, 107, 97, 0.7) 62%,
+			rgba(37, 107, 97, 0.95) 84%,
+			#256B61 100%);
+		--city-text: #256B61;
+		--city-size: 32.5pt;
+		--pill-h: 50pt;
+		--pill-bottom: 9pt;
+		--pill-min: 205pt;
+		--facts-size: 18pt;
+	}
+</style>
+</head>
+<body>
+
+<div class="export-bar">
+	<button type="button" onclick="window.print()">Save as PDF - Letter, 1 page</button>
+	<span>In the print dialog choose Destination "Save as PDF", paper size Letter, margins "None", and turn Background graphics on.</span>
+</div>
+
+<div class="flyer">
+	<article class="sheet" aria-label="CEMC Math Contest Practice Test - Ottawa, November 7, 2026">
+
+		<div class="photo-wrap">
+			<img class="photo" src="assets/classroom-photo.jpg" alt="">
+		</div>
+
+		<div class="brand">
+			<img src="assets/fba-logo-white.png" alt="Future Bridge Academy">
+		</div>
+
+		<div class="register-tab">
+			<span>Register</span>
+			<span>Now!</span>
+		</div>
+
+		<h1 class="headline">CEMC Math<br>Contest</h1>
+
+		<svg class="practice" viewBox="0 0 381 78" role="img" aria-label="Practice Test" focusable="false">
+			<defs>
+				<linearGradient id="practice-ottawa" x1="0" y1="0" x2="1" y2="0">
+					<stop offset="0" stop-color="#CDF5C0"/>
+					<stop offset="1" stop-color="#A8EBA0"/>
+				</linearGradient>
+			</defs>
+			<text x="0" y="57" fill="url(#practice-ottawa)" font-family="Arial, Helvetica, sans-serif" font-size="68" font-weight="700" textLength="379" lengthAdjust="spacingAndGlyphs">Practice Test</text>
+		</svg>
+
+		<p class="lede">Join us for an exciting opportunity to demonstrate your math skills with our CEMC Contest Trial Exam, for grades 6-10.</p>
+
+		<div class="divider" aria-hidden="true"></div>
+
+		<div class="facts">
+			<img class="qr" src="assets/qr-ottawa.png" alt="QR code - register for the Ottawa CEMC trial exam">
+			<ul class="details">
+				<li class="detail">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<rect x="3" y="4" width="18" height="17" rx="3" fill="#fff" stroke="none"></rect>
+						<path d="M8 2v4M16 2v4M3 9h18" fill="none"></path>
+						<path d="M8 13h2M14 13h2M8 17h2M14 17h2" stroke="rgba(0,0,0,0.42)" stroke-width="1.6"></path>
+					</svg>
+					<p>November 7, 2026<br>Saturday</p>
+				</li>
+				<li class="detail">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<circle cx="12" cy="12" r="9"></circle>
+						<path d="M12 7v5l3.2 2"></path>
+					</svg>
+					<p>11:00 AM</p>
+				</li>
+				<li class="detail">
+					<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+						<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"></path>
+						<circle cx="12" cy="10" r="2.6"></circle>
+					</svg>
+					<p>Cultural Centre</p>
+				</li>
+			</ul>
+		</div>
+
+		<div class="city-pill">Ottawa</div>
+
+	</article>
+</div>
+
+</body>
+</html>
