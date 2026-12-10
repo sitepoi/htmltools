@@ -1,4 +1,4 @@
-/* js build 2026-12-07-8 */
+/* js build 2026-12-10-2 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-12-07-8';
+var TOOL_BUILD = '2026-12-10-2';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -3027,23 +3027,44 @@ function extractYouTubeId(url) {
   return m ? m[1] : null;
 }
 
-/** Extract a human-readable name from a file URL */
+/** Extract a human-readable file name from a file URL (last segment only) */
 function readableFileName(url) {
   if (!url) return 'Unknown';
   try {
     var decoded = decodeURIComponent(url);
-    var pathPart = decoded.split('?')[0];
+    var pathPart = decoded.split('?')[0].split('#')[0];
     var segments = pathPart.split('/');
-    var meaningful = [];
-    for (var s = segments.length - 1; s >= 0 && meaningful.length < 3; s--) {
+    for (var s = segments.length - 1; s >= 0; s--) {
       var seg = segments[s];
-      if (seg === 'o' || seg === '' || seg.length > 100) continue;
-      meaningful.unshift(seg);
+      if (seg && seg !== 'o' && seg.length <= 160) return seg;
     }
-    return meaningful.join('/') || (segments[segments.length - 1] || url);
+    return segments[segments.length - 1] || url;
   } catch(e) {
     return url.substring(url.lastIndexOf('/')+1) || url;
   }
+}
+
+var REFERENCE_DOCUMENT_NAME_LIMIT = 160;
+
+/** Turn an uploaded file name or URL into a readable reference document name */
+function referenceDocumentNameFromFile(rawSource, fallbackName) {
+  var sourceText = String(rawSource || '').trim();
+  if (!sourceText) return String(fallbackName || 'Reference document');
+  var fileName = /^https?:\/\//i.test(sourceText) ? readableFileName(sourceText) : sourceText;
+  fileName = fileName.split('?')[0].split('#')[0];
+  var lastSlash = fileName.lastIndexOf('/');
+  if (lastSlash >= 0) fileName = fileName.substring(lastSlash + 1);
+  try { fileName = decodeURIComponent(fileName); } catch (decodeError) { /* keep the raw name */ }
+  var cleanedName = fileName.replace(/\.pdf$/i, '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!cleanedName) cleanedName = String(fallbackName || 'Reference document');
+  return cleanedName.substring(0, REFERENCE_DOCUMENT_NAME_LIMIT);
+}
+
+/** Stored name (or the automatic file name) used everywhere the document is shown */
+function referenceDocumentDisplayName(documentEntry) {
+  var storedName = documentEntry && typeof documentEntry.name === 'string' ? documentEntry.name.trim() : '';
+  if (storedName) return storedName;
+  return referenceDocumentNameFromFile(documentEntry && documentEntry.url, 'Reference document');
 }
 
 function normalizePdfArray(field) {
@@ -3677,8 +3698,17 @@ function syncStudioPictureDetectionControls() {
       defaultSizeOption.textContent = 'Tool default (' + resolveVisionPageMaxSide() + ' px)';
     }
   }
+  var detectionMode = effectivePictureDetectionMode();
+  if (detectionMode === 'vision' && !toolCapability('aiVision')) detectionMode = 'local';
+  var captureChoices = document.querySelectorAll('[data-sd-capture-mode]');
+  for (var captureChoiceIndex = 0; captureChoiceIndex < captureChoices.length; captureChoiceIndex++) {
+    var captureChoice = captureChoices[captureChoiceIndex];
+    var choiceIsActive = captureChoice.getAttribute('data-sd-capture-mode') === detectionMode;
+    captureChoice.classList.toggle('is-active', choiceIsActive);
+    captureChoice.setAttribute('aria-pressed', choiceIsActive ? 'true' : 'false');
+  }
   var sizeControl = el('sd-vision-size-control');
-  if (sizeControl) sizeControl.style.display = effectivePictureDetectionMode() === 'local' ? 'none' : '';
+  if (sizeControl) sizeControl.classList.toggle('is-muted', detectionMode === 'local');
 }
 
 /* ═══════════════════════════════════════════
@@ -5996,6 +6026,30 @@ function referenceEntryLabel(referenceEntry) {
   return baseLabel;
 }
 
+/** Find the reference document/part that owns a Studio document URL */
+function referencePartContextForUrl(documentUrl) {
+  if (!documentUrl) return null;
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var documentEntry = mainDocuments[documentIndex];
+    if (!documentEntry) continue;
+    if (documentEntry.url === documentUrl) {
+      return { documentEntry: documentEntry, partEntry: null, partNumber: 0 };
+    }
+    var entryParts = documentEntry.parts || [];
+    for (var partIndex = 0; partIndex < entryParts.length; partIndex++) {
+      var partEntry = entryParts[partIndex];
+      if (!partEntry || partEntry.url !== documentUrl) continue;
+      var numberByPartId = referencePartNumberMap(documentEntry);
+      return {
+        documentEntry: documentEntry,
+        partEntry: partEntry,
+        partNumber: numberByPartId[partEntry.partId] || (partIndex + 1)
+      };
+    }
+  }
+  return null;
+}
+
 /** The URL that opens a lesson reference entry in the Studio ('' when unknown) */
 function referenceEntryStudioUrl(referenceEntry) {
   if (!referenceEntry) return '';
@@ -7621,7 +7675,7 @@ function openStudioGenerateOptionsDialog(docUrl) {
       '<div class="sd-modal-label">Pictures for "' + esc(readableFileName(docUrl)) + '"</div>' +
       '<div class="sd-modal-hint">The gallery is empty. Choose whether pictures are captured first; every option writes the generated content from the document text.</div>' +
       '<label class="sd-choice-row"><input type="radio" name="sd-gen-detection" value="local"' + (currentDetectionMode === 'local' ? ' checked' : '') + '>' +
-        '<span><strong>Local only</strong> - PDF.js only, no AI cost. Best when the document already contains real images.</span></label>' +
+        '<span><strong>Programmatic (no AI)</strong> - PDF.js only, no AI cost. Best when the document already contains real images.</span></label>' +
       '<label class="sd-choice-row"><input type="radio" name="sd-gen-detection" value="vision"' + (currentDetectionMode === 'local' ? '' : ' checked') + '>' +
         '<span><strong>AI vision</strong> - finds drawings and complex multi-image layouts. One AI call per page.</span></label>' +
       '<label class="sd-choice-row"><input type="radio" name="sd-gen-detection" value="none">' +
@@ -11110,6 +11164,239 @@ var STUDIO_PICTURE_CONTEXT_TEXT_LIMIT = 900;
 var STUDIO_PICTURE_TEXT_TOTAL_LIMIT = 4000;
 var STUDIO_PICTURE_TEXT_BLOCK_LIMIT = 40;
 var STUDIO_PICTURE_TEXT_BLOCK_LIMIT_EACH = 600;
+var STUDIO_PICTURE_RELATED_TEXT_LIMIT = 8;
+var STUDIO_PICTURE_RELATED_TEXT_EACH = 300;
+
+/* Where a text sits relative to the picture. Auto lets the generator decide;
+ * the other values are manual positions around the picture. */
+var STUDIO_PICTURE_TEXT_PLACEMENTS = [
+  { value: 'auto', label: 'Auto (layout decides)' },
+  { value: 'top-left', label: 'Top left' },
+  { value: 'top-center', label: 'Top center' },
+  { value: 'top-right', label: 'Top right' },
+  { value: 'left-top', label: 'Left top' },
+  { value: 'left-center', label: 'Left center' },
+  { value: 'left-bottom', label: 'Left bottom' },
+  { value: 'right-top', label: 'Right top' },
+  { value: 'right-center', label: 'Right center' },
+  { value: 'right-bottom', label: 'Right bottom' },
+  { value: 'bottom-left', label: 'Bottom left' },
+  { value: 'bottom-center', label: 'Bottom center' },
+  { value: 'bottom-right', label: 'Bottom right' }
+];
+
+function normalizeStudioPictureTextPlacement(rawPlacement) {
+  var placementValue = String(rawPlacement || '').trim().toLowerCase();
+  for (var placementIndex = 0; placementIndex < STUDIO_PICTURE_TEXT_PLACEMENTS.length; placementIndex++) {
+    if (STUDIO_PICTURE_TEXT_PLACEMENTS[placementIndex].value === placementValue) {
+      return placementValue;
+    }
+  }
+  return 'auto';
+}
+
+function studioPicturePlacementLabel(rawPlacement) {
+  var placementValue = normalizeStudioPictureTextPlacement(rawPlacement);
+  for (var placementIndex = 0; placementIndex < STUDIO_PICTURE_TEXT_PLACEMENTS.length; placementIndex++) {
+    if (STUDIO_PICTURE_TEXT_PLACEMENTS[placementIndex].value === placementValue) {
+      return STUDIO_PICTURE_TEXT_PLACEMENTS[placementIndex].label;
+    }
+  }
+  return 'Auto';
+}
+
+function studioPicturePlacementOptionsHtml(selectedPlacement) {
+  var normalizedPlacement = normalizeStudioPictureTextPlacement(selectedPlacement);
+  var optionsHtml = '';
+  for (var placementIndex = 0; placementIndex < STUDIO_PICTURE_TEXT_PLACEMENTS.length; placementIndex++) {
+    var placementOption = STUDIO_PICTURE_TEXT_PLACEMENTS[placementIndex];
+    optionsHtml += '<option value="' + placementOption.value + '"' +
+      (placementOption.value === normalizedPlacement ? ' selected' : '') + '>' +
+      esc(placementOption.label) + '</option>';
+  }
+  return optionsHtml;
+}
+
+/** Extra texts that belong to the picture but sit outside its pixels.
+ *  Each one keeps its own manual position. */
+function normalizeStudioPictureRelatedTexts(rawTexts) {
+  var normalizedTexts = [];
+  var seenTexts = {};
+  var sourceTexts = Array.isArray(rawTexts) ? rawTexts : [];
+  for (var textIndex = 0; textIndex < sourceTexts.length && normalizedTexts.length < STUDIO_PICTURE_RELATED_TEXT_LIMIT; textIndex++) {
+    var rawTextItem = sourceTexts[textIndex];
+    var textValue = typeof rawTextItem === 'string'
+      ? rawTextItem
+      : ((rawTextItem && rawTextItem.text) || '');
+    textValue = String(textValue || '').replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+    if (!textValue) continue;
+    var placementValue = normalizeStudioPictureTextPlacement(rawTextItem && rawTextItem.placement);
+    var textKey = textValue.toLowerCase() + '|' + placementValue;
+    if (seenTexts[textKey]) continue;
+    seenTexts[textKey] = true;
+    normalizedTexts.push({
+      id: (rawTextItem && typeof rawTextItem.id === 'string' && rawTextItem.id) ? rawTextItem.id : genId(),
+      text: textValue,
+      placement: placementValue
+    });
+  }
+  return normalizedTexts;
+}
+
+function studioPictureRelatedTexts(pictureImage) {
+  if (!pictureImage || typeof pictureImage !== 'object') return [];
+  return normalizeStudioPictureRelatedTexts(pictureImage.relatedTexts);
+}
+
+/** Primary caption + extra related texts, each with its placement. */
+function studioPictureAllRelatedTexts(pictureImage) {
+  var allTexts = [];
+  var seenTexts = {};
+  if (!pictureImage || typeof pictureImage !== 'object') return allTexts;
+  var captionText = String(pictureImage.caption || '').replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+  if (captionText) {
+    var captionPlacement = normalizeStudioPictureTextPlacement(pictureImage.captionPlacement);
+    allTexts.push({
+      id: 'primary-caption',
+      text: captionText,
+      placement: captionPlacement,
+      primary: true
+    });
+    seenTexts[captionText.toLowerCase() + '|' + captionPlacement] = true;
+  }
+  var relatedTexts = studioPictureRelatedTexts(pictureImage);
+  for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
+    var relatedText = relatedTexts[relatedIndex];
+    var relatedKey = relatedText.text.toLowerCase() + '|' + relatedText.placement;
+    if (seenTexts[relatedKey]) continue;
+    seenTexts[relatedKey] = true;
+    allTexts.push({
+      id: relatedText.id,
+      text: relatedText.text,
+      placement: relatedText.placement,
+      primary: false
+    });
+  }
+  return allTexts;
+}
+
+function studioRelatedTextsSignature(relatedTexts) {
+  var normalizedTexts = normalizeStudioPictureRelatedTexts(relatedTexts);
+  var signatureParts = [];
+  for (var textIndex = 0; textIndex < normalizedTexts.length; textIndex++) {
+    signatureParts.push(normalizedTexts[textIndex].placement + '|' + normalizedTexts[textIndex].text);
+  }
+  return signatureParts.join('\n');
+}
+
+/** A table row for two or three positioned texts (e.g. left caption | or | right caption). */
+function buildStudioPositionedRelatedHtml(positionedTexts) {
+  var texts = Array.isArray(positionedTexts) ? positionedTexts : [];
+  if (!texts.length) return '';
+  if (texts.length === 1) return '<p>' + esc(texts[0].text) + '</p>';
+  if (texts.length <= 4) {
+    var cellsHtml = '';
+    for (var textIndex = 0; textIndex < texts.length; textIndex++) {
+      cellsHtml += '<td>' + esc(texts[textIndex].text) + '</td>';
+    }
+    return '<table><tbody><tr>' + cellsHtml + '</tr></tbody></table>';
+  }
+  var listHtml = '<ul>';
+  for (var listIndex = 0; listIndex < texts.length; listIndex++) {
+    listHtml += '<li>' + esc(texts[listIndex].text) + ' <em>(' + esc(studioPicturePlacementLabel(texts[listIndex].placement)) + ')</em></li>';
+  }
+  return listHtml + '</ul>';
+}
+
+/** One card of the "extra texts around the picture" editor. */
+function buildStudioRelatedTextRowHtml(relatedTextItem, rowNumber) {
+  var item = relatedTextItem || {};
+  var cardNumber = typeof rowNumber === 'number' ? rowNumber + 1 : 1;
+  return '<div class="sd-related-text-card" data-sd-related-row>' +
+    '<div class="sd-related-text-card-head">' +
+      '<span class="sd-related-text-card-title" data-sd-related-title>Extra text ' + cardNumber + '</span>' +
+      '<select class="form-input sd-related-placement" data-sd-related-placement title="Where this text sits relative to the picture" aria-label="Placement of extra text ' + cardNumber + '">' + studioPicturePlacementOptionsHtml(item.placement) + '</select>' +
+      '<button type="button" class="btn btn-sm btn-outline sd-related-remove" data-sd-related-remove title="Remove this extra text" aria-label="Remove this extra text">✕</button>' +
+    '</div>' +
+    '<textarea class="form-input form-textarea sd-related-text-input" data-sd-related-text rows="2" maxlength="' + STUDIO_PICTURE_RELATED_TEXT_EACH + '" placeholder="A label, a note or a connector such as “or”">' + esc(item.text || '') + '</textarea>' +
+  '</div>';
+}
+
+function renumberStudioRelatedTextRows(container) {
+  if (!container) return;
+  var rows = container.querySelectorAll('[data-sd-related-row]');
+  for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    var titleElement = rows[rowIndex].querySelector('[data-sd-related-title]');
+    if (titleElement) titleElement.textContent = 'Extra text ' + (rowIndex + 1);
+    var placementField = rows[rowIndex].querySelector('[data-sd-related-placement]');
+    if (placementField) placementField.setAttribute('aria-label', 'Placement of extra text ' + (rowIndex + 1));
+  }
+}
+
+function renderStudioRelatedTextRows(container, relatedTexts) {
+  if (!container) return;
+  var normalizedTexts = normalizeStudioPictureRelatedTexts(relatedTexts);
+  if (!normalizedTexts.length) {
+    container.innerHTML = '<div class="sd-related-text-empty">No extra texts yet. Add a label, connector or note that sits outside the image.</div>';
+    return;
+  }
+  var rowsHtml = '';
+  for (var rowIndex = 0; rowIndex < normalizedTexts.length; rowIndex++) {
+    rowsHtml += buildStudioRelatedTextRowHtml(normalizedTexts[rowIndex], rowIndex);
+  }
+  container.innerHTML = rowsHtml;
+}
+
+function readStudioRelatedTextRows(container) {
+  var relatedTexts = [];
+  if (!container) return relatedTexts;
+  var rows = container.querySelectorAll('[data-sd-related-row]');
+  for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    var row = rows[rowIndex];
+    var textField = row.querySelector('[data-sd-related-text]');
+    var placementField = row.querySelector('[data-sd-related-placement]');
+    var textValue = textField ? textField.value : '';
+    if (!String(textValue || '').trim()) continue;
+    relatedTexts.push({
+      text: textValue,
+      placement: placementField ? placementField.value : 'auto'
+    });
+  }
+  return normalizeStudioPictureRelatedTexts(relatedTexts);
+}
+
+function bindStudioRelatedTextRows(container, addButton) {
+  if (addButton && addButton.getAttribute('data-sd-related-bound') !== '1') {
+    addButton.setAttribute('data-sd-related-bound', '1');
+    addButton.addEventListener('click', function() {
+      if (!container) return;
+      var emptyState = container.querySelector('.sd-related-text-empty');
+      if (emptyState) emptyState.remove();
+      var nextRowNumber = container.querySelectorAll('[data-sd-related-row]').length;
+      var newRowWrapper = document.createElement('div');
+      newRowWrapper.innerHTML = buildStudioRelatedTextRowHtml({ text: '', placement: 'auto' }, nextRowNumber);
+      var newRow = newRowWrapper.firstChild;
+      container.appendChild(newRow);
+      var newTextField = newRow.querySelector('[data-sd-related-text]');
+      if (newTextField) newTextField.focus();
+    });
+  }
+  if (container && container.getAttribute('data-sd-related-bound') !== '1') {
+    container.setAttribute('data-sd-related-bound', '1');
+    container.addEventListener('click', function(event) {
+      var removeButton = event.target && event.target.closest ? event.target.closest('[data-sd-related-remove]') : null;
+      if (!removeButton) return;
+      var row = removeButton.closest('[data-sd-related-row]');
+      if (!row) return;
+      row.remove();
+      if (!container.querySelector('[data-sd-related-row]')) {
+        container.innerHTML = '<div class="sd-related-text-empty">No extra texts yet. Add a label, connector or note that sits outside the image.</div>';
+      } else {
+        renumberStudioRelatedTextRows(container);
+      }
+    });
+  }
+}
 
 /** One clean paragraph of related text (above/below the picture) */
 function normalizeStudioPictureContextText(rawText) {
@@ -11275,8 +11562,10 @@ function deriveStudioPictureRelation(pictureImage) {
   if (!pictureImage) return 'none';
   var hasContextBefore = !!(pictureImage.contextBefore && String(pictureImage.contextBefore).trim());
   var hasContextAfter = !!(pictureImage.contextAfter && String(pictureImage.contextAfter).trim());
-  if (pictureImage.caption && (hasContextBefore || hasContextAfter)) return 'caption-with-context';
-  if (pictureImage.caption) return 'caption';
+  var hasCaptionText = !!(pictureImage.caption && String(pictureImage.caption).trim()) ||
+    (Array.isArray(pictureImage.relatedTexts) && pictureImage.relatedTexts.length > 0);
+  if (hasCaptionText && (hasContextBefore || hasContextAfter)) return 'caption-with-context';
+  if (hasCaptionText) return 'caption';
   if (hasContextBefore && hasContextAfter) return 'explanation-both';
   if (hasContextBefore) return 'explanation-above';
   if (hasContextAfter) return 'explanation-below';
@@ -11296,6 +11585,8 @@ function normalizeStudioPictureRecord(pictureImage) {
     pictureImage.ocrText = '';
   }
   pictureImage.caption = String(pictureImage.caption || '').trim().substring(0, 300);
+  pictureImage.captionPlacement = normalizeStudioPictureTextPlacement(pictureImage.captionPlacement);
+  pictureImage.relatedTexts = normalizeStudioPictureRelatedTexts(pictureImage.relatedTexts);
   pictureImage.relatedHtml = String(pictureImage.relatedHtml || '').trim().substring(0, 8000);
   var hasContextBefore = Object.prototype.hasOwnProperty.call(pictureImage, 'contextBefore');
   var hasContextAfter = Object.prototype.hasOwnProperty.call(pictureImage, 'contextAfter');
@@ -11336,6 +11627,10 @@ function attachStudioPictureAnchor(pictureImage, anchorInfo) {
   }
   if (anchor.anchorBefore) pictureImage.anchorBefore = normalizeAnchorSnippet(anchor.anchorBefore, true);
   if (anchor.anchorAfter) pictureImage.anchorAfter = normalizeAnchorSnippet(anchor.anchorAfter, false);
+  if (anchor.captionPlacement) pictureImage.captionPlacement = normalizeStudioPictureTextPlacement(anchor.captionPlacement);
+  if (Object.prototype.hasOwnProperty.call(anchor, 'relatedTexts')) {
+    pictureImage.relatedTexts = normalizeStudioPictureRelatedTexts(anchor.relatedTexts);
+  }
   if (anchor.anchorHeading) pictureImage.anchorHeading = normalizeAnchorSnippet(anchor.anchorHeading, false);
   if (anchor.caption) pictureImage.caption = String(anchor.caption).trim().substring(0, 300);
   if (anchor.visionText) pictureImage.visionText = String(anchor.visionText);
@@ -11580,7 +11875,20 @@ function buildStudioPictureMapLines(galleryImages) {
     if (galleryImage.sourcePage) mapParts.push('page ' + galleryImage.sourcePage);
     if (galleryImage.orderOnPage) mapParts.push('picture #' + galleryImage.orderOnPage + ' on that page');
     if (galleryImage.kind) mapParts.push('kind: ' + String(galleryImage.kind));
-    if (galleryImage.caption) mapParts.push('caption: "' + String(galleryImage.caption).substring(0, 220) + '"');
+    if (galleryImage.caption) {
+      var captionPlacement = normalizeStudioPictureTextPlacement(galleryImage.captionPlacement);
+      mapParts.push('caption: "' + String(galleryImage.caption).substring(0, 220) + '"' +
+        (captionPlacement !== 'auto' ? ' (placement: ' + studioPicturePlacementLabel(captionPlacement).toLowerCase() + ')' : ''));
+    }
+    var relatedTexts = studioPictureRelatedTexts(galleryImage);
+    if (relatedTexts.length) {
+      var relatedTextParts = [];
+      for (var relatedTextIndex = 0; relatedTextIndex < relatedTexts.length; relatedTextIndex++) {
+        relatedTextParts.push('"' + relatedTexts[relatedTextIndex].text.substring(0, 220) + '" [' +
+          studioPicturePlacementLabel(relatedTexts[relatedTextIndex].placement).toLowerCase() + ']');
+      }
+      mapParts.push('related texts around the picture: ' + relatedTextParts.join(' || '));
+    }
     if (galleryImage.pinnedHeading) {
       mapParts.push('PINNED: must stay inside the section titled "' + String(galleryImage.pinnedHeading).substring(0, 160) + '"');
     }
@@ -11606,7 +11914,7 @@ function buildStudioPictureMapLines(galleryImages) {
         String(galleryImage.relatedHtml).replace(/\s+/g, ' ').substring(0, 900));
     }
     if (galleryImage.altText) mapParts.push('preferred alt text: "' + String(galleryImage.altText).substring(0, 160) + '"');
-    if (!galleryImage.sourcePage && !galleryImage.caption && !galleryImage.anchorBefore && !galleryImage.contextBefore && !galleryImage.contextAfter) {
+    if (!galleryImage.sourcePage && !galleryImage.caption && !relatedTexts.length && !galleryImage.anchorBefore && !galleryImage.contextBefore && !galleryImage.contextAfter) {
       mapParts.push('no location recorded - place it where its subject is discussed');
     }
     mapParts.push('file: ' + (galleryImage.name || ('picture-' + (imageIndex + 1))));
@@ -16023,7 +16331,19 @@ function updateStudioDrawerHeading(docUrl, isReferenceDocument) {
   var subtitleElement = el('sd-drawer-subtitle');
   var referenceDocument = (typeof isReferenceDocument === 'boolean') ? isReferenceDocument : isReferenceLibraryUrl(docUrl);
   var documentRole = studioDocRole(docUrl);
-  if (titleElement) titleElement.textContent = readableFileName(docUrl);
+  var referenceContext = referenceDocument ? referencePartContextForUrl(docUrl) : null;
+  var referencePartEntry = referenceContext ? referenceContext.partEntry : null;
+  var referenceDisplayName = referenceContext ? referenceDocumentDisplayName(referenceContext.documentEntry) : '';
+  if (titleElement) {
+    if (referencePartEntry) {
+      titleElement.textContent = '📄 Part ' + referenceContext.partNumber +
+        (referencePartEntry.fromPage ? ' · pages ' + referencePartEntry.fromPage + '-' + referencePartEntry.toPage : '');
+    } else if (referenceContext) {
+      titleElement.textContent = '📚 ' + referenceDisplayName;
+    } else {
+      titleElement.textContent = readableFileName(docUrl);
+    }
+  }
   if (!subtitleElement) return;
   var numberPieces = [];
   if (!referenceDocument) {
@@ -16034,7 +16354,9 @@ function updateStudioDrawerHeading(docUrl, isReferenceDocument) {
     if (documentLabel) numberPieces.push(documentLabel);
   }
   var documentKindText = referenceDocument
-    ? '📚 Reference document - generated content is AI context only, never student-facing'
+    ? (referencePartEntry
+      ? '📚 ' + referenceDisplayName + ' - reference part · generated content is AI context only, never student-facing'
+      : '📚 Reference document - generated content is AI context only, never student-facing')
     : (documentRole === 'final' ? '✅ Ready document - processed, shown to students' : '🧭 Sample document - input for creating your Ready document');
   var numbersPrefix = numberPieces.length ? '📍 ' + numberPieces.join(' · ') + ' · ' : '';
   subtitleElement.textContent = numbersPrefix + documentKindText + ' · ' + editingStudyDocImages.length + ' image(s)';
@@ -16923,7 +17245,133 @@ function toggleStudioImageSelection() {
   updateStudioSelectionUi();
 }
 
+/** Real placement preview: the picture is the centre cell and every caption /
+ *  extra text sits in the cell chosen by its placement. */
+function buildStudioPictureLayoutPreview(image, imageIndex, previewSrc, imageCardTitle) {
+  var relatedTexts = studioPictureRelatedTexts(image);
+  var pictureTextBlocks = studioPictureTextBlocks(image);
+  var captionPlacement = normalizeStudioPictureTextPlacement(image.captionPlacement);
+  var previewItemsByCell = {};
+  function addPreviewItem(cellKey, previewItem) {
+    if (!previewItemsByCell[cellKey]) previewItemsByCell[cellKey] = [];
+    previewItemsByCell[cellKey].push(previewItem);
+  }
+  function previewCellForPlacement(rawPlacement) {
+    var placement = normalizeStudioPictureTextPlacement(rawPlacement);
+    return placement === 'auto' ? 'bottom-center' : placement;
+  }
+  if (image.caption) {
+    addPreviewItem(previewCellForPlacement(captionPlacement), {
+      kind: 'caption',
+      label: '💬 Caption',
+      text: image.caption,
+      placement: captionPlacement
+    });
+  }
+  for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
+    var relatedTextItem = relatedTexts[relatedIndex];
+    addPreviewItem(previewCellForPlacement(relatedTextItem.placement), {
+      kind: 'related',
+      label: '📌 Extra ' + (relatedIndex + 1),
+      text: relatedTextItem.text,
+      placement: relatedTextItem.placement
+    });
+  }
+  function previewTextHtml(previewItem) {
+    var placementLabel = previewItem.placement === 'auto'
+      ? 'Auto · below'
+      : studioPicturePlacementLabel(previewItem.placement);
+    var editAttributes = previewItem.kind === 'caption'
+      ? ' data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="caption"' +
+        ' aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false"'
+      : ' data-sd-pictext="' + imageIndex + '"';
+    var editTitle = previewItem.kind === 'caption'
+      ? 'Click to edit this caption'
+      : 'Click to edit this extra text in the full editor';
+    return '<button type="button" class="sd-image-compose-text is-' + previewItem.kind +
+      (previewItem.placement === 'auto' ? ' is-auto' : '') + '"' + editAttributes +
+      ' title="' + esc(editTitle) + '">' +
+      '<span class="sd-image-compose-text-label"><span>' + previewItem.label + '</span>' +
+      '<span class="sd-image-compose-text-placement">' + esc(placementLabel) + '</span></span>' +
+      '<span class="sd-image-compose-text-body">' + esc(previewItem.text) + '</span>' +
+    '</button>';
+  }
+  var previewCellDefinitions = [
+    { key: 'top-left', className: 'is-top-left' },
+    { key: 'top-center', className: 'is-top-center' },
+    { key: 'top-right', className: 'is-top-right' },
+    { key: 'left-top', className: 'is-left-top' },
+    { key: 'left-center', className: 'is-left-center' },
+    { key: 'left-bottom', className: 'is-left-bottom' },
+    { key: 'right-top', className: 'is-right-top' },
+    { key: 'right-center', className: 'is-right-center' },
+    { key: 'right-bottom', className: 'is-right-bottom' },
+    { key: 'bottom-left', className: 'is-bottom-left' },
+    { key: 'bottom-center', className: 'is-bottom-center' },
+    { key: 'bottom-right', className: 'is-bottom-right' }
+  ];
+  var previewCellsHtml = '';
+  for (var cellIndex = 0; cellIndex < previewCellDefinitions.length; cellIndex++) {
+    var cellDefinition = previewCellDefinitions[cellIndex];
+    var cellItems = previewItemsByCell[cellDefinition.key] || [];
+    if (!cellItems.length) continue;
+    var cellItemsHtml = '';
+    for (var cellItemIndex = 0; cellItemIndex < cellItems.length; cellItemIndex++) {
+      cellItemsHtml += previewTextHtml(cellItems[cellItemIndex]);
+    }
+    previewCellsHtml += '<div class="sd-image-compose-cell ' + cellDefinition.className + '">' + cellItemsHtml + '</div>';
+  }
+  var contextAboveHtml = image.contextBefore
+    ? '<div class="sd-image-compose-prose is-above">' +
+        '<span class="sd-image-compose-prose-label">⬆ Explanation above · body text before the figure</span>' +
+        '<button type="button" class="sd-image-compose-prose-text" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="before" aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false" title="Click to edit the explanation above the picture">' + esc(image.contextBefore) + '</button>' +
+      '</div>'
+    : '';
+  var contextBelowHtml = image.contextAfter
+    ? '<div class="sd-image-compose-prose is-below">' +
+        '<span class="sd-image-compose-prose-label">⬇ Explanation below · body text after the figure</span>' +
+        '<button type="button" class="sd-image-compose-prose-text" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="after" aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false" title="Click to edit the explanation below the picture">' + esc(image.contextAfter) + '</button>' +
+      '</div>'
+    : '';
+  var pictureInsideTitle = pictureTextBlocks.length ? pictureTextBlocks.join(' · ').substring(0, 300) : '';
+  var insideBadgeHtml = pictureTextBlocks.length
+    ? '<button type="button" class="sd-image-compose-inside" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="texts" aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false" title="' + esc(pictureInsideTitle || 'Text inside this picture') + '">📝 ' + pictureTextBlocks.length + ' inside</button>'
+    : '';
+  var selectedAttribute = image.id && studioSelectedImageIds[image.id] ? ' checked' : '';
+  var imageRole = studioImageRole(image);
+  var hasPositionedText = !!(image.caption || relatedTexts.length);
+  var layoutHint = hasPositionedText
+    ? 'Caption and extra texts sit where generated content will place them'
+    : 'No caption or extra text positioned yet';
+  var htmlLayoutChip = image.relatedHtml
+    ? '<button type="button" class="sd-image-compose-chip" data-sd-pictext="' + imageIndex + '" title="Open the rich HTML layout in the full editor">HTML layout</button>'
+    : '';
+  return '<div class="sd-image-compose">' +
+    '<div class="sd-image-compose-head">' +
+      '<span class="sd-image-compose-title">🧭 Layout preview</span>' +
+      '<span class="sd-image-compose-hint">' + layoutHint + '</span>' +
+      '<span class="sd-image-compose-mobile-note">Stacked on narrow screens · labels show each position</span>' +
+      htmlLayoutChip +
+    '</div>' +
+    contextAboveHtml +
+    '<div class="sd-image-compose-grid">' +
+      previewCellsHtml +
+      '<div class="sd-image-compose-image">' +
+        '<img src="' + esc(previewSrc) + '" alt="' + esc(image.name || 'Picture') + '" title="' + esc(imageCardTitle) + '" data-sd-view="' + imageIndex + '">' +
+        '<label class="sd-image-check" title="Select this picture">' +
+          '<input type="checkbox" data-sd-select="' + imageIndex + '" aria-label="Select ' + esc(image.name || 'picture') + '"' + selectedAttribute + '>' +
+        '</label>' +
+        '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + imageIndex + '" title="Click to switch: Ours = our own picture used directly, Reference = a picture that still needs a generated version">' +
+          (imageRole === 'source' ? '◐ Reference' : '● Ours') + '</button>' +
+        insideBadgeHtml +
+      '</div>' +
+    '</div>' +
+    contextBelowHtml +
+  '</div>';
+}
+
 function renderStudyDocImageGallery() {
+  closeStudioPictureMoreMenu();
   var grid = el('sd-images-grid');
   var countEl = el('sd-images-count');
   var tabCountEl = el('sd-pictures-tab-count');
@@ -17005,7 +17453,8 @@ function renderStudyDocImageGallery() {
       (positionLabel ? ' · ' + positionLabel : '') +
       (image.caption ? ' · ' + image.caption : '') +
       (pictureTextBlocks.length ? ' · ' + pictureTextBlocks.length + ' text block(s) inside' : '');
-    var hasRelatedContent = !!(image.caption || pictureTextBlocks.length || image.contextBefore || image.contextAfter || image.relatedHtml);
+    var relatedTexts = studioPictureRelatedTexts(image);
+    var hasRelatedContent = !!(image.caption || relatedTexts.length || pictureTextBlocks.length || image.contextBefore || image.contextAfter || image.relatedHtml);
     var contextBadge = image.contextConfirmed
       ? '<span class="sd-image-badge ok">✓ context confirmed</span>'
       : (hasRelatedContent ? '<span class="sd-image-badge soft">review context</span>' : '');
@@ -17020,20 +17469,33 @@ function renderStudyDocImageGallery() {
     for (var metaIndex = 0; metaIndex < metaParts.length; metaIndex++) {
       metaHtml += '<span>' + esc(metaParts[metaIndex]) + '</span>';
     }
-    function pictureRelatedLine(labelText, textValue, extraClass, focusField, editTitle) {
+    function pictureRelatedLine(labelText, textValue, extraClass, focusField, editTitle, placementText) {
       if (!textValue) return '';
       return '<div class="sd-image-related-line ' + (extraClass || '') + '">' +
         '<span class="sd-image-related-label">' + labelText + '</span>' +
         '<button type="button" class="sd-image-related-text sd-image-related-text-edit"' +
           ' data-sd-inline-edit="' + idx + '" data-sd-inline-focus="' + focusField + '"' +
           ' aria-controls="sd-inline-editor-' + idx + '" aria-expanded="false"' +
-          ' title="' + esc(editTitle) + '">' + esc(textValue) + '</button>' +
+          ' title="' + esc(editTitle) + '">' +
+          (placementText ? '<span class="sd-image-related-placement">' + esc(placementText) + '</span> ' : '') +
+          esc(textValue) + '</button>' +
       '</div>';
     }
     var firstTextBlock = pictureTextBlocks.length ? pictureTextBlocks[0] : '';
     var textBlockExtra = pictureTextBlocks.length > 1 ? '  +' + (pictureTextBlocks.length - 1) + ' more' : '';
-    var relatedLinesHtml = pictureRelatedLine('💬 Caption', image.caption, 'is-caption', 'caption', 'Edit the caption here') +
-      pictureRelatedLine('📝 Inside' + (pictureTextBlocks.length ? ' (' + pictureTextBlocks.length + ')' : ''),
+    var captionPlacement = normalizeStudioPictureTextPlacement(image.captionPlacement);
+    var captionPlacementText = image.caption && captionPlacement !== 'auto'
+      ? studioPicturePlacementLabel(captionPlacement)
+      : '';
+    var relatedLinesHtml = pictureRelatedLine('💬 Primary caption', image.caption, 'is-caption', 'caption', 'Edit the primary caption here', captionPlacementText);
+    for (var relatedTextIndex = 0; relatedTextIndex < relatedTexts.length; relatedTextIndex++) {
+      var relatedTextItem = relatedTexts[relatedTextIndex];
+      relatedLinesHtml += '<div class="sd-image-related-line is-related">' +
+        '<span class="sd-image-related-label">📌 ' + esc(studioPicturePlacementLabel(relatedTextItem.placement)) + '</span>' +
+        '<span class="sd-image-related-text" title="' + esc(relatedTextItem.text) + '">' + esc(relatedTextItem.text) + '</span>' +
+      '</div>';
+    }
+    relatedLinesHtml += pictureRelatedLine('📝 Inside' + (pictureTextBlocks.length ? ' (' + pictureTextBlocks.length + ')' : ''),
         firstTextBlock ? firstTextBlock + textBlockExtra : '', 'is-inside', 'texts', 'Edit the text inside the picture here') +
       pictureRelatedLine('⬆ Above', image.contextBefore, 'is-above', 'before', 'Edit the explanation above here') +
       pictureRelatedLine('⬇ Below', image.contextAfter, 'is-below', 'after', 'Edit the explanation below here');
@@ -17043,13 +17505,20 @@ function renderStudyDocImageGallery() {
     var inlineEditorHtml = '<div class="sd-image-inline-editor" id="sd-inline-editor-' + idx + '" data-sd-inline-editor="' + idx + '" hidden>' +
       '<div class="sd-image-inline-fields">' +
         '<label class="sd-image-inline-field is-wide">' +
-          '<span class="sd-image-inline-label">💬 Caption</span>' +
+          '<span class="sd-image-inline-label">💬 Primary caption</span>' +
           '<input type="text" class="sd-image-inline-input" data-sd-inline-input="caption" maxlength="300" value="' + esc(image.caption || '') + '" placeholder="The line that belongs to the figure">' +
+        '</label>' +
+        '<label class="sd-image-inline-field is-wide">' +
+          '<span class="sd-image-inline-label">� Caption placement <span class="sd-image-inline-hint">where this caption sits around the picture</span></span>' +
+          '<select class="sd-image-inline-input" data-sd-inline-input="captionPlacement">' + studioPicturePlacementOptionsHtml(image.captionPlacement) + '</select>' +
         '</label>' +
         '<label class="sd-image-inline-field is-wide">' +
           '<span class="sd-image-inline-label">📝 Text inside <span class="sd-image-inline-hint">one block per paragraph or speech bubble, blank line between blocks</span></span>' +
           '<textarea class="sd-image-inline-input" data-sd-inline-input="texts" rows="4" placeholder="First text block&#10;&#10;Second text block">' + esc(pictureTextBlocks.join('\n\n')) + '</textarea>' +
         '</label>' +
+        (relatedTexts.length
+          ? '<div class="sd-image-inline-related-note">📌 ' + relatedTexts.length + ' extra text' + (relatedTexts.length === 1 ? '' : 's') + ' around the image - change ' + (relatedTexts.length === 1 ? 'it' : 'them') + ' in the full editor.</div>'
+          : '') +
         '<label class="sd-image-inline-field">' +
           '<span class="sd-image-inline-label">⬆ Explanation above</span>' +
           '<textarea class="sd-image-inline-input" data-sd-inline-input="before" rows="3">' + esc(image.contextBefore || '') + '</textarea>' +
@@ -17062,13 +17531,14 @@ function renderStudyDocImageGallery() {
       '<div class="sd-image-inline-actions">' +
         '<button type="button" class="btn btn-primary btn-sm" data-sd-inline-save="' + idx + '" title="Save this picture\'s related content without leaving the row (Ctrl+Enter)">💾 Save here</button>' +
         '<button type="button" class="btn btn-outline btn-sm" data-sd-inline-cancel="' + idx + '">Cancel</button>' +
-        '<button type="button" class="sd-image-inline-full-edit" data-sd-pictext="' + idx + '" title="Open the full editor for the nearest heading and the rich HTML layout">Full editor: heading &amp; HTML layout →</button>' +
+        '<button type="button" class="sd-image-inline-full-edit" data-sd-pictext="' + idx + '" title="Open the full editor for related texts, the nearest heading and the rich HTML layout">Full editor: related texts, heading &amp; HTML →</button>' +
       '</div>' +
     '</div>';
     var relatedContentHtml = '<div class="sd-image-related">' +
       '<div class="sd-image-related-head">' +
-        '<span>Related content' +
+        '<span>Text details' +
           (image.relatedHtml ? ' <span class="sd-image-related-html-badge" title="This picture has a rich HTML layout">HTML</span>' : '') +
+          ' <span class="sd-image-related-hint">· edit what the preview shows</span>' +
         '</span>' +
         '<button type="button" class="sd-image-related-edit" data-sd-inline-edit="' + idx + '" data-sd-inline-focus="' + inlineFocusField + '" aria-controls="sd-inline-editor-' + idx + '" aria-expanded="false" title="Edit the caption, text inside and explanations directly under this picture">' +
           '✏ Edit here' +
@@ -17078,35 +17548,20 @@ function renderStudyDocImageGallery() {
       inlineEditorHtml +
     '</div>';
     var uploadInMoreMenu = !isImageHosted(image) && typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0;
-    var moreMenuHtml = '<details class="sd-image-more">' +
-      '<summary title="More actions for this picture">⋯ More</summary>' +
-      '<div class="sd-image-more-menu">' +
-        '<button type="button" data-sd-pin="' + idx + '">📌 Pin to section</button>' +
-        '<button type="button" data-sd-move="' + idx + '" data-direction="-1"' + (idx === 0 ? ' disabled' : '') + '>◀ Move earlier</button>' +
-        '<button type="button" data-sd-move="' + idx + '" data-direction="1"' + (idx === editingStudyDocImages.length - 1 ? ' disabled' : '') + '>▶ Move later</button>' +
-        (uploadInMoreMenu ? '<button type="button" data-sd-upload="' + idx + '">☁ Upload to CMS</button>' : '') +
-        '<button type="button" data-sd-chat="' + idx + '">💬 Chat with AI</button>' +
-        '<button type="button" class="is-danger" data-sd-remove="' + idx + '">🗑 Remove picture</button>' +
-      '</div>' +
-    '</details>';
+    var moreMenuHtml = '<button type="button" class="sd-image-more-btn" data-sd-more="' + idx + '"' +
+      ' title="More actions for this picture" aria-label="More actions for this picture" aria-haspopup="menu">⋯</button>';
     var primaryActionLabel = hasRelatedContent ? '📝 Text &amp; context' : '📝 Add text &amp; context';
     var generateActionLabel = hasCandidate ? '🎨 Redo' : (hasAccepted ? '🎨 Regenerate' : '🎨 Generate');
     return '<article class="sd-image-row' + (imageRole === 'source' && !hasAccepted ? ' is-source' : '') + '">' +
-      '<div class="sd-image-row-thumb">' +
-        '<img src="' + previewSrc + '" alt="' + esc(image.name) + '" title="' + esc(imageCardTitle) + '" data-sd-view="' + idx + '">' +
-        '<label class="sd-image-check" title="Select this picture">' +
-          '<input type="checkbox" data-sd-select="' + idx + '" aria-label="Select ' + esc(image.name) + '"' +
-            (studioSelectedImageIds[image.id] ? ' checked' : '') + '>' +
-        '</label>' +
-        '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + idx + '" title="Click to switch: Ours = our own picture used directly, Reference = a picture that still needs a generated version">' +
-          (imageRole === 'source' ? '◐ Reference' : '● Ours') + '</button>' +
-      '</div>' +
-      '<div class="sd-image-row-body">' +
-        '<div class="sd-image-row-head">' +
+      '<div class="sd-image-row-head">' +
+        '<div class="sd-image-row-title-block">' +
           '<strong class="sd-image-row-title" title="' + esc(image.name) + '">' + esc(image.name) + '</strong>' +
-          '<span class="sd-image-row-badges">' + badgeHtml + contextBadge + '</span>' +
+          '<div class="sd-image-row-meta">' + metaHtml + '</div>' +
         '</div>' +
-        '<div class="sd-image-row-meta">' + metaHtml + '</div>' +
+        '<span class="sd-image-row-badges">' + badgeHtml + contextBadge + '</span>' +
+      '</div>' +
+      buildStudioPictureLayoutPreview(image, idx, previewSrc, imageCardTitle) +
+      '<div class="sd-image-row-body">' +
         relatedContentHtml +
         versionToggle +
         candidateBar +
@@ -17120,6 +17575,190 @@ function renderStudyDocImageGallery() {
   }).join('');
   updateStudioSelectionUi();
   renderStudioPlacementReportPanel();
+}
+
+/** One floating menu for all picture actions. The menu is appended to <body>
+ *  so the gallery scroll container can never clip it. */
+var studioPictureMoreMenuElement = null;
+
+function closeStudioPictureMoreMenu() {
+  if (studioPictureMoreMenuElement && studioPictureMoreMenuElement.parentNode) {
+    studioPictureMoreMenuElement.parentNode.removeChild(studioPictureMoreMenuElement);
+  }
+  studioPictureMoreMenuElement = null;
+}
+
+function uploadStudioImageFromGallery(imageIndex) {
+  uploadStudioImageToStorage(imageIndex, function(uploaded) {
+    renderStudyDocImageGallery();
+    persistStudioImages();
+    autoSaveCurrentLesson();
+    tool.notify(uploaded
+      ? 'Picture stored in CMS storage ✅ - it is saved with the document now.'
+      : 'The picture could not be uploaded (allowBinaryUpload must be enabled).', uploaded ? 'success' : 'warning');
+  });
+}
+
+/** Save the gallery without the removed pictures BEFORE any storage file is
+ *  deleted, so a refused save never leaves the saved document pointing at a
+ *  deleted file. */
+function saveStudioGalleryRemoval(onSaved) {
+  if (!studioCurrentDocUrl) { onSaved('failed', 'the document is not open'); return; }
+  var ownerEntry = referenceLibraryOwnerForUrl(studioCurrentDocUrl);
+  if (ownerEntry) {
+    if (!ownerEntry.documentImages || typeof ownerEntry.documentImages !== 'object') ownerEntry.documentImages = {};
+    if (editingStudyDocImages.length) {
+      ownerEntry.documentImages[studioCurrentDocUrl] = JSON.parse(JSON.stringify(editingStudyDocImages));
+    } else {
+      delete ownerEntry.documentImages[studioCurrentDocUrl];
+    }
+    saveReferenceEntryAfterChange(ownerEntry, function(savedEntry) {
+      onSaved(savedEntry ? 'saved' : 'failed', savedEntry ? '' : 'the reference document could not be saved');
+    });
+    return;
+  }
+  persistStudioImages();
+  autoSaveCurrentLesson(function(saveError, resultKind) {
+    if (resultKind === 'draft') { onSaved('failed', saveError || 'the lesson is still a draft in the section editor'); return; }
+    if (saveError) {
+      // A missing/refused requestSave still leaves the written value staged in
+      // the CMS form, so the metadata removal is not lost - but it is not
+      // committed yet, and storage files must stay until it is.
+      var valueIsStaged = !/^(the form is read-only|the curriculum value was not written|no lesson is open|the lesson section is not available)$/.test(String(saveError));
+      onSaved(valueIsStaged ? 'staged' : 'failed', saveError);
+      return;
+    }
+    onSaved('saved', '');
+  });
+}
+
+/** Put the gallery back in memory when the saved document refused the removal */
+function restoreStudioGalleryAfterFailedRemoval(galleryBeforeRemoval, saveError) {
+  editingStudyDocImages.length = 0;
+  for (var imageIndex = 0; imageIndex < galleryBeforeRemoval.length; imageIndex++) {
+    editingStudyDocImages.push(galleryBeforeRemoval[imageIndex]);
+  }
+  var ownerEntry = referenceLibraryOwnerForUrl(studioCurrentDocUrl);
+  if (ownerEntry) {
+    if (!ownerEntry.documentImages || typeof ownerEntry.documentImages !== 'object') ownerEntry.documentImages = {};
+    if (galleryBeforeRemoval.length) {
+      ownerEntry.documentImages[studioCurrentDocUrl] = JSON.parse(JSON.stringify(galleryBeforeRemoval));
+    } else {
+      delete ownerEntry.documentImages[studioCurrentDocUrl];
+    }
+  } else if (studioCurrentDocUrl) {
+    if (galleryBeforeRemoval.length) {
+      editingStudyDocImagesMap[studioCurrentDocUrl] = JSON.parse(JSON.stringify(galleryBeforeRemoval));
+    } else {
+      delete editingStudyDocImagesMap[studioCurrentDocUrl];
+    }
+  }
+  studioImagePreviewVersion = {};
+  renderStudyDocImageGallery();
+  renderPdfEditorList();
+  renderStudioCropSavedStrip();
+  updateStudioSelectionUi();
+  tool.notify('The picture was not removed from the saved document (' + (saveError || 'the save was refused') + '). Nothing was deleted from CMS storage.', 'warning');
+}
+
+/** Remove pictures from the gallery, save the document, then delete only the
+ *  files that no saved content or other gallery still uses. */
+function removeStudioPictureIndexes(indexes, onFinished) {
+  var validIndexes = [];
+  var requestedIndexes = indexes || [];
+  for (var indexPosition = 0; indexPosition < requestedIndexes.length; indexPosition++) {
+    var requestedIndex = parseInt(requestedIndexes[indexPosition], 10);
+    if (requestedIndex >= 0 && requestedIndex < editingStudyDocImages.length) validIndexes.push(requestedIndex);
+  }
+  if (!validIndexes.length) { if (onFinished) onFinished(false); return; }
+  var galleryBeforeRemoval = editingStudyDocImages.slice();
+  var sortedIndexes = validIndexes.slice().sort(function(firstIndex, secondIndex) { return secondIndex - firstIndex; });
+  var removedImages = [];
+  for (var removePosition = 0; removePosition < sortedIndexes.length; removePosition++) {
+    var removedImage = editingStudyDocImages.splice(sortedIndexes[removePosition], 1)[0];
+    if (removedImage) removedImages.push(removedImage);
+  }
+  if (!removedImages.length) { if (onFinished) onFinished(false); return; }
+  studioImagePreviewVersion = {};
+  renderStudyDocImageGallery();
+  renderPdfEditorList();
+  renderStudioCropSavedStrip();
+  updateStudioSelectionUi();
+  saveStudioGalleryRemoval(function(saveOutcome, saveError) {
+    if (saveOutcome === 'staged') {
+      tool.notify('Picture removed from the gallery. The CMS did not confirm the immediate save, so the uploaded files were kept; save the form to commit the removal.', 'warning');
+      if (onFinished) onFinished(true);
+      return;
+    }
+    if (saveOutcome !== 'saved') {
+      restoreStudioGalleryAfterFailedRemoval(galleryBeforeRemoval, saveError);
+      if (onFinished) onFinished(false);
+      return;
+    }
+    deleteStudioImageStorageFiles(removedImages, function(deleteSummary) {
+      notifyStorageDeletionResult(deleteSummary, removedImages.length);
+    });
+    if (onFinished) onFinished(true);
+  });
+}
+
+function requestRemoveStudioImage(imageIndex) {
+  var image = editingStudyDocImages[imageIndex];
+  var imageName = image ? image.name : 'this image';
+  sandboxConfirm('Remove "' + imageName + '" from this document\'s image gallery? Files that are still used by generated content or another gallery are kept; the other uploaded files are deleted from CMS storage.', function() {
+    removeStudioPictureIndexes([imageIndex]);
+  }, 'Yes, Remove');
+}
+
+function openStudioPictureMoreMenu(imageIndex, anchorButton) {
+  closeStudioPictureMoreMenu();
+  var image = editingStudyDocImages[imageIndex];
+  if (!image || !anchorButton) return;
+  var uploadInMenu = !isImageHosted(image) && typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0;
+  var menu = document.createElement('div');
+  menu.className = 'sd-picture-more-popover';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', 'Picture actions');
+  menu.innerHTML =
+    '<div class="sd-picture-more-heading">Picture actions</div>' +
+    '<button type="button" role="menuitem" data-sd-more-action="pin">' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">📌</span><span>Pin to section</span></button>' +
+    '<button type="button" role="menuitem" data-sd-more-action="earlier"' + (imageIndex === 0 ? ' disabled' : '') + '>' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">◀</span><span>Move earlier</span></button>' +
+    '<button type="button" role="menuitem" data-sd-more-action="later"' + (imageIndex === editingStudyDocImages.length - 1 ? ' disabled' : '') + '>' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">▶</span><span>Move later</span></button>' +
+    (uploadInMenu
+      ? '<button type="button" role="menuitem" data-sd-more-action="upload">' +
+        '<span class="sd-picture-more-icon" aria-hidden="true">☁</span><span>Upload to CMS</span></button>'
+      : '') +
+    '<div class="sd-picture-more-separator" role="separator"></div>' +
+    '<button type="button" role="menuitem" data-sd-more-action="chat">' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">💬</span><span>Chat with AI</span></button>' +
+    '<button type="button" role="menuitem" class="is-danger" data-sd-more-action="remove">' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">🗑</span><span>Remove picture</span></button>';
+  menu.style.visibility = 'hidden';
+  document.body.appendChild(menu);
+  var anchorRect = anchorButton.getBoundingClientRect();
+  var menuRect = menu.getBoundingClientRect();
+  var left = Math.max(8, Math.min(anchorRect.right - menuRect.width, window.innerWidth - menuRect.width - 8));
+  var top = anchorRect.bottom + 6;
+  if (top + menuRect.height > window.innerHeight - 8) top = Math.max(8, anchorRect.top - menuRect.height - 6);
+  menu.style.left = Math.round(left) + 'px';
+  menu.style.top = Math.round(top) + 'px';
+  menu.style.visibility = 'visible';
+  menu.addEventListener('click', function(event) {
+    var actionButton = event.target && event.target.closest ? event.target.closest('[data-sd-more-action]') : null;
+    if (!actionButton || actionButton.disabled) return;
+    var action = actionButton.getAttribute('data-sd-more-action');
+    closeStudioPictureMoreMenu();
+    if (action === 'pin') openStudioPicturePinDialog(imageIndex);
+    else if (action === 'earlier') moveStudioPicture(imageIndex, -1);
+    else if (action === 'later') moveStudioPicture(imageIndex, 1);
+    else if (action === 'upload') uploadStudioImageFromGallery(imageIndex);
+    else if (action === 'chat') openStudioImageChat(imageIndex);
+    else if (action === 'remove') requestRemoveStudioImage(imageIndex);
+  });
+  studioPictureMoreMenuElement = menu;
 }
 
 /** Switch a picture between Real (use directly) and Source (needs a generated version) */
@@ -17320,14 +17959,20 @@ function applyStudioPictureContentChanges(image, updatedContent, previousContent
   if (!image || !updatedContent || !previousContent) return;
   var newTextBlocks = Array.isArray(updatedContent.textBlocks) ? updatedContent.textBlocks : [];
   var newCaption = updatedContent.caption || '';
+  var newCaptionPlacement = normalizeStudioPictureTextPlacement(updatedContent.captionPlacement);
+  var newRelatedTexts = normalizeStudioPictureRelatedTexts(updatedContent.relatedTexts);
   var newContextBefore = updatedContent.contextBefore || '';
   var newContextAfter = updatedContent.contextAfter || '';
   var newHeading = updatedContent.anchorHeading || '';
   var newRelatedHtml = updatedContent.relatedHtml || '';
   var textsChanged = newTextBlocks.join('\n\n') !== (previousContent.texts || '');
+  var previousRelatedTexts = normalizeStudioPictureRelatedTexts(previousContent.relatedTexts || []);
+  var relatedTextsChanged = studioRelatedTextsSignature(newRelatedTexts) !== studioRelatedTextsSignature(previousRelatedTexts);
+  var captionPlacementChanged = newCaptionPlacement !== normalizeStudioPictureTextPlacement(previousContent.captionPlacement);
   var contextChanged = newCaption !== (previousContent.caption || '') ||
     newContextBefore !== (previousContent.contextBefore || '') ||
-    newContextAfter !== (previousContent.contextAfter || '');
+    newContextAfter !== (previousContent.contextAfter || '') ||
+    relatedTextsChanged || captionPlacementChanged;
   var relatedHtmlChanged = newRelatedHtml !== (previousContent.relatedHtml || '');
   image.imageTexts = newTextBlocks;
   image.ocrText = newTextBlocks.join('\n\n').substring(0, STUDIO_PICTURE_TEXT_TOTAL_LIMIT);
@@ -17335,6 +17980,8 @@ function applyStudioPictureContentChanges(image, updatedContent, previousContent
     ? 'manual'
     : (updatedContent.textSource || image.imageTextSource || (newTextBlocks.length ? 'manual' : ''));
   image.caption = newCaption;
+  image.captionPlacement = newCaptionPlacement;
+  image.relatedTexts = newRelatedTexts;
   image.contextBefore = newContextBefore;
   image.contextAfter = newContextAfter;
   image.anchorHeading = newHeading;
@@ -17374,6 +18021,7 @@ function resetStudioPictureInlineEditorFields(imageIndex) {
   if (!image || !editor) return;
   var storedValues = {
     caption: image.caption || '',
+    captionPlacement: normalizeStudioPictureTextPlacement(image.captionPlacement),
     texts: studioPictureTextBlocks(image).join('\n\n'),
     before: image.contextBefore || '',
     after: image.contextAfter || ''
@@ -17392,12 +18040,15 @@ function saveStudioPictureInlineEditor(imageIndex) {
   var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
   if (!image || !editor) return;
   var captionField = editor.querySelector('[data-sd-inline-input="caption"]');
+  var captionPlacementField = editor.querySelector('[data-sd-inline-input="captionPlacement"]');
   var textsField = editor.querySelector('[data-sd-inline-input="texts"]');
   var contextBeforeField = editor.querySelector('[data-sd-inline-input="before"]');
   var contextAfterField = editor.querySelector('[data-sd-inline-input="after"]');
   applyStudioPictureContentChanges(image, {
     textBlocks: splitStudioTextBlocks(textsField ? textsField.value : ''),
     caption: captionField ? captionField.value.trim().substring(0, 300) : '',
+    captionPlacement: captionPlacementField ? captionPlacementField.value : 'auto',
+    relatedTexts: image.relatedTexts || [],
     contextBefore: normalizeStudioPictureContextText(contextBeforeField ? contextBeforeField.value : ''),
     contextAfter: normalizeStudioPictureContextText(contextAfterField ? contextAfterField.value : ''),
     anchorHeading: image.anchorHeading || '',
@@ -17406,6 +18057,8 @@ function saveStudioPictureInlineEditor(imageIndex) {
   }, {
     texts: studioPictureTextBlocks(image).join('\n\n'),
     caption: image.caption || '',
+    captionPlacement: image.captionPlacement || 'auto',
+    relatedTexts: image.relatedTexts || [],
     contextBefore: image.contextBefore || '',
     contextAfter: image.contextAfter || '',
     relatedHtml: image.relatedHtml || ''
@@ -17422,6 +18075,8 @@ function openStudioPictureTextDialog(imageIndex) {
   var textBlocks = studioPictureTextBlocks(image);
   var originalTexts = textBlocks.join('\n\n');
   var originalCaption = image.caption || '';
+  var originalCaptionPlacement = normalizeStudioPictureTextPlacement(image.captionPlacement);
+  var originalRelatedTexts = studioPictureRelatedTexts(image);
   var originalContextBefore = image.contextBefore || '';
   var originalContextAfter = image.contextAfter || '';
   var originalRelatedHtml = image.relatedHtml || '';
@@ -17437,9 +18092,18 @@ function openStudioPictureTextDialog(imageIndex) {
       '</div>' +
     '</div>' +
     '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Caption of the picture</div>' +
-      '<div class="sd-modal-hint">The line that belongs to the figure. It becomes the figcaption in the generated HTML.</div>' +
+      '<div class="sd-modal-label">Primary caption</div>' +
+      '<div class="sd-modal-hint">The main line that belongs to the figure. It becomes the figcaption and the alt-text source. Extra texts below are separate labels or notes, not the caption.</div>' +
       '<textarea class="form-input form-textarea" id="sd-pic-caption-input" rows="2" spellcheck="true">' + esc(originalCaption) + '</textarea>' +
+      '<label class="sd-modal-label sd-modal-label-spaced" for="sd-pic-caption-placement">Caption placement</label>' +
+      '<select class="form-input" id="sd-pic-caption-placement">' + studioPicturePlacementOptionsHtml(originalCaptionPlacement) + '</select>' +
+      '<div class="sd-modal-hint">Where this caption sits relative to the picture. Auto lets the layout decide; choose a side when the source puts the caption at a specific edge.</div>' +
+    '</div>' +
+    '<div class="sd-modal-section">' +
+      '<div class="sd-modal-label">Extra texts around the image <span class="sd-muted">(optional)</span></div>' +
+      '<div class="sd-modal-hint">These are not captions. Add a label under one panel, a connector such as “or”, or a side note. Every text keeps its own position so the generated layout preserves the relation.</div>' +
+      '<div class="sd-related-text-list" data-sd-related-texts id="sd-pic-related-texts-list"></div>' +
+      '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-add-related-text">+ Add extra text</button>' +
     '</div>' +
     '<div class="sd-modal-section sd-pic-rich">' +
       '<div class="sd-modal-label">Rich HTML content <span class="sd-muted">(optional)</span></div>' +
@@ -17447,6 +18111,7 @@ function openStudioPictureTextDialog(imageIndex) {
       '<div class="sd-pic-rich-toolbar">' +
         '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-from-text">↧ From text blocks</button>' +
         '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-two-options">⇆ Two options</button>' +
+        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-from-related">⇥ From related texts</button>' +
         '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-clear">Clear</button>' +
         '<span class="sd-pic-rich-status" id="sd-pic-rich-status"></span>' +
       '</div>' +
@@ -17455,13 +18120,13 @@ function openStudioPictureTextDialog(imageIndex) {
       '<div class="sd-pic-rich-preview" id="sd-pic-rich-preview"></div>' +
     '</div>' +
     '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Explanation above</div>' +
-      '<div class="sd-modal-hint">Body text before the picture. It stays in the prose immediately before the figure, never in the caption.</div>' +
+      '<div class="sd-modal-label">Above text (placement anchor)</div>' +
+      '<div class="sd-modal-hint">Body text before the picture. The figure is placed after the paragraph that ends with this text; it never becomes the caption.</div>' +
       '<textarea class="form-input form-textarea" id="sd-pic-context-before-input" rows="3" spellcheck="true">' + esc(originalContextBefore) + '</textarea>' +
     '</div>' +
     '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Explanation below</div>' +
-      '<div class="sd-modal-hint">Body text after the picture. It stays in the prose immediately after the figure.</div>' +
+      '<div class="sd-modal-label">Below text (placement anchor)</div>' +
+      '<div class="sd-modal-hint">Body text after the picture. The figure is placed before the paragraph that begins with this text; it never becomes the caption.</div>' +
       '<textarea class="form-input form-textarea" id="sd-pic-context-after-input" rows="3" spellcheck="true">' + esc(originalContextAfter) + '</textarea>' +
     '</div>' +
     '<div class="sd-modal-section">' +
@@ -17476,6 +18141,10 @@ function openStudioPictureTextDialog(imageIndex) {
   openStudioModal('📝 Text and context of "' + (image.name || 'picture') + '"', bodyHtml, 'sd-pic-text-modal');
   var textsInput = el('sd-pic-texts-input');
   var captionInput = el('sd-pic-caption-input');
+  var captionPlacementInput = el('sd-pic-caption-placement');
+  var relatedTextsList = el('sd-pic-related-texts-list');
+  renderStudioRelatedTextRows(relatedTextsList, originalRelatedTexts);
+  bindStudioRelatedTextRows(relatedTextsList, el('sd-pic-add-related-text'));
   var contextBeforeInput = el('sd-pic-context-before-input');
   var contextAfterInput = el('sd-pic-context-after-input');
   var headingInput = el('sd-pic-heading-input');
@@ -17527,6 +18196,29 @@ function openStudioPictureTextDialog(imageIndex) {
       if (richStatus) richStatus.textContent = 'Two-option layout created - both choices are side by side.';
     });
   }
+  var richFromRelatedButton = el('sd-pic-rich-from-related');
+  if (richFromRelatedButton) {
+    richFromRelatedButton.addEventListener('click', function() {
+      var captionText = captionInput ? captionInput.value.trim().substring(0, 300) : '';
+      var captionPlacement = normalizeStudioPictureTextPlacement(captionPlacementInput ? captionPlacementInput.value : 'auto');
+      var positionedTexts = [];
+      if (captionText && captionPlacement !== 'auto') {
+        positionedTexts.push({ text: captionText, placement: captionPlacement });
+      }
+      positionedTexts = positionedTexts.concat(readStudioRelatedTextRows(relatedTextsList));
+      if (!positionedTexts.length && captionText) {
+        positionedTexts.push({ text: captionText, placement: 'auto' });
+      }
+      var positionedHtml = buildStudioPositionedRelatedHtml(positionedTexts);
+      if (!positionedHtml) {
+        if (richStatus) richStatus.textContent = 'Add a caption or at least one related text first.';
+        return;
+      }
+      if (richHtmlInput) richHtmlInput.value = positionedHtml;
+      renderRichHtmlPreview();
+      if (richStatus) richStatus.textContent = 'Layout created from the related texts - edit it freely, then save.';
+    });
+  }
   var richClearButton = el('sd-pic-rich-clear');
   if (richClearButton) {
     richClearButton.addEventListener('click', function() {
@@ -17568,6 +18260,8 @@ function openStudioPictureTextDialog(imageIndex) {
     saveButton.addEventListener('click', function() {
       var newTextBlocks = splitStudioTextBlocks(textsInput ? textsInput.value : '');
       var newCaption = captionInput ? captionInput.value.trim().substring(0, 300) : '';
+      var newCaptionPlacement = normalizeStudioPictureTextPlacement(captionPlacementInput ? captionPlacementInput.value : 'auto');
+      var newRelatedTexts = readStudioRelatedTextRows(relatedTextsList);
       var newContextBefore = contextBeforeInput ? normalizeStudioPictureContextText(contextBeforeInput.value) : '';
       var newContextAfter = contextAfterInput ? normalizeStudioPictureContextText(contextAfterInput.value) : '';
       var newHeading = headingInput ? headingInput.value.trim().substring(0, 300) : '';
@@ -17575,6 +18269,8 @@ function openStudioPictureTextDialog(imageIndex) {
       applyStudioPictureContentChanges(image, {
         textBlocks: newTextBlocks,
         caption: newCaption,
+        captionPlacement: newCaptionPlacement,
+        relatedTexts: newRelatedTexts,
         contextBefore: newContextBefore,
         contextAfter: newContextAfter,
         anchorHeading: newHeading,
@@ -17583,6 +18279,8 @@ function openStudioPictureTextDialog(imageIndex) {
       }, {
         texts: originalTexts,
         caption: originalCaption,
+        captionPlacement: originalCaptionPlacement,
+        relatedTexts: originalRelatedTexts,
         contextBefore: originalContextBefore,
         contextAfter: originalContextAfter,
         relatedHtml: originalRelatedHtml
@@ -17834,6 +18532,11 @@ function defaultStudioCropState() {
     selectionTextBlocks: [],
     selectionTextSource: '',
     selectionEditedContent: null,
+    selectionMode: 'image',
+    textSelectionRect: null,
+    textSelectedLineIndexes: [],
+    textTarget: 'above',
+    textPlacement: 'auto',
     dragMode: '',
     dragAnchor: null,
     dragStartPointer: null,
@@ -17867,12 +18570,19 @@ function buildStudioCropToolHtml() {
     sizeOptionsHtml += '<option value="' + sizeValue + '"' +
       (sizeValue === STUDIO_CROP_DEFAULT_PAGE_SIZE ? ' selected' : '') + '>' + sizeValue + ' px</option>';
   }
-  return '<div class="sd-crop">' +
+  return '<div class="sd-crop" id="sd-crop-root">' +
       '<div class="sd-crop-toolbar">' +
         '<span class="sd-crop-group">' +
           '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-prev" title="Previous page" disabled>◀</button>' +
           '<span class="sd-crop-page-label">Page <input class="form-input sd-crop-page-input" id="sd-crop-page" type="number" min="1" value="1"> of <span id="sd-crop-page-total">…</span></span>' +
           '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-next" title="Next page" disabled>▶</button>' +
+        '</span>' +
+        '<span class="sd-crop-group sd-crop-mode-group">' +
+          '<span class="sd-crop-label">Select</span>' +
+          '<span class="sd-crop-mode-switch" role="group" aria-label="Page selection mode">' +
+            '<button type="button" class="sd-crop-mode-btn is-active" data-crop-mode="image" aria-pressed="true" title="Drag to select the picture area. Switching to Page text does not change the picture area.">🖼 Image area</button>' +
+            '<button type="button" class="sd-crop-mode-btn" data-crop-mode="text" aria-pressed="false" title="Drag over words on the page to attach them as above, caption, below, inside or extra text">📝 Page text</button>' +
+          '</span>' +
         '</span>' +
         '<span class="sd-crop-group">' +
           '<label class="sd-crop-label" for="sd-crop-render-size">Page size</label>' +
@@ -17898,11 +18608,31 @@ function buildStudioCropToolHtml() {
           '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-clear" disabled>Clear</button>' +
         '</span>' +
       '</div>' +
+      '<div class="sd-crop-text-mode" id="sd-crop-text-mode" hidden>' +
+        '<div class="sd-crop-text-mode-main">' +
+          '<span class="sd-crop-text-mode-title">📝 Page text selection</span>' +
+          '<label class="sd-crop-text-mode-field" for="sd-crop-text-mode-target">Add selected text to' +
+            '<select class="form-input sd-crop-select" id="sd-crop-text-mode-target">' +
+              '<option value="above">Above text</option>' +
+              '<option value="caption">Primary caption</option>' +
+              '<option value="below">Below text</option>' +
+              '<option value="inside">Text inside</option>' +
+              '<option value="extra">Extra text around the image</option>' +
+            '</select>' +
+          '</label>' +
+          '<label class="sd-crop-text-mode-field" id="sd-crop-text-mode-placement-field" for="sd-crop-text-mode-placement" hidden>Placement' +
+            '<select class="form-input sd-crop-select" id="sd-crop-text-mode-placement">' + studioPicturePlacementOptionsHtml('auto') + '</select>' +
+          '</label>' +
+          '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-text-mode-clear" disabled>Clear text selection</button>' +
+        '</div>' +
+        '<div class="sd-crop-text-mode-hint" id="sd-crop-text-mode-hint">Select the picture area first, then drag over the words you want to attach.</div>' +
+        '<div class="sd-crop-text-mode-status" id="sd-crop-text-mode-status"></div>' +
+      '</div>' +
       '<div class="sd-crop-help" id="sd-crop-help" hidden>' +
         '<div class="sd-crop-help-head"><strong>How to crop a picture</strong><button type="button" class="sd-mini-btn" id="sd-crop-help-close" title="Close help">✕</button></div>' +
         '<ul>' +
-          '<li>Drag on the page to draw the area you want.</li>' +
-          '<li>Drag inside the selection to move it, or a corner to resize it.</li>' +
+          '<li>In <strong>🖼 Image area</strong> mode, drag on the page to draw the picture area. Drag inside it to move it, or a corner to resize it.</li>' +
+          '<li>Switch to <strong>📝 Page text</strong>, choose where the text belongs, then drag over the words. Click one line or drag across several. The chosen text is added to Above, Caption, Below, Inside or an Extra text with its own placement.</li>' +
           '<li><strong>Page size</strong> is the resolution the page is rendered at - a bigger size gives a sharper crop.</li>' +
           '<li><strong>Zoom</strong>: Fit width fills the area and scrolls down; Fit page shows everything; percentages are one page pixel to one CSS pixel or more.</li>' +
           '<li>Press <strong>Save</strong> in the right panel. Crops of this page are listed under it, and ✕ drops one.</li>' +
@@ -17926,7 +18656,7 @@ function buildStudioCropToolHtml() {
               '<span>What this crop will store</span>' +
               '<button type="button" class="sd-crop-edit-toggle" id="sd-crop-edit-content" title="Edit the text that will be saved with this crop">✏ Edit</button>' +
             '</div>' +
-            '<div class="sd-crop-related-note">The real page stays on the left. Compare it with the text that will be attached to this picture. Click a text box or ✏ Edit to correct it before saving.</div>' +
+            '<div class="sd-crop-related-note">The real page stays on the left. Use 🖼 Image area to choose the picture, then 📝 Page text to drag the words that belong to it into these fields. Click a text box or ✏ Edit to correct it before saving.</div>' +
             '<div id="sd-crop-related-groups">' +
               '<div class="sd-crop-related-group">' +
                 '<div class="sd-crop-related-label"><span>Text inside the selection</span><span id="sd-crop-inside-count"></span></div>' +
@@ -17935,6 +18665,10 @@ function buildStudioCropToolHtml() {
               '<div class="sd-crop-related-group">' +
                 '<div class="sd-crop-related-label"><span>Caption</span></div>' +
                 '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-caption-text" data-crop-edit-focus="caption" role="button" tabindex="0" title="Click to edit the caption">No caption detected.</div>' +
+              '</div>' +
+              '<div class="sd-crop-related-group" id="sd-crop-related-texts-group" hidden>' +
+                '<div class="sd-crop-related-label"><span>Extra texts</span></div>' +
+                '<div class="sd-crop-related-text" id="sd-crop-related-texts-text"></div>' +
               '</div>' +
               '<div class="sd-crop-related-group">' +
                 '<div class="sd-crop-related-label"><span>Explanation above</span></div>' +
@@ -17955,15 +18689,40 @@ function buildStudioCropToolHtml() {
                 '<textarea class="sd-crop-edit-input" id="sd-crop-edit-inside" rows="4" placeholder="First text block&#10;&#10;Second text block"></textarea>' +
               '</label>' +
               '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">💬 Caption</span>' +
+                '<span class="sd-crop-edit-label">💬 Primary caption</span>' +
+                '<span class="sd-crop-edit-hint">The main line that becomes the figcaption. Extra texts below are separate labels or notes.</span>' +
                 '<input type="text" class="sd-crop-edit-input" id="sd-crop-edit-caption" maxlength="300" placeholder="The line that belongs to the figure">' +
               '</label>' +
               '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">⬆ Explanation above</span>' +
+                '<span class="sd-crop-edit-label">📍 Caption placement</span>' +
+                '<select class="sd-crop-edit-input" id="sd-crop-edit-caption-placement">' + studioPicturePlacementOptionsHtml('auto') + '</select>' +
+              '</label>' +
+              '<div class="sd-crop-edit-field">' +
+                '<span class="sd-crop-edit-label">📌 Extra texts around the image</span>' +
+                '<span class="sd-crop-edit-hint">Not the caption. Use these for panel labels, notes, or a connector such as “or”. Each keeps its own position.</span>' +
+                '<div class="sd-related-text-list" data-sd-related-texts id="sd-crop-related-text-list"></div>' +
+                '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-related-text">+ Add extra text</button>' +
+              '</div>' +
+              '<details class="sd-crop-text-picker" id="sd-crop-text-picker" open>' +
+                '<summary>📋 Pick text from this page</summary>' +
+                '<div class="sd-crop-text-picker-body">' +
+                  '<label class="sd-crop-text-target" for="sd-crop-text-target">Add selected line to' +
+                    '<select class="sd-crop-edit-input" id="sd-crop-text-target">' +
+                      '<option value="above">Above text</option>' +
+                      '<option value="caption">Primary caption</option>' +
+                      '<option value="below">Below text</option>' +
+                      '<option value="inside">Text inside</option>' +
+                    '</select>' +
+                  '</label>' +
+                  '<div class="sd-crop-text-lines" id="sd-crop-text-lines"><div class="sd-crop-text-lines-empty">No page text detected.</div></div>' +
+                '</div>' +
+              '</details>' +
+              '<label class="sd-crop-edit-field">' +
+                '<span class="sd-crop-edit-label">⬆ Above text (placement anchor)</span>' +
                 '<textarea class="sd-crop-edit-input" id="sd-crop-edit-above" rows="3"></textarea>' +
               '</label>' +
               '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">⬇ Explanation below</span>' +
+                '<span class="sd-crop-edit-label">⬇ Below text (placement anchor)</span>' +
                 '<textarea class="sd-crop-edit-input" id="sd-crop-edit-below" rows="3"></textarea>' +
               '</label>' +
               '<div class="sd-crop-edit-actions">' +
@@ -18013,6 +18772,35 @@ function bindStudioCropTool() {
   if (sizeSelect) sizeSelect.addEventListener('change', function() {
     changeStudioCropRenderSize(this.value);
   });
+  var modeButtons = document.querySelectorAll('#sd-crop-root [data-crop-mode]');
+  for (var modeButtonIndex = 0; modeButtonIndex < modeButtons.length; modeButtonIndex++) {
+    modeButtons[modeButtonIndex].addEventListener('click', function() {
+      setStudioCropSelectionMode(this.getAttribute('data-crop-mode'));
+    });
+  }
+  var textModeTargetSelect = el('sd-crop-text-mode-target');
+  if (textModeTargetSelect) textModeTargetSelect.addEventListener('change', function() {
+    if (!studioCropState) return;
+    studioCropState.textTarget = this.value || 'above';
+    syncStudioCropTextModeControls();
+  });
+  var textModePlacementSelect = el('sd-crop-text-mode-placement');
+  if (textModePlacementSelect) textModePlacementSelect.addEventListener('change', function() {
+    if (!studioCropState) return;
+    studioCropState.textPlacement = this.value || 'auto';
+    syncStudioCropTextModeControls();
+  });
+  var textModeClearButton = el('sd-crop-text-mode-clear');
+  if (textModeClearButton) textModeClearButton.addEventListener('click', function() {
+    clearStudioCropTextSelection();
+    setStudioCropStatus('Text highlight cleared. Text already added to the fields is kept.', '');
+  });
+  var cropTextTargetSelect = el('sd-crop-text-target');
+  if (cropTextTargetSelect) cropTextTargetSelect.addEventListener('change', function() {
+    if (!studioCropState) return;
+    studioCropState.textTarget = this.value || 'above';
+    syncStudioCropTextModeControls();
+  });
   var zoomSelect = el('sd-crop-zoom');
   if (zoomSelect) zoomSelect.addEventListener('change', function() {
     if (!studioCropState) return;
@@ -18039,6 +18827,7 @@ function bindStudioCropTool() {
     studioCropState.selectionTextSource = '';
     studioCropState.selectionEditedContent = null;
     closeStudioCropContentEditor();
+    clearStudioCropTextSelection();
     renderStudioCropSelection();
   });
   var clearButton = el('sd-crop-clear');
@@ -18049,6 +18838,7 @@ function bindStudioCropTool() {
     studioCropState.selectionTextSource = '';
     studioCropState.selectionEditedContent = null;
     closeStudioCropContentEditor();
+    clearStudioCropTextSelection();
     renderStudioCropSelection();
   });
   var saveButton = el('sd-crop-save');
@@ -18083,6 +18873,24 @@ function bindStudioCropTool() {
   if (cropEditCancelButton) cropEditCancelButton.addEventListener('click', closeStudioCropContentEditor);
   var cropEditResetButton = el('sd-crop-edit-reset');
   if (cropEditResetButton) cropEditResetButton.addEventListener('click', resetStudioCropContentEditor);
+  bindStudioRelatedTextRows(el('sd-crop-related-text-list'), el('sd-crop-add-related-text'));
+  var cropTextLines = el('sd-crop-text-lines');
+  if (cropTextLines) {
+    cropTextLines.addEventListener('click', function(event) {
+      var lineButton = event.target && event.target.closest ? event.target.closest('[data-crop-text-line-index]') : null;
+      if (!lineButton || !studioCropState) return;
+      var lineIndex = parseInt(lineButton.getAttribute('data-crop-text-line-index'), 10);
+      var pageLine = studioCropState.pageLines ? studioCropState.pageLines[lineIndex] : null;
+      if (!pageLine) return;
+      var targetSelect = el('sd-crop-text-target');
+      appendStudioCropPickedText(targetSelect ? targetSelect.value : 'above', pageLine.text);
+      var lineButtons = cropTextLines.querySelectorAll('.sd-crop-text-line');
+      for (var lineButtonIndex = 0; lineButtonIndex < lineButtons.length; lineButtonIndex++) {
+        lineButtons[lineButtonIndex].classList.remove('is-picked');
+      }
+      lineButton.classList.add('is-picked');
+    });
+  }
   var cropContentEditor = el('sd-crop-content-editor');
   if (cropContentEditor) {
     cropContentEditor.addEventListener('keydown', function(event) {
@@ -18228,6 +19036,15 @@ function mountStudioCropCanvas() {
     '<span class="sd-crop-handle" data-crop-handle="sw"></span>' +
     '<span class="sd-crop-handle" data-crop-handle="se"></span>';
   stage.appendChild(selectionElement);
+  var textHighlightLayer = document.createElement('div');
+  textHighlightLayer.className = 'sd-crop-text-highlight-layer';
+  textHighlightLayer.id = 'sd-crop-text-highlight-layer';
+  stage.appendChild(textHighlightLayer);
+  var textDragBox = document.createElement('div');
+  textDragBox.className = 'sd-crop-text-drag';
+  textDragBox.id = 'sd-crop-text-drag';
+  textDragBox.style.display = 'none';
+  stage.appendChild(textDragBox);
   applyStudioCropZoom();
   renderStudioCropSavedStrip();
 }
@@ -18277,6 +19094,298 @@ function updateStudioCropPageButtons() {
   if (pageInput) pageInput.disabled = !canUsePage;
 }
 
+/** Switch between drawing the picture area and selecting page text. */
+function setStudioCropSelectionMode(requestedMode) {
+  var state = studioCropState;
+  if (!state) return;
+  var nextMode = requestedMode === 'text' ? 'text' : 'image';
+  state.selectionMode = nextMode;
+  var modeButtons = document.querySelectorAll('[data-crop-mode]');
+  for (var modeIndex = 0; modeIndex < modeButtons.length; modeIndex++) {
+    var modeButton = modeButtons[modeIndex];
+    var isActive = modeButton.getAttribute('data-crop-mode') === nextMode;
+    modeButton.classList.toggle('is-active', isActive);
+    modeButton.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  }
+  var modeBar = el('sd-crop-text-mode');
+  if (modeBar) modeBar.hidden = nextMode !== 'text';
+  clearStudioCropTextSelection();
+  var hasCropSelection = !!studioCropSelectionPixels();
+  setStudioCropStatus(nextMode === 'text'
+    ? (hasCropSelection
+      ? '📝 Page text mode: drag over the words you want to attach.'
+      : 'Select the picture area first, then drag over its page text.')
+    : '🖼 Image area mode: drag on the page to choose the picture.', nextMode === 'text' && !hasCropSelection ? 'warn' : '');
+}
+
+/** Human label for one text target in the page-text mode */
+function studioCropTextTargetName(targetName) {
+  var targetNames = {
+    above: 'Above text',
+    caption: 'Primary caption',
+    below: 'Below text',
+    inside: 'Text inside',
+    extra: 'Extra text around the image'
+  };
+  return targetNames[targetName] || targetNames.above;
+}
+
+/** Keep the target/placement controls and their hint in sync with the state */
+function syncStudioCropTextModeControls() {
+  var state = studioCropState;
+  if (!state) return;
+  var targetSelect = el('sd-crop-text-mode-target');
+  if (targetSelect) targetSelect.value = state.textTarget || 'above';
+  var placementField = el('sd-crop-text-mode-placement-field');
+  if (placementField) placementField.hidden = (state.textTarget || 'above') !== 'extra';
+  var placementSelect = el('sd-crop-text-mode-placement');
+  if (placementSelect) placementSelect.value = state.textPlacement || 'auto';
+  var clearButton = el('sd-crop-text-mode-clear');
+  if (clearButton) clearButton.disabled = !(state.textSelectedLineIndexes && state.textSelectedLineIndexes.length);
+  var hintElement = el('sd-crop-text-mode-hint');
+  if (hintElement) {
+    if (state.selectionMode !== 'text') {
+      hintElement.textContent = '';
+    } else if (!studioCropSelectionPixels()) {
+      hintElement.textContent = 'Select the picture area first with 🖼 Image area, then drag over the words.';
+    } else if (!state.pageLines || !state.pageLines.length) {
+      hintElement.textContent = 'No page text was detected. This may be a scan - select the picture area and use 🔍 Read text.';
+    } else {
+      hintElement.textContent = 'Drag over the words on the page. They will be added to ' +
+        studioCropTextTargetName(state.textTarget) +
+        (state.textTarget === 'extra' ? ' (' + studioPicturePlacementLabel(state.textPlacement) + ')' : '') + '.';
+    }
+  }
+  var pickerTarget = el('sd-crop-text-target');
+  if (pickerTarget && (state.textTarget || 'above') !== 'extra') pickerTarget.value = state.textTarget || 'above';
+}
+
+/** Drop the text highlight and the drag box, but keep text already added to fields */
+function clearStudioCropTextSelection() {
+  var state = studioCropState;
+  if (!state) return;
+  state.textSelectionRect = null;
+  state.textSelectedLineIndexes = [];
+  var statusElement = el('sd-crop-text-mode-status');
+  if (statusElement) statusElement.textContent = '';
+  renderStudioCropTextSelection();
+  syncStudioCropTextModeControls();
+}
+
+/** Draw the blue line highlights and the live text-selection rectangle */
+function renderStudioCropTextSelection() {
+  var state = studioCropState;
+  var stage = el('sd-crop-stage');
+  if (!state || !stage) return;
+  var isTextMode = state.selectionMode === 'text';
+  stage.classList.toggle('is-text-mode', isTextMode);
+  var modeBarElement = el('sd-crop-text-mode');
+  if (modeBarElement) modeBarElement.hidden = !isTextMode;
+  var highlightLayer = el('sd-crop-text-highlight-layer');
+  var dragBox = el('sd-crop-text-drag');
+  if (!highlightLayer) return;
+  highlightLayer.innerHTML = '';
+  if (!isTextMode || !state.pageCanvas) {
+    if (dragBox) dragBox.style.display = 'none';
+    return;
+  }
+  var pageWidth = Math.max(1, state.pageCanvas.width);
+  var pageHeight = Math.max(1, state.pageCanvas.height);
+  var selectedIndexes = Array.isArray(state.textSelectedLineIndexes) ? state.textSelectedLineIndexes : [];
+  for (var selectedPosition = 0; selectedPosition < selectedIndexes.length; selectedPosition++) {
+    var pageLine = (state.pageLines || [])[selectedIndexes[selectedPosition]];
+    if (!pageLine || !pageLine.text) continue;
+    var lineLeft = Math.max(0, Math.min(pageWidth, typeof pageLine.left === 'number' ? pageLine.left : 0));
+    var lineRight = Math.max(lineLeft, Math.min(pageWidth, typeof pageLine.right === 'number' ? pageLine.right : lineLeft));
+    var lineTop = Math.max(0, Math.min(pageHeight, typeof pageLine.top === 'number' ? pageLine.top : 0));
+    var lineBottom = Math.max(lineTop, Math.min(pageHeight, typeof pageLine.bottom === 'number' ? pageLine.bottom : lineTop));
+    var lineHighlight = document.createElement('div');
+    lineHighlight.className = 'sd-crop-text-line-highlight';
+    lineHighlight.style.left = (lineLeft / pageWidth * 100) + '%';
+    lineHighlight.style.top = (lineTop / pageHeight * 100) + '%';
+    lineHighlight.style.width = (Math.max(1, lineRight - lineLeft) / pageWidth * 100) + '%';
+    lineHighlight.style.height = (Math.max(1, lineBottom - lineTop) / pageHeight * 100) + '%';
+    lineHighlight.title = pageLine.text;
+    highlightLayer.appendChild(lineHighlight);
+  }
+  var textRect = state.textSelectionRect;
+  if (dragBox && textRect && textRect.width > 0 && textRect.height > 0) {
+    dragBox.style.display = '';
+    dragBox.style.left = (textRect.x * 100) + '%';
+    dragBox.style.top = (textRect.y * 100) + '%';
+    dragBox.style.width = (textRect.width * 100) + '%';
+    dragBox.style.height = (textRect.height * 100) + '%';
+  } else if (dragBox) {
+    dragBox.style.display = 'none';
+  }
+}
+
+/** Page-line indexes whose boxes intersect the dragged rectangle */
+function studioCropTextLineIndexesInRect(selectionRect) {
+  var state = studioCropState;
+  if (!state || !state.pageCanvas || !selectionRect || !Array.isArray(state.pageLines)) return [];
+  var pageWidth = Math.max(1, state.pageCanvas.width);
+  var pageHeight = Math.max(1, state.pageCanvas.height);
+  var selectionLeft = Math.min(selectionRect.x, selectionRect.x + selectionRect.width) * pageWidth;
+  var selectionRight = Math.max(selectionRect.x, selectionRect.x + selectionRect.width) * pageWidth;
+  var selectionTop = Math.min(selectionRect.y, selectionRect.y + selectionRect.height) * pageHeight;
+  var selectionBottom = Math.max(selectionRect.y, selectionRect.y + selectionRect.height) * pageHeight;
+  var selectedIndexes = [];
+  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
+    var pageLine = state.pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    if (typeof pageLine.left !== 'number' || typeof pageLine.right !== 'number') continue;
+    if (typeof pageLine.top !== 'number' || typeof pageLine.bottom !== 'number') continue;
+    if (pageLine.right >= selectionLeft && pageLine.left <= selectionRight &&
+        pageLine.bottom >= selectionTop && pageLine.top <= selectionBottom) {
+      selectedIndexes.push(lineIndex);
+    }
+  }
+  return selectedIndexes;
+}
+
+/** Line under a plain click (no drag rectangle) */
+function studioCropTextLineIndexAtPoint(point) {
+  var state = studioCropState;
+  if (!state || !state.pageCanvas || !point || !Array.isArray(state.pageLines)) return -1;
+  var pageWidth = Math.max(1, state.pageCanvas.width);
+  var pageHeight = Math.max(1, state.pageCanvas.height);
+  var pointerX = point.x * pageWidth;
+  var pointerY = point.y * pageHeight;
+  var bestIndex = -1;
+  var bestArea = Infinity;
+  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
+    var pageLine = state.pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    if (typeof pageLine.left !== 'number' || typeof pageLine.right !== 'number') continue;
+    if (pointerX < pageLine.left || pointerX > pageLine.right) continue;
+    if (pointerY < pageLine.top || pointerY > pageLine.bottom) continue;
+    var lineArea = Math.max(1, (pageLine.right - pageLine.left) * (pageLine.bottom - pageLine.top));
+    if (lineArea < bestArea) { bestIndex = lineIndex; bestArea = lineArea; }
+  }
+  return bestIndex;
+}
+
+/** Start a page-text drag without touching the picture selection */
+function beginStudioCropTextDrag(pointerEvent) {
+  var state = studioCropState;
+  if (!state || !state.pageCanvas || state.busy || state.saving) return;
+  if (pointerEvent.button !== undefined && pointerEvent.button !== 0 && pointerEvent.pointerType === 'mouse') return;
+  if (!studioCropSelectionPixels()) {
+    setStudioCropStatus('Select the picture area first, then switch to Page text.', 'warn');
+    syncStudioCropTextModeControls();
+    return;
+  }
+  if (!state.pageLines || !state.pageLines.length) {
+    setStudioCropStatus('This page has no text layer. For a scan, use 🔍 Read text on the selected area.', 'warn');
+    syncStudioCropTextModeControls();
+    return;
+  }
+  var pointer = studioCropPointerFractions(pointerEvent);
+  if (!pointer) return;
+  state.textSelectionRect = { x: pointer.x, y: pointer.y, width: 0, height: 0 };
+  state.textSelectedLineIndexes = [];
+  state.dragMode = 'text-new';
+  state.dragAnchor = pointer;
+  state.dragStartPointer = pointer;
+  state.dragStartSelection = null;
+  studioCropDragMoveHandler = function(moveEvent) { moveStudioCropDrag(moveEvent); };
+  studioCropDragEndHandler = function() { endStudioCropDrag(); };
+  window.addEventListener('pointermove', studioCropDragMoveHandler);
+  window.addEventListener('pointerup', studioCropDragEndHandler);
+  window.addEventListener('pointercancel', studioCropDragEndHandler);
+  var statusElement = el('sd-crop-text-mode-status');
+  if (statusElement) statusElement.textContent = '';
+  renderStudioCropTextSelection();
+  pointerEvent.preventDefault();
+}
+
+/** Turn selected line indexes into one readable text string */
+function studioCropSelectedTextFromLineIndexes(lineIndexes) {
+  var state = studioCropState;
+  if (!state || !Array.isArray(lineIndexes)) return '';
+  var selectedLines = [];
+  for (var linePosition = 0; linePosition < lineIndexes.length; linePosition++) {
+    var pageLine = (state.pageLines || [])[lineIndexes[linePosition]];
+    if (!pageLine || !pageLine.text) continue;
+    var lineText = String(pageLine.text).replace(/\s+/g, ' ').trim();
+    if (!lineText) continue;
+    selectedLines.push({ text: lineText, top: pageLine.top || 0, left: pageLine.left || 0 });
+  }
+  selectedLines.sort(function(firstLine, secondLine) {
+    if (Math.abs(firstLine.top - secondLine.top) > 4) return firstLine.top - secondLine.top;
+    return firstLine.left - secondLine.left;
+  });
+  var selectedParts = [];
+  for (var selectedIndex = 0; selectedIndex < selectedLines.length; selectedIndex++) selectedParts.push(selectedLines[selectedIndex].text);
+  return selectedParts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Add a dragged page-text block as a new extra text with its own placement */
+function addStudioCropExtraTextFromPage(selectedText, placement) {
+  var relatedTextList = el('sd-crop-related-text-list');
+  if (!relatedTextList) return false;
+  var currentRows = relatedTextList.querySelectorAll('[data-sd-related-row]');
+  if (currentRows.length >= STUDIO_PICTURE_RELATED_TEXT_LIMIT) {
+    tool.notify('This picture already has ' + STUDIO_PICTURE_RELATED_TEXT_LIMIT + ' extra texts - remove one first.', 'warning');
+    return false;
+  }
+  var emptyState = relatedTextList.querySelector('.sd-related-text-empty');
+  if (emptyState) emptyState.remove();
+  var wrapper = document.createElement('div');
+  wrapper.innerHTML = buildStudioRelatedTextRowHtml({ text: selectedText, placement: placement }, currentRows.length);
+  var newRow = wrapper.firstChild;
+  if (!newRow) return false;
+  relatedTextList.appendChild(newRow);
+  renumberStudioRelatedTextRows(relatedTextList);
+  var newTextField = newRow.querySelector('[data-sd-related-text]');
+  if (newTextField) {
+    newTextField.focus();
+    if (newTextField.setSelectionRange) newTextField.setSelectionRange(newTextField.value.length, newTextField.value.length);
+  }
+  return true;
+}
+
+/** Append the selected page text to the chosen field and keep the editor state */
+function applyStudioCropSelectedPageText(lineIndexes) {
+  var state = studioCropState;
+  if (!state) return;
+  if (!studioCropSelectionPixels()) {
+    setStudioCropStatus('Select the picture area first, then select its text.', 'warn');
+    return;
+  }
+  var selectedText = studioCropSelectedTextFromLineIndexes(lineIndexes);
+  if (!selectedText) {
+    setStudioCropStatus('No page text found in that area. For a scan, use 🔍 Read text.', 'warn');
+    return;
+  }
+  var target = state.textTarget || 'above';
+  var textLimit = target === 'caption'
+    ? 300
+    : (target === 'extra' ? STUDIO_PICTURE_RELATED_TEXT_EACH : (target === 'inside' ? STUDIO_PICTURE_TEXT_TOTAL_LIMIT : STUDIO_PICTURE_CONTEXT_TEXT_LIMIT));
+  if (selectedText.length > textLimit) selectedText = selectedText.substring(0, textLimit).trim();
+  var editorElement = el('sd-crop-content-editor');
+  if (editorElement && editorElement.hidden) {
+    openStudioCropContentEditor(target === 'extra' ? 'caption' : target);
+    editorElement = el('sd-crop-content-editor');
+    if (!editorElement || editorElement.hidden) return;
+  }
+  if (target === 'extra') {
+    if (!addStudioCropExtraTextFromPage(selectedText, state.textPlacement || 'auto')) return;
+  } else {
+    appendStudioCropPickedText(target, selectedText);
+  }
+  captureStudioCropContentEditorState();
+  var lineCount = lineIndexes.length;
+  var targetLabel = studioCropTextTargetName(target) +
+    (target === 'extra' ? ' (' + studioPicturePlacementLabel(state.textPlacement) + ')' : '');
+  var statusMessage = '✅ Added ' + lineCount + ' line' + (lineCount === 1 ? '' : 's') + ' to ' + targetLabel + '.';
+  var modeStatus = el('sd-crop-text-mode-status');
+  if (modeStatus) modeStatus.textContent = statusMessage;
+  setStudioCropStatus(statusMessage, 'ok');
+  syncStudioCropTextModeControls();
+}
+
 /** Overlay + summary + preview for the current selection */
 function renderStudioCropSelection() {
   var state = studioCropState;
@@ -18299,6 +19408,8 @@ function renderStudioCropSelection() {
   updateStudioCropSelectionInfo(cropRect);
   drawStudioCropPreview(cropRect);
   renderStudioCropDetectedContent(cropRect);
+  renderStudioCropTextSelection();
+  syncStudioCropTextModeControls();
 }
 
 /** The selection in rendered-page pixels (rounded and clamped to the page) */
@@ -18325,7 +19436,9 @@ function updateStudioCropSelectionInfo(cropRect) {
     return;
   }
   if (!cropRect) {
-    infoElement.textContent = 'No area selected - drag on the page to choose the picture.';
+    infoElement.textContent = state.selectionMode === 'text'
+      ? 'No picture area yet - switch to 🖼 Image area and drag the picture first.'
+      : 'No area selected - drag on the page to choose the picture.';
     return;
   }
   infoElement.textContent = 'Selection ' + cropRect.width + ' × ' + cropRect.height + ' px · page rendered at ' +
@@ -18364,6 +19477,8 @@ function renderStudioCropDetectedContent(cropRect) {
   var insideElement = el('sd-crop-inside-text');
   var countElement = el('sd-crop-inside-count');
   var captionElement = el('sd-crop-caption-text');
+  var relatedTextsGroup = el('sd-crop-related-texts-group');
+  var relatedTextsElement = el('sd-crop-related-texts-text');
   var aboveElement = el('sd-crop-above-text');
   var belowElement = el('sd-crop-below-text');
   var readButton = el('sd-crop-read-text');
@@ -18385,6 +19500,11 @@ function renderStudioCropDetectedContent(cropRect) {
       insideElement.classList.add('is-empty');
     }
     showRelatedText(captionElement, '', 'No caption detected.');
+    if (relatedTextsGroup) relatedTextsGroup.hidden = true;
+    if (relatedTextsElement) {
+      relatedTextsElement.innerHTML = '';
+      relatedTextsElement.textContent = 'No extra texts.';
+    }
     showRelatedText(aboveElement, '', 'No text above the selection.');
     showRelatedText(belowElement, '', 'No text below the selection.');
     if (readButton) readButton.disabled = true;
@@ -18420,6 +19540,24 @@ function renderStudioCropDetectedContent(cropRect) {
       insideElement.classList.remove('is-empty');
     } else {
       insideElement.innerHTML = '';
+  var editedRelatedTexts = editedContent ? normalizeStudioPictureRelatedTexts(editedContent.relatedTexts) : [];
+  if (relatedTextsGroup) relatedTextsGroup.hidden = !editedRelatedTexts.length;
+  if (relatedTextsElement) {
+    if (editedRelatedTexts.length) {
+      var relatedTextsHtml = '';
+      for (var relatedTextIndex = 0; relatedTextIndex < editedRelatedTexts.length; relatedTextIndex++) {
+        relatedTextsHtml += '<div class="sd-crop-related-block"><strong>' +
+          esc(studioPicturePlacementLabel(editedRelatedTexts[relatedTextIndex].placement)) + ':</strong> ' +
+          esc(editedRelatedTexts[relatedTextIndex].text) + '</div>';
+      }
+      relatedTextsElement.innerHTML = relatedTextsHtml;
+      relatedTextsElement.classList.remove('is-empty');
+    } else {
+      relatedTextsElement.innerHTML = '';
+      relatedTextsElement.textContent = 'No extra texts.';
+      relatedTextsElement.classList.add('is-empty');
+    }
+  }
       insideElement.textContent = 'No text detected inside the selection. If this page is a scan, use 🔍 Read text.';
       insideElement.classList.add('is-empty');
     }
@@ -18433,6 +19571,74 @@ function renderStudioCropDetectedContent(cropRect) {
       ? 'Read the text inside the selected pixels with OCR and save it as text blocks with the picture'
       : 'OCR is not enabled for this tool (allowOcr must be on)';
   }
+}
+
+/** Page lines near the selection, shown as clickable buttons inside the text editor. */
+function renderStudioCropTextPicker() {
+  var linesElement = el('sd-crop-text-lines');
+  if (!linesElement) return;
+  var state = studioCropState;
+  var cropRect = studioCropSelectionPixels();
+  if (!state || !cropRect || !Array.isArray(state.pageLines) || !state.pageLines.length) {
+    linesElement.innerHTML = '<div class="sd-crop-text-lines-empty">No page text detected. Use 🔍 Read text for a scan.</div>';
+    return;
+  }
+  var aboveLines = [];
+  var insideLines = [];
+  var belowLines = [];
+  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
+    var pageLine = state.pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineText = String(pageLine.text).replace(/\s+/g, ' ').trim();
+    if (!lineText) continue;
+    var lineItem = { index: lineIndex, text: lineText, top: pageLine.top, bottom: pageLine.bottom };
+    if (pageLine.bottom <= cropRect.top + 3) aboveLines.push(lineItem);
+    else if (pageLine.top >= cropRect.top + cropRect.height - 3) belowLines.push(lineItem);
+    else insideLines.push(lineItem);
+  }
+  aboveLines.sort(function(firstLine, secondLine) { return secondLine.bottom - firstLine.bottom; });
+  belowLines.sort(function(firstLine, secondLine) { return firstLine.top - secondLine.top; });
+  insideLines.sort(function(firstLine, secondLine) { return firstLine.top - secondLine.top; });
+  aboveLines = aboveLines.slice(0, 8);
+  insideLines = insideLines.slice(0, 8);
+  belowLines = belowLines.slice(0, 8);
+  function pickerSectionHtml(sectionTitle, sectionLines) {
+    if (!sectionLines.length) return '';
+    var sectionHtml = '<div class="sd-crop-text-lines-group"><div class="sd-crop-text-lines-title">' + esc(sectionTitle) + '</div>';
+    for (var sectionIndex = 0; sectionIndex < sectionLines.length; sectionIndex++) {
+      sectionHtml += '<button type="button" class="sd-crop-text-line" data-crop-text-line-index="' + sectionLines[sectionIndex].index + '" title="Add this line to the selected field">' +
+        esc(sectionLines[sectionIndex].text) + '</button>';
+    }
+    return sectionHtml + '</div>';
+  }
+  var pickerHtml = pickerSectionHtml('Above the selection', aboveLines) +
+    pickerSectionHtml('Inside the selection', insideLines) +
+    pickerSectionHtml('Below the selection', belowLines);
+  linesElement.innerHTML = pickerHtml || '<div class="sd-crop-text-lines-empty">No text detected around this selection.</div>';
+}
+
+/** Append a picked page line to one of the crop text fields. */
+function appendStudioCropPickedText(targetField, pickedText) {
+  var fieldIds = {
+    caption: 'sd-crop-edit-caption',
+    above: 'sd-crop-edit-above',
+    below: 'sd-crop-edit-below',
+    inside: 'sd-crop-edit-inside'
+  };
+  var field = el(fieldIds[targetField] || fieldIds.above);
+  var textValue = String(pickedText || '').replace(/\s+/g, ' ').trim();
+  if (!field || !textValue) return;
+  var currentValue = String(field.value || '').trim();
+  if (currentValue.indexOf(textValue) !== -1) {
+    field.focus();
+    return;
+  }
+  var separator = targetField === 'inside' ? '\n\n' : ' ';
+  field.value = currentValue ? currentValue + separator + textValue : textValue;
+  field.focus();
+  if (field.setSelectionRange) field.setSelectionRange(field.value.length, field.value.length);
+  field.classList.add('is-picked');
+  setTimeout(function() { field.classList.remove('is-picked'); }, 700);
 }
 
 /** Open the editor under "What this crop will store" and fill it with the
@@ -18453,16 +19659,21 @@ function openStudioCropContentEditor(focusField) {
       : detectedContent.insideBlocks);
   var insideInput = el('sd-crop-edit-inside');
   var captionInput = el('sd-crop-edit-caption');
+  var captionPlacementInput = el('sd-crop-edit-caption-placement');
+  var relatedTextsList = el('sd-crop-related-text-list');
   var aboveInput = el('sd-crop-edit-above');
   var belowInput = el('sd-crop-edit-below');
   if (insideInput) insideInput.value = insideBlocks.join('\n\n');
   if (captionInput) captionInput.value = (editedContent ? editedContent.caption : detectedContent.caption) || '';
+  if (captionPlacementInput) captionPlacementInput.value = normalizeStudioPictureTextPlacement(editedContent ? editedContent.captionPlacement : 'auto');
+  renderStudioRelatedTextRows(relatedTextsList, editedContent ? editedContent.relatedTexts : []);
   if (aboveInput) aboveInput.value = (editedContent ? editedContent.contextBefore : detectedContent.contextBefore) || '';
   if (belowInput) belowInput.value = (editedContent ? editedContent.contextAfter : detectedContent.contextAfter) || '';
   var groupsElement = el('sd-crop-related-groups');
   var editorElement = el('sd-crop-content-editor');
   if (groupsElement) groupsElement.hidden = true;
   if (editorElement) editorElement.hidden = false;
+  renderStudioCropTextPicker();
   var editButton = el('sd-crop-edit-content');
   if (editButton) {
     editButton.textContent = '✏ Editing';
@@ -18488,24 +19699,41 @@ function closeStudioCropContentEditor() {
   }
 }
 
-/** Save the edited caption, inside text and explanations into the crop state.
- *  Save this area then stores these values instead of re-reading the page. */
-function saveStudioCropContentEditor() {
-  var state = studioCropState;
-  if (!state) return;
+/** Read all visible values from the open crop text editor */
+function readStudioCropContentEditorContent() {
   var insideInput = el('sd-crop-edit-inside');
   var captionInput = el('sd-crop-edit-caption');
+  var captionPlacementInput = el('sd-crop-edit-caption-placement');
+  var relatedTextsList = el('sd-crop-related-text-list');
   var aboveInput = el('sd-crop-edit-above');
   var belowInput = el('sd-crop-edit-below');
   var editedBlocks = splitStudioTextBlocks(insideInput ? insideInput.value : '');
-  state.selectionEditedContent = {
+  return {
     blocks: editedBlocks,
-    caption: captionInput ? captionInput.value.trim().substring(0, 300) : '',
+    caption: captionInput ? captionInput.value.trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH) : '',
+    captionPlacement: normalizeStudioPictureTextPlacement(captionPlacementInput ? captionPlacementInput.value : 'auto'),
+    relatedTexts: readStudioRelatedTextRows(relatedTextsList),
     contextBefore: normalizeStudioPictureContextText(aboveInput ? aboveInput.value : ''),
     contextAfter: normalizeStudioPictureContextText(belowInput ? belowInput.value : '')
   };
-  state.selectionTextBlocks = editedBlocks;
+}
+
+/** Copy the open editor values into crop state, even before "Save text" is clicked */
+function captureStudioCropContentEditorState() {
+  var state = studioCropState;
+  var editorElement = el('sd-crop-content-editor');
+  if (!state || !editorElement || editorElement.hidden) return false;
+  var editedContent = readStudioCropContentEditorContent();
+  state.selectionEditedContent = editedContent;
+  state.selectionTextBlocks = editedContent.blocks;
   state.selectionTextSource = 'manual';
+  return true;
+}
+
+/** Save the edited caption, inside text and explanations into the crop state.
+ *  Save this area then stores these values instead of re-reading the page. */
+function saveStudioCropContentEditor() {
+  if (!captureStudioCropContentEditorState()) return;
   closeStudioCropContentEditor();
   renderStudioCropDetectedContent(studioCropSelectionPixels());
   var readStatus = el('sd-crop-read-status');
@@ -18647,17 +19875,11 @@ function removeStudioCropSavedPicture(imageIndex) {
   var savedImage = editingStudyDocImages[imageIndex];
   if (!savedImage) return;
   var savedName = savedImage.name;
-  editingStudyDocImages.splice(imageIndex, 1);
-  studioImagePreviewVersion = {};
-  persistStudioImages();
-  renderStudyDocImageGallery();
-  renderPdfEditorList();
-  renderStudioCropSavedStrip();
-  autoSaveCurrentLesson();
-  deleteStudioImageStorageFiles([savedImage], function(deleteSummary) {
-    notifyStorageDeletionResult(deleteSummary, 1);
+  removeStudioPictureIndexes([imageIndex], function(removed) {
+    setStudioCropStatus(removed
+      ? 'Removed ' + savedName + ' from this document.'
+      : 'The picture was not removed; nothing was deleted from CMS storage.', removed ? 'ok' : 'error');
   });
-  setStudioCropStatus('Removed ' + savedName + ' from this document.', 'ok');
 }
 
 function setStudioCropStatus(message, kind) {
@@ -18685,6 +19907,7 @@ function beginStudioCropDrag(pointerEvent) {
   var state = studioCropState;
   if (!state || !state.pageCanvas || state.busy || state.saving) return;
   if (pointerEvent.button !== undefined && pointerEvent.button !== 0 && pointerEvent.pointerType === 'mouse') return;
+  if (state.selectionMode === 'text') { beginStudioCropTextDrag(pointerEvent); return; }
   var pointer = studioCropPointerFractions(pointerEvent);
   if (!pointer) return;
   var handleElement = (pointerEvent.target && pointerEvent.target.closest) ? pointerEvent.target.closest('[data-crop-handle]') : null;
@@ -18725,6 +19948,18 @@ function moveStudioCropDrag(pointerEvent) {
   if (!state || !state.dragMode) return;
   var pointer = studioCropPointerFractions(pointerEvent);
   if (!pointer) return;
+  if (state.dragMode === 'text-new' && state.dragAnchor) {
+    state.textSelectionRect = {
+      x: Math.min(state.dragAnchor.x, pointer.x),
+      y: Math.min(state.dragAnchor.y, pointer.y),
+      width: Math.abs(pointer.x - state.dragAnchor.x),
+      height: Math.abs(pointer.y - state.dragAnchor.y)
+    };
+    state.textSelectedLineIndexes = studioCropTextLineIndexesInRect(state.textSelectionRect);
+    renderStudioCropTextSelection();
+    pointerEvent.preventDefault();
+    return;
+  }
   if (state.dragMode === 'new' && state.dragAnchor) {
     state.selection = {
       x: Math.min(state.dragAnchor.x, pointer.x),
@@ -18779,6 +20014,28 @@ function endStudioCropDrag() {
     studioCropDragEndHandler = null;
   }
   if (!state) return;
+  if (state.dragMode === 'text-new') {
+    var textLineIndexes = state.textSelectedLineIndexes ? state.textSelectedLineIndexes.slice() : [];
+    var textAnchorPoint = state.dragAnchor;
+    state.dragMode = '';
+    state.dragAnchor = null;
+    state.dragStartPointer = null;
+    state.dragStartSelection = null;
+    state.textSelectionRect = null;
+    if (!textLineIndexes.length && textAnchorPoint) {
+      var clickedLineIndex = studioCropTextLineIndexAtPoint(textAnchorPoint);
+      if (clickedLineIndex >= 0) textLineIndexes = [clickedLineIndex];
+    }
+    state.textSelectedLineIndexes = textLineIndexes;
+    if (textLineIndexes.length) {
+      applyStudioCropSelectedPageText(textLineIndexes);
+    } else {
+      setStudioCropStatus('No page text found in that area. For a scan, use 🔍 Read text on the selected area.', 'warn');
+    }
+    renderStudioCropTextSelection();
+    syncStudioCropTextModeControls();
+    return;
+  }
   if (state.selection && state.pageCanvas) {
     var selectionWidthPx = state.selection.width * state.pageCanvas.width;
     var selectionHeightPx = state.selection.height * state.pageCanvas.height;
@@ -18807,6 +20064,10 @@ function goToStudioCropPage(pageNumber) {
   state.selection = null;
   state.selectionTextBlocks = [];
   state.selectionTextSource = '';
+  state.textSelectionRect = null;
+  state.textSelectedLineIndexes = [];
+  var textModeStatusOnPageChange = el('sd-crop-text-mode-status');
+  if (textModeStatusOnPageChange) textModeStatusOnPageChange.textContent = '';
   var currentPageInput = el('sd-crop-page');
   if (currentPageInput) currentPageInput.value = String(requestedPage);
   renderStudioCropPage();
@@ -18819,6 +20080,10 @@ function changeStudioCropRenderSize(requestedSize) {
   if (!nextSize || nextSize < 600) nextSize = STUDIO_CROP_DEFAULT_PAGE_SIZE;
   if (nextSize > 4096) nextSize = 4096;
   state.pageRenderSize = nextSize;
+  state.textSelectionRect = null;
+  state.textSelectedLineIndexes = [];
+  var textModeStatusOnResize = el('sd-crop-text-mode-status');
+  if (textModeStatusOnResize) textModeStatusOnResize.textContent = '';
   // The selection is stored as page fractions, so it keeps covering exactly
   // the same part of the page at the new resolution.
   renderStudioCropPage();
@@ -18845,6 +20110,10 @@ function saveStudioCropSelection() {
     tool.notify('Select an area on the page first.', 'warning');
     return;
   }
+  // If the text editor is still open, its visible values are the ones the
+  // author wants saved even when they never clicked "Save text".
+  var openContentEditor = el('sd-crop-content-editor');
+  if (openContentEditor && !openContentEditor.hidden) captureStudioCropContentEditorState();
   var cropTextContent = studioCropTextLayerContent(cropRect);
   var editedContent = state.selectionEditedContent;
   var cropImageTexts = editedContent
@@ -18896,6 +20165,8 @@ function saveStudioCropSelection() {
       anchorAfter: textAnchor.after,
       anchorHeading: textAnchor.heading,
       caption: editedContent ? editedContent.caption : textAnchor.caption,
+      captionPlacement: editedContent ? editedContent.captionPlacement : 'auto',
+      relatedTexts: editedContent ? editedContent.relatedTexts : [],
       contextBefore: editedContent ? editedContent.contextBefore : textAnchor.contextBefore,
       contextAfter: editedContent ? editedContent.contextAfter : textAnchor.contextAfter,
       contextSource: editedContent ? 'manual' : textAnchor.contextSource,
@@ -18919,6 +20190,10 @@ function saveStudioCropSelection() {
     state.selection = null;
     state.selectionTextBlocks = [];
     state.selectionTextSource = '';
+    state.textSelectionRect = null;
+    state.textSelectedLineIndexes = [];
+    var textModeStatusAfterSave = el('sd-crop-text-mode-status');
+    if (textModeStatusAfterSave) textModeStatusAfterSave.textContent = '';
     renderStudioCropSelection();
     renderStudioCropSavedStrip();
     setStudioCropStatus('⏳ Saving ' + pictureName + ' (' + cropRect.width + ' × ' + cropRect.height + ' px' +
@@ -19163,7 +20438,7 @@ function normalizeMainDocumentList(rawList) {
     if (!listEntry || typeof listEntry !== 'object' || !listEntry.url) continue;
     normalizedList.push({
       id: listEntry.id || genId(),
-      name: listEntry.name || 'Reference document',
+      name: listEntry.name || referenceDocumentNameFromFile(listEntry.url, 'Reference document'),
       url: listEntry.url,
       sizeKb: listEntry.sizeKb || 0,
       pageCount: parseInt(listEntry.pageCount, 10) || 0,
@@ -20315,6 +21590,7 @@ function renderMainDocumentsList() {
   for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
     var documentEntry = mainDocuments[documentIndex];
     var documentId = esc(documentEntry.id);
+    var documentDisplayName = referenceDocumentDisplayName(documentEntry);
     var sizeLabel = documentEntry.sizeKb ? (Math.max(1, Math.round(documentEntry.sizeKb)) + ' KB') : 'PDF';
     var stats = buildReferenceDocumentStats(documentEntry);
     var isExpanded = !!referenceExpandedDocumentIds[documentEntry.id];
@@ -20361,7 +21637,9 @@ function renderMainDocumentsList() {
         '<button type="button" class="ref-doc-toggle" data-ref-expand="' + documentId + '" aria-expanded="' + (isExpanded ? 'true' : 'false') + '" title="' +
           (isExpanded ? 'Hide the parts of this document' : 'Show pages, parts and lesson use of this document') + '">' + (isExpanded ? '▾' : '▸') + '</button>' +
         '<div class="ref-doc-main">' +
-          '<div class="ref-doc-name-line"><strong>' + esc(documentEntry.name) + '</strong>' + referenceDocumentStatusChip(stats) + '</div>' +
+          '<div class="ref-doc-name-line"><strong title="' + esc(documentDisplayName) + '">' + esc(documentDisplayName) + '</strong>' +
+            '<button type="button" class="ref-doc-name-edit" data-ref-rename="' + documentId + '" title="Rename this reference document" aria-label="Rename ' + esc(documentDisplayName) + '">✏️</button>' +
+            referenceDocumentStatusChip(stats) + '</div>' +
           '<div class="ref-doc-meta"><span class="ref-doc-coverage ' + coverage.className + '" title="' + esc(coverage.title) + '">' +
             esc(coverage.text) + '</span>' + fileChips.join('') + '</div>' +
           '<div class="ref-doc-steps">' + renderReferenceDocumentStepsHtml(stats) + stepLegendHtml + '</div>' +
@@ -20381,6 +21659,154 @@ function renderMainDocumentsList() {
   container.innerHTML = listHtml;
   if (referenceMainPanelIsActive()) queueReferenceDocumentPageCounts();
   refreshReferencePipeline();
+}
+
+/** Keep the Process drawer heading and its name field in sync */
+function updateReferenceSplitterHeading(documentEntry) {
+  if (!documentEntry) return;
+  var displayName = referenceDocumentDisplayName(documentEntry);
+  var titleElement = el('ref-split-title');
+  if (titleElement) titleElement.textContent = '📚 ' + displayName;
+  var nameInput = el('ref-split-name-input');
+  if (nameInput) nameInput.value = documentEntry.name || displayName;
+}
+
+/** Rename every part under a document after its readable name changed */
+function updateReferencePartNames(documentEntry) {
+  if (!documentEntry) return;
+  var baseName = referenceDocumentDisplayName(documentEntry).replace(/\.pdf$/i, '').trim() || 'Reference document';
+  var entryParts = documentEntry.parts || [];
+  for (var partIndex = 0; partIndex < entryParts.length; partIndex++) {
+    var partEntry = entryParts[partIndex];
+    if (!partEntry) continue;
+    var firstPage = parseInt(partEntry.fromPage, 10) || 0;
+    var lastPage = parseInt(partEntry.toPage, 10) || firstPage;
+    partEntry.name = firstPage && lastPage
+      ? baseName + ' · pages ' + firstPage + '-' + lastPage
+      : baseName;
+  }
+}
+
+/** Rename one reference document and keep its parts, list and open headers in sync */
+function renameReferenceDocument(documentEntryOrId, rawName, onDone) {
+  var documentEntry = typeof documentEntryOrId === 'string'
+    ? findMainDocumentById(documentEntryOrId)
+    : documentEntryOrId;
+  if (!documentEntry) {
+    tool.notify('Reference document not found.', 'warning');
+    if (onDone) onDone(false);
+    return;
+  }
+  var newName = String(rawName || '').replace(/\s+/g, ' ').trim().substring(0, REFERENCE_DOCUMENT_NAME_LIMIT);
+  if (!newName) {
+    tool.notify('Enter a name for this reference document.', 'warning');
+    if (onDone) onDone(false);
+    return;
+  }
+  var previousName = documentEntry.name || '';
+  if (newName === previousName) {
+    if (onDone) onDone(true);
+    return;
+  }
+  var entryParts = documentEntry.parts || [];
+  var previousPartNames = [];
+  for (var partIndex = 0; partIndex < entryParts.length; partIndex++) {
+    previousPartNames.push(entryParts[partIndex] ? entryParts[partIndex].name : '');
+  }
+  documentEntry.name = newName;
+  updateReferencePartNames(documentEntry);
+  renderMainDocumentsList();
+  if (referenceSplitterDocumentId === documentEntry.id) {
+    updateReferenceSplitterHeading(documentEntry);
+    renderReferenceSplitterParts(documentEntry);
+  }
+  saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
+    if (!savedEntry) {
+      documentEntry.name = previousName;
+      for (var restoreIndex = 0; restoreIndex < entryParts.length; restoreIndex++) {
+        if (entryParts[restoreIndex]) entryParts[restoreIndex].name = previousPartNames[restoreIndex];
+      }
+      renderMainDocumentsList();
+      if (referenceSplitterDocumentId === documentEntry.id) {
+        updateReferenceSplitterHeading(documentEntry);
+        renderReferenceSplitterParts(documentEntry);
+      }
+      tool.notify('The document name could not be saved. The previous name is kept.', 'warning');
+      if (onDone) onDone(false);
+      return;
+    }
+    var openContext = studioCurrentDocUrl ? referencePartContextForUrl(studioCurrentDocUrl) : null;
+    if (openContext && openContext.documentEntry.id === documentEntry.id) updateStudioDrawerHeading(studioCurrentDocUrl);
+    tool.notify('Reference document renamed to "' + newName + '".', 'success');
+    if (onDone) onDone(true);
+  });
+}
+
+/** A small name dialog opened from the Reference documents list */
+function openReferenceDocumentRenameDialog(documentId) {
+  var documentEntry = findMainDocumentById(documentId);
+  if (!documentEntry) return;
+  var existingOverlay = el('ref-doc-rename-overlay');
+  if (existingOverlay) existingOverlay.remove();
+  var currentName = documentEntry.name || referenceDocumentDisplayName(documentEntry);
+  var overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'ref-doc-rename-overlay';
+  overlay.style.zIndex = '700';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = '<div class="modal" style="max-width:520px">' +
+    '<div class="modal-header"><h3>✏️ Name this reference document</h3>' +
+      '<button type="button" class="btn-icon modal-close" data-ref-rename-cancel title="Close">✕</button></div>' +
+    '<div class="modal-body">' +
+      '<div class="form-group">' +
+        '<label class="form-label" for="ref-doc-rename-input">Document name</label>' +
+        '<input class="form-input" id="ref-doc-rename-input" maxlength="' + REFERENCE_DOCUMENT_NAME_LIMIT + '" value="' + esc(currentName) + '" placeholder="e.g. Driver\'s Handbook - Chapter 3">' +
+        '<span class="form-hint">Shown in the Reference documents list, the Process drawer and every part of this document. Auto-filled from the file name; edit it to something readable.</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="modal-footer">' +
+      '<button type="button" class="btn btn-outline" data-ref-rename-cancel>Cancel</button>' +
+      '<button type="button" class="btn btn-primary" id="btn-ref-doc-rename-save">💾 Save name</button>' +
+    '</div>' +
+  '</div>';
+  document.body.appendChild(overlay);
+  function closeRenameDialog() {
+    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    document.removeEventListener('keydown', handleRenameKeydown);
+  }
+  function handleRenameKeydown(event) { if (event.key === 'Escape') closeRenameDialog(); }
+  document.addEventListener('keydown', handleRenameKeydown);
+  overlay.addEventListener('click', function(event) {
+    if (event.target === overlay) { closeRenameDialog(); return; }
+    if (event.target && event.target.closest && event.target.closest('[data-ref-rename-cancel]')) closeRenameDialog();
+  });
+  var nameInput = el('ref-doc-rename-input');
+  var saveButton = el('btn-ref-doc-rename-save');
+  if (nameInput) {
+    nameInput.focus();
+    nameInput.select();
+    nameInput.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') { event.preventDefault(); if (saveButton) saveButton.click(); }
+    });
+  }
+  if (saveButton) {
+    saveButton.addEventListener('click', function() {
+      renameReferenceDocument(documentEntry, nameInput ? nameInput.value : '', function(saved) {
+        if (saved) closeRenameDialog();
+      });
+    });
+  }
+}
+
+/** Save the name typed in the Process drawer */
+function saveReferenceDocumentNameFromSplitter() {
+  var documentEntry = findMainDocumentById(referenceSplitterDocumentId);
+  var nameInput = el('ref-split-name-input');
+  if (!documentEntry || !nameInput) return;
+  renameReferenceDocument(documentEntry, nameInput.value, function(saved) {
+    if (!saved) { nameInput.focus(); nameInput.select(); }
+  });
 }
 
 function addMainDocumentEntry(documentName, documentUrl, documentSizeKb) {
@@ -20427,7 +21853,11 @@ function uploadMainDocument() {
       tool.notify('Upload failed: ' + (uploadError || 'unknown error'), 'error');
       return;
     }
-    addMainDocumentEntry(uploadedFile.name, uploadedFile.url, Math.round((uploadedFile.size || 0) / 1024));
+    addMainDocumentEntry(
+      referenceDocumentNameFromFile(uploadedFile.name || uploadedFile.url, 'Reference document'),
+      uploadedFile.url,
+      Math.round((uploadedFile.size || 0) / 1024)
+    );
   });
 }
 
@@ -20438,9 +21868,7 @@ function addMainDocumentByUrl() {
   typedUrl = String(typedUrl).trim();
   if (!typedUrl) return;
   if (!/^https?:\/\//i.test(typedUrl)) { tool.notify('Enter a full http(s) URL.', 'warning'); return; }
-  var urlFileName = typedUrl.split('/').pop().split('?')[0] || 'Reference document';
-  try { urlFileName = decodeURIComponent(urlFileName); } catch (decodeError) { /* keep the raw name */ }
-  addMainDocumentEntry(urlFileName, typedUrl, 0);
+  addMainDocumentEntry(referenceDocumentNameFromFile(typedUrl, 'Reference document'), typedUrl, 0);
 }
 
 function deleteMainDocument(documentId) {
@@ -20455,10 +21883,11 @@ function deleteMainDocument(documentId) {
   var partDeletionNote = splitPartCount
     ? ' Its ' + splitPartCount + ' split part(s) are deleted from CMS storage too; copies already added to lessons stay.'
     : '';
+  var foundDocumentDisplayName = referenceDocumentDisplayName(foundDocument);
   var confirmText = documentIsStoredFile
-    ? 'Remove "' + foundDocument.name + '" from the reference documents? The uploaded file is deleted from CMS storage too.' + partDeletionNote +
+    ? 'Remove "' + foundDocumentDisplayName + '" from the reference documents? The uploaded file is deleted from CMS storage too.' + partDeletionNote +
       ' Lesson extracts copied from it are separate files and stay.'
-    : 'Remove "' + foundDocument.name + '" from the reference documents? The outside file stays where it is; only the link is removed.' +
+    : 'Remove "' + foundDocumentDisplayName + '" from the reference documents? The outside file stays where it is; only the link is removed.' +
       (splitPartCount ? ' The ' + splitPartCount + ' split part(s) are deleted from CMS storage.' : '');
   sandboxConfirm(confirmText, function() {
     mainDocuments = mainDocuments.filter(function(documentEntry) { return documentEntry.id !== documentId; });
@@ -20508,11 +21937,24 @@ function bindReferenceDocumentEvents() {
   if (uploadButton) uploadButton.addEventListener('click', uploadMainDocument);
   var addUrlButton = el('btn-add-ref-url');
   if (addUrlButton) addUrlButton.addEventListener('click', addMainDocumentByUrl);
+  var splitNameSaveButton = el('btn-ref-split-save-name');
+  if (splitNameSaveButton) splitNameSaveButton.addEventListener('click', saveReferenceDocumentNameFromSplitter);
+  var splitNameInput = el('ref-split-name-input');
+  if (splitNameInput) {
+    splitNameInput.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') { event.preventDefault(); saveReferenceDocumentNameFromSplitter(); }
+    });
+  }
   var listContainer = el('ref-docs-list');
   if (listContainer) {
     listContainer.addEventListener('click', function(event) {
       var clickTarget = event.target;
       if (!clickTarget || !clickTarget.closest) return;
+      var renameButton = clickTarget.closest('[data-ref-rename]');
+      if (renameButton) {
+        openReferenceDocumentRenameDialog(renameButton.getAttribute('data-ref-rename'));
+        return;
+      }
       var expandButton = clickTarget.closest('[data-ref-expand]');
       if (expandButton) {
         var expandId = expandButton.getAttribute('data-ref-expand');
@@ -20865,8 +22307,7 @@ function openReferenceSplitter(documentId) {
   // Ignore marks belong to the document, so they are loaded with it.
   referenceIgnoredPages = referenceIgnoredPageMap(documentEntry);
   syncReferencePageFilterButtons();
-  var titleElement = el('ref-split-title');
-  if (titleElement) titleElement.textContent = '📚 ' + (documentEntry.name || 'Reference document');
+  updateReferenceSplitterHeading(documentEntry);
   var metaElement = el('ref-split-meta');
   // A page count stored with the document (read once on the main list) shows
   // immediately; the bytes are still loaded below so splitting stays instant.
@@ -21032,8 +22473,9 @@ function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
 
 /** Upload one split part and return the part entry to store */
 function uploadSplitReferencePart(referenceEntry, splitResult, onDone) {
-  var baseName = String(referenceEntry.name || 'reference document').replace(/\.pdf$/i, '').trim() || 'reference';
-  var partFileName = baseName + '-p' + splitResult.first + '-' + splitResult.last + '.pdf';
+  var baseName = String(referenceDocumentDisplayName(referenceEntry) || 'reference document').replace(/\.pdf$/i, '').trim() || 'reference';
+  var safeFileBaseName = baseName.replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '') || 'reference';
+  var partFileName = safeFileBaseName + '-p' + splitResult.first + '-' + splitResult.last + '.pdf';
   tool.requestUploadBinary({
     dataUrl: 'data:application/pdf;base64,' + bytesToBase64(splitResult.bytes),
     name: partFileName,
@@ -21060,11 +22502,10 @@ function uploadSplitReferencePart(referenceEntry, splitResult, onDone) {
  *  the curriculum value (legacy fallback). */
 function saveReferenceEntryAfterChange(referenceEntry, onDone) {
   if (referenceLibraryStoreReady) {
-    saveReferenceDocumentToCms(referenceEntry, function() { if (onDone) onDone(); });
+    saveReferenceDocumentToCms(referenceEntry, function(savedEntry) { if (onDone) onDone(savedEntry || null); });
     return;
   }
-  saveCurriculum();
-  if (onDone) onDone();
+  saveCurriculum(function(saveError) { if (onDone) onDone(saveError ? null : referenceEntry); });
 }
 
 /** Split + upload the ranges, then store all new parts on the entry.
@@ -22183,7 +23624,7 @@ function deleteReferenceSplitPart(partId) {
     // Pictures captured while processing this part belong to the part URL.
     var partPicturesToDelete = (documentEntry.documentImages && documentEntry.documentImages[partEntry.url]) || [];
     if (documentEntry.documentImages) delete documentEntry.documentImages[partEntry.url];
-    if (partPicturesToDelete.length) deleteStudioImageStorageFiles(partPicturesToDelete);
+    if (partPicturesToDelete.length) deleteStudioImageStorageFiles(partPicturesToDelete, null, { skipCurrentGallery: true });
     documentEntry.parts = (documentEntry.parts || []).filter(function(entry) { return entry.partId !== partId; });
     delete referenceSplitterSelectedPartIds[partId];
     saveReferenceEntryAfterChange(documentEntry, function() {
@@ -23504,6 +24945,8 @@ function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBr
       '- When a picture contains several text blocks (speech bubbles, labels, captions inside the artwork), summarise their relation in one figcaption instead of repeating every block.\n' +
       '- "rich HTML layout" shows how the author grouped the related text. Recreate the same grouping with the allowed tags only: a two-column <table> for side-by-side options, <ul>/<ol> for a list, <dl> for label/definition pairs. Never copy raw <div>, class or style markup into the document.\n' +
       '- When the rich layout shows two choices under the figure, keep both choices together in the figcaption or in one paragraph immediately after the figure; never split them into unrelated paragraphs.\n' +
+      '- "related texts around the picture" are author-positioned texts outside the pixels. Keep every one of them with the same figure and preserve the stated side: a left/right pair becomes one table row, and a bottom-center connector such as "or" belongs between them. Never print the placement name, never scatter these texts into unrelated sections, and never invent a position.\n' +
+      '- When one picture contains two side-by-side panels, keep it as ONE figure. Put the per-panel texts in one row beneath the image (table cells in left-to-right order) and keep the connector between them. This preserves the comparison instead of breaking it into two unrelated figures.\n' +
       '- The document text uses "--- PAGE n ---" markers: a page number in the map refers to those markers.\n' +
       'PICTURE MAP:\n';
     var pictureMapLines = buildStudioPictureMapLines(pictureList);
@@ -24186,6 +25629,106 @@ function collectStudioStorageFiles(images) {
   return storageFileEntries;
 }
 
+/** Every saved/generated content text that could still show a picture URL */
+function studioContentTextListForPictureCheck() {
+  var contentTexts = [];
+  function addContentText(value) {
+    if (typeof value === 'string' && value) contentTexts.push(value);
+  }
+  function addContentJson(value) {
+    if (!value) return;
+    try { addContentText(JSON.stringify(value)); } catch (jsonError) { /* non-serialisable content cannot hold a URL */ }
+  }
+  addContentText(studioGeneratedHtml);
+  addContentText(editingHtmlCode);
+  addContentText(editingPresentationHtml);
+  addContentText(editingLessonLegacyContent);
+  addContentJson(editingStudyHtmlData);
+  addContentJson(editingFlashcards);
+  addContentJson(editingQuizQuestions);
+  var generatedMapKeys = Object.keys(editingStudyDocGeneratedHtmlMap || {});
+  for (var mapIndex = 0; mapIndex < generatedMapKeys.length; mapIndex++) {
+    var generatedEntry = editingStudyDocGeneratedHtmlMap[generatedMapKeys[mapIndex]];
+    if (generatedEntry) addContentText(generatedEntry.html);
+  }
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var referenceEntry = mainDocuments[documentIndex];
+    if (!referenceEntry) continue;
+    addContentText(referenceEntry.generatedHtml);
+    var referenceParts = referenceEntry.parts || [];
+    for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
+      if (referenceParts[partIndex]) addContentText(referenceParts[partIndex].generatedHtml);
+    }
+  }
+  if (typeof collectAllLessons === 'function') {
+    var allLessonRows = collectAllLessons();
+    for (var lessonIndex = 0; lessonIndex < allLessonRows.length; lessonIndex++) {
+      var lessonRow = allLessonRows[lessonIndex];
+      var lesson = lessonRow ? lessonRow.lesson : null;
+      if (!lesson) continue;
+      addContentText(lesson.htmlCode);
+      addContentText(lesson.presentationHtml);
+      addContentJson(lesson.studyHtmlData);
+      addContentJson(lesson.flashcards);
+      addContentJson(lesson.quiz);
+      var lessonGenerated = lesson.studyDocGenerated || {};
+      var lessonGeneratedKeys = Object.keys(lessonGenerated);
+      for (var lessonGeneratedIndex = 0; lessonGeneratedIndex < lessonGeneratedKeys.length; lessonGeneratedIndex++) {
+        var lessonGeneratedEntry = lessonGenerated[lessonGeneratedKeys[lessonGeneratedIndex]];
+        if (lessonGeneratedEntry) addContentText(lessonGeneratedEntry.html);
+      }
+    }
+  }
+  return contentTexts;
+}
+
+/** True when the HTML text contains the URL, including its escaped form */
+function studioTextContainsPictureUrl(htmlText, imageUrl) {
+  if (!htmlText || !imageUrl) return false;
+  if (htmlText.indexOf(imageUrl) !== -1) return true;
+  var escapedImageUrl = imageUrl.replace(/&/g, '&amp;');
+  return escapedImageUrl !== imageUrl && htmlText.indexOf(escapedImageUrl) !== -1;
+}
+
+/** True when one of the saved/generated content texts still contains the URL */
+function studioGeneratedContentUsesPictureUrl(contentTexts, imageUrl) {
+  if (!imageUrl) return false;
+  for (var textIndex = 0; textIndex < contentTexts.length; textIndex++) {
+    if (studioTextContainsPictureUrl(contentTexts[textIndex], imageUrl)) return true;
+  }
+  return false;
+}
+
+/** True when a gallery list still has a picture with this URL */
+function studioGalleryImagesUsePictureUrl(images, imageUrl) {
+  if (!Array.isArray(images) || !imageUrl) return false;
+  for (var imageIndex = 0; imageIndex < images.length; imageIndex++) {
+    if (studioImageStorageUrls(images[imageIndex]).indexOf(imageUrl) !== -1) return true;
+  }
+  return false;
+}
+
+/** True when another document or lesson gallery still uses this URL */
+function studioOtherGalleryUsesPictureUrl(imageUrl, skipCurrentGallery) {
+  if (!imageUrl) return false;
+  if (!skipCurrentGallery && studioGalleryImagesUsePictureUrl(editingStudyDocImages, imageUrl)) return true;
+  var mapKeys = Object.keys(editingStudyDocImagesMap || {});
+  for (var mapIndex = 0; mapIndex < mapKeys.length; mapIndex++) {
+    if (mapKeys[mapIndex] === studioCurrentDocUrl) continue;
+    if (studioGalleryImagesUsePictureUrl(editingStudyDocImagesMap[mapKeys[mapIndex]], imageUrl)) return true;
+  }
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var referenceEntry = mainDocuments[documentIndex];
+    if (!referenceEntry || !referenceEntry.documentImages || typeof referenceEntry.documentImages !== 'object') continue;
+    var galleryKeys = Object.keys(referenceEntry.documentImages);
+    for (var galleryIndex = 0; galleryIndex < galleryKeys.length; galleryIndex++) {
+      if (galleryKeys[galleryIndex] === studioCurrentDocUrl) continue;
+      if (studioGalleryImagesUsePictureUrl(referenceEntry.documentImages[galleryKeys[galleryIndex]], imageUrl)) return true;
+    }
+  }
+  return false;
+}
+
 /** Delete CMS storage files through the platform channel (html-tool-rules v3.9).
  *  requestDeleteFile is idempotent (an already missing file is SUCCESS with
  *  alreadyMissing), takes at most 20 urls per call and reports per-url
@@ -24274,54 +25817,60 @@ function deleteStudioStorageFile(fileUrl, fileLabel, onDone) {
   });
 }
 
-/** Delete every storage file the given pictures own; returns how many files were found */
-function deleteStudioImageStorageFiles(images, onDone) {
-  var storageFileEntries = collectStudioStorageFiles(images);
-  if (!storageFileEntries.length) {
-    if (onDone) onDone({ deleted: 0, queued: 0, failed: 0 });
+/** Delete every storage file the given pictures own; returns how many files were found.
+ *  A file is kept when saved/generated content still shows its URL or when
+ *  another gallery still uses the same picture. */
+function deleteStudioImageStorageFiles(images, onDone, options) {
+  var allStorageFileEntries = collectStudioStorageFiles(images);
+  if (!allStorageFileEntries.length) {
+    if (onDone) onDone({ deleted: 0, queued: 0, failed: 0, kept: 0 });
     return 0;
   }
-  deleteStorageFiles(storageFileEntries, 'picture removed from the document', onDone);
-  return storageFileEntries.length;
+  var contentTexts = studioContentTextListForPictureCheck();
+  var removableEntries = [];
+  var keptEntries = [];
+  var seenUrls = {};
+  for (var entryIndex = 0; entryIndex < allStorageFileEntries.length; entryIndex++) {
+    var storageFileEntry = allStorageFileEntries[entryIndex];
+    if (!storageFileEntry || !storageFileEntry.url || seenUrls[storageFileEntry.url]) continue;
+    seenUrls[storageFileEntry.url] = true;
+    var skipCurrentGallery = !!(options && options.skipCurrentGallery);
+    if (studioGeneratedContentUsesPictureUrl(contentTexts, storageFileEntry.url) ||
+        studioOtherGalleryUsesPictureUrl(storageFileEntry.url, skipCurrentGallery)) {
+      keptEntries.push(storageFileEntry);
+    } else {
+      removableEntries.push(storageFileEntry);
+    }
+  }
+  var totalFileCount = Object.keys(seenUrls).length;
+  if (!removableEntries.length) {
+    if (onDone) onDone({ deleted: 0, queued: 0, failed: 0, kept: keptEntries.length });
+    return totalFileCount;
+  }
+  deleteStorageFiles(removableEntries, 'picture removed from the document', function(deleteSummary) {
+    deleteSummary.kept = keptEntries.length;
+    if (onDone) onDone(deleteSummary);
+  });
+  return totalFileCount;
 }
 
 /** Tell the user what happened to the files behind the deleted pictures */
 function notifyStorageDeletionResult(deleteSummary, removedPictureCount) {
-  var removedText = removedPictureCount + ' picture(s) removed.';
-  if (!deleteSummary || (!deleteSummary.deleted && !deleteSummary.queued)) {
-    tool.notify(removedText, 'info');
-    return;
-  }
-  if (deleteSummary.queued) {
-    tool.notify(removedText + ' ' + deleteSummary.deleted + ' file(s) deleted from storage, ' + deleteSummary.queued +
-      ' queued for cleanup because the host refused them.', 'warning');
-    return;
-  }
-  tool.notify(removedText + ' ' + deleteSummary.deleted + ' file(s) deleted from CMS storage.', 'info');
+  var removedText = removedPictureCount === 1 ? '1 picture removed from the gallery.' : removedPictureCount + ' pictures removed from the gallery.';
+  var resultParts = [];
+  if (deleteSummary && deleteSummary.deleted) resultParts.push(deleteSummary.deleted + ' file(s) deleted from CMS storage');
+  if (deleteSummary && deleteSummary.kept) resultParts.push(deleteSummary.kept + ' file(s) kept because generated content or another gallery still uses them');
+  if (deleteSummary && deleteSummary.queued) resultParts.push(deleteSummary.queued + ' file(s) queued for cleanup because the host refused them');
+  if (!resultParts.length) { tool.notify(removedText, 'info'); return; }
+  tool.notify(removedText + ' ' + resultParts.join(', ') + '.', (deleteSummary && deleteSummary.queued) ? 'warning' : 'info');
 }
 
 /** Bulk action: remove every selected picture from the gallery */
 function deleteSelectedStudioImages() {
   var selectedIndexes = studioSelectedImageIndexes();
   if (!selectedIndexes.length) { tool.notify('Select at least one picture first.', 'warning'); return; }
-  sandboxConfirm('Remove the ' + selectedIndexes.length + ' selected picture(s) from this document\'s gallery? Their uploaded files are deleted from CMS storage too. Study content already generated keeps its own embedded copy and is not affected.', function() {
-    // Delete from the end so the earlier indexes stay valid.
-    var removedImages = [];
-    var sortedIndexes = selectedIndexes.slice().sort(function(firstIndex, secondIndex) { return secondIndex - firstIndex; });
-    for (var removePosition = 0; removePosition < sortedIndexes.length; removePosition++) {
-      var removedImage = editingStudyDocImages.splice(sortedIndexes[removePosition], 1)[0];
-      if (removedImage) removedImages.push(removedImage);
-    }
-    var deletedFileCount = deleteStudioImageStorageFiles(removedImages, function(deleteSummary) {
-      notifyStorageDeletionResult(deleteSummary, sortedIndexes.length);
-    });
-    studioImagePreviewVersion = {};
-    persistStudioImages();
-    renderStudyDocImageGallery();
-    renderPdfEditorList();
-    autoSaveCurrentLesson();
-    updateStudioSelectionUi();
-    if (!deletedFileCount) notifyStorageDeletionResult({ deleted: 0, queued: 0, failed: 0 }, sortedIndexes.length);
+  sandboxConfirm('Remove the ' + selectedIndexes.length + ' selected picture(s) from this document\'s gallery? Files that are still used by generated content or another gallery are kept; the other uploaded files are deleted from CMS storage.', function() {
+    removeStudioPictureIndexes(selectedIndexes);
   }, 'Yes, Remove');
 }
 
@@ -24929,8 +26478,28 @@ function bindEvents() {
         : 'AI vision page size follows the tool parameter.', 'info');
     });
   }
-  var btnSdExtract = el('btn-sd-extract');
-  if (btnSdExtract) btnSdExtract.addEventListener('click', function() { extractStudyDocImages(); });
+  var captureModeButtons = document.querySelectorAll('[data-sd-capture-mode]');
+  for (var captureModeIndex = 0; captureModeIndex < captureModeButtons.length; captureModeIndex++) {
+    captureModeButtons[captureModeIndex].addEventListener('click', function() {
+      var chosenCaptureMode = normalizePictureDetectionMode(this.getAttribute('data-sd-capture-mode'));
+      if (chosenCaptureMode === 'vision' && !toolCapability('aiVision')) {
+        tool.notify('AI vision is not enabled for this tool (allowAiVision must be on). Programmatic capture is always available.', 'warning');
+        return;
+      }
+      curriculumPictureDetection = chosenCaptureMode;
+      syncStudioPictureDetectionControls();
+      saveCurriculumPreference();
+      var captureMenu = el('sd-picture-capture-menu');
+      if (captureMenu) captureMenu.open = false;
+      extractStudyDocImages();
+    });
+  }
+  var visionCaptureChoice = document.querySelector('[data-sd-capture-mode="vision"]');
+  if (visionCaptureChoice && !toolCapability('aiVision')) {
+    visionCaptureChoice.disabled = true;
+    visionCaptureChoice.classList.add('is-unavailable');
+    visionCaptureChoice.title = 'AI vision is not enabled for this tool (allowAiVision must be on). Programmatic capture is still available.';
+  }
   var btnSdGenerate = el('btn-sd-generate');
   if (btnSdGenerate) btnSdGenerate.addEventListener('click', startStudioGenerateNewContent);
   var btnSdCheckPlacement = el('btn-sd-check-placement');
@@ -25028,6 +26597,31 @@ function bindEvents() {
   // Drawings and vector illustrations can only be captured as screenshots:
   // paste one with Ctrl+V while the Studio drawer is open.
   document.addEventListener('paste', handleStudioImagePaste);
+  document.addEventListener('click', function(event) {
+    if (studioPictureMoreMenuElement && !studioPictureMoreMenuElement.contains(event.target)) {
+      closeStudioPictureMoreMenu();
+    }
+    var captureMenu = el('sd-picture-capture-menu');
+    if (captureMenu && captureMenu.open && !captureMenu.contains(event.target)) captureMenu.open = false;
+  });
+  document.addEventListener('scroll', function() {
+    if (studioPictureMoreMenuElement) closeStudioPictureMoreMenu();
+  }, true);
+  document.addEventListener('keydown', function(event) {
+    if (event.key !== 'Escape') return;
+    if (studioPictureMoreMenuElement) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeStudioPictureMoreMenu();
+      return;
+    }
+    var openCaptureMenu = el('sd-picture-capture-menu');
+    if (openCaptureMenu && openCaptureMenu.open) {
+      event.preventDefault();
+      event.stopPropagation();
+      openCaptureMenu.open = false;
+    }
+  }, true);
   // Image viewer: arrow keys move between pictures, Escape closes it.
   document.addEventListener('keydown', function(event) {
     if (studioImageViewIndex === null || !el('sd-modal-overlay')) return;
@@ -25093,10 +26687,11 @@ function bindEvents() {
         );
         return;
       }
-      var moreMenuButton = target.closest('.sd-image-more-menu button');
-      if (moreMenuButton) {
-        var moreDetails = moreMenuButton.closest('details');
-        if (moreDetails) moreDetails.open = false;
+      var moreMenuTarget = target.closest('[data-sd-more]');
+      if (moreMenuTarget) {
+        event.stopPropagation();
+        openStudioPictureMoreMenu(parseInt(moreMenuTarget.getAttribute('data-sd-more'), 10), moreMenuTarget);
+        return;
       }
       var pictureTextTarget = target.closest('[data-sd-pictext]');
       if (pictureTextTarget) { openStudioPictureTextDialog(parseInt(pictureTextTarget.getAttribute('data-sd-pictext'), 10)); return; }
@@ -25121,15 +26716,7 @@ function bindEvents() {
       if (chatTarget) { openStudioImageChat(parseInt(chatTarget.getAttribute('data-sd-chat'), 10)); return; }
       var uploadTarget = target.closest('[data-sd-upload]');
       if (uploadTarget) {
-        var uploadPictureIndex = parseInt(uploadTarget.getAttribute('data-sd-upload'), 10);
-        uploadStudioImageToStorage(uploadPictureIndex, function(uploaded) {
-          renderStudyDocImageGallery();
-          persistStudioImages();
-          autoSaveCurrentLesson();
-          tool.notify(uploaded
-            ? 'Picture stored in CMS storage ✅ - it is saved with the document now.'
-            : 'The picture could not be uploaded (allowBinaryUpload must be enabled).', uploaded ? 'success' : 'warning');
-        });
+        uploadStudioImageFromGallery(parseInt(uploadTarget.getAttribute('data-sd-upload'), 10));
         return;
       }
       var versionTarget = target.closest('[data-sd-version]');
@@ -25139,28 +26726,9 @@ function bindEvents() {
       }
       var removeTarget = target.closest('[data-sd-remove]');
       if (removeTarget) {
-        var removeImageIndex = parseInt(removeTarget.getAttribute('data-sd-remove'), 10);
-        var removeImage = editingStudyDocImages[removeImageIndex];
-        var removeImageName = removeImage ? removeImage.name : 'this image';
-        sandboxConfirm('Remove "' + removeImageName + '" from this document\'s image gallery? Its uploaded file is deleted from CMS storage too. Study content already generated keeps its own embedded copy and is not affected.', function() {
-          var deletedImage = editingStudyDocImages.splice(removeImageIndex, 1)[0];
-          var deletedFileCount = deleteStudioImageStorageFiles(deletedImage ? [deletedImage] : [], function(deleteSummary) {
-            notifyStorageDeletionResult(deleteSummary, 1);
-          });
-          studioImagePreviewVersion = {};
-          persistStudioImages();
-          renderStudyDocImageGallery();
-          renderPdfEditorList();
-          autoSaveCurrentLesson();
-          if (!deletedFileCount) notifyStorageDeletionResult({ deleted: 0, queued: 0, failed: 0 }, 1);
-        }, 'Yes, Remove');
+        requestRemoveStudioImage(parseInt(removeTarget.getAttribute('data-sd-remove'), 10));
       }
     });
-  }
-
-  var pdfAddBtns = document.querySelectorAll('[data-add-pdf]');
-  for (var pa = 0; pa < pdfAddBtns.length; pa++) {
-    pdfAddBtns[pa].addEventListener('click', function() { openPdfEditor(this.getAttribute('data-add-pdf'), null); });
   }
 
   var btnGenQuiz = el('btn-generate-quiz-from-pdf');

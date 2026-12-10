@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MonthlyWorkLog - Test Harness</title>
+<link rel="stylesheet" href="MonthlyWorkLog.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #eef2f7; }
+  body { padding-top: 42px; }
+  #th-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    padding: 6px 14px; background: #0b2530; color: #d9eef0;
+    font: 11px "Segoe UI", system-ui, sans-serif; box-shadow: 0 2px 8px rgba(8,24,32,.25);
+  }
+  #th-bar strong { color: #2dd4bf; letter-spacing: .5px; }
+  #th-bar .sep { color: #476b73; }
+  #th-bar .hint { color: #84a9b1; font-size: 10.5px; }
+  #th-bar button {
+    border: 0; border-radius: 5px; padding: 4px 10px; cursor: pointer;
+    font: 700 10.5px "Segoe UI", system-ui, sans-serif;
+  }
+  #th-bar .btn-load { background: #0d9488; color: #fff; }
+  #th-bar .btn-clear { background: #b91c1c; color: #fff; }
+  #th-bar .btn-reload { background: #16a34a; color: #fff; }
+  #th-bar .btn-dump { background: #334155; color: #fff; }
+  #th-bar select {
+    border: 1px solid #335b64; border-radius: 5px; background: #123a44;
+    color: #e6f6f7; font: 11px "Segoe UI", system-ui, sans-serif; padding: 3px 5px;
+  }
+  #th-status { margin-left: auto; color: #2dd4bf; font-weight: 700; }
+  #app-container { min-height: 100vh; }
+  #th-dump {
+    position: fixed; right: 14px; bottom: 14px; z-index: 9999;
+    width: min(560px, 92vw); max-height: 55vh; display: none;
+    background: #0b2530; color: #d9eef0; border-radius: 9px;
+    padding: 10px; box-shadow: 0 16px 40px rgba(8,24,32,.35);
+  }
+  #th-dump.is-open { display: block; }
+  #th-dump textarea {
+    width: 100%; height: 42vh; background: #081c24; color: #d9eef0;
+    border: 1px solid #335b64; border-radius: 6px; font: 11px Consolas, monospace;
+    padding: 8px; resize: vertical; box-sizing: border-box;
+  }
+  #th-dump .dump-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  #th-dump .dump-head b { flex: 1; color: #2dd4bf; font-size: 11px; }
+  #th-dump button {
+    border: 0; border-radius: 5px; padding: 4px 10px; cursor: pointer;
+    font: 700 10.5px "Segoe UI", system-ui, sans-serif; background: #334155; color: #fff;
+  }
+  @media (max-width: 900px) {
+    body { padding-top: 96px; }
+    #app-container { min-height: calc(100vh - 96px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="th-bar">
+  <strong>MONTHLY WORK LOG HARNESS</strong>
+  <span class="sep">|</span>
+  <button type="button" class="btn-load" id="th-load-sample">Load sample</button>
+  <button type="button" class="btn-clear" id="th-clear">Clear</button>
+  <button type="button" class="btn-reload" id="th-reload">Reload</button>
+  <button type="button" class="btn-dump" id="th-dump-btn">Dump value</button>
+  <span class="sep">|</span>
+  <span class="hint">User</span>
+  <select id="th-role">
+    <option value="admin">Alex Admin (admin)</option>
+    <option value="editor">Sam Worker (editor)</option>
+    <option value="viewer">Vic Viewer (viewer)</option>
+    <option value="none">Not signed in</option>
+  </select>
+  <label class="hint"><input type="checkbox" id="th-readonly"> Read-only</label>
+  <span class="sep">|</span>
+  <a class="hint" id="th-inline-link" href="?inlinejs=1" style="color:#84a9b1;">Inline JS mode</a>
+  <span id="th-status">Loading...</span>
+</div>
+
+<div id="th-dump">
+  <div class="dump-head"><b>Saved tool value</b><button type="button" id="th-dump-close">Close</button></div>
+  <textarea id="th-dump-text" readonly></textarea>
+</div>
+
+<div id="app-container"></div>
+
+<template id="th-tool-html">
+<!-- TOOL-HTML-START -->
+<!-- html build 2026-12-08-10 -->
+<div id="mwl-app" class="mwl-app">
+
+  <header class="mwl-topbar">
+    <nav class="mwl-tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="mwl-tab is-active" id="mwl-tab-daily" data-tab="daily" role="tab" aria-selected="true" aria-controls="mwl-view-daily">Daily log</button>
+      <button type="button" class="mwl-tab" id="mwl-tab-settings" data-tab="settings" role="tab" aria-selected="false" aria-controls="mwl-view-settings">Settings</button>
+    </nav>
+    <div class="mwl-top-meta">
+      <span class="mwl-save is-idle" id="mwl-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <span class="mwl-build" id="mwl-build">tool build</span>
+    </div>
+  </header>
+
+  <div class="mwl-external" id="mwl-external" hidden>
+    <span id="mwl-external-text">This log was updated somewhere else.</span>
+    <button type="button" class="mwl-btn mwl-btn-small" id="mwl-external-load">Load latest</button>
+  </div>
+
+  <section class="mwl-view" id="mwl-view-daily" role="tabpanel" aria-labelledby="mwl-tab-daily">
+
+    <section class="mwl-sheet" aria-labelledby="mwl-sheet-title">
+      <div class="mwl-sheet-head">
+        <div>
+          <h2 class="mwl-sheet-title" id="mwl-sheet-title">Days in <span id="mwl-sheet-month">this month</span></h2>
+          <p class="mwl-sheet-text">Tap Edit on any day. Only the day you open becomes editable.</p>
+        </div>
+        <p class="mwl-sheet-meta" id="mwl-sheet-meta">No days filled yet</p>
+      </div>
+      <div class="mwl-days" id="mwl-days"></div>
+    </section>
+
+  </section>
+
+  <section class="mwl-view" id="mwl-view-settings" role="tabpanel" aria-labelledby="mwl-tab-settings" hidden>
+
+    <section class="mwl-card">
+      <h2 class="mwl-card-title">Who and when</h2>
+      <div class="mwl-person">
+        <span class="mwl-avatar" id="mwl-user-initials" aria-hidden="true">S</span>
+        <div class="mwl-person-text">
+          <div class="mwl-person-name" id="mwl-user-name">Staff member</div>
+        </div>
+      </div>
+      <label class="mwl-field mwl-staff-field">
+        <span class="mwl-field-label">Staff member</span>
+        <select id="mwl-staff-user" class="mwl-input mwl-select"></select>
+      </label>
+      <p class="mwl-setup-hint" id="mwl-staff-hint">Select the staff member from the people who can access this log.</p>
+      <label class="mwl-field mwl-month-field">
+        <span class="mwl-field-label">Month <span class="mwl-lock" id="mwl-month-lock" hidden>locked</span></span>
+        <input type="month" id="mwl-month" class="mwl-input">
+      </label>
+      <p class="mwl-setup-hint" id="mwl-month-hint">Pick the month for this log.</p>
+    </section>
+
+    <section class="mwl-card" id="mwl-ai-card">
+      <h2 class="mwl-card-title">AI writing</h2>
+      <label class="mwl-field mwl-ai-language-field">
+        <span class="mwl-field-label">Default AI language</span>
+        <select id="mwl-ai-language" class="mwl-input mwl-select">
+          <option value="en">English (EN)</option>
+          <option value="tr">Türkçe (TR)</option>
+        </select>
+      </label>
+      <p class="mwl-setup-hint" id="mwl-ai-hint">Used when you tap AI rewrite in a day form. You can change it there for one rewrite.</p>
+    </section>
+
+    <section class="mwl-summary" aria-label="Month summary">
+      <div class="mwl-chip">
+        <span class="mwl-chip-value" id="mwl-sum-days">0</span>
+        <span class="mwl-chip-label" id="mwl-sum-days-label">days with start and end</span>
+      </div>
+      <div class="mwl-chip">
+        <span class="mwl-chip-value" id="mwl-sum-hours">0 h</span>
+        <span class="mwl-chip-label">total hours</span>
+      </div>
+      <div class="mwl-chip">
+        <span class="mwl-chip-value" id="mwl-sum-logs">0</span>
+        <span class="mwl-chip-label" id="mwl-sum-logs-label">days with a note</span>
+      </div>
+      <div class="mwl-chip is-warn" id="mwl-sum-missing-chip" hidden>
+        <span class="mwl-chip-value" id="mwl-sum-missing">0</span>
+        <span class="mwl-chip-label" id="mwl-sum-missing-label">days missing an end time</span>
+      </div>
+    </section>
+
+    <section class="mwl-card" id="mwl-export-card">
+      <h2 class="mwl-card-title">Export</h2>
+      <div class="mwl-export-actions">
+        <button type="button" class="mwl-btn mwl-export-btn" id="mwl-export-excel" aria-describedby="mwl-export-hint">Export Excel</button>
+        <button type="button" class="mwl-btn mwl-export-btn" id="mwl-export-pdf" aria-describedby="mwl-export-hint">Export PDF</button>
+      </div>
+      <p class="mwl-setup-hint" id="mwl-export-hint">Excel downloads the workbook. PDF opens a print-ready page; use Print and choose Save as PDF.</p>
+      <p class="mwl-export-warning" id="mwl-export-pdf-warning" hidden></p>
+      <p class="mwl-export-status" id="mwl-export-status" aria-live="polite"></p>
+    </section>
+
+    <section class="mwl-card">
+      <h2 class="mwl-card-title">How it works</h2>
+      <ol class="mwl-help-list">
+        <li>In <strong>Settings</strong>, choose the staff member this month belongs to.</li>
+        <li><strong>Punch in</strong> when you start, <strong>punch out</strong> when you finish.</li>
+        <li>Tap <strong>Edit</strong> on any day to write its note and times.</li>
+        <li>In a day form, <strong>AI rewrite</strong> turns your note into clear bullet points. Review it, then <strong>Save day</strong>.</li>
+        <li><strong>Save day</strong> keeps the day; <strong>Cancel</strong> closes it without changes.</li>
+        <li>Open <strong>Settings &gt; Export</strong> to download Excel or open a print-ready PDF.</li>
+      </ol>
+    </section>
+
+  </section>
+
+  <footer class="mwl-foot">
+    <span id="mwl-foot-text">Changes save automatically.</span>
+  </footer>
+
+</div>
+<!-- TOOL-HTML-END -->
+</template>
+
+<script>
+function showHarnessToast(message, severity) {
+  var colors = { info: '#0f766e', success: '#0d9488', warning: '#b45309', error: '#b91c1c' };
+  var toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;background:' +
+    (colors[severity] || colors.info) +
+    ';color:#fff;padding:10px 18px;border-radius:8px;font:13px "Segoe UI",system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:420px;';
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  setTimeout(function () { toast.style.opacity = '0'; toast.style.transition = 'opacity .3s'; setTimeout(function () { toast.remove(); }, 300); }, 2200);
+}
+
+/* Mock tool SDK. Self-contained so inline mode can stringify it. */
+function installMockTool() {
+  var params = new URLSearchParams(window.location.search);
+  var STORE_KEY = 'mwl_harness_value_v1' + (params.get('store') ? '_' + params.get('store') : '');
+  var listeners = { value: [], readonly: [], user: [], fields: [], permittedUsers: [] };
+  var memoryValue = null;
+  var role = params.get('role') || 'editor';
+  var readOnly = params.get('ro') === '1' || role === 'viewer';
+
+  function readStorage() {
+    try { return window.localStorage.getItem(STORE_KEY); } catch (error) { return null; }
+  }
+  function writeStorage(text) {
+    try { window.localStorage.setItem(STORE_KEY, text); } catch (error) { /* file:// may block */ }
+  }
+  function clearStorage() {
+    try { window.localStorage.removeItem(STORE_KEY); } catch (error) { /* ignore */ }
+  }
+  function readValue() {
+    var raw = readStorage();
+    if (raw) {
+      try { return JSON.parse(raw); } catch (error) { return null; }
+    }
+    return memoryValue;
+  }
+  function writeValue(value) {
+    memoryValue = value;
+    writeStorage(JSON.stringify(value));
+  }
+
+  var users = {
+    admin: { id: 'u-admin', name: 'Alex Admin', email: 'alex@example.com', roles: ['admin'], effectiveAccess: { isViewer: true, isEditor: true, isManager: true } },
+    editor: { id: 'u-editor', name: 'Sam Worker', email: 'sam@example.com', roles: ['editor'], effectiveAccess: { isViewer: true, isEditor: true, isManager: false } },
+    viewer: { id: 'u-viewer', name: 'Vic Viewer', email: 'vic@example.com', roles: ['viewer'], effectiveAccess: { isViewer: true, isEditor: false, isManager: false } },
+    none: null
+  };
+  var user = users[role] || users.editor;
+  var forcedUserName = params.get('userName');
+  if (forcedUserName && user) {
+    user = { id: user.id, name: forcedUserName, email: user.email, roles: user.roles, effectiveAccess: user.effectiveAccess };
+  }
+
+  function pad2(number) { return (number < 10 ? '0' : '') + number; }
+  function buildSample() {
+    var now = new Date();
+    var year = now.getFullYear();
+    var monthIndex = now.getMonth();
+    var monthKey = year + '-' + pad2(monthIndex + 1);
+    var lastDay = new Date(year, monthIndex + 1, 0).getDate();
+    var notes = [
+      'Checked the morning orders and prepared the delivery list.',
+      'Finished the weekly stock count and updated the shelves.',
+      'Met the supplier and confirmed next week delivery.',
+      'Answered customer emails and closed the open returns.',
+      'Worked on the monthly report and cleaned the work area.',
+      'Trained the new team member on the till.',
+      'Short day - finished the price labels.'
+    ];
+    var days = {};
+    for (var index = 0; index < notes.length; index++) {
+      var day = Math.min(index + 1, lastDay);
+      var key = year + '-' + pad2(monthIndex + 1) + '-' + pad2(day);
+      var start = index === 6 ? '09:30' : '08:45';
+      var end = index === 2 ? '' : (index === 5 ? '13:00' : '17:15');
+      days[key] = { start: start, end: end, log: notes[index], updatedAt: now.toISOString() };
+    }
+    var todayKey = year + '-' + pad2(monthIndex + 1) + '-' + pad2(now.getDate());
+    if (!days[todayKey] && now.getDate() <= lastDay) {
+      days[todayKey] = {
+        start: '08:45',
+        end: '',
+        log: 'Today: checked the morning orders and updated the delivery list.',
+        updatedAt: now.toISOString()
+      };
+    }
+
+    return {
+      version: 3,
+      month: monthKey,
+      staffUserId: 'u-editor',
+      staffName: 'Sam Worker',
+      days: days,
+      aiLanguage: 'en',
+      updatedAt: now.toISOString()
+    };
+  }
+
+  window.__mwlHarness = {
+    readValue: readValue,
+    writeValue: writeValue,
+    clear: clearStorage,
+    seedSample: function () { writeValue(buildSample()); },
+    role: role,
+    lastAiPrompt: '',
+    lastExportPdfOptions: null,
+    lastOpenedUrl: '',
+    permittedUsers: []
+  };
+
+  if (params.get('fresh') === '1') {
+    clearStorage();
+    memoryValue = null;
+  }
+
+  if (params.get('sample') === '1' && !readValue()) writeValue(buildSample());
+
+  window.tool = {
+    onReady: function (callback) { callback(readValue(), {}); },
+    getValue: readValue,
+    setValue: function (value) {
+      writeValue(value);
+      listeners.value.forEach(function (callback) { try { callback(value); } catch (error) { /* ignore */ } });
+    },
+    onValueChange: function (callback) { listeners.value.push(callback); },
+    getFields: function () {
+      var recordName = params.get('recordName');
+      return recordName ? { name: recordName } : {};
+    },
+    param: function (name, fallback) {
+      if (name === 'allowAi') {
+        var allowAi = params.get('allowAi');
+        return allowAi === null || allowAi === '' ? 'yes' : allowAi;
+      }
+      if (name === 'allowExportPdf') {
+        var allowExportPdf = params.get('allowExportPdf');
+        return allowExportPdf === null || allowExportPdf === '' ? 'yes' : allowExportPdf;
+      }
+      var value = params.get(name);
+      return value === null || value === '' ? fallback : value;
+    },
+    isReadOnly: function () { return readOnly; },
+    onReadonlyChange: function (callback) { listeners.readonly.push(callback); },
+    setHarnessReadOnly: function (value) {
+      readOnly = !!value;
+      listeners.readonly.forEach(function (callback) { try { callback(readOnly); } catch (error) { /* ignore */ } });
+    },
+    getUser: function () { return user; },
+    onUserChange: function (callback) { listeners.user.push(callback); },
+    getPermittedUsers: function () {
+      var permittedMode = params.get('permitted');
+      if (permittedMode === 'none') return [];
+      if (permittedMode === 'one') return user ? [user] : [];
+      return [users.admin, users.editor, users.viewer].filter(Boolean);
+    },
+    onPermittedUsersChange: function (callback) { listeners.permittedUsers.push(callback); },
+    onFieldsChange: function (callback) { listeners.fields.push(callback); },
+    notify: function (message, severity) {
+      if (typeof showHarnessToast === 'function') showHarnessToast(message, severity);
+    },
+    requestSave: function (callback) {
+      var allowed = params.get('save') !== 'deny';
+      setTimeout(function () { callback(allowed ? null : 'denied', allowed); }, 40);
+    },
+    requestExportPdf: function (options, callback) {
+      if (window.__mwlHarness) window.__mwlHarness.lastExportPdfOptions = options;
+      setTimeout(function () {
+        if (params.get('exportPdfError') === '1') {
+          callback('The test PDF service is unavailable.', null);
+          return;
+        }
+        var baseName = (options && options.filename) || 'export';
+        callback(null, {
+          name: baseName + '.html',
+          url: 'https://example.test/' + encodeURIComponent(baseName) + '.html',
+          size: 1234,
+          type: 'text/html'
+        });
+      }, 40);
+    },
+    requestAI: function (prompt, context, callback) {
+      var promptText = String(prompt == null ? '' : prompt);
+      var noteMatch = promptText.match(/<note>([\s\S]*?)<\/note>/i);
+      var noteText = noteMatch ? noteMatch[1].trim() : '';
+      var language = promptText.indexOf('Türkçe') !== -1 ? 'tr' : 'en';
+      if (window.__mwlHarness) {
+        window.__mwlHarness.lastAiPrompt = promptText;
+        window.__mwlHarness.lastAiLanguage = language;
+      }
+      setTimeout(function () {
+        if (params.get('aiError') === '1') {
+          callback('The test AI service is unavailable.', null);
+          return;
+        }
+        if (params.get('aiEmpty') === '1') {
+          callback(null, '   ');
+          return;
+        }
+        if (params.get('aiRaw')) {
+          callback(null, params.get('aiRaw'));
+          return;
+        }
+        var pieces = noteText.replace(/\r/g, '').split(/\n+/).map(function (line) {
+          return line.replace(/^[-*•]\s*/, '').trim();
+        }).filter(Boolean);
+        if (!pieces.length) pieces = ['No note text was provided.'];
+        var prefix = language === 'tr' ? '[TR] ' : '';
+        var rewritten = pieces.slice(0, 6).map(function (piece) {
+          return '- ' + prefix + piece;
+        }).join('\n');
+        callback(null, rewritten);
+      }, 450);
+    },
+    reportValid: function () {},
+    resize: function () {},
+    declareParams: function () {},
+    declareOutput: function () {},
+    getParentPageUrl: function () { return window.location.href.split('?')[0]; },
+    openUrl: function (url) {
+      if (window.__mwlHarness) window.__mwlHarness.lastOpenedUrl = String(url || '');
+    }
+  };
+}
+
+function setHarnessStatus(text) {
+  var status = document.getElementById('th-status');
+  if (status) status.textContent = text;
+}
+
+/* Inline mode: writes the tool HTML + mock + JS into the document so the
+   browser HTML tokenizer parses the tool JS exactly like the CMS does. */
+function startInlineMode() {
+  var params = new URLSearchParams(window.location.search);
+  var inlineUrl = document.getElementById('th-inline-link');
+  if (inlineUrl) inlineUrl.style.display = 'none';
+
+  if (window.location.protocol === 'file:') {
+    setHarnessStatus('Inline mode needs http (file:// cannot load the JS)');
+    return;
+  }
+
+  setHarnessStatus('Inline mode: loading...');
+  var toolHtml = document.getElementById('th-tool-html').innerHTML;
+  var mockSource = '(' + installMockTool.toString() + ')();';
+
+  Promise.all([
+    fetch('MonthlyWorkLog.js', { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('JS HTTP ' + response.status);
+      return response.text();
+    }),
+    fetch('MonthlyWorkLog.css', { cache: 'no-store' }).then(function (response) {
+      return response.ok ? response.text() : '';
+    }).catch(function () { return ''; })
+  ]).then(function (parts) {
+    var jsSource = parts[0];
+    var cssSource = parts[1];
+    var doc = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+      (cssSource ? '<style>' + cssSource + '</style>' : '<link rel="stylesheet" href="MonthlyWorkLog.css">') +
+      '</head><body style="margin:0;background:#f8fafc;">' +
+      '<div style="background:#0b2530;color:#84a9b1;font:11px system-ui;padding:4px 10px;">INLINE JS MODE - the tool script is parsed inside the document, like the CMS</div>' +
+      '<div>' + toolHtml + '</div>' +
+      '\n<scr' + 'ipt>' + mockSource + '\n</scr' + 'ipt>' +
+      '\n<scr' + 'ipt>' + jsSource + '\n</scr' + 'ipt>' +
+      '</body></html>';
+    document.open();
+    document.write(doc);
+    document.close();
+  }).catch(function (error) {
+    setHarnessStatus('Inline mode failed: ' + error.message);
+  });
+}
+
+/* Normal mode boots here: inject the exact tool markup, install the mock,
+   then load the real tool script as an external file. */
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var roleSelect = document.getElementById('th-role');
+  if (roleSelect) roleSelect.value = params.get('role') || 'editor';
+  var readOnlyBox = document.getElementById('th-readonly');
+  if (readOnlyBox) readOnlyBox.checked = params.get('ro') === '1';
+
+  if (params.get('inlinejs') === '1') {
+    startInlineMode();
+    return;
+  }
+
+  var template = document.getElementById('th-tool-html');
+  var host = document.getElementById('app-container');
+  host.appendChild(template.content.cloneNode(true));
+
+  installMockTool();
+
+  var script = document.createElement('script');
+  script.src = 'MonthlyWorkLog.js';
+  script.onload = function () { setHarnessStatus('Ready'); };
+  script.onerror = function () { setHarnessStatus('JS failed - check console'); };
+  document.body.appendChild(script);
+})();
+
+/* Harness bar actions. */
+(function () {
+  var loadSample = document.getElementById('th-load-sample');
+  if (loadSample) {
+    loadSample.addEventListener('click', function () {
+      if (window.__mwlHarness) window.__mwlHarness.seedSample();
+      window.location.reload();
+    });
+  }
+
+  var clearButton = document.getElementById('th-clear');
+  if (clearButton) {
+    clearButton.addEventListener('click', function () {
+      if (window.__mwlHarness) window.__mwlHarness.clear();
+      window.location.reload();
+    });
+  }
+
+  var reloadButton = document.getElementById('th-reload');
+  if (reloadButton) {
+    reloadButton.addEventListener('click', function () { window.location.reload(); });
+  }
+
+  var readOnlyBox = document.getElementById('th-readonly');
+  if (readOnlyBox) {
+    readOnlyBox.addEventListener('change', function () {
+      if (window.tool && typeof window.tool.setHarnessReadOnly === 'function') {
+        window.tool.setHarnessReadOnly(readOnlyBox.checked);
+      }
+    });
+  }
+
+  var roleSelect = document.getElementById('th-role');
+  if (roleSelect && roleSelect.getAttribute('data-bound') !== '1') {
+    roleSelect.setAttribute('data-bound', '1');
+    roleSelect.addEventListener('change', function () {
+      var params = new URLSearchParams(window.location.search);
+      params.set('role', roleSelect.value);
+      if (roleSelect.value === 'viewer') params.set('ro', '1');
+      else params.delete('ro');
+      window.location.search = params.toString();
+    });
+  }
+
+  var dumpButton = document.getElementById('th-dump-btn');
+  var dumpBox = document.getElementById('th-dump');
+  var dumpText = document.getElementById('th-dump-text');
+  if (dumpButton && dumpBox && dumpText) {
+    dumpButton.addEventListener('click', function () {
+      var value = window.tool && typeof window.tool.getValue === 'function' ? window.tool.getValue() : null;
+      dumpText.value = JSON.stringify(value, null, 2);
+      dumpBox.classList.add('is-open');
+    });
+  }
+  var dumpClose = document.getElementById('th-dump-close');
+  if (dumpClose && dumpBox) {
+    dumpClose.addEventListener('click', function () { dumpBox.classList.remove('is-open'); });
+  }
+})();
+</script>
+</body>
+</html>

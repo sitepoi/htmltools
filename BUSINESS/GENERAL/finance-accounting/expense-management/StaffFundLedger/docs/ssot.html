@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Staff Fund Ledger - Technical Source of Truth</title>
+  <!--
+  ────────────────────────────────────────────────────────────────────────────
+  SSOT TOOL TEMPLATE - _docs/templates/_ssot-template.html
+
+  HOW TO USE THIS TEMPLATE
+  0. The canonical rules entry point is _docs/DOCUMENTATION-RULES.md. This
+     template is the STRUCTURE; the rules document is the GOVERNANCE.
+  1. This template is copied into every tool folder as docs/ssot.html by
+     scripts/init-docs.js - never create a tool SSOT by hand.
+  2. Replace every [PLACEHOLDER] in the document.
+  3. Pick a UNIQUE decision ID prefix for this tool (e.g. D-AICPB, D-RTM).
+     Every decision row uses <prefix>-NN in order (01, 02, ...).
+  4. Remove all TEMPLATE comments (like this one) before the first publish.
+  5. Bump "Document version" on EVERY update, with "Last updated" date.
+  6. Never inline styles or scripts - the design lives in
+     _docs/assets/ssot.css and the shared behavior in _docs/assets/ssot.js,
+     linked below through ../../../../../../_docs/assets/.
+  7. Task management (section 15): group tasks into RELEASE GROUPS. A group
+     marked ONE PUSH must ship in a single push and must never be split; a
+     RELATED group must not be broken across releases either. Each task
+     shows its main name collapsed and full details on click; the done
+     checkbox is remembered by the browser per document.
+  8. The right task panel (always visible on wide screens) is generated from
+     section 15 - never write tasks twice. Edit the board in section 15 and
+     the panel, progress bars, and sidebar counter follow automatically.
+  9. Task statuses: give a task `data-task-status` - `not-started` (default),
+     `in-progress`, or `ignored` (excluded from the statistics). Ticking the
+     done checkbox switches the task to done; unticking returns it to the
+     previous status. Browser ticks stay in that browser only. PERMANENT
+     DONE is written into the file: set `data-task-status="done"` on the
+     task div (or `checked` on its checkbox) - `npm run rel` writes this
+     automatically for every pushed group.
+ 10. Ideas (section 16): future ideas are discussed there before they become
+     work. An agreed idea moves to the task list (section 15); a rejected one
+     is marked `data-idea-status="ignored"` with the reason in its details.
+     Done / waiting / ignored statistics update automatically.
+ 11. Push gate (section 18): every risk or side effect of a NOT-yet-pushed
+     change is written in the risk register and linked to its release group
+     (`data-group`). Before every push, re-evaluate every OPEN risk of the
+     groups being pushed: solve them one by one (tick the checkbox), or mark
+     the risk Accepted (`data-risk-status="accepted"`) with a reason and the
+     date, and update the `Last re-evaluation` line. Risk levels:
+     `critical` (mandatory - blocks every push until solved), `high` (blocks
+     unless accepted), `medium` (warns), `low` (nice-to-have, reported only).
+     A group shows PUSH READY in the task panel only when its tasks are done
+     AND it has no open risks.
+ 12. Push provenance: when running `npm run rel`, set
+     RELEASE_SSOT_GROUPS=all (or a comma-separated list of group keys) - every
+     task in the shipped groups is stamped with the version, commit and
+     date-time of that push, and the groups move to "pushed".
+ 13. Satellite documents: docs/webpage.html, docs/help.html,
+     docs/presentation.html, docs/social.html are GENERATED from this file +
+     the code by scripts/generate-docs.js (run by npm run rel). They are
+     satellites - when they disagree with this SSOT, this SSOT wins.
+     docs/updates.html is maintained automatically by npm run rel.
+
+  GOVERNANCE RULES (apply to every tool SSOT in this repo)
+  - A tool SSOT is the REAL single source of truth for one tool (app,
+    listing, or reporting). There is exactly one SSOT per tool folder.
+  - No tool code change is made without updating the related document in
+    the SAME change. A decision that is not in section 11 did not happen.
+  - The decision register is APPEND-ONLY. Never delete rows; reverse a
+    decision by marking it "Reversed (date)" with a reason.
+  - When the code and the document disagree, the document is updated first to
+    capture the final decision, then the code follows. Never silently leave
+    them divergent.
+  - Names must be self-explanatory. No cryptic abbreviations; acronyms are
+    always expanded next to their use.
+  - Keep the table structure of section 11 (ID, Date, Decision, Rationale,
+    Status) - the automated change-documentation reads these rows.
+  - When a tool exposes a profileConfig parameter or a profiles/ preset
+    library, section 4.1 (Profile configuration usage) is MANDATORY and the
+    profile-usage task type in section 15 must be used. The Profiles copy
+    page (docs/profiles.html) is a convenience; section 4.1 is the
+    authoritative statement of which profile an application uses.
+  ────────────────────────────────────────────────────────────────────────────
+  -->
+  <!-- Optional: nicer webfont (Inter) when online; falls back to the system
+       font stack in ssot.css when offline. Remove this line to stay fully offline. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+  <script src="../../../../../../_docs/assets/ssot.js" defer="defer"></script>
+</head>
+<body>
+
+  <!-- ── Table of contents - a CLOSED drawer opened with the ☰ button ── -->
+  <div id="sidebar-overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebar-close" class="sidebar-close" aria-label="Close table of contents">&#10005;</button>
+      <div class="sidebar-doc-name">SSOT - single source of truth</div>
+      <div class="sidebar-doc-title">Staff Fund Ledger</div>
+    </div>
+    <nav id="sidebar-toc" aria-label="Table of contents"></nav>
+    <div class="sidebar-footer">
+      <span>v0.6</span>
+      <span id="sidebar-progress"></span>
+    </div>
+  </aside>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open table of contents">&#9776;</button>
+
+  <!-- ── Task list - ALWAYS visible on the right on wide screens; on narrow
+       screens it becomes a drawer opened with the Tasks button. The list is
+       generated by ssot.js from section 15 - edit tasks ONLY in section 15. ── -->
+  <aside id="task-panel">
+    <header class="task-panel-header">
+      <span class="task-panel-title">Task list</span>
+      <button id="task-panel-show-all" class="task-panel-show-all">Show all groups</button>
+      <span class="task-panel-header-right">
+        <span id="task-panel-risk-count" class="task-panel-risk-count" title="Open risks - click to open the risk register"></span>
+        <span id="task-panel-progress" class="task-panel-progress">0/0</span>
+      </span>
+    </header>
+    <div class="task-panel-progress-bar"><div id="task-panel-progress-fill"></div></div>
+    <div id="task-panel-groups"></div>
+    <div class="task-panel-footer">Progress is saved in this browser. Click a task to jump to its details.</div>
+  </aside>
+  <button id="task-panel-toggle" class="task-panel-toggle" aria-label="Open task list">Tasks</button>
+
+  <div id="content">
+
+  <nav id="tab-bar">
+    <button class="tab-button active" data-tab="document">Document</button>
+    <button class="tab-button" data-tab="tasks">Tasks</button>
+    <button class="tab-button" data-tab="push">Push</button>
+    <button class="tab-button" data-tab="risks">Risks</button>
+  </nav>
+
+  <div id="view-document" class="view">
+  <h1>Staff Fund Ledger</h1>
+  <p class="meta">
+    SINGLE SOURCE OF TRUTH for every decision about this tool: the yearly
+    staff fund ledger (money received, payments with receipts and the derived
+    remaining balance), its data shape, receipt handling, save behavior and
+    exports. Every decision made for this tool is logged in section 11 and
+    this document is updated in the same change as the code. When this
+    document or the code disagree, this document is the tiebreaker - it is
+    updated to capture the final decision, never silently left divergent.
+  </p>
+  <table>
+    <tr><th>Document version</th><td>0.6</td></tr>
+    <tr><th>Last updated</th><td>2026-12-08</td></tr>
+    <!-- TEMPLATE: pick one class - status-active (work in progress),
+         status-implemented (shipped), status-proposal (plan not approved). -->
+    <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
+    <tr><th>Applies to</th><td>The app/ part of this tool folder (StaffFundLedger.html, StaffFundLedger.css, StaffFundLedger.js, test-harness.html) and the docs in this folder.</td></tr>
+    <tr><th>Primary code areas</th><td><code>app/StaffFundLedger.css</code>, <code>app/StaffFundLedger.html</code>, <code>app/StaffFundLedger.js</code>, <code>app/test-harness.html</code></td></tr>
+    <tr><th>Explicitly out of scope</th><td>CMS field configuration and permissions (the host owns the role model), the CMS upload service itself, receipt storage lifecycle, company accounting policy, VAT/tax rules and cross-fund consolidation.</td></tr>
+    <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel). Optional profile companion: <code>profiles.html</code> (copy presets; usage truth stays section 4.1).</td></tr>
+  </table>
+
+  <!-- ── At-a-glance summary (auto-filled by ssot.js) ── -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-decisions">0</div>
+      <div class="summary-label">Decisions logged</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-tasks">0/0</div>
+      <div class="summary-label">Tasks done <span id="kpi-tasks-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-ideas">0/0</div>
+      <div class="summary-label">Ideas done <span id="kpi-ideas-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-status">-</div>
+      <div class="summary-label">Document status</div>
+    </div>
+  </div>
+
+  <h2 id="sec-purpose">1. Purpose and governance</h2>
+  <p>This document defines one tool and one set of invariants around a
+  yearly staff fund ledger: money received into the fund, payments out of the
+  fund with their receipts, and the remaining balance. It is the
+  <strong>single source of truth for every decision we make</strong> about
+  this tool, now and in the future. No decision is considered made until it
+  is written here. Rules of use:</p>
+  <ul>
+    <li><strong>Every decision is logged here.</strong> Before or together
+    with any change to this tool, the decision is added to section 11 with
+    a date, and the affected section is updated in the same change.</li>
+    <li><strong>The register is append-only.</strong> Decision rows are never
+    deleted. A reversed decision is marked "Reversed (date)" with a reason -
+    the original row stays for history.</li>
+    <li><strong>This document wins ties.</strong> If this document or the
+    code disagree, the discrepancy is resolved in this document first (with a
+    dated decision), then applied to the code - never the other way around,
+    and never silently left divergent.</li>
+    <li><strong>Check before changing.</strong> Before changing any behavior
+    covered here, read the relevant section and the register; after the
+    change, update this document in the same change as the code.</li>
+    <li><strong>Names must be self-explanatory.</strong> Every variable,
+    function, and code snippet in any update uses understandable names. No
+    cryptic abbreviations. Short names are allowed only for loop indexes and
+    universally known abbreviations (id, url, api).</li>
+    <li><strong>Acronyms are always expanded</strong> next to every use - in
+    prose, tables, and headings. Literal identifiers stay as they are.</li>
+  </ul>
+  <p class="ok"><strong>Core guarantee.</strong> The balance shown is always
+  exactly the sum of recorded money in minus the sum of recorded payments,
+  and a payment cannot be saved without a receipt unless receipt upload is
+  unavailable in the field and the user explicitly saves without one (which
+  is then flagged as a missing receipt). Everything below serves these two
+  sentences.</p>
+
+  <h2 id="sec-files">2. Related files</h2>
+  <p>Every file involved in this tool: what it is for, and exactly which
+  parts of it belong to this tool (write "whole file" when everything
+  applies). Links open the file in VS Code. Keep this block in sync with the
+  <code>Primary code areas</code> row above.</p>
+  <table>
+    <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.html"><code>app/StaffFundLedger.html</code></a></td>
+      <td>Body markup only: top bar, balance card, two actions, entry form, log list and Settings.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.css"><code>app/StaffFundLedger.css</code></a></td>
+      <td>Mobile-first styling: 16px body, 44px targets, balance card, receipt block and log rows.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.js"><code>app/StaffFundLedger.js</code></a></td>
+      <td>All behavior: value normalization, totals, form validation, receipt upload, autosave, exports and read-only.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/test-harness.html"><code>app/test-harness.html</code></a></td>
+      <td>Local harness with mock CMS SDK, sample year, QA flows and inline-JS mode.</td>
+      <td>Whole file (support file, never uploaded to the CMS).</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/ssot.html"><code>docs/ssot.html</code></a></td>
+      <td>This document.</td>
+      <td>Whole file.</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
+  <p>The starting picture of this tool: what is <strong>already
+  developed, shipped and in effect right now</strong>, before any new work.
+  This section is the factual baseline - when a planned change (sections
+  5-8) ships, its result moves here, and the release log (section 19) keeps
+  the full history. Planned work never appears in this table - planned work
+  belongs in the task list (section 15) and the ideas backlog (section 16).</p>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Where it lives</th><th>In effect since</th><th>Known from</th></tr>
+    <tr><td>C-01</td><td>Two primary actions: Money received and New payment.</td><td><code>app/StaffFundLedger.html</code>, <code>openNewEntry</code></td><td>2026-12-08</td><td>D-SFL-10 / verified in code 2026-12-08</td></tr>
+    <tr><td>C-02</td><td>Money received entry with amount, date and a short description.</td><td><code>saveForm</code>, <code>validationForForm</code></td><td>2026-12-08</td><td>D-SFL-07 / QA flow 2026-12-08</td></tr>
+    <tr><td>C-03</td><td>Payment entry with amount, date, description and an optional document.</td><td><code>saveForm</code>, <code>startReceiptUpload</code></td><td>2026-12-08 (build -4)</td><td>D-SFL-04, D-SFL-05, D-SFL-32 / QA flow 41/41 2026-12-08</td></tr>
+    <tr><td>C-04</td><td>Document upload through <code>tool.requestUpload</code> for payments and money received; only the URL, name, type and size are stored.</td><td><code>startReceiptUpload</code>, <code>normalizeReceipt</code></td><td>2026-12-08 (build -4)</td><td>D-SFL-06, D-SFL-31 / QA upload flow 4/4 2026-12-08</td></tr>
+    <tr><td>C-05</td><td>Remaining balance plus money-in and payments totals, computed in integer cents.</td><td><code>computeTotals</code>, <code>renderSummary</code></td><td>2026-12-08</td><td>D-SFL-03 / QA flow 2026-12-08</td></tr>
+    <tr><td>C-06</td><td>Year log grouped by month, with running balance per row and All / Money in / Payments filters.</td><td><code>buildMonthGroupsHtml</code>, <code>setFilter</code></td><td>2026-12-08</td><td>D-SFL-12, D-SFL-13 / QA flow 2026-12-08</td></tr>
+    <tr><td>C-07</td><td>Edit any entry inline under its row and two-tap delete.</td><td><code>openEditEntry</code>, <code>syncFormPlacement</code>, <code>handleDeleteClick</code></td><td>2026-12-08</td><td>D-SFL-15, D-SFL-23 / QA flow 2026-12-08</td></tr>
+    <tr><td>C-08</td><td>Autosave through <code>tool.setValue</code> plus <code>tool.requestSave</code>, with Saved / Draft badge.</td><td><code>saveNow</code>, <code>markDirty</code>, <code>setSaveState</code></td><td>2026-12-08</td><td>D-SFL-14 / harness save mock</td></tr>
+    <tr><td>C-09</td><td>One year per log. Year comes from saved value, then <code>defaultYear</code>, then the record name, then the current year; it locks after the first entry.</td><td><code>resolveInitialYear</code>, <code>handleYearChange</code></td><td>2026-12-08</td><td>D-SFL-01, D-SFL-09 / QA flow 2026-12-08</td></tr>
+    <tr><td>C-10</td><td>Read-only viewer mode driven by <code>tool.isReadOnly</code>.</td><td><code>applyReadOnly</code>, <code>updateFormReadOnly</code></td><td>2026-12-08</td><td>D-SFL-16 / QA flow 2026-12-08</td></tr>
+    <tr><td>C-11</td><td>CSV export and optional PDF export (print-ready HTML page).</td><td><code>exportCsv</code>, <code>exportPdf</code>, <code>buildPdfHtml</code></td><td>2026-12-08</td><td>D-SFL-17 / verified in code 2026-12-08</td></tr>
+    <tr><td>C-12</td><td>Mobile-first layout, visible build badge, harness with QA flows and inline-JS mode.</td><td><code>app/StaffFundLedger.css</code>, <code>boot</code>, harness <code>?qa=</code></td><td>2026-12-08</td><td>D-SFL-11, D-SFL-20, D-SFL-21 / QA 41/41 and 4/4 2026-12-08</td></tr>
+    <tr><td>C-13</td><td>Money received records whether it was received upfront or as a reimbursement, how it was received (cash, cheque, e-transfer, bank transfer, card or other) and an optional proof document.</td><td><code>selectedReceivedType</code>, <code>normalizeMoneyReceivedMethod</code>, settings/entry form</td><td>2026-12-08 (build -4)</td><td>D-SFL-24, D-SFL-31 / QA rules flow 49/49 2026-12-08</td></tr>
+    <tr><td>C-14</td><td><strong>Use of Funds</strong> tab with admin-managed rulesets: title, optional role, start/end dates, allowed uses and allowed places; Active rules and Past rules subtabs.</td><td><code>renderRules</code>, <code>saveRuleset</code>, <code>#sfl-view-rules</code></td><td>2026-12-08 (build -3)</td><td>D-SFL-25, D-SFL-28, D-SFL-29 / QA rules flow 30/30 2026-12-08</td></tr>
+    <tr><td>C-15</td><td>AI reads the vendor and document total from an image or PDF document; fields stay optional and editable.</td><td><code>startReceiptExtraction</code>, <code>readReceiptText</code>, <code>applyExtractedReceiptToForm</code></td><td>2026-12-08 (build -3)</td><td>D-SFL-27 / QA rules flow 49/49 2026-12-08</td></tr>
+    <tr><td>C-16</td><td>AI checks each payment against the ruleset that covers its date, labels unclear payments <strong>To be audited</strong> and stores an irrelevancy score from 0 to 100; admins can recheck pending payments in a batch of up to 25.</td><td><code>startAuditForEntry</code>, <code>requestAuditFromAi</code>, <code>recheckPayments</code></td><td>2026-12-08 (build -4)</td><td>D-SFL-26, D-SFL-30, D-SFL-33 / QA rules flow 49/49 2026-12-08</td></tr>
+    <tr><td>C-17</td><td><strong>Audit</strong> tab, visible to admins only: counts payments without a document, documents whose total differs from the payment, payments outside the rules, checked and pending payments, and groups payments by AI irrelevancy (0-20, 21-40, 41-60, 61-80, 81-100).</td><td><code>renderAudit</code>, <code>auditMetrics</code>, <code>#sfl-view-audit</code></td><td>2026-12-08 (build -4)</td><td>D-SFL-33 / QA rules flow 49/49 2026-12-08</td></tr>
+    <tr><td>C-18</td><td>A payment can be saved without a document; the row shows a <strong>No document</strong> label and the log banner counts it.</td><td><code>buildEntryHtml</code>, <code>validationForForm</code>, <code>renderLog</code></td><td>2026-12-08 (build -4)</td><td>D-SFL-32 / QA flow 41/41 2026-12-08</td></tr>
+    <tr><td>C-19</td><td>The tool, its files, harness and documents are named <strong>Staff Fund Ledger</strong>; the saved-data schema id stays <code>uniconhub-staff-fund-log</code> so existing records keep loading.</td><td><code>app/StaffFundLedger.html/.css/.js</code>, <code>app/test-harness.html</code>, <code>docs/</code></td><td>2026-12-08 (build -5)</td><td>D-SFL-34 / QA after rename 2026-12-08</td></tr>
+  </table>
+
+  <h2 id="sec-glossary">4. Glossary</h2>
+  <p>Terms used in this document, with the exact meaning used here. Add a row
+  whenever a discussion introduces a term - one meaning per term, so every
+  reader and every AI sees the same definition.</p>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Staff fund</td><td>A small amount of money given to a staff member to spend on events and required payments.</td></tr>
+    <tr><td>Money received</td><td>Money that came into the fund. Stored as an entry with <code>type: 'in'</code>.</td></tr>
+    <tr><td>Payment</td><td>Money paid out of the fund. Stored as an entry with <code>type: 'out'</code> and an optional document.</td></tr>
+    <tr><td>Document</td><td>The photo, screenshot, cheque image, bank slip or PDF that proves an entry. Only its uploaded URL and metadata are stored. A payment may have none.</td></tr>
+    <tr><td>Money received method</td><td>How money arrived: cash, cheque, e-transfer, bank transfer, card or other.</td></tr>
+    <tr><td>Irrelevancy score</td><td>AI rating from 0 (fully relevant and allowed by the rules) to 100 (completely irrelevant or outside the rules).</td></tr>
+    <tr><td>Remaining balance</td><td>Money in minus payments, derived every time from the entries. It is never stored as a separate number.</td></tr>
+    <tr><td>Entry</td><td>One money-in or payment record: id, type, date, amountCents, note, document, method, audit, createdAt/By and updatedAt/By.</td></tr>
+    <tr><td>Year lock</td><td>After the first entry, the log's year cannot be changed; one CMS object covers one year.</td></tr>
+    <tr><td>Missing receipt</td><td>A payment without a receipt. It is counted in Settings and flagged in the log.</td></tr>
+  </table>
+
+  <h3 id="sec-profile-usage">4.1 Profile configuration usage</h3>
+  <p class="note">Not applicable: this tool exposes no <code>profileConfig</code>
+  parameter and no <code>profiles/</code> preset library. The four declared
+  parameters are <code>defaultYear</code>, <code>defaultCurrency</code>,
+  <code>requireReceipt</code> and <code>allowExportPdf</code>.</p>
+
+  <h2 id="sec-problem">5. Verified problem and root cause</h2>
+  <h3>5.1 Verified evidence</h3>
+  <ul>
+    <li>2026-12-08, owner request: staff receive small funds and spend them on events and required payments.</li>
+    <li>Each time money comes in it must be entered as money received; each time money is paid out it must be entered with the payment's receipt.</li>
+    <li>The owner asked for a yearly log that shows all income, all payments and the remaining balance.</li>
+    <li>This is a new tool. There is no prior defect to reproduce; the baseline is the stated workflow.</li>
+  </ul>
+  <h3>5.2 Current implementation (verified in code)</h3>
+  <p>The tool is new. The authoritative saved shape is defined in
+  <code>normalizeValue</code> and <code>buildSaveValue</code>:</p>
+  <pre>
+// app/StaffFundLedger.js - buildSaveValue
+{
+  schema: 'uniconhub-staff-fund-log', version: 1, year: 2026,
+  entries: [{
+    id, type: 'in' | 'out', date: 'YYYY-MM-DD', amountCents,
+    note, receipt: { url, name, type, size } | null,
+    createdAt, createdBy, updatedAt, updatedBy
+  }],
+  updatedAt
+}
+  </pre>
+  <h3>5.3 Structural flaws of informal tracking</h3>
+  <ol>
+    <li><strong>Missing receipts.</strong> A spreadsheet or paper list does not force a receipt on each payment, so proof is lost by the time it is needed.</li>
+    <li><strong>Unreliable balance.</strong> When the balance is typed by hand it drifts from the entries; deriving it from money in minus payments removes the drift.</li>
+    <li><strong>No yearly view.</strong> Without one log per year, income and payments are scattered and the year total is not visible.</li>
+    <li><strong>Mobile friction.</strong> Receipts are photographed on a phone; a desktop-first form makes the capture step easy to skip.</li>
+  </ol>
+  <p class="risk"><strong>Root cause:</strong> there is no small, mobile-first yearly ledger that forces a receipt on each payment and derives the remaining balance from the recorded entries.</p>
+
+  <h2 id="sec-requirements">6. Requirements</h2>
+  <ol>
+    <li>R-01: exactly two primary actions are visible on the main screen: <strong>Money received</strong> and <strong>New payment</strong>.</li>
+    <li>R-02: a money-received entry needs an amount greater than zero, a date inside the log year and a short description.</li>
+    <li>R-03: a payment needs an amount, a date and a description, and a receipt unless the explicit save-without-receipt path is used.</li>
+    <li>R-04: a receipt is uploaded through the CMS (<code>tool.requestUpload</code>); only its URL and metadata are stored, never the binary.</li>
+    <li>R-05: the remaining balance is always money in minus payments, computed from the entries, never typed or stored separately.</li>
+    <li>R-06: money is stored in integer cents so totals never drift from floating point arithmetic.</li>
+    <li>R-07: one CMS object covers one year; the year can be chosen before the first entry and locks after it.</li>
+    <li>R-08: the log shows every entry grouped by month, newest first, with a running balance and All / Money in / Payments filters.</li>
+    <li>R-09: any entry can be edited; delete needs two taps within 3.2 seconds; no bulk delete.</li>
+    <li>R-10: changes save automatically through <code>tool.setValue</code> and <code>tool.requestSave</code>; the user sees Saved / Draft / Could not save.</li>
+    <li>R-11: read-only is driven by <code>tool.isReadOnly</code>; a viewer can read the log and open receipts but cannot add, edit or delete.</li>
+    <li>R-12: the tool is mobile-first: 16px body, inputs 16px, tap targets at least 44px, no horizontal overflow at 390px or 360px.</li>
+    <li>R-13: CSV export always works; PDF export is optional and needs <code>allowExportPdf</code> plus <code>tool.requestExportPdf</code>.</li>
+    <li>R-14: no external scripts, styles, fonts or direct network calls; no localStorage or sessionStorage; no alert/confirm/prompt.</li>
+    <li>R-15: the harness covers the real flows (add, optional document, upload, edit, delete, settings, read-only, upload-unavailable, rules, audit) and offers inline-JS mode.</li>
+    <li>R-16: a money-received entry records whether the money was received <strong>upfront</strong> or as a <strong>reimbursement</strong> (default upfront), <strong>how</strong> it was received (cash, cheque, e-transfer, bank transfer, card, other) and an optional proof document.</li>
+    <li>R-17: Use of Funds rulesets carry a title, an optional role, a start date, an end date, allowed uses and allowed places. A ruleset needs at least one allowed use or place, valid dates and start &lt;= end.</li>
+    <li>R-18: the ruleset that applies to a payment is the one covering its date and matching the person role; a blank ruleset role applies to every role. The person role lives in Settings.</li>
+    <li>R-19: AI may read the vendor and the document total from an uploaded document. Those fields stay optional, can be corrected by hand, and never block saving. If AI or vision is off, the user can type them.</li>
+    <li>R-20: AI may mark a payment <strong>To be audited</strong> when it does not clearly match the ruleset for its date, and stores an irrelevancy score from 0 (fully relevant) to 100 (completely irrelevant). The label is advisory, clears when the payment, ruleset or person role changes, and only an admin can run a batch recheck (maximum 25 payments per batch).</li>
+    <li>R-21: a payment can be saved without a document. The payment row shows a <strong>No document</strong> label and the log banner counts such payments.</li>
+    <li>R-22: the <strong>Audit</strong> tab is visible only to admins/managers. It counts payments without a document, document amounts that differ from the payment amount, payments outside the rules, checked and pending payments, and groups checked payments by irrelevancy bucket (0-20, 21-40, 41-60, 61-80, 81-100).</li>
+  </ol>
+
+  <h2 id="sec-options">7. Option evaluation and decision</h2>
+  <table>
+    <tr><th>Option</th><th>Description</th><th>Fixes the problem?</th><th>Churn</th><th>Verdict</th></tr>
+    <tr>
+      <td><strong>A. One CMS object = one year, entries in <code>tool.setValue</code></strong></td>
+      <td>All money-in and payment entries live in the object value; receipts are uploaded and only their URLs are stored.</td>
+      <td>Yes - one mobile screen, one balance, receipts attached at the moment of payment.</td>
+      <td>Low - one field, no admin object-type configuration.</td>
+      <td class="status-adopted">ADOPTED</td>
+    </tr>
+    <tr>
+      <td><strong>B. One CMS object per entry through <code>tool.requestObjects</code></strong></td>
+      <td>Each money-in or payment is its own CMS record.</td>
+      <td>Partially - adds list queries, object-type setup and more failure modes.</td>
+      <td>High - field settings, object types, query/paging and permissions.</td>
+      <td class="status-rejected">REJECTED (unnecessary for one yearly log; the single value fits well below 1 MB)</td>
+    </tr>
+    <tr>
+      <td><strong>C. Spreadsheet grid with line items</strong></td>
+      <td>A table where each row is typed in place.</td>
+      <td>Partially - familiar on desktop, poor on a phone with a receipt photo.</td>
+      <td>Medium - many input states and no clean mobile action flow.</td>
+      <td class="status-rejected">REJECTED (the owner asked for mobile-first and only two simple actions)</td>
+    </tr>
+    <tr>
+      <td><strong>D. AI receipt scanning (OCR prefill)</strong></td>
+      <td>Read the receipt photo and prefill amount, date and vendor.</td>
+      <td>No - it is an enhancement, not the ledger itself.</td>
+      <td>Medium - needs the AI gateway, a model and error handling.</td>
+      <td class="status-deferred">DEFERRED (idea I-SFL-02)</td>
+    </tr>
+  </table>
+  <p><strong>Decision: option A.</strong> The tool stays a zero-configuration, one-object ledger. Option B is rejected because it turns a two-tap flow into a CMS data-management project. Option C is rejected because it conflicts with the mobile-first requirement. Option D is kept as a future idea, not part of the ledger.</p>
+  <h3>7.1 Answers to open questions</h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>How many years per object?</td><td>One. The year comes from the saved value, <code>defaultYear</code>, the record name or the current year, and locks after the first entry (D-SFL-01, D-SFL-09).</td></tr>
+    <tr><td>Is a receipt mandatory?</td><td>Yes by default. It can only be skipped through the explicit "Save without receipt" button shown when the field reports that upload is unavailable (D-SFL-04, D-SFL-05).</td></tr>
+    <tr><td>Where is the balance stored?</td><td>Nowhere. It is computed from the entries every time (D-SFL-03).</td></tr>
+    <tr><td>Which currency?</td><td>One currency per log from the <code>defaultCurrency</code> parameter, default CAD (D-SFL-18).</td></tr>
+    <tr><td>Can a viewer change entries?</td><td>No. <code>tool.isReadOnly</code> hides the add actions and every edit/delete control (D-SFL-16).</td></tr>
+  </table>
+
+  <h2 id="sec-design">8. Solution design</h2>
+  <h3>8.1 Core invariant</h3>
+  <p class="note"><strong>Invariant SFL-BALANCE.</strong> For every render and
+  every save, <code>balanceCents = sum(amountCents where type='in') -
+  sum(amountCents where type='out')</code>. No UI, export or saved value may
+  carry a separate balance number. <strong>Invariant SFL-DOCUMENT.</strong> A
+  payment may be saved without a document; it is then labeled <strong>No
+  document</strong> in the row and counted in the log banner and the Audit tab.
+  A money-received entry records its method and may keep an optional proof
+  document. No document is ever required to save an entry.</p>
+  <h3>8.2 Value, entry shape and save flow</h3>
+  <pre>
+// app/StaffFundLedger.js - saveForm, entry creation
+state.entries.push({
+  id: makeEntryId(),
+  type: ui.formMode,            // 'in' = money received, 'out' = payment
+  date: validation.dateKey,     // YYYY-MM-DD inside the log year
+  amountCents: validation.amountCents,
+  note: validation.note,        // max 300 characters, required
+  receipt: receipt,             // { url, name, type, size } or null
+  moneyReceivedType: validation.moneyReceivedType, // in: 'upfront' | 'reimbursement'; out: ''
+  moneyReceivedMethod: validation.moneyReceivedMethod, // in: cash | cheque | e-transfer | bank-transfer | card | other; out: ''
+  receiptVendor: validation.receiptVendor,         // optional, AI or typed
+  receiptTotalCents: validation.receiptTotalCents, // optional, 0 when unknown
+  receiptExtractedAt: receiptExtractedAt,          // timestamp when AI read it
+  audit: null,                  // { status, reason, rulesetId, rulesSignature, irrelevancyScore, checkedAt } or null
+  createdAt: timestamp,
+  createdBy: ui.userName,
+  updatedAt: timestamp,
+  updatedBy: ui.userName
+});
+
+// app/StaffFundLedger.js - the same value also carries the rules
+state = {
+  schema: 'uniconhub-staff-fund-log',
+  version: 2,
+  year: 2026,
+  personRole: 'Coordinator',
+  rulesets: [{ id, title, role, startDate, endDate, allowedUses, allowedPlaces, ... }],
+  entries: [ ... ]
+};
+
+// app/StaffFundLedger.js - computeTotals
+inCents - outCents = balanceCents   // integer cents, never a stored field
+  </pre>
+  <ul>
+    <li><strong>Year resolution:</strong> saved year > <code>defaultYear</code> parameter > a four-digit year in the record name > current year. The year input is disabled once an entry exists.</li>
+    <li><strong>Amount parsing:</strong> accepts dot or comma decimals and thousands separators, converts to integer cents, rejects zero, negatives and values above 1,000,000.</li>
+    <li><strong>Document flow:</strong> <code>tool.requestUpload('image/*,.pdf')</code> works for payments and money received. The callback validates the returned URL (https(s) or a raster data URL for the harness) and stores only metadata. A thumbnail is rendered when the file is an image; a failed thumbnail falls back to a FILE badge. On a payment the label is <strong>Document</strong>; on money received it is <strong>Proof of money received</strong>.</li>
+    <li><strong>Optional documents:</strong> no document blocks saving. A payment with <code>receipt: null</code> shows <strong>No document</strong> in its row; the log banner and Settings chip count those payments; the Audit tab lists them. When upload is unavailable, the hint says the entry can still be saved and the upload button stays hidden.</li>
+    <li><strong>Autosave:</strong> every committed change calls <code>tool.setValue</code> then <code>tool.requestSave</code>. A form draft shows "Unsaved changes" without touching the saved value until Save is pressed.</li>
+    <li><strong>External changes:</strong> if another tab changes the value while a form is open or a save is pending, a banner appears and "Load latest" replaces the local state (and closes the draft).</li>
+    <li><strong>Delete:</strong> the first tap arms the button, the second within 3.2 seconds deletes; the timer resets the button.</li>
+  </ul>
+  <h3>8.3 Caller contract table</h3>
+  <table>
+    <tr><th>Caller</th><th>Required change</th></tr>
+    <tr><td><code>startReceiptUpload</code></td><td>Only call when <code>canAttemptUpload()</code> and not read-only; capture <code>ui.formSeq</code> so a late callback never fills a closed form.</td></tr>
+    <tr><td><code>saveForm</code></td><td>Always run the amount/date/note validation first; documents are optional and are never an error. Store the selected money-received method for <code>type='in'</code>.</td></tr>
+    <tr><td><code>renderSummary</code>, <code>renderSettings</code></td><td>Read totals from <code>computeTotals(state.entries)</code>; never keep a cached balance.</td></tr>
+    <tr><td><code>handleIncomingValue</code></td><td>Compare signatures; never apply an incoming value while the form or a pending save is dirty - show the banner instead.</td></tr>
+    <tr><td><code>applyReadOnly</code></td><td>Close the draft, hide the add actions through CSS, disable the year and every form input, keep receipts viewable.</td></tr>
+    <tr><td><code>exportCsv</code>, <code>exportPdf</code></td><td>Read only from state; PDF additionally requires <code>allowExportPdf</code> and <code>tool.requestExportPdf</code>.</td></tr>
+    <tr><td><code>app/test-harness.html</code></td><td>Keep the tool HTML template identical to <code>StaffFundLedger.html</code>; keep the QA flows and inline mode working.</td></tr>
+  </table>
+  <h3>8.4 Mobile and visual decisions</h3>
+  <ul>
+    <li>Single column, maximum 760px; the balance card comes first, then the two actions, then the form (when open), then the monthly log.</li>
+    <li>Balance card: deep teal gradient, large tabular amount, two translucent sub-cards for money in and payments; the whole card turns red when the balance is negative and states the overrun.</li>
+    <li>Rows are buttons: icon, note, meta (date, money method for money in, document state, added by, running balance) and signed amount. Month headings carry the entry count.</li>
+    <li>Settings holds the year, currency, totals, exports, document configuration note and help - so the main screen stays a log.</li>
+    <li>Editing is inline: the entry list gets a <code>.sfl-inline-form-slot</code> directly under the edited row and <code>syncFormPlacement</code> moves the form into it. Closing, saving, deleting, read-only or an external refresh moves the form back to its home container. New entries still use the form at the top, under the two action buttons, so the entry you tapped never jumps to the top of the page. Tapping a different row while the form has unsaved input, or changing the filter, shows a notice and keeps the draft.</li>
+    <li>All content text is at least 11.5px, body 16px, inputs 16px and buttons 44px high. Verified at 390px and 360px with zero overflow.</li>
+  </ul>
+
+  <h3>8.5 Use of Funds, role matching and AI checks</h3>
+  <ul>
+    <li><strong>Rulesets live in the same saved value.</strong> Each ruleset has a title, an optional role, a start date and an end date, allowed uses (one per line) and allowed places (one per line). The tool stores at most 40 rulesets per log. A ruleset with no role applies to every role.</li>
+    <li><strong>Matching.</strong> <code>rulesetForDate(dateKey)</code> keeps rulesets where <code>startDate &lt;= dateKey &lt;= endDate</code> and <code>roleMatchesRuleset</code> is true (blank role matches; otherwise exact, case-insensitive role match). When several match, a role-specific ruleset wins over an all-role one, then the latest start date wins. <code>todayRuleset()</code>, <code>upcomingRulesetsForRole()</code> and <code>pastRulesetsForRole()</code> power the three views.</li>
+    <li><strong>Admin-only management.</strong> <code>canManageRules()</code> accepts admin, owner, developer, user-manager or tenant-admin roles, or <code>effectiveAccess.isManager</code>. When the host has no <code>getUser</code>, the tool allows management only if the field is not read-only. The Manage rules subtab is hidden for everyone else; the Active and Past subtabs stay readable.</li>
+    <li><strong>Document reading.</strong> After an upload, <code>startReceiptExtraction</code> reads the file. Images go through <code>tool.requestFileBinary</code> then a size-capped data URL and <code>tool.requestAIVision</code> with <code>returnText: true</code>; PDFs go through <code>tool.requestFileContent</code>. The resulting text is sent to <code>tool.requestAI</code> with a strict JSON shape <code>{vendor,total}</code>. The two form fields are filled only when empty, the user can correct them, and saving is never blocked. If the form closes before the AI answers, a saved payment with the same document URL is updated when its vendor and total are still empty.</li>
+    <li><strong>Payment checks.</strong> <code>requestAuditFromAi</code> sends the ruleset (title, role, dates, uses, places) and the payment (date, amount, description, vendor, document total, document state) with a strict JSON shape <code>{verdict,reason,irrelevancy}</code>; verdict is <code>allowed</code> or <code>to_audit</code>, and irrelevancy is a whole number 0-100 (0 = fully relevant, 100 = completely irrelevant). An audit is applied only when the entry's <code>updatedAt</code> and the ruleset's <code>rulesSignature</code> still match. Saving a payment, editing its ruleset, changing the person role, or changing the payment clears the old audit. A payment with no matching ruleset is never audited.</li>
+    <li><strong>Audit tab.</strong> <code>renderAudit</code> is visible only when <code>canViewAudit()</code> is true (admin/owner/developer/user-manager/tenant-admin or <code>effectiveAccess.isManager</code>). It shows document coverage, amount mismatches, outside-rules payments, checked and pending counts, five irrelevancy buckets (0-20, 21-40, 41-60, 61-80, 81-100), and clickable payment rows that open the payment form.</li>
+    <li><strong>Batching and cost.</strong> A payment is checked once after save when AI is available. The admin <strong>Check payments</strong> button processes at most 25 pending payments sequentially and shows progress; it never runs in the background.</li>
+    <li><strong>AI settings.</strong> The tool parameter <code>allowAi</code> (default yes) turns the feature on at the tool level. The field settings must also allow AI (<code>allowAi</code>), AI vision (<code>allowAiVision</code>) and file content for PDF receipts (<code>allowFileContent</code>); reading receipt images through the parent needs file fetch (<code>allowFileFetch</code>). Every missing capability produces a plain-language status and leaves manual entry available.</li>
+  </ul>
+
+  <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
+  <table>
+    <tr><th>Scenario</th><th>Outcome</th></tr>
+    <tr><td>Save a payment with no document and uploads available</td><td>The payment is saved with <code>receipt: null</code>; its row shows <strong>No document</strong>; the log banner, Settings chip and Audit tab count it.</td></tr>
+    <tr><td>Document upload reports a configuration error</td><td>The error and a hint that the entry can still be saved are shown; the upload button hides; Save writes the entry with <code>receipt: null</code>.</td></tr>
+    <tr><td>Document upload reports a network/size error (not configuration)</td><td>The error is shown; the user retries or picks another file, or saves without a document.</td></tr>
+    <tr><td>Document URL does not start with http(s) or a raster data URL</td><td>The document is discarded on normalization; the entry can still be saved and is counted as no document.</td></tr>
+    <tr><td>Amount is empty, zero, negative or above 1,000,000</td><td>Field error; no entry is written.</td></tr>
+    <tr><td>Date is empty or outside the log year</td><td>Field error "Pick a date in YYYY."; no entry is written.</td></tr>
+    <tr><td>Description is empty</td><td>Field error "Add a short description."; no entry is written.</td></tr>
+    <tr><td>Delete is tapped once</td><td>Button arms as "Tap again to delete"; nothing is removed for 3.2 seconds.</td></tr>
+    <tr><td>Delete is tapped twice within the timer</td><td>The entry is removed, totals/lists re-render and the value is saved.</td></tr>
+    <tr><td><code>tool.requestSave</code> is denied or missing</td><td>The value is still staged with <code>tool.setValue</code>; the badge shows "Draft - use Save" and one notice explains it.</td></tr>
+    <tr><td>Another tab changes the log while the form is open</td><td>The external banner appears; the draft is not overwritten. "Load latest" closes the draft and applies the new value.</td></tr>
+    <tr><td>Read-only is on</td><td>Add actions are hidden; inputs are disabled; entries open as read-only details with View receipt; the year is locked.</td></tr>
+    <tr><td>Year is changed while entries exist</td><td>The input is disabled (and the change handler reverts any programmatic attempt).</td></tr>
+    <tr><td>PDF export is not allowed</td><td>The Export PDF button is disabled and the hint says the parameter must be enabled; CSV still works.</td></tr>
+    <tr><td>Receipt image thumbnail cannot load</td><td>The preview shows a FILE badge instead of a broken image; View still opens the URL.</td></tr>
+    <tr><td>Saved value is corrupt or has an invalid entry</td><td>Invalid entries are dropped by <code>normalizeEntry</code>; the tool still boots and the remaining valid entries are shown.</td></tr>
+    <tr><td>Log approaches 1 MB</td><td>At 800,000 characters one warning is shown; receipts are URLs only, so normal yearly logs stay far below it.</td></tr>
+    <tr><td>AI is off (tool parameter or field setting)</td><td>No receipt reading and no payment checks. The receipt details block still accepts manual vendor/total; Settings says AI is off; saving works normally.</td></tr>
+    <tr><td>Receipt is an image but AI vision or file fetch is off</td><td>The status explains which capability is missing; the vendor/total stay manual; the payment can still be saved.</td></tr>
+    <tr><td>Receipt is a PDF but file content reading is off</td><td>The status says PDF text reading is not enabled; the vendor/total stay manual; the payment can still be saved.</td></tr>
+    <tr><td>AI returns no vendor or no total</td><td>The status says no value could be read; nothing is invented; the fields stay empty and editable.</td></tr>
+    <tr><td>AI extraction answers after the form was saved or closed</td><td>If a saved payment uses the same receipt URL and still has empty vendor and total, they are filled once, the audit is cleared and re-run; otherwise the answer is discarded.</td></tr>
+    <tr><td>Payment check AI fails or returns an invalid verdict</td><td>No audit is stored. The payment stays pending in the Payment checks summary and can be retried with the admin batch.</td></tr>
+    <tr><td>No ruleset covers the payment date or role</td><td>The payment is saved without an audit label and is not counted as pending.</td></tr>
+    <tr><td>Ruleset is edited, deleted, or the person role changes</td><td>Audits tied to the old ruleset signature or role are cleared; the check button appears for the affected payments.</td></tr>
+    <tr><td>A non-admin opens Use of Funds</td><td>Active rules and Past rules are readable; the Manage rules subtab is hidden; the person role input is disabled.</td></tr>
+    <tr><td>Ruleset has no title, a missing/invalid date, start after end, or no uses and no places</td><td>An inline ruleset error is shown; nothing is saved; the form stays open.</td></tr>
+    <tr><td>More than 40 rulesets</td><td>The save is refused with a clear limit message; existing rulesets stay unchanged.</td></tr>
+    <tr><td>Money received is saved with cash or another method</td><td>The method is stored and shown in the row, CSV and PDF; the proof document is optional and can be omitted.</td></tr>
+    <tr><td>Money-received proof upload fails</td><td>The upload error is shown; the money-in entry can still be saved without the proof document.</td></tr>
+    <tr><td>Payment amount differs from the document total</td><td>The payment saves normally; the Audit tab counts it in <strong>Document amount differs</strong> and shows both amounts side by side.</td></tr>
+    <tr><td>AI audit returns no irrelevancy score</td><td>The audit verdict and reason are stored; the payment appears under <strong>Not scored yet</strong> in the Audit tab instead of a bucket.</td></tr>
+    <tr><td>A non-admin opens the Audit tab</td><td>The Audit tab is hidden; the tool stays on the log/rules views. A read-only admin can still view the Audit tab.</td></tr>
+    <tr><td>Admin clicks an audit row</td><td>The log opens with that payment's edit form, so the document or amount can be fixed immediately.</td></tr>
+  </table>
+
+  <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
+  <table>
+    <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
+    <tr><td>L-01</td><td>Document upload needs <code>allowUpload: 'yes'</code> and the CMS storage service.</td><td>Without it, entries are saved without a document and counted as no document; nothing is blocked.</td><td>Accepted - configuration note in Settings; idea I-SFL-02</td></tr>
+    <tr><td>L-02</td><td>AI receipt reading is optional and configuration-dependent.</td><td>Images need <code>allowAiVision</code> and <code>allowFileFetch</code>; PDFs need <code>allowFileContent</code>; without them the vendor and total are typed by hand.</td><td>Addressed in build -3 - idea I-SFL-02, D-SFL-27</td></tr>
+    <tr><td>L-03</td><td>No categories, departments, budget lines or approval workflow.</td><td>The log is a ledger, not a finance system.</td><td>Deferred - ideas I-SFL-03 and I-SFL-10</td></tr>
+    <tr><td>L-04</td><td>One currency per log.</td><td>A multi-currency fund would need one log per currency.</td><td>Accepted - D-SFL-18</td></tr>
+    <tr><td>L-05</td><td>One year per CMS object; a new year means a new object.</td><td>No cross-year totals inside one tool instance.</td><td>Accepted - D-SFL-01; idea I-SFL-01 covers carry-over</td></tr>
+    <tr><td>L-06</td><td>No opening/carry-over balance from a previous year.</td><td>The first money-in entry of the year must include the carry-over if one exists.</td><td>Open question Q-02 / idea I-SFL-01</td></tr>
+    <tr><td>L-07</td><td>Receipt files are not deleted from CMS storage when an entry is deleted.</td><td>An orphan file can remain in storage.</td><td>Accepted - storage lifecycle is out of scope</td></tr>
+    <tr><td>L-08</td><td>PDF export is a print-ready HTML page, not a native PDF file.</td><td>The user chooses Save as PDF in the print dialog.</td><td>Accepted - same pattern as the other tools in this repo</td></tr>
+    <tr><td>L-09</td><td>No offline mode and no browser storage.</td><td>A reload before the CMS save loses an uncommitted draft.</td><td>Accepted - CMS save is the source of truth</td></tr>
+    <tr><td>L-10</td><td>No search across entries.</td><td>Long years are browsed by month/filter only.</td><td>Deferred - idea I-SFL-08</td></tr>
+    <tr><td>L-11</td><td>AI payment checks are advisory, not an approval workflow.</td><td>A payment labeled <strong>To be audited</strong> still needs a human decision; the tool does not record who approved it or why.</td><td>Accepted - D-SFL-26; a human review stays outside the tool</td></tr>
+    <tr><td>L-12</td><td>Rulesets live inside the yearly log.</td><td>A new year starts with no rulesets unless an admin re-creates them or copies the value.</td><td>Open question Q-09</td></tr>
+    <tr><td>L-13</td><td>AI calls cost money and time; there is no background worker.</td><td>A saved payment is checked once; a recheck is a manual admin action limited to 25 payments per batch.</td><td>Accepted - D-SFL-30</td></tr>
+    <tr><td>L-14</td><td>Receipt images must be JPEG, PNG, WebP, GIF or BMP for AI vision.</td><td>A HEIC photo cannot be read by AI; the user can still save the payment and type the details.</td><td>Accepted - manual fallback</td></tr>
+    <tr><td>L-15</td><td>Password-protected or image-only PDFs may return no text.</td><td>AI extraction cannot read them; manual vendor/total entry remains.</td><td>Accepted - manual fallback</td></tr>
+    <tr><td>L-16</td><td>Document amount mismatches may be legitimate (tip, partial payment, split receipt).</td><td>The Audit tab flags the difference but does not decide whether it is wrong; a human checks it.</td><td>Accepted - D-SFL-33</td></tr>
+    <tr><td>L-17</td><td>The irrelevancy score is an AI estimate, not a rule engine result.</td><td>Payments can land in the wrong bucket; the score is a triage aid and is never used to block or approve a payment.</td><td>Accepted - risks R-SFL-11 and R-SFL-16</td></tr>
+  </table>
+
+  <h2 id="sec-decisions">11. Decision register</h2>
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
+    <tr><td>D-SFL-01</td><td>2026-12-08</td><td>One CMS object covers exactly one year of one staff fund.</td><td>Matches the owner's "yearly log" request; keeps the object small and the flow simple. A new year is a new object.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-02</td><td>2026-12-08</td><td>Everything lives in <code>tool.setValue</code>; no <code>requestObjects</code>, no external storage, no fetch.</td><td>Zero admin configuration and no extra object types; a yearly log fits comfortably below the 1 MB document limit.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-03</td><td>2026-12-08</td><td>Amounts are stored as integer cents; the balance is computed from entries and never stored.</td><td>Prevents floating-point drift and guarantees the displayed balance always matches the log.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-04</td><td>2026-12-08</td><td>A receipt is required for a payment by default (<code>requireReceipt = yes</code>).</td><td>Receipts are the purpose of the tool; the default enforces the owner's rule.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-05</td><td>2026-12-08</td><td>The only receipt bypass is the explicit <strong>Save without receipt</strong> button, shown when the upload channel reports a configuration error.</td><td>Never leaves a user trapped in a field where uploads are not enabled; the bypass is visible and the entry is flagged.</td><td class="status-adopted">Adopted (risk R-SFL-03)</td></tr>
+    <tr><td>D-SFL-06</td><td>2026-12-08</td><td>Only receipt URL, name, type and size are stored, never the binary.</td><td>Keeps the CMS document small; the CMS storage owns the file.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-07</td><td>2026-12-08</td><td>Amount, date and a short description are required on every entry; the note is capped at 300 characters.</td><td>A ledger without a description is not auditable; the cap keeps the log compact.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-08</td><td>2026-12-08</td><td>One currency per log from the <code>defaultCurrency</code> parameter, default CAD.</td><td>A staff fund is normally single-currency; a parameter keeps it tenant-neutral.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-09</td><td>2026-12-08</td><td>Year resolution order: saved value, then <code>defaultYear</code>, then a year in the record name, then the current year. The year locks after the first entry.</td><td>Works with no configuration and prevents accidentally mixing two years in one object.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-10</td><td>2026-12-08</td><td>The main screen has exactly two primary actions: Money received and New payment.</td><td>The owner asked for two simple things; everything else stays in Settings.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-11</td><td>2026-12-08</td><td>Mobile-first single column, teal balance card, red negative state, 16px body and at least 44px tap targets.</td><td>Receipts are captured on phones; readability and tap size matter more than density.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-12</td><td>2026-12-08</td><td>The log is grouped by month, newest first, and each row shows the running balance after that entry.</td><td>Makes the year scannable and lets a supervisor follow the balance through time.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-13</td><td>2026-12-08</td><td>Filters: All, Money in, Payments.</td><td>The two entry types are the only distinction the owner asked for; extra filters would add density.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-14</td><td>2026-12-08</td><td>Committed changes autosave with <code>setValue</code> + <code>requestSave</code>; the form draft shows "Unsaved changes" until Save.</td><td>No data loss on the CMS save path; the user still has an explicit Save for the form.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-15</td><td>2026-12-08</td><td>Delete needs two taps within 3.2 seconds; there is no bulk delete.</td><td>Protects real financial records from a single accidental tap.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-16</td><td>2026-12-08</td><td>Read-only is driven by <code>tool.isReadOnly</code>; viewers can read entries and open receipts but cannot change anything.</td><td>The CMS host owns the permission model; the tool must not invent a second one.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-17</td><td>2026-12-08</td><td>CSV export always works; PDF export is optional through <code>allowExportPdf</code> and <code>tool.requestExportPdf</code>.</td><td>CSV covers data use; PDF covers printing without forcing an extra permission.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-18</td><td>2026-12-08</td><td>Payments without a receipt are counted in Settings and named in a banner above the log.</td><td>Keeps the accountability gap visible without blocking the ledger.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-19</td><td>2026-12-08</td><td>No AI and no OCR in version 1.</td><td>The tool must work with zero gateway configuration; receipt reading is a future idea.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-20</td><td>2026-12-08</td><td>The harness carries mock CMS SDK, sample data, two automated QA flows and inline-JS mode.</td><td>Every core flow can be verified without a CMS tenant; inline mode exercises the real tokenizer path.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-21</td><td>2026-12-08</td><td>Visible build badge and per-file build stamps.</td><td>Proves which build the CMS is running; required by the global tool rules.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-22</td><td>2026-12-08</td><td>No external scripts, styles, fonts or network calls; no localStorage or sessionStorage.</td><td>Sandbox safety and predictable behavior inside the CMS iframe.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-23</td><td>2026-12-08</td><td>An edit form opens inline directly under the edited entry; new-entry forms keep the home position under the two action buttons.</td><td>Removes the scroll-to-top / scroll-back cycle on phones. The form is moved home on close/save/delete/read-only/external refresh; tapping another row or changing the filter while the form has unsaved input is blocked with a notice.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-24</td><td>2026-12-08</td><td>Money received records whether it arrived <strong>upfront</strong> or as a <strong>reimbursement</strong>; upfront is the default.</td><td>The owner asked for both cases. The flag is stored per entry and shown in the row, CSV and PDF; it does not change the balance.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-25</td><td>2026-12-08</td><td>Use of Funds is a third top-level tab with Active rules, Past rules and an admin-only Manage rules subtab. Rulesets have a title, optional role, start/end dates, allowed uses and allowed places.</td><td>The owner asked for admin-written rulesets with start/end dates and role changes, plus active and old subtabs. Rules live in the yearly object so the log is self-contained.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-26</td><td>2026-12-08</td><td>AI marks a payment <strong>To be audited</strong> only when its ruleset verdict is not clearly allowed. The label is advisory and clears when the payment, ruleset or role changes.</td><td>The owner asked for payments to be labeled when they may fall outside the rules. An AI label is a prompt for a human check, never an automatic rejection.</td><td class="status-adopted">Adopted (risk R-SFL-07)</td></tr>
+    <tr><td>D-SFL-27</td><td>2026-12-08</td><td>AI reads only the vendor and the receipt total from a receipt. Both fields are optional, editable and never block saving; manual entry is always available.</td><td>The owner explicitly did not want the fields forced. Reading them saves typing without making AI a gate.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-28</td><td>2026-12-08</td><td>The person role lives in Settings. A ruleset with a blank role applies to everyone; otherwise the role must match exactly (case-insensitive).</td><td>The owner mentioned role changes. One current role per log keeps matching understandable; historical rulesets keep their own role.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-29</td><td>2026-12-08</td><td>Only admins, owners, developers, user-managers, tenant-admins or <code>effectiveAccess.isManager</code> can change rulesets or the person role.</td><td>Rules define what can be paid; everyone can read them, but a normal editor must not rewrite them.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-30</td><td>2026-12-08</td><td>Each payment stores the audit verdict with the ruleset id and signature. A manual recheck runs sequentially over at most 25 pending payments.</td><td>Prevents stale verdicts when rules change and keeps AI cost and latency bounded.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-31</td><td>2026-12-08</td><td>Money received records a method (cash, cheque, e-transfer, bank transfer, card, other; default cash) and may keep a proof document such as a screenshot, cheque photo, bank slip or PDF.</td><td>The owner needs to know how the money arrived. Cash often has no proof, so the document is optional and does not block the entry.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-32</td><td>2026-12-08</td><td>No document is required for a payment. A payment without one is saved normally and labeled <strong>No document</strong> in its row, the log banner, the Settings count and the Audit tab.</td><td>A lost or unavailable document must not trap the user. The missing evidence stays visible instead of blocking the ledger.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-SFL-33</td><td>2026-12-08</td><td>Add an admin-only <strong>Audit</strong> tab with document coverage, amount mismatch, outside-rules counts and five irrelevancy buckets (0-20 to 81-100). AI returns an irrelevancy score from 0 (fully relevant) to 100 (completely irrelevant).</td><td>Gives the owner one review screen without exposing it to editors. The score is triage, not an approval, and the tab links each row back to the payment.</td><td class="status-adopted">Adopted (risks R-SFL-11, R-SFL-16)</td></tr>
+    <tr><td>D-SFL-34</td><td>2026-12-08</td><td>Rename the tool to <strong>Staff Fund Ledger</strong>: folder, app files, harness, docs and user copy. The saved-data schema id stays <code>uniconhub-staff-fund-log</code>.</td><td>The new name is clearer and more distinctive. Keeping the old schema id preserves every existing saved fund record, so the rename does not orphan data.</td><td class="status-adopted">Adopted (build -5)</td></tr>
+  </table>
+
+  <h2 id="sec-maintenance">12. Maintenance rules</h2>
+  <ol>
+    <li><strong>This document is the single source of truth for every decision
+    about this tool.</strong> Every decision is recorded in section 11 with
+    a date, and the affected section is updated in the same change as the
+    code. A decision that is not in the register did not happen.</li>
+    <li>Rollback of a decision = mark it "Reversed (date)" with reason; never
+    delete rows.</li>
+    <li>Review every change against invariant SFL-BALANCE: the balance must
+    stay derived from the entries and never become a stored field.</li>
+    <li>Never introduce a path that bypasses the receipt validation except
+    the explicit save-without-receipt button (D-SFL-05).</li>
+    <li>Keep the tool markup inside <code>app/test-harness.html</code>
+    identical to <code>app/StaffFundLedger.html</code>; rerun the harness QA
+    flows (<code>?qa=flow</code> and <code>?qa=upload-error</code>) after every
+    tool change and record the result in section 17.</li>
+    <li>Bump <code>TOOL_BUILD</code> and the per-file stamps on every code
+    change, even when only one of the three files changes.</li>
+    <li>Global naming rule: any update - code or documentation - MUST use
+    understandable, self-explanatory names. No cryptic abbreviations. Existing
+    misleading names are renamed when their code is touched.</li>
+  </ol>
+
+  <h2 id="sec-checklist">13. Implementation checklist</h2>
+  <table>
+    <tr><th>#</th><th>Change</th><th>File</th></tr>
+    <tr><td>1</td><td>Body markup: top bar, balance card, two actions, entry form, log, Settings, footer.</td><td><code>app/StaffFundLedger.html</code> - DONE</td></tr>
+    <tr><td>2</td><td>Mobile-first CSS with the teal balance card, negative state, receipt block, log rows and 390px rules.</td><td><code>app/StaffFundLedger.css</code> - DONE</td></tr>
+    <tr><td>3</td><td>Value schema, normalization, integer cents, totals.</td><td><code>app/StaffFundLedger.js</code> - DONE</td></tr>
+    <tr><td>4</td><td>Form validation, save, edit, two-tap delete and year lock.</td><td><code>app/StaffFundLedger.js</code> - DONE</td></tr>
+    <tr><td>5</td><td>Receipt upload, preview, view, replace, remove, missing receipt flags and explicit bypass.</td><td><code>app/StaffFundLedger.js</code> - DONE</td></tr>
+    <tr><td>6</td><td>Autosave, draft badge, external-change banner and read-only behavior.</td><td><code>app/StaffFundLedger.js</code> - DONE</td></tr>
+    <tr><td>7</td><td>CSV and optional PDF export.</td><td><code>app/StaffFundLedger.js</code> - DONE</td></tr>
+    <tr><td>8</td><td>Build badge, per-file stamps, params and output schema.</td><td>All three app files - DONE</td></tr>
+    <tr><td>9</td><td>Mock SDK, sample year, QA flows and inline mode.</td><td><code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>10</td><td>SSOT and the documentation scaffold.</td><td><code>docs/</code> - DONE (satellites still scaffolds)</td></tr>
+    <tr><td>11</td><td>Upfront / reimbursement choice on money received, stored and shown in rows, CSV and PDF.</td><td><code>app/StaffFundLedger.html/.css/.js</code> - DONE</td></tr>
+    <tr><td>12</td><td>Use of Funds tab: rulesets, Active/Past/Manage subtabs, role matching, person role, admin gating.</td><td><code>app/StaffFundLedger.html/.css/.js</code> - DONE</td></tr>
+    <tr><td>13</td><td>AI receipt vendor/total extraction, payment audit labels and the admin recheck batch.</td><td><code>app/StaffFundLedger.js</code>, harness AI stubs - DONE</td></tr>
+    <tr><td>14</td><td>Money-received method and optional proof document; payment documents optional with a No document label.</td><td><code>app/StaffFundLedger.html/.css/.js</code> - DONE</td></tr>
+    <tr><td>15</td><td>Admin Audit tab with document, amount-mismatch, outside-rules and irrelevancy bucket counts.</td><td><code>app/StaffFundLedger.html/.css/.js</code> - DONE</td></tr>
+    <tr><td>16</td><td>AI irrelevancy score in the audit prompt, value and edit box.</td><td><code>app/StaffFundLedger.js</code> - DONE</td></tr>
+    <tr><td>17</td><td>Rename the tool, files, harness and docs to Staff Fund Ledger; keep the saved-data schema id stable.</td><td>Tool folder, <code>app/StaffFundLedger.*</code>, docs - DONE</td></tr>
+  </table>
+
+  <h2 id="sec-questions">14. Open questions</h2>
+  <p>Decision points we resolve together before or during implementation.
+  Every answer becomes a dated row in section 11.</p>
+  <ol>
+    <li><strong>Q-01: can a payment be saved without a receipt and completed later?</strong> Current answer: no, except the explicit upload-unavailable path. If supervisors often pay first and collect the receipt later, a "receipt pending" state may be needed.</li>
+    <li><strong>Q-02: is there an opening balance carried over from the previous year?</strong> Current answer: no separate field; the first money-in entry should include it. A dedicated opening balance would make yearly hand-over clearer.</li>
+    <li><strong>Q-03: should payments carry categories or departments?</strong> Not in version 1. This matters if one fund covers several events and the owner wants per-event totals.</li>
+    <li><strong>Q-04: should multiple receipts be allowed per payment?</strong> Version 1 stores one receipt per payment. Split payments or combined receipts would need a list.</li>
+    <li><strong>Q-05: should the log be one object for many years instead of one per year?</strong> Version 1 follows the owner's "yearly log" wording. A multi-year object would simplify carry-over but complicate the year lock.</li>
+    <li><strong>Q-06: should PDF export be enabled by default?</strong> It is off by default because it needs <code>tool.requestExportPdf</code>; CSV always works.</li>
+    <li><strong>Q-07: should the balance card show the currency code as well as the symbol?</strong> Currently the symbol is on the main screen and the code (for example CAD) is in Settings.</li>
+    <li><strong>Q-08: should a reimbursement require proof of the original spend?</strong> Currently a money-received reimbursement has no receipt block. If the fund must prove the purchase, reimbursement could accept an optional receipt or require one.</li>
+    <li><strong>Q-09: should rulesets carry over to the next yearly log?</strong> Currently rules live in the year's object, so a new year starts empty. A copy-forward step or a shared rules object would avoid re-typing.</li>
+    <li><strong>Q-10: is "Staff Fund Ledger" the right name?</strong> Answered by D-SFL-34: yes. The folder, app files, harness and docs were renamed to Staff Fund Ledger, while the saved-data schema id stays <code>uniconhub-staff-fund-log</code> for existing records.</li>
+    <li><strong>Q-11: should the document amount comparison allow a small tolerance?</strong> It currently requires an exact match, so a tip or split payment is flagged. A tolerance or an "amount difference reason" field would reduce noise.</li>
+  </ol>
+
+  <h2 id="sec-tasklist">15. Development task list</h2>
+  <p>Ordered backlog, developed one by one. Tasks are grouped into
+  <strong>release groups</strong>: a group either ships in ONE push (the badge
+  says so) or is a related set that must not be broken across releases.
+  Click a task to expand its full details. Tick the checkbox when a task is
+  done - progress is remembered by the browser per document and shown in the
+  sidebar.</p>
+
+  <p class="note"><strong>Profile usage management task type.</strong> When
+  this tool exposes a <code>profileConfig</code> parameter or a
+  <code>profiles/</code> preset library, add a release group with
+  <code>data-release-group="profile-usage"</code> and put
+  <code>data-task-type="profile-usage"</code> on every task in that group.
+  The group covers: registering selected profiles in section 4.1, keeping
+  <code>docs/profiles.html</code> and the test-harness preset selector in
+  sync, and testing segment switching plus answer preservation. See the
+  commented sample below.</p>
+
+  <div class="dor-dod-grid">
+    <div class="dor-dod-box">
+      <strong>Definition of READY</strong> - a task starts only when:
+      <ul>
+        <li>Its requirement is written in section 6.</li>
+        <li>Options are evaluated and the decision is logged (section 11).</li>
+        <li>It belongs to exactly one release group.</li>
+      </ul>
+    </div>
+    <div class="dor-dod-box">
+      <strong>Definition of DONE</strong> - a group is done only when:
+      <ul>
+        <li>All its tasks are checked.</li>
+        <li>Its open risks are solved or accepted (section 18).</li>
+        <li>Tests you chose to track pass (if any).</li>
+        <li>The document version is bumped and PUSH READY shows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <ul>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the
+    core guarantee; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong
+    benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap
+    cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> -
+    unclear benefit or a product decision is required; see section 14.</li>
+  </ul>
+
+  <!-- Auto-updated by ssot.js: done / waiting percentages of ALL tasks below. -->
+  <div class="task-stats-bar">
+    <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
+    <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
+  </div>
+
+  <!-- TEMPLATE: copy one .task-group block per release group. The group name,
+       the "ships together" reason, and the tasks inside form one unit.
+       Badge variants: "ONE PUSH - do not split" for groups that must ship in
+       a single push, or "RELATED - do not split" for groups that must not be
+       broken across releases.
+       data-group-status: planned | in-progress | testing | pushed.
+       PUSH READY is computed automatically by ssot.js. -->
+  <!-- PROFILE USAGE TASK TYPE SAMPLE (commented out - uncomment only when
+       this tool has profileConfig or profiles/). Keep the data-task-type
+       attribute on each task so reports can find profile-usage work.
+  <section class="task-group" data-release-group="profile-usage" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Profile usage management</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="profile-usage">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="profile-usage"></div></div>
+    <p class="task-group-note">Why these belong together: the profile register,
+    the copy page, the harness preset and the application configuration must
+    tell the same story.</p>
+    <div class="task-item" data-task-id="T-PU-01" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-01</span><span class="task-title">Register profile usage in section 4.1</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-01 as done" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> nobody can tell which preset an application uses.</p><p><strong>How we will solve it:</strong> fill every row in section 4.1 with mode, segments, status and decision id.</p><p><strong>Files:</strong> <code>docs/ssot.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-PU-02" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-02</span><span class="task-title">Keep profiles page and harness preset in sync</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-02 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> run <code>npm run docs:profiles -- &lt;Tool&gt;</code> and <code>node app/build-harness-presets.js</code> after every preset change.</p><p><strong>Files:</strong> <code>profiles/index.json</code>, <code>docs/profiles.html</code>, <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-PU-03" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-03</span><span class="task-title">Test segment switching and answer preservation</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-03 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> load the preset in the harness, switch every segment, verify the visible form and that saved values remain in the record.</p><p><strong>Files:</strong> <code>app/qa-segments.js</code>, <code>app/qa-presets.js</code></p></div></details>
+    </div>
+  </section>
+  END PROFILE USAGE TASK TYPE SAMPLE -->
+
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy a sample,
+       uncomment it, and edit).
+  <section class="task-group" data-release-group="[GROUP-KEY]" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: [Group name]</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="[GROUP-KEY]">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="[GROUP-KEY]"></div></div>
+    <p class="task-group-note">Why these belong together: [the shared dependency -
+    e.g. "T-01 changes the protocol; T-02 and T-03 adapt every caller.
+    Publishing T-01 alone breaks all writers."]</p>
+
+    TEMPLATE (inside the commented sample): one .task-item block per task.
+    data-task-id must be unique across the whole document; data-group matches
+    the group key above. data-task-status: not-started | in-progress | ignored.
+    Done is the checkbox. The status chip is rendered by ssot.js.
+    PERMANENT DONE: write data-task-status="done" on the task div (or
+    checked="checked" on the checkbox) to mark it done for every browser;
+    npm run rel does this for pushed groups.
+    <div class="task-item" data-task-id="T-01" data-group="[GROUP-KEY]" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">[Short task name - the main name]</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> [why this task exists]</p>
+          <p><strong>How we will solve it:</strong> [approach, files]</p>
+          <p><strong>Benefit:</strong> [what the user or system gains]</p>
+          <p><strong>Files:</strong> <code>[file paths]</code></p>
+          <p><strong>Status:</strong> [edit data-task-status above - the chip updates automatically]</p>
+        </div>
+      </details>
+    </div>
+
+    TEMPLATE (inside the commented sample): duplicate the .task-item block above for T-02, T-03, ...
+  </section>
+  END OF TEMPLATE SAMPLE -->
+
+  <section class="task-group" data-release-group="sfl-core" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Core ledger</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-core">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-core"></div></div>
+    <p class="task-group-note">Why these belong together: the value shape, the balance, both entry forms, edit/delete and the log are one ledger; shipping one without the others leaves an unusable screen.</p>
+    <div class="task-item" data-task-id="T-SFL-01" data-group="sfl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-01</span><span class="task-title">Value schema, normalization and integer cents</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-01 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a reliable saved shape without floating-point drift.</p><p><strong>How we will solve it:</strong> <code>{ schema, version, year, entries[], updatedAt }</code>; every entry stores <code>amountCents</code>; invalid legacy entries are dropped.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-02" data-group="sfl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-02</span><span class="task-title">Derived balance and summary card</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-02 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the remaining balance must always equal money in minus payments.</p><p><strong>How we will solve it:</strong> <code>computeTotals</code> + <code>renderSummary</code>; negative balance turns the card red and states the overrun.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.css</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-03" data-group="sfl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-03</span><span class="task-title">Money received form</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-03 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> recording money added to the fund in a few taps.</p><p><strong>How we will solve it:</strong> amount, date and description; no receipt block; save closes the form and updates the log.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.html</code>, <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-04" data-group="sfl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-04</span><span class="task-title">Payment form with required receipt</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-04 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> every payment carries proof.</p><p><strong>How we will solve it:</strong> the same form plus the receipt block; <code>validationForForm</code> blocks a payment without a receipt when <code>requireReceipt = yes</code>.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-05" data-group="sfl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-05</span><span class="task-title">Edit any entry inline under its row and two-tap delete</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-05 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> mistakes must be fixable without deleting the whole log or scrolling to the top.</p><p><strong>How we will solve it:</strong> row click opens the form in a slot directly under that row; delete arms on the first tap and removes on the second within 3.2 seconds; closing or saving returns the form to its home container.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.css</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-06" data-group="sfl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-06</span><span class="task-title">Month-grouped log, running balance and filters</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-06 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a supervisor must scan the year quickly.</p><p><strong>How we will solve it:</strong> descending month groups, signed amounts, per-row running balance, and All / Money in / Payments filters.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.css</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="sfl-receipts" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Receipts</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-receipts">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-receipts"></div></div>
+    <p class="task-group-note">Why these belong together: upload, preview, the missing-receipt flags and the explicit bypass are one accountability story.</p>
+    <div class="task-item" data-task-id="T-SFL-07" data-group="sfl-receipts" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-07</span><span class="task-title">Upload, preview, view, replace and remove a receipt</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-07 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the receipt must be captured with the payment on a phone.</p><p><strong>How we will solve it:</strong> <code>tool.requestUpload('image/*,.pdf')</code>; image thumbnail with a FILE fallback; View through <code>tool.openUrl</code>; replace/remove before saving.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-08" data-group="sfl-receipts" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-08</span><span class="task-title">Missing-receipt banner and Settings count</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-08 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a gap must be visible without opening every payment.</p><p><strong>How we will solve it:</strong> a banner above the log and a warning chip in Settings, both derived from entries with <code>receipt: null</code>.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-09" data-group="sfl-receipts" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-09</span><span class="task-title">Explicit save-without-receipt path</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-09 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a field without upload support would otherwise block every payment.</p><p><strong>How we will solve it:</strong> on a configuration-type upload error, show \"Save without receipt\"; only that button calls <code>saveForm(true)</code>, and the payment is counted as missing.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="sfl-data" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Data safety and permissions</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-data">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-data"></div></div>
+    <p class="task-group-note">Why these belong together: autosave, external-change handling, read-only and the year lock all decide whether a saved financial record can be trusted.</p>
+    <div class="task-item" data-task-id="T-SFL-10" data-group="sfl-data" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-10</span><span class="task-title">Autosave with draft and saved badge</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-10 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> no committed change may wait for the CMS Save click.</p><p><strong>How we will solve it:</strong> <code>setValue</code> + <code>requestSave</code>; the badge shows Not saved yet / Unsaved changes / Saving / Saved / Draft / Could not save.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-11" data-group="sfl-data" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-11</span><span class="task-title">External-change banner</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-11 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> another tab must not silently overwrite a draft.</p><p><strong>How we will solve it:</strong> signature compare in <code>handleIncomingValue</code>; a dirty form or pending save shows the banner and \"Load latest\" applies the new value and closes the draft.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-12" data-group="sfl-data" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-12</span><span class="task-title">Read-only viewer mode</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-12 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> viewers must not change financial records.</p><p><strong>How we will solve it:</strong> <code>tool.isReadOnly</code> plus <code>onReadonlyChange</code>; hides the add actions, disables inputs and the year, keeps receipts viewable.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.css</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-13" data-group="sfl-data" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-13</span><span class="task-title">Year resolution and lock</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-13 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a log must never mix two years.</p><p><strong>How we will solve it:</strong> saved > <code>defaultYear</code> > record-name year > current year; the year input locks after the first entry.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="sfl-export" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Exports</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-export">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-export"></div></div>
+    <p class="task-group-note">Why these belong together: both exports must read the same derived totals and the same entries.</p>
+    <div class="task-item" data-task-id="T-SFL-14" data-group="sfl-export" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-14</span><span class="task-title">CSV export</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-14 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the year data must leave the tool for books or checks.</p><p><strong>How we will solve it:</strong> a BOM-prefixed CSV with Date, Type, Description, Amount, Currency, Receipt, Added by, Updated at, downloaded with a Blob.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-15" data-group="sfl-export" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-15</span><span class="task-title">Optional PDF export</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-small">Very small thing</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-15 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a supervisor may want a printable year sheet.</p><p><strong>How we will solve it:</strong> <code>buildPdfHtml</code> + <code>tool.requestExportPdf</code>, gated by <code>allowExportPdf</code>; the page is opened with <code>tool.openUrl</code>.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="sfl-qa" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Harness and verification</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-qa">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-qa"></div></div>
+    <p class="task-group-note">Why these belong together: the harness, the two QA flows and the visual/rules checks are the evidence that the tool works before a real CMS pass.</p>
+    <div class="task-item" data-task-id="T-SFL-16" data-group="sfl-qa" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-16</span><span class="task-title">Harness mock, sample year and inline mode</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-16 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> no tenant is needed to test the tool.</p><p><strong>How we will solve it:</strong> localStorage mock SDK, 8-entry sample, role/read-only switches, <code>?sample=1</code>, <code>?fresh=1</code>, <code>?uploadError=1</code>, <code>?save=deny</code> and <code>?inlinejs=1</code>.</p><p><strong>Files:</strong> <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-17" data-group="sfl-qa" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-17</span><span class="task-title">QA flow: add, validate, upload, edit, delete, settings, read-only</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-17 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the core flow must be re-provable in one command.</p><p><strong>How we will solve it:</strong> <code>?qa=flow</code> runs 41 assertions (add, optional document, upload, inline edit, delete, filters, settings, CSV, PDF, read-only) and prints PASS/FAIL in the harness panel.</p><p><strong>Files:</strong> <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-18" data-group="sfl-qa" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-18</span><span class="task-title">QA flow: upload unavailable and explicit bypass</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-18 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the bypass must never appear without an upload failure.</p><p><strong>How we will solve it:</strong> <code>?qa=upload-error&amp;uploadError=1</code> runs 4 assertions covering the error message, the bypass, the saved <code>receipt: null</code> and the missing-receipt banner.</p><p><strong>Files:</strong> <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-19" data-group="sfl-qa" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-19</span><span class="task-title">390px and 360px visual pass plus rules check</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-19 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a mobile-first tool must be checked at phone widths.</p><p><strong>How we will solve it:</strong> headless screenshots at 390px and 360px for the log, payment form and settings; the repo rules checker shows only the known optional-param advisory.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.css</code>, compliance report</p></div></details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="sfl-rules" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Use of Funds, roles and AI checks</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-rules">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-rules"></div></div>
+    <p class="task-group-note">Why these belong together: the rules hold the money-received type, the payment audit uses the rules and the role, and the AI receipt fields feed the audit. Shipping the rules without the audit (or the AI fields without the rules) leaves labels that mean nothing.</p>
+    <div class="task-item" data-task-id="T-SFL-20" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-20</span><span class="task-title">Upfront and reimbursement money-received type</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-20 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the owner needs to know whether money came before a spend or paid someone back.</p><p><strong>How we will solve it:</strong> a two-choice block on the money-received form, <code>moneyReceivedType</code> in the value, a row label, and CSV/PDF columns. One choice is selected by default so saving does not require a decision.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.html</code>, <code>app/StaffFundLedger.css</code>, <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-21" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-21</span><span class="task-title">Ruleset value shape, validation and date/role matching</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-21 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> each payment must be judged against the rules that were in force on its date for the person's role.</p><p><strong>How we will solve it:</strong> <code>normalizeRuleset</code>, <code>rulesetForDate</code>, role matching, specific-role-first ordering, <code>todayRuleset</code>, upcoming and past views, signature hashing and the 40-ruleset cap.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-22" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-22</span><span class="task-title">Use of Funds tab with Active, Past and Manage rules</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-22 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> staff need a readable answer to "what can this fund pay for, and where?" and admins need to maintain it.</p><p><strong>How we will solve it:</strong> a third top-level tab, a ruleset card with role/period/badges and bullet lists, Active/Past/Manage subtabs, a create/edit form with validation, and two-tap delete.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.html</code>, <code>app/StaffFundLedger.css</code>, <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-23" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-23</span><span class="task-title">Person role in Settings and admin gating</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-23 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> role-specific rules need one current role, and rule writing must not be open to every editor.</p><p><strong>How we will solve it:</strong> a person role input in Settings, role matching in the rules engine, <code>canManageRules</code> for admin/manager roles, a hidden Manage tab for everyone else, and clearing audits when the role changes.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-24" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-24</span><span class="task-title">AI receipt vendor and total extraction</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-24 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the owner asked for the total and vendor without forcing staff to type them.</p><p><strong>How we will solve it:</strong> auto-start after upload; image OCR through <code>requestFileBinary</code> + <code>requestAIVision</code>; PDF text through <code>requestFileContent</code>; a strict JSON <code>{vendor,total}</code>; optional editable fields; fill only when empty; update a saved payment with the same receipt URL when the form closed early.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-25" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-25</span><span class="task-title">AI payment audit labels and admin recheck</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-25 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> payments that do not clearly fit the rules must be visible without an approval workflow.</p><p><strong>How we will solve it:</strong> a strict <code>{verdict,reason}</code> prompt, apply only when <code>updatedAt</code> and <code>rulesSignature</code> still match, a <strong>To be audited</strong> row badge and banner, a Payment checks summary, and an admin batch of up to 25.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.css</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-26" data-group="sfl-rules" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-26</span><span class="task-title">Harness AI stubs and rules/AI QA flow</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-26 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the new AI paths must be provable without a gateway.</p><p><strong>How we will solve it:</strong> deterministic <code>requestAI</code>, <code>requestAIVision</code>, <code>requestFileBinary</code>, <code>requestFileContent</code> and role switching; <code>?qa=rules</code> covers rules, extraction, audit, recheck, reimbursement and permissions; 390px iframe probe has zero overflow.</p><p><strong>Files:</strong> <code>app/test-harness.html</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="sfl-audit" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Audit tab and optional documents</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="sfl-audit">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="sfl-audit"></div></div>
+    <p class="task-group-note">Why these belong together: the money-received method and optional documents feed the audit counts, the audit tab needs the irrelevancy score and the no-document label to mean anything, and the Staff Fund Ledger rename updates every path used by the same screens. Shipping one without the others shows numbers or broken links the user cannot act on.</p>
+    <div class="task-item" data-task-id="T-SFL-27" data-group="sfl-audit" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-27</span><span class="task-title">Money-received method and proof document</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-27 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the owner needs to know whether money arrived as cash, cheque, e-transfer, bank transfer, card or another way, and see the slip or screenshot when one exists.</p><p><strong>How we will solve it:</strong> a method select stored as <code>moneyReceivedMethod</code>, an optional upload in the existing document block labeled <strong>Proof of money received</strong>, row/CSV/PDF labels, and no extraction for money-in documents.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.html</code>, <code>app/StaffFundLedger.css</code>, <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-28" data-group="sfl-audit" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-28</span><span class="task-title">Payments can save without a document and show a No document label</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-28 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a lost or unavailable document must not block a real payment.</p><p><strong>How we will solve it:</strong> remove the required-receipt validation and bypass button; record <code>receipt: null</code>; show <strong>No document</strong> in the row; keep the banner, Settings chip and Audit tab counts.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code>, <code>app/StaffFundLedger.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-29" data-group="sfl-audit" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-29</span><span class="task-title">Admin Audit tab with document, mismatch, outside-rules and irrelevancy groups</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-29 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the owner needs one screen that answers what evidence is missing, what amounts disagree and what looks outside the rules.</p><p><strong>How we will solve it:</strong> <code>auditMetrics</code> + <code>renderAudit</code>; six stat cards; five irrelevancy buckets; clickable rows that open the payment; the tab is hidden unless <code>canViewAudit()</code>.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.html</code>, <code>app/StaffFundLedger.css</code>, <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-30" data-group="sfl-audit" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-30</span><span class="task-title">AI irrelevancy score 0-100</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-30 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the audit needs a graded relevance signal, not only a binary To be audited label.</p><p><strong>How we will solve it:</strong> the audit prompt returns <code>{verdict,reason,irrelevancy}</code>; the score is clamped to 0-100 and stored in <code>audit.irrelevancyScore</code>; old audits without a score show under Not scored; the edit box shows the score.</p><p><strong>Files:</strong> <code>app/StaffFundLedger.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-31" data-group="sfl-audit" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-31</span><span class="task-title">QA for optional documents, money method, audit buckets and permissions</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-31 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the new screens and data fields must be provable without a tenant.</p><p><strong>How we will solve it:</strong> core QA 41/41, upload 4/4, rules+audit 49/49; a no-document payment, a cheque proof with a method, a mismatched amount, the irrelevancy buckets and the admin/editor tab gate are asserted; the true 390px probe shows no overflow.</p><p><strong>Files:</strong> <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-SFL-32" data-group="sfl-audit" data-task-status="done">
+      <details><summary><span class="task-id">T-SFL-32</span><span class="task-title">Rename the tool, files, harness and docs to Staff Fund Ledger</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-SFL-32 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the old name undersold the tool and every path, title and export still used it.</p><p><strong>How we will solve it:</strong> rename the folder and app files to <code>StaffFundLedger.*</code>, update the harness title, script/style paths, storage key and build checks, update every doc reference and export filename, and keep <code>uniconhub-staff-fund-log</code> as the schema id so saved records keep loading.</p><p><strong>Files:</strong> tool folder, <code>app/StaffFundLedger.html/.css/.js</code>, <code>app/test-harness.html</code>, <code>docs/</code></p></div></details>
+    </div>
+  </section>
+
+  <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
+  <p>Future ideas live here until they are decided. We discuss each idea and
+  write the outcome inside its details. An agreed idea moves to the task list
+  (section 15) with a priority; a rejected idea is marked Ignored with the
+  reason. Tick the checkbox when an idea is done - progress is remembered by
+  the browser per document.</p>
+
+  <!-- Auto-updated by ssot.js: done / waiting / ignored percentages. -->
+  <div class="idea-stats-bar">
+    <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
+    <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
+  </div>
+
+  <!-- TEMPLATE: one .idea-item per idea. data-idea-id must be unique;
+       data-idea-status: new | discussing | ignored. Done = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-01</span>
+        <span class="idea-title">[Short idea name]</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> [what the idea is]</p>
+        <p><strong>Why:</strong> [what it would improve]</p>
+        <p><strong>Discussion / outcome:</strong> [notes and decisions; or "Ignored - reason"]</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <div class="idea-item" data-idea-id="I-SFL-01" data-idea-status="discussing">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-01</span>
+        <span class="idea-title">Opening balance carried over from the previous year</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a small "Opening balance" field in Settings that is added to money in without being an entry.</p>
+        <p><strong>Why:</strong> makes year hand-over exact; today the first money-in entry has to include the carry-over, which is easy to forget.</p>
+        <p><strong>Discussion / outcome:</strong> open question Q-02. If added, the balance formula becomes opening + money in - payments and the derived invariant must be updated everywhere.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-02" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-02</span>
+        <span class="idea-title">AI receipt scan prefills amount, date and vendor</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-02 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> send the uploaded receipt photo through the CMS vision channel and prefill the payment form for the user to check.</p>
+        <p><strong>Why:</strong> speeds up the most tedious part, especially for long receipts.</p>
+        <p><strong>Discussion / outcome:</strong> needs <code>allowAi</code> and a vision-capable model; never auto-saves, always requires review, and the receipt upload must still work without it.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-03" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-03</span>
+        <span class="idea-title">Event or category tags for payments</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-03 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> an optional tag per payment (event name, "printing", "travel") plus a per-tag total in Settings.</p>
+        <p><strong>Why:</strong> one fund often covers several events; the owner may want to report per event.</p>
+        <p><strong>Discussion / outcome:</strong> open question Q-03. Adding it must not lengthen the primary form; a collapsed optional field is the likely shape.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-04" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-04</span>
+        <span class="idea-title">Month summary cards</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-04 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a small strip in Settings with money in and payments per month for the year.</p>
+        <p><strong>Why:</strong> quick answer to "how did June look?".</p>
+        <p><strong>Discussion / outcome:</strong> deferred until the owner asks for reporting; the CSV already carries the data.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-05" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-05</span>
+        <span class="idea-title">Several funds inside one object</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-05 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a fund selector inside the yearly log, each with its own balance.</p>
+        <p><strong>Why:</strong> if one staff member holds two separate funds in the same year.</p>
+        <p><strong>Discussion / outcome:</strong> unlikely for the stated workflow; would complicate the two-action screen. Revisit only if the owner asks.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-06" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-06</span>
+        <span class="idea-title">Compress receipt photos before upload</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-06 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> draw the selected image to a canvas at a smaller size and upload the compressed JPEG.</p>
+        <p><strong>Why:</strong> faster uploads on mobile data and smaller files in CMS storage.</p>
+        <p><strong>Discussion / outcome:</strong> depends on <code>tool.requestUploadBinary</code>; the current upload channel keeps the original file, which is better for legibility.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-07" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-07</span>
+        <span class="idea-title">Jump to a month and search descriptions</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-07 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a month jump bar and a text search above the log.</p>
+        <p><strong>Why:</strong> finding one payment in a long year is slow by scrolling.</p>
+        <p><strong>Discussion / outcome:</strong> open question L-10. Add only when a real log exceeds roughly 60 entries.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-08" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-08</span>
+        <span class="idea-title">More than one receipt per payment</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-08 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a receipt list instead of one receipt.</p>
+        <p><strong>Why:</strong> a bank transfer plus a vendor invoice, or a split payment, may need two files.</p>
+        <p><strong>Discussion / outcome:</strong> open question Q-04. The current value shape is easy to migrate from one receipt to a list later.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-09" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-09</span>
+        <span class="idea-title">Quick amount pad and common amounts</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-09 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> +/- amount buttons or a quick number pad inside the amount field.</p>
+        <p><strong>Why:</strong> fewer keyboard switches on a phone.</p>
+        <p><strong>Discussion / outcome:</strong> the amount field already uses a decimal keyboard; only worth it if the owner reports friction.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-10" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-10</span>
+        <span class="idea-title">Approval request before a large payment</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-10 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> an optional "waiting for approval" state on a payment.</p>
+        <p><strong>Why:</strong> some organisations require approval for payments above a threshold.</p>
+        <p><strong>Discussion / outcome:</strong> out of scope for version 1 (L-03). Needs a request/approval model and a manager identity, which the tool does not own.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-11" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-11</span>
+        <span class="idea-title">Year sheet with a receipt appendix</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-11 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a designed PDF with the year table followed by one receipt image per payment.</p>
+        <p><strong>Why:</strong> a single file to hand to a bookkeeper.</p>
+        <p><strong>Discussion / outcome:</strong> the current PDF lists receipt links. Embedding remote images needs CORS-safe capture, the same class of work as the invoice PDF image fix.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-12" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-12</span>
+        <span class="idea-title">Recurring monthly top-up reminder</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-12 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> show a reminder when the current month has no money-in entry.</p>
+        <p><strong>Why:</strong> keeps the fund topped up without a separate calendar.</p>
+        <p><strong>Discussion / outcome:</strong> a pure-code enhancement; decide only if the fund follows a fixed monthly pattern.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-13" data-idea-status="ignored">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-13</span>
+        <span class="idea-title">Per-entry currency</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-13 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> each entry could have its own currency and exchange rate.</p>
+        <p><strong>Why:</strong> spending in another currency while the fund is in CAD.</p>
+        <p><strong>Discussion / outcome:</strong> Ignored - one currency per log (D-SFL-08). A multi-currency ledger needs exchange rates and a different balance model.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-SFL-14" data-idea-status="ignored">
+    <details>
+      <summary>
+        <span class="idea-id">I-SFL-14</span>
+        <span class="idea-title">Supervisor dashboard across all staff funds</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-SFL-14 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> one page listing every staff member's fund balance.</p>
+        <p><strong>Why:</strong> oversight across many funds.</p>
+        <p><strong>Discussion / outcome:</strong> Ignored here - a cross-object summary is an application-level listing/reporting tool, not a single object's html-tool.</p>
+      </div>
+    </details>
+  </div>
+
+  <h2 id="sec-testplan">17. Test plan - step by step</h2>
+  <p><strong>Preparation:</strong> open <code>app/test-harness.html</code> with
+  <code>?sample=1</code> for the sample year, <code>?fresh=1</code> for an empty
+  log and <code>?qa=flow</code> / <code>?qa=upload-error&amp;uploadError=1</code> /
+  <code>?qa=rules&amp;role=admin</code> for the automated flows. The real pass needs a CMS html-tool field with
+  <code>allowUpload: 'yes'</code>, <code>allowRequestSave: 'yes'</code> and
+  <code>allowExportPdf: 'yes'</code> (the latter only if PDF export matters).
+  The AI pass additionally needs <code>allowAi</code>, <code>allowAiVision</code>,
+  <code>allowFileFetch</code> and <code>allowFileContent</code> in the field settings.</p>
+  <h3>17.1 Scenarios</h3>
+  <ol>
+    <li><strong>T01 - empty boot.</strong> Open with <code>?fresh=1</code>. PASS if the balance is 0.00, the empty state explains the two actions and the badge shows the current build.</li>
+    <li><strong>T02 - add money received.</strong> Tap Money received, enter an amount, keep today's date, add a description, Save. PASS if the entry appears under the current month, totals update and the value contains one <code>type: 'in'</code> entry.</li>
+    <li><strong>T03 - payment without a document.</strong> Tap New payment, fill amount/description, Save. PASS if the payment is saved with <code>receipt: null</code> and the row shows <strong>No document</strong>.</li>
+    <li><strong>T04 - payment with a receipt.</strong> Add a receipt through the upload button, then Save. PASS if the entry is saved with a receipt URL and the form closes.</li>
+    <li><strong>T05 - balance and negative state.</strong> Delete the money-in and save a payment only. PASS if the balance is negative, the card turns red and states the overrun.</li>
+    <li><strong>T06 - upload unavailable.</strong> Open with <code>?uploadError=1</code>, try to upload, then Save. PASS if the upload error is explained, the payment is saved with <code>receipt: null</code> and the No document banner appears.</li>
+    <li><strong>T07 - edit.</strong> Tap a row, change the amount and description, Save. PASS if the form opens directly under that row, the top home is empty, the row/totals/value reflect the change, the receipt is preserved and the form returns home after saving.</li>
+    <li><strong>T08 - two-tap delete.</strong> Tap Delete once, then again within the timer. PASS if nothing happens on the first tap and the entry is removed on the second.</li>
+    <li><strong>T09 - filters.</strong> Add one money-in and one payment; switch All / Money in / Payments. PASS if each filter shows only its type and All shows both.</li>
+    <li><strong>T10 - Settings.</strong> Open Settings after the first entry. PASS if money in, payments and the entry count match the log, the year is locked and the PDF hint reflects the parameter.</li>
+    <li><strong>T11 - read-only.</strong> Toggle the harness read-only switch. PASS if the add actions disappear, a row still opens read-only details, and receipts can be viewed.</li>
+    <li><strong>T12 - external change.</strong> In a real tenant, edit the same object in another tab while a payment form is open. PASS if the banner appears, the draft is kept and Load latest applies the new value.</li>
+    <li><strong>T13 - inline JS mode.</strong> Open <code>?inlinejs=1</code> over http. PASS if the tool boots with the same build badge and sample data.</li>
+    <li><strong>T14 - mobile widths.</strong> Open the log, payment form and Settings at 390px and 360px. PASS if no text clips and there is no horizontal scrolling.</li>
+    <li><strong>T15 - rules checker.</strong> Run <code>node scripts/check-html-tool-rules.js</code>. PASS if the tool reports only the known optional-parameter advisory and no critical/major finding.</li>
+    <li><strong>T16 - real CMS save and reload.</strong> Save a money-in and a payment in a real object, reload the record. PASS if both entries, the receipt URL and the balance survive (R-SFL-01).</li>
+    <li><strong>T17 - real receipt upload.</strong> Upload a phone photo and a PDF in the real field, then View each one. PASS if both open and the thumbnails render or fall back to FILE (R-SFL-02).</li>
+    <li><strong>T18 - CSV download.</strong> Use Download CSV in Settings. PASS if the file opens and matches the log.</li>
+    <li><strong>T19 - upfront and reimbursement.</strong> Save one money-in as Upfront and one as Reimbursement. PASS if both labels appear in the rows, CSV and PDF and the balance is unchanged.</li>
+    <li><strong>T20 - rulesets and roles.</strong> As an admin set a person role, add a ruleset for that role with a full-year period, then open Active rules and Past rules. PASS if the ruleset shows as Active today, the past pane explains there are none, and an editor cannot see Manage rules.</li>
+    <li><strong>T21 - AI receipt fields.</strong> Upload a receipt photo with AI on. PASS if the vendor and total are filled, the status says the receipt was read, either field can be corrected, and Save still works with both empty when AI is off.</li>
+    <li><strong>T22 - audit label.</strong> Save a payment that the rules do not clearly allow. PASS if the payment, banner and edit box say To be audited, and the label disappears when the payment or ruleset is edited.</li>
+    <li><strong>T23 - recheck batch.</strong> After a ruleset edit clears an audit, tap Check payments. PASS if the progress runs and a fresh audit is stored, and a payment with no matching ruleset is not counted.</li>
+    <li><strong>T24 - real AI settings.</strong> In a real field with <code>allowAi</code>, <code>allowAiVision</code>, <code>allowFileFetch</code> and <code>allowFileContent</code> on, upload a real receipt photo and a real PDF. PASS if the vendor/total are filled or a plain status explains why not, and the payment still saves.</li>
+    <li><strong>T25 - real rules persistence.</strong> Add a ruleset and a person role in a real object, reload, then save a payment on a covered date. PASS if the ruleset, role and audit label survive the reload.</li>
+    <li><strong>T26 - payment without a document.</strong> Save a payment without uploading anything. PASS if it saves, the row says No document, and the banner and Audit tab count it.</li>
+    <li><strong>T27 - money-received method and proof.</strong> Save one money-in as cash and one as cheque with a cheque photo. PASS if the method and document are stored and shown in the row, CSV and PDF.</li>
+    <li><strong>T28 - Audit tab.</strong> As an admin open Audit. PASS if it shows the no-document, amount-difference, outside-rules, checked and pending counts, the five irrelevancy buckets, and clicking a row opens that payment.</li>
+    <li><strong>T29 - Audit permissions.</strong> Switch to an editor. PASS if the Audit tab is hidden and the editor still sees the log and the Active/Past rules.</li>
+  </ol>
+  <h3>17.2 Recording and publish gate</h3>
+  <table>
+    <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
+    <tr><td>T01-T11, T13-T15</td><td>PASS</td><td>Automated harness run 2026-12-08 (build 2026-12-08-5): <code>?qa=flow</code> 41/41 and <code>?qa=upload-error&amp;uploadError=1</code> 4/4; a payment saves without a document and gets the No document label; the edit form opens under the row; inline mode booted over http with build 2026-12-08-5; 390px screenshots showed no overflow; rules checker showed only the optional-parameter advisory.</td></tr>
+    <tr><td>T19-T23, T26-T29</td><td>PASS (harness)</td><td><code>?qa=rules&amp;role=admin</code> 49/49: money method and proof, optional documents, AI vendor/total, audit irrelevancy 82, five buckets, no-document and amount-mismatch counts, audit row opens the payment, Audit hidden for an editor. Real CMS AI/vision/file settings still need T24.</td></tr>
+    <tr><td>T12</td><td>NOT RUN</td><td>Needs two real CMS tabs.</td></tr>
+    <tr><td>T16, T17</td><td>OPEN</td><td>Needs a real CMS object with upload and save enabled.</td></tr>
+    <tr><td>T24, T25</td><td>OPEN</td><td>Need a real CMS object with the AI, vision and file settings enabled.</td></tr>
+    <tr><td>T18</td><td>PARTIAL</td><td>The download path and status message are verified in the harness; the actual file was not opened.</td></tr>
+  </table>
+  <p><strong>Publish gate:</strong> publish only when T16 and T17 PASS in a real CMS object, every MUST scenario above PASSES, and every open risk in section 18 is solved or accepted. The tool ships as one build (HTML + CSS + JS) - never a partial upload.</p>
+  <p><strong>Progress log:</strong></p>
+  <ul>
+    <li>2026-12-08 - tool built; QA flow 34/34 PASS, upload-error flow 4/4 PASS, inline mode boot PASS, 390px/360px visual PASS.</li>
+    <li>2026-12-08 - build 2026-12-08-2: edit form moved inline under the edited row (D-SFL-23); QA now also asserts the inline slot, the empty top home and the return home after save.</li>
+    <li>2026-12-08 - build 2026-12-08-3: upfront/reimbursement, Use of Funds rulesets with active/past/manage subtabs, person-role matching, AI receipt vendor/total extraction, To be audited labels and the admin recheck batch. QA: core 34/34, upload 4/4, rules + AI 30/30; true 390px iframe probe showed app 390/scroll 390 and rules 362/362.</li>
+    <li>2026-12-08 - build 2026-12-08-4: money-received method and optional proof document, payments save without a document with a No document label, admin Audit tab with document/mismatch/outside-rule counts and five irrelevancy buckets (0-20 to 81-100), and AI irrelevancy scoring. QA: core 41/41, upload 4/4, rules + audit 49/49; true 390px probe shows app 390/390, rules/audit 362/362.</li>
+    <li>2026-12-08 - build 2026-12-08-5: renamed the folder, app files, harness and docs to Staff Fund Ledger; exports use <code>staff-fund-ledger</code> filenames and the saved-data schema stays <code>uniconhub-staff-fund-log</code>. QA after the rename: core 41/41, upload 4/4 with <code>uploadError=1</code>, rules + audit 49/49, inline-JS boot with build 2026-12-08-5, rules checker only the known optional-parameter advisory.</li>
+    <li>2026-12-08 - rules checker: only the known "reportMissingParams missing" advisory (no mandatory params); no critical or major findings for this tool.</li>
+    <li>2026-12-08 - real CMS save/reload and real receipt upload are still open (T16, T17).</li>
+  </ul>
+
+  <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
+  <p>Every risk or side effect of a change that is NOT pushed yet lives here,
+  linked to its release group (section 15). <strong>Before every push</strong>
+  re-evaluate every OPEN risk of the groups being pushed: solve them one by
+  one (tick the checkbox), or mark the risk Accepted
+  (<code>data-risk-status="accepted"</code>) with a reason and the date, and
+  update the <code>Last re-evaluation</code> line inside the risk. A group is
+  push-ready when its tasks are done AND it has no OPEN risks - the task
+  panel shows a PUSH READY badge per group and the open-risk count.</p>
+
+  <!-- Auto-updated by ssot.js: open / solved / accepted counts. -->
+  <div class="risk-stats-bar">
+    <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
+    <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
+  </div>
+
+  <!-- TEMPLATE: one .risk-item per risk or side effect. data-risk-id unique;
+       data-group = the release group it belongs to (must match a
+       data-release-group in section 15; leave empty for cross-cutting risks).
+       data-risk-level: critical (mandatory - blocks every push until solved)
+       | high (blocks unless accepted) | medium (warns) | low (nice-to-have,
+       reported only).
+       data-risk-status: open | accepted. Solved = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="risk-item" data-risk-id="R-01" data-group="[GROUP-KEY]" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">[Risk or side effect name]</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> [task T-xx / whole group]</p>
+        <p><strong>What can go wrong:</strong> [the side effect if this ships wrong]</p>
+        <p><strong>Likelihood / impact:</strong> [how likely, how bad]</p>
+        <p><strong>Mitigation:</strong> [what we do about it]</p>
+        <p><strong>Last re-evaluation:</strong> [date + result - update before every push]</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <div class="risk-item" data-risk-id="R-SFL-01" data-group="sfl-data" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-01</span>
+        <span class="risk-title">Real CMS save and reload not yet tested</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-10, the whole tool</p>
+        <p><strong>What can go wrong:</strong> the harness proves the value shape, but the host may reject the save or return a value in a different shape after reload.</p>
+        <p><strong>Likelihood / impact:</strong> Medium likelihood until the first real save; high impact because a financial log must survive reload.</p>
+        <p><strong>Mitigation:</strong> save a money-in and a payment in a real object, reload and compare; keep the <code>normalizeValue</code> legacy fallbacks.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, awaiting a real CMS test.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-02" data-group="sfl-receipts" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-02</span>
+        <span class="risk-title">Real receipt upload and view not yet tested</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-07, sfl-receipts</p>
+        <p><strong>What can go wrong:</strong> <code>allowUpload</code> may be off, the storage URL may not render as an image, or <code>tool.openUrl</code> may not open the file.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; high because the receipt is the accountability evidence.</p>
+        <p><strong>Mitigation:</strong> the failure paths are already handled (upload error message, FILE fallback, explicit save-without-receipt). Verify a real photo and a real PDF with View.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, awaiting a real upload test.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-03" data-group="sfl-receipts" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-03</span>
+        <span class="risk-title">Save-without-receipt bypass could be used when uploads actually work</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-03 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-09</p>
+        <p><strong>What can go wrong:</strong> if an upload error is misclassified as a configuration error, the button appears and the user can skip the receipt.</p>
+        <p><strong>Likelihood / impact:</strong> Low; the entry is still counted as missing and shown in the banner.</p>
+        <p><strong>Mitigation:</strong> the bypass text names the action explicitly; missing receipts are always visible; the error classifier only matches configuration/permission wording.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, monitor after the real upload test.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-04" data-group="sfl-core" data-risk-level="medium" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-04</span>
+        <span class="risk-title">Document size grows with receipt URLs and entries</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-04 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> the whole value</p>
+        <p><strong>What can go wrong:</strong> hundreds of long receipt URLs could approach the 1 MB limit.</p>
+        <p><strong>Likelihood / impact:</strong> Low; a year of normal entries is a few tens of KB.</p>
+        <p><strong>Mitigation:</strong> only metadata is stored, receipt URLs are capped at 2000 characters, and a one-time warning fires at 800,000 characters.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - Accepted: the normal yearly size is far below the limit; CSV export is available before any trim.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-05" data-group="sfl-data" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-05</span>
+        <span class="risk-title">Wrong year detected from the record name</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-05 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-13</p>
+        <p><strong>What can go wrong:</strong> a record named with another four-digit number could set the wrong year before the first entry.</p>
+        <p><strong>Likelihood / impact:</strong> Low; the year is visible in Settings and locks only after the first entry.</p>
+        <p><strong>Mitigation:</strong> the year is shown in Settings and the log title; <code>defaultYear</code> overrides the record name.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, to be confirmed on the first real object.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-06" data-group="sfl-receipts" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-06</span>
+        <span class="risk-title">Receipt thumbnail may not render</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-06 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-07</p>
+        <p><strong>What can go wrong:</strong> a HEIC or blocked image shows no preview.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; low impact because View still opens the file.</p>
+        <p><strong>Mitigation:</strong> an image error falls back to a FILE badge; the name and View link remain.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - Accepted with the fallback.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-07" data-group="sfl-export" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-07</span>
+        <span class="risk-title">PDF export depends on the optional host method</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-07 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-15</p>
+        <p><strong>What can go wrong:</strong> without <code>allowExportPdf</code> the button is disabled; a host without <code>requestExportPdf</code> cannot export.</p>
+        <p><strong>Likelihood / impact:</strong> Known and visible; low impact because CSV covers the data need.</p>
+        <p><strong>Mitigation:</strong> the button is disabled with an explanatory hint; the error path shows a message.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - Accepted.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-08" data-group="sfl-core" data-risk-level="medium" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-08</span>
+        <span class="risk-title">Deleted entries cannot be recovered inside the tool</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-08 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-05</p>
+        <p><strong>What can go wrong:</strong> a confirmed delete removes the entry from the tool with no undo.</p>
+        <p><strong>Likelihood / impact:</strong> Low; two taps are required and there is no bulk delete. The CMS audit trail owns recovery.</p>
+        <p><strong>Mitigation:</strong> two-tap arm with a 3.2 second window; CSV export is available before deleting.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - Accepted; the CMS object history is the recovery path.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-09" data-group="sfl-core" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-09</span>
+        <span class="risk-title">Invalid currency parameter falls back to CAD</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-09 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> currency display</p>
+        <p><strong>What can go wrong:</strong> a typo in <code>defaultCurrency</code> shows CAD instead of the intended currency.</p>
+        <p><strong>Likelihood / impact:</strong> Low; the code is shown in Settings and the format still parses amounts.</p>
+        <p><strong>Mitigation:</strong> the Settings line names the code; the parameter is declared with a hint.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - Accepted; confirm the setting on the first real object.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-10" data-group="sfl-data" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-10</span>
+        <span class="risk-title">Read-only depends on the host reporting it</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-10 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-12</p>
+        <p><strong>What can go wrong:</strong> if the host returns readOnly false for a viewer, the UI would allow editing; the server would still reject the save.</p>
+        <p><strong>Likelihood / impact:</strong> Low; the host owns permissions and <code>requestSave</code> is denied for viewers.</p>
+        <p><strong>Mitigation:</strong> trust <code>tool.isReadOnly</code>, re-check on <code>onReadonlyChange</code>; the host is the enforcement point.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, confirm with a real viewer account.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-11" data-group="sfl-rules" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-11</span>
+        <span class="risk-title">AI audit verdict can be wrong (false alarm or missed flag)</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-11 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-25, D-SFL-26</p>
+        <p><strong>What can go wrong:</strong> the model may mark an allowed payment To be audited, or miss a payment that is outside the rules. Staff could treat the label as an approval.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; high if the label is treated as a decision instead of a prompt for a human check.</p>
+        <p><strong>Mitigation:</strong> the label is advisory, the reason is shown, the user can open the payment, the rules are visible, and the audit clears whenever the payment or rules change. No payment is blocked automatically.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, needs a real AI pass with a supervisor reviewing the labels.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-12" data-group="sfl-rules" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-12</span>
+        <span class="risk-title">AI receipt reading and checks need several field settings</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-12 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-24, T-SFL-25</p>
+        <p><strong>What can go wrong:</strong> AI, AI vision, file fetch or file content may be off, so extraction or checks silently do nothing; or a batch costs time and tokens.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; low impact because manual entry and saving always work. Cost is bounded by the 25-payment batch.</p>
+        <p><strong>Mitigation:</strong> every missing capability produces a plain status, the Settings card shows AI on/off, the payment check runs once per save, and the batch is admin-only and sequential.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open until the real field settings are confirmed (T24).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-13" data-group="sfl-rules" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-13</span>
+        <span class="risk-title">Ruleset year boundary and role changes can hide past rules</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-13 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-21, T-SFL-23</p>
+        <p><strong>What can go wrong:</strong> a new year starts with no rulesets; changing the person role changes which past rules are visible; a ruleset outside the log year may not be seen.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; medium impact because the audit uses the date and role, but users may not find the old rules.</p>
+        <p><strong>Mitigation:</strong> Past rules subtab, role stored on each ruleset, date-specific matching, and Q-09 tracks copy-forward. A ruleset period is shown on every card.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, decide Q-09 before the first year rollover.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-14" data-group="sfl-rules" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-14</span>
+        <span class="risk-title">AI may read the wrong vendor or receipt total</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-14 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-24, D-SFL-27</p>
+        <p><strong>What can go wrong:</strong> a receipt may show a subtotal, tax, tip or a payer name; the model could pick the wrong number or the wrong party.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; low impact because both fields are optional, visible, editable and never used by the balance.</p>
+        <p><strong>Mitigation:</strong> the fields are filled only when empty, the status asks the user to check them, manual edits are respected, and the stored <code>receiptExtractedAt</code> shows the value came from AI.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, check a sample of real receipts.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-15" data-group="sfl-audit" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-15</span>
+        <span class="risk-title">Payments without documents weaken the evidence trail</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-15 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-28, D-SFL-32</p>
+        <p><strong>What can go wrong:</strong> staff can now save any payment without a document, so a missing receipt is no longer blocked and could be overlooked.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; high if nobody reviews the No document label and the Audit tab.</p>
+        <p><strong>Mitigation:</strong> the row label, log banner, Settings chip and Audit tab all count the gap; the admin can open each payment directly and add the document later.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, confirm the owner accepts the optional-document policy.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-16" data-group="sfl-audit" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-16</span>
+        <span class="risk-title">AI irrelevancy score can be miscalibrated</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-16 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-29, T-SFL-30, D-SFL-33</p>
+        <p><strong>What can go wrong:</strong> the model may put an allowed payment in a high bucket or a questionable one in a low bucket, so the Audit groups mislead.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; medium because the score is advisory and the reason and payment are visible.</p>
+        <p><strong>Mitigation:</strong> the score is not used to block or approve anything; the audit tab links each payment to its form; the admin can rerun checks; the real sample review (T24) will calibrate the prompt.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open, review a sample of real scores before relying on the buckets.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-17" data-group="sfl-audit" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-17</span>
+        <span class="risk-title">Document total differences can be legitimate</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-17 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-29, D-SFL-33</p>
+        <p><strong>What can go wrong:</strong> a tip, split payment or partial charge makes the payment amount differ from the document total, producing a false audit signal.</p>
+        <p><strong>Likelihood / impact:</strong> Medium; low impact because the Audit tab only flags the difference for review and never blocks the payment.</p>
+        <p><strong>Mitigation:</strong> both amounts are shown side by side; Q-11 tracks a tolerance or a reason field.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - Accepted with the visible side-by-side comparison.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-SFL-18" data-group="sfl-audit" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-SFL-18</span>
+        <span class="risk-title">Old folder links and CMS field source paths point to StaffFundLog</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-SFL-18 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-SFL-32, D-SFL-34</p>
+        <p><strong>What can go wrong:</strong> a bookmark, documentation link or CMS field that still loads <code>.../StaffFundLog/app/StaffFundLog.html</code> will fail after the folder move.</p>
+        <p><strong>Likelihood / impact:</strong> Low; the files and docs in this folder are consistent, but a saved external path cannot be checked from the workspace.</p>
+        <p><strong>Mitigation:</strong> all in-folder links use <code>StaffFundLedger</code>; the saved-data schema id stays <code>uniconhub-staff-fund-log</code> so records do not need migration. Re-point any published CMS field to <code>.../StaffFundLedger/app/StaffFundLedger.html</code> before the next publish.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-08 - open until the real CMS field source path is confirmed.</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test in the harness
+  now: the core flow passes 41/41, the upload-unavailable flow passes 4/4,
+  the rules + audit flow passes 49/49, inline-JS mode boots, the true 390px
+  iframe probe shows zero overflow, and the rules checker reports only the
+  known optional-parameter advisory. NOT yet safe to publish: R-SFL-01
+  (real CMS save/reload), R-SFL-02 (real receipt upload/view), R-SFL-11 to
+  R-SFL-18 (real AI behavior, optional-document policy, score calibration and
+  the old folder source path) must pass or be accepted first, and every open
+  risk must be solved or accepted before a SHIP.</p>
+
+  <h2 id="sec-releases">19. Release log</h2>
+  <p>One row per published release. The <code>npm run rel</code> script appends
+  a row here automatically after every successful push - do not edit or remove
+  the marker comment below.</p>
+  <table>
+    <tr><th>Date</th><th>Version</th><th>Commit</th><th>What shipped</th></tr>
+    <tbody id="release-log-rows">
+    <!-- RELEASE-LOG-ROWS - release.js appends new rows before this marker -->
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Staff Fund Ledger - single source of truth for all decisions about this
+    tool. Version 0.5, 2026-12-08.
+    Keep in sync with code; when in doubt, update this document in the same
+    change as the code.
+  </div>
+  </div><!-- /#view-document -->
+
+  <div id="view-tasks" class="view" style="display:none">
+    <h1>Task board</h1>
+    <p>Every task of every release group with full details, generated live
+    from section 15. Tick a checkbox here or in the Document view - both stay
+    in sync. Tasks stamped by <code>npm run rel</code> show the push version
+    they shipped in.</p>
+    <div id="task-board-view" class="task-board-view"></div>
+  </div>
+
+  <div id="view-push" class="view" style="display:none">
+    <h1>Push management</h1>
+    <p>Generated live from the task groups (section 15) and the risk register
+    (section 18). Gate rule: a group is PUSH READY when all tasks are done and
+    it has no open risks. Critical risks block every push until solved; high
+    risks block unless accepted; medium risks warn; low risks are reported
+    only.</p>
+    <div id="push-gate-summary" class="push-gate-summary"></div>
+    <div id="push-group-cards" class="push-group-cards"></div>
+  </div>
+
+  <div id="view-risks" class="view" style="display:none">
+    <h1>Risk dashboard</h1>
+    <p>All risks of this tool by level, with open / accepted / solved
+    state. Tick the checkbox here or in section 18 - both stay in sync.</p>
+    <div id="risk-dashboard" class="risk-dashboard"></div>
+  </div>
+
+  </div><!-- /#content -->
+</body>
+</html>

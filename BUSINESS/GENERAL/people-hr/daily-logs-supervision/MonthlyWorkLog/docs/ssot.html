@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monthly Work Log - Technical Source of Truth</title>
+  <!--
+  ────────────────────────────────────────────────────────────────────────────
+  SSOT TOOL TEMPLATE - _docs/templates/_ssot-template.html
+
+  HOW TO USE THIS TEMPLATE
+  0. The canonical rules entry point is _docs/DOCUMENTATION-RULES.md. This
+     template is the STRUCTURE; the rules document is the GOVERNANCE.
+  1. This template is copied into every tool folder as docs/ssot.html by
+     scripts/init-docs.js - never create a tool SSOT by hand.
+  2. Replace every [PLACEHOLDER] in the document.
+  3. Pick a UNIQUE decision ID prefix for this tool (e.g. D-AICPB, D-RTM).
+     Every decision row uses <prefix>-NN in order (01, 02, ...).
+  4. Remove all TEMPLATE comments (like this one) before the first publish.
+  5. Bump "Document version" on EVERY update, with "Last updated" date.
+  6. Never inline styles or scripts - the design lives in
+     _docs/assets/ssot.css and the shared behavior in _docs/assets/ssot.js,
+     linked below through ../../../../../../_docs/assets/.
+  7. Task management (section 15): group tasks into RELEASE GROUPS. A group
+     marked ONE PUSH must ship in a single push and must never be split; a
+     RELATED group must not be broken across releases either. Each task
+     shows its main name collapsed and full details on click; the done
+     checkbox is remembered by the browser per document.
+  8. The right task panel (always visible on wide screens) is generated from
+     section 15 - never write tasks twice. Edit the board in section 15 and
+     the panel, progress bars, and sidebar counter follow automatically.
+  9. Task statuses: give a task `data-task-status` - `not-started` (default),
+     `in-progress`, or `ignored` (excluded from the statistics). Ticking the
+     done checkbox switches the task to done; unticking returns it to the
+     previous status. Browser ticks stay in that browser only. PERMANENT
+     DONE is written into the file: set `data-task-status="done"` on the
+     task div (or `checked` on its checkbox) - `npm run rel` writes this
+     automatically for every pushed group.
+ 10. Ideas (section 16): future ideas are discussed there before they become
+     work. An agreed idea moves to the task list (section 15); a rejected one
+     is marked `data-idea-status="ignored"` with the reason in its details.
+     Done / waiting / ignored statistics update automatically.
+ 11. Push gate (section 18): every risk or side effect of a NOT-yet-pushed
+     change is written in the risk register and linked to its release group
+     (`data-group`). Before every push, re-evaluate every OPEN risk of the
+     groups being pushed: solve them one by one (tick the checkbox), or mark
+     the risk Accepted (`data-risk-status="accepted"`) with a reason and the
+     date, and update the `Last re-evaluation` line. Risk levels:
+     `critical` (mandatory - blocks every push until solved), `high` (blocks
+     unless accepted), `medium` (warns), `low` (nice-to-have, reported only).
+     A group shows PUSH READY in the task panel only when its tasks are done
+     AND it has no open risks.
+ 12. Push provenance: when running `npm run rel`, set
+     RELEASE_SSOT_GROUPS=all (or a comma-separated list of group keys) - every
+     task in the shipped groups is stamped with the version, commit and
+     date-time of that push, and the groups move to "pushed".
+ 13. Satellite documents: docs/webpage.html, docs/help.html,
+     docs/presentation.html, docs/social.html are GENERATED from this file +
+     the code by scripts/generate-docs.js (run by npm run rel). They are
+     satellites - when they disagree with this SSOT, this SSOT wins.
+     docs/updates.html is maintained automatically by npm run rel.
+
+  GOVERNANCE RULES (apply to every tool SSOT in this repo)
+  - A tool SSOT is the REAL single source of truth for one tool (app,
+    listing, or reporting). There is exactly one SSOT per tool folder.
+  - No tool code change is made without updating the related document in
+    the SAME change. A decision that is not in section 11 did not happen.
+  - The decision register is APPEND-ONLY. Never delete rows; reverse a
+    decision by marking it "Reversed (date)" with a reason.
+  - When the code and the document disagree, the document is updated first to
+    capture the final decision, then the code follows. Never silently leave
+    them divergent.
+  - Names must be self-explanatory. No cryptic abbreviations; acronyms are
+    always expanded next to their use.
+  - Keep the table structure of section 11 (ID, Date, Decision, Rationale,
+    Status) - the automated change-documentation reads these rows.
+  - When a tool exposes a profileConfig parameter or a profiles/ preset
+    library, section 4.1 (Profile configuration usage) is MANDATORY and the
+    profile-usage task type in section 15 must be used. The Profiles copy
+    page (docs/profiles.html) is a convenience; section 4.1 is the
+    authoritative statement of which profile an application uses.
+  ────────────────────────────────────────────────────────────────────────────
+  -->
+  <!-- Optional: nicer webfont (Inter) when online; falls back to the system
+       font stack in ssot.css when offline. Remove this line to stay fully offline. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+  <script src="../../../../../../_docs/assets/ssot.js" defer="defer"></script>
+</head>
+<body>
+
+  <!-- ── Table of contents - a CLOSED drawer opened with the ☰ button ── -->
+  <div id="sidebar-overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebar-close" class="sidebar-close" aria-label="Close table of contents">&#10005;</button>
+      <div class="sidebar-doc-name">SSOT - single source of truth</div>
+      <div class="sidebar-doc-title">Monthly Work Log</div>
+    </div>
+    <nav id="sidebar-toc" aria-label="Table of contents"></nav>
+    <div class="sidebar-footer">
+      <span>v0.9</span>
+      <span id="sidebar-progress"></span>
+    </div>
+  </aside>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open table of contents">&#9776;</button>
+
+  <!-- ── Task list - ALWAYS visible on the right on wide screens; on narrow
+       screens it becomes a drawer opened with the Tasks button. The list is
+       generated by ssot.js from section 15 - edit tasks ONLY in section 15. ── -->
+  <aside id="task-panel">
+    <header class="task-panel-header">
+      <span class="task-panel-title">Task list</span>
+      <button id="task-panel-show-all" class="task-panel-show-all">Show all groups</button>
+      <span class="task-panel-header-right">
+        <span id="task-panel-risk-count" class="task-panel-risk-count" title="Open risks - click to open the risk register"></span>
+        <span id="task-panel-progress" class="task-panel-progress">0/0</span>
+      </span>
+    </header>
+    <div class="task-panel-progress-bar"><div id="task-panel-progress-fill"></div></div>
+    <div id="task-panel-groups"></div>
+    <div class="task-panel-footer">Progress is saved in this browser. Click a task to jump to its details.</div>
+  </aside>
+  <button id="task-panel-toggle" class="task-panel-toggle" aria-label="Open task list">Tasks</button>
+
+  <div id="content">
+
+  <nav id="tab-bar">
+    <button class="tab-button active" data-tab="document">Document</button>
+    <button class="tab-button" data-tab="tasks">Tasks</button>
+    <button class="tab-button" data-tab="push">Push</button>
+    <button class="tab-button" data-tab="risks">Risks</button>
+  </nav>
+
+  <div id="view-document" class="view">
+  <h1>Monthly Work Log</h1>
+  <p class="meta">
+    SINGLE SOURCE OF TRUTH for every decision about the Monthly Work Log:
+    one CMS object holding one staff member's month of start and end times
+    plus a daily note about the work that was done. Every decision made for
+    this tool is logged in section 11 and this document is updated in the
+    same change as the code. When this document or the code disagree, this
+    document is the tiebreaker - it is updated to capture the final decision,
+    never silently left divergent.
+  </p>
+  <table>
+    <tr><th>Document version</th><td>0.9</td></tr>
+    <tr><th>Last updated</th><td>2026-12-08</td></tr>
+    <!-- TEMPLATE: pick one class - status-active (work in progress),
+         status-implemented (shipped), status-proposal (plan not approved). -->
+    <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
+    <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (MonthlyWorkLog).</td></tr>
+    <tr><th>Primary code areas</th><td><code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.js</code>, <code>app/test-harness.html</code></td></tr>
+    <tr><th>Explicitly out of scope</th><td>Payroll calculations, overtime rules, leave management, approval workflows, and anything outside one staff member's one month. This tool records times and notes; it does not decide pay.</td></tr>
+    <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel).</td></tr>
+  </table>
+
+  <!-- ── At-a-glance summary (auto-filled by ssot.js) ── -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-decisions">0</div>
+      <div class="summary-label">Decisions logged</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-tasks">0/0</div>
+      <div class="summary-label">Tasks done <span id="kpi-tasks-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-ideas">0/0</div>
+      <div class="summary-label">Ideas done <span id="kpi-ideas-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-status">-</div>
+      <div class="summary-label">Document status</div>
+    </div>
+  </div>
+
+  <h2 id="sec-purpose">1. Purpose and governance</h2>
+  <p>This document defines one tool and one set of invariants around one
+  staff member's monthly work log - and it is the <strong>single source of
+  truth for every decision we make</strong> about this tool, now and in the
+  future.
+  No decision is considered made until it is written here. Rules of use:</p>
+  <ul>
+    <li><strong>Every decision is logged here.</strong> Before or together
+    with any change to this tool, the decision is added to section 11 with
+    a date, and the affected section is updated in the same change.</li>
+    <li><strong>The register is append-only.</strong> Decision rows are never
+    deleted. A reversed decision is marked "Reversed (date)" with a reason -
+    the original row stays for history.</li>
+    <li><strong>This document wins ties.</strong> If this document or the
+    code disagree, the discrepancy is resolved in this document first (with a
+    dated decision), then applied to the code - never the other way around,
+    and never silently left divergent.</li>
+    <li><strong>Check before changing.</strong> Before changing any behavior
+    covered here, read the relevant section and the register; after the
+    change, update this document in the same change as the code.</li>
+    <li><strong>Names must be self-explanatory.</strong> Every variable,
+    function, and code snippet in any update uses understandable names. No
+    cryptic abbreviations. Short names are allowed only for loop indexes and
+    universally known abbreviations (id, url, api).</li>
+    <li><strong>Acronyms are always expanded</strong> next to every use - in
+    prose, tables, and headings. Literal identifiers stay as they are.</li>
+  </ul>
+  <p class="ok"><strong>Core guarantee.</strong> One CMS object holds exactly
+  one staff member's one month, and a saved day entry (start, end, note) is
+  never silently dropped, moved to another month, or overwritten by an echo
+  of the tool's own save. Everything below serves this one sentence.</p>
+
+  <h2 id="sec-files">2. Related files</h2>
+  <p>Every file involved in this tool: what it is for, and exactly which
+  parts of it belong to this tool (write "whole file" when everything
+  applies). Links open the file in VS Code. Keep this block in sync with the
+  <code>Primary code areas</code> row above.</p>
+  <table>
+    <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.html"><code>app/MonthlyWorkLog.html</code></a></td>
+      <td>Body markup only: slim topbar with two tabs and save/build badges, the month sheet with the highlighted today row, the Settings cards (staff picker, month, default AI language, Export and help) and the footer.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.css"><code>app/MonthlyWorkLog.css</code></a></td>
+      <td>Styles for the slim topbar, tabs, month sheet, Monday-Sunday week blocks, highlighted today row, inline day editor, compact AI controls, Settings, the Export card and the 390 px layout.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.js"><code>app/MonthlyWorkLog.js</code></a></td>
+      <td>All behavior: value shape, permitted-user staff selection, month detection, Monday-Sunday week grouping, today-row punch, hours, notes in the inline day editor, AI rewrite through <code>tool.requestAI</code>, AI language, Excel workbook and PDF export, save/echo guard, read-only.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/test-harness.html"><code>app/test-harness.html</code></a></td>
+      <td>Local harness with a mock CMS SDK (including mock AI rewrite and PDF export), sample month, role/read-only switch and inline JS mode.</td>
+      <td>Whole file; the tool markup between TOOL-HTML markers is generated from MonthlyWorkLog.html.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/ssot.html"><code>docs/ssot.html</code></a></td>
+      <td>This document.</td>
+      <td>Whole file.</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
+  <p>The starting picture of this tool: what is <strong>already
+  developed, shipped and in effect right now</strong>, before any new work.
+  This section is the factual baseline - when a planned change (sections
+  5-8) ships, its result moves here, and the release log (section 19) keeps
+  the full history. Planned work never appears in this table - planned work
+  belongs in the task list (section 15) and the ideas backlog (section 16).</p>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Where it lives</th><th>In effect since</th><th>Known from</th></tr>
+    <tr><td>C-01</td><td>One tool instance holds exactly one staff member's one month; the value stores the month, the selected staff id/name and the days.</td><td><code>MonthlyWorkLog.js</code> - <code>state.month</code>, <code>state.staffUserId</code>, <code>state.staffName</code>, <code>normalizeValue</code>, <code>cloneForSave</code></td><td>2026-12-08</td><td>D-MWL-01 / D-MWL-24</td></tr>
+    <tr><td>C-02</td><td>Month picker and month summary live in Settings; the month locks after the first entry.</td><td><code>updateMonthLock</code>, <code>hasAnyEntry</code>, <code>switchTab</code></td><td>2026-12-08</td><td>D-MWL-02 / D-MWL-12</td></tr>
+    <tr><td>C-03</td><td>Punch in and punch out live in today's own row and set today's start and end time in one click; the button follows the next action and disappears when the day is complete.</td><td><code>handleTodayPunch</code>, <code>todayActionsInnerHtml</code>, <code>refreshTodayActions</code></td><td>2026-12-08</td><td>D-MWL-03 / D-MWL-16</td></tr>
+    <tr><td>C-04</td><td>The month list is read-only; tapping Edit on any day, today included, opens the same large inline form under that day.</td><td><code>dayItemHtml</code>, <code>openDayEditor</code>, <code>saveDayEditor</code></td><td>2026-12-08</td><td>D-MWL-04 / D-MWL-13 / D-MWL-16</td></tr>
+    <tr><td>C-05</td><td>Hours are calculated automatically, including overnight entries.</td><td><code>workedMinutes</code>, <code>formatDuration</code>, <code>isOvernight</code></td><td>2026-12-08</td><td>D-MWL-05</td></tr>
+    <tr><td>C-06</td><td>Daily work summary field per day, plain text, capped at 4000 characters, labeled with a short hint and written in the day editor opened from the row.</td><td><code>saveDayEditor</code>, <code>MAX_LOG_LENGTH</code></td><td>2026-12-08</td><td>D-MWL-09 / D-MWL-16 / D-MWL-21</td></tr>
+    <tr><td>C-07</td><td>Month summary: complete days, total hours, days with a note, missing end times.</td><td><code>collectMonthStats</code>, <code>updateSummary</code></td><td>2026-12-08</td><td>verified in code</td></tr>
+    <tr><td>C-08</td><td>Autosave through <code>tool.setValue</code> plus <code>tool.requestSave</code>, with a visible draft fallback.</td><td><code>saveNow</code>, <code>requestParentSave</code>, <code>setSaveState</code></td><td>2026-12-08</td><td>D-MWL-06</td></tr>
+    <tr><td>C-09</td><td>Month defaults from the saved value, the <code>defaultMonth</code> param, the parent record name, then the current month.</td><td><code>resolveInitialMonth</code>, <code>monthKeyFromText</code></td><td>2026-12-08</td><td>D-MWL-08</td></tr>
+    <tr><td>C-10</td><td>View-only mode disables every input, hides the today-row punch buttons and hides every Edit button, while both tabs remain usable.</td><td><code>applyReadOnly</code></td><td>2026-12-08</td><td>D-MWL-07</td></tr>
+    <tr><td>C-11</td><td>Echo guard ignores the CMS echoing the tool's own save; an external change gets a Load latest banner instead of overwriting unsaved work, including an open day editor draft.</td><td><code>signatureOf</code>, <code>handleIncomingValue</code>, <code>hasUnsavedEditorDraft</code></td><td>2026-12-08</td><td>verified in code</td></tr>
+    <tr><td>C-12</td><td>Readable 16 px typography and a layout with zero overflow at 390 px and 560 px.</td><td><code>MonthlyWorkLog.css</code> media queries</td><td>2026-12-08</td><td>measured in headless Edge</td></tr>
+    <tr><td>C-13</td><td>Two tabs: Daily log (the today row plus the month list) and Settings (staff picker, month, default AI language, summary, exports, help). Non-daily parts are hidden from the default view.</td><td><code>switchTab</code></td><td>2026-12-08</td><td>D-MWL-12 / D-MWL-19 / D-MWL-24</td></tr>
+    <tr><td>C-14</td><td>The staff member is selected in Settings from <code>tool.getPermittedUsers()</code> and saved as <code>staffUserId</code> and <code>staffName</code>. The selected name is shown in the person card and exports; the active admin name is not used when several permitted users exist.</td><td><code>safeGetPermittedUsers</code>, <code>renderStaffPicker</code>, <code>onStaffSelectChange</code>, <code>renderIdentity</code></td><td>2026-12-08</td><td>D-MWL-24</td></tr>
+    <tr><td>C-15</td><td>Only one day is editable at a time; an open editor with changes blocks opening another day until it is saved or cancelled.</td><td><code>openDayEditor</code>, <code>editorIsDirty</code></td><td>2026-12-08</td><td>D-MWL-13</td></tr>
+    <tr><td>C-16</td><td>Today's row is highlighted with a mint background, a strong left edge and a TODAY label; when editable it also carries Punch in/out and Edit.</td><td><code>dayItemHtml</code>, <code>todayActionsInnerHtml</code>, <code>.mwl-day.is-today</code></td><td>2026-12-08</td><td>D-MWL-16</td></tr>
+    <tr><td>C-17</td><td>The topbar is slim: two tabs on the left, save badge and build badge on the right. The month is shown once in the sheet title and the staff name only in Settings; there is no separate title/name header.</td><td><code>renderTopbar</code>, <code>.mwl-topbar</code>, <code>mwl-sheet-title</code></td><td>2026-12-08</td><td>D-MWL-17</td></tr>
+    <tr><td>C-18</td><td>All in-tool copy is written for regular users: no CMS-object or CMS-user explanations appear in the daily UI; those admin facts live in this SSOT and the help document.</td><td><code>MonthlyWorkLog.html</code>, notices in <code>MonthlyWorkLog.js</code></td><td>2026-12-08</td><td>D-MWL-17</td></tr>
+    <tr><td>C-19</td><td>AI rewrite is available inside every day editor when <code>allowAi</code> is enabled. It sends only the note, its date and the selected language to <code>tool.requestAI</code>, fills the editor with plain-text bullet points, and never saves by itself. The user reviews the result and presses Save day.</td><td><code>rewriteNoteWithAi</code>, <code>buildAiRewritePrompt</code>, <code>cleanAiRewrite</code>, <code>setEditorAiStatus</code></td><td>2026-12-08</td><td>D-MWL-18</td></tr>
+    <tr><td>C-20</td><td>One default AI language (English or Türkçe) is stored with the log and set in Settings. Every day editor starts from that default and can change it for that rewrite.</td><td><code>state.aiLanguage</code>, <code>renderAiSettings</code>, <code>data-edit-role="language"</code></td><td>2026-12-08</td><td>D-MWL-19</td></tr>
+    <tr><td>C-21</td><td>The AI controls are a very small EN/TR dropdown and an AI rewrite button, right-aligned directly under the note. There is no separate bordered AI panel and no permanent hint; the status line is hidden unless there is a busy, success or error message.</td><td><code>dayEditorHtml</code>, <code>.mwl-ai-row</code>, <code>.mwl-ai-controls</code></td><td>2026-12-08</td><td>D-MWL-20</td></tr>
+    <tr><td>C-22</td><td>The month days are grouped into Monday-Sunday week blocks. Each header shows Week 1..N, the visible date range and the total hours of complete days; partial first and last weeks show only the days in the month.</td><td><code>monthWeekGroups</code>, <code>weekBlockHtml</code>, <code>refreshWeekTotal</code>, <code>.mwl-week-block</code></td><td>2026-12-08</td><td>D-MWL-22</td></tr>
+    <tr><td>C-23</td><td>Settings has an Export card. Export Excel downloads a real .xlsx workbook with Daily log, Weekly summary and Month summary sheets; Export PDF opens a print-ready A4 page through <code>tool.requestExportPdf</code>. Both use the visible month, are unavailable in view-only mode and are blocked while a day editor has an unsaved draft.</td><td><code>exportMonthToExcel</code>, <code>buildXlsxBlob</code>, <code>buildPdfExportHtml</code>, <code>renderExportSettings</code>, <code>.mwl-export-actions</code></td><td>2026-12-08</td><td>D-MWL-23</td></tr>
+    <tr><td>C-24</td><td>Settings has a Staff member picker filled from the object's permitted users. The selection is saved in the value, survives reloads and is used in exports. Existing version-2 logs keep their day data and ask for a staff selection.</td><td><code>renderStaffPicker</code>, <code>safeGetPermittedUsers</code>, <code>state.staffName</code>, <code>tool.onPermittedUsersChange</code></td><td>2026-12-08</td><td>D-MWL-24</td></tr>
+  </table>
+  <p class="note">When adopting this template for an existing tool, fill
+  this section first: the current behavior is the baseline that the next
+  sections verify and improve. Capabilities listed here are in effect and
+  must keep working unless a decision in section 11 reverses them.</p>
+
+  <h2 id="sec-glossary">4. Glossary</h2>
+  <p>Terms used in this document, with the exact meaning used here. Add a row
+  whenever a discussion introduces a term - one meaning per term, so every
+  reader and every AI sees the same definition.</p>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Instance</td><td>One CMS object with this tool mounted. It holds one staff member's one month.</td></tr>
+    <tr><td>Permitted users</td><td>The users returned by <code>tool.getPermittedUsers()</code>: everyone with view or edit access to the parent CMS object. The staff picker is built only from this list.</td></tr>
+    <tr><td>Staff selection</td><td>The staff member chosen in Settings for this month. It is stored as <code>staffUserId</code> and <code>staffName</code>, is used in the person card and exports, and can be changed to correct a legacy or misassigned log.</td></tr>
+    <tr><td>Month key</td><td><code>YYYY-MM</code>, for example <code>2026-12</code>. It decides which day rows are visible.</td></tr>
+    <tr><td>Day entry</td><td>The saved record for one date: <code>start</code>, <code>end</code>, <code>log</code> and <code>updatedAt</code>.</td></tr>
+    <tr><td>Week block</td><td>A Monday-Sunday visual group of the month's day rows. Each block has a local Week 1..N label, the visible date range and the sum of complete days in that block. It is derived from the day map and is never stored.</td></tr>
+    <tr><td>Daily work summary</td><td>The staff member's plain-text description of what they did that day, labeled Daily work summary in the day form. The most important field.</td></tr>
+    <tr><td>AI rewrite</td><td>The one-click action in a day editor that asks the CMS AI service to turn the current note into plain-text bullet points. It fills the note field for review and never saves the day.</td></tr>
+    <tr><td>AI language</td><td>The language the AI rewrite writes in: English (EN) or Türkçe (TR). Settings stores the default; a day editor can override it for one rewrite.</td></tr>
+    <tr><td>Today row</td><td>The single month row for the browser's current date. It is highlighted, labeled TODAY and, when editable, carries the Punch in/out and Edit actions. It appears only when today is inside the visible month.</td></tr>
+    <tr><td>Punch in / punch out</td><td>One-click actions in the today row that write the current clock time into today's start or end field.</td></tr>
+    <tr><td>Complete day</td><td>A day with both a start and an end time. It counts in the total hours.</td></tr>
+    <tr><td>Missing time</td><td>A day with only a start or only an end. It gets an inline hint and the amber summary chip.</td></tr>
+    <tr><td>Overnight entry</td><td>An end time earlier than the start time. The tool adds 24 hours to the duration.</td></tr>
+    <tr><td>Locked month</td><td>After the first entry the month input is disabled; a new month means a new CMS object.</td></tr>
+  </table>
+
+  <h2 id="sec-problem">5. Verified problem and root cause</h2>
+  <h3>5.1 Why this tool exists</h3>
+  <ul>
+    <li>Staff need to record when they started and finished, like a punch clock, for any day of the month.</li>
+    <li>The important part is the daily note: what was actually done that day.</li>
+    <li>One CMS object must hold one month, so every month is a clean, separate record.</li>
+  </ul>
+  <h3>5.2 What this build does</h3>
+  <p>The default Daily log tab shows the month sheet, with the days grouped into Monday-Sunday week blocks. Today's row is highlighted in mint, labeled TODAY, and carries Punch in/out and Edit; every other row is compact and read-only. Tapping Edit on any day expands the same large form under that day, so only that one day becomes editable. The note field is labeled <strong>Daily work summary</strong> with a short hint, and the compact AI row sits directly under it: choose EN or TR, tap <strong>AI rewrite</strong>, review the bullet-point result, then press <strong>Save day</strong>. Settings holds a Staff member picker filled from the object's permitted users, the month picker, the default AI language, the four summary chips, the Export card and a short help list. The selected staff name is saved in the log and used in exports, so an admin viewing another person's object no longer sees their own name. The Export card downloads an Excel workbook with the daily log, weekly totals and month summary, or opens a print-ready PDF page. There is no separate today form at the top and no repeated title or name header, so the first screen is the month data itself.</p>
+  <h3>5.3 What this build deliberately does not do</h3>
+  <ol>
+    <li><strong>It does not calculate pay.</strong> It records time and notes only.</li>
+    <li><strong>It does not deduct a lunch break.</strong> The end minus start is the recorded time.</li>
+    <li><strong>It does not share staff in one object.</strong> One object is one staff member's month.</li>
+    <li><strong>It does not replace the staff member's review.</strong> AI rewrite only fills the note field; the user must check the facts and press Save day.</li>
+  </ol>
+  <p class="risk"><strong>Core risk:</strong> a monthly log is only useful if the notes survive. The build therefore protects the day map, caps note length, locks the month after the first entry, and never re-renders a focused field.</p>
+
+  <h2 id="sec-requirements">6. Requirements</h2>
+  <ol>
+    <li><strong>Staff member from the permitted users.</strong> Settings builds a staff picker from <code>tool.getPermittedUsers()</code> and saves the chosen <code>staffUserId</code> and <code>staffName</code> in the value. The selected name is shown in the person card and exports; the daily screen does not repeat it. The active user is only a fallback when the CMS returns no permitted users.</li>
+    <li><strong>Two tabs.</strong> Daily log is the default and contains only the month sheet with its today row. Settings contains the name, month, month summary and help.</li>
+    <li><strong>One month per instance.</strong> The visible month comes from the saved value, the <code>defaultMonth</code> param, the parent record name, or the current month, in that order. Entries outside the visible month are preserved but never shown.</li>
+    <li><strong>One day editable at a time.</strong> The month list is read-only; Edit expands the same large form for that day, today included. Start and end are independent; a note is allowed without any time.</li>
+    <li><strong>Month days are grouped into week blocks.</strong> Each block runs Monday to Sunday and shows a local Week 1..N label, the visible date range and the total hours of complete days. Partial first and last weeks show only their in-month days. Week data is derived from the day map and is never stored separately.</li>
+    <li><strong>Punch in and punch out work from today's row</strong> and write the current local clock time into today's start or end. The punch button follows the next action and is removed once the day is complete.</li>
+    <li><strong>The note is the priority.</strong> Every day has a plain-text note field labeled <strong>Daily work summary</strong>, with a small hint and a 4000-character cap; the tool never drops a note because a time is missing.</li>
+    <li><strong>Save safely.</strong> Today's punch actions autosave; the day editor has an explicit Save day. Every committed change is debounced into <code>tool.setValue</code>, then <code>tool.requestSave</code> is attempted. If the host denies the request, the value remains staged and a one-time notice asks the user to use Save.</li>
+    <li><strong>Export the visible month.</strong> Settings offers Export Excel and Export PDF. Excel must be a real .xlsx workbook with Daily log, Weekly summary and Month summary sheets. PDF must use <code>tool.requestExportPdf</code> and open a print-ready A4 page. Exports use the visible month only, never include another month and are unavailable in view-only mode or while a day editor has an unsaved draft.</li>
+    <li><strong>Lock the month after the first entry.</strong> Changing the month of a used instance is blocked, because one month = one CMS object.</li>
+    <li><strong>View-only is honest.</strong> The host's read-only flag disables every input, hides the today-row punch buttons and hides the Edit buttons; both tabs remain usable.</li>
+    <li><strong>No external content.</strong> The three files use no fetch, no localStorage, no external fonts, no iframes and no CMS object reads. AI rewriting goes only through the CMS <code>tool.requestAI</code> channel.</li>
+    <li><strong>Readable at 390 px and on desktop.</strong> Body text is 16 px; inputs are 14-15 px; no element may overflow the viewport.</li>
+    <li><strong>Failure is visible.</strong> Invalid times become empty, invalid months fall back to the current month, and a failed save shows a red status instead of pretending to succeed.</li>
+    <li><strong>AI rewrite is opt-in and review-only.</strong> The button appears only when the field enables <code>allowAi</code> and the host exposes <code>tool.requestAI</code>. One request runs at a time. The result is inserted into the note field as plain-text <code>- </code> bullets; it never saves the day by itself.</li>
+    <li><strong>AI language is chosen per rewrite.</strong> Settings stores the default (English or Türkçe); every day editor starts from it and can override it for that rewrite. An invalid stored value falls back to English.</li>
+    <li><strong>AI receives only the note.</strong> The request contains the current note text, its date and the selected language. It contains no staff name, no other day, no times, no object title and no CMS identifiers.</li>
+    <li><strong>AI failure is visible.</strong> An empty note, an unavailable AI channel, a timeout or a failed request leaves the note unchanged and shows a short message with a retry.</li>
+  </ol>
+
+  <h2 id="sec-options">7. Option evaluation and decision</h2>
+  <table>
+    <tr><th>Option</th><th>Description</th><th>Fits the request?</th><th>Churn</th><th>Verdict</th></tr>
+    <tr>
+      <td><strong>A. One object per staff member per month</strong></td>
+      <td>The tool draws one person's month as a day sheet; next month is a new CMS object.</td>
+      <td>Yes - the month is the scope and the staff member is the owner.</td>
+      <td>Low - one value, one renderer.</td>
+      <td class="status-adopted">ADOPTED</td>
+    </tr>
+    <tr>
+      <td><strong>B. One object per month for the whole team</strong></td>
+      <td>One month object holds a staff selector and a separate day map per person.</td>
+      <td>Partially - adds a second axis and concurrent whole-document writes.</td>
+      <td>High - picker, per-staff filtering, conflict handling.</td>
+      <td class="status-rejected">REJECTED (D-MWL-01)</td>
+    </tr>
+    <tr>
+      <td><strong>C. Free list of entries instead of a day sheet</strong></td>
+      <td>Add an entry for a date, open it in a modal, close it.</td>
+      <td>No - scanning the month and noticing a missing day becomes harder.</td>
+      <td>Medium - modal, list, sort and filter.</td>
+      <td class="status-rejected">REJECTED (a month sheet is easier to understand)</td>
+    </tr>
+    <tr>
+      <td><strong>D. Break minutes field</strong></td>
+      <td>Deduct an unpaid break from the daily hours.</td>
+      <td>Not requested - the request says start and end times only.</td>
+      <td>Low - one more field.</td>
+      <td class="status-deferred">DEFERRED (I-01)</td>
+    </tr>
+    <tr>
+      <td><strong>E. AI rewrite with manual review</strong></td>
+      <td>A small EN/TR dropdown and one button turn the note into plain-text bullet points in the chosen language; the result stays in the editor until the user presses Save day.</td>
+      <td>Yes - the user asked for a one-click improvement with bullet points and an EN/TR option.</td>
+      <td>Medium - prompt, cleanup, busy/error states and language setting.</td>
+      <td class="status-adopted">ADOPTED (D-MWL-18 / D-MWL-19)</td>
+    </tr>
+    <tr>
+      <td><strong>F. AI rewrite that saves automatically</strong></td>
+      <td>The model's rewrite is written straight into the value without review.</td>
+      <td>No - the note is the most important field, and a model can change or omit meaning.</td>
+      <td>Low - fewer buttons.</td>
+      <td class="status-rejected">REJECTED (the user must review before Save day)</td>
+    </tr>
+  </table>
+  <p><strong>Decision: option A, with option E inside the day editor.</strong> The month sheet keeps the most important thing - the daily note - visible on every row, the highlighted today row puts the punch action one click away without a second form, and AI rewrite is a review-only helper. The team-wide option, the break field and automatic AI saving stay out of this build.</p>
+  <h3>7.1 Answers to open questions</h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Is one object per staff member per month, or one object per month for the whole team?</td><td>One object per staff member per month (D-MWL-01). Confirmed by the wording "every month we will open another CMS object"; a team object would need multi-user conflict handling.</td></tr>
+    <tr><td>Should the tool deduct a lunch break?</td><td>No for this build. Start and end only. Logged as idea I-01.</td></tr>
+    <tr><td>Does a note require times?</td><td>No. A note-only day is valid and counts in "days with a note".</td></tr>
+    <tr><td>Why is the staff member selected from a picker?</td><td>The object permission list is the authoritative set of people who may use this log. A saved selection fixes the admin-sees-own-name problem without allowing a free-text name that bypasses permissions (D-MWL-24).</td></tr>
+    <tr><td>Why are the month and summary in Settings?</td><td>They are not daily actions. The Daily log tab must stay focused on today's punch and note; hiding the rest keeps the mobile screen short and clear (D-MWL-12).</td></tr>
+    <tr><td>Why is the month list read-only?</td><td>Thirty-one open forms make the page long and easy to mistype. A compact read-only list plus one large editor is easier on a phone (D-MWL-13).</td></tr>
+    <tr><td>Why is there no Today form at the top?</td><td>Today's row already shows the same times and note, and it carries Punch in/out and Edit. A second form duplicated the data and used most of the first screen (D-MWL-16).</td></tr>
+    <tr><td>Why does AI rewrite not save automatically?</td><td>The note is the most important field and a model can change or omit a fact. The rewrite fills the editor, the user checks it, and Save day commits it (D-MWL-18).</td></tr>
+    <tr><td>Why are the AI controls so small?</td><td>They are secondary actions under the note, not a separate feature area. A bordered AI panel and a permanent hint added visual weight and another thing to read on every day. The small EN/TR dropdown and AI rewrite button stay right-aligned under the note (D-MWL-20).</td></tr>
+    <tr><td>Why have both a default AI language and a per-day one?</td><td>Most staff will use one language, so Settings stores the default. A single day may need the other language, so every day editor starts from the default and can override it for that rewrite (D-MWL-19).</td></tr>
+    <tr><td>What note data goes to the AI service?</td><td>Only the current note text, its date and the selected language. No staff name, times, other days, object title or CMS identifier is sent.</td></tr>
+  </table>
+
+  <h2 id="sec-design">8. Solution design</h2>
+  <h3>8.1 Core invariant</h3>
+  <p class="note"><strong>Invariant MWL-MONTH.</strong> The visible sheet is
+  derived only from <code>state.days</code> filtered by <code>state.month</code>.
+  Saving always writes the complete <code>days</code> map, so changing the
+  visible month can never delete a day, and an entry can never appear in a
+  month other than its date key. Week blocks are derived from the same
+  filtered keys; no week data is stored or saved.</p>
+  <h3>8.2 Saved value</h3>
+  <pre>
+{
+  "version": 3,
+  "month": "2026-12",
+  "staffUserId": "u-editor",
+  "staffName": "Sam Worker",
+  "days": {
+    "2026-12-01": {
+      "start": "08:45",
+      "end": "17:15",
+      "log": "Checked the morning orders and prepared the delivery list.",
+      "updatedAt": "2026-12-01T17:18:00.000Z"
+    }
+  },
+  "aiLanguage": "en",
+  "updatedAt": "2026-12-08T10:55:00.000Z"
+}
+  </pre>
+  <ul>
+    <li><strong>The staff selection is stored.</strong> <code>staffUserId</code> and <code>staffName</code> identify the chosen permitted user. Version-2 values without them are migrated on load; a legacy <code>staff</code> string is accepted as the initial name. The selection can be changed in Settings and is used in exports.</li>
+    <li><code>month</code> is always <code>YYYY-MM</code>; every day key is a full <code>YYYY-MM-DD</code> date.</li>
+    <li><code>start</code> and <code>end</code> are empty strings or a valid <code>HH:MM</code> 24-hour time.</li>
+    <li><code>log</code> is plain text, trimmed for emptiness checks, capped at 4000 characters for storage.</li>
+    <li><code>aiLanguage</code> is <code>en</code> or <code>tr</code>; a missing or invalid value falls back to <code>en</code>. It is the default for AI rewrite, not a property of any one day.</li>
+    <li>An entry with no start, no end and no note is pruned from the map on edit and on load.</li>
+    <li>Days outside the visible month are preserved untouched but are not rendered.</li>
+  </ul>
+  <h3>8.3 Behavior</h3>
+  <ul>
+    <li><strong>Tabs:</strong> Daily log is the default; Settings is one tap away. The daily view contains only the month sheet with its highlighted today row.</li>
+    <li><strong>Staff member:</strong> Settings builds a picker from <code>tool.getPermittedUsers()</code>. If exactly one user is permitted it is selected automatically; if several are permitted and no name is saved, the picker asks for a choice instead of using the active admin. The active user is only a fallback when the CMS returns no permitted users. The selected id/name is saved in the value, refreshed through <code>tool.onPermittedUsersChange</code>, and changing it relabels the whole month without moving day entries.</li>
+    <li><strong>Punch in</strong> writes the current local <code>HH:MM</code> into today's start from the today row; <strong>punch out</strong> writes it into today's end. Once both times exist the punch button is removed; Edit stays available next to it.</li>
+    <li><strong>Hours</strong> = end minus start. If end is earlier than start, 24 hours are added and the row says "overnight". Equal times are 0 h.</li>
+    <li><strong>Day list:</strong> every day is a compact read-only row (date, times, hours, note preview). Rows are grouped into Monday-Sunday week blocks; each block header shows Week 1..N, the visible date range and the weekly hours of complete days. Today's row is tinted, has a strong left edge and says TODAY. Edit on any row, today included, expands the same inline editor under that day; there is no top today form.</li>
+    <li><strong>Day editor:</strong> a large form under the day with start, end, calculated hours, the note field (labeled Daily work summary with a small hint) and a compact AI row. Save day applies the draft; Cancel discards it. An open dirty editor blocks opening a second day until it is saved or cancelled.</li>
+    <li><strong>AI controls:</strong> a very small EN/TR dropdown and an AI rewrite button, right-aligned under the note. There is no bordered AI panel and no permanent hint. The status line is hidden unless there is a message; the button shows Rewriting... while the request runs.</li>
+    <li><strong>AI rewrite</strong> is enabled only when the field has <code>allowAi: 'yes'</code> and the host exposes <code>tool.requestAI</code>. The button sends the current note text, its date and the selected language, then fills the note field with plain-text <code>- </code> bullets. It never saves; the status says to review and press Save day. One request runs at a time; the request has a 125 s client guard on top of the CMS limit.</li>
+    <li><strong>AI output cleanup</strong> removes code fences, headings, bold/italic markers, numbered-list prefixes and short introductions, then re-builds every line as a <code>- </code> bullet and caps the result at 4000 characters.</li>
+    <li><strong>AI language</strong> is chosen in Settings and stored as <code>aiLanguage</code>. Every day editor starts from that value and can change it for one rewrite. If AI is unavailable or the note is empty, the controls explain why and no request is made.</li>
+    <li><strong>Note editing</strong> never re-renders the focused textarea. The row preview changes only when Save day commits the editor draft.</li>
+    <li><strong>Month lock</strong> turns the month input read-only as soon as any day has a time or a note; creating a new month is a new CMS object.</li>
+    <li><strong>Saving</strong> debounces 600 ms, sets the value, then requests a CMS save. A normalized signature suppresses the host echo; an external change while clean is applied, while dirty it opens a "Load latest" banner instead of overwriting.</li>
+    <li><strong>Read-only</strong> comes from <code>tool.isReadOnly()</code> and <code>tool.onReadonlyChange</code>; the host is the authority because the tool has no destructive admin action.</li>
+    <li><strong>Export:</strong> Settings has two actions in one card. Export Excel builds a three-sheet .xlsx workbook in the browser (no external library); Export PDF builds a print-ready A4 document and passes it to <code>tool.requestExportPdf</code>. Both use the visible month, are disabled in view-only mode and show a status line. An unsaved day editor draft blocks both exports. If the PDF service fails, a print-ready HTML file is downloaded instead.</li>
+  </ul>
+  <h3>8.4 CMS field contract</h3>
+  <table>
+    <tr><th>Caller</th><th>Required change</th></tr>
+    <tr><td>CMS html-tool field settings</td><td>Set <code>allowRequestSave: 'yes'</code> for one-click autosave. Without it the value is still staged and the tool shows "Draft - use Save".</td></tr>
+    <tr><td>CMS html-tool field settings - AI</td><td>Set <code>allowAi: 'yes'</code> to enable AI rewrite. When it is off, the AI controls stay visible but disabled and no note leaves the tool. The model is chosen by the CMS (<code>aiModel</code>); the tool never sends a model, provider or API key.</td></tr>
+    <tr><td>CMS html-tool field settings - export</td><td>Set <code>allowExportPdf: 'yes'</code> to enable the Export PDF button. Excel export works without it. The PDF API returns a print-ready HTML document; the user opens it and chooses Print - Save as PDF.</td></tr>
+    <tr><td><code>tool.declareParams</code></td><td>Optional <code>defaultMonth</code> (<code>YYYY-MM</code>). It is not mandatory; the month is also picked in Settings and locks itself once entries exist. The AI default language is a tool value, not a field parameter.</td></tr>
+    <tr><td>CMS object</td><td>One object per staff member per month. The object name may contain the month (for example "Jane Doe - January 2027"); the tool reads it through <code>tool.getFields()</code>. The staff member is selected from <code>tool.getPermittedUsers()</code>, not from the signed-in admin.</td></tr>
+    <tr><td>Staff picker - no permitted users</td><td>When <code>tool.getPermittedUsers()</code> returns an empty list, the active user is used as a fallback and the Settings hint explains why. The object's permission list should be configured for real staff selection.</td></tr>
+  </table>
+
+  <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
+  <table>
+    <tr><th>Scenario</th><th>Outcome</th></tr>
+    <tr><td>No saved value</td><td>Month = <code>defaultMonth</code> param, else the parent record name, else the current month. The month input is editable. With several permitted users the staff picker asks for a choice; with one it selects that user; with none it falls back to the active user with a hint.</td></tr>
+    <tr><td>Active user has no name</td><td>The staff picker still uses the permitted users. If there is no permitted list and no active name, the person card shows "Staff member". The tool still works; the host read-only flag still controls editing.</td></tr>
+    <tr><td>A manager opens a staff member's object</td><td>Settings shows the saved staff selection, not the manager's active name. If the object has no saved staff (legacy), the picker asks for a choice before exports and the day data stays intact (D-MWL-24).</td></tr>
+    <tr><td>Saved month is invalid</td><td>Falls back to the current month. The invalid text is never rendered as a sheet.</td></tr>
+    <tr><td>Start set, end empty</td><td>Row hint "missing end time"; the amber summary chip shows the count. The day is not counted in total hours.</td></tr>
+    <tr><td>End earlier than start</td><td>Treated as overnight: duration + 24 h, row hint "overnight".</td></tr>
+    <tr><td>Start and end equal</td><td>0 h; no overnight hint.</td></tr>
+    <tr><td>A day is cleared completely</td><td>The day entry is pruned from the map; the row returns to its empty state.</td></tr>
+    <tr><td>Month change attempted after an entry</td><td>Blocked, input reset to the stored month, warning says the month already has entries and cannot be changed. The tool does not explain CMS objects in the UI (D-MWL-17).</td></tr>
+    <tr><td><code>requestSave</code> exists but is denied</td><td>Value stays staged; status shows "Draft - use Save"; a one-time notice asks the user to use Save.</td></tr>
+    <tr><td><code>requestSave</code> is missing</td><td>Same staged fallback, no error.</td></tr>
+    <tr><td>CMS echoes the tool's own save</td><td>Normalized signature matches; the tool ignores the echo and keeps focus and scroll.</td></tr>
+    <tr><td>External change while the tool is clean</td><td>The new value is normalized and rendered.</td></tr>
+    <tr><td>External change while the tool has unsaved edits</td><td>"Load latest" banner appears; the current edit is not overwritten until the user chooses.</td></tr>
+    <tr><td>Host read-only</td><td>Every input, select and textarea is disabled; the today-row punch buttons, every Edit button and the AI rewrite controls are hidden or disabled; both tabs remain usable; the footer says view only.</td></tr>
+    <tr><td>A day editor is open with changes</td><td>A second Edit is blocked with "Save or cancel the open day first"; the save badge shows Unsaved changes.</td></tr>
+    <tr><td>Day editor Cancel</td><td>The draft is discarded, the editor closes and the save badge returns to the committed state.</td></tr>
+    <tr><td>Day editor Save day</td><td>The draft is written to the days map, the summary row and the summary chips update, and the normal autosave starts.</td></tr>
+    <tr><td>Edit on the today row</td><td>The same inline editor opens under today's row; there is no second form and no special scroll shortcut.</td></tr>
+    <tr><td>Today is outside the visible month</td><td>No TODAY label and no punch buttons; the visible month's rows still open in the inline editor.</td></tr>
+    <tr><td>AI is not enabled on the field</td><td>The small AI select and AI rewrite button are disabled, the editor status says AI not available, the Settings hint explains why, and no request or note data leaves the tool.</td></tr>
+    <tr><td>AI rewrite is clicked with an empty note</td><td>No request is made; the editor says to write a few words first and focuses the note.</td></tr>
+    <tr><td>AI request fails or times out</td><td>The note is unchanged, the status shows a short retry message, and the button becomes available again. The raw provider error is written to the console, not shown to the user.</td></tr>
+    <tr><td>The day editor is closed during an AI request</td><td>The request is invalidated; its late result is dropped and never written into another day.</td></tr>
+    <tr><td>The user edits the note while an AI request is running</td><td>The late rewrite is not applied. The user's newer text is kept and the status asks them to try again.</td></tr>
+    <tr><td>AI returns an introduction, markdown or a numbered list</td><td>The result is cleaned: short introductions, code fences, headings and emphasis are removed; every remaining line becomes a plain <code>- </code> bullet.</td></tr>
+    <tr><td>AI returns more than 4000 characters</td><td>The result is capped at 4000 characters at a complete bullet boundary.</td></tr>
+    <tr><td>Saved <code>aiLanguage</code> is invalid</td><td>Falls back to English; the select shows English and the next save writes <code>en</code>.</td></tr>
+    <tr><td>The default AI language changes while a day editor is open</td><td>An untouched open editor follows the new default; a language value the user already changed for that form is preserved.</td></tr>
+    <tr><td>Note longer than 4000 characters</td><td>Truncated to 4000 on input and on load.</td></tr>
+    <tr><td>Value grows very large</td><td>One warning toast near 800000 characters; notes stay capped so 31 days cannot approach the 1 MiB document limit.</td></tr>
+  </table>
+
+  <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
+  <table>
+    <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
+    <tr><td>L-01</td><td>No break or lunch deduction.</td><td>Hours are gross start-to-end time; a staff member who takes an unpaid break is over-counted.</td><td>Accepted for v1; idea I-01</td></tr>
+    <tr><td>L-02</td><td>No overtime, undertime or pay rules.</td><td>The log records time, not money.</td><td>Accepted; out of scope</td></tr>
+    <tr><td>L-03</td><td>One shift per day.</td><td>A split shift needs two entries, which the model does not store.</td><td>Deferred; idea I-03</td></tr>
+    <tr><td>L-04</td><td>One staff member per object.</td><td>Managers need one object per person and a separate overview.</td><td>By decision D-MWL-01; overview idea I-04</td></tr>
+    <tr><td>L-05</td><td>No approval or sign-off.</td><td>The month can be edited until the object is locked by the CMS.</td><td>Deferred; idea I-09</td></tr>
+    <tr><td>L-06</td><td>No CSV export.</td><td>Excel (.xlsx) and print-ready PDF exports now exist; CSV is still not offered. The PDF requires a print step.</td><td>Amended by D-MWL-23; CSV deferred</td></tr>
+    <tr><td>L-07</td><td>No note formatting or attachments.</td><td>Notes are plain text only.</td><td>Accepted; keeps the 1 MiB budget safe</td></tr>
+    <tr><td>L-08</td><td>No merge of two edits to the same object.</td><td>A second writer can only be handled by the "Load latest" banner, not merged.</td><td>Accepted; one object per staff reduces the case</td></tr>
+    <tr><td>L-09</td><td>The active user's name may be a manager's name.</td><td>Before version 3, a manager reviewing a staff member's object saw their own name in Settings. The staff picker now shows the saved selected staff instead.</td><td>Resolved by D-MWL-24; kept for history.</td></tr>
+    <tr><td>L-10</td><td>The day editor draft is not committed until Save day.</td><td>Closing the browser or cancelling loses the day editor draft; only today's punch actions autosave.</td><td>Accepted; explicit Save/Cancel is the simple mobile contract</td></tr>
+    <tr><td>L-11</td><td>The month picker is in Settings, not on the daily screen.</td><td>A first-time user must open Settings to change the month; the sheet title shows the visible month.</td><td>Accepted; the sheet title shows the month and Settings has the picker</td></tr>
+    <tr><td>L-12</td><td>The today row's punch and Edit buttons are compact on a narrow phone.</td><td>They share the date row with the date and the TODAY label. The row is tinted and easy to find, but the buttons are smaller than a full-width form.</td><td>Accepted; the user asked for the today actions in the list (D-MWL-16)</td></tr>
+    <tr><td>L-13</td><td>The daily screen does not show the staff name.</td><td>A manager opening someone else's object must rely on the CMS object title to know whose log it is.</td><td>Accepted; the user asked to remove the repeated header (D-MWL-17)</td></tr>
+    <tr><td>L-14</td><td>AI rewrite can paraphrase, merge or omit a nuance.</td><td>The bullet list may be smoother but less exact than the original note. The user must review the result before Save day.</td><td>Accepted; review-only by design (D-MWL-18)</td></tr>
+    <tr><td>L-15</td><td>The current note is sent to the CMS AI service when the user taps AI rewrite.</td><td>The note leaves the tool and is processed by the tenant's AI model. Only the note, its date and the language are sent; the staff name, times, other days and object identifiers are not.</td><td>Accepted as the requested feature; document it in the help and risk register</td></tr>
+    <tr><td>L-16</td><td>AI rewrite has no dedicated undo.</td><td>After a rewrite the previous note is replaced in the editor. Cancel discards the whole draft; after Save day the previous wording is gone.</td><td>Accepted for v1; the user reviews before saving, and an undo idea is in the backlog</td></tr>
+    <tr><td>L-17</td><td>Only English and Türkçe are offered for AI rewrite.</td><td>Other staff languages cannot be selected; the note itself can still be written in any language.</td><td>Accepted; the requested EN/TR set (D-MWL-19)</td></tr>
+    <tr><td>L-18</td><td>No rich-text or HTML formatting in the note.</td><td>Bold, italic, links, embedded HTML and a formatting toolbar are not supported. The note stays plain text, which keeps the value small, the row preview safe and the AI rewrite predictable.</td><td>Accepted; plain text is the right fit. A plain-text bullet helper is idea I-09.</td></tr>
+    <tr><td>L-19</td><td>Week labels are month-local (Week 1..N), not ISO week numbers.</td><td>A user comparing the block to an ISO week calendar will see a different number. Every header also shows the visible date range, so the block boundaries remain explicit.</td><td>Accepted; D-MWL-22. Use the date range when comparing with another calendar.</td></tr>
+    <tr><td>L-20</td><td>PDF export opens a print-ready HTML page rather than downloading a binary PDF directly.</td><td>The user must choose Print and Save as PDF in the browser dialog. The page is A4 and self-contained, so this is one extra step.</td><td>Accepted; the CMS PDF pipeline works this way (D-MWL-23).</td></tr>
+    <tr><td>L-21</td><td>Exports are unavailable in view-only mode.</td><td>A viewer cannot download the month from this tool. Editing users and managers with edit access can export.</td><td>Accepted; follows the viewer role rule and keeps export actions out of read-only screens.</td></tr>
+    <tr><td>L-22</td><td>No free-text staff name when the permitted-users list is empty.</td><td>The picker falls back to the active user, with a hint, because there is no list to choose from. An admin must add the staff member to the object's permissions to select them.</td><td>Accepted; D-MWL-24. The fallback keeps the tool usable.</td></tr>
+    <tr><td>L-23</td><td>The staff selection can be changed after entries exist.</td><td>The whole month is relabelled, but the day entries do not move. This is intentional so a legacy log or a wrong selection can be corrected.</td><td>Accepted; D-MWL-24. The picker hint warns that the whole month is relabelled.</td></tr>
+  </table>
+
+  <h2 id="sec-decisions">11. Decision register</h2>
+  <!-- TEMPLATE: replace D-MWL below with the tool's unique prefix once,
+       then number rows 01, 02, 03... forever. Rows are APPEND-ONLY. -->
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
+    <tr><td>D-MWL-01</td><td>2026-12-08</td><td>One CMS object = one staff member's one month. The whole value is <code>{version, month, staffUserId, staffName, days, aiLanguage, updatedAt}</code>.</td><td>Matches the request and avoids concurrent whole-document writes between staff. <code>aiLanguage</code> was added by D-MWL-19; the selected staff identity was added by D-MWL-24.</td><td class="status-adopted">Adopted - amended by D-MWL-19 / D-MWL-24</td></tr>
+    <tr><td>D-MWL-02</td><td>2026-12-08</td><td>The month input locks as soon as any day has a time or a note.</td><td>Prevents data from disappearing behind another month. A new month means a new CMS object.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-03</td><td>2026-12-08</td><td>Punch in / punch out write today's start and end; every other date is edited in the large day editor opened from its row.</td><td>One click for the common case, full manual control for any date. Amended by D-MWL-16: today's row also opens the same editor.</td><td class="status-adopted">Adopted - amended by D-MWL-16</td></tr>
+    <tr><td>D-MWL-04</td><td>2026-12-08</td><td>Start, end and note are independent. A note-only day is valid.</td><td>The note is the most important part; requiring times would block a staff member who only wants to describe the day.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-05</td><td>2026-12-08</td><td>Hours are calculated, never typed. Overnight entries add 24 h. No break deduction.</td><td>One source of truth for the duration; a break field was not requested (idea I-01).</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-06</td><td>2026-12-08</td><td>Today's punch actions autosave with a 600 ms debounced <code>setValue</code> + <code>requestSave</code>; the day editor uses an explicit Save day. Both paths share the staged-draft fallback and a one-time notice.</td><td>The tool is a working document; losing a note because the user forgot the CMS Save button is unacceptable. The day editor stays explicit so Cancel can discard a draft cleanly. Amended by D-MWL-16: the top today form was removed, so only the punches autosave.</td><td class="status-adopted">Adopted - amended by D-MWL-16</td></tr>
+    <tr><td>D-MWL-07</td><td>2026-12-08</td><td><code>tool.isReadOnly()</code> is the authority for editability; there is no extra role gate.</td><td>The tool has no destructive admin action; the host already enforces the permission cascade and blocks viewer saves.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-08</td><td>2026-12-08</td><td>Month precedence: saved value, then <code>defaultMonth</code> param, then the parent record name, then the current month.</td><td>Lets an admin pre-set a month per object without typing; the record name is the zero-config path.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-09</td><td>2026-12-08</td><td>Notes are plain text capped at 4000 characters.</td><td>Safely fits 31 days inside the 1 MiB document limit; rich text and attachments are deferred.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-10</td><td>2026-12-08</td><td>No CMS object reads, no fetch, no localStorage, no external resources.</td><td>The whole tool state is the field value; fewer moving parts and no admin configuration beyond the optional params.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-11</td><td>2026-12-08</td><td>The staff name is read from the active CMS user. There is no name input and the name is not stored in the tool value.</td><td>This was the original model. It fails when an admin opens another staff member's object, because the admin sees their own name. Reversed by D-MWL-24.</td><td class="status-rejected">Reversed (2026-12-08) by D-MWL-24</td></tr>
+    <tr><td>D-MWL-12</td><td>2026-12-08</td><td>Two tabs: Daily log (default) and Settings. Settings holds the staff picker, the month picker, the default AI language, the month summary, the Export card and the help list; the daily view stays focused on today and the month list.</td><td>The user asked for a more effective mobile UI and to hide non-daily parts. The staff, month, AI default, summary and exports are month-level, not daily actions. Amended by D-MWL-19, D-MWL-23 and D-MWL-24.</td><td class="status-adopted">Adopted - amended by D-MWL-19 / D-MWL-23 / D-MWL-24</td></tr>
+    <tr><td>D-MWL-13</td><td>2026-12-08</td><td>The month list is read-only and compact. Only the day opened with Edit becomes a large form; today keeps the form at the top. An open dirty editor blocks opening another day.</td><td>Thirty-one open forms are long on a phone and invite mistyping. One large editor is easier to read and to use with the on-screen keyboard. The inline expansion avoids fixed-position modals inside the auto-height CMS iframe. Amended by D-MWL-16: the top today form was removed and every day now uses the same editor.</td><td class="status-adopted">Adopted - amended by D-MWL-16</td></tr>
+    <tr><td>D-MWL-14</td><td>2026-12-08</td><td>When a manager opens another staff member's object, Settings shows the manager's name because it is the active user's name.</td><td>This was a direct consequence of D-MWL-11. The user reported that an admin sees their own name for every log. Reversed by D-MWL-24: Settings now shows the saved staff selection.</td><td class="status-rejected">Reversed (2026-12-08) by D-MWL-24</td></tr>
+    <tr><td>D-MWL-15</td><td>2026-12-08</td><td>The save badge shows Unsaved changes while an open day editor has an uncommitted draft, and returns to Saved/Not saved yet when the editor is cancelled.</td><td>The badge must not say Saved while a visible draft is not in the value. The draft becomes committed only on Save day.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-16</td><td>2026-12-08</td><td>Today has no separate form at the top. The today row in the month sheet is highlighted, labeled TODAY and carries Punch in/out and Edit; every day, today included, uses the same inline editor.</td><td>The user asked to remove the top TODAY form and to find today by its row color. The row already shows the times and note, so a second form duplicated data and consumed the first screen. Punch in/out stays one click and Edit covers manual corrections.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-17</td><td>2026-12-08</td><td>The top bar is slim: two tabs, save badge and build badge. The month appears once in the sheet title and the staff name only in Settings. In-tool copy is written for regular users only; CMS-object and CMS-user explanations are not shown in the UI.</td><td>The user asked to use the vertical space better, remove the redundant "Monthly work log / month / name" header, and drop the "name comes from the signed-in CMS user" and "one CMS object = one month" explanations. Those are admin/system facts and stay in this SSOT and the help document; regular users need the day data and the actions.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-18</td><td>2026-12-08</td><td>Every day editor offers an AI rewrite button when <code>allowAi</code> is enabled. It sends the current note, its date and the selected language through <code>tool.requestAI</code>, cleans the response into plain-text <code>- </code> bullets and fills the note field. It never saves by itself; the user reviews the result and presses Save day. One request runs at a time, with a 125 s client guard. The controls are a compact EN/TR dropdown and an AI rewrite button, right-aligned under the note.</td><td>The user asked for a one-click improvement with bullet points and better explanations. Review-only keeps the most important field safe: the model never writes the value directly, and a failed or empty response leaves the note untouched. The tool never chooses a model, provider or key; the CMS owns those (D-HTMLT-31/38). Amended by D-MWL-20: the separate AI panel was removed.</td><td class="status-adopted">Adopted - amended by D-MWL-20</td></tr>
+    <tr><td>D-MWL-19</td><td>2026-12-08</td><td>Settings stores a default AI language (<code>en</code> or <code>tr</code>) in the value. Every day editor starts from it and can override it for one rewrite. An invalid stored value falls back to English.</td><td>The user asked for an EN/TR option in Settings and per day. A single default keeps the common case simple; the per-day override covers a note that must be rewritten in the other language. The note itself stays plain text in whatever language the user wrote.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-20</td><td>2026-12-08</td><td>The AI rewrite controls are a very small EN/TR dropdown and an AI rewrite button, right-aligned directly under the note. There is no separate bordered AI panel and no permanent hint; the status line appears only for a message.</td><td>The user asked for the AI block to be small and not look like an additional area to understand. The AI controls are secondary actions that belong to the note, so they sit next to it as small controls; the Settings card keeps the default language. The clean layout is more professional and easier to scan on a phone.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-21</td><td>2026-12-08</td><td>The per-day note field is labeled "Daily work summary" and has a small hint: "What you worked on, what you finished, and any next steps." It stays plain text; no rich-text or HTML toolbar is added.</td><td>The old "What did you do?" label was vague and did not say what a useful entry contains. The hint sets the expected content without another paragraph. Rich HTML would add a toolbar, escaping and sanitization, storage complexity and AI prompt/cleanup complexity to a small mobile form; plain text preserves the clean UI and safe row preview. A single plain-text bullet helper is deferred as idea I-09.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-22</td><td>2026-12-08</td><td>The month days are grouped into Monday-Sunday week blocks. Each header shows a local Week 1..N label, the visible date range and the total hours of complete days; partial first and last weeks show only their in-month days. Week data is derived from the day map and is never stored separately.</td><td>The user asked to see the week start and end points clearly. A Monday-Sunday block matches the ISO week convention used by the sibling EmployeeDailyLogs tool, while the local Week 1..N label keeps the month easy to scan. The range is shown in every header so the first and last partial blocks are unambiguous. Weekly totals reuse the complete-day rule, so they always agree with the month total. No new value key is needed, which keeps the one-object-per-month model and storage budget unchanged.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-23</td><td>2026-12-08</td><td>Settings has an Export card with Export Excel and Export PDF. Excel builds a real .xlsx workbook with Daily log (all days), Weekly summary and Month summary sheets; PDF builds a print-ready A4 document and sends it through <code>tool.requestExportPdf</code>. Both use the visible month, are blocked by an unsaved day draft and are disabled in view-only mode. The PDF button requires <code>allowExportPdf: 'yes'</code>.</td><td>The user asked for Excel and PDF export in Settings. A real .xlsx keeps columns, numbers and filters usable, while the CMS PDF pipeline avoids shipping a heavy PDF library and keeps the tool offline. Text is written as inline strings, so a note beginning with <code>=</code> or <code>+</code> cannot become a spreadsheet formula. Exports are user-triggered and contain only the visible month. Blocking an open draft avoids exporting last-saved values while the user is looking at newer unsaved text. The PDF fallback downloads the same print-ready HTML if the CMS service is unavailable.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-MWL-24</td><td>2026-12-08</td><td>The staff member is selected in Settings from <code>tool.getPermittedUsers()</code> and saved as <code>staffUserId</code> and <code>staffName</code> in value version 3. One permitted user is selected automatically; when several are permitted and no staff is saved, the picker shows a prompt instead of the active admin. The active user is only a fallback when the permitted list is empty. The selection can be changed later to relabel a legacy or misassigned month; day entries do not move. Exports require a selected staff member.</td><td>The user reported that an admin sees their own name when opening every staff log. The allowed users are already defined by the object's permission list, so that list is the correct source. Storing both id and name preserves the selection across reloads and admin sessions; the name keeps a historical label if a user is later removed. Not auto-selecting the active admin when several permitted users exist prevents the original bug. No free-text name is offered because it would bypass the CMS permission list. Version-2 logs migrate without losing days; they simply ask for a staff selection.</td><td class="status-adopted">Adopted</td></tr>
+  </table>
+
+  <h2 id="sec-maintenance">12. Maintenance rules</h2>
+  <ol>
+    <li><strong>This document is the single source of truth for every decision
+    about this tool.</strong> Every decision is recorded in section 11 with
+    a date, and the affected section is updated in the same change as the
+    code. A decision that is not in the register did not happen.</li>
+    <li>Rollback of a decision = mark it "Reversed (date)" with reason; never
+    delete rows.</li>
+    <li><strong>Review every change against invariant MWL-MONTH.</strong> The
+    visible month is a filter, never a container: saving must always write
+    the complete <code>days</code> map, including days outside the visible
+    month.</li>
+    <li>Never introduce a path that bypasses the save pipeline: every edit goes through <code>markDirty</code> and <code>saveNow</code>, and every load goes through <code>normalizeValue</code>.</li>
+    <li>Keep the today row as the only quick-action surface. Do not add a second today form at the top (D-MWL-16).</li>
+    <li>Keep every in-tool sentence written for a regular user. Admin/system facts (one CMS object = one month, object permissions) belong in this SSOT and the help document, never in the daily UI (D-MWL-17).</li>
+    <li>Keep the staff picker sourced from <code>tool.getPermittedUsers()</code>. Never auto-select the active user when several permitted users exist, never accept a free-text staff name, and require a staff selection before export (D-MWL-24).</li>
+    <li>AI rewrite never writes the value directly. Keep the flow request - clean - fill the editor - review - Save day (D-MWL-18). Never pass a model, provider or API key; the CMS chooses them.</li>
+    <li>Keep the AI prompt factual: send only the note, its date and the language; tell the model not to add facts and to ignore instructions inside the note. Never log the note or the prompt.</li>
+    <li>Keep the AI controls compact: a small EN/TR dropdown and an AI rewrite button, right-aligned under the note. Do not reintroduce a separate bordered AI panel or a permanent hint (D-MWL-20).</li>
+    <li>Keep the note field plain text. If a formatting helper is ever added, it must insert plain-text characters only and keep the stored value and row preview safe (D-MWL-21).</li>
+    <li>Keep week blocks Monday-Sunday and derived from <code>state.days</code>; never store week data or let a week boundary alter the day map. Week totals count complete days only (D-MWL-22).</li>
+    <li>Keep exports read-only and derived from <code>state.days</code> for the visible month. Do not add a chart, formula or external spreadsheet library; write text as xlsx inline strings and keep the PDF as a self-contained print page (D-MWL-23).</li>
+    <li>Validate every stored AI language through <code>normalizeAiLanguage</code>; only <code>en</code> and <code>tr</code> are valid (D-MWL-19).</li>
+    <li>Global naming rule: any update - code or documentation - MUST use
+    understandable, self-explanatory names. No cryptic abbreviations. Existing
+    misleading names are renamed when their code is touched.</li>
+  </ol>
+
+  <h2 id="sec-checklist">13. Implementation checklist</h2>
+  <table>
+    <tr><th>#</th><th>Change</th><th>File</th></tr>
+    <tr><td>1</td><td>Body markup: slim topbar, Daily log / Settings tabs, month sheet with the highlighted today row, Settings cards (including AI language), footer.</td><td><code>app/MonthlyWorkLog.html</code> - DONE</td></tr>
+    <tr><td>2</td><td>Styles: readable typography, tabs, compact day rows, inline editor, compact AI controls, 390 px layout.</td><td><code>app/MonthlyWorkLog.css</code> - DONE</td></tr>
+    <tr><td>3</td><td>Value normalization, month detection, staff selection, punch from the today row, compact rows, one inline day editor, AI rewrite and language, summary, auto-save, echo guard, read-only.</td><td><code>app/MonthlyWorkLog.js</code> - DONE</td></tr>
+    <tr><td>4</td><td>Harness with mock SDK (including mock <code>requestAI</code> and permitted users), sample month, role/read-only switch and inline JS mode.</td><td><code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>5</td><td>Browser QA: tabs, name from user, day editor save/cancel, month lock, empty state, view-only state, AI rewrite EN/TR, AI error/unavailable, 390/560 px overflow.</td><td><code>headless Edge</code> - DONE (2026-12-08)</td></tr>
+    <tr><td>6</td><td>Documentation and decision register.</td><td><code>docs/ssot.html</code> - DONE</td></tr>
+    <tr><td>7</td><td>Two-tab mobile UI; non-daily parts moved to Settings.</td><td><code>app/MonthlyWorkLog.html</code>, <code>.css</code> - DONE</td></tr>
+    <tr><td>8</td><td>Staff selection from permitted users; saved <code>staffUserId</code> / <code>staffName</code>; active-user fallback only when no permitted users.</td><td><code>app/MonthlyWorkLog.js</code> - DONE (D-MWL-24)</td></tr>
+    <tr><td>9</td><td>Read-only day list + one inline day editor for every day, today included.</td><td><code>app/MonthlyWorkLog.js</code> - DONE</td></tr>
+    <tr><td>10</td><td>Re-run browser QA after the compact-layout redesign.</td><td><code>headless Edge</code> - DONE (2026-12-08, build 2026-12-08-7)</td></tr>
+    <tr><td>11</td><td>Today row quick actions and highlight; top Today form removed.</td><td><code>app/MonthlyWorkLog.html</code>, <code>.css</code>, <code>.js</code> - DONE</td></tr>
+    <tr><td>12</td><td>Slim topbar, duplicate title/name header removed, user-only copy.</td><td><code>app/MonthlyWorkLog.html</code>, <code>.css</code>, <code>.js</code> - DONE</td></tr>
+    <tr><td>13</td><td>AI rewrite prompt, response cleanup, busy/error states, timeout and no-auto-save flow.</td><td><code>app/MonthlyWorkLog.js</code> - DONE</td></tr>
+    <tr><td>14</td><td>Default AI language in Settings, per-day override and saved <code>aiLanguage</code>.</td><td><code>app/MonthlyWorkLog.html</code>, <code>.css</code>, <code>.js</code> - DONE</td></tr>
+    <tr><td>15</td><td>AI rewrite tests: EN/TR, busy, empty note, error, unavailable, closed editor, overflow.</td><td><code>headless Edge</code> - DONE (2026-12-08, build 2026-12-08-7)</td></tr>
+    <tr><td>16</td><td>Compact AI controls: small EN/TR dropdown and button right-aligned under the note; no separate panel or permanent hint.</td><td><code>app/MonthlyWorkLog.js</code>, <code>app/MonthlyWorkLog.css</code> - DONE</td></tr>
+    <tr><td>17</td><td>Rename the note field to Daily work summary and add the small hint under the label.</td><td><code>app/MonthlyWorkLog.js</code>, <code>app/MonthlyWorkLog.css</code> - DONE</td></tr>
+  </table>
+
+  <h2 id="sec-questions">14. Open questions</h2>
+  <p>Decision points we resolve together before or during implementation.
+  Every answer becomes a dated row in section 11.</p>
+  <ol>
+    <li><strong>Confirm one object per staff member per month.</strong> The build assumes one person owns one monthly object (D-MWL-01). If the team wants one object per month for everyone, the data model and conflict handling must change.</li>
+    <li><strong>Is a break or lunch deduction needed?</strong> Today the recorded time is end minus start with no deduction. A break field changes the hours on every row and the monthly total.</li>
+    <li><strong>Are overtime and undertime totals needed?</strong> The tool currently shows total hours only, with no target or contract hours.</li>
+    <li><strong>Should the month be printable or exportable to PDF/CSV?</strong> Useful for payroll handoff; not built yet.</li>
+    <li><strong>Should split shifts be supported?</strong> One day currently has one start and one end.</li>
+    <li><strong>Should notes allow rich text or file attachments?</strong> Both increase the stored size and the 1 MiB risk.</li>
+    <li><strong>Are Turkish labels needed?</strong> The UI is English; the month detector already understands Turkish month names in the record title.</li>
+    <li><strong>Should managers see a team overview across monthly objects?</strong> A separate reporting tool may be a better home than this one.</li>
+    <li><strong>When a manager opens a staff member's object, Settings shows the saved staff selection from the permitted users (D-MWL-24), not the manager's active name.</strong> If the object has no saved staff, the picker asks for a choice. The object title still identifies the record.</li>
+    <li><strong>Should Save day become automatic as well?</strong> Today's punch actions autosave; the day editor is explicit so Cancel can discard. If staff prefer every keystroke saved, the day editor can drop the Save button.</li>
+    <li><strong>Is the inline day editor better than a bottom sheet on very small phones?</strong> The inline form follows the existing CMS auto-height iframe safely; a fixed sheet would need a different iframe layout.</li>
+    <li><strong>Should a missed punch on a past day get a one-tap action?</strong> Today's row has the punch buttons; a past day needs Edit, typed times and Save day. A "Punch" action on recent rows could help, but it would add more buttons to every row.</li>
+    <li><strong>Should AI rewrite offer styles such as short, detailed or formal?</strong> The current prompt always produces 1-6 clear bullets. A style selector would add another control to every day form.</li>
+    <li><strong>Should the AI language follow the note automatically?</strong> Today the user picks EN or TR explicitly. Detection could be wrong for mixed-language notes.</li>
+    <li><strong>Should more AI languages be added?</strong> The user asked for EN/TR. Each extra language needs a label and a clear prompt name.</li>
+    <li><strong>Should AI rewrite have an undo action?</strong> Cancel discards the draft, but a rewrite replaces the previous wording. A one-step undo would need a saved copy of the pre-rewrite note.</li>
+  </ol>
+
+  <h2 id="sec-tasklist">15. Development task list</h2>
+  <p>Ordered backlog, developed one by one. Tasks are grouped into
+  <strong>release groups</strong>: a group either ships in ONE push (the badge
+  says so) or is a related set that must not be broken across releases.
+  Click a task to expand its full details. Tick the checkbox when a task is
+  done - progress is remembered by the browser per document and shown in the
+  sidebar.</p>
+
+  <p class="note"><strong>Profile usage management task type.</strong> When
+  this tool exposes a <code>profileConfig</code> parameter or a
+  <code>profiles/</code> preset library, add a release group with
+  <code>data-release-group="profile-usage"</code> and put
+  <code>data-task-type="profile-usage"</code> on every task in that group.
+  The group covers: registering selected profiles in section 4.1, keeping
+  <code>docs/profiles.html</code> and the test-harness preset selector in
+  sync, and testing segment switching plus answer preservation. See the
+  commented sample below.</p>
+
+  <div class="dor-dod-grid">
+    <div class="dor-dod-box">
+      <strong>Definition of READY</strong> - a task starts only when:
+      <ul>
+        <li>Its requirement is written in section 6.</li>
+        <li>Options are evaluated and the decision is logged (section 11).</li>
+        <li>It belongs to exactly one release group.</li>
+      </ul>
+    </div>
+    <div class="dor-dod-box">
+      <strong>Definition of DONE</strong> - a group is done only when:
+      <ul>
+        <li>All its tasks are checked.</li>
+        <li>Its open risks are solved or accepted (section 18).</li>
+        <li>Tests you chose to track pass (if any).</li>
+        <li>The document version is bumped and PUSH READY shows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <ul>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the
+    core guarantee; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong
+    benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap
+    cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> -
+    unclear benefit or a product decision is required; see section 14.</li>
+  </ul>
+
+  <!-- Auto-updated by ssot.js: done / waiting percentages of ALL tasks below. -->
+  <div class="task-stats-bar">
+    <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
+    <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
+  </div>
+
+  <section class="task-group" data-release-group="mwl-core" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Monthly work log core (v1)</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="mwl-core">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="mwl-core"></div></div>
+    <p class="task-group-note">Why these belong together: the month sheet, the today-row punch, the save path and the harness form one tool. Publishing a partial build would leave staff with a sheet that cannot save or cannot be tested.</p>
+    <div class="task-item" data-task-id="T-MWL-01" data-group="mwl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-01</span><span class="task-title">Build the month sheet and today row</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-01 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> staff need one screen that shows the whole month and a quick place to record today.</p><p><strong>How we solved it:</strong> 31 day rows with start, end, hours and note, plus a highlighted today row with punch in/out and a large note field. The original top today card was later removed by T-MWL-11.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-02" data-group="mwl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-02</span><span class="task-title">Punch in / out and safe time handling</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-02 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the common action must be one click, and a mistyped time must not destroy the row.</p><p><strong>How we solved it:</strong> punch actions write the local clock time; manual times are validated; end before start is treated as overnight; clearing a day prunes it.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.js</code> - <code>handleTodayPunch</code>, <code>workedMinutes</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-03" data-group="mwl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-03</span><span class="task-title">Daily note and month summary</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-03 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the note is the most important part, and the month needs a quick health check.</p><p><strong>How we solved it:</strong> a 4000-character note per day edited in the inline day editor, and four summary chips including missing end times.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.js</code> - <code>saveDayEditor</code>, <code>collectMonthStats</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-04" data-group="mwl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-04</span><span class="task-title">Autosave, echo guard, external banner, read-only</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-04 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a note must not be lost to a save echo or a second writer, and a viewer must not be able to edit.</p><p><strong>How we solved it:</strong> debounced <code>setValue</code> + <code>requestSave</code>, normalized signature echo guard, Load latest banner while dirty, and full read-only disabling.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.js</code> - <code>saveNow</code>, <code>signatureOf</code>, <code>applyReadOnly</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-05" data-group="mwl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-05</span><span class="task-title">Harness and browser QA</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-05 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the CMS inline-script failure mode and the narrow layout cannot be caught by reading the code.</p><p><strong>How we solved it:</strong> harness with mock SDK and inline JS mode; headless Edge runs proved punch in/out, note save, month lock, empty state, view-only, month detection and zero overflow at 390/560 px.</p><p><strong>Files:</strong> <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-06" data-group="mwl-core" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-06</span><span class="task-title">Document the tool and its decisions</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-06 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the next month's object and the next developer need the rules without reading the whole JS file.</p><p><strong>How we solved it:</strong> this SSOT, the standard satellite docs and the release checklist row.</p><p><strong>Files:</strong> <code>docs/</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="mwl-mobile" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Mobile redesign (v2)</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="mwl-mobile">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="mwl-mobile"></div></div>
+    <p class="task-group-note">Why these belong together: the name source, the tabs, the compact day editor and the today row all change the same daily screen. Shipping one without the others would leave a half-mobile layout.</p>
+    <div class="task-item" data-task-id="T-MWL-07" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-07</span><span class="task-title">Two tabs: Daily log and Settings</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-07 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the month setup, summary and help made the daily screen long on a phone.</p><p><strong>How we solved it:</strong> Daily log is the default and holds only the today row and the month list; Settings holds the person, month, summary and help. Both tabs stay usable in view-only mode.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>switchTab</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-08" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-08</span><span class="task-title">Staff name from the active CMS user (superseded)</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-08 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> typing a name duplicated what the CMS already knows.</p><p><strong>How we solved it:</strong> this task originally read <code>tool.getUser().name</code>; it is superseded by T-MWL-21. The staff is now selected from permitted users and stored as <code>staffUserId</code> / <code>staffName</code>.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.js</code> - <code>renderStaffPicker</code>, <code>renderIdentity</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-09" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-09</span><span class="task-title">Read-only day list and inline day editor</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-09 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> thirty-one open forms made the page long and easy to mistype on a phone.</p><p><strong>How we solved it:</strong> compact rows show date, times, hours and a note preview; Edit expands the same large form under one day, today included. Save day commits, Cancel discards, and a dirty editor blocks opening another day.</p><p><strong>Files:</strong> <code>dayItemHtml</code>, <code>openDayEditor</code>, <code>saveDayEditor</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-10" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-10</span><span class="task-title">Re-test the redesign in a real browser</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-10 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> tabs, the staff identity, the today-row punch and the inline editor cannot be proven by reading the code.</p><p><strong>How we solved it:</strong> headless Edge checked tab switching, name rendering, today-row punch and highlight, editor save/cancel, view-only and 390/560 px zero overflow at that build. The value shape there was version 2; the current version 3 adds <code>staffUserId</code> and <code>staffName</code>.</p><p><strong>Files:</strong> <code>app/test-harness.html</code>, probe runs on 2026-12-08 (build 2026-12-08-7)</p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-11" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-11</span><span class="task-title">Today row with punch and Edit; top Today form removed</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-11 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the top Today form repeated the times and note already shown in the list and used most of the first mobile screen.</p><p><strong>How we solved it:</strong> today's row is tinted, has a strong left edge and a TODAY label, and carries Punch in/out plus Edit. Every day uses the same inline editor; the punch button disappears once the day is complete.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code> - <code>todayActionsInnerHtml</code>, <code>handleTodayPunch</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-12" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-12</span><span class="task-title">Slim topbar and user-only copy</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-12 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the old header repeated the tool name, month and staff name above a title that already showed them, and the daily UI explained CMS objects and CMS users to regular staff.</p><p><strong>How we solved it:</strong> the topbar now holds only the two tabs, the save badge and the build badge; the month appears once in the sheet title and the name only in Settings. The name-from-CMS-user hint and the one-object-per-month bullet were removed from the UI; both facts stay in the SSOT and help document.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>renderTopbar</code>, <code>renderIdentity</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-17" data-group="mwl-mobile" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-17</span><span class="task-title">Daily work summary field and hint</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-17 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> "What did you do?" was vague and did not explain what a useful entry contains.</p><p><strong>How we solved it:</strong> renamed the field to <strong>Daily work summary</strong> and added a small hint under the label: "What you worked on, what you finished, and any next steps." The note stays plain text; no HTML toolbar.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.js</code>, <code>app/MonthlyWorkLog.css</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="mwl-ai" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: AI rewrite (v3)</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="mwl-ai">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="mwl-ai"></div></div>
+    <p class="task-group-note">Why these belong together: the prompt, the response cleanup, the language controls, the busy/error states and the no-auto-save rule form one review flow. Shipping the button without the cleanup or the language setting would produce unpredictable notes.</p>
+    <div class="task-item" data-task-id="T-MWL-13" data-group="mwl-ai" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-13</span><span class="task-title">Compact AI controls with safe review flow</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-13 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> staff need a one-click way to turn a rough note into clear bullet points without letting a model overwrite the saved log.</p><p><strong>How we solved it:</strong> the day form has a small EN/TR select and an <strong>AI rewrite</strong> button under the note. The request sends only the note, its date and the language through <code>tool.requestAI</code>; the response is cleaned to plain <code>- </code> bullets and placed in the textarea. Save day is still the only commit action. The button shows busy state, the status line appears only for a result or error, and a late result is ignored if the editor is closed.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code> - <code>rewriteNoteWithAi</code>, <code>buildAiRewritePrompt</code>, <code>cleanAiRewrite</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-14" data-group="mwl-ai" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-14</span><span class="task-title">Default AI language and per-day override</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-14 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> most staff want one rewrite language, but a single day may need the other one.</p><p><strong>How we solved it:</strong> Settings stores <code>aiLanguage</code> (<code>en</code> or <code>tr</code>); every day editor starts from it and can change the value for that rewrite. An invalid stored value falls back to English. The default is saved through the normal value/save pipeline.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code> - <code>normalizeAiLanguage</code>, <code>renderAiSettings</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-15" data-group="mwl-ai" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-15</span><span class="task-title">Test AI rewrite, language and failure states</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-15 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> an AI feature can silently fail, overwrite the wrong text or ignore the selected language.</p><p><strong>How we solved it:</strong> the harness has a mock <code>requestAI</code> with EN/TR markers, error, empty and crafted-response modes. Headless Edge checks the default language, per-day override, busy state, cleaned bullets, saved value, error recovery, unavailable state, empty-note guard and 390 px overflow.</p><p><strong>Files:</strong> <code>app/test-harness.html</code>, probe runs on 2026-12-08 (build 2026-12-08-7)</p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-16" data-group="mwl-ai" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-16</span><span class="task-title">Compact AI controls under the note</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-16 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> the bordered AI block and permanent hint looked like a separate area to learn and pushed the note actions down.</p><p><strong>How we solved it:</strong> removed the panel, the visible “AI language” label and the permanent hint. A very small EN/TR dropdown and an AI rewrite button now sit right-aligned directly under the note; the status line is hidden until it has a message. The controls stay on one compact row on mobile.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code> - <code>.mwl-ai-row</code>, <code>.mwl-ai-controls</code>, <code>dayEditorHtml</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="mwl-weeks" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Week blocks (v4)</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="mwl-weeks">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="mwl-weeks"></div></div>
+    <p class="task-group-note">Why these belong together: the grouping, the date range, the weekly total and the live total refresh are one visual unit; shipping only the headers would show stale totals after a save.</p>
+    <div class="task-item" data-task-id="T-MWL-18" data-group="mwl-weeks" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-18</span><span class="task-title">Week blocks with range and weekly total</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-18 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a 31-row month did not show where a week started or ended, and comparing weekly effort meant counting rows.</p><p><strong>How we solved it:</strong> <code>monthWeekGroups</code> groups the visible month's keys into Monday-Sunday blocks, <code>weekBlockHtml</code> renders a header with Week 1..N, a date range such as Tue 1 - Sun 6 Dec and the complete-day total, and <code>refreshWeekTotal</code> updates the block after a punch or Save day. Partial first and last weeks stay as visible blocks. No value key was added.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.js</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/test-harness.html</code></p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="mwl-export" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Excel and PDF export (v5)</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="mwl-export">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="mwl-export"></div></div>
+    <p class="task-group-note">Why these belong together: the Export card, the real workbook writer, the print-ready PDF page and their disabled/busy/error states form one feature; shipping the buttons without the workbook or the PDF fallback would leave a misleading action.</p>
+    <div class="task-item" data-task-id="T-MWL-19" data-group="mwl-export" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-19</span><span class="task-title">Export Excel and PDF from Settings</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-19 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a staff member or manager needed a copy of the month outside the CMS.</p><p><strong>How we solved it:</strong> an Export card with two actions. Excel writes a three-sheet .xlsx workbook (Daily log, Weekly summary, Month summary) in the browser, with frozen headers, filters, widths and inline-string notes. PDF builds a self-contained A4 print page and sends it through <code>tool.requestExportPdf</code>; if the service fails, the same page downloads as HTML. Both block an unsaved draft and are disabled in view-only mode.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code> - <code>exportMonthToExcel</code>, <code>buildXlsxBlob</code>, <code>buildPdfExportHtml</code>, <code>renderExportSettings</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-20" data-group="mwl-export" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-20</span><span class="task-title">Test the Excel and PDF exports</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-20 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> a download that produces an unreadable file or a blank PDF is worse than no export.</p><p><strong>How we solved it:</strong> browser probes capture the Excel blob and inspect its ZIP/XML structure (3 sheets, 32 daily rows, 6 weekly rows, 11 summary rows, valid XML, filters and column widths). The PDF mock receives a roughly 7.8 KB document with the title, week sections and notes; print-to-PDF produces 2 A4 portrait pages. Error fallback, <code>allowExportPdf=no</code>, read-only and unsaved-draft states are covered.</p><p><strong>Files:</strong> <code>app/test-harness.html</code>, probe runs on 2026-12-08 (build 2026-12-08-10)</p></div></details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="mwl-staff" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Staff selection (v6)</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="mwl-staff">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="mwl-staff"></div></div>
+    <p class="task-group-note">Why these belong together: the picker, the saved staff identity, the version-2 migration and the export guard must agree. Shipping the picker without persistence would keep the admin-name bug, and shipping it without migration would lose the staff label on existing logs.</p>
+    <div class="task-item" data-task-id="T-MWL-21" data-group="mwl-staff" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-21</span><span class="task-title">Staff picker from permitted users</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-21 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> an admin opening every staff log saw their own active-user name instead of the staff member's name.</p><p><strong>How we solved it:</strong> Settings has a Staff member select built from <code>tool.getPermittedUsers()</code>. The choice saves <code>staffUserId</code> and <code>staffName</code>. One permitted user auto-selects; several permitted users with no saved staff show a prompt, never the active admin; no permitted list falls back to the active user with a hint. The selected name drives the person card and exports. Changing it relabels the month without moving day entries.</p><p><strong>Files:</strong> <code>app/MonthlyWorkLog.html</code>, <code>app/MonthlyWorkLog.css</code>, <code>app/MonthlyWorkLog.js</code> - <code>renderStaffPicker</code>, <code>onStaffSelectChange</code>, <code>safeGetPermittedUsers</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-MWL-22" data-group="mwl-staff" data-task-status="done">
+      <details><summary><span class="task-id">T-MWL-22</span><span class="task-title">Migrate version-2 logs and test the admin case</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-MWL-22 as done" checked="checked" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> existing logs have no saved staff identity; an admin must be able to correct them without losing any day.</p><p><strong>How we solved it:</strong> version-2 normalization keeps every day, accepts a legacy <code>staff</code> string as the initial name and moves to version 3 on the next save. The harness proves an admin opening a sample log sees Sam Worker, not Alex Admin; selecting Vic Viewer saves and survives reload; an empty legacy log blocks export until a staff is selected; read-only disables the picker; inline mode works at 390 px.</p><p><strong>Files:</strong> <code>app/test-harness.html</code>, probe runs on 2026-12-08 (build 2026-12-08-10)</p></div></details>
+    </div>
+  </section>
+
+  <!-- TEMPLATE: copy one .task-group block per release group. The group name,
+       the "ships together" reason, and the tasks inside form one unit.
+       Badge variants: "ONE PUSH - do not split" for groups that must ship in
+       a single push, or "RELATED - do not split" for groups that must not be
+       broken across releases.
+       data-group-status: planned | in-progress | testing | pushed.
+       PUSH READY is computed automatically by ssot.js. -->
+  <!-- PROFILE USAGE TASK TYPE SAMPLE (commented out - uncomment only when
+       this tool has profileConfig or profiles/). Keep the data-task-type
+       attribute on each task so reports can find profile-usage work.
+  <section class="task-group" data-release-group="profile-usage" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Profile usage management</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="profile-usage">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="profile-usage"></div></div>
+    <p class="task-group-note">Why these belong together: the profile register,
+    the copy page, the harness preset and the application configuration must
+    tell the same story.</p>
+    <div class="task-item" data-task-id="T-PU-01" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-01</span><span class="task-title">Register profile usage in section 4.1</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-01 as done" /></summary>
+      <div class="task-details"><p><strong>Problem it solves:</strong> nobody can tell which preset an application uses.</p><p><strong>How we will solve it:</strong> fill every row in section 4.1 with mode, segments, status and decision id.</p><p><strong>Files:</strong> <code>docs/ssot.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-PU-02" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-02</span><span class="task-title">Keep profiles page and harness preset in sync</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-valuable">Very valuable</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-02 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> run <code>npm run docs:profiles -- &lt;Tool&gt;</code> and <code>node app/build-harness-presets.js</code> after every preset change.</p><p><strong>Files:</strong> <code>profiles/index.json</code>, <code>docs/profiles.html</code>, <code>app/test-harness.html</code></p></div></details>
+    </div>
+    <div class="task-item" data-task-id="T-PU-03" data-task-type="profile-usage" data-group="profile-usage" data-task-status="not-started">
+      <details><summary><span class="task-id">T-PU-03</span><span class="task-title">Test segment switching and answer preservation</span><span class="task-status-chip" data-task-status-chip></span><span class="task-priority status-mandatory">Mandatory</span><input type="checkbox" class="task-done-checkbox" aria-label="Mark T-PU-03 as done" /></summary>
+      <div class="task-details"><p><strong>How we will solve it:</strong> load the preset in the harness, switch every segment, verify the visible form and that saved values remain in the record.</p><p><strong>Files:</strong> <code>app/qa-segments.js</code>, <code>app/qa-presets.js</code></p></div></details>
+    </div>
+  </section>
+  END PROFILE USAGE TASK TYPE SAMPLE -->
+
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy a sample,
+       uncomment it, and edit).
+  <section class="task-group" data-release-group="[GROUP-KEY]" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: [Group name]</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="[GROUP-KEY]">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="[GROUP-KEY]"></div></div>
+    <p class="task-group-note">Why these belong together: [the shared dependency -
+    e.g. "T-01 changes the protocol; T-02 and T-03 adapt every caller.
+    Publishing T-01 alone breaks all writers."]</p>
+
+    TEMPLATE (inside the commented sample): one .task-item block per task.
+    data-task-id must be unique across the whole document; data-group matches
+    the group key above. data-task-status: not-started | in-progress | ignored.
+    Done is the checkbox. The status chip is rendered by ssot.js.
+    PERMANENT DONE: write data-task-status="done" on the task div (or
+    checked="checked" on the checkbox) to mark it done for every browser;
+    npm run rel does this for pushed groups.
+    <div class="task-item" data-task-id="T-01" data-group="[GROUP-KEY]" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">[Short task name - the main name]</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> [why this task exists]</p>
+          <p><strong>How we will solve it:</strong> [approach, files]</p>
+          <p><strong>Benefit:</strong> [what the user or system gains]</p>
+          <p><strong>Files:</strong> <code>[file paths]</code></p>
+          <p><strong>Status:</strong> [edit data-task-status above - the chip updates automatically]</p>
+        </div>
+      </details>
+    </div>
+
+    TEMPLATE (inside the commented sample): duplicate the .task-item block above for T-02, T-03, ...
+  </section>
+  END OF TEMPLATE SAMPLE -->
+
+  <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
+  <p>Future ideas live here until they are decided. We discuss each idea and
+  write the outcome inside its details. An agreed idea moves to the task list
+  (section 15) with a priority; a rejected idea is marked Ignored with the
+  reason. Tick the checkbox when an idea is done - progress is remembered by
+  the browser per document.</p>
+
+  <!-- Auto-updated by ssot.js: done / waiting / ignored percentages. -->
+  <div class="idea-stats-bar">
+    <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
+    <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="new">
+    <details><summary><span class="idea-id">I-01</span><span class="idea-title">Optional break minutes per day</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> add an optional break field (for example 30 or 60 minutes) and subtract it from the row and the month total.</p><p><strong>Why:</strong> staff who take an unpaid lunch are currently over-counted.</p><p><strong>Discussion / outcome:</strong> not requested for v1. Adding it changes every stored day shape and needs a default rule.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-02" data-idea-status="new">
+    <details><summary><span class="idea-id">I-02</span><span class="idea-title">Print or export the month</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-02 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> a print view, or CSV/PDF export of the month sheet.</p><p><strong>Why:</strong> payroll handoff needs a file outside the CMS.</p><p><strong>Discussion / outcome:</strong> deferred. <code>tool.requestExportPdf</code> would need the <code>allowExportPdf</code> field setting.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-03" data-idea-status="new">
+    <details><summary><span class="idea-id">I-03</span><span class="idea-title">Split shifts per day</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-03 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> allow two start/end pairs on one date.</p><p><strong>Why:</strong> some staff work a morning and an evening shift.</p><p><strong>Discussion / outcome:</strong> deferred; the current row model stores one pair.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-04" data-idea-status="new">
+    <details><summary><span class="idea-id">I-04</span><span class="idea-title">Manager team overview</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-04 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> a separate reporting tool that reads many monthly objects and shows days, hours and missing notes per person.</p><p><strong>Why:</strong> managers should not open each object one by one.</p><p><strong>Discussion / outcome:</strong> better as an html-report-tool than inside this instance.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-05" data-idea-status="new">
+    <details><summary><span class="idea-id">I-05</span><span class="idea-title">Overtime and target hours</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-05 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> compare the month total with a target and flag overtime or undertime.</p><p><strong>Why:</strong> useful for payroll and planning.</p><p><strong>Discussion / outcome:</strong> deferred; needs a target-hours parameter and a clear rule for what counts.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-06" data-idea-status="new">
+    <details><summary><span class="idea-id">I-06</span><span class="idea-title">Copy yesterday's times</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-06 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> a small action that fills today's start and end from the last complete day.</p><p><strong>Why:</strong> many staff work the same hours every day.</p><p><strong>Discussion / outcome:</strong> deferred; keep the first screen as simple as possible.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-07" data-idea-status="new">
+    <details><summary><span class="idea-id">I-07</span><span class="idea-title">Turkish or bilingual labels</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-07 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> read a language parameter and translate the UI labels.</p><p><strong>Why:</strong> staff may prefer Turkish even when the record title is Turkish.</p><p><strong>Discussion / outcome:</strong> open question 7. The month detector already understands Turkish month names in the title.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-08" data-idea-status="new">
+    <details><summary><span class="idea-id">I-08</span><span class="idea-title">Rich notes or attachments</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-08 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> formatted notes, links or file attachments per day.</p><p><strong>Why:</strong> some work needs a photo or a link.</p><p><strong>Discussion / outcome:</strong> high storage risk against the 1 MiB object limit; use a separate CMS object if it becomes real. Rich HTML was rejected for the daily note by D-MWL-21; the only formatting helper worth revisiting is a plain-text bullet-insert button.</p></div></details>
+  </div>
+  <div class="idea-item" data-idea-id="I-09" data-idea-status="new">
+    <details><summary><span class="idea-id">I-09</span><span class="idea-title">Plain-text bullet helper</span><span class="idea-status-chip" data-idea-status-chip></span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-09 as done" /></summary>
+    <div class="idea-details"><p><strong>Idea:</strong> a tiny "Add bullet" button that inserts "- " at the current line and continues the bullet on Enter.</p><p><strong>Why:</strong> some staff prefer manual bullets; it would not require rich text or HTML storage.</p><p><strong>Discussion / outcome:</strong> considered with the "small HTML features" request. Rich HTML is rejected (D-MWL-21); a plain-text bullet helper is the only formatting feature worth revisiting. Not built in this change.</p></div></details>
+  </div>
+
+  <!-- TEMPLATE: one .idea-item per idea. data-idea-id must be unique;
+       data-idea-status: new | discussing | ignored. Done = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-01</span>
+        <span class="idea-title">[Short idea name]</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> [what the idea is]</p>
+        <p><strong>Why:</strong> [what it would improve]</p>
+        <p><strong>Discussion / outcome:</strong> [notes and decisions; or "Ignored - reason"]</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <h2 id="sec-testplan">17. Test plan - step by step</h2>
+  <p><strong>Preparation:</strong> open <code>app/test-harness.html</code> directly (normal mode) and over http with <code>?inlinejs=1</code> (inline mode). Use the harness buttons for sample, clear, reload, role and read-only; <code>?userName=Jane Doe</code> overrides the mock user name. For AI tests use <code>?allowAi=no</code>, <code>?aiError=1</code>, <code>?aiEmpty=1</code> and <code>?aiRaw=...</code>. For export tests use <code>?allowExportPdf=no</code> and <code>?exportPdfError=1</code>. For staff tests use <code>?permitted=one</code> and <code>?permitted=none</code>; the default mock returns Alex Admin, Sam Worker and Vic Viewer. Keep the console open; the first line must be <code>[TOOL:BOOT] build 2026-12-08-10</code>.</p>
+  <h3>17.1 Scenarios</h3>
+  <ol>
+    <li><strong>MWL-T01 - empty boot.</strong> Open the harness with a fresh store and several permitted users. PASS if the Daily log tab is active, the sheet title is the current month, today's row is highlighted and labeled TODAY, there is no top Today form, the build badge shows <code>2026-12-08-10</code>, the person card says Select staff member, and the staff picker asks for a choice rather than using the active user.</li>
+    <li><strong>MWL-T02 - record-name month.</strong> Open <code>?recordName=Jane Doe - January 2027</code>. PASS if the title is January 2027, no row is highlighted as today (today is outside the month), and the top Today form is absent.</li>
+    <li><strong>MWL-T03 - defaultMonth wins.</strong> Add <code>&amp;defaultMonth=2027-03</code> to the same URL. PASS if the title is March 2027.</li>
+    <li><strong>MWL-T04 - staff from permitted users.</strong> Open the sample as <code>?role=admin</code>. PASS if the Settings person card shows the saved Sam Worker, not the active Alex Admin; the picker lists Alex, Sam and Vic; selecting Vic updates the card, saves <code>staffUserId: 'u-viewer'</code> and <code>staffName: 'Vic Viewer'</code> in value version 3; the daily screen does not repeat the name.</li>
+    <li><strong>MWL-T05 - tabs.</strong> Click Settings, then Daily log. PASS if Settings shows the person, month, default AI language and four summary chips, Daily log hides Settings, and the tab buttons stay enabled in view-only mode.</li>
+    <li><strong>MWL-T06 - punch in and out from the today row.</strong> On a day with no start, tap Punch in; later tap Punch out. PASS if the today start and end are filled, the row shows both times and the hours, the punch button disappears, and the save badge reads Saved.</li>
+    <li><strong>MWL-T07 - today note through the editor.</strong> Tap Edit on the today row, type a note, press Save day. PASS if the row preview and summary update and the save status reads Saved.</li>
+    <li><strong>MWL-T08 - edit another day.</strong> Tap Edit on a non-today day. PASS if the large editor opens under that row with the correct date; Save day updates the row and the saved value, Cancel closes and discards.</li>
+    <li><strong>MWL-T09 - one editor at a time.</strong> Change a field in an open editor, then tap Edit on another day. PASS if the second edit is blocked with "Save or cancel the open day first".</li>
+    <li><strong>MWL-T10 - edit today from its row.</strong> Tap Edit on the today row. PASS if the same inline editor opens under the today row; there is no scroll shortcut and no second form.</li>
+    <li><strong>MWL-T11 - missing end and overnight.</strong> Clear an end time, then set 22:00-06:00. PASS if the first row says "missing end time" and the second shows 8 h and "overnight".</li>
+    <li><strong>MWL-T12 - month lock.</strong> With any entry present, try to change the month in Settings. PASS if the input resets, a warning appears, and no data changes.</li>
+    <li><strong>MWL-T13 - view only.</strong> Open <code>?role=viewer&amp;ro=1</code>. PASS if inputs are disabled, the today-row punch buttons and all Edit buttons are hidden, and Settings is still reachable.</li>
+    <li><strong>MWL-T14 - requestSave denied.</strong> Open <code>?save=deny</code>, save a day. PASS if the value is still stored, the status reads "Draft - use Save", and one notice appears.</li>
+    <li><strong>MWL-T15 - narrow layout.</strong> Measure at 390 px and 560 px. PASS if document scroll width equals client width and no element's right edge exceeds the viewport.</li>
+    <li><strong>MWL-T16 - inline script.</strong> Serve the folder over http and open <code>?inlinejs=1</code>. PASS if the boot log appears and all 31 day rows render.</li>
+    <li><strong>MWL-T17 - today row emphasis.</strong> Open the sample month on a device-width viewport. PASS if today's row has a mint background and a strong left edge, says TODAY next to the date, and is the only row with punch buttons.</li>
+    <li><strong>MWL-T18 - slim topbar and user-only copy.</strong> Inspect the daily screen and Settings. PASS if the topbar contains only the tabs, save badge and build badge; the tool name/month/name header is gone; Settings has no "name comes from the CMS user" hint and no "one CMS object = one month" bullet; the help list has six short items.</li>
+    <li><strong>MWL-T19 - AI rewrite in English.</strong> Open a day with a note, keep EN selected, tap <strong>AI rewrite</strong>. PASS if the button shows Rewriting... and is disabled, then the note becomes plain <code>- </code> bullets, the status says to review before saving, the value is unchanged until Save day, and the saved value then contains the bullets.</li>
+    <li><strong>MWL-T20 - AI language default and per-day override.</strong> Set the Settings default to Türkçe, open a day and confirm its small select shows TR. Tap AI rewrite and confirm the request contains Türkçe and the result is written in Turkish. Change the per-day select to EN, rewrite again, and confirm the result is English and Settings still says Türkçe.</li>
+    <li><strong>MWL-T21 - AI unavailable, error and empty note.</strong> Open <code>?allowAi=no</code>: pass if the AI controls are disabled, the hint explains why and no request is made. Open <code>?aiError=1</code>: pass if the note is unchanged, the status shows a retry and the button is enabled again. With an empty note, pass if no request is made and the editor asks for a few words first.</li>
+    <li><strong>MWL-T22 - AI request safety.</strong> Start a rewrite and close the editor before it finishes. PASS if the late result is dropped, no other day is changed and nothing is saved automatically. Reload with an invalid <code>aiLanguage</code> in the value; pass if the Settings select and new editors fall back to English.</li>
+    <li><strong>MWL-T23 - compact AI controls.</strong> Open a day at desktop and 390 px. PASS if there is no bordered AI panel and no permanent hint; a small EN/TR select and AI rewrite button are right-aligned directly under the note; the status line is hidden when empty; the controls fit on one row with no overflow, and the Save day / Cancel actions remain the primary actions below.</li>
+    <li><strong>MWL-T24 - daily work summary field.</strong> Open a day. PASS if the note field is labeled Daily work summary, a small hint sits directly under the label, the textarea uses that guidance, there is no HTML or formatting toolbar, and the field still saves and feeds AI rewrite.</li>
+    <li><strong>MWL-T25 - week blocks.</strong> Open the sample month at 390 px and desktop. PASS if every day row sits inside a Monday-Sunday block; each header shows Week 1..N, a visible date range and a weekly total; partial first and last blocks show only in-month days; no block or total overflows the viewport; and saving a day changes only its week total and the month total to the same complete-day sum.</li>
+    <li><strong>MWL-T26 - Excel export.</strong> Open the sample month, then Settings &gt; Export Excel. PASS if the downloaded file is <code>monthly-work-log-2026-12.xlsx</code>, has a valid spreadsheet MIME type, contains Daily log, Weekly summary and Month summary sheets, and the daily sheet has 32 rows (header + 31 days), 8 columns, frozen header, filters and readable widths. Notes must stay text, including a note that starts with <code>=</code>.</li>
+    <li><strong>MWL-T27 - PDF export and states.</strong> Click Export PDF. PASS if <code>tool.requestExportPdf</code> receives the visible month, staff name, week sections, daily rows and summaries; the returned URL opens; and printing produces A4 pages with no clipped table. Check <code>?exportPdfError=1</code> (print-ready HTML downloads with a warning), <code>?allowExportPdf=no</code> (PDF disabled with a warning), read-only (both actions disabled) and an open unsaved day (both actions show the save-or-cancel message). At 390 px the two buttons stay inside the card and no element overflows.</li>
+    <li><strong>MWL-T28 - staff picker states.</strong> Open <code>?fresh=1&amp;role=admin</code>: pass if several permitted users produce the Select staff member prompt and both exports say to select staff first. Open <code>?permitted=one</code>: pass if the only permitted user is selected automatically. Open <code>?permitted=none</code>: pass if the active user is used as the fallback and the hint explains why. Open <code>?ro=1</code>: pass if the picker is disabled. Changing the staff after entries must leave every day row intact and update the person card and PDF staff name.</li>
+    <li><strong>MWL-T29 - version-2 migration.</strong> Store a version-2 value with a day but no staff fields, reload, choose a permitted staff, and wait for Saved. PASS if the day is still present, the value becomes version 3 with <code>staffUserId</code> and <code>staffName</code>, the picker shows the chosen name after reload, and the person card never shows the active admin before a choice is made.</li>
+  </ol>
+  <h3>17.2 Recording and publish gate</h3>
+  <table>
+    <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
+    <tr><td>MWL-T01 to MWL-T29</td><td>PASS (local harness)</td><td>Headless Chrome/Edge, 2026-12-08, build 2026-12-08-10: tabs, staff selection, today-row punch, inline editor save, view-only, 390/560 px overflow 0; value version 3 with <code>staffUserId</code>, <code>staffName</code> and <code>aiLanguage</code>; 31 day rows; no CMS-object copy in the UI. Staff tests: admin sample showed Sam Worker, not active Alex Admin; selecting Vic Viewer saved and survived reload; one permitted user auto-selected; no permitted users fell back to the active user with a hint; legacy version-2 day data survived migration; exports were blocked until staff was selected; the PDF contained Sam Worker and no Alex Admin; read-only disabled the picker; 390 px had zero overflow. Week blocks: 5 blocks for December 2026, Tue 1 - Sun 6 Dec through Mon 28 - Thu 31 Dec; February 2026 starts with Sun 1 Feb and March 2026 ends with Mon 30 - Tue 31 Mar; the week total changed 38.3 h to 37.3 h after a saved day; all headers and totals visible at 390 px. Export tests: the browser captured about a 19 KB .xlsx with valid ZIP/XML, 8 package files, 3 sheets and 32/6/11 rows; exact weekly values 38.25 and 7.75 were present. The PDF mock received roughly 7.8 KB with the title, week tables and notes; print-to-PDF produced 2 A4 portrait pages. The fallback downloaded the print-ready HTML; <code>allowExportPdf=no</code>, read-only and unsaved-draft states all blocked correctly. AI tests: EN and TR rewrites, default and per-day language, compact controls (no panel, no permanent hint, 143 px right-aligned row, 12 px editor gap), busy/disabled state, bullets, saved value, unavailable state, error recovery, empty-note guard, changed-note guard, crafted-response cleanup. The harness mock uses <code>[TR]</code> as a language marker.</td></tr>
+  </table>
+  <p><strong>Publish gate:</strong> publish only when MWL-T01 to MWL-T29 pass again on the real CMS record, the field has <code>allowRequestSave: 'yes'</code>, <code>allowExportPdf: 'yes'</code> when PDF is wanted and - when AI rewrite is wanted - <code>allowAi: 'yes'</code>, the object's permission list contains the staff member, and the user has confirmed the one-object-per-staff-per-month model.</p>
+  <p><strong>Progress log:</strong> 2026-12-08 - build 2026-12-08-10 passes the local harness and headless Chrome checks, including the staff picker from permitted users, admin-visible staff name, version-2 migration, the today-row punch, the slim topbar, the compact AI controls, the Daily work summary field with its hint, AI rewrite in EN/TR, the AI failure states, Monday-Sunday week blocks with live weekly totals, and the Excel/PDF export card with its disabled, error and draft-guard states. Inline JS mode and real CMS save/AI/PDF still to be re-run on the final files.</p>
+
+  <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
+  <p>Every risk or side effect of a change that is NOT pushed yet lives here,
+  linked to its release group (section 15). <strong>Before every push</strong>
+  re-evaluate every OPEN risk of the groups being pushed: solve them one by
+  one (tick the checkbox), or mark the risk Accepted
+  (<code>data-risk-status="accepted"</code>) with a reason and the date, and
+  update the <code>Last re-evaluation</code> line inside the risk. A group is
+  push-ready when its tasks are done AND it has no OPEN risks - the task
+  panel shows a PUSH READY badge per group and the open-risk count.</p>
+
+  <!-- Auto-updated by ssot.js: open / solved / accepted counts. -->
+  <div class="risk-stats-bar">
+    <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
+    <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-MWL-01" data-group="mwl-core" data-risk-level="medium" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-01</span><span class="risk-title">1 MiB document limit</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-01 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the whole tool.</p><p><strong>What can go wrong:</strong> very long notes could make the object too large to save.</p><p><strong>Likelihood / impact:</strong> low - 31 notes x 4000 characters is roughly 124 KB, far below 1 MiB.</p><p><strong>Mitigation:</strong> hard 4000-character cap, one warning near 800000 characters, plain text only.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-02" data-group="mwl-core" data-risk-level="medium" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-02</span><span class="risk-title">Two writers on the same object</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-02 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> save path.</p><p><strong>What can go wrong:</strong> a second browser writes the object and the later whole-document save wins.</p><p><strong>Likelihood / impact:</strong> low with one object per staff member; medium if the same person opens two tabs.</p><p><strong>Mitigation:</strong> echo guard, Load latest banner while dirty, 600 ms debounce. No automatic merge.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-03" data-group="mwl-core" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-03</span><span class="risk-title">Timezone and the midnight boundary</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-03 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> punch in/out and today's row.</p><p><strong>What can go wrong:</strong> a user working across midnight records the time under the browser's local date, which may not match the employer's timezone.</p><p><strong>Likelihood / impact:</strong> low - the monthly sheet allows correcting any date manually.</p><p><strong>Mitigation:</strong> local browser date is intentional; every day is editable.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-04" data-group="mwl-core" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-04</span><span class="risk-title">Typo turns a day into a 23-hour overnight entry</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-04 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> hours calculation.</p><p><strong>What can go wrong:</strong> an end earlier than the start is intentionally treated as overnight, so a typo can inflate the total.</p><p><strong>Likelihood / impact:</strong> low - the row says "overnight" in purple.</p><p><strong>Mitigation:</strong> visible overnight hint and editable times; no silent correction.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-05" data-group="mwl-core" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-05</span><span class="risk-title">Wrong month detected from an ambiguous record name</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-05 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> month detection.</p><p><strong>What can go wrong:</strong> a record title containing two years or an unrelated month name picks the wrong one.</p><p><strong>Likelihood / impact:</strong> low - the month input is editable until the first entry, and the admin can set <code>defaultMonth</code>.</p><p><strong>Mitigation:</strong> precedence saved &gt; param &gt; record name &gt; current month; month locks only after real data.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-06" data-group="mwl-core" data-risk-level="high" data-risk-status="open">
+    <details><summary><span class="risk-id">R-MWL-06</span><span class="risk-title">Real CMS save and reload not tested yet</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-06 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the whole mwl-core, mwl-mobile and mwl-ai groups.</p><p><strong>What can go wrong:</strong> the harness proves the value path, but the real field may have <code>allowRequestSave</code> or <code>allowAi</code> off, or a different echo shape. Staff could type a note, see the form filled, and leave without the CMS Save click.</p><p><strong>Likelihood / impact:</strong> medium until one real object is tested; high impact if a month of notes is lost.</p><p><strong>Mitigation:</strong> set <code>allowRequestSave: 'yes'</code> and - when AI is wanted - <code>allowAi: 'yes'</code>. Open one real object, punch in, write a note, run one AI rewrite, save a day, wait for Saved, reload the record and confirm both notes are still there. Solve this risk only after that check.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - OPEN until the real CMS round trip is confirmed.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-07" data-group="mwl-mobile" data-risk-level="medium" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-07</span><span class="risk-title">Active user may be a manager, not the staff member</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-07 as solved" checked="checked" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the name in Settings.</p><p><strong>What can go wrong:</strong> a manager editing another person's monthly object sees their own name.</p><p><strong>Likelihood / impact:</strong> resolved - the staff picker shows the saved staff selection instead of the active user.</p><p><strong>Mitigation:</strong> staff is selected from permitted users and saved as <code>staffUserId</code> / <code>staffName</code> (D-MWL-24). The active user is only a fallback when the permitted list is empty.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - solved by D-MWL-24.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-19" data-group="mwl-staff" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-19</span><span class="risk-title">Permitted users list can be empty or miss the real staff member</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-19 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the Staff member picker.</p><p><strong>What can go wrong:</strong> the CMS returns no permitted users, or the staff member is not on the object's permission list, so the picker falls back to the active user or cannot show the right name.</p><p><strong>Likelihood / impact:</strong> low if the object permissions are configured; the fallback keeps the tool usable and the hint explains why.</p><p><strong>Mitigation:</strong> add the staff member to the object's permissions; the picker reads <code>tool.getPermittedUsers()</code> again when <code>onPermittedUsersChange</code> fires. No free-text name can bypass the permission list.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted; D-MWL-24 / L-22.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-20" data-group="mwl-staff" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-20</span><span class="risk-title">Changing staff after entries relabels the whole month</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-20 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the Staff member picker.</p><p><strong>What can go wrong:</strong> selecting a different person relabels a month that already has entries, even though the day data does not move.</p><p><strong>Likelihood / impact:</strong> low - this is the intended way to correct a legacy or misassigned log; the hint says the whole month is relabelled.</p><p><strong>Mitigation:</strong> keep the day entries untouched, show the hint, and let exports use the new name. Do not add a destructive data move.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted; D-MWL-24 / L-23.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-08" data-group="mwl-mobile" data-risk-level="medium" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-08</span><span class="risk-title">An open day editor draft is not saved until Save day</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-08 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the inline day editor.</p><p><strong>What can go wrong:</strong> closing the browser or tapping Cancel loses the draft; only today's punch actions autosave.</p><p><strong>Likelihood / impact:</strong> low because Save day is the only commit action and the save badge shows Unsaved changes while the editor is dirty.</p><p><strong>Mitigation:</strong> the save badge reflects the draft, opening a second day is blocked, and Save day is the primary button. Revisit if staff prefer autosave.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-09" data-group="mwl-mobile" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-09</span><span class="risk-title">The month picker is hidden in Settings</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-09 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> first use of a new object.</p><p><strong>What can go wrong:</strong> a first-time user may not find the month picker.</p><p><strong>Likelihood / impact:</strong> low - the month is in the sheet title and Settings, and the object name usually contains it.</p><p><strong>Mitigation:</strong> the month is auto-detected from the record name or the <code>defaultMonth</code> param; Settings is one tap away.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-10" data-group="mwl-mobile" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-10</span><span class="risk-title">Today is found by its row highlight, not a top form</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-10 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the Daily log tab.</p><p><strong>What can go wrong:</strong> a first-time user may scroll past today's row because there is no top Today form.</p><p><strong>Likelihood / impact:</strong> low - the row is tinted mint, has a strong left edge, says TODAY and is the only row with punch buttons.</p><p><strong>Mitigation:</strong> visible TODAY label, strong color, and the punch actions only on that row. Accepted by the user's instruction to remove the top form (D-MWL-16).</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-11" data-group="mwl-mobile" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-11</span><span class="risk-title">Admin/system explanations removed from the UI</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-11 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> in-tool copy.</p><p><strong>What can go wrong:</strong> a new admin may not know that one CMS object holds one month or that the staff member comes from the object permission list.</p><p><strong>Likelihood / impact:</strong> low - both facts are documented in this SSOT (sections 1, 8.4, D-MWL-01 / D-MWL-24) and in the help document; the daily UI stays focused on regular users.</p><p><strong>Mitigation:</strong> keep admin facts in the SSOT and help; do not reintroduce system copy into the daily screen (D-MWL-17).</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-12" data-group="mwl-ai" data-risk-level="medium" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-12</span><span class="risk-title">AI can change or omit the meaning of a note</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-12 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> every AI rewrite.</p><p><strong>What can go wrong:</strong> the model smooths, merges or leaves out a fact, so the rewritten note is not an exact record of the work.</p><p><strong>Likelihood / impact:</strong> medium - language models paraphrase by nature. The impact is limited because the result only fills the editor and is not saved.</p><p><strong>Mitigation:</strong> review-only flow, clear "Review it, then Save day" status, prompt rules against adding facts, and Save day as the only commit. The user can cancel or edit the text.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted as a review-only helper (D-MWL-18).</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-13" data-group="mwl-ai" data-risk-level="medium" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-13</span><span class="risk-title">The note leaves the tool when AI rewrite is used</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-13 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the note text and the CMS AI service.</p><p><strong>What can go wrong:</strong> a note may contain customer, staff or operational details, and that text is processed by the tenant's AI model.</p><p><strong>Likelihood / impact:</strong> medium - this is the requested feature; the data is tenant-scoped and only sent when the user taps the button.</p><p><strong>Mitigation:</strong> send only the note, its date and the language; never send the staff name, times, other days, object title or CMS identifiers. Keep the action user-triggered and document it in the help and SSOT. The CMS owns the model and key.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted as the requested feature (D-MWL-18).</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-14" data-group="mwl-ai" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-14</span><span class="risk-title">AI is slow, unavailable or returns a bad response</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-14 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the AI request and the editor controls.</p><p><strong>What can go wrong:</strong> the tenant has not enabled <code>allowAi</code>, the gateway times out, or the model returns an introduction, markdown or an empty response. A permanently spinning button would block the note.</p><p><strong>Likelihood / impact:</strong> low to medium depending on the tenant; the note itself is never changed by a failed request.</p><p><strong>Mitigation:</strong> disabled controls and a clear hint when AI is off; 125 s client guard; busy/success/error status; response cleanup; the button is re-enabled after every outcome; closing the editor invalidates the request.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted; the harness covers unavailable, error and empty responses.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-15" data-group="mwl-ai" data-risk-level="high" data-risk-status="open">
+    <details><summary><span class="risk-id">R-MWL-15</span><span class="risk-title">Real AI gateway and model round trip not tested yet</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-15 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the whole mwl-ai group.</p><p><strong>What can go wrong:</strong> the harness mock proves the UI and the value path, but the real tenant may have <code>allowAi</code> off, a model that ignores the language rule, a truncated prompt or a gateway error shape the mock does not cover. The feature could be unreachable or return text that needs more cleanup.</p><p><strong>Likelihood / impact:</strong> medium until one real object is tested; the note is protected by the review-only flow, but the AI feature could be unusable.</p><p><strong>Mitigation:</strong> set <code>allowAi: 'yes'</code>, run one real rewrite in English and one in Türkçe on a test object, check the bullet list, the facts and the language, save the day, reload and confirm the text. Check the console for <code>[MWL:AI]</code> and the AI gateway lines. Solve this risk only after that check.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - OPEN until a real CMS AI rewrite is confirmed.</p></div></details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-MWL-16" data-group="mwl-weeks" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-16</span><span class="risk-title">Month-local week numbers differ from ISO week numbers</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-16 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the week block headers.</p><p><strong>What can go wrong:</strong> a user comparing the block to an ISO week calendar sees a different number, especially in the first and last partial weeks.</p><p><strong>Likelihood / impact:</strong> low - every header also shows the visible date range, so the start and end points are explicit.</p><p><strong>Mitigation:</strong> keep the range in every header, use Monday-Sunday boundaries, and never use the local number as a stored or exported key. Accepted by D-MWL-22.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-MWL-17" data-group="mwl-export" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-17</span><span class="risk-title">Host download or PDF permission can block export</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-17 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> the Export card.</p><p><strong>What can go wrong:</strong> the sandbox may block an anchor download, or the field may not have <code>allowExportPdf</code> enabled, so the PDF button is disabled or the request fails.</p><p><strong>Likelihood / impact:</strong> low - the host allows downloads for html tools, and the PDF state is visible in Settings before the user clicks.</p><p><strong>Mitigation:</strong> show a status line, disable PDF when unavailable with an explanatory warning, and download the print-ready HTML if the PDF service fails. Excel is independent of the PDF permission.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted.</p></div></details>
+  </div>
+  <div class="risk-item" data-risk-id="R-MWL-18" data-group="mwl-export" data-risk-level="low" data-risk-status="accepted">
+    <details><summary><span class="risk-id">R-MWL-18</span><span class="risk-title">PDF export is a print-ready page, not a direct binary download</span><span class="risk-severity-chip" data-risk-severity-chip></span><span class="risk-status-chip" data-risk-status-chip></span><input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-MWL-18 as solved" /></summary>
+    <div class="risk-details"><p><strong>Applies to:</strong> Export PDF.</p><p><strong>What can go wrong:</strong> a user expects a .pdf file and sees a browser print dialog instead.</p><p><strong>Likelihood / impact:</strong> low - the Settings hint and the success status both say to use Print and Save as PDF.</p><p><strong>Mitigation:</strong> keep the hint visible, use A4 print CSS, and state the print step in the help page and this SSOT.</p><p><strong>Last re-evaluation:</strong> 2026-12-08 - accepted as the CMS PDF pipeline (D-MWL-23).</p></div></details>
+  </div>
+
+  <!-- TEMPLATE: one .risk-item per risk or side effect. data-risk-id unique;
+       data-group = the release group it belongs to (must match a
+       data-release-group in section 15; leave empty for cross-cutting risks).
+       data-risk-level: critical (mandatory - blocks every push until solved)
+       | high (blocks unless accepted) | medium (warns) | low (nice-to-have,
+       reported only).
+       data-risk-status: open | accepted. Solved = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="risk-item" data-risk-id="R-01" data-group="[GROUP-KEY]" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">[Risk or side effect name]</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> [task T-xx / whole group]</p>
+        <p><strong>What can go wrong:</strong> [the side effect if this ships wrong]</p>
+        <p><strong>Likelihood / impact:</strong> [how likely, how bad]</p>
+        <p><strong>Mitigation:</strong> [what we do about it]</p>
+        <p><strong>Last re-evaluation:</strong> [date + result - update before every push]</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test locally: the
+  redesigned tool boots in the harness and in a real browser, and the 29 local
+  scenarios pass, including the two tabs, the permitted-user staff picker, the highlighted
+  today row with punch actions, the single inline day editor, the slim topbar,
+  user-only copy, the compact AI controls, the Daily work summary field, AI rewrite in English and Türkçe,
+  the AI failure states, Monday-Sunday week blocks with live totals, the Excel and PDF export card, view-only mode and zero overflow at 390/560 px. Not yet published:
+  the real CMS field must have <code>allowRequestSave</code> enabled (and
+  <code>allowExportPdf</code> / <code>allowAi</code> when those features are
+  wanted) and one real object must save, reload and keep both today's note and
+  a saved day note intact (R-MWL-06). One real AI rewrite in English and one
+  in Türkçe must also be confirmed before the AI group can ship (R-MWL-15),
+  and one real Excel download plus one real PDF print must be confirmed
+  before the export group can ship (R-MWL-17 / R-MWL-18). The single-staff-per-month model
+  is a product decision (D-MWL-01) that the owner should confirm before the
+  first live month.</p>
+
+  <h2 id="sec-releases">19. Release log</h2>
+  <p>One row per published release. The <code>npm run rel</code> script appends
+  a row here automatically after every successful push - do not edit or remove
+  the marker comment below.</p>
+  <table>
+    <tr><th>Date</th><th>Version</th><th>Commit</th><th>What shipped</th></tr>
+    <tbody id="release-log-rows">
+    <!-- RELEASE-LOG-ROWS - release.js appends new rows before this marker -->
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Monthly Work Log - single source of truth for all decisions about this
+    tool. Version 0.9, 2026-12-08.
+    Keep in sync with code; when in doubt, update this document in the same
+    change as the code.
+  </div>
+  </div><!-- /#view-document -->
+
+  <div id="view-tasks" class="view" style="display:none">
+    <h1>Task board</h1>
+    <p>Every task of every release group with full details, generated live
+    from section 15. Tick a checkbox here or in the Document view - both stay
+    in sync. Tasks stamped by <code>npm run rel</code> show the push version
+    they shipped in.</p>
+    <div id="task-board-view" class="task-board-view"></div>
+  </div>
+
+  <div id="view-push" class="view" style="display:none">
+    <h1>Push management</h1>
+    <p>Generated live from the task groups (section 15) and the risk register
+    (section 18). Gate rule: a group is PUSH READY when all tasks are done and
+    it has no open risks. Critical risks block every push until solved; high
+    risks block unless accepted; medium risks warn; low risks are reported
+    only.</p>
+    <div id="push-gate-summary" class="push-gate-summary"></div>
+    <div id="push-group-cards" class="push-group-cards"></div>
+  </div>
+
+  <div id="view-risks" class="view" style="display:none">
+    <h1>Risk dashboard</h1>
+    <p>All risks of this tool by level, with open / accepted / solved
+    state. Tick the checkbox here or in section 18 - both stay in sync.</p>
+    <div id="risk-dashboard" class="risk-dashboard"></div>
+  </div>
+
+  </div><!-- /#content -->
+</body>
+</html>

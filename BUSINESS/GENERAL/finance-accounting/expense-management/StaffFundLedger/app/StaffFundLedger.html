@@ -1,0 +1,353 @@
+<!-- html build 2026-12-08-5 -->
+<div id="sfl-app" class="sfl-app">
+
+  <header class="sfl-topbar">
+    <nav class="sfl-tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="sfl-tab is-active" id="sfl-tab-log" data-tab="log" role="tab" aria-selected="true" aria-controls="sfl-view-log">Fund log</button>
+      <button type="button" class="sfl-tab" id="sfl-tab-rules" data-tab="rules" role="tab" aria-selected="false" aria-controls="sfl-view-rules">Use of Funds</button>
+      <button type="button" class="sfl-tab" id="sfl-tab-audit" data-tab="audit" role="tab" aria-selected="false" aria-controls="sfl-view-audit" hidden>Audit</button>
+      <button type="button" class="sfl-tab" id="sfl-tab-settings" data-tab="settings" role="tab" aria-selected="false" aria-controls="sfl-view-settings">Settings</button>
+    </nav>
+    <div class="sfl-top-meta">
+      <span class="sfl-save is-idle" id="sfl-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <span class="sfl-build" id="sfl-build">tool build</span>
+    </div>
+  </header>
+
+  <div class="sfl-external" id="sfl-external" hidden>
+    <span>This log was changed somewhere else.</span>
+    <button type="button" class="sfl-btn sfl-btn-small" id="sfl-external-load">Load latest</button>
+  </div>
+
+  <section class="sfl-view" id="sfl-view-log" role="tabpanel" aria-labelledby="sfl-tab-log">
+
+    <section class="sfl-balance" id="sfl-balance-card" aria-labelledby="sfl-balance-label">
+      <p class="sfl-balance-label" id="sfl-balance-label">Remaining balance</p>
+      <p class="sfl-balance-value" id="sfl-balance-value">0.00</p>
+      <div class="sfl-balance-split">
+        <div class="sfl-balance-part">
+          <span class="sfl-balance-part-label">Money in</span>
+          <span class="sfl-balance-part-value" id="sfl-total-in">0.00</span>
+        </div>
+        <div class="sfl-balance-part">
+          <span class="sfl-balance-part-label">Payments</span>
+          <span class="sfl-balance-part-value" id="sfl-total-out">0.00</span>
+        </div>
+      </div>
+      <p class="sfl-balance-note" id="sfl-balance-note" hidden></p>
+    </section>
+
+    <section class="sfl-actions" id="sfl-actions" aria-label="Record money">
+      <button type="button" class="sfl-action sfl-action-in" id="sfl-add-in">
+        <span class="sfl-action-icon" aria-hidden="true">+</span>
+        <span class="sfl-action-text">
+          <span class="sfl-action-title">Money received</span>
+          <span class="sfl-action-sub">Add to the fund</span>
+        </span>
+      </button>
+      <button type="button" class="sfl-action sfl-action-out" id="sfl-add-out">
+        <span class="sfl-action-icon" aria-hidden="true">−</span>
+        <span class="sfl-action-text">
+          <span class="sfl-action-title">New payment</span>
+          <span class="sfl-action-sub">Document optional</span>
+        </span>
+      </button>
+    </section>
+
+    <div class="sfl-form-home" id="sfl-form-home"></div>
+
+    <section class="sfl-form-card" id="sfl-form-card" hidden aria-labelledby="sfl-form-title">
+      <div class="sfl-form-head">
+        <div>
+          <h2 class="sfl-form-title" id="sfl-form-title">Money received</h2>
+          <p class="sfl-form-lead" id="sfl-form-lead">Add money that came into the fund.</p>
+        </div>
+        <button type="button" class="sfl-icon-btn" id="sfl-form-close" aria-label="Close the form">×</button>
+      </div>
+
+      <label class="sfl-field">
+        <span class="sfl-field-label">Amount</span>
+        <div class="sfl-amount-wrap">
+          <span class="sfl-currency" id="sfl-currency">$</span>
+          <input type="text" id="sfl-amount" class="sfl-input sfl-amount-input" inputmode="decimal" autocomplete="off" placeholder="0.00">
+        </div>
+        <span class="sfl-field-error" id="sfl-amount-error" hidden></span>
+      </label>
+
+      <label class="sfl-field">
+        <span class="sfl-field-label">Date</span>
+        <input type="date" id="sfl-date" class="sfl-input">
+        <span class="sfl-field-error" id="sfl-date-error" hidden></span>
+      </label>
+
+      <div class="sfl-field" id="sfl-received-type-block" hidden>
+        <span class="sfl-field-label">Was this upfront or a reimbursement?</span>
+        <div class="sfl-choice-row" role="radiogroup" aria-label="Was this upfront or a reimbursement?">
+          <label class="sfl-choice">
+            <input type="radio" name="sfl-received-type" value="upfront" checked>
+            <span class="sfl-choice-text"><strong>Upfront</strong><small>Money given before you spend</small></span>
+          </label>
+          <label class="sfl-choice">
+            <input type="radio" name="sfl-received-type" value="reimbursement">
+            <span class="sfl-choice-text"><strong>Reimbursement</strong><small>Paid back after you spent</small></span>
+          </label>
+        </div>
+      </div>
+
+      <label class="sfl-field" id="sfl-received-method-block" hidden>
+        <span class="sfl-field-label">How was the money received?</span>
+        <select id="sfl-received-method" class="sfl-input">
+          <option value="cash">Cash</option>
+          <option value="cheque">Cheque</option>
+          <option value="e-transfer">E-transfer</option>
+          <option value="bank-transfer">Bank transfer</option>
+          <option value="card">Card</option>
+          <option value="other">Other</option>
+        </select>
+        <span class="sfl-field-hint">Cash usually has no document. Attach a screenshot, cheque photo or slip if you have one.</span>
+      </label>
+
+      <label class="sfl-field">
+        <span class="sfl-field-label" id="sfl-note-label">What was it for?</span>
+        <textarea id="sfl-note" class="sfl-input sfl-textarea" rows="2" maxlength="300" placeholder="Short description"></textarea>
+        <span class="sfl-field-hint" id="sfl-note-hint">A short description so the log makes sense later.</span>
+        <span class="sfl-field-error" id="sfl-note-error" hidden></span>
+      </label>
+
+      <div class="sfl-field" id="sfl-receipt-block" hidden>
+        <span class="sfl-field-label" id="sfl-receipt-label">Document</span>
+        <div class="sfl-receipt-empty" id="sfl-receipt-empty">
+          <button type="button" class="sfl-btn sfl-btn-upload" id="sfl-receipt-add">
+            <span class="sfl-receipt-add-icon" aria-hidden="true">+</span>
+            <span id="sfl-receipt-add-text">Add document or PDF</span>
+          </button>
+          <span class="sfl-field-hint" id="sfl-receipt-hint">Take a photo of the receipt or choose a PDF.</span>
+        </div>
+        <div class="sfl-receipt-filled" id="sfl-receipt-filled" hidden>
+          <div class="sfl-receipt-preview" id="sfl-receipt-preview"></div>
+          <div class="sfl-receipt-info">
+            <span class="sfl-receipt-name" id="sfl-receipt-name"></span>
+            <span class="sfl-receipt-actions">
+              <button type="button" class="sfl-link-btn" data-receipt-act="view">View</button>
+              <button type="button" class="sfl-link-btn" data-receipt-act="replace">Replace</button>
+              <button type="button" class="sfl-link-btn is-danger" data-receipt-act="remove">Remove</button>
+            </span>
+          </div>
+        </div>
+        <span class="sfl-field-error" id="sfl-receipt-error" hidden></span>
+        <span class="sfl-field-hint" id="sfl-receipt-required-note">A document is optional. Add it if you have one.</span>
+      </div>
+
+      <div class="sfl-field" id="sfl-receipt-details" hidden>
+        <span class="sfl-field-label">Document details <span class="sfl-optional">optional</span></span>
+        <div class="sfl-inline-fields">
+          <label class="sfl-field sfl-field-compact">
+            <span class="sfl-field-label">Vendor</span>
+            <input type="text" id="sfl-vendor" class="sfl-input" maxlength="120" autocomplete="off" placeholder="Who got the payment?">
+          </label>
+          <label class="sfl-field sfl-field-compact">
+            <span class="sfl-field-label">Total on document</span>
+            <input type="text" id="sfl-receipt-total" class="sfl-input" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </label>
+        </div>
+        <span class="sfl-field-error" id="sfl-receipt-total-error" hidden></span>
+        <p class="sfl-field-hint">Read automatically from the receipt when AI is available. You can correct them or leave them empty.</p>
+        <div class="sfl-extract-row">
+          <button type="button" class="sfl-link-btn" id="sfl-extract-receipt">Read document with AI</button>
+          <span class="sfl-extract-status" id="sfl-extract-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="sfl-audit-box" id="sfl-audit-box" hidden>
+        <span class="sfl-audit-box-title" id="sfl-audit-box-title"></span>
+        <span class="sfl-audit-box-reason" id="sfl-audit-box-reason"></span>
+        <span class="sfl-audit-box-score" id="sfl-audit-box-score" hidden></span>
+      </div>
+
+      <div class="sfl-form-balance" id="sfl-form-balance" hidden>
+        <span>Balance after this entry</span>
+        <strong id="sfl-form-balance-value"></strong>
+      </div>
+
+      <div class="sfl-form-actions">
+        <button type="button" class="sfl-btn sfl-btn-primary" id="sfl-form-save">Save</button>
+        <button type="button" class="sfl-btn" id="sfl-form-cancel">Cancel</button>
+        <button type="button" class="sfl-btn sfl-btn-danger sfl-form-delete" id="sfl-form-delete" hidden>Delete</button>
+      </div>
+    </section>
+
+    <section class="sfl-log" aria-labelledby="sfl-log-title">
+      <div class="sfl-log-head">
+        <div>
+          <h2 class="sfl-log-title" id="sfl-log-title">Year log</h2>
+          <p class="sfl-log-sub" id="sfl-log-sub">No entries yet</p>
+        </div>
+        <div class="sfl-filters" id="sfl-filters" role="group" aria-label="Show entries">
+          <button type="button" class="sfl-filter is-active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="sfl-filter" data-filter="in" aria-pressed="false">Money in</button>
+          <button type="button" class="sfl-filter" data-filter="out" aria-pressed="false">Payments</button>
+        </div>
+      </div>
+      <p class="sfl-no-receipts" id="sfl-no-receipts" hidden></p>
+      <p class="sfl-audit-banner" id="sfl-audit-banner" hidden></p>
+      <div class="sfl-entries" id="sfl-entries"></div>
+      <div class="sfl-empty" id="sfl-empty">
+        <div class="sfl-empty-icon" aria-hidden="true">+</div>
+        <h3 class="sfl-empty-title" id="sfl-empty-title">No entries yet</h3>
+        <p class="sfl-empty-text" id="sfl-empty-text">When the fund is topped up, tap <strong>Money received</strong>. When you pay for something, tap <strong>New payment</strong> and add its document if you have one.</p>
+      </div>
+    </section>
+
+  </section>
+
+  <section class="sfl-view" id="sfl-view-rules" role="tabpanel" aria-labelledby="sfl-tab-rules" hidden>
+
+    <div class="sfl-panel-head">
+      <h1 class="sfl-panel-title">Use of Funds</h1>
+      <p class="sfl-panel-sub">Rules for what this fund can pay for and where payments can be made. The ruleset that covers each payment date is used to check payments.</p>
+    </div>
+
+    <p class="sfl-role-line" id="sfl-rules-role"></p>
+
+    <div class="sfl-subtabs" role="tablist" aria-label="Rules views">
+      <button type="button" class="sfl-subtab is-active" data-rules-tab="active" role="tab" aria-selected="true">Active rules</button>
+      <button type="button" class="sfl-subtab" data-rules-tab="past" role="tab" aria-selected="false">Past rules</button>
+      <button type="button" class="sfl-subtab" data-rules-tab="manage" id="sfl-rules-manage-tab" role="tab" aria-selected="false" hidden>Manage rules</button>
+    </div>
+
+    <section class="sfl-rules-pane" id="sfl-rules-active"></section>
+    <section class="sfl-rules-pane" id="sfl-rules-past" hidden></section>
+
+    <section class="sfl-rules-pane" id="sfl-rules-manage" hidden>
+      <div class="sfl-manage-head">
+        <button type="button" class="sfl-btn sfl-btn-primary" id="sfl-new-ruleset">New ruleset</button>
+      </div>
+      <div id="sfl-rules-manage-list"></div>
+      <section class="sfl-card" id="sfl-rule-form-card" hidden aria-labelledby="sfl-rule-form-title">
+        <h2 class="sfl-card-title" id="sfl-rule-form-title">New ruleset</h2>
+        <label class="sfl-field">
+          <span class="sfl-field-label">Title</span>
+          <input type="text" id="sfl-rule-title" class="sfl-input" maxlength="120" placeholder="For example: Coordinator allowance">
+        </label>
+        <label class="sfl-field">
+          <span class="sfl-field-label">Role <span class="sfl-optional">optional - blank applies to every role</span></span>
+          <input type="text" id="sfl-rule-role" class="sfl-input" maxlength="80" placeholder="For example: Coordinator">
+        </label>
+        <div class="sfl-inline-fields">
+          <label class="sfl-field">
+            <span class="sfl-field-label">Start date</span>
+            <input type="date" id="sfl-rule-start" class="sfl-input">
+          </label>
+          <label class="sfl-field">
+            <span class="sfl-field-label">End date</span>
+            <input type="date" id="sfl-rule-end" class="sfl-input">
+          </label>
+        </div>
+        <label class="sfl-field">
+          <span class="sfl-field-label">What the fund can pay for</span>
+          <textarea id="sfl-rule-uses" class="sfl-input sfl-textarea" rows="4" maxlength="4000" placeholder="One rule per line, for example: Snacks and drinks for workshops"></textarea>
+        </label>
+        <label class="sfl-field">
+          <span class="sfl-field-label">Where payments can be made</span>
+          <textarea id="sfl-rule-places" class="sfl-input sfl-textarea" rows="3" maxlength="2000" placeholder="Shops, suppliers, venues, or exclusions"></textarea>
+        </label>
+        <span class="sfl-field-error" id="sfl-rule-error" hidden></span>
+        <div class="sfl-form-actions">
+          <button type="button" class="sfl-btn sfl-btn-primary" id="sfl-rule-save">Save ruleset</button>
+          <button type="button" class="sfl-btn" id="sfl-rule-cancel">Cancel</button>
+          <button type="button" class="sfl-btn sfl-btn-danger" id="sfl-rule-delete" hidden>Delete</button>
+        </div>
+      </section>
+    </section>
+
+  </section>
+
+  <section class="sfl-view" id="sfl-view-audit" role="tabpanel" aria-labelledby="sfl-tab-audit" hidden>
+
+    <div class="sfl-panel-head">
+      <h1 class="sfl-panel-title">Audit</h1>
+      <p class="sfl-panel-sub">Admin view of documents, amount matches and rule relevance. Open a payment to fix it.</p>
+    </div>
+
+    <div id="sfl-audit-content"></div>
+
+  </section>
+
+  <section class="sfl-view" id="sfl-view-settings" role="tabpanel" aria-labelledby="sfl-tab-settings" hidden>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">This fund log</h2>
+      <label class="sfl-field">
+        <span class="sfl-field-label">Year <span class="sfl-lock" id="sfl-year-lock" hidden>locked</span></span>
+        <input type="number" id="sfl-year" class="sfl-input" inputmode="numeric" min="2000" max="2100" step="1">
+      </label>
+      <p class="sfl-field-hint" id="sfl-year-hint">One log covers one year. Pick the year before you add entries.</p>
+      <p class="sfl-meta-line" id="sfl-set-currency">Currency: CAD</p>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">Person and AI</h2>
+      <label class="sfl-field">
+        <span class="sfl-field-label">Person role</span>
+        <input type="text" id="sfl-person-role" class="sfl-input" maxlength="80" autocomplete="off" placeholder="For example: Coordinator">
+      </label>
+      <p class="sfl-field-hint" id="sfl-person-role-hint">Role-specific Use of Funds rulesets apply to this role. Update it when the person's role changes.</p>
+      <p class="sfl-meta-line" id="sfl-ai-status">AI receipt reading and payment checks: off.</p>
+    </section>
+
+    <section class="sfl-summary" aria-label="Year summary">
+      <div class="sfl-chip">
+        <span class="sfl-chip-value" id="sfl-sum-in">0.00</span>
+        <span class="sfl-chip-label">money in</span>
+      </div>
+      <div class="sfl-chip">
+        <span class="sfl-chip-value" id="sfl-sum-out">0.00</span>
+        <span class="sfl-chip-label">payments</span>
+      </div>
+      <div class="sfl-chip">
+        <span class="sfl-chip-value" id="sfl-sum-count">0</span>
+        <span class="sfl-chip-label">entries</span>
+      </div>
+      <div class="sfl-chip is-warn" id="sfl-sum-missing-chip" hidden>
+        <span class="sfl-chip-value" id="sfl-sum-missing">0</span>
+        <span class="sfl-chip-label" id="sfl-sum-missing-label">payments without a document</span>
+      </div>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">Export</h2>
+      <div class="sfl-export-actions">
+        <button type="button" class="sfl-btn" id="sfl-export-csv">Download CSV</button>
+        <button type="button" class="sfl-btn" id="sfl-export-pdf">Export PDF</button>
+      </div>
+      <p class="sfl-field-hint" id="sfl-export-pdf-hint">PDF opens a print-ready page; choose Save as PDF in the print dialog.</p>
+      <p class="sfl-export-status" id="sfl-export-status" aria-live="polite"></p>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">Documents</h2>
+      <p class="sfl-card-text">Each entry can keep a photo, cheque image, bank slip or PDF. Tap an entry in the fund log to see its document.</p>
+      <p class="sfl-field-hint" id="sfl-receipt-config-note">File uploads need file upload enabled in this field's settings.</p>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">How it works</h2>
+      <ol class="sfl-help-list">
+        <li>When the fund gets money, tap <strong>Money received</strong> and enter the amount.</li>
+        <li>When you pay for something, tap <strong>New payment</strong>, enter the amount and add its document if you have one.</li>
+        <li>The balance at the top is money in minus payments.</li>
+        <li>Tap any entry to fix it or see its document.</li>
+        <li><strong>Use of Funds</strong> explains what the fund can pay for and where payments can be made. Admins can add rulesets with start and end dates.</li>
+        <li>Vendor and total are read from the document with AI when enabled. They are optional and can be corrected.</li>
+        <li>Payments that do not clearly match the active rules are marked <strong>To be audited</strong>.</li>
+        <li>Changes save automatically.</li>
+      </ol>
+    </section>
+
+  </section>
+
+  <footer class="sfl-foot">
+    <span id="sfl-foot-text">Changes save automatically.</span>
+  </footer>
+
+</div>

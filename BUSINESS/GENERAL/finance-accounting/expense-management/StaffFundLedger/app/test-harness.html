@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staff Fund Ledger - Test Harness</title>
+<link rel="stylesheet" href="StaffFundLedger.css">
+<style>
+  html, body { margin: 0; padding: 0; background: #eef2f7; }
+  body { padding-top: 42px; }
+  #th-bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 9999;
+    display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    padding: 6px 14px; background: #0b2a2f; color: #d9f0f1;
+    font: 11px "Segoe UI", system-ui, sans-serif; box-shadow: 0 2px 8px rgba(8, 24, 32, .25);
+  }
+  #th-bar strong { color: #2dd4bf; letter-spacing: .5px; }
+  #th-bar .sep { color: #476b73; }
+  #th-bar .hint { color: #84a9b1; font-size: 10.5px; }
+  #th-bar button {
+    border: 0; border-radius: 5px; padding: 4px 10px; cursor: pointer;
+    font: 700 10.5px "Segoe UI", system-ui, sans-serif;
+  }
+  #th-bar .btn-load { background: #0d9488; color: #fff; }
+  #th-bar .btn-clear { background: #b91c1c; color: #fff; }
+  #th-bar .btn-reload { background: #16a34a; color: #fff; }
+  #th-bar .btn-dump { background: #334155; color: #fff; }
+  #th-bar select {
+    border: 1px solid #335b64; border-radius: 5px; background: #123a44;
+    color: #e6f6f7; font: 11px "Segoe UI", system-ui, sans-serif; padding: 3px 5px;
+  }
+  #th-status { margin-left: auto; color: #2dd4bf; font-weight: 700; }
+  #app-container { min-height: 100vh; }
+  #th-dump {
+    position: fixed; right: 14px; bottom: 14px; z-index: 9999;
+    width: min(560px, 92vw); max-height: 55vh; display: none;
+    background: #0b2a2f; color: #d9f0f1; border-radius: 9px;
+    padding: 10px; box-shadow: 0 16px 40px rgba(8, 24, 32, .35);
+  }
+  #th-dump.is-open { display: block; }
+  #th-dump textarea {
+    width: 100%; height: 42vh; background: #081f24; color: #d9f0f1;
+    border: 1px solid #335b64; border-radius: 6px; font: 11px Consolas, monospace;
+    padding: 8px; resize: vertical; box-sizing: border-box;
+  }
+  #th-dump .dump-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  #th-dump .dump-head b { flex: 1; color: #2dd4bf; font-size: 11px; }
+  #th-dump button {
+    border: 0; border-radius: 5px; padding: 4px 10px; cursor: pointer;
+    font: 700 10.5px "Segoe UI", system-ui, sans-serif; background: #334155; color: #fff;
+  }
+  #th-toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    z-index: 9999; display: none; max-width: 88vw;
+    background: #0f172a; color: #f8fafc; border-radius: 9px;
+    padding: 9px 14px; font: 12px "Segoe UI", system-ui, sans-serif;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, .35);
+  }
+  #th-toast.is-open { display: block; }
+  #th-toast.is-error { background: #991b1b; }
+  #th-toast.is-success { background: #166534; }
+  #th-qa {
+    position: fixed; left: 12px; bottom: 12px; z-index: 9999;
+    max-width: 360px; max-height: 70vh; overflow: auto;
+    background: #0f172a; color: #e2e8f0; border-radius: 10px;
+    padding: 10px 12px; font: 11px/1.45 Consolas, monospace;
+    box-shadow: 0 14px 38px rgba(15, 23, 42, .4);
+  }
+  #th-qa h4 { margin: 0 0 6px; font: 700 11px 'Segoe UI', sans-serif; color: #5eead4; }
+  #th-qa .ok { color: #4ade80; }
+  #th-qa .bad { color: #f87171; }
+  @media (max-width: 900px) {
+    body { padding-top: 104px; }
+    #app-container { min-height: calc(100vh - 104px); }
+  }
+</style>
+</head>
+<body>
+
+<div id="th-bar">
+  <strong>STAFF FUND LEDGER HARNESS</strong>
+  <span class="sep">|</span>
+  <button type="button" class="btn-load" id="th-load-sample">Load sample</button>
+  <button type="button" class="btn-clear" id="th-clear">Clear</button>
+  <button type="button" class="btn-reload" id="th-reload">Reload</button>
+  <button type="button" class="btn-dump" id="th-dump-btn">Dump value</button>
+  <span class="sep">|</span>
+  <span class="hint">User</span>
+  <select id="th-role">
+    <option value="admin">Alex Admin (admin)</option>
+    <option value="editor">Sam Worker (editor)</option>
+    <option value="viewer">Vic Viewer (read only)</option>
+    <option value="none">Not signed in</option>
+  </select>
+  <label class="hint"><input type="checkbox" id="th-readonly"> Read-only</label>
+  <span class="sep">|</span>
+  <a class="hint" id="th-inline-link" href="?inlinejs=1" style="color:#84a9b1;">Inline JS mode</a>
+  <span id="th-status">Loading...</span>
+</div>
+
+<div id="th-dump">
+  <div class="dump-head"><b>Saved tool value</b><button type="button" id="th-dump-close">Close</button></div>
+  <textarea id="th-dump-text" readonly></textarea>
+</div>
+
+<div id="th-toast" role="status" aria-live="polite"></div>
+
+<div id="th-qa" hidden></div>
+
+<div id="app-container"></div>
+
+<template id="th-tool-html">
+<!-- TOOL-HTML-START -->
+<!-- html build 2026-12-08-5 -->
+<div id="sfl-app" class="sfl-app">
+
+  <header class="sfl-topbar">
+    <nav class="sfl-tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="sfl-tab is-active" id="sfl-tab-log" data-tab="log" role="tab" aria-selected="true" aria-controls="sfl-view-log">Fund log</button>
+      <button type="button" class="sfl-tab" id="sfl-tab-rules" data-tab="rules" role="tab" aria-selected="false" aria-controls="sfl-view-rules">Use of Funds</button>
+      <button type="button" class="sfl-tab" id="sfl-tab-audit" data-tab="audit" role="tab" aria-selected="false" aria-controls="sfl-view-audit" hidden>Audit</button>
+      <button type="button" class="sfl-tab" id="sfl-tab-settings" data-tab="settings" role="tab" aria-selected="false" aria-controls="sfl-view-settings">Settings</button>
+    </nav>
+    <div class="sfl-top-meta">
+      <span class="sfl-save is-idle" id="sfl-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <span class="sfl-build" id="sfl-build">tool build</span>
+    </div>
+  </header>
+
+  <div class="sfl-external" id="sfl-external" hidden>
+    <span>This log was changed somewhere else.</span>
+    <button type="button" class="sfl-btn sfl-btn-small" id="sfl-external-load">Load latest</button>
+  </div>
+
+  <section class="sfl-view" id="sfl-view-log" role="tabpanel" aria-labelledby="sfl-tab-log">
+
+    <section class="sfl-balance" id="sfl-balance-card" aria-labelledby="sfl-balance-label">
+      <p class="sfl-balance-label" id="sfl-balance-label">Remaining balance</p>
+      <p class="sfl-balance-value" id="sfl-balance-value">0.00</p>
+      <div class="sfl-balance-split">
+        <div class="sfl-balance-part">
+          <span class="sfl-balance-part-label">Money in</span>
+          <span class="sfl-balance-part-value" id="sfl-total-in">0.00</span>
+        </div>
+        <div class="sfl-balance-part">
+          <span class="sfl-balance-part-label">Payments</span>
+          <span class="sfl-balance-part-value" id="sfl-total-out">0.00</span>
+        </div>
+      </div>
+      <p class="sfl-balance-note" id="sfl-balance-note" hidden></p>
+    </section>
+
+    <section class="sfl-actions" id="sfl-actions" aria-label="Record money">
+      <button type="button" class="sfl-action sfl-action-in" id="sfl-add-in">
+        <span class="sfl-action-icon" aria-hidden="true">+</span>
+        <span class="sfl-action-text">
+          <span class="sfl-action-title">Money received</span>
+          <span class="sfl-action-sub">Add to the fund</span>
+        </span>
+      </button>
+      <button type="button" class="sfl-action sfl-action-out" id="sfl-add-out">
+        <span class="sfl-action-icon" aria-hidden="true">−</span>
+        <span class="sfl-action-text">
+          <span class="sfl-action-title">New payment</span>
+          <span class="sfl-action-sub">Document optional</span>
+        </span>
+      </button>
+    </section>
+
+    <div class="sfl-form-home" id="sfl-form-home"></div>
+
+    <section class="sfl-form-card" id="sfl-form-card" hidden aria-labelledby="sfl-form-title">
+      <div class="sfl-form-head">
+        <div>
+          <h2 class="sfl-form-title" id="sfl-form-title">Money received</h2>
+          <p class="sfl-form-lead" id="sfl-form-lead">Add money that came into the fund.</p>
+        </div>
+        <button type="button" class="sfl-icon-btn" id="sfl-form-close" aria-label="Close the form">×</button>
+      </div>
+
+      <label class="sfl-field">
+        <span class="sfl-field-label">Amount</span>
+        <div class="sfl-amount-wrap">
+          <span class="sfl-currency" id="sfl-currency">$</span>
+          <input type="text" id="sfl-amount" class="sfl-input sfl-amount-input" inputmode="decimal" autocomplete="off" placeholder="0.00">
+        </div>
+        <span class="sfl-field-error" id="sfl-amount-error" hidden></span>
+      </label>
+
+      <label class="sfl-field">
+        <span class="sfl-field-label">Date</span>
+        <input type="date" id="sfl-date" class="sfl-input">
+        <span class="sfl-field-error" id="sfl-date-error" hidden></span>
+      </label>
+
+      <div class="sfl-field" id="sfl-received-type-block" hidden>
+        <span class="sfl-field-label">Was this upfront or a reimbursement?</span>
+        <div class="sfl-choice-row" role="radiogroup" aria-label="Was this upfront or a reimbursement?">
+          <label class="sfl-choice">
+            <input type="radio" name="sfl-received-type" value="upfront" checked>
+            <span class="sfl-choice-text"><strong>Upfront</strong><small>Money given before you spend</small></span>
+          </label>
+          <label class="sfl-choice">
+            <input type="radio" name="sfl-received-type" value="reimbursement">
+            <span class="sfl-choice-text"><strong>Reimbursement</strong><small>Paid back after you spent</small></span>
+          </label>
+        </div>
+      </div>
+
+      <label class="sfl-field" id="sfl-received-method-block" hidden>
+        <span class="sfl-field-label">How was the money received?</span>
+        <select id="sfl-received-method" class="sfl-input">
+          <option value="cash">Cash</option>
+          <option value="cheque">Cheque</option>
+          <option value="e-transfer">E-transfer</option>
+          <option value="bank-transfer">Bank transfer</option>
+          <option value="card">Card</option>
+          <option value="other">Other</option>
+        </select>
+        <span class="sfl-field-hint">Cash usually has no document. Attach a screenshot, cheque photo or slip if you have one.</span>
+      </label>
+
+      <label class="sfl-field">
+        <span class="sfl-field-label" id="sfl-note-label">What was it for?</span>
+        <textarea id="sfl-note" class="sfl-input sfl-textarea" rows="2" maxlength="300" placeholder="Short description"></textarea>
+        <span class="sfl-field-hint" id="sfl-note-hint">A short description so the log makes sense later.</span>
+        <span class="sfl-field-error" id="sfl-note-error" hidden></span>
+      </label>
+
+      <div class="sfl-field" id="sfl-receipt-block" hidden>
+        <span class="sfl-field-label" id="sfl-receipt-label">Document</span>
+        <div class="sfl-receipt-empty" id="sfl-receipt-empty">
+          <button type="button" class="sfl-btn sfl-btn-upload" id="sfl-receipt-add">
+            <span class="sfl-receipt-add-icon" aria-hidden="true">+</span>
+            <span id="sfl-receipt-add-text">Add document or PDF</span>
+          </button>
+          <span class="sfl-field-hint" id="sfl-receipt-hint">Take a photo of the receipt or choose a PDF.</span>
+        </div>
+        <div class="sfl-receipt-filled" id="sfl-receipt-filled" hidden>
+          <div class="sfl-receipt-preview" id="sfl-receipt-preview"></div>
+          <div class="sfl-receipt-info">
+            <span class="sfl-receipt-name" id="sfl-receipt-name"></span>
+            <span class="sfl-receipt-actions">
+              <button type="button" class="sfl-link-btn" data-receipt-act="view">View</button>
+              <button type="button" class="sfl-link-btn" data-receipt-act="replace">Replace</button>
+              <button type="button" class="sfl-link-btn is-danger" data-receipt-act="remove">Remove</button>
+            </span>
+          </div>
+        </div>
+        <span class="sfl-field-error" id="sfl-receipt-error" hidden></span>
+        <span class="sfl-field-hint" id="sfl-receipt-required-note">A document is optional. Add it if you have one.</span>
+      </div>
+
+      <div class="sfl-field" id="sfl-receipt-details" hidden>
+        <span class="sfl-field-label">Document details <span class="sfl-optional">optional</span></span>
+        <div class="sfl-inline-fields">
+          <label class="sfl-field sfl-field-compact">
+            <span class="sfl-field-label">Vendor</span>
+            <input type="text" id="sfl-vendor" class="sfl-input" maxlength="120" autocomplete="off" placeholder="Who got the payment?">
+          </label>
+          <label class="sfl-field sfl-field-compact">
+            <span class="sfl-field-label">Total on document</span>
+            <input type="text" id="sfl-receipt-total" class="sfl-input" inputmode="decimal" autocomplete="off" placeholder="0.00">
+          </label>
+        </div>
+        <span class="sfl-field-error" id="sfl-receipt-total-error" hidden></span>
+        <p class="sfl-field-hint">Read automatically from the receipt when AI is available. You can correct them or leave them empty.</p>
+        <div class="sfl-extract-row">
+          <button type="button" class="sfl-link-btn" id="sfl-extract-receipt">Read document with AI</button>
+          <span class="sfl-extract-status" id="sfl-extract-status" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="sfl-audit-box" id="sfl-audit-box" hidden>
+        <span class="sfl-audit-box-title" id="sfl-audit-box-title"></span>
+        <span class="sfl-audit-box-reason" id="sfl-audit-box-reason"></span>
+        <span class="sfl-audit-box-score" id="sfl-audit-box-score" hidden></span>
+      </div>
+
+      <div class="sfl-form-balance" id="sfl-form-balance" hidden>
+        <span>Balance after this entry</span>
+        <strong id="sfl-form-balance-value"></strong>
+      </div>
+
+      <div class="sfl-form-actions">
+        <button type="button" class="sfl-btn sfl-btn-primary" id="sfl-form-save">Save</button>
+        <button type="button" class="sfl-btn" id="sfl-form-cancel">Cancel</button>
+        <button type="button" class="sfl-btn sfl-btn-danger sfl-form-delete" id="sfl-form-delete" hidden>Delete</button>
+      </div>
+    </section>
+
+    <section class="sfl-log" aria-labelledby="sfl-log-title">
+      <div class="sfl-log-head">
+        <div>
+          <h2 class="sfl-log-title" id="sfl-log-title">Year log</h2>
+          <p class="sfl-log-sub" id="sfl-log-sub">No entries yet</p>
+        </div>
+        <div class="sfl-filters" id="sfl-filters" role="group" aria-label="Show entries">
+          <button type="button" class="sfl-filter is-active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="sfl-filter" data-filter="in" aria-pressed="false">Money in</button>
+          <button type="button" class="sfl-filter" data-filter="out" aria-pressed="false">Payments</button>
+        </div>
+      </div>
+      <p class="sfl-no-receipts" id="sfl-no-receipts" hidden></p>
+      <p class="sfl-audit-banner" id="sfl-audit-banner" hidden></p>
+      <div class="sfl-entries" id="sfl-entries"></div>
+      <div class="sfl-empty" id="sfl-empty">
+        <div class="sfl-empty-icon" aria-hidden="true">+</div>
+        <h3 class="sfl-empty-title" id="sfl-empty-title">No entries yet</h3>
+        <p class="sfl-empty-text" id="sfl-empty-text">When the fund is topped up, tap <strong>Money received</strong>. When you pay for something, tap <strong>New payment</strong> and add its document if you have one.</p>
+      </div>
+    </section>
+
+  </section>
+
+  <section class="sfl-view" id="sfl-view-rules" role="tabpanel" aria-labelledby="sfl-tab-rules" hidden>
+
+    <div class="sfl-panel-head">
+      <h1 class="sfl-panel-title">Use of Funds</h1>
+      <p class="sfl-panel-sub">Rules for what this fund can pay for and where payments can be made. The ruleset that covers each payment date is used to check payments.</p>
+    </div>
+
+    <p class="sfl-role-line" id="sfl-rules-role"></p>
+
+    <div class="sfl-subtabs" role="tablist" aria-label="Rules views">
+      <button type="button" class="sfl-subtab is-active" data-rules-tab="active" role="tab" aria-selected="true">Active rules</button>
+      <button type="button" class="sfl-subtab" data-rules-tab="past" role="tab" aria-selected="false">Past rules</button>
+      <button type="button" class="sfl-subtab" data-rules-tab="manage" id="sfl-rules-manage-tab" role="tab" aria-selected="false" hidden>Manage rules</button>
+    </div>
+
+    <section class="sfl-rules-pane" id="sfl-rules-active"></section>
+    <section class="sfl-rules-pane" id="sfl-rules-past" hidden></section>
+
+    <section class="sfl-rules-pane" id="sfl-rules-manage" hidden>
+      <div class="sfl-manage-head">
+        <button type="button" class="sfl-btn sfl-btn-primary" id="sfl-new-ruleset">New ruleset</button>
+      </div>
+      <div id="sfl-rules-manage-list"></div>
+      <section class="sfl-card" id="sfl-rule-form-card" hidden aria-labelledby="sfl-rule-form-title">
+        <h2 class="sfl-card-title" id="sfl-rule-form-title">New ruleset</h2>
+        <label class="sfl-field">
+          <span class="sfl-field-label">Title</span>
+          <input type="text" id="sfl-rule-title" class="sfl-input" maxlength="120" placeholder="For example: Coordinator allowance">
+        </label>
+        <label class="sfl-field">
+          <span class="sfl-field-label">Role <span class="sfl-optional">optional - blank applies to every role</span></span>
+          <input type="text" id="sfl-rule-role" class="sfl-input" maxlength="80" placeholder="For example: Coordinator">
+        </label>
+        <div class="sfl-inline-fields">
+          <label class="sfl-field">
+            <span class="sfl-field-label">Start date</span>
+            <input type="date" id="sfl-rule-start" class="sfl-input">
+          </label>
+          <label class="sfl-field">
+            <span class="sfl-field-label">End date</span>
+            <input type="date" id="sfl-rule-end" class="sfl-input">
+          </label>
+        </div>
+        <label class="sfl-field">
+          <span class="sfl-field-label">What the fund can pay for</span>
+          <textarea id="sfl-rule-uses" class="sfl-input sfl-textarea" rows="4" maxlength="4000" placeholder="One rule per line, for example: Snacks and drinks for workshops"></textarea>
+        </label>
+        <label class="sfl-field">
+          <span class="sfl-field-label">Where payments can be made</span>
+          <textarea id="sfl-rule-places" class="sfl-input sfl-textarea" rows="3" maxlength="2000" placeholder="Shops, suppliers, venues, or exclusions"></textarea>
+        </label>
+        <span class="sfl-field-error" id="sfl-rule-error" hidden></span>
+        <div class="sfl-form-actions">
+          <button type="button" class="sfl-btn sfl-btn-primary" id="sfl-rule-save">Save ruleset</button>
+          <button type="button" class="sfl-btn" id="sfl-rule-cancel">Cancel</button>
+          <button type="button" class="sfl-btn sfl-btn-danger" id="sfl-rule-delete" hidden>Delete</button>
+        </div>
+      </section>
+    </section>
+
+  </section>
+
+  <section class="sfl-view" id="sfl-view-audit" role="tabpanel" aria-labelledby="sfl-tab-audit" hidden>
+
+    <div class="sfl-panel-head">
+      <h1 class="sfl-panel-title">Audit</h1>
+      <p class="sfl-panel-sub">Admin view of documents, amount matches and rule relevance. Open a payment to fix it.</p>
+    </div>
+
+    <div id="sfl-audit-content"></div>
+
+  </section>
+
+  <section class="sfl-view" id="sfl-view-settings" role="tabpanel" aria-labelledby="sfl-tab-settings" hidden>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">This fund log</h2>
+      <label class="sfl-field">
+        <span class="sfl-field-label">Year <span class="sfl-lock" id="sfl-year-lock" hidden>locked</span></span>
+        <input type="number" id="sfl-year" class="sfl-input" inputmode="numeric" min="2000" max="2100" step="1">
+      </label>
+      <p class="sfl-field-hint" id="sfl-year-hint">One log covers one year. Pick the year before you add entries.</p>
+      <p class="sfl-meta-line" id="sfl-set-currency">Currency: CAD</p>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">Person and AI</h2>
+      <label class="sfl-field">
+        <span class="sfl-field-label">Person role</span>
+        <input type="text" id="sfl-person-role" class="sfl-input" maxlength="80" autocomplete="off" placeholder="For example: Coordinator">
+      </label>
+      <p class="sfl-field-hint" id="sfl-person-role-hint">Role-specific Use of Funds rulesets apply to this role. Update it when the person's role changes.</p>
+      <p class="sfl-meta-line" id="sfl-ai-status">AI receipt reading and payment checks: off.</p>
+    </section>
+
+    <section class="sfl-summary" aria-label="Year summary">
+      <div class="sfl-chip">
+        <span class="sfl-chip-value" id="sfl-sum-in">0.00</span>
+        <span class="sfl-chip-label">money in</span>
+      </div>
+      <div class="sfl-chip">
+        <span class="sfl-chip-value" id="sfl-sum-out">0.00</span>
+        <span class="sfl-chip-label">payments</span>
+      </div>
+      <div class="sfl-chip">
+        <span class="sfl-chip-value" id="sfl-sum-count">0</span>
+        <span class="sfl-chip-label">entries</span>
+      </div>
+      <div class="sfl-chip is-warn" id="sfl-sum-missing-chip" hidden>
+        <span class="sfl-chip-value" id="sfl-sum-missing">0</span>
+        <span class="sfl-chip-label" id="sfl-sum-missing-label">payments without a document</span>
+      </div>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">Export</h2>
+      <div class="sfl-export-actions">
+        <button type="button" class="sfl-btn" id="sfl-export-csv">Download CSV</button>
+        <button type="button" class="sfl-btn" id="sfl-export-pdf">Export PDF</button>
+      </div>
+      <p class="sfl-field-hint" id="sfl-export-pdf-hint">PDF opens a print-ready page; choose Save as PDF in the print dialog.</p>
+      <p class="sfl-export-status" id="sfl-export-status" aria-live="polite"></p>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">Documents</h2>
+      <p class="sfl-card-text">Each entry can keep a photo, cheque image, bank slip or PDF. Tap an entry in the fund log to see its document.</p>
+      <p class="sfl-field-hint" id="sfl-receipt-config-note">File uploads need file upload enabled in this field's settings.</p>
+    </section>
+
+    <section class="sfl-card">
+      <h2 class="sfl-card-title">How it works</h2>
+      <ol class="sfl-help-list">
+        <li>When the fund gets money, tap <strong>Money received</strong> and enter the amount.</li>
+        <li>When you pay for something, tap <strong>New payment</strong>, enter the amount and add its document if you have one.</li>
+        <li>The balance at the top is money in minus payments.</li>
+        <li>Tap any entry to fix it or see its document.</li>
+        <li><strong>Use of Funds</strong> explains what the fund can pay for and where payments can be made. Admins can add rulesets with start and end dates.</li>
+        <li>Vendor and total are read from the document with AI when enabled. They are optional and can be corrected.</li>
+        <li>Payments that do not clearly match the active rules are marked <strong>To be audited</strong>.</li>
+        <li>Changes save automatically.</li>
+      </ol>
+    </section>
+
+  </section>
+
+  <footer class="sfl-foot">
+    <span id="sfl-foot-text">Changes save automatically.</span>
+  </footer>
+
+</div>
+<!-- TOOL-HTML-END -->
+</template>
+
+<script>
+function showHarnessToast(message, severity) {
+  var toast = document.getElementById('th-toast');
+  if (!toast) return;
+  toast.textContent = String(message == null ? '' : message);
+  toast.className = 'is-open' + (severity === 'error' ? ' is-error' : (severity === 'success' ? ' is-success' : ''));
+  clearTimeout(window.__thToastTimer);
+  window.__thToastTimer = setTimeout(function () { toast.className = ''; }, 2600);
+}
+
+function installMockTool() {
+  var params = new URLSearchParams(window.location.search);
+  var storageKey = 'stafffundledger_test_' + (params.get('store') || 'default');
+  var listeners = { value: [], readonly: [], user: [], fields: [] };
+  var memoryValue = null;
+  var role = params.get('role') || 'editor';
+  var readOnly = params.get('ro') === '1' || role === 'viewer';
+  var SAMPLE_RECEIPT_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  var users = {
+    admin: { id: 'u-admin', name: 'Alex Admin', email: 'alex@example.com', roles: ['admin'], effectiveAccess: { isViewer: true, isEditor: true, isManager: true } },
+    editor: { id: 'u-editor', name: 'Sam Worker', email: 'sam@example.com', roles: ['editor'], effectiveAccess: { isViewer: true, isEditor: true, isManager: false } },
+    viewer: { id: 'u-viewer', name: 'Vic Viewer', email: 'vic@example.com', roles: ['viewer'], effectiveAccess: { isViewer: true, isEditor: false, isManager: false } },
+    none: null
+  };
+  var user = users[role] || users.editor;
+  var forcedUserName = params.get('userName');
+  if (forcedUserName && user) {
+    user = { id: user.id, name: forcedUserName, email: user.email, roles: user.roles, effectiveAccess: user.effectiveAccess };
+  }
+
+  function readValue() {
+    try {
+      var raw = window.localStorage.getItem(storageKey);
+      return raw ? JSON.parse(raw) : memoryValue;
+    } catch (error) {
+      return memoryValue;
+    }
+  }
+
+  function writeValue(value) {
+    memoryValue = value;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(value));
+    } catch (error) {
+      /* memory only */
+    }
+  }
+
+  function clearStorage() {
+    memoryValue = null;
+    try {
+      window.localStorage.removeItem(storageKey);
+    } catch (error) {
+      /* memory only */
+    }
+  }
+
+  function pad2(number) {
+    return (number < 10 ? '0' : '') + number;
+  }
+
+  function sampleYear() {
+    var recordName = params.get('recordName') || params.get('defaultYear') || '';
+    var match = recordName.match(/(20\d{2}|2100)/);
+    return match ? Number(match[1]) : new Date().getFullYear();
+  }
+
+  function buildSample() {
+    var year = sampleYear();
+    var stamp = year + '-01-01T12:00:00.000Z';
+    return {
+      schema: 'uniconhub-staff-fund-log',
+      version: 1,
+      year: year,
+      entries: [
+        { id: 's1', type: 'in', date: year + '-01-08', amountCents: 50000, note: 'Start-of-year fund from head office', receipt: null, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's2', type: 'out', date: year + '-01-15', amountCents: 4230, note: 'Printer paper and folders', receipt: { url: SAMPLE_RECEIPT_URL, name: 'receipt-paper.png', type: 'image/png', size: 1024 }, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's3', type: 'out', date: year + '-02-02', amountCents: 11875, note: 'Workshop snacks', receipt: { url: SAMPLE_RECEIPT_URL, name: 'receipt-snacks.png', type: 'image/png', size: 1024 }, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's4', type: 'in', date: year + '-03-04', amountCents: 30000, note: 'Top-up for spring events', receipt: null, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's5', type: 'out', date: year + '-03-12', amountCents: 6500, note: 'Taxi for the guest speaker', receipt: null, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's6', type: 'out', date: year + '-04-01', amountCents: 21040, note: 'Exam printing', receipt: { url: SAMPLE_RECEIPT_URL, name: 'receipt-printing.png', type: 'image/png', size: 1024 }, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's7', type: 'in', date: year + '-06-10', amountCents: 40000, note: 'Second top-up for the year', receipt: null, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' },
+        { id: 's8', type: 'out', date: year + '-06-18', amountCents: 8999, note: 'Certificate paper from the vendor', receipt: { url: SAMPLE_RECEIPT_URL, name: 'receipt-certificate.png', type: 'image/png', size: 1024 }, createdAt: stamp, createdBy: 'Sam Worker', updatedAt: stamp, updatedBy: '' }
+      ],
+      updatedAt: stamp
+    };
+  }
+
+  window.__sflHarness = {
+    readValue: readValue,
+    writeValue: writeValue,
+    clear: clearStorage,
+    seedSample: function () { writeValue(buildSample()); },
+    lastOpenedUrl: '',
+    lastUploadAccept: '',
+    lastExportPdfOptions: null,
+    aiCalls: [],
+    visionCalls: 0
+  };
+
+  if (params.get('fresh') === '1') {
+    clearStorage();
+    memoryValue = null;
+  }
+
+  if (params.get('sample') === '1' && !readValue()) writeValue(buildSample());
+
+  window.tool = {
+    onReady: function (callback) { callback(readValue(), { name: params.get('recordName') || '' }); },
+    getValue: readValue,
+    setValue: function (value) {
+      writeValue(value);
+      listeners.value.forEach(function (callback) { try { callback(value); } catch (error) { /* ignore */ } });
+    },
+    onValueChange: function (callback) { listeners.value.push(callback); },
+    getFields: function () {
+      var recordName = params.get('recordName');
+      return recordName ? { name: recordName } : {};
+    },
+    onFieldsChange: function (callback) { listeners.fields.push(callback); },
+    param: function (name, fallback) {
+      if (name === 'allowExportPdf') {
+        var allowExportPdf = params.get('allowExportPdf');
+        return allowExportPdf === null || allowExportPdf === '' ? 'yes' : allowExportPdf;
+      }
+      if (name === 'allowAi') {
+        var allowAi = params.get('allowAi');
+        return allowAi === null || allowAi === '' ? 'yes' : allowAi;
+      }
+      if (name === 'defaultCurrency') {
+        var currencySetting = params.get('currency');
+        return currencySetting === null || currencySetting === '' ? 'CAD' : currencySetting;
+      }
+      var value = params.get(name);
+      return value === null || value === '' ? fallback : value;
+    },
+    isReadOnly: function () { return readOnly; },
+    onReadonlyChange: function (callback) { listeners.readonly.push(callback); },
+    setHarnessReadOnly: function (value) {
+      readOnly = !!value;
+      listeners.readonly.forEach(function (callback) { try { callback(readOnly); } catch (error) { /* ignore */ } });
+    },
+    getUser: function () { return user; },
+    onUserChange: function (callback) { listeners.user.push(callback); },
+    setHarnessRole: function (nextRole) {
+      user = users[nextRole] || users.editor;
+      role = nextRole;
+      listeners.user.forEach(function (callback) { try { callback(user); } catch (error) { /* ignore */ } });
+      return user;
+    },
+    requestSave: function (callback) {
+      var allowed = params.get('save') !== 'deny';
+      setTimeout(function () { callback(allowed ? null : 'denied', allowed); }, 40);
+    },
+    requestUpload: function (accept, callback) {
+      window.__sflHarness.lastUploadAccept = String(accept || '');
+      setTimeout(function () {
+        if (params.get('uploadError') === '1') {
+          callback('allowUpload is not enabled in this test field.', null);
+          return;
+        }
+        callback(null, {
+          name: 'receipt-photo.png',
+          url: SAMPLE_RECEIPT_URL,
+          size: 1024,
+          type: 'image/png'
+        });
+      }, 260);
+    },
+    requestFileBinary: function (options, callback) {
+      window.__sflHarness.lastBinaryRequest = options || null;
+      setTimeout(function () {
+        try {
+          var base64 = SAMPLE_RECEIPT_URL.split(',')[1] || '';
+          var binary = atob(base64);
+          var bytes = [];
+          for (var index = 0; index < binary.length; index++) bytes.push(binary.charCodeAt(index));
+          callback(null, { bytes: bytes, contentType: 'image/png' });
+        } catch (error) {
+          callback('mock file read failed', null);
+        }
+      }, 20);
+    },
+    requestFileContent: function (url, callback) {
+      window.__sflHarness.lastFileContentUrl = url;
+      setTimeout(function () { callback(null, 'TIM HORTONS\nTOTAL 12.34'); }, 20);
+    },
+    requestAIVision: function (options, callback) {
+      window.__sflHarness.visionCalls += 1;
+      window.__sflHarness.lastVisionOptions = options || null;
+      setTimeout(function () {
+        callback(null, {
+          ok: true,
+          pages: [{ pageIndex: 1, isScan: true, hasTextLayer: false, text: 'TIM HORTONS\nTOTAL 12.34' }]
+        });
+      }, 45);
+    },
+    requestAI: function (prompt, context, callback) {
+      var promptText = String(prompt || '');
+      var contextText = String(context || '');
+      window.__sflHarness.aiCalls.push({ prompt: promptText.slice(0, 200), context: contextText.slice(0, 200) });
+      setTimeout(function () {
+        if (promptText.indexOf('You audit one staff fund payment') !== -1) {
+          if (contextText.indexOf('Lunch at a restaurant') !== -1) {
+            callback(null, JSON.stringify({ verdict: 'to_audit', reason: 'Restaurant meals are not listed as an allowed use.', irrelevancy: 82 }));
+          } else {
+            callback(null, JSON.stringify({ verdict: 'allowed', reason: 'The payment fits the allowed uses.', irrelevancy: 8 }));
+          }
+          return;
+        }
+        callback(null, JSON.stringify({ vendor: 'Tim Hortons', total: '12.34' }));
+      }, 45);
+    },
+    requestExportPdf: function (options, callback) {
+      window.__sflHarness.lastExportPdfOptions = options;
+      setTimeout(function () {
+        if (params.get('exportPdfError') === '1') {
+          callback('The test PDF service is unavailable.', null);
+          return;
+        }
+        callback(null, {
+          name: 'staff-fund-ledger.html',
+          url: 'https://example.test/staff-fund-ledger.html',
+          size: 2048,
+          type: 'text/html'
+        });
+      }, 60);
+    },
+    notify: function (message, severity) {
+      if (typeof showHarnessToast === 'function') showHarnessToast(message, severity);
+    },
+    reportValid: function () {},
+    resize: function () {},
+    declareParams: function () {},
+    declareOutput: function () {},
+    openUrl: function (url) { window.__sflHarness.lastOpenedUrl = String(url || ''); },
+    getParentPageUrl: function () { return window.location.href.split('?')[0]; }
+  };
+}
+
+function setHarnessStatus(text) {
+  var status = document.getElementById('th-status');
+  if (status) status.textContent = text;
+}
+
+/* Inline mode: inject the tool markup + mock + JS into the document so the
+   browser parses the tool script exactly like the CMS does. */
+function startInlineMode() {
+  var params = new URLSearchParams(window.location.search);
+  var inlineUrl = document.getElementById('th-inline-link');
+  if (inlineUrl) inlineUrl.style.display = 'none';
+
+  if (window.location.protocol === 'file:') {
+    setHarnessStatus('Inline mode needs http (file:// cannot load the JS)');
+    return;
+  }
+
+  setHarnessStatus('Inline mode: loading...');
+  var toolHtml = document.getElementById('th-tool-html').innerHTML;
+  var mockSource = '(' + installMockTool.toString() + ')();';
+
+  Promise.all([
+    fetch('StaffFundLedger.js', { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) throw new Error('JS HTTP ' + response.status);
+      return response.text();
+    }),
+    fetch('StaffFundLedger.css', { cache: 'no-store' }).then(function (response) {
+      return response.ok ? response.text() : '';
+    }).catch(function () { return ''; })
+  ]).then(function (parts) {
+    var jsSource = parts[0];
+    var cssSource = parts[1];
+    var doc = '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+      (cssSource ? '<style>' + cssSource + '</style>' : '<link rel="stylesheet" href="StaffFundLedger.css">') +
+      '</head><body style="margin:0;background:#eef4f5;">' +
+      '<div style="background:#0b2a2f;color:#84a9b1;font:11px system-ui;padding:4px 10px;">INLINE JS MODE - the tool script is parsed inside the document, like the CMS</div>' +
+      '<div>' + toolHtml + '</div>' +
+      '\n<scr' + 'ipt>' + mockSource + '\n</scr' + 'ipt>' +
+      '\n<scr' + 'ipt>' + jsSource + '\n</scr' + 'ipt>' +
+      '</body></html>';
+    document.open();
+    document.write(doc);
+    document.close();
+  }).catch(function (error) {
+    setHarnessStatus('Inline mode failed: ' + error.message);
+  });
+}
+
+/* Normal mode: inject the exact tool markup, install the mock, then load the
+   real tool script as an external file. */
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var roleSelect = document.getElementById('th-role');
+  if (roleSelect) roleSelect.value = params.get('role') || 'editor';
+  var readOnlyBox = document.getElementById('th-readonly');
+  if (readOnlyBox) readOnlyBox.checked = params.get('ro') === '1' || (params.get('role') || 'editor') === 'viewer';
+
+  if (params.get('inlinejs') === '1') {
+    startInlineMode();
+    return;
+  }
+
+  var template = document.getElementById('th-tool-html');
+  var host = document.getElementById('app-container');
+  host.appendChild(template.content.cloneNode(true));
+
+  installMockTool();
+
+  var script = document.createElement('script');
+  script.src = 'StaffFundLedger.js';
+  script.onload = function () { setHarnessStatus('Ready'); };
+  script.onerror = function () { setHarnessStatus('JS failed - check console'); };
+  document.body.appendChild(script);
+})();
+
+/* Harness bar actions. */
+(function () {
+  var loadSample = document.getElementById('th-load-sample');
+  if (loadSample) {
+    loadSample.addEventListener('click', function () {
+      if (window.__sflHarness) window.__sflHarness.seedSample();
+      window.location.reload();
+    });
+  }
+
+  var clearButton = document.getElementById('th-clear');
+  if (clearButton) {
+    clearButton.addEventListener('click', function () {
+      if (window.__sflHarness) window.__sflHarness.clear();
+      window.location.reload();
+    });
+  }
+
+  var reloadButton = document.getElementById('th-reload');
+  if (reloadButton) {
+    reloadButton.addEventListener('click', function () { window.location.reload(); });
+  }
+
+  var readOnlyBox = document.getElementById('th-readonly');
+  if (readOnlyBox) {
+    readOnlyBox.addEventListener('change', function () {
+      if (window.tool && typeof window.tool.setHarnessReadOnly === 'function') {
+        window.tool.setHarnessReadOnly(readOnlyBox.checked);
+      }
+    });
+  }
+
+  var roleSelect = document.getElementById('th-role');
+  if (roleSelect && roleSelect.getAttribute('data-bound') !== '1') {
+    roleSelect.setAttribute('data-bound', '1');
+    roleSelect.addEventListener('change', function () {
+      var params = new URLSearchParams(window.location.search);
+      params.set('role', roleSelect.value);
+      if (roleSelect.value === 'viewer') params.set('ro', '1');
+      else params.delete('ro');
+      window.location.search = params.toString();
+    });
+  }
+
+  var dumpButton = document.getElementById('th-dump-btn');
+  var dumpBox = document.getElementById('th-dump');
+  var dumpText = document.getElementById('th-dump-text');
+  if (dumpButton && dumpBox && dumpText) {
+    dumpButton.addEventListener('click', function () {
+      var value = window.tool && typeof window.tool.getValue === 'function' ? window.tool.getValue() : null;
+      dumpText.value = JSON.stringify(value, null, 2);
+      dumpBox.classList.add('is-open');
+    });
+  }
+  var dumpClose = document.getElementById('th-dump-close');
+  if (dumpClose && dumpBox) {
+    dumpClose.addEventListener('click', function () { dumpBox.classList.remove('is-open'); });
+  }
+})();
+
+/* Automated QA flows (harness only).
+   ?qa=flow                     full add / validate / upload / edit / delete / settings / read-only pass
+   ?qa=upload-error&uploadError=1  receipt upload unavailable -> save without a document
+   ?qa=rules&role=admin         Use of Funds ruleset, AI receipt fields, audit label and recheck pass */
+(function () {
+  var qaMode = new URLSearchParams(window.location.search).get('qa');
+  if (!qaMode) return;
+
+  function byId(id) { return document.getElementById(id); }
+  function wait(milliseconds) { return new Promise(function (resolve) { setTimeout(resolve, milliseconds); }); }
+  function toolValue() {
+    return window.tool && typeof window.tool.getValue === 'function' ? window.tool.getValue() : null;
+  }
+  function valueEntries() {
+    var value = toolValue();
+    return value && Array.isArray(value.entries) ? value.entries : [];
+  }
+  function fillEntryForm(amount, note) {
+    byId('sfl-amount').value = amount;
+    byId('sfl-note').value = note;
+  }
+  function findRow(entryId) {
+    return document.querySelector('.sfl-entry[data-entry-id="' + entryId + '"]');
+  }
+  function renderQaPanel(title, results) {
+    var panel = byId('th-qa');
+    if (!panel) return;
+    panel.hidden = false;
+    panel.innerHTML = '';
+    var heading = document.createElement('h4');
+    var passed = results.filter(function (item) { return item.pass; }).length;
+    heading.textContent = title + ' - ' + passed + '/' + results.length + ' passed';
+    panel.appendChild(heading);
+    results.forEach(function (item) {
+      var line = document.createElement('div');
+      line.className = item.pass ? 'ok' : 'bad';
+      line.textContent = (item.pass ? 'PASS ' : 'FAIL ') + item.name + (item.detail ? ' :: ' + item.detail : '');
+      panel.appendChild(line);
+    });
+    document.title = title + ' ' + passed + '/' + results.length;
+    setHarnessStatus(title + ' ' + passed + '/' + results.length);
+  }
+  async function waitForBoot() {
+    for (var attempt = 0; attempt < 60; attempt++) {
+      var badge = byId('sfl-build');
+      if (badge && badge.textContent.indexOf('2026-12-08-5') !== -1) {
+        await wait(150);
+        return;
+      }
+      await wait(100);
+    }
+  }
+
+  async function runFlow() {
+    var results = [];
+    function check(name, pass, detail) { results.push({ name: name, pass: !!pass, detail: detail || '' }); }
+
+    await waitForBoot();
+    check('build badge rendered', byId('sfl-build').textContent.indexOf('2026-12-08-5') !== -1);
+    check('starts with no entries', valueEntries().length === 0);
+
+    byId('sfl-add-out').click();
+    check('payment form opens', !byId('sfl-form-card').hidden && byId('sfl-form-title').textContent === 'New payment');
+    check('document block visible for payment', !byId('sfl-receipt-block').hidden);
+    check('payment document is optional', byId('sfl-receipt-required-note').textContent.indexOf('optional') !== -1);
+    fillEntryForm('25.50', 'QA receipt test');
+    byId('sfl-form-save').click();
+    await wait(250);
+
+    var entries = valueEntries();
+    var payment = entries.filter(function (entry) { return entry.type === 'out'; })[0];
+    check('payment without a document is allowed', entries.length === 1 && !!payment && payment.receipt === null, JSON.stringify(entries));
+    check('no-document label on the payment', byId('sfl-entries').textContent.indexOf('No document') !== -1);
+    check('no-document banner shown', !byId('sfl-no-receipts').hidden);
+    check('form closes after save', byId('sfl-form-card').hidden);
+
+    findRow(payment.id).click();
+    check('edit form opens for the payment', !byId('sfl-form-card').hidden && byId('sfl-form-title').textContent === 'Edit payment');
+    byId('sfl-receipt-add').click();
+    await wait(700);
+    check('uploaded document is shown', !byId('sfl-receipt-filled').hidden && byId('sfl-receipt-name').textContent.length > 0);
+    byId('sfl-form-save').click();
+    await wait(250);
+
+    entries = valueEntries();
+    payment = entries.filter(function (entry) { return entry.type === 'out'; })[0];
+    check('payment saved', entries.length === 1 && !!payment && payment.amountCents === 2550, JSON.stringify(entries));
+    check('document URL stored on the payment', !!(payment && payment.receipt && payment.receipt.url));
+    check('document label cleared after upload', byId('sfl-entries').textContent.indexOf('Document attached') !== -1);
+    check('negative balance card shown', byId('sfl-balance-card').classList.contains('is-negative'));
+    check('balance is -25.50', byId('sfl-balance-value').textContent.indexOf('25.50') !== -1, byId('sfl-balance-value').textContent);
+
+    byId('sfl-add-in').click();
+    check('money-in form shows the method and document blocks', !byId('sfl-received-method-block').hidden && !byId('sfl-receipt-block').hidden);
+    check('money-in document label says proof', byId('sfl-receipt-label').textContent.indexOf('Proof') !== -1);
+    fillEntryForm('100', 'QA top-up');
+    byId('sfl-form-save').click();
+    await wait(250);
+    check('money received saved', valueEntries().length === 2);
+    check('money-in row shows cash and no document', byId('sfl-entries').textContent.indexOf('Cash') !== -1 && byId('sfl-entries').textContent.indexOf('No document') !== -1);
+    check('balance becomes 74.50', byId('sfl-balance-value').textContent.indexOf('74.50') !== -1, byId('sfl-balance-value').textContent);
+
+    document.querySelector('.sfl-filter[data-filter="out"]').click();
+    check('payments filter shows one row', document.querySelectorAll('.sfl-entry').length === 1);
+    document.querySelector('.sfl-filter[data-filter="all"]').click();
+
+    payment = valueEntries().filter(function (entry) { return entry.type === 'out'; })[0];
+    findRow(payment.id).click();
+    check('edit opens with the saved amount', byId('sfl-form-title').textContent === 'Edit payment' && byId('sfl-amount').value === '25.50');
+    check('edit shows the receipt', !byId('sfl-receipt-filled').hidden);
+    check('edit form opens under the row', !!document.querySelector('.sfl-inline-form-slot #sfl-form-card'));
+    check('edit form leaves the top home empty', byId('sfl-form-home').children.length === 0);
+    fillEntryForm('30.00', 'QA receipt test updated');
+    byId('sfl-form-save').click();
+    await wait(250);
+    var editedPayment = valueEntries().filter(function (entry) { return entry.type === 'out'; })[0];
+    check('payment amount edited', !!editedPayment && editedPayment.amountCents === 3000);
+    check('balance after edit is 70.00', byId('sfl-balance-value').textContent.indexOf('70.00') !== -1, byId('sfl-balance-value').textContent);
+    check('edit form returns home after save', !!byId('sfl-form-home').querySelector('#sfl-form-card'));
+
+    findRow(editedPayment.id).click();
+    byId('sfl-form-delete').click();
+    check('delete needs a second tap', byId('sfl-form-delete').textContent.indexOf('Tap again') !== -1);
+    byId('sfl-form-delete').click();
+    await wait(200);
+    check('payment deleted', valueEntries().filter(function (entry) { return entry.type === 'out'; }).length === 0);
+    check('balance after delete is 100.00', byId('sfl-balance-value').textContent.indexOf('100.00') !== -1, byId('sfl-balance-value').textContent);
+
+    byId('sfl-tab-settings').click();
+    check('settings tab opens', !byId('sfl-view-settings').hidden);
+    check('summary money in is 100.00', byId('sfl-sum-in').textContent.indexOf('100.00') !== -1, byId('sfl-sum-in').textContent);
+    check('year locked after first entry', !byId('sfl-year-lock').hidden && byId('sfl-year').disabled);
+
+    byId('sfl-export-csv').click();
+    await wait(120);
+    check('CSV export reports success', byId('sfl-export-status').textContent.indexOf('CSV downloaded') !== -1, byId('sfl-export-status').textContent);
+
+    byId('sfl-export-pdf').click();
+    await wait(220);
+    check('PDF export builds a year page', !!(window.__sflHarness.lastExportPdfOptions && String(window.__sflHarness.lastExportPdfOptions.html).indexOf('Staff fund ledger') !== -1));
+    check('PDF export opens the file', String(window.__sflHarness.lastOpenedUrl || '').indexOf('staff-fund-ledger') !== -1, window.__sflHarness.lastOpenedUrl);
+
+    window.tool.setHarnessReadOnly(true);
+    check('read-only hides the add actions', getComputedStyle(byId('sfl-actions')).display === 'none');
+    check('read-only footer text', byId('sfl-foot-text').textContent.indexOf('View only') !== -1);
+    window.tool.setHarnessReadOnly(false);
+    check('editable mode restores the add actions', getComputedStyle(byId('sfl-actions')).display !== 'none');
+
+    renderQaPanel('QA FLOW', results);
+  }
+
+  async function runUploadError() {
+    var results = [];
+    function check(name, pass, detail) { results.push({ name: name, pass: !!pass, detail: detail || '' }); }
+
+    await waitForBoot();
+    byId('sfl-add-out').click();
+    fillEntryForm('12.00', 'QA no upload');
+    byId('sfl-receipt-add').click();
+    await wait(600);
+    check('upload error message shown', !byId('sfl-receipt-error').hidden && byId('sfl-receipt-error').textContent.length > 0);
+    check('hint says the payment can be saved without a document', byId('sfl-receipt-hint').textContent.indexOf('save without a document') !== -1);
+    byId('sfl-form-save').click();
+    await wait(250);
+    var entries = valueEntries();
+    check('payment saved without a document', entries.length === 1 && entries[0].receipt === null);
+    check('no-document label and banner shown', !byId('sfl-no-receipts').hidden && byId('sfl-entries').textContent.indexOf('No document') !== -1);
+    renderQaPanel('QA UPLOAD ERROR', results);
+  }
+
+  async function runFormShot() {
+    await waitForBoot();
+    byId('sfl-add-out').click();
+    fillEntryForm('45.90', 'Workshop snacks for the parent evening');
+    byId('sfl-receipt-add').click();
+    await wait(700);
+    setHarnessStatus('QA form state');
+  }
+
+  async function runEditFormShot() {
+    await waitForBoot();
+    var payment = valueEntries().filter(function (entry) { return entry.type === 'out'; })[0];
+    if (payment) findRow(payment.id).click();
+    await wait(250);
+    setHarnessStatus('QA edit form state');
+  }
+
+  async function runRulesFlow() {
+    var results = [];
+    function check(name, pass, detail) { results.push({ name: name, pass: !!pass, detail: detail || '' }); }
+    var year = new Date().getFullYear();
+
+    await waitForBoot();
+    check('build badge rendered', byId('sfl-build').textContent.indexOf('2026-12-08-5') !== -1);
+    check('starts with a clean log', valueEntries().length === 0);
+
+    byId('sfl-tab-rules').click();
+    check('rules view opens', !byId('sfl-view-rules').hidden);
+    check('manage tab visible for admin', !byId('sfl-rules-manage-tab').hidden);
+
+    byId('sfl-tab-settings').click();
+    var roleInput = byId('sfl-person-role');
+    check('admin can set the person role', !roleInput.disabled);
+    roleInput.value = 'Coordinator';
+    roleInput.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(150);
+    check('person role saved', (toolValue() || {}).personRole === 'Coordinator', JSON.stringify(toolValue()));
+
+    byId('sfl-tab-rules').click();
+    byId('sfl-rules-manage-tab').click();
+    check('manage pane opens', !byId('sfl-rules-manage').hidden);
+    byId('sfl-new-ruleset').click();
+    check('ruleset form opens', !byId('sfl-rule-form-card').hidden);
+    byId('sfl-rule-title').value = 'Coordinator allowance';
+    byId('sfl-rule-role').value = 'Coordinator';
+    byId('sfl-rule-start').value = year + '-01-01';
+    byId('sfl-rule-end').value = year + '-12-31';
+    byId('sfl-rule-uses').value = 'Snacks and drinks for workshops\nTaxi for guest speakers';
+    byId('sfl-rule-places').value = 'Local shops\nNo alcohol';
+    byId('sfl-rule-save').click();
+    await wait(180);
+    var rulesets = (toolValue() || {}).rulesets || [];
+    check('ruleset saved', rulesets.length === 1, JSON.stringify(rulesets));
+    check('ruleset card shown in active rules', byId('sfl-rules-active').textContent.indexOf('Coordinator allowance') !== -1);
+    check('active badge shown today', byId('sfl-rules-active').textContent.indexOf('Active today') !== -1);
+    document.querySelector('[data-rules-tab="past"]').click();
+    check('past rules subtab opens', !byId('sfl-rules-past').hidden);
+    check('past rules empty message', byId('sfl-rules-past').textContent.indexOf('No past rules') !== -1);
+
+    byId('sfl-tab-log').click();
+    byId('sfl-add-out').click();
+    fillEntryForm('12.34', 'Lunch at a restaurant');
+    byId('sfl-receipt-add').click();
+    await wait(1000);
+    check('AI filled the vendor', byId('sfl-vendor').value === 'Tim Hortons', byId('sfl-vendor').value);
+    check('AI filled the receipt total', byId('sfl-receipt-total').value === '12.34', byId('sfl-receipt-total').value);
+    check('AI vision was used for the image', window.__sflHarness.visionCalls > 0);
+    byId('sfl-amount').value = '15.00';
+
+    byId('sfl-form-save').click();
+    await wait(400);
+    var payments = valueEntries().filter(function (entry) { return entry.type === 'out'; });
+    check('payment stored the vendor', payments.length === 1 && payments[0].receiptVendor === 'Tim Hortons', JSON.stringify(payments[0] && payments[0].receiptVendor));
+    check('payment stored the receipt total', payments.length === 1 && payments[0].receiptTotalCents === 1234, JSON.stringify(payments[0] && payments[0].receiptTotalCents));
+    check('document amount differs from the payment', payments.length === 1 && payments[0].amountCents === 1500 && payments[0].receiptTotalCents === 1234);
+    check('payment marked to be audited', payments.length === 1 && !!payments[0].audit && payments[0].audit.status === 'to_audit', JSON.stringify(payments[0] && payments[0].audit));
+    check('audit stored an irrelevancy score', payments.length === 1 && payments[0].audit.irrelevancyScore === 82, JSON.stringify(payments[0] && payments[0].audit));
+    check('audit badge visible in the log', document.querySelector('.sfl-audit-badge') !== null);
+    check('audit banner visible', !byId('sfl-audit-banner').hidden);
+
+    byId('sfl-tab-rules').click();
+    document.querySelector('[data-rules-tab="manage"]').click();
+    document.querySelector('[data-rule-edit]').click();
+    byId('sfl-rule-uses').value += '\nMeeting room hire';
+    byId('sfl-rule-save').click();
+    await wait(180);
+    check('editing the ruleset cleared the old audit', !valueEntries().filter(function (entry) { return entry.type === 'out'; })[0].audit);
+
+    document.querySelector('[data-rules-tab="active"]').click();
+    var recheck = byId('sfl-recheck-payments');
+    check('check payments button appears', !!recheck);
+    if (recheck) recheck.click();
+    await wait(350);
+    var checkedPayments = valueEntries().filter(function (entry) { return entry.type === 'out'; });
+    check('recheck saved a fresh audit', !!(checkedPayments[0] && checkedPayments[0].audit), JSON.stringify(checkedPayments[0] && checkedPayments[0].audit));
+
+    byId('sfl-tab-log').click();
+    byId('sfl-add-out').click();
+    fillEntryForm('20.00', 'Parking');
+    byId('sfl-form-save').click();
+    await wait(400);
+    var parkingEntry = valueEntries().filter(function (entry) { return entry.note === 'Parking'; })[0];
+    check('no-document payment saved', !!parkingEntry && !parkingEntry.receipt);
+    check('no-document label on the payment row', byId('sfl-entries').textContent.indexOf('No document') !== -1);
+    check('parking audit has a low irrelevancy score', !!parkingEntry && !!parkingEntry.audit && parkingEntry.audit.irrelevancyScore === 8, JSON.stringify(parkingEntry && parkingEntry.audit));
+
+    byId('sfl-tab-log').click();
+    byId('sfl-add-in').click();
+    fillEntryForm('50.00', 'Petty cash reimbursement');
+    document.querySelector('input[name="sfl-received-type"][value="reimbursement"]').checked = true;
+    byId('sfl-received-method').value = 'cheque';
+    byId('sfl-receipt-add').click();
+    await wait(400);
+    byId('sfl-form-save').click();
+    await wait(250);
+    var moneyInEntries = valueEntries().filter(function (entry) { return entry.type === 'in'; });
+    check('money in saved as reimbursement', moneyInEntries.length === 1 && moneyInEntries[0].moneyReceivedType === 'reimbursement', JSON.stringify(moneyInEntries[0]));
+    check('money in saved the cheque method', moneyInEntries.length === 1 && moneyInEntries[0].moneyReceivedMethod === 'cheque', JSON.stringify(moneyInEntries[0] && moneyInEntries[0].moneyReceivedMethod));
+    check('money in saved its document', moneyInEntries.length === 1 && !!moneyInEntries[0].receipt && !!moneyInEntries[0].receipt.url);
+    check('money-in row shows cheque and document', byId('sfl-entries').textContent.indexOf('Cheque') !== -1 && byId('sfl-entries').textContent.indexOf('Document attached') !== -1);
+
+    byId('sfl-tab-audit').click();
+    check('audit tab opens for admin', !byId('sfl-tab-audit').hidden && !byId('sfl-view-audit').hidden);
+    function auditStatValue(key) {
+      var valueElement = document.querySelector('[data-audit-stat="' + key + '"] .sfl-audit-stat-value');
+      return valueElement ? Number(valueElement.textContent) : -1;
+    }
+    check('audit counts one payment without a document', auditStatValue('no-document') === 1, String(auditStatValue('no-document')));
+    check('audit counts one document amount mismatch', auditStatValue('amount-mismatch') === 1, String(auditStatValue('amount-mismatch')));
+    check('audit counts one payment outside the rules', auditStatValue('outside-rules') === 1, String(auditStatValue('outside-rules')));
+    check('audit shows two checked payments', auditStatValue('checked') === 2, String(auditStatValue('checked')));
+    check('audit has no pending checks', auditStatValue('pending') === 0, String(auditStatValue('pending')));
+    var highGroup = Array.prototype.slice.call(document.querySelectorAll('.sfl-audit-group')).filter(function (group) {
+      return group.querySelector('summary').textContent.indexOf('81-100') !== -1;
+    })[0];
+    check('audit groups the irrelevant payment in 81-100', !!highGroup && highGroup.querySelector('.sfl-audit-group-count').textContent === '1');
+
+    var auditView = byId('sfl-view-audit');
+    check('audit view fits the viewport', auditView.scrollWidth <= auditView.clientWidth + 1, 'view scroll=' + auditView.scrollWidth + ' client=' + auditView.clientWidth);
+    var auditEntryButton = document.querySelector('#sfl-audit-content [data-audit-entry]');
+    check('audit lists a payment to open', !!auditEntryButton);
+    if (auditEntryButton) auditEntryButton.click();
+    await wait(150);
+    check('audit entry opens the payment form', !byId('sfl-form-card').hidden && byId('sfl-form-title').textContent === 'Edit payment');
+    byId('sfl-form-cancel').click();
+    await wait(100);
+
+    byId('sfl-tab-audit').click();
+    window.tool.setHarnessRole('editor');
+    await wait(100);
+    check('audit tab hidden for editor', byId('sfl-tab-audit').hidden);
+    check('audit view not active for editor', byId('sfl-view-audit').hidden);
+
+    byId('sfl-tab-rules').click();
+    check('manage tab hidden for editor', byId('sfl-rules-manage-tab').hidden);
+    check('editor still sees the active rules', !byId('sfl-rules-active').hidden);
+
+    var appElement = byId('sfl-app');
+    var rulesView = byId('sfl-view-rules');
+    check('tool fits the viewport', appElement.scrollWidth <= appElement.clientWidth + 1, 'app scroll=' + appElement.scrollWidth + ' client=' + appElement.clientWidth);
+    check('rules view fits the viewport', rulesView.scrollWidth <= rulesView.clientWidth + 1, 'view scroll=' + rulesView.scrollWidth + ' client=' + rulesView.clientWidth);
+    renderQaPanel('QA RULES + AI', results);
+  }
+
+  setTimeout(function () {
+    var runner = qaMode === 'upload-error' ? runUploadError
+      : (qaMode === 'form' ? runFormShot
+        : (qaMode === 'editform' ? runEditFormShot
+          : (qaMode === 'rules' ? runRulesFlow : runFlow)));
+    runner().catch(function (error) {
+      renderQaPanel('QA ' + qaMode + ' (crashed)', [{ name: String(error && error.message ? error.message : error), pass: false, detail: '' }]);
+    });
+  }, 350);
+})();
+</script>
+</body>
+</html>

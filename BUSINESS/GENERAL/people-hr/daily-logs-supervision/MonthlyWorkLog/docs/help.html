@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Monthly Work Log - Help</title>
+<link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+</head>
+<body>
+<div id="content">
+<h1>Monthly Work Log - Help</h1>
+<p class="meta">
+  User help for Monthly Work Log. The single source of truth for how this
+  tool works is its SSOT document (<a href="ssot.html">SSOT</a>) -
+  this file explains the same behavior for end users, in plain words.
+  Generated from the tool code + SSOT + AI chat by
+  scripts/generate-docs.js. Updated: 2026-12-08.
+</p>
+
+<!-- GENERATED-START - generate-docs.js replaces the content between the two markers -->
+<h2 id="overview">1. Overview</h2>
+<p>Monthly Work Log is one page where a staff member records the time they started and finished each day, and writes a short note about what they did.</p>
+<p>It has two tabs. <strong>Daily log</strong> shows the month list, grouped into Monday-Sunday week blocks; today's row is tinted and carries the punch and edit actions. Each week header shows its date range and the weekly hours. <strong>Settings</strong> shows the selected staff member, the month, the default AI language, the month summary, an Export card and a short help list. The staff member is chosen from the people who can access this log, so an admin opening someone else's log sees that person's name, not their own. Each month has its own log. The <strong>Daily work summary</strong> is the most important part, and <strong>AI rewrite</strong> can turn it into clear bullet points in English or Türkçe.</p>
+
+<h2 id="before">2. Before you start</h2>
+<ul>
+  <li>You need edit permission on the CMS object that hosts this tool. A viewer can open the log but cannot change it; the Daily log and Settings tabs both remain readable.</li>
+  <li>The staff picker is filled from the people who can access this log. You do not type a name; choose the right person in Settings. If the list is empty, the signed-in user is used as a fallback and an administrator must add the staff member to the object's permissions.</li>
+  <li>Each month has its own log. Do not reuse last month's log for the new month.</li>
+  <li>For automatic saving, the CMS field setting <code>allowRequestSave</code> must be enabled. Without it, use the CMS Save button.</li>
+  <li>For AI rewrite, the CMS field must have <code>allowAi</code> enabled. Without it, the AI controls stay disabled; ask an administrator.</li>
+  <li>For PDF export, the CMS field must have <code>allowExportPdf</code> enabled. Excel export works without it.</li>
+</ul>
+
+<h2 id="howto">3. Step by step</h2>
+<ol>
+  <li><strong>Choose the staff member.</strong> Open <em>Settings</em> and select the person this month belongs to from the staff picker. The choice is saved with the log and used in exports. Then open Daily log.</li>
+  <li><strong>Open Daily log.</strong> It is the default tab. The sheet title shows the month; the staff name is in Settings, not on the daily screen. The days are grouped into Monday-Sunday week blocks, and each block header shows its date range and weekly hours.</li>
+  <li><strong>Find today.</strong> Today's row is tinted mint, says TODAY and is the only row with a punch button.</li>
+  <li><strong>Punch in.</strong> Press <em>Punch in</em> on today's row when you start. The start time is filled with the current clock time.</li>
+  <li><strong>Punch out.</strong> Press <em>Punch out</em> when you finish. The end time is filled and the hours are calculated for you. Once both times exist the punch button disappears; <em>Edit</em> stays next to it.</li>
+  <li><strong>Write the Daily work summary.</strong> Tap <em>Edit</em> on the day. The field hint says: what you worked on, what you finished, and any next steps. Write the summary, then tap <em>Save day</em>.</li>
+  <li><strong>Make the note better.</strong> In the day form, choose <em>EN</em> or <em>TR</em> in the small dropdown next to <strong>AI rewrite</strong> under the note, then tap the button. The tool fills the note with clear bullet points. Check that every fact is correct, edit if needed, then tap <em>Save day</em>. AI rewrite never saves by itself.</li>
+  <li><strong>Edit any other day.</strong> Tap <em>Edit</em> on that day. The same large form opens under the row; fill the start, end and note, then tap <em>Save day</em>. <em>Cancel</em> closes the form without saving.</li>
+  <li><strong>Check the month.</strong> Open <em>Settings</em> to see the month, the default AI language, the four summary chips and the month picker. The month can be changed only until the first time or note is saved.</li>
+  <li><strong>Export the month.</strong> Open <em>Settings &gt; Export</em>. <em>Export Excel</em> downloads a workbook with the daily log, weekly summary and month summary. <em>Export PDF</em> opens a print-ready page; use Print and choose Save as PDF. Save or cancel any open day first.</li>
+  <li><strong>Watch the save badge.</strong> <em>Saved</em> means the value reached the CMS. <em>Unsaved changes</em> means an open day form has a draft or today's punch is still saving. <em>Draft - use Save</em> means the value is kept in the form but the CMS did not accept the automatic save.</li>
+</ol>
+
+<h2 id="faq">4. Common questions</h2>
+<table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>How do I change the staff name?</td><td>Open <em>Settings</em> and choose the correct person in the staff picker. The name is saved with this month and used in exports. If the person is not in the list, ask an administrator to add them to the object's permissions.</td></tr>
+  <tr><td>Why did my own name appear when I opened another person's log?</td><td>Older versions used the active CMS user's name. The staff picker now shows the saved selection instead. If the log has no saved staff yet, choose the correct person once; it is remembered after saving.</td></tr>
+  <tr><td>Can I change the staff member after entries exist?</td><td>Yes. The whole month is relabelled, but the day entries do not move. Use this to correct a legacy or misassigned log.</td></tr>
+  <tr><td>Where is the month?</td><td>The sheet title shows it, and the <em>Settings</em> tab has the picker.</td></tr>
+  <tr><td>How are the weeks grouped?</td><td>Monday to Sunday. Each block is labeled Week 1, Week 2 and so on, and shows its visible date range and the hours of its complete days. The first and last blocks may be partial because the month starts or ends mid-week.</td></tr>
+  <tr><td>What is in the Excel export?</td><td>Three sheets: Daily log (every day of the month with times, hours, status, summary and last update), Weekly summary (date range, complete days and hours for each week) and Month summary (staff, month, totals and filled days).</td></tr>
+  <tr><td>Does Export PDF download a PDF file?</td><td>It opens a print-ready page in the CMS. Use the browser Print command and choose Save as PDF. The page is A4 and already laid out for printing.</td></tr>
+  <tr><td>Can I export while a day form is open?</td><td>No. Save or cancel the open day first, so the file matches the text on screen.</td></tr>
+  <tr><td>Why is Export PDF disabled?</td><td>PDF export is not enabled on this log, or the object is in view-only mode. Ask an administrator to enable PDF export; Excel export may still work.</td></tr>
+  <tr><td>I forgot to punch out. Can I fix it?</td><td>Yes. Tap <em>Edit</em> on today's row, type the correct end time and tap <em>Save day</em>. If a start already exists, the today row also shows <em>Punch out</em>.</td></tr>
+  <tr><td>How do I write a past day?</td><td>Tap <em>Edit</em> on that day in the list, fill the form and tap <em>Save day</em>.</td></tr>
+  <tr><td>Does Save day save immediately?</td><td>Yes. The value is written to the tool and the normal CMS save starts. <em>Cancel</em> discards the draft.</td></tr>
+  <tr><td>Can I record a day without times?</td><td>Yes. A note-only day is allowed. It counts in "days with a note" but not in total hours.</td></tr>
+  <tr><td>Can I change the month after I started?</td><td>No. Once a day has a time or a note, the month is locked. Open a new CMS object for the next month.</td></tr>
+  <tr><td>Does today save automatically?</td><td>The punch in/out actions do, about half a second later. Notes are saved with the explicit <em>Save day</em> button.</td></tr>
+  <tr><td>What does the amber chip mean?</td><td>One or more days have a start time but no end time. Open those days and add the missing end time.</td></tr>
+  <tr><td>What does "overnight" mean?</td><td>The end time is earlier than the start time, so the tool treats the shift as crossing midnight and adds 24 hours.</td></tr>
+  <tr><td>Can two staff members share this object?</td><td>No. One object is one staff member's month. Create a separate object for each person.</td></tr>
+  <tr><td>How do I start next month?</td><td>Create a new CMS object and mount the tool there, or copy this object and clear the previous month's entries.</td></tr>
+  <tr><td>What should I put in the Daily work summary?</td><td>What you worked on, what you finished, and anything the next person should know or follow up. A few clear lines are enough; the field is plain text.</td></tr>
+  <tr><td>How do I make my Daily work summary clearer?</td><td>Open the day, write a few words about what you did, choose EN or TR in the small dropdown under the field and tap <em>AI rewrite</em>. The summary becomes plain bullet points. Review the result before <em>Save day</em>.</td></tr>
+  <tr><td>Which language does AI rewrite use?</td><td>The language selected in that day form. It starts from <em>Settings &gt; Default AI language</em>; you can change it for one rewrite without changing the default.</td></tr>
+  <tr><td>Does AI rewrite save my day?</td><td>No. It only fills the note field. Nothing is saved until you tap <em>Save day</em>, and <em>Cancel</em> discards the draft.</td></tr>
+  <tr><td>What does the AI service receive?</td><td>Only the note text, its date and the selected language. Your name, times, other days and object details are not sent.</td></tr>
+</table>
+
+<h2 id="troubleshooting">5. Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>The Settings person card says "Select staff member".</td><td>The log has no saved staff selection yet. Choose the right person in the staff picker. Several permitted users are available, so the tool does not guess.</td></tr>
+  <tr><td>The staff picker is empty or shows only the active user.</td><td>The CMS returned no permitted users for this object. Ask an administrator to add the staff member to the object's permissions; the active user is only a fallback.</td></tr>
+  <tr><td>The month input is greyed out.</td><td>The object already has entries, so the month is locked by design. Create a new object for another month.</td></tr>
+  <tr><td>I cannot open another day.</td><td>A day form is open with unsaved changes. Tap <em>Save day</em> or <em>Cancel</em> on that form first.</td></tr>
+  <tr><td>The save status stays on <em>Draft - use Save</em>.</td><td>The tool's automatic save is not enabled on this field. Click the CMS Save button. Your changes are already kept in the form.</td></tr>
+  <tr><td>A row says "missing end time".</td><td>Tap Edit on that row and add the end time, or clear the start if the day was not worked.</td></tr>
+  <tr><td>The hours look too large.</td><td>Check whether the end time was typed earlier than the start time. The row will say "overnight" in that case.</td></tr>
+  <tr><td>Everything is disabled.</td><td>The CMS opened the object in view-only mode, or your account has viewer access. Ask an administrator for edit access.</td></tr>
+  <tr><td>A banner says the log was updated somewhere else.</td><td>Another browser saved the object while you had unsaved text. Press <em>Load latest</em> when you are ready to replace your unsaved changes, or copy your text first.</td></tr>
+  <tr><td>The EN/TR dropdown and AI rewrite button are disabled.</td><td>AI rewrite is not enabled on this log. Ask an administrator to enable AI for the field; your note is not changed or sent.</td></tr>
+  <tr><td>AI rewrite says it could not rewrite the note.</td><td>The AI service did not answer. Your note is unchanged. Wait a moment and tap <em>AI rewrite</em> again.</td></tr>
+  <tr><td>AI rewrite wrote the summary in the wrong language.</td><td>Check the small EN/TR dropdown under the field. Change it and tap <em>AI rewrite</em> again; Settings still keeps your default.</td></tr>
+  <tr><td>AI rewrite returned an empty note.</td><td>The model returned nothing. Keep your text, wait a moment and try again, or write the note manually.</td></tr>
+  <tr><td>Export Excel did not download.</td><td>The browser may have blocked the download. Allow downloads for this page and try again. If the problem continues, ask an administrator.</td></tr>
+  <tr><td>Export PDF opened a page instead of a file.</td><td>That page is the print-ready export. Use Print and choose Save as PDF. If the PDF service was unavailable, a printable HTML file is downloaded instead.</td></tr>
+</table>
+<!-- GENERATED-END -->
+
+
+
+<div class="footer">
+  Monthly Work Log - help document. Satellite of the SSOT system - not a
+  source of truth; when it disagrees with the SSOT, the SSOT wins.
+</div>
+</div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<!-- html build 2026-12-07-8 -->
+<!-- html build 2026-12-10-2 -->
 <div id="app">
   <!-- HEADER -->
   <header class="app-header">
@@ -270,6 +270,15 @@
     </div>
     <div class="sd-drawer-body">
       <div class="ref-split-meta" id="ref-split-meta">Reading the page count…</div>
+
+      <div class="ref-split-name-card">
+        <label class="ref-split-name-label" for="ref-split-name-input">📝 Document name</label>
+        <div class="ref-split-name-row">
+          <input class="form-input ref-split-name-input" id="ref-split-name-input" maxlength="160" placeholder="e.g. Driver's Handbook - Chapter 3">
+          <button type="button" class="btn btn-sm btn-primary" id="btn-ref-split-save-name" title="Save the readable name of this reference document">💾 Save name</button>
+        </div>
+        <div class="form-hint" id="ref-split-name-hint">Shown in the Reference documents list, this drawer and every part. Auto-filled from the file name; edit it to something readable.</div>
+      </div>
 
       <div class="ref-split-steps" role="tablist" aria-label="Split steps">
         <button type="button" class="ref-split-step is-active" data-ref-split-step="split" title="Step 1 - cut the document into parts">
@@ -749,41 +758,39 @@
               <span class="sd-toolbar-divider" aria-hidden="true"></span>
               <span class="sd-review-badge" title="Temporary: the report and the chat belong to this document while the drawer is open">🧪 temporary</span>
             </span>
-            <span class="sd-tab-actions" data-tab-group="pictures">
-              <span class="sd-language sd-detection-control">
-                <label class="sd-language-label" for="sd-picture-detection" title="How pictures are found: Local uses PDF.js only (no AI cost), AI vision finds drawings and complex layouts better">🔎 Find</label>
-                <select class="sd-select" id="sd-picture-detection" title="Local only = no AI cost. AI vision = better for drawings and complex multi-image layouts.">
-                  <option value="local">Local only (no AI)</option>
-                  <option value="vision">AI vision</option>
-                </select>
-              </span>
-              <span class="sd-language sd-detection-control" id="sd-vision-size-control">
-                <label class="sd-language-label" for="sd-vision-page-size" title="The page picture sent to AI vision. This is the length of its LONGER side (width or height, whichever is bigger); the other side follows the page shape. Bigger = sharper crops of small pictures, more AI tokens.">Page image (long side)</label>
-                <select class="sd-select" id="sd-vision-page-size" title="Longer side of the page picture sent to AI vision in pixels (800-4096). 1600 is the default; 2560-4096 are sharper for small pictures but cost more and are slower.">
-                  <option value="">Tool default</option>
-                  <option value="800">800 px</option>
-                  <option value="1200">1200 px</option>
-                  <option value="1600">1600 px</option>
-                  <option value="2048">2048 px</option>
-                  <option value="2560">2560 px</option>
-                  <option value="3072">3072 px</option>
-                  <option value="4096">4096 px</option>
-                </select>
-              </span>
-              <span class="sd-toolbar-divider" aria-hidden="true"></span>
-              <button type="button" class="sd-btn" id="btn-sd-extract" title="Capture the pictures in this document: embedded images keep their original quality, drawings and illustrations are cropped from the page">🧩 Get Pictures</button>
-              <span class="sd-toolbar-divider" aria-hidden="true"></span>
-              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-manual-crop" title="Crop from a page: show the page, drag the exact area with the mouse and save it as a picture - choose the page render size for extra sharpness">✂️ Crop from Page</button>
-              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-read-picture-texts" title="OCR every picture that has no text yet: reads speech bubbles, labels and captions inside the pictures and stores them with the picture">📝 Read Text</button>
-              <details class="sd-toolbar-more" id="sd-pictures-more">
-                <summary class="sd-btn sd-btn-quiet" title="More picture actions">⋯ More</summary>
-                <div class="sd-toolbar-more-menu">
-                  <button type="button" id="btn-sd-add-image" title="Upload an image to this document's pictures">🖼 Add Image</button>
-                  <button type="button" id="btn-sd-generate-image" title="Create the AI generated version of the selected pictures (select at least one picture first)">🎨 Generate Image</button>
+            <span class="sd-tab-actions sd-picture-toolbar" data-tab-group="pictures">
+              <button type="button" class="sd-btn sd-btn-primary" id="btn-sd-manual-crop" title="Manual crop: show the page, drag the exact area with the mouse, 100% control. This is the most accurate method.">✂️ Crop manually</button>
+              <details class="sd-capture-menu" id="sd-picture-capture-menu">
+                <summary class="sd-btn sd-btn-quiet" title="Find pictures that are already inside the document" aria-haspopup="menu">🧩 Get pictures <span class="sd-capture-caret" aria-hidden="true">▾</span></summary>
+                <div class="sd-capture-panel">
+                  <div class="sd-capture-heading">Find pictures in this document</div>
+                  <button type="button" class="sd-capture-choice" data-sd-capture-mode="local">
+                    <span class="sd-capture-icon" aria-hidden="true">🧩</span>
+                    <span class="sd-capture-copy"><strong>Programmatic (no AI)</strong><small>No AI cost · best for regular layouts</small></span>
+                  </button>
+                  <button type="button" class="sd-capture-choice" data-sd-capture-mode="vision">
+                    <span class="sd-capture-icon" aria-hidden="true">🤖</span>
+                    <span class="sd-capture-copy"><strong>AI vision</strong><small>Costs tokens · complex layouts · ~80% accuracy</small></span>
+                  </button>
+                  <label class="sd-capture-size" id="sd-vision-size-control">
+                    <span>AI page image (long side)</span>
+                    <select class="sd-select" id="sd-vision-page-size" title="Longer side of the page picture sent to AI vision in pixels (800-4096). 1600 is the default; 2560-4096 are sharper for small pictures but cost more and are slower.">
+                      <option value="">Tool default</option>
+                      <option value="800">800 px</option>
+                      <option value="1200">1200 px</option>
+                      <option value="1600">1600 px</option>
+                      <option value="2048">2048 px</option>
+                      <option value="2560">2560 px</option>
+                      <option value="3072">3072 px</option>
+                      <option value="4096">4096 px</option>
+                    </select>
+                  </label>
                 </div>
               </details>
-              <span class="sd-toolbar-spacer" aria-hidden="true"></span>
-              <button type="button" class="sd-mini-btn" id="btn-sd-select-all" title="Select or unselect every picture">☑ All</button>
+              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-add-image" title="Upload your own image from this device">⬆ Upload</button>
+              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-generate-image" title="Define a picture and let AI generate our own version. Select at least one picture first.">🎨 Generate</button>
+              <span class="sd-toolbar-divider" aria-hidden="true"></span>
+              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-read-picture-texts" title="OCR every picture that has no text yet: reads speech bubbles, labels and captions inside the pictures and stores them with the picture">📝 Read text</button>
             </span>
           </div>
 

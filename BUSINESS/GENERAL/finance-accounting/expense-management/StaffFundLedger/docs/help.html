@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Staff Fund Ledger - Help</title>
+<link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+</head>
+<body>
+<div id="content">
+<h1>Staff Fund Ledger - Help</h1>
+<p class="meta">
+  User help for Staff Fund Ledger. The single source of truth for how this
+  tool works is its SSOT document (<a href="ssot.html">SSOT</a>) -
+  this file explains the same behavior for end users, in plain words.
+  Generated from the tool code + SSOT + AI chat by
+  scripts/generate-docs.js. Updated: 2026-12-08.
+</p>
+
+<!-- GENERATED-START - generate-docs.js replaces the content between the two markers -->
+<h2 id="overview">1. Overview</h2>
+<p>Staff Fund Ledger is a yearly ledger for a small staff fund. It records the money that comes into the fund and every payment that goes out, keeping a document with an entry when one is available. The remaining balance is always money in minus payments.</p>
+<p>It is for the staff member who holds the fund and for anyone who checks the year, such as a supervisor or bookkeeper. A <strong>Use of Funds</strong> tab explains what the fund may pay for and where payments may be made. An admin-only <strong>Audit</strong> tab shows payments without documents, document amounts that differ, payments outside the rules and AI irrelevancy groups.</p>
+
+<h2 id="before">2. Before you start</h2>
+<ul>
+  <li>You need edit access to the fund log record. Viewers can read the log and open receipts but cannot add or edit entries.</li>
+  <li>The log belongs to one fund and one year. The year is shown in the log title.</li>
+  <li>Receipts are uploaded through the CMS file upload. If that is not enabled in this field, the tool says so and offers the explicit save-without-receipt path.</li>
+  <li>AI receipt reading and payment checks need the field settings to allow AI. Receipt images also need AI vision and file fetch; PDF receipts need file content reading. Without them the tool still works and the vendor and total are typed by hand.</li>
+  <li>Only an admin, owner, manager or developer can change the Use of Funds rulesets, the person role or see the Audit tab. Everyone can read the rules.</li>
+</ul>
+
+<h2 id="howto">3. Step by step</h2>
+<ol>
+  <li><strong>When the fund gets money:</strong> tap <strong>Money received</strong>, enter the amount, keep or change the date, choose whether the money was received <strong>upfront</strong> or as a <strong>reimbursement</strong>, choose <strong>how</strong> it was received (cash, cheque, e-transfer, bank transfer, card or other), write a short description, then tap <strong>Save</strong>. You can attach a screenshot, cheque photo, bank slip or PDF as optional proof.</li>
+  <li><strong>When you pay for something:</strong> tap <strong>New payment</strong>, enter the amount, the date and what you paid for, then add a document if you have one. The document is optional: a payment can be saved without it and will be labeled <strong>No document</strong>. When AI is enabled it reads the vendor and total from the document; check them and correct them if needed.</li>
+  <li><strong>Read the Use of Funds rules:</strong> open <strong>Use of Funds</strong>. <strong>Active rules</strong> shows the ruleset that covers today and any upcoming sets; <strong>Past rules</strong> shows earlier sets. Admins can open <strong>Manage rules</strong> to add or edit a ruleset with a title, an optional role, start and end dates, allowed uses and allowed places.</li>
+  <li><strong>Set the person role:</strong> in <strong>Settings</strong>, enter the role (for example Coordinator) when the person's role changes. Rules with that role then apply to this log; rules with a blank role apply to everyone.</li>
+  <li><strong>Review the audit (admins):</strong> open <strong>Audit</strong> to see how many payments have no document, how many document amounts differ from the payment, how many are outside the rules, and how the checked payments fall into irrelevancy groups from 0 (relevant) to 100 (irrelevant). Tap a row to open that payment and fix it.</li>
+  <li><strong>Check the balance:</strong> the top card always shows the remaining balance plus the total money in and the total payments.</li>
+  <li><strong>Fix or check an entry:</strong> tap any row. The form opens right under that entry with the saved values and the receipt, so you do not have to scroll back to the top. Change what you need and tap <strong>Save changes</strong>.</li>
+  <li><strong>Delete an entry:</strong> open it, tap <strong>Delete</strong>, then tap the button again to confirm.</li>
+  <li><strong>Change the year or export:</strong> open <strong>Settings</strong>. The year can be changed only before the first entry. CSV export always works; PDF export needs the optional setting.</li>
+</ol>
+
+<h2 id="faq">4. Common questions</h2>
+<table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>How is the balance calculated?</td><td>Money in minus payments. It is recalculated from the entries every time, so it cannot drift.</td></tr>
+  <tr><td>What if I do not have a document?</td><td>Save the payment anyway. It will be labeled <strong>No document</strong> in the log, and the banner and Audit tab count it. Add the document later by tapping the payment.</td></tr>
+  <tr><td>How do I record cash versus a cheque?</td><td>On <strong>Money received</strong>, choose the method. Cash usually has no proof document; for a cheque, e-transfer or bank transfer you can attach a photo, screenshot or slip.</td></tr>
+  <tr><td>Who can see the Audit tab?</td><td>Admins, owners, managers and developers. Normal editors see the log and the rules but not the Audit tab.</td></tr>
+  <tr><td>What does the irrelevancy score mean?</td><td>AI rates each payment from 0 (fully relevant and allowed by the rules) to 100 (completely irrelevant or outside the rules). The Audit tab groups payments into 0-20, 21-40, 41-60, 61-80 and 81-100. It is a review aid, not an automatic decision.</td></tr>
+  <tr><td>Can I change the year?</td><td>Yes, in Settings, until the first entry is saved. After that the year is locked because one log covers one year.</td></tr>
+  <tr><td>Where is the receipt stored?</td><td>In the CMS storage. The log stores the link, the file name and the size, not the file itself.</td></tr>
+  <tr><td>What does "To be audited" mean?</td><td>AI checked the payment against the ruleset that covers its date and did not find a clear fit. It is a prompt for a person to check the payment, not an automatic rejection. The label clears when you change the payment, the rules or the person role.</td></tr>
+  <tr><td>Does AI force me to enter the vendor and total?</td><td>No. AI tries to read them from the receipt, but both fields are optional and you can correct or leave them empty. Saving is never blocked by AI.</td></tr>
+  <tr><td>Why did AI not read my receipt?</td><td>AI may be off for this field, the receipt may be a PDF with no readable text, or the image format may not be supported. The status line says what happened; type the vendor and total if you want them.</td></tr>
+  <tr><td>Who can change the Use of Funds rules?</td><td>An admin, owner, manager or developer. Other users can read the Active and Past rules but do not see the Manage rules tab.</td></tr>
+  <tr><td>Can I export the year?</td><td>Yes. <strong>Download CSV</strong> always works. <strong>Export PDF</strong> works when the field allows PDF export.</td></tr>
+  <tr><td>Who can edit the log?</td><td>Anyone with edit access to the record. A viewer sees everything read-only, including receipts.</td></tr>
+  <tr><td>Does it save automatically?</td><td>Yes. Saved entries are stored through the CMS save. A form you have not submitted yet shows <strong>Unsaved changes</strong> and is not saved until you tap Save.</td></tr>
+</table>
+
+<h2 id="troubleshooting">5. Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>"Add the receipt before saving."</td><td>This message belongs to an older build. Refresh the tool; in the current build documents are optional and Save works without one.</td></tr>
+  <tr><td>"Receipt upload is not available in this field."</td><td>Ask the administrator to enable file upload. You can still save the entry without a document; it will be labeled No document.</td></tr>
+  <tr><td>The year is locked.</td><td>One log covers one year. Open the log for the new year instead of changing this one.</td></tr>
+  <tr><td>The badge says "Draft - use Save".</td><td>The value is kept in the form but the CMS has not stored it yet. Click Save in the CMS.</td></tr>
+  <tr><td>The amount or description is wrong.</td><td>Tap the row, correct the form that opens under it, and tap <strong>Save changes</strong>.</td></tr>
+  <tr><td>The receipt preview is blank.</td><td>Tap <strong>View</strong> to open the file; the FILE badge means the image cannot be previewed but the file is still there.</td></tr>
+  <tr><td>No vendor or total appeared after the upload.</td><td>AI may be off, or the receipt text may not be readable. Type the values in the receipt details fields; they are optional.</td></tr>
+  <tr><td>I do not see the Manage rules tab.</td><td>Only an admin, owner, manager or developer can manage rules. Ask an administrator to update the ruleset.</td></tr>
+  <tr><td>The ruleset will not save.</td><td>Give it a title, a start date and an end date with the start on or before the end, and at least one allowed use or allowed place.</td></tr>
+  <tr><td>I do not see the Audit tab.</td><td>Only an admin, owner, manager or developer can see it. Ask an administrator to review the audit.</td></tr>
+  <tr><td>The Audit tab shows a document total difference.</td><td>Open the payment and compare the amount with the total printed on the document. Tips, split payments or partial charges can cause a difference; correct the value if it is wrong.</td></tr>
+</table>
+<!-- GENERATED-END -->
+
+
+
+<div class="footer">
+  Staff Fund Ledger - help document. Satellite of the SSOT system - not a
+  source of truth; when it disagrees with the SSOT, the SSOT wins.
+</div>
+</div>
+</body>
+</html>

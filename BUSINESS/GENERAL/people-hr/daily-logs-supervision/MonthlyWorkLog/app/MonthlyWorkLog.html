@@ -1,0 +1,117 @@
+<!-- html build 2026-12-08-10 -->
+<div id="mwl-app" class="mwl-app">
+
+  <header class="mwl-topbar">
+    <nav class="mwl-tabs" role="tablist" aria-label="Sections">
+      <button type="button" class="mwl-tab is-active" id="mwl-tab-daily" data-tab="daily" role="tab" aria-selected="true" aria-controls="mwl-view-daily">Daily log</button>
+      <button type="button" class="mwl-tab" id="mwl-tab-settings" data-tab="settings" role="tab" aria-selected="false" aria-controls="mwl-view-settings">Settings</button>
+    </nav>
+    <div class="mwl-top-meta">
+      <span class="mwl-save is-idle" id="mwl-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <span class="mwl-build" id="mwl-build">tool build</span>
+    </div>
+  </header>
+
+  <div class="mwl-external" id="mwl-external" hidden>
+    <span id="mwl-external-text">This log was updated somewhere else.</span>
+    <button type="button" class="mwl-btn mwl-btn-small" id="mwl-external-load">Load latest</button>
+  </div>
+
+  <section class="mwl-view" id="mwl-view-daily" role="tabpanel" aria-labelledby="mwl-tab-daily">
+
+    <section class="mwl-sheet" aria-labelledby="mwl-sheet-title">
+      <div class="mwl-sheet-head">
+        <div>
+          <h2 class="mwl-sheet-title" id="mwl-sheet-title">Days in <span id="mwl-sheet-month">this month</span></h2>
+          <p class="mwl-sheet-text">Tap Edit on any day. Only the day you open becomes editable.</p>
+        </div>
+        <p class="mwl-sheet-meta" id="mwl-sheet-meta">No days filled yet</p>
+      </div>
+      <div class="mwl-days" id="mwl-days"></div>
+    </section>
+
+  </section>
+
+  <section class="mwl-view" id="mwl-view-settings" role="tabpanel" aria-labelledby="mwl-tab-settings" hidden>
+
+    <section class="mwl-card">
+      <h2 class="mwl-card-title">Who and when</h2>
+      <div class="mwl-person">
+        <span class="mwl-avatar" id="mwl-user-initials" aria-hidden="true">S</span>
+        <div class="mwl-person-text">
+          <div class="mwl-person-name" id="mwl-user-name">Staff member</div>
+        </div>
+      </div>
+      <label class="mwl-field mwl-staff-field">
+        <span class="mwl-field-label">Staff member</span>
+        <select id="mwl-staff-user" class="mwl-input mwl-select"></select>
+      </label>
+      <p class="mwl-setup-hint" id="mwl-staff-hint">Select the staff member from the people who can access this log.</p>
+      <label class="mwl-field mwl-month-field">
+        <span class="mwl-field-label">Month <span class="mwl-lock" id="mwl-month-lock" hidden>locked</span></span>
+        <input type="month" id="mwl-month" class="mwl-input">
+      </label>
+      <p class="mwl-setup-hint" id="mwl-month-hint">Pick the month for this log.</p>
+    </section>
+
+    <section class="mwl-card" id="mwl-ai-card">
+      <h2 class="mwl-card-title">AI writing</h2>
+      <label class="mwl-field mwl-ai-language-field">
+        <span class="mwl-field-label">Default AI language</span>
+        <select id="mwl-ai-language" class="mwl-input mwl-select">
+          <option value="en">English (EN)</option>
+          <option value="tr">Türkçe (TR)</option>
+        </select>
+      </label>
+      <p class="mwl-setup-hint" id="mwl-ai-hint">Used when you tap AI rewrite in a day form. You can change it there for one rewrite.</p>
+    </section>
+
+    <section class="mwl-summary" aria-label="Month summary">
+      <div class="mwl-chip">
+        <span class="mwl-chip-value" id="mwl-sum-days">0</span>
+        <span class="mwl-chip-label" id="mwl-sum-days-label">days with start and end</span>
+      </div>
+      <div class="mwl-chip">
+        <span class="mwl-chip-value" id="mwl-sum-hours">0 h</span>
+        <span class="mwl-chip-label">total hours</span>
+      </div>
+      <div class="mwl-chip">
+        <span class="mwl-chip-value" id="mwl-sum-logs">0</span>
+        <span class="mwl-chip-label" id="mwl-sum-logs-label">days with a note</span>
+      </div>
+      <div class="mwl-chip is-warn" id="mwl-sum-missing-chip" hidden>
+        <span class="mwl-chip-value" id="mwl-sum-missing">0</span>
+        <span class="mwl-chip-label" id="mwl-sum-missing-label">days missing an end time</span>
+      </div>
+    </section>
+
+    <section class="mwl-card" id="mwl-export-card">
+      <h2 class="mwl-card-title">Export</h2>
+      <div class="mwl-export-actions">
+        <button type="button" class="mwl-btn mwl-export-btn" id="mwl-export-excel" aria-describedby="mwl-export-hint">Export Excel</button>
+        <button type="button" class="mwl-btn mwl-export-btn" id="mwl-export-pdf" aria-describedby="mwl-export-hint">Export PDF</button>
+      </div>
+      <p class="mwl-setup-hint" id="mwl-export-hint">Excel downloads the workbook. PDF opens a print-ready page; use Print and choose Save as PDF.</p>
+      <p class="mwl-export-warning" id="mwl-export-pdf-warning" hidden></p>
+      <p class="mwl-export-status" id="mwl-export-status" aria-live="polite"></p>
+    </section>
+
+    <section class="mwl-card">
+      <h2 class="mwl-card-title">How it works</h2>
+      <ol class="mwl-help-list">
+        <li>In <strong>Settings</strong>, choose the staff member this month belongs to.</li>
+        <li><strong>Punch in</strong> when you start, <strong>punch out</strong> when you finish.</li>
+        <li>Tap <strong>Edit</strong> on any day to write its note and times.</li>
+        <li>In a day form, <strong>AI rewrite</strong> turns your note into clear bullet points. Review it, then <strong>Save day</strong>.</li>
+        <li><strong>Save day</strong> keeps the day; <strong>Cancel</strong> closes it without changes.</li>
+        <li>Open <strong>Settings &gt; Export</strong> to download Excel or open a print-ready PDF.</li>
+      </ol>
+    </section>
+
+  </section>
+
+  <footer class="mwl-foot">
+    <span id="mwl-foot-text">Changes save automatically.</span>
+  </footer>
+
+</div>
