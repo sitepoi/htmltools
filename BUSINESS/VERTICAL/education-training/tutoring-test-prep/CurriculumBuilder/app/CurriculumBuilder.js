@@ -1,4 +1,4 @@
-/* js build 2026-12-10-2 */
+/* js build 2026-12-11-10 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-12-10-2';
+var TOOL_BUILD = '2026-12-11-10';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -2999,9 +2999,7 @@ function getStudyHtmlForPreview() {
 function normalizeStudyContentInput(notifyUser) {
   var raw = '';
   var v2 = el('edit-html-code-v2');
-  var v1 = el('edit-html-code');
   if (v2 && v2.value) raw = v2.value;
-  else if (v1 && v1.value) raw = v1.value;
   else raw = editingHtmlCode || '';
   var trimmed = String(raw).trim();
   if (trimmed.charAt(0) !== '{') return false;
@@ -3681,10 +3679,6 @@ function syncStudioOcrLanguageSelect() {
 
 /** Reflect the saved picture-detection choice in the Pictures toolbar */
 function syncStudioPictureDetectionControls() {
-  var detectionSelect = el('sd-picture-detection');
-  if (detectionSelect) {
-    detectionSelect.value = effectivePictureDetectionMode() === 'local' ? 'local' : 'vision';
-  }
   var sizeSelect = el('sd-vision-page-size');
   if (sizeSelect) {
     var effectiveSize = String(resolveVisionPageMaxSide());
@@ -5181,7 +5175,6 @@ function startAddLesson() {
   studioCurrentDocUrl = '';
   renderPdfEditorList();
   editingPresentationHtml = '';
-  if (el('edit-html-code')) el('edit-html-code').value = '';
   if (el('edit-html-code-v2')) el('edit-html-code-v2').value = '';
   updateHtmlPreview();
   editingLessonLegacyContent = '';
@@ -5239,7 +5232,6 @@ function populateEditorFromLesson(les) {
   editingPresentationHtml = les.presentationHtml || '';
   editingHiddenSections = (les.hiddenSections && Array.isArray(les.hiddenSections)) ? JSON.parse(JSON.stringify(les.hiddenSections)) : [];
   updateAllVisToggles();
-  if (el('edit-html-code')) el('edit-html-code').value = editingHtmlCode;
   if (el('edit-html-code-v2')) el('edit-html-code-v2').value = editingHtmlCode;
   // Repair lessons whose htmlCode holds raw component JSON (pasted or saved
   // by an older flow): re-render it so the preview and the student tool work.
@@ -5471,7 +5463,6 @@ function useStudioWriteDraftForLesson() {
   if (!studioWriteDraftHtml) return;
   editingHtmlCode = studioWriteDraftHtml;
   editingStudyHtmlData = null;
-  if (el('edit-html-code')) el('edit-html-code').value = editingHtmlCode;
   if (el('edit-html-code-v2')) el('edit-html-code-v2').value = editingHtmlCode;
   updateHtmlPreview();
   closeStudioModal();
@@ -5537,7 +5528,6 @@ function saveLessonFromEditor() {
   var minutes = parseInt(el('edit-lesson-minutes').value) || 0;
   // Sync HTML code from textarea (v2 takes priority, fall back to v1)
   if (el('edit-html-code-v2')) editingHtmlCode = el('edit-html-code-v2').value;
-  else if (el('edit-html-code')) editingHtmlCode = el('edit-html-code').value;
   // Pasted AI component JSON is rendered to HTML before saving, so the
   // student tool can display it (it renders htmlCode, not studyHtmlData).
   normalizeStudyContentInput(true);
@@ -5934,7 +5924,6 @@ function startAddLessonDirect(sectionId) {
   studioCurrentDocUrl = '';
   renderPdfEditorList();
   editingPresentationHtml = '';
-  if (el('edit-html-code')) el('edit-html-code').value = '';
   if (el('edit-html-code-v2')) el('edit-html-code-v2').value = '';
   updateHtmlPreview();
   editingLessonLegacyContent = '';
@@ -7429,19 +7418,38 @@ function deletePdfFromEditor() {
 
 /* ── ✨ Generate New Content: capture the pictures, upload them, generate the content ── */
 
+/** Turn a stored picture URL into an absolute http(s) URL.
+ *  CMS storage can answer with a root-relative path ("/media/x.jpg") or a
+ *  protocol-relative one ("//cdn.example/x.jpg"). Those are real hosted files;
+ *  the old readers rejected them, so saving dropped the inline bytes while the
+ *  metadata stayed - one cause of a picture that disappears after a reload. */
+function normalizeStudioPictureUrl(rawUrl) {
+  var urlText = String(rawUrl === undefined || rawUrl === null ? '' : rawUrl).trim();
+  if (!urlText) return '';
+  if (urlText.indexOf('//') === 0) return window.location.protocol + urlText;
+  if (/^https?:\/\//i.test(urlText)) return urlText;
+  if (urlText.charAt(0) === '/') {
+    var pageOrigin = (window.location && window.location.origin) ? window.location.origin : '';
+    if (pageOrigin && pageOrigin !== 'null') return pageOrigin + urlText;
+  }
+  return '';
+}
+
 /** True when an image already lives on CMS storage (a hosted URL) */
 function isImageHosted(image) {
   if (!image) return false;
-  if (typeof image.url === 'string' && image.url.indexOf('http') === 0) return true;
-  if (typeof image.dataUrl === 'string' && image.dataUrl.indexOf('http') === 0) return true;
+  if (normalizeStudioPictureUrl(image.url)) return true;
+  if (normalizeStudioPictureUrl(image.dataUrl)) return true;
   return false;
 }
 
 /** URL used when embedding an image into generated content (hosted preferred) */
 function imageContentSrc(image) {
   if (!image) return '';
-  if (typeof image.url === 'string' && image.url.indexOf('http') === 0) return image.url;
-  return image.dataUrl || '';
+  var hostedPictureUrl = normalizeStudioPictureUrl(image.url);
+  if (hostedPictureUrl) return hostedPictureUrl;
+  if (typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0) return image.dataUrl;
+  return '';
 }
 
 /* ── Picture versions ──
@@ -7463,9 +7471,11 @@ function defaultStudioImageRole() {
 /** Hosted or inline source of the ACCEPTED generated version */
 function studioImageAcceptedSrc(image) {
   if (!image) return '';
-  if (typeof image.acceptedUrl === 'string' && /^https?:\/\//i.test(image.acceptedUrl)) return image.acceptedUrl;
+  var acceptedPictureUrl = normalizeStudioPictureUrl(image.acceptedUrl);
+  if (acceptedPictureUrl) return acceptedPictureUrl;
   if (typeof image.acceptedDataUrl === 'string' && image.acceptedDataUrl) return image.acceptedDataUrl;
-  if (typeof image.generatedUrl === 'string' && /^https?:\/\//i.test(image.generatedUrl)) return image.generatedUrl;
+  var legacyGeneratedUrl = normalizeStudioPictureUrl(image.generatedUrl);
+  if (legacyGeneratedUrl) return legacyGeneratedUrl;
   if (typeof image.generatedDataUrl === 'string' && image.generatedDataUrl) return image.generatedDataUrl;
   return '';
 }
@@ -7473,7 +7483,8 @@ function studioImageAcceptedSrc(image) {
 /** Hosted or inline source of the CANDIDATE (draft) generated version */
 function studioImageCandidateSrc(image) {
   if (!image) return '';
-  if (typeof image.candidateUrl === 'string' && /^https?:\/\//i.test(image.candidateUrl)) return image.candidateUrl;
+  var candidatePictureUrl = normalizeStudioPictureUrl(image.candidateUrl);
+  if (candidatePictureUrl) return candidatePictureUrl;
   if (typeof image.candidateDataUrl === 'string' && image.candidateDataUrl) return image.candidateDataUrl;
   return '';
 }
@@ -7491,22 +7502,10 @@ function studioImageHasGenerated(image) {
   return studioImageHasAccepted(image);
 }
 
-/** Legacy name kept: the generated version that is used in content */
-function studioImageGeneratedSrc(image) {
-  return studioImageAcceptedSrc(image);
-}
-
 /** The picture generated content must use: accepted version wins over the reference */
 function studioImageContentSrc(image) {
   if (!image) return '';
   return studioImageAcceptedSrc(image) || imageContentSrc(image);
-}
-
-/** 'accepted' | 'candidate' | 'reference' | 'ours' - the state shown on the card */
-function studioImageUsageState(image) {
-  if (!image) return 'reference';
-  if (studioImageHasAccepted(image)) return 'accepted';
-  return studioImageRole(image) === 'source' ? 'reference' : 'ours';
 }
 
 function studioImageNeedsGeneratedVersion(image) {
@@ -7542,7 +7541,14 @@ function uploadStudioImageToStorage(imageIndex, onDone) {
       if (onDone) onDone(false);
       return;
     }
-    image.url = uploadResult.url;
+    var storedPictureUrl = normalizeStudioPictureUrl(uploadResult.url);
+    if (!storedPictureUrl) {
+      // An unusable answer used to clear dataUrl and lose the picture for good.
+      console.warn('Image upload returned an unusable URL for ' + image.name + ': ' + uploadResult.url);
+      if (onDone) onDone(false);
+      return;
+    }
+    image.url = storedPictureUrl;
     image.dataUrl = '';
     if (uploadResult.sizeKb) image.sizeKb = uploadResult.sizeKb;
     persistStudioImages();
@@ -7550,19 +7556,14 @@ function uploadStudioImageToStorage(imageIndex, onDone) {
   });
 }
 
-/** Resolve an image to a data URL usable as an AI reference (fetch hosted ones) */
-function resolveStudioImageDataUrl(image, onDone) {
-  if (!image) { onDone(''); return; }
-  resolvePictureSourceDataUrl(imageContentSrc(image), onDone);
-}
-
 /** Resolve ONE version of a picture (a hosted URL or a data URL) to a data URL */
 function resolvePictureSourceDataUrl(pictureSource, onDone) {
   if (!pictureSource) { onDone(''); return; }
   if (pictureSource.indexOf('data:') === 0) { onDone(pictureSource); return; }
-  if (pictureSource.indexOf('http') !== 0) { onDone(''); return; }
+  var absolutePictureUrl = normalizeStudioPictureUrl(pictureSource);
+  if (!absolutePictureUrl) { onDone(''); return; }
   if (!binaryFileChannelAvailable()) { onDone(''); return; }
-  fetchDocumentBytes(pictureSource, { purpose: 'ai-image' }, function(fetchError, imageBytes, imageMeta) {
+  fetchDocumentBytes(absolutePictureUrl, { purpose: 'ai-image' }, function(fetchError, imageBytes, imageMeta) {
     if (fetchError || !imageBytes || !imageBytes.length) { onDone(''); return; }
     var contentType = (imageMeta && imageMeta.contentType) || 'image/jpeg';
     onDone(bytesToDataUrl(imageBytes, contentType));
@@ -7804,9 +7805,7 @@ function updateGenerateButtons(opts) {
 }
 
 function showGenerateInfo(show) {
-  var info1 = el('generate-quiz-info');
   var info2 = el('generate-quiz-info-2');
-  if (info1) info1.style.display = show ? '' : 'none';
   if (info2) info2.style.display = show ? '' : 'none';
   if (show) setTimeout(function() { showGenerateInfo(false); }, 4000);
 }
@@ -8163,7 +8162,7 @@ function generateHtmlFromPdf(onDone) {
     var fullResponse = '';
     var _htmlStreamState = { scrolling: true, tokenCount: 0 }; // object, not primitive
     // Track manual scroll on the textarea — if user scrolls up, pause auto-scroll
-    var taScroll = el('edit-html-code-v2') || el('edit-html-code');
+    var taScroll = el('edit-html-code-v2');
     if (taScroll) {
       taScroll._onScroll = function() {
         var atBottom = taScroll.scrollTop + taScroll.clientHeight >= taScroll.scrollHeight - 50;
@@ -8175,7 +8174,7 @@ function generateHtmlFromPdf(onDone) {
       onToken: function(token) {
         fullResponse += token;
         // Live-update the HTML code textarea as tokens stream in
-        var ta = el('edit-html-code-v2') || el('edit-html-code');
+        var ta = el('edit-html-code-v2');
         if (ta) {
           ta.value = fullResponse;
           // Auto-scroll to end unless user manually scrolled up
@@ -8207,7 +8206,7 @@ function generateHtmlFromPdf(onDone) {
             editingStudyHtmlData = obj;
             var rendered = renderComponentsToHtml(obj.components);
             editingHtmlCode = rendered;
-            if (el('edit-html-code')) el('edit-html-code').value = rendered;
+            if (el('edit-html-code-v2')) el('edit-html-code-v2').value = rendered;
             if (el('edit-html-code-v2')) el('edit-html-code-v2').value = rendered;
             updateHtmlPreview();
             var compTypes = {};
@@ -8236,7 +8235,7 @@ function generateHtmlFromPdf(onDone) {
         }
         editingHtmlCode = html;
         editingStudyHtmlData = null;
-        if (el('edit-html-code')) el('edit-html-code').value = html;
+        if (el('edit-html-code-v2')) el('edit-html-code-v2').value = html;
         if (el('edit-html-code-v2')) el('edit-html-code-v2').value = html;
         updateHtmlPreview();
         // Warn if source PDFs are still visible to students
@@ -8377,7 +8376,7 @@ function generateFlashcardsFromPdf(onDone) {
     return;
   }
 
-  var genBtn = el('btn-generate-flashcards') || el('btn-generate-flashcards-v2');
+  var genBtn = el('btn-generate-flashcards-v2');
   var genBtn2 = el('btn-generate-flashcards-v2');
   if (genBtn) { genBtn.disabled = true; genBtn.textContent = '⏳ Reading PDFs...'; }
   if (genBtn2 && genBtn2 !== genBtn) { genBtn2.disabled = true; genBtn2.textContent = '⏳ Reading PDFs...'; }
@@ -11160,7 +11159,11 @@ function studioPicturePageOrder(pageNumber, orderOnPage) {
   return (Math.max(0, Number(pageNumber) || 0) * 1000) + Math.max(0, Number(orderOnPage) || 0);
 }
 
-var STUDIO_PICTURE_CONTEXT_TEXT_LIMIT = 900;
+/* Above/below only locate the figure in the flow and explain its concept, so
+ * they stay short: at most two lines / 320 characters. Related texts and the
+ * caption carry the explanation (2026-12-10). */
+var STUDIO_PICTURE_CONTEXT_TEXT_LIMIT = 320;
+var STUDIO_PICTURE_CONTEXT_LINE_LIMIT = 2;
 var STUDIO_PICTURE_TEXT_TOTAL_LIMIT = 4000;
 var STUDIO_PICTURE_TEXT_BLOCK_LIMIT = 40;
 var STUDIO_PICTURE_TEXT_BLOCK_LIMIT_EACH = 600;
@@ -11170,19 +11173,19 @@ var STUDIO_PICTURE_RELATED_TEXT_EACH = 300;
 /* Where a text sits relative to the picture. Auto lets the generator decide;
  * the other values are manual positions around the picture. */
 var STUDIO_PICTURE_TEXT_PLACEMENTS = [
-  { value: 'auto', label: 'Auto (layout decides)' },
-  { value: 'top-left', label: 'Top left' },
-  { value: 'top-center', label: 'Top center' },
-  { value: 'top-right', label: 'Top right' },
-  { value: 'left-top', label: 'Left top' },
-  { value: 'left-center', label: 'Left center' },
-  { value: 'left-bottom', label: 'Left bottom' },
-  { value: 'right-top', label: 'Right top' },
-  { value: 'right-center', label: 'Right center' },
-  { value: 'right-bottom', label: 'Right bottom' },
-  { value: 'bottom-left', label: 'Bottom left' },
-  { value: 'bottom-center', label: 'Bottom center' },
-  { value: 'bottom-right', label: 'Bottom right' }
+  { value: 'auto', label: 'Auto (layout decides)', code: 'AU' },
+  { value: 'top-left', label: 'Top left', code: 'TL' },
+  { value: 'top-center', label: 'Top center', code: 'TC' },
+  { value: 'top-right', label: 'Top right', code: 'TR' },
+  { value: 'left-top', label: 'Left top', code: 'LT' },
+  { value: 'left-center', label: 'Left center', code: 'LC' },
+  { value: 'left-bottom', label: 'Left bottom', code: 'LB' },
+  { value: 'right-top', label: 'Right top', code: 'RT' },
+  { value: 'right-center', label: 'Right center', code: 'RC' },
+  { value: 'right-bottom', label: 'Right bottom', code: 'RB' },
+  { value: 'bottom-left', label: 'Bottom left', code: 'BL' },
+  { value: 'bottom-center', label: 'Bottom center', code: 'BC' },
+  { value: 'bottom-right', label: 'Bottom right', code: 'BR' }
 ];
 
 function normalizeStudioPictureTextPlacement(rawPlacement) {
@@ -11205,6 +11208,18 @@ function studioPicturePlacementLabel(rawPlacement) {
   return 'Auto';
 }
 
+/** Two-character code of a placement, used on chips and note rows:
+ *  TL, TC, TR, LT, LC, LB, RT, RC, RB, BL, BC, BR (AU = auto). */
+function studioPicturePlacementCode(rawPlacement) {
+  var placementValue = normalizeStudioPictureTextPlacement(rawPlacement);
+  for (var placementIndex = 0; placementIndex < STUDIO_PICTURE_TEXT_PLACEMENTS.length; placementIndex++) {
+    if (STUDIO_PICTURE_TEXT_PLACEMENTS[placementIndex].value === placementValue) {
+      return STUDIO_PICTURE_TEXT_PLACEMENTS[placementIndex].code || 'AU';
+    }
+  }
+  return 'AU';
+}
+
 function studioPicturePlacementOptionsHtml(selectedPlacement) {
   var normalizedPlacement = normalizeStudioPictureTextPlacement(selectedPlacement);
   var optionsHtml = '';
@@ -11217,7 +11232,7 @@ function studioPicturePlacementOptionsHtml(selectedPlacement) {
   return optionsHtml;
 }
 
-/** Extra texts that belong to the picture but sit outside its pixels.
+/** Picture notes that belong to the picture but sit outside its pixels.
  *  Each one keeps its own manual position. */
 function normalizeStudioPictureRelatedTexts(rawTexts) {
   var normalizedTexts = [];
@@ -11248,38 +11263,6 @@ function studioPictureRelatedTexts(pictureImage) {
   return normalizeStudioPictureRelatedTexts(pictureImage.relatedTexts);
 }
 
-/** Primary caption + extra related texts, each with its placement. */
-function studioPictureAllRelatedTexts(pictureImage) {
-  var allTexts = [];
-  var seenTexts = {};
-  if (!pictureImage || typeof pictureImage !== 'object') return allTexts;
-  var captionText = String(pictureImage.caption || '').replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
-  if (captionText) {
-    var captionPlacement = normalizeStudioPictureTextPlacement(pictureImage.captionPlacement);
-    allTexts.push({
-      id: 'primary-caption',
-      text: captionText,
-      placement: captionPlacement,
-      primary: true
-    });
-    seenTexts[captionText.toLowerCase() + '|' + captionPlacement] = true;
-  }
-  var relatedTexts = studioPictureRelatedTexts(pictureImage);
-  for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
-    var relatedText = relatedTexts[relatedIndex];
-    var relatedKey = relatedText.text.toLowerCase() + '|' + relatedText.placement;
-    if (seenTexts[relatedKey]) continue;
-    seenTexts[relatedKey] = true;
-    allTexts.push({
-      id: relatedText.id,
-      text: relatedText.text,
-      placement: relatedText.placement,
-      primary: false
-    });
-  }
-  return allTexts;
-}
-
 function studioRelatedTextsSignature(relatedTexts) {
   var normalizedTexts = normalizeStudioPictureRelatedTexts(relatedTexts);
   var signatureParts = [];
@@ -11308,28 +11291,37 @@ function buildStudioPositionedRelatedHtml(positionedTexts) {
   return listHtml + '</ul>';
 }
 
-/** One card of the "extra texts around the picture" editor. */
+/** One card of the "picture notes around the picture" editor. */
 function buildStudioRelatedTextRowHtml(relatedTextItem, rowNumber) {
   var item = relatedTextItem || {};
   var cardNumber = typeof rowNumber === 'number' ? rowNumber + 1 : 1;
+  var placementCode = studioPicturePlacementCode(item.placement);
   return '<div class="sd-related-text-card" data-sd-related-row>' +
     '<div class="sd-related-text-card-head">' +
-      '<span class="sd-related-text-card-title" data-sd-related-title>Extra text ' + cardNumber + '</span>' +
-      '<select class="form-input sd-related-placement" data-sd-related-placement title="Where this text sits relative to the picture" aria-label="Placement of extra text ' + cardNumber + '">' + studioPicturePlacementOptionsHtml(item.placement) + '</select>' +
-      '<button type="button" class="btn btn-sm btn-outline sd-related-remove" data-sd-related-remove title="Remove this extra text" aria-label="Remove this extra text">✕</button>' +
+      '<span class="sd-related-text-card-title" data-sd-related-title>Picture note · ' + placementCode + '</span>' +
+      '<select class="form-input sd-related-placement" data-sd-related-placement title="Where this note sits relative to the picture" aria-label="Placement of picture note ' + cardNumber + '">' + studioPicturePlacementOptionsHtml(item.placement) + '</select>' +
+      '<button type="button" class="btn btn-sm btn-outline sd-related-remove" data-sd-related-remove title="Remove picture note ' + cardNumber + '" aria-label="Remove picture note ' + cardNumber + '">' +
+        '<svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2.9 2.9l6.2 6.2M9.1 2.9L2.9 9.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' +
+      '</button>' +
     '</div>' +
     '<textarea class="form-input form-textarea sd-related-text-input" data-sd-related-text rows="2" maxlength="' + STUDIO_PICTURE_RELATED_TEXT_EACH + '" placeholder="A label, a note or a connector such as “or”">' + esc(item.text || '') + '</textarea>' +
   '</div>';
 }
 
-function renumberStudioRelatedTextRows(container) {
+function refreshStudioRelatedTextRowLabels(container) {
   if (!container) return;
   var rows = container.querySelectorAll('[data-sd-related-row]');
   for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
-    var titleElement = rows[rowIndex].querySelector('[data-sd-related-title]');
-    if (titleElement) titleElement.textContent = 'Extra text ' + (rowIndex + 1);
     var placementField = rows[rowIndex].querySelector('[data-sd-related-placement]');
-    if (placementField) placementField.setAttribute('aria-label', 'Placement of extra text ' + (rowIndex + 1));
+    var placementCode = studioPicturePlacementCode(placementField ? placementField.value : 'auto');
+    var titleElement = rows[rowIndex].querySelector('[data-sd-related-title]');
+    if (titleElement) titleElement.textContent = 'Picture note · ' + placementCode;
+    if (placementField) placementField.setAttribute('aria-label', 'Placement of picture note ' + (rowIndex + 1));
+    var removeButton = rows[rowIndex].querySelector('[data-sd-related-remove]');
+    if (removeButton) {
+      removeButton.setAttribute('title', 'Remove picture note ' + (rowIndex + 1));
+      removeButton.setAttribute('aria-label', 'Remove picture note ' + (rowIndex + 1));
+    }
   }
 }
 
@@ -11337,7 +11329,7 @@ function renderStudioRelatedTextRows(container, relatedTexts) {
   if (!container) return;
   var normalizedTexts = normalizeStudioPictureRelatedTexts(relatedTexts);
   if (!normalizedTexts.length) {
-    container.innerHTML = '<div class="sd-related-text-empty">No extra texts yet. Add a label, connector or note that sits outside the image.</div>';
+    container.innerHTML = '<div class="sd-related-text-empty">No picture notes yet. Add a label, connector or note that sits beside the image.</div>';
     return;
   }
   var rowsHtml = '';
@@ -11390,10 +11382,14 @@ function bindStudioRelatedTextRows(container, addButton) {
       if (!row) return;
       row.remove();
       if (!container.querySelector('[data-sd-related-row]')) {
-        container.innerHTML = '<div class="sd-related-text-empty">No extra texts yet. Add a label, connector or note that sits outside the image.</div>';
+        container.innerHTML = '<div class="sd-related-text-empty">No picture notes yet. Add a label, connector or note that sits beside the image.</div>';
       } else {
-        renumberStudioRelatedTextRows(container);
+        refreshStudioRelatedTextRowLabels(container);
       }
+    });
+    container.addEventListener('change', function(event) {
+      var changedPlacement = event.target && event.target.closest ? event.target.closest('[data-sd-related-placement]') : null;
+      if (changedPlacement) refreshStudioRelatedTextRowLabels(container);
     });
   }
 }
@@ -11594,6 +11590,9 @@ function normalizeStudioPictureRecord(pictureImage) {
   pictureImage.contextAfter = normalizeStudioPictureContextText(hasContextAfter ? pictureImage.contextAfter : pictureImage.anchorAfter);
   pictureImage.anchorHeading = String(pictureImage.anchorHeading || '').trim().substring(0, 300);
   pictureImage.altText = String(pictureImage.altText || '').trim().substring(0, 300);
+  var normalizedPictureKind = normalizeStudioPictureKind(pictureImage.kind);
+  if (normalizedPictureKind) pictureImage.kind = normalizedPictureKind;
+  else delete pictureImage.kind;
   if (!pictureImage.contextSource) {
     if (pictureImage.anchorSource === 'text-layer') pictureImage.contextSource = 'text-layer';
     else if (pictureImage.contextBefore || pictureImage.contextAfter) {
@@ -11633,6 +11632,7 @@ function attachStudioPictureAnchor(pictureImage, anchorInfo) {
   }
   if (anchor.anchorHeading) pictureImage.anchorHeading = normalizeAnchorSnippet(anchor.anchorHeading, false);
   if (anchor.caption) pictureImage.caption = String(anchor.caption).trim().substring(0, 300);
+  if (anchor.kind) pictureImage.kind = normalizeStudioPictureKind(anchor.kind);
   if (anchor.visionText) pictureImage.visionText = String(anchor.visionText);
   var anchorImageTexts = splitStudioTextBlocks(anchor.imageTexts);
   if (anchorImageTexts.length) {
@@ -11728,13 +11728,63 @@ function pageTextLinesForAnchor(textContent, pageViewport) {
   return pageLines;
 }
 
+/** Individual words with boxes in rendered-canvas pixels.
+ *  Word boxes are what Page text mode selects, so two captions that share one
+ *  PDF line (for example bottom-left and bottom-right) can be selected
+ *  separately instead of grabbing the whole line. */
+function pageTextWordsForSelection(textContent, pageViewport) {
+  var textItems = (textContent && textContent.items) || [];
+  if (!pageViewport) return [];
+  var pageWords = [];
+  for (var itemIndex = 0; itemIndex < textItems.length; itemIndex++) {
+    var textItem = textItems[itemIndex];
+    if (!textItem || !textItem.str || !textItem.transform) continue;
+    var transformedMatrix = null;
+    try {
+      transformedMatrix = multiplyPdfMatrices(pageViewport.transform, textItem.transform);
+    } catch (transformError) {
+      transformedMatrix = null;
+    }
+    if (!transformedMatrix) continue;
+    var itemText = String(textItem.str);
+    if (!itemText.trim()) continue;
+    var fontHeight = Math.hypot(transformedMatrix[2], transformedMatrix[3]) || 10;
+    var horizontalScale = Math.hypot(transformedMatrix[0], transformedMatrix[1]) || 1;
+    var itemLeft = transformedMatrix[4];
+    var itemBaseline = transformedMatrix[5];
+    var itemWidth = Math.max(0, (textItem.width || 0) * horizontalScale);
+    var characterWidth = itemWidth > 0
+      ? itemWidth / Math.max(1, itemText.length)
+      : fontHeight * 0.48;
+    var wordMatcher = /\S+/g;
+    var wordMatch = null;
+    while ((wordMatch = wordMatcher.exec(itemText)) !== null) {
+      var wordText = wordMatch[0];
+      if (!wordText) continue;
+      var wordLeft = itemLeft + characterWidth * wordMatch.index;
+      var wordRight = wordLeft + characterWidth * wordText.length;
+      if (!(wordRight > wordLeft)) wordRight = wordLeft + 1;
+      pageWords.push({
+        text: wordText,
+        left: wordLeft,
+        right: wordRight,
+        top: itemBaseline - fontHeight,
+        bottom: itemBaseline + fontHeight * 0.35,
+        height: fontHeight,
+        itemIndex: itemIndex
+      });
+    }
+  }
+  return pageWords;
+}
+
 /** The lines of one paragraph directly above or below a picture.
  *  sortedLines is nearest first; the result is in reading order. */
 function collectStudioContextLines(sortedLines, readingDirection, characterLimit) {
   var collectedLines = [];
   var totalCharacters = 0;
   var previousLine = null;
-  for (var lineIndex = 0; lineIndex < sortedLines.length && collectedLines.length < 6; lineIndex++) {
+  for (var lineIndex = 0; lineIndex < sortedLines.length && collectedLines.length < STUDIO_PICTURE_CONTEXT_LINE_LIMIT; lineIndex++) {
     var contextLine = sortedLines[lineIndex];
     if (!contextLine || !contextLine.text) continue;
     if (previousLine) {
@@ -11756,7 +11806,7 @@ function collectStudioContextLines(sortedLines, readingDirection, characterLimit
 /** A short line that names the picture is a caption, not body prose */
 function studioLineLooksLikePictureCaption(pageLine) {
   if (!pageLine || !pageLine.text || pageLine.text.length > 180) return false;
-  return /^\s*(figure|fig\.?|table|exhibit|photo|diagram|chart|map|illustration)\b/i.test(pageLine.text);
+  return /^\s*(figure|fig\.?|table|exhibit|photo|diagram|chart|map|illustration|şekil|resim|tablo|grafik|fotoğraf|harita|diyagram)\b/i.test(pageLine.text);
 }
 
 /** The text above, below and the nearest heading of a picture rectangle */
@@ -11875,10 +11925,14 @@ function buildStudioPictureMapLines(galleryImages) {
     if (galleryImage.sourcePage) mapParts.push('page ' + galleryImage.sourcePage);
     if (galleryImage.orderOnPage) mapParts.push('picture #' + galleryImage.orderOnPage + ' on that page');
     if (galleryImage.kind) mapParts.push('kind: ' + String(galleryImage.kind));
+    if (galleryImage.relation) mapParts.push('relation: ' + String(galleryImage.relation));
+    var captionPlacement = normalizeStudioPictureTextPlacement(galleryImage.captionPlacement);
     if (galleryImage.caption) {
-      var captionPlacement = normalizeStudioPictureTextPlacement(galleryImage.captionPlacement);
-      mapParts.push('caption: "' + String(galleryImage.caption).substring(0, 220) + '"' +
-        (captionPlacement !== 'auto' ? ' (placement: ' + studioPicturePlacementLabel(captionPlacement).toLowerCase() + ')' : ''));
+      mapParts.push('caption (TEXT OUTSIDE THE PIXELS - becomes the <figcaption>): "' +
+        String(galleryImage.caption).substring(0, 220) + '" [placement: ' +
+        studioPicturePlacementLabel(captionPlacement).toLowerCase() + ']');
+    } else {
+      mapParts.push('caption: none recorded - never invent one; write one factual sentence from the text inside the picture');
     }
     var relatedTexts = studioPictureRelatedTexts(galleryImage);
     if (relatedTexts.length) {
@@ -11887,19 +11941,19 @@ function buildStudioPictureMapLines(galleryImages) {
         relatedTextParts.push('"' + relatedTexts[relatedTextIndex].text.substring(0, 220) + '" [' +
           studioPicturePlacementLabel(relatedTexts[relatedTextIndex].placement).toLowerCase() + ']');
       }
-      mapParts.push('related texts around the picture: ' + relatedTextParts.join(' || '));
+      mapParts.push('picture notes (TEXT OUTSIDE THE PIXELS - every one stays with this figure on its recorded side): ' + relatedTextParts.join(' || '));
     }
     if (galleryImage.pinnedHeading) {
       mapParts.push('PINNED: must stay inside the section titled "' + String(galleryImage.pinnedHeading).substring(0, 160) + '"');
     }
     if (galleryImage.anchorHeading) mapParts.push('nearest heading: "' + String(galleryImage.anchorHeading).substring(0, 160) + '"');
-    if (galleryImage.anchorBefore) mapParts.push('the text right before it ends with: "' + String(galleryImage.anchorBefore) + '"');
-    if (galleryImage.anchorAfter) mapParts.push('the text right after it begins with: "' + String(galleryImage.anchorAfter) + '"');
+    if (galleryImage.anchorBefore) mapParts.push('placement anchor - the body paragraph right before the figure ends with: "' + String(galleryImage.anchorBefore) + '"');
+    if (galleryImage.anchorAfter) mapParts.push('placement anchor - the body paragraph right after the figure begins with: "' + String(galleryImage.anchorAfter) + '"');
     if (galleryImage.contextBefore) {
-      mapParts.push('explanation above (body text before the figure): "' + String(galleryImage.contextBefore).substring(0, 400) + '"');
+      mapParts.push('explanation above (SOURCE BODY PROSE, not figure text): "' + String(galleryImage.contextBefore).substring(0, 400) + '"');
     }
     if (galleryImage.contextAfter) {
-      mapParts.push('explanation below (body text after the figure): "' + String(galleryImage.contextAfter).substring(0, 400) + '"');
+      mapParts.push('explanation below (SOURCE BODY PROSE, not figure text): "' + String(galleryImage.contextAfter).substring(0, 400) + '"');
     }
     var pictureTextBlocks = studioPictureTextBlocks(galleryImage);
     if (pictureTextBlocks.length) {
@@ -11907,10 +11961,12 @@ function buildStudioPictureMapLines(galleryImages) {
       for (var blockIndex = 0; blockIndex < pictureTextBlocks.length; blockIndex++) {
         quotedTextBlocks.push('"' + String(pictureTextBlocks[blockIndex]).substring(0, 220) + '"');
       }
-      mapParts.push('text inside the picture (' + pictureTextBlocks.length + ' block(s), reading order): ' + quotedTextBlocks.join(' || '));
+      mapParts.push('text inside the picture (PRINTED IN THE PIXELS, reading order - reproduce exactly): ' + quotedTextBlocks.join(' || '));
+    } else {
+      mapParts.push('text inside the picture: none recorded - do not invent labels, words or numbers');
     }
     if (galleryImage.relatedHtml) {
-      mapParts.push('rich HTML layout (author structure; recreate with allowed tags only): ' +
+      mapParts.push('rich HTML layout (the author grouping of the related text, recreated with allowed tags - never rendered into the picture): ' +
         String(galleryImage.relatedHtml).replace(/\s+/g, ' ').substring(0, 900));
     }
     if (galleryImage.altText) mapParts.push('preferred alt text: "' + String(galleryImage.altText).substring(0, 160) + '"');
@@ -14434,6 +14490,746 @@ function detectPagePictureRegions(pageCanvas, textBoxes) {  var pageWidth = page
   return pictureRegions;
 }
 
+/* ── AI PICTURE ASSISTANT (tool.requestAIStream) ──
+   The text AI only CLASSIFIES text that already exists: page lines read from
+   the PDF text layer, or text the author recorded for a picture. The model
+   answers with line ids, enum names and small JSON objects; this tool then
+   copies the EXACT source string into the form. It never writes, retypes,
+   translates or shortens a character - this is document processing, not
+   authoring. Every suggestion stays a suggestion until the author clicks it,
+   and nothing is saved with the picture until Save. */
+var STUDIO_PICTURE_AI_AUTOFILL_PREFERENCE = 'pictures.aiAutoFill';
+var STUDIO_CROP_AI_CANDIDATE_LIMIT = 40;
+var STUDIO_CROP_AI_CANDIDATE_TEXT_LIMIT = 3000;
+var STUDIO_CROP_AI_AUTO_CONFIDENCE = 0.7;
+var STUDIO_CROP_AI_CHIP_TEXT_LIMIT = 160;
+var STUDIO_PICTURE_AI_ISSUE_LIMIT = 6;
+
+function aiTextChannelAvailable() {
+  return (typeof tool !== 'undefined') && !!tool && (typeof tool.requestAIStream === 'function');
+}
+
+/** Opt-in toggle: when on, drawing a picture area asks the AI for suggestions
+ *  and fills the EMPTY form fields with the high-confidence ones. The author
+ *  still reviews the preview and presses Save; the AI never saves. */
+function studioPictureAiAutoFillEnabled() {
+  return readStudioUiPreference(STUDIO_PICTURE_AI_AUTOFILL_PREFERENCE, false) === true;
+}
+
+function setStudioPictureAiAutoFillEnabled(shouldEnable) {
+  writeStudioUiPreference(STUDIO_PICTURE_AI_AUTOFILL_PREFERENCE, shouldEnable === true);
+}
+
+/* What kind of picture this is decides whether a redraw must reproduce it
+ * faithfully (photo, logo, signature) or rebuild it cleanly (diagram, chart,
+ * table, map). The kind comes from AI vision or from the crop pixels. */
+var STUDIO_PICTURE_KINDS = ['photo', 'diagram', 'chart', 'table', 'map', 'logo', 'illustration', 'signature', 'other'];
+var STUDIO_PICTURE_KIND_LABELS = {
+  photo: 'Photo',
+  diagram: 'Diagram',
+  chart: 'Chart',
+  table: 'Table',
+  map: 'Map',
+  logo: 'Logo',
+  illustration: 'Illustration',
+  signature: 'Signature',
+  other: 'Picture'
+};
+var STUDIO_PICTURE_KIND_SYNONYMS = {
+  picture: 'photo',
+  photograph: 'photo',
+  image: 'photo',
+  photo: 'photo',
+  drawing: 'illustration',
+  artwork: 'illustration',
+  graphic: 'illustration',
+  chart: 'chart',
+  graph: 'chart',
+  plot: 'chart',
+  diagram: 'diagram',
+  schematic: 'diagram',
+  table: 'table',
+  grid: 'table',
+  map: 'map',
+  logo: 'logo',
+  stamp: 'logo',
+  signature: 'signature',
+  sign: 'signature',
+  screenshot: 'other',
+  scan: 'photo',
+  scanned: 'photo',
+  'text-block': '',
+  text: '',
+  paragraph: '',
+  none: ''
+};
+
+function normalizeStudioPictureKind(rawKind) {
+  var kindValue = String(rawKind || '').trim().toLowerCase().replace(/\s+/g, '-');
+  if (!kindValue) return '';
+  if (STUDIO_PICTURE_KIND_SYNONYMS[kindValue] !== undefined) kindValue = STUDIO_PICTURE_KIND_SYNONYMS[kindValue];
+  return STUDIO_PICTURE_KINDS.indexOf(kindValue) >= 0 ? kindValue : '';
+}
+
+function studioPictureKindLabel(rawKind) {
+  var kindValue = normalizeStudioPictureKind(rawKind);
+  return kindValue ? STUDIO_PICTURE_KIND_LABELS[kindValue] : '';
+}
+
+/** One prompt line that tells the image model how far it may go */
+function buildStudioPictureKindContextLine(rawKind) {
+  var kindValue = normalizeStudioPictureKind(rawKind);
+  if (!kindValue) return '';
+  var kindInstructions = {
+    photo: 'keep the same real subject, angle and framing; never turn a photo into a diagram',
+    illustration: 'keep the same drawn subject and composition',
+    diagram: 'redraw every part as a clean vector diagram and keep every label exactly',
+    chart: 'redraw the chart with the same values, axis labels and legend',
+    table: 'redraw the table with the same rows, columns and cell text',
+    map: 'redraw the map with the same places, routes and labels',
+    logo: 'reproduce the mark exactly and never restyle it',
+    signature: 'reproduce the signature exactly and never restyle it',
+    other: 'keep the same subject and every printed label'
+  };
+  return 'picture kind: ' + kindValue + ' - ' + kindInstructions[kindValue];
+}
+
+/** Overlap area of one page line and one page rectangle, in page pixels */
+function studioLineRectOverlapArea(pageLine, rect) {
+  if (!pageLine || !rect) return 0;
+  var lineLeft = Number(pageLine.left) || 0;
+  var lineTop = Number(pageLine.top) || 0;
+  var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : lineLeft + 1;
+  var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : lineTop + 1;
+  var overlapWidth = Math.min(lineRight, rect.left + rect.width) - Math.max(lineLeft, rect.left);
+  var overlapHeight = Math.min(lineBottom, rect.top + rect.height) - Math.max(lineTop, rect.top);
+  if (overlapWidth <= 0 || overlapHeight <= 0) return 0;
+  return overlapWidth * overlapHeight;
+}
+
+/** How much of a rectangle is covered by page text lines (0..1) */
+function pageTextCoverageRatio(pageLines, rect) {
+  if (!pageLines || !pageLines.length || !rect) return 0;
+  var coveredArea = 0;
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var pageLine = pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    coveredArea += studioLineRectOverlapArea(pageLine, rect);
+  }
+  return Math.min(1, coveredArea / Math.max(1, rect.width * rect.height));
+}
+
+/** The position name of a page line around a picture rectangle */
+function studioPlacementForLineRelativeToRect(pageLine, rect) {
+  if (!pageLine || !rect) return 'auto';
+  var rectRight = rect.left + rect.width;
+  var rectBottom = rect.top + rect.height;
+  var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : pageLine.left + 1;
+  var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : pageLine.top + 1;
+  var lineCenterX = (pageLine.left + lineRight) / 2;
+  var lineCenterY = (pageLine.top + lineBottom) / 2;
+  var horizontalBand = 'center';
+  if (lineCenterX < rect.left + rect.width / 3) horizontalBand = 'left';
+  else if (lineCenterX > rect.left + (rect.width * 2) / 3) horizontalBand = 'right';
+  var verticalBand = 'center';
+  if (lineCenterY < rect.top + rect.height / 3) verticalBand = 'top';
+  else if (lineCenterY > rect.top + (rect.height * 2) / 3) verticalBand = 'bottom';
+  if (lineBottom <= rect.top + 6) return 'top-' + horizontalBand;
+  if (pageLine.top >= rectBottom - 6) return 'bottom-' + horizontalBand;
+  if (lineRight <= rect.left + 6) return 'left-' + verticalBand;
+  if (pageLine.left >= rectRight - 6) return 'right-' + verticalBand;
+  return 'auto';
+}
+
+function normalizeStudioAiCompareText(rawText) {
+  return String(rawText || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** The page line that prints a given note text (for a geometric position) */
+function findStudioPageLineForText(pageLines, noteText) {
+  var wantedText = normalizeStudioAiCompareText(noteText);
+  if (!wantedText || !pageLines || !pageLines.length) return null;
+  var bestLine = null;
+  var bestLength = 0;
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var pageLine = pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var normalizedLine = normalizeStudioAiCompareText(pageLine.text);
+    if (!normalizedLine) continue;
+    if (normalizedLine === wantedText) return pageLine;
+    if (normalizedLine.length >= 6 &&
+        (normalizedLine.indexOf(wantedText) !== -1 || wantedText.indexOf(normalizedLine) !== -1) &&
+        normalizedLine.length > bestLength) {
+      bestLine = pageLine;
+      bestLength = normalizedLine.length;
+    }
+  }
+  return bestLine;
+}
+
+/** Vision confidence of one region (0..1); a missing value is trusted mildly */
+function visionRegionConfidence(visionRegion) {
+  var confidenceValue = Number(visionRegion ? visionRegion.confidence : NaN);
+  if (!isFinite(confidenceValue) || confidenceValue <= 0) return 0.6;
+  return confidenceValue > 1 ? 1 : confidenceValue;
+}
+
+/** Notes the vision model reported beside the picture, with a position.
+ *  A note without a position is placed from the page line it matches. */
+function visionRegionRelatedTexts(visionRegion, pageLines, pictureRect) {
+  if (!visionRegion) return [];
+  var rawNotes = Array.isArray(visionRegion.notes) ? visionRegion.notes
+    : (Array.isArray(visionRegion.relatedTexts) ? visionRegion.relatedTexts : []);
+  var relatedTexts = [];
+  for (var noteIndex = 0; noteIndex < rawNotes.length; noteIndex++) {
+    var rawNote = rawNotes[noteIndex];
+    var noteText = String((rawNote && typeof rawNote === 'object') ? (rawNote.text || '') : (rawNote || ''))
+      .replace(/\s+/g, ' ').trim();
+    if (!noteText) continue;
+    var placementValue = normalizeStudioPictureTextPlacement(rawNote && rawNote.placement);
+    if (placementValue === 'auto' && pictureRect && pageLines && pageLines.length) {
+      var matchedLine = findStudioPageLineForText(pageLines, noteText);
+      if (matchedLine) placementValue = studioPlacementForLineRelativeToRect(matchedLine, pictureRect);
+    }
+    relatedTexts.push({ text: noteText, placement: placementValue });
+  }
+  return normalizeStudioPictureRelatedTexts(relatedTexts);
+}
+
+/** The FIRST JSON object/array in a model answer (fences and prose removed) */
+function parseStudioAiJsonPayload(rawAnswer, expectedType) {
+  var answerText = String(rawAnswer || '').replace(/^\uFEFF/, '').trim();
+  if (!answerText) return null;
+  var openCharacter = expectedType === 'array' ? '[' : '{';
+  var closeCharacter = expectedType === 'array' ? ']' : '}';
+  var startIndex = answerText.indexOf(openCharacter);
+  var endIndex = answerText.lastIndexOf(closeCharacter);
+  if (startIndex < 0 || endIndex <= startIndex) return null;
+  var jsonText = answerText.substring(startIndex, endIndex + 1);
+  try {
+    var parsedPayload = JSON.parse(jsonText);
+    if (expectedType === 'array' && !Array.isArray(parsedPayload)) return null;
+    if (expectedType !== 'array' && (!parsedPayload || typeof parsedPayload !== 'object' || Array.isArray(parsedPayload))) return null;
+    return parsedPayload;
+  } catch (parseError) {
+    return null;
+  }
+}
+
+/** One text-AI call that must answer JSON: onDone(errorCode, payload, errorInfo) */
+function requestStudioAiJson(promptText, expectedType, onDone) {
+  if (!aiTextChannelAvailable()) { onDone('not_configured', null, null); return; }
+  var fullAnswer = '';
+  var answerFinished = false;
+  function finishRequest(errorCode, errorInfo) {
+    if (answerFinished) return;
+    answerFinished = true;
+    if (errorCode) { onDone(errorCode, null, errorInfo || null); return; }
+    var parsedPayload = parseStudioAiJsonPayload(fullAnswer, expectedType);
+    if (!parsedPayload) {
+      console.warn('[STUDIO:AI] the answer was not usable JSON: ' + String(fullAnswer).substring(0, 200));
+      onDone('invalid_json', null, null);
+      return;
+    }
+    onDone(null, parsedPayload, null);
+  }
+  try {
+    tool.requestAIStream(promptText, null, {
+      onToken: function(token) { fullAnswer += String(token || ''); },
+      onComplete: function() { finishRequest(null, null); },
+      onError: function(errorCode, errorInfo) { finishRequest(errorCode || 'model_error', errorInfo); }
+    });
+  } catch (callError) {
+    console.warn('[STUDIO:AI] requestAIStream threw:', callError);
+    finishRequest('internal_error', null);
+  }
+}
+
+/** The page lines around the current crop, with an id and a zone. Only these
+ *  lines can ever be returned by the classifier, and their text is copied. */
+function collectStudioCropAiCandidates(cropRect) {
+  var state = studioCropState;
+  var candidates = [];
+  if (!state || !state.pageLines || !state.pageLines.length || !cropRect) return candidates;
+  var verticalWindow = Math.max(80, Math.round(cropRect.height * 0.9));
+  var horizontalWindow = Math.max(60, Math.round(cropRect.width * 0.4));
+  var cropRight = cropRect.left + cropRect.width;
+  var cropBottom = cropRect.top + cropRect.height;
+  var collected = [];
+  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
+    var pageLine = state.pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : pageLine.left + 1;
+    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : pageLine.top + 1;
+    var lineCenterX = (pageLine.left + lineRight) / 2;
+    var lineCenterY = (pageLine.top + lineBottom) / 2;
+    if (lineCenterX < cropRect.left - horizontalWindow || lineCenterX > cropRight + horizontalWindow) continue;
+    if (lineCenterY < cropRect.top - verticalWindow || lineCenterY > cropBottom + verticalWindow) continue;
+    var lineArea = Math.max(1, (lineRight - pageLine.left) * (lineBottom - pageLine.top));
+    var overlapRatio = studioLineRectOverlapArea(pageLine, cropRect) / lineArea;
+    var zone = '';
+    if (overlapRatio >= 0.6) zone = 'inside';
+    else if (lineBottom <= cropRect.top + 6) zone = 'above';
+    else if (pageLine.top >= cropBottom - 6) zone = 'below';
+    else if (lineRight <= cropRect.left + 6) zone = 'left';
+    else if (pageLine.left >= cropRight - 6) zone = 'right';
+    else if (overlapRatio >= 0.15) zone = 'inside';
+    else continue;
+    var distanceX = Math.max(0, Math.max(cropRect.left - lineRight, pageLine.left - cropRight));
+    var distanceY = Math.max(0, Math.max(cropRect.top - lineBottom, pageLine.top - cropBottom));
+    collected.push({
+      pageLine: pageLine,
+      zone: zone,
+      placementHint: studioPlacementForLineRelativeToRect(pageLine, cropRect),
+      distance: Math.round(Math.sqrt(distanceX * distanceX + distanceY * distanceY))
+    });
+  }
+  collected.sort(function(firstCandidate, secondCandidate) {
+    if (firstCandidate.zone === 'inside' && secondCandidate.zone !== 'inside') return -1;
+    if (secondCandidate.zone === 'inside' && firstCandidate.zone !== 'inside') return 1;
+    return firstCandidate.distance - secondCandidate.distance;
+  });
+  var totalCharacters = 0;
+  for (var candidateIndex = 0; candidateIndex < collected.length && candidates.length < STUDIO_CROP_AI_CANDIDATE_LIMIT; candidateIndex++) {
+    var candidateText = String(collected[candidateIndex].pageLine.text).replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+    if (!candidateText) continue;
+    if (totalCharacters + candidateText.length > STUDIO_CROP_AI_CANDIDATE_TEXT_LIMIT) break;
+    totalCharacters += candidateText.length;
+    candidates.push({
+      id: 'line-' + (candidates.length + 1),
+      text: candidateText,
+      zone: collected[candidateIndex].zone,
+      placementHint: collected[candidateIndex].placementHint,
+      top: Number(collected[candidateIndex].pageLine.top) || 0,
+      left: Number(collected[candidateIndex].pageLine.left) || 0
+    });
+  }
+  return candidates;
+}
+
+/** Classification prompt. The source text is quoted as data, never rewritten. */
+function buildStudioCropAiPrompt(candidates, pageNumber) {
+  var candidateLines = [];
+  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    var candidate = candidates[candidateIndex];
+    candidateLines.push(candidate.id + ' [' + candidate.zone +
+      (candidate.placementHint !== 'auto' ? ' | ' + candidate.placementHint : '') + '] "' + candidate.text + '"');
+  }
+  return 'You are processing an EXISTING page of a document: the author has cropped ONE picture on page ' + pageNumber + ' and must attach the page lines that belong to it.\n' +
+    'Classify the page lines below. NEVER write, retype, translate, shorten or improve text: answer with line ids only.\n' +
+    'Targets:\n' +
+    '- caption: the printed line that names or describes THIS picture (often starts with Figure or Table).\n' +
+    '- note: a short printed label, connector (for example "or") or remark that sits BESIDE the picture, outside it.\n' +
+    '- above: body prose that introduces the picture and stays in the flow before it.\n' +
+    '- below: body prose that continues after the picture.\n' +
+    '- inside: words printed inside the picture pixels (chart labels, signs, speech bubbles).\n' +
+    'Rules: use ONLY the ids below. Never repeat an id. A caption is never also above, below, inside or a note. Leave a list empty when no line fits, and omit a line when you are unsure.\n' +
+    'Positions: auto, top-left, top-center, top-right, left-top, left-center, left-bottom, right-top, right-center, right-bottom, bottom-left, bottom-center, bottom-right.\n' +
+    'Answer with ONLY this JSON (no markdown, no explanation):\n' +
+    '{"caption":"line-4","captionPlacement":"bottom-center","notes":[{"line":"line-7","placement":"left-center"}],"above":["line-1","line-2"],"below":["line-9"],"inside":[],"confidence":0.0}\n' +
+    'confidence is 0..1 for the whole answer.\n\n' +
+    'PAGE ' + pageNumber + ' LINES (' + candidates.length + '):\n' + candidateLines.join('\n');
+}
+
+/** Model answer -> suggestions whose text is the ORIGINAL page line text */
+function parseStudioCropAiSuggestion(rawPayload, candidates) {
+  var candidateById = {};
+  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    candidateById[candidates[candidateIndex].id] = candidates[candidateIndex];
+  }
+  var usedLineIds = {};
+  function resolveLineId(rawLineId) {
+    if (rawLineId === undefined || rawLineId === null) return '';
+    var lineId = String(rawLineId).trim().toLowerCase();
+    if (!lineId) return '';
+    if (lineId.indexOf('line-') !== 0) {
+      var numericId = parseInt(lineId.replace(/[^0-9]/g, ''), 10);
+      if (!numericId) return '';
+      lineId = 'line-' + numericId;
+    }
+    if (!candidateById[lineId]) return '';
+    if (usedLineIds[lineId]) return '';
+    usedLineIds[lineId] = true;
+    return lineId;
+  }
+  function resolveLineList(rawList) {
+    var resolvedLines = [];
+    if (!Array.isArray(rawList)) return resolvedLines;
+    for (var listIndex = 0; listIndex < rawList.length; listIndex++) {
+      var resolvedId = resolveLineId(rawList[listIndex]);
+      if (resolvedId) resolvedLines.push(candidateById[resolvedId]);
+    }
+    // Paragraphs are joined in PAGE reading order, whatever order the model
+    // listed the ids in (the prompt sorts candidates by distance, not flow).
+    resolvedLines.sort(function(firstLine, secondLine) {
+      if (Math.abs(firstLine.top - secondLine.top) > 3) return firstLine.top - secondLine.top;
+      return firstLine.left - secondLine.left;
+    });
+    return resolvedLines;
+  }
+  function joinLineTexts(resolvedLines, separator) {
+    var textParts = [];
+    for (var lineIndex = 0; lineIndex < resolvedLines.length; lineIndex++) textParts.push(resolvedLines[lineIndex].text);
+    return textParts.join(separator);
+  }
+  var payload = rawPayload || {};
+  var captionId = resolveLineId(payload.caption);
+  var captionCandidate = captionId ? candidateById[captionId] : null;
+  var captionText = captionCandidate ? captionCandidate.text : '';
+  var captionPlacement = normalizeStudioPictureTextPlacement(payload.captionPlacement);
+  if (captionText && captionPlacement === 'auto' && captionCandidate) captionPlacement = captionCandidate.placementHint;
+  var notes = [];
+  var rawNotes = Array.isArray(payload.notes) ? payload.notes : [];
+  for (var noteIndex = 0; noteIndex < rawNotes.length && notes.length < STUDIO_PICTURE_RELATED_TEXT_LIMIT; noteIndex++) {
+    var rawNote = rawNotes[noteIndex];
+    var noteLineId = resolveLineId((rawNote && typeof rawNote === 'object') ? (rawNote.line || rawNote.id) : rawNote);
+    if (!noteLineId) continue;
+    var noteCandidate = candidateById[noteLineId];
+    var notePlacement = normalizeStudioPictureTextPlacement(rawNote && rawNote.placement);
+    if (notePlacement === 'auto') notePlacement = noteCandidate.placementHint;
+    notes.push({ text: noteCandidate.text, placement: notePlacement });
+  }
+  var aboveText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.above), ' '));
+  var belowText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.below), ' '));
+  var insideText = splitStudioTextBlocks(joinLineTexts(resolveLineList(payload.inside), '\n')).join('\n\n');
+  var confidenceValue = Number(payload.confidence);
+  if (!isFinite(confidenceValue) || confidenceValue < 0) confidenceValue = 0.5;
+  if (confidenceValue > 1) confidenceValue = 1;
+  var chips = [];
+  if (captionText) chips.push({ target: 'caption', text: captionText, placement: captionPlacement, applied: false, blocked: false });
+  for (var noteChipIndex = 0; noteChipIndex < notes.length; noteChipIndex++) {
+    chips.push({ target: 'note', text: notes[noteChipIndex].text, placement: notes[noteChipIndex].placement, applied: false, blocked: false });
+  }
+  if (aboveText) chips.push({ target: 'above', text: aboveText, placement: 'auto', applied: false, blocked: false });
+  if (belowText) chips.push({ target: 'below', text: belowText, placement: 'auto', applied: false, blocked: false });
+  if (insideText) chips.push({ target: 'inside', text: insideText, placement: 'auto', applied: false, blocked: false });
+  return {
+    caption: captionText,
+    captionPlacement: captionPlacement,
+    notes: notes,
+    aboveText: aboveText,
+    belowText: belowText,
+    insideText: insideText,
+    confidence: confidenceValue,
+    chips: chips
+  };
+}
+
+function studioCropAiChipTargetLabel(chipTarget) {
+  if (chipTarget === 'caption') return 'Caption';
+  if (chipTarget === 'note') return 'Picture note';
+  if (chipTarget === 'above') return 'Above';
+  if (chipTarget === 'below') return 'Below';
+  if (chipTarget === 'inside') return 'Inside';
+  return 'Text';
+}
+
+/** Copy ONE accepted suggestion into the crop form. Only EMPTY fields are
+ *  filled unless force is set, so author text is never replaced. The value is
+ *  already the exact page line text. */
+function applyStudioCropAiChip(suggestion, chipIndex, forceWrite, skipSync) {
+  var state = studioCropState;
+  var chip = suggestion && suggestion.chips ? suggestion.chips[chipIndex] : null;
+  if (!state || !chip || chip.applied || chip.blocked) return false;
+  if (chip.target === 'caption') {
+    var captionInput = el('sd-crop-edit-caption');
+    if (!captionInput) return false;
+    if (!forceWrite && String(captionInput.value || '').trim()) { chip.blocked = true; return false; }
+    captionInput.value = chip.text;
+    var captionPlacementInput = el('sd-crop-edit-caption-placement');
+    if (captionPlacementInput && (forceWrite || !captionPlacementInput.value || captionPlacementInput.value === 'auto')) {
+      captionPlacementInput.value = normalizeStudioPictureTextPlacement(chip.placement);
+    }
+    chip.applied = true;
+  } else if (chip.target === 'note') {
+    var noteList = el('sd-crop-related-text-list');
+    if (!noteList) return false;
+    var currentNotes = readStudioRelatedTextRows(noteList);
+    var noteAlreadyThere = false;
+    for (var noteIndex = 0; noteIndex < currentNotes.length; noteIndex++) {
+      if (normalizeStudioAiCompareText(currentNotes[noteIndex].text) === normalizeStudioAiCompareText(chip.text)) noteAlreadyThere = true;
+    }
+    if (noteAlreadyThere) { chip.blocked = true; return false; }
+    currentNotes.push({ text: chip.text, placement: chip.placement });
+    renderStudioRelatedTextRows(noteList, currentNotes);
+    chip.applied = true;
+  } else {
+    var fieldIds = { above: 'sd-crop-edit-above', below: 'sd-crop-edit-below', inside: 'sd-crop-edit-inside' };
+    var targetField = el(fieldIds[chip.target]);
+    if (!targetField) return false;
+    if (!forceWrite && String(targetField.value || '').trim()) { chip.blocked = true; return false; }
+    targetField.value = chip.text;
+    chip.applied = true;
+  }
+  if (!skipSync) captureStudioCropContentEditorState();
+  return true;
+}
+
+function applyStudioCropAiSuggestion(suggestion, options) {
+  if (!suggestion || !suggestion.chips || !suggestion.chips.length) return 0;
+  var minimumConfidence = (options && typeof options.minConfidence === 'number') ? options.minConfidence : 0;
+  if (suggestion.confidence < minimumConfidence) return 0;
+  var appliedCount = 0;
+  for (var chipIndex = 0; chipIndex < suggestion.chips.length; chipIndex++) {
+    if (applyStudioCropAiChip(suggestion, chipIndex, false, true)) appliedCount++;
+  }
+  if (appliedCount) captureStudioCropContentEditorState();
+  return appliedCount;
+}
+
+/** The suggestion chips: click one to accept it, leave it to reject it */
+function renderStudioCropAiTray(suggestion) {
+  var tray = el('sd-crop-ai-tray');
+  if (!tray) return;
+  if (!suggestion || !suggestion.chips || !suggestion.chips.length) {
+    tray.hidden = true;
+    tray.innerHTML = '';
+    return;
+  }
+  var chipsHtml = '';
+  for (var chipIndex = 0; chipIndex < suggestion.chips.length; chipIndex++) {
+    var chip = suggestion.chips[chipIndex];
+    var chipClass = 'sd-ai-chip';
+    if (chip.applied) chipClass += ' is-applied';
+    if (chip.blocked) chipClass += ' is-skipped';
+    var chipTitle = chip.applied
+      ? 'Added to the form - Save keeps it with the picture'
+      : (chip.blocked ? 'That field already has text; the author text is kept' : 'Click to add this exact page text');
+    chipsHtml += '<button type="button" class="' + chipClass + '" data-sd-ai-chip="' + chipIndex + '"' +
+      (chip.applied ? ' disabled' : '') + ' title="' + esc(chipTitle) + '">' +
+      '<span class="sd-ai-chip-target">' + esc(studioCropAiChipTargetLabel(chip.target)) + '</span>' +
+      '<span class="sd-ai-chip-text">' + esc(String(chip.text).substring(0, STUDIO_CROP_AI_CHIP_TEXT_LIMIT)) + '</span>' +
+      (chip.target === 'note' ? '<span class="sd-ai-chip-code">' + esc(studioPicturePlacementCode(chip.placement)) + '</span>' : '') +
+    '</button>';
+  }
+  tray.innerHTML =
+    '<div class="sd-ai-tray-head">' +
+      '<strong>✨ Suggested texts</strong>' +
+      '<span>' + suggestion.chips.length + ' suggestion(s) · confidence ' + Math.round(suggestion.confidence * 100) + '%</span>' +
+      '<button type="button" class="sd-mini-btn" id="sd-crop-ai-dismiss" title="Hide the suggestions">✕</button>' +
+    '</div>' +
+    '<div class="sd-ai-chips">' + chipsHtml + '</div>' +
+    '<div class="sd-ai-tray-hint">The AI only classifies lines that are already printed on the page; it never writes new text. Click a suggestion to add that exact text, then press Save.</div>';
+  tray.hidden = false;
+}
+
+/** Stop any pending AI answer and hide the tray (new area, new page, reset) */
+function resetStudioCropAiSuggestions() {
+  if (!studioCropState) return;
+  studioCropState.aiSuggestion = null;
+  studioCropState.aiRequestToken = (studioCropState.aiRequestToken || 0) + 1;
+  var tray = el('sd-crop-ai-tray');
+  if (tray) { tray.hidden = true; tray.innerHTML = ''; }
+  var statusElement = el('sd-crop-ai-status');
+  if (statusElement) statusElement.textContent = '';
+  var suggestButton = el('sd-crop-ai-suggest');
+  if (suggestButton) suggestButton.disabled = false;
+}
+
+function requestStudioCropAiSuggestions(options) {
+  var requestOptions = options || {};
+  var state = studioCropState;
+  var statusElement = el('sd-crop-ai-status');
+  var suggestButton = el('sd-crop-ai-suggest');
+  if (!state || !state.pageCanvas) {
+    if (statusElement) statusElement.textContent = 'Draw the picture area first.';
+    return;
+  }
+  var cropRect = studioCropSelectionPixels();
+  if (!cropRect) {
+    if (statusElement) statusElement.textContent = 'Draw the picture area first.';
+    return;
+  }
+  if (!aiTextChannelAvailable()) {
+    if (statusElement) statusElement.textContent = 'AI is switched off for this tool (allowAI must be on).';
+    return;
+  }
+  var candidates = collectStudioCropAiCandidates(cropRect);
+  if (!candidates.length) {
+    if (statusElement) statusElement.textContent = 'No page text around this area. On a scanned page use 🔍 Read picture text (OCR) instead.';
+    return;
+  }
+  var requestToken = (state.aiRequestToken || 0) + 1;
+  state.aiRequestToken = requestToken;
+  if (suggestButton) suggestButton.disabled = true;
+  if (statusElement) statusElement.textContent = '⏳ Asking AI to classify ' + candidates.length + ' page line(s)…';
+  requestStudioAiJson(buildStudioCropAiPrompt(candidates, state.pageNumber), 'object', function(errorCode, payload, errorInfo) {
+    if (!studioCropState || studioCropState !== state || state.aiRequestToken !== requestToken) return;
+    if (suggestButton) suggestButton.disabled = false;
+    if (errorCode) {
+      var failureText = errorCode === 'invalid_json'
+        ? 'the AI answer was not the expected JSON. Try again.'
+        : describeAiChannelFailure(errorCode, errorInfo);
+      if (statusElement) statusElement.textContent = '❌ ' + failureText;
+      console.warn('[STUDIO:AI] picture text classification failed: ' + errorCode + describeAiErrorDetails(errorCode, errorInfo));
+      return;
+    }
+    var suggestion = parseStudioCropAiSuggestion(payload, candidates);
+    if (!suggestion.chips.length) {
+      if (statusElement) statusElement.textContent = 'AI found no page line that belongs to this picture.';
+      return;
+    }
+    state.aiSuggestion = suggestion;
+    var shouldAutoApply = requestOptions.autoApply === true || studioPictureAiAutoFillEnabled();
+    var appliedCount = 0;
+    if (shouldAutoApply) appliedCount = applyStudioCropAiSuggestion(suggestion, { minConfidence: STUDIO_CROP_AI_AUTO_CONFIDENCE });
+    renderStudioCropAiTray(suggestion);
+    if (statusElement) {
+      if (!shouldAutoApply) {
+        statusElement.textContent = '✅ ' + suggestion.chips.length + ' suggestion(s) ready - click the ones that belong to the picture.';
+      } else if (appliedCount > 0) {
+        statusElement.textContent = '✅ Filled ' + appliedCount + ' empty field(s) from AI (confidence ' +
+          Math.round(suggestion.confidence * 100) + '%). Review the preview, then Save.';
+      } else if (suggestion.confidence < STUDIO_CROP_AI_AUTO_CONFIDENCE) {
+        statusElement.textContent = 'ℹ️ Confidence ' + Math.round(suggestion.confidence * 100) + '% is below ' +
+          Math.round(STUDIO_CROP_AI_AUTO_CONFIDENCE * 100) + '% - nothing was filled. Click a suggestion to use it.';
+      } else {
+        statusElement.textContent = 'ℹ️ The fields already have text, so nothing was replaced. Click a suggestion to inspect it.';
+      }
+    }
+  });
+}
+
+/* ── Picture text QA (text only, never writes) ── */
+
+function readStudioPictureEditorTextsForQa() {
+  var captionField = el('sd-pic-edit-caption');
+  var captionPlacementField = el('sd-pic-edit-caption-placement');
+  var aboveField = el('sd-pic-edit-above');
+  var belowField = el('sd-pic-edit-below');
+  var insideField = el('sd-pic-edit-inside');
+  return {
+    caption: captionField ? String(captionField.value || '').trim().substring(0, 300) : '',
+    captionPlacement: normalizeStudioPictureTextPlacement(captionPlacementField ? captionPlacementField.value : 'auto'),
+    above: normalizeStudioPictureContextText(aboveField ? aboveField.value : ''),
+    below: normalizeStudioPictureContextText(belowField ? belowField.value : ''),
+    notes: readStudioRelatedTextRows(el('sd-pic-edit-extras')),
+    insideBlocks: splitStudioTextBlocks(insideField ? insideField.value : '')
+  };
+}
+
+function buildStudioPictureQaPrompt(pictureTexts) {
+  var noteParts = [];
+  for (var noteIndex = 0; noteIndex < pictureTexts.notes.length; noteIndex++) {
+    noteParts.push('"' + String(pictureTexts.notes[noteIndex].text).substring(0, 300) + '" [' +
+      studioPicturePlacementLabel(pictureTexts.notes[noteIndex].placement).toLowerCase() + ']');
+  }
+  var insideParts = [];
+  for (var insideIndex = 0; insideIndex < pictureTexts.insideBlocks.length; insideIndex++) {
+    insideParts.push('"' + String(pictureTexts.insideBlocks[insideIndex]).substring(0, 300) + '"');
+  }
+  return 'You are checking the text recorded for ONE picture in a teaching document. The picture is already placed; catch inconsistencies, do not write content.\n' +
+    'Check in this order:\n' +
+    '1. The caption must not be repeated word-for-word in the text above, the text below or a picture note.\n' +
+    '2. Text printed INSIDE the picture must not repeat the caption.\n' +
+    '3. A picture note that reads like a second caption belongs in the caption; a note position must match its wording (left/right/top/bottom).\n' +
+    '4. Text above must introduce the picture and text below must continue it; a pure caption in either field is misplaced.\n' +
+    '5. Report a missing caption only when the document clearly needs one.\n' +
+    'Never quote more than 12 words, never rewrite the text, and do not invent content. Return [] when nothing is wrong, at most ' + STUDIO_PICTURE_AI_ISSUE_LIMIT + ' issues.\n' +
+    'Answer with ONLY this JSON: {"issues":[{"problem":"short label","detail":"what is wrong and where","suggestion":"what the author should change"}]}\n\n' +
+    'RECORDED PICTURE TEXT (may be unsaved):\n' +
+    'caption: "' + pictureTexts.caption + '"\n' +
+    'caption position: ' + pictureTexts.captionPlacement + '\n' +
+    'text above: "' + pictureTexts.above + '"\n' +
+    'text below: "' + pictureTexts.below + '"\n' +
+    'picture notes: ' + (noteParts.length ? noteParts.join(' || ') : 'none') + '\n' +
+    'text inside: ' + (insideParts.length ? insideParts.join(' || ') : 'none');
+}
+
+function renderStudioPictureQaResult(issues, errorMessage) {
+  var resultElement = el('sd-pic-edit-qa-result');
+  if (!resultElement) return;
+  if (errorMessage) {
+    resultElement.innerHTML = '<div class="sd-ai-qa-line is-bad">❌ ' + esc(errorMessage) + '</div>';
+    return;
+  }
+  if (!issues || !issues.length) {
+    resultElement.innerHTML = '<div class="sd-ai-qa-line is-good">✅ No text problem found.</div>';
+    return;
+  }
+  var issuesHtml = '';
+  for (var issueIndex = 0; issueIndex < issues.length; issueIndex++) {
+    var issue = issues[issueIndex] || {};
+    var problemText = String(issue.problem || 'Problem').substring(0, 140);
+    var detailText = String(issue.detail || '').substring(0, 400);
+    var suggestionText = String(issue.suggestion || '').substring(0, 300);
+    issuesHtml += '<div class="sd-ai-qa-item">' +
+      '<strong>' + esc(problemText) + '</strong>' +
+      (detailText ? '<span>' + esc(detailText) + '</span>' : '') +
+      (suggestionText ? '<em>Suggested fix: ' + esc(suggestionText) + '</em>' : '') +
+    '</div>';
+  }
+  resultElement.innerHTML = '<div class="sd-ai-qa-line">' + issues.length + ' thing(s) to check:</div>' + issuesHtml;
+}
+
+function requestStudioPictureQaCheck(button) {
+  var resultElement = el('sd-pic-edit-qa-result');
+  if (!aiTextChannelAvailable()) {
+    renderStudioPictureQaResult(null, 'AI is switched off for this tool (allowAI must be on).');
+    return;
+  }
+  var pictureTexts = readStudioPictureEditorTextsForQa();
+  if (!pictureTexts.caption && !pictureTexts.above && !pictureTexts.below && !pictureTexts.notes.length && !pictureTexts.insideBlocks.length) {
+    renderStudioPictureQaResult(null, 'This picture has no text recorded yet.');
+    return;
+  }
+  if (button) button.disabled = true;
+  if (resultElement) resultElement.innerHTML = '<div class="sd-ai-qa-line">⏳ Checking the recorded text…</div>';
+  requestStudioAiJson(buildStudioPictureQaPrompt(pictureTexts), 'object', function(errorCode, payload, errorInfo) {
+    if (button) button.disabled = false;
+    if (errorCode) {
+      var failureText = errorCode === 'invalid_json'
+        ? 'the AI answer was not the expected JSON. Try again.'
+        : describeAiChannelFailure(errorCode, errorInfo);
+      renderStudioPictureQaResult(null, failureText);
+      console.warn('[STUDIO:AI] picture QA failed: ' + errorCode + describeAiErrorDetails(errorCode, errorInfo));
+      return;
+    }
+    var issues = Array.isArray(payload.issues) ? payload.issues.slice(0, STUDIO_PICTURE_AI_ISSUE_LIMIT) : [];
+    renderStudioPictureQaResult(issues, '');
+  });
+}
+
+/** Guess the kind of a cropped picture from its own pixels. Used when no AI
+ *  vision answer exists, so a redraw still knows photo from diagram. */
+function detectStudioPictureKindFromCanvas(canvas) {
+  if (!canvas || !canvas.width || !canvas.height) return '';
+  try {
+    var maxSampleSide = 96;
+    var sampleScale = Math.min(1, maxSampleSide / Math.max(canvas.width, canvas.height));
+    var sampleWidth = Math.max(1, Math.round(canvas.width * sampleScale));
+    var sampleHeight = Math.max(1, Math.round(canvas.height * sampleScale));
+    var sampleCanvas = document.createElement('canvas');
+    sampleCanvas.width = sampleWidth;
+    sampleCanvas.height = sampleHeight;
+    var sampleContext = sampleCanvas.getContext('2d');
+    sampleContext.drawImage(canvas, 0, 0, sampleWidth, sampleHeight);
+    var pixelData = sampleContext.getImageData(0, 0, sampleWidth, sampleHeight).data;
+    var pixelCount = sampleWidth * sampleHeight;
+    var whitePixels = 0;
+    var colorBuckets = {};
+    var bucketCount = 0;
+    for (var pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
+      var offset = pixelIndex * 4;
+      var redValue = pixelData[offset];
+      var greenValue = pixelData[offset + 1];
+      var blueValue = pixelData[offset + 2];
+      var alphaValue = pixelData[offset + 3];
+      if (alphaValue < 16) continue;
+      if (redValue > 244 && greenValue > 244 && blueValue > 244) whitePixels++;
+      var bucketKey = (redValue >> 4) + '-' + (greenValue >> 4) + '-' + (blueValue >> 4);
+      if (!colorBuckets[bucketKey]) { colorBuckets[bucketKey] = true; bucketCount++; }
+    }
+    var whiteRatio = whitePixels / Math.max(1, pixelCount);
+    if (whiteRatio > 0.72 && bucketCount <= 16) return 'diagram';
+    if (whiteRatio > 0.55 && bucketCount <= 48) return 'chart';
+    if (bucketCount > 90 && whiteRatio < 0.5) return 'photo';
+    return 'illustration';
+  } catch (sampleError) {
+    return '';
+  }
+}
+
 /* ── AI PICTURE DETECTION (tool.requestAIVision) ──
    The model reads the rendered page and answers with normalised boxes
    (0..1, top-left origin). It is the only detector that understands the
@@ -14691,7 +15487,77 @@ function buildStudioImageRegenerationPrompt(styleDirection, extraInstruction) {
   return promptParts.join('\n\n');
 }
 
-/** Prompt of a chat turn: rules + the author's conversation + the newest request */
+/** Always appended with the picture context */
+var IMAGE_PICTURE_CONTEXT_RULES =
+  'HOW TO USE THIS CONTEXT:\n' +
+  '- The redraw shows ONLY the subject of the reference picture and the words that are printed INSIDE it; everything else in this context is drawn around the figure by the document.\n' +
+  '- Never render the caption, the picture notes, the body explanations or the rich HTML layout as text inside the picture.\n' +
+  '- Use the caption, the picture notes and the explanations to understand the teaching point: the new artwork must make that point obvious and keep the same relationships between the parts.\n' +
+  '- Reproduce every inside label exactly - spelling, case, numbers, units and their order. Never invent a label that is not in this context.\n' +
+  '- When the context compares panels, options or stages, keep the same count and the same layout logic.\n' +
+  '- Do not add a title, a caption, a legend explanation or any sentence that is not part of the inside text.';
+
+/** True when the author recorded text that must guide a redraw */
+function studioPictureHasAiContext(image) {
+  if (!image) return false;
+  return !!(image.caption || image.anchorHeading || image.pinnedHeading ||
+    image.contextBefore || image.contextAfter || image.relatedHtml || image.altText ||
+    studioPictureRelatedTexts(image).length || studioPictureTextBlocks(image).length);
+}
+
+/** The recorded text of one picture, written for the image model: the redraw
+ *  keeps the subject and every label printed inside the picture, while the
+ *  caption, picture notes and explanations stay outside the artwork. */
+function buildStudioImagePictureContext(image) {
+  if (!image) return '';
+  var contextLines = [];
+  if (image.name) contextLines.push('file: ' + String(image.name).substring(0, 160));
+  if (image.sourcePage) contextLines.push('source page: ' + image.sourcePage);
+  var kindContextLine = buildStudioPictureKindContextLine(image.kind);
+  if (kindContextLine) contextLines.push(kindContextLine);
+  if (image.pinnedHeading) contextLines.push('must stay inside the section: "' + String(image.pinnedHeading).substring(0, 160) + '"');
+  if (image.anchorHeading) contextLines.push('nearest heading: "' + String(image.anchorHeading).substring(0, 160) + '"');
+  if (image.caption) {
+    contextLines.push('caption (rendered OUTSIDE the artwork - never draw it): "' + String(image.caption).substring(0, 300) + '"');
+  }
+  var relatedTexts = studioPictureRelatedTexts(image);
+  if (relatedTexts.length) {
+    var relatedParts = [];
+    for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
+      relatedParts.push('"' + String(relatedTexts[relatedIndex].text).substring(0, 220) + '" [' +
+        studioPicturePlacementLabel(relatedTexts[relatedIndex].placement).toLowerCase() + ']');
+    }
+    contextLines.push('picture notes around the picture (rendered OUTSIDE the artwork - never draw them; they explain how the figure is used): ' + relatedParts.join(' || '));
+  }
+  if (image.contextBefore) {
+    contextLines.push('body explanation above the picture (document prose - never draw it): "' + String(image.contextBefore).substring(0, 400) + '"');
+  }
+  if (image.contextAfter) {
+    contextLines.push('body explanation below the picture (document prose - never draw it): "' + String(image.contextAfter).substring(0, 400) + '"');
+  }
+  var insideBlocks = studioPictureTextBlocks(image);
+  if (insideBlocks.length) {
+    var insideParts = [];
+    for (var blockIndex = 0; blockIndex < insideBlocks.length; blockIndex++) {
+      insideParts.push('"' + String(insideBlocks[blockIndex]).substring(0, 220) + '"');
+    }
+    contextLines.push('text printed INSIDE the picture (' + insideBlocks.length + ' block(s), reading order - reproduce EXACTLY): ' + insideParts.join(' || '));
+  } else {
+    contextLines.push('text printed inside the picture: none recorded - do not invent labels, words or numbers');
+  }
+  if (image.relatedHtml) {
+    contextLines.push('rich HTML grouping of the related text (document layout - never draw it): ' +
+      String(image.relatedHtml).replace(/\s+/g, ' ').substring(0, 500));
+  }
+  if (image.altText) contextLines.push('preferred alt text: "' + String(image.altText).substring(0, 160) + '"');
+  if (image.relation) contextLines.push('recorded relation: ' + String(image.relation));
+  return 'PICTURE CONTEXT RECORDED BY THE AUTHOR (ground truth for this redraw):\n' +
+    contextLines.join('\n') + '\n\n' + IMAGE_PICTURE_CONTEXT_RULES;
+}
+
+
+/** Prompt of a chat turn: rules + recorded context + the author's
+ *  conversation + the newest request */
 function buildStudioImageChatPrompt(image, newestInstruction) {
   var authorMessages = [];
   var chatMessages = (image && Array.isArray(image.imageChat)) ? image.imageChat : [];
@@ -14705,25 +15571,37 @@ function buildStudioImageChatPrompt(image, newestInstruction) {
   for (var messageIndex = 0; messageIndex < authorMessages.length; messageIndex++) {
     conversationLines.push('- ' + String(authorMessages[messageIndex]).slice(0, 400));
   }
+  var contextBlock = studioPictureHasAiContext(image)
+    ? '\n\n' + buildStudioImagePictureContext(image)
+    : '';
   return resolveImageRegenRules() + '\n\n' +
     'AUTHOR CONVERSATION ABOUT THIS PICTURE (oldest first):\n' + conversationLines.join('\n') + '\n\n' +
     'Apply the whole conversation; the LAST instruction is the most important and must be visible in the result. ' +
-    'Keep everything the author liked and never undo an earlier accepted improvement unless the newest instruction asks for it.\n\n' +
+    'Keep everything the author liked and never undo an earlier accepted improvement unless the newest instruction asks for it.' +
+    contextBlock + '\n\n' +
     'NEWEST REQUEST: ' + newestInstruction + '\n\n' + IMAGE_REGENERATION_SAFETY_CONTRACT;
 }
 
 /** Instruction sent with every page batch (the gateway allows 2000 chars) */
 function buildVisionPictureInstruction() {
-  return 'Find every real picture on every page: photos, illustrations, drawings, diagrams, charts, maps, logos, stamps, signs and signatures. ' +
-    'Return ONE tight box per visual object that contains the picture only - EXCLUDE the caption, page numbers, headers and surrounding body text from the box. ' +
-    'Words printed INSIDE the picture (speech bubbles, signs, labels, arrows, chart legends and axis labels) stay inside the box. ' +
-    'Report the caption that belongs to the picture in "caption", and report every separate text printed inside the picture in "text", in reading order, separated by a blank line - report the words as data, never move them out of the box. ' +
-    'Merge fragments that belong to the same object (an illustration split by a column or a fold, a chart with its legend and axis labels, a photo with its frame). ' +
-    'Keep independent objects separate even when they touch or sit side by side, and never put two different pictures in one box. ' +
-    'On a page with many small pictures return a separate tight box for EACH one, even when they are arranged in a grid. ' +
-    'Ignore running text, paragraphs, tables of text, the page background, borders, rules, separators and single letters. ' +
-    'Answer with ONE entry for EVERY page you were given, echoing its pageIndex, and use an empty regions array when a page has no picture. ' +
-    'Give every box as fractions of that page: x, y, width and height between 0 and 1, top-left origin.';
+  return "Find every real picture on every page: photos, drawings, diagrams, charts, maps, logos, signs and signatures. " +
+    "Return ONE tight box per visual object that contains the picture only - EXCLUDE captions, page numbers, headers, labels outside the picture and surrounding body text. " +
+    "Words inside the picture (speech bubbles, signs, labels, arrows, chart legends, axis labels) stay in the box. " +
+    "Comparison panels are ONE picture: two versions, options or states side by side (before/after, A/B, left/right, option 1/2, correct/wrong) with their labels, arrows or a connector such as \"or\" belong in ONE box around all panels, without the body text below them. " +
+    "Keep truly independent pictures separate, even when they touch. " +
+    "For EVERY picture report: " +
+    "\"kind\": photo | illustration | diagram | chart | table | map | logo | signature | other; " +
+    "\"confidence\": 0..1 for the box; " +
+    "\"caption\": the printed line that names or describes the picture, copied exactly, \"\" when there is none; " +
+    "\"captionPlacement\": auto, top-left, top-center, top-right, left-top, left-center, left-bottom, right-top, right-center, right-bottom, bottom-left, bottom-center, bottom-right; " +
+    "\"notes\": every printed text that belongs to the figure but sits OUTSIDE the box - a heading above it, option texts below or beside it, a connector such as \"or\" - with its position: [{\"text\":\"exact printed text\",\"placement\":\"one position above\"}]; " +
+    "\"text\": every separate text printed INSIDE the picture, reading order, blank line between blocks. " +
+    "Never move text out of the box and never invent text. " +
+    "Merge fragments of one object (an illustration split by a fold, a chart with its legend and axis labels, a photo with its frame). " +
+    "Many small pictures: one tight box EACH, even in a grid. " +
+    "Ignore running text, paragraphs, text tables, the page background, borders, rules and separators. " +
+    "One entry per page, echoing its pageIndex; empty regions when there is no picture. " +
+    "Boxes are fractions of the page: x, y, width and height in 0..1, top-left origin.";
 }
 
 /** A model box in any shape a vision provider can answer -> {x, y, width,
@@ -14779,12 +15657,11 @@ function visionBoxToCropRect(visionRegion, canvasWidth, canvasHeight) {
   // caller skips it instead. A box that only slightly overshoots 0/1 is
   // clamped (that is a tight box, not a wrong scale).
   if (boxLeft > 1.5 || boxTop > 1.5 || boxWidth > 1.5 || boxHeight > 1.5) return null;
-  // 2% padding (at least 6 px): model boxes are precise but not pixel exact,
-  // and cutting a photo edge is worse than keeping a thin margin around it.
-  // refineStudioCropRect() then trims the margin again where it is really
-  // empty and grows the crop where the picture continues.
-  var padX = Math.max(6, Math.round(canvasWidth * 0.02));
-  var padY = Math.max(6, Math.round(canvasHeight * 0.02));
+  // 1.5% padding (at least 4 px): a tight box is better than one that reaches
+  // into a caption. refineStudioCropRect() grows the crop back to the real
+  // picture edge, so the smaller margin cannot cut the picture.
+  var padX = Math.max(4, Math.round(canvasWidth * 0.015));
+  var padY = Math.max(4, Math.round(canvasHeight * 0.015));
   var regionLeft = Math.max(0, Math.floor(boxLeft * canvasWidth - padX));
   var regionTop = Math.max(0, Math.floor(boxTop * canvasHeight - padY));
   var regionRight = Math.min(canvasWidth, Math.ceil((boxLeft + boxWidth) * canvasWidth + padX));
@@ -15001,6 +15878,139 @@ function refineStudioCropRect(pageCanvas, baseRect, options) {
     width: refinedRight - refinedLeft,
     height: refinedBottom - refinedTop
   };
+}
+
+/** Every text the model reported as printed INSIDE the picture, normalised
+ *  for comparison with the page text layer. */
+function normalizeVisionInsideText(visionRegion) {
+  if (!visionRegion) return '';
+  var textParts = [];
+  function addTextValue(rawValue) {
+    if (rawValue === undefined || rawValue === null) return;
+    if (Array.isArray(rawValue)) {
+      for (var valueIndex = 0; valueIndex < rawValue.length; valueIndex++) addTextValue(rawValue[valueIndex]);
+      return;
+    }
+    if (typeof rawValue === 'object') {
+      addTextValue(rawValue.text);
+      return;
+    }
+    var textValue = String(rawValue).trim();
+    if (textValue) textParts.push(textValue);
+  }
+  addTextValue(visionRegion.text);
+  addTextValue(visionRegion.texts);
+  addTextValue(visionRegion.textBlocks);
+  return normalizeStudioAiCompareText(textParts.join(' '));
+}
+
+/** Pull a detected box back to the real picture edge when it swallowed an
+ *  outside caption or note. The PDF text layer is the truth: a line that sits
+ *  in the lower or upper band of the box and is either the caption the model
+ *  reported, one of its notes, or a printed caption line (Figure/Table/Şekil)
+ *  is OUTSIDE the picture, so the box is trimmed above/below it. Lines the
+ *  model reported as INSIDE text are never trimmed, and a scan has no text
+ *  layer, so nothing happens there. The trim is capped at 35% of the box. */
+function trimVisionBoxToPictureEdge(visionRect, visionRegion, pageLines, pageCanvas) {
+  if (!visionRect || !pageLines || !pageLines.length) return visionRect;
+  var rect = {
+    left: Math.round(visionRect.left),
+    top: Math.round(visionRect.top),
+    width: Math.round(visionRect.width),
+    height: Math.round(visionRect.height)
+  };
+  var originalHeight = rect.height;
+  if (originalHeight < 80 || rect.width < 60) return visionRect;
+  var minimumHeight = Math.max(40, Math.round(originalHeight * 0.35));
+  var insideText = normalizeVisionInsideText(visionRegion);
+  var reportedCaption = normalizeStudioAiCompareText(visionRegion && visionRegion.caption);
+  var noteTexts = [];
+  var rawNotes = (visionRegion && Array.isArray(visionRegion.notes)) ? visionRegion.notes : [];
+  for (var noteIndex = 0; noteIndex < rawNotes.length; noteIndex++) {
+    var rawNote = rawNotes[noteIndex];
+    var noteText = normalizeStudioAiCompareText((rawNote && typeof rawNote === 'object') ? rawNote.text : rawNote);
+    if (noteText) noteTexts.push(noteText);
+  }
+  var pageHeight = (pageCanvas && pageCanvas.height) ? pageCanvas.height : 1000;
+  var edgePad = Math.max(3, Math.round(pageHeight * 0.0025));
+
+  function lineIsKnownOutside(normalizedLine) {
+    if (!normalizedLine) return false;
+    if (reportedCaption && (normalizedLine === reportedCaption ||
+        normalizedLine.indexOf(reportedCaption) !== -1 || reportedCaption.indexOf(normalizedLine) !== -1)) return true;
+    for (var knownIndex = 0; knownIndex < noteTexts.length; knownIndex++) {
+      if (noteTexts[knownIndex] && (normalizedLine === noteTexts[knownIndex] ||
+          normalizedLine.indexOf(noteTexts[knownIndex]) !== -1)) return true;
+    }
+    return false;
+  }
+  function lineIsReportedInside(normalizedLine) {
+    return !!(insideText && normalizedLine && insideText.indexOf(normalizedLine) !== -1);
+  }
+
+  // Bottom: captions and notes printed below the picture are the common case.
+  var bottomPass = 0;
+  while (bottomPass < 8) {
+    bottomPass++;
+    var bottomLine = null;
+    var bottomBandStart = rect.top + rect.height * 0.68;
+    for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+      var pageLine = pageLines[lineIndex];
+      if (!pageLine || !pageLine.text) continue;
+      var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : pageLine.left + 1;
+      var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : pageLine.top + 1;
+      var lineCenterX = (pageLine.left + lineRight) / 2;
+      var lineCenterY = (pageLine.top + lineBottom) / 2;
+      if (lineCenterX < rect.left + 2 || lineCenterX > rect.left + rect.width - 2) continue;
+      if (lineCenterY < bottomBandStart || lineCenterY > rect.top + rect.height) continue;
+      if (lineBottom > rect.top + rect.height + edgePad * 2) continue;
+      var lineArea = Math.max(1, (lineRight - pageLine.left) * (lineBottom - pageLine.top));
+      if ((studioLineRectOverlapArea(pageLine, rect) / lineArea) < 0.65) continue;
+      var normalizedLine = normalizeStudioAiCompareText(pageLine.text);
+      if (!normalizedLine || lineIsReportedInside(normalizedLine)) continue;
+      if (!lineIsKnownOutside(normalizedLine) && !studioLineLooksLikePictureCaption(pageLine)) continue;
+      if (!bottomLine || pageLine.top > bottomLine.top) bottomLine = pageLine;
+    }
+    if (!bottomLine) break;
+    var trimmedBottom = Math.floor(bottomLine.top - edgePad);
+    if (trimmedBottom - rect.top < minimumHeight) break;
+    if ((rect.top + rect.height) - trimmedBottom < 4) break;
+    rect.height = trimmedBottom - rect.top;
+  }
+
+  // Top: a caption or note printed above the picture.
+  var topPass = 0;
+  while (topPass < 4) {
+    topPass++;
+    var topLine = null;
+    var topBandEnd = rect.top + rect.height * 0.2;
+    for (var topIndex = 0; topIndex < pageLines.length; topIndex++) {
+      var topPageLine = pageLines[topIndex];
+      if (!topPageLine || !topPageLine.text) continue;
+      var topLineRight = (typeof topPageLine.right === 'number') ? topPageLine.right : topPageLine.left + 1;
+      var topLineBottom = (typeof topPageLine.bottom === 'number') ? topPageLine.bottom : topPageLine.top + 1;
+      var topCenterX = (topPageLine.left + topLineRight) / 2;
+      var topCenterY = (topPageLine.top + topLineBottom) / 2;
+      if (topCenterX < rect.left + 2 || topCenterX > rect.left + rect.width - 2) continue;
+      if (topCenterY > topBandEnd || topCenterY < rect.top) continue;
+      if (topPageLine.top < rect.top - edgePad * 2) continue;
+      var topLineArea = Math.max(1, (topLineRight - topPageLine.left) * (topLineBottom - topPageLine.top));
+      if ((studioLineRectOverlapArea(topPageLine, rect) / topLineArea) < 0.65) continue;
+      var normalizedTopLine = normalizeStudioAiCompareText(topPageLine.text);
+      if (!normalizedTopLine || lineIsReportedInside(normalizedTopLine)) continue;
+      if (!lineIsKnownOutside(normalizedTopLine) && !studioLineLooksLikePictureCaption(topPageLine)) continue;
+      if (!topLine || topPageLine.bottom < topLine.bottom) topLine = topPageLine;
+    }
+    if (!topLine) break;
+    var trimmedTop = Math.ceil(topLine.bottom + edgePad);
+    if ((rect.top + rect.height) - trimmedTop < minimumHeight) break;
+    if (trimmedTop - rect.top < 4) break;
+    rect.height -= trimmedTop - rect.top;
+    rect.top = trimmedTop;
+  }
+
+  if (rect.width < 40 || rect.height < 40) return visionRect;
+  return rect;
 }
 
 /** Trim obviously empty page space from a crop WITHOUT growing it.
@@ -15293,6 +16303,18 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
       readOperatorList.then(function(operatorList) {
         var embeddedPictureRegions = operatorList ? pdfEmbeddedPictureRegions(operatorList, cropViewport) : [];
         var pageArea = Math.max(1, pageCanvas.width * pageCanvas.height);
+        // The model answers in its own order; the document order is top to
+        // bottom, left to right, so the stored orderOnPage follows the page.
+        var orderedRegions = pageRegions.slice();
+        orderedRegions.sort(function(firstRegion, secondRegion) {
+          var firstBox = normalizeVisionBoxValues(firstRegion ? firstRegion.box : null);
+          var secondBox = normalizeVisionBoxValues(secondRegion ? secondRegion.box : null);
+          if (!firstBox && !secondBox) return 0;
+          if (!firstBox) return 1;
+          if (!secondBox) return -1;
+          if (Math.abs(firstBox.y - secondBox.y) > 0.03) return firstBox.y - secondBox.y;
+          return firstBox.x - secondBox.x;
+        });
         var regionIndex = 0;
         var capturedCount = 0;
         var acceptedRegions = [];
@@ -15300,7 +16322,11 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
         function decorateVisionPicture(pictureImage, visionRegion, pictureRect) {
           pictureImage.detectedBy = 'ai-vision';
           if (visionRegion.caption) pictureImage.caption = String(visionRegion.caption).substring(0, 300);
-          if (visionRegion.kind) pictureImage.kind = String(visionRegion.kind);
+          var visionPictureKind = normalizeStudioPictureKind(visionRegion.kind);
+          if (visionPictureKind) pictureImage.kind = visionPictureKind;
+          // Notes that sit beside the picture keep the position the model
+          // gave; a note without one is placed from its page line.
+          var visionPictureNotes = visionRegionRelatedTexts(visionRegion, pageLines, pictureRect);
           var textAnchor = pictureRect
             ? pictureAnchorFromPageLines(pageLines, pictureRect, pageCanvas.height)
             : { before: '', after: '', heading: '', source: 'none', contextBefore: '', contextAfter: '', caption: '', relation: 'none', contextSource: 'none' };
@@ -15318,6 +16344,9 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
             anchorAfter: textAnchor.after,
             anchorHeading: textAnchor.heading,
             caption: visionRegion.caption || textAnchor.caption,
+            captionPlacement: normalizeStudioPictureTextPlacement(visionRegion.captionPlacement),
+            kind: visionPictureKind,
+            relatedTexts: visionPictureNotes,
             imageTexts: visionRegion.texts || visionRegion.textBlocks || visionRegion.text,
             visionText: visionRegion.text,
             contextBefore: textAnchor.contextBefore,
@@ -15358,11 +16387,11 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
         }
 
         function cropNextRegion() {
-          if (regionIndex >= pageRegions.length) {
+          if (regionIndex >= orderedRegions.length) {
             onDone();
             return;
           }
-          var visionRegion = pageRegions[regionIndex];
+          var visionRegion = orderedRegions[regionIndex];
           regionIndex++;
           if (!visionRegion) { cropNextRegion(); return; }
           var visionRect = visionBoxToCropRect(visionRegion, pageCanvas.width, pageCanvas.height);
@@ -15374,6 +16403,16 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
           var regionArea = visionRect.width * visionRect.height;
           if (visionRect.width < 40 || visionRect.height < 40) { cropNextRegion(); return; }
           var embeddedMatch = findEmbeddedPictureInsideVisionBox(visionRect, embeddedPictureRegions);
+          // On a text page a box that is almost completely covered by text
+          // lines is a paragraph, not a picture - unless the model named a
+          // real kind for it or an embedded picture sits inside the box.
+          var visionKindForFilter = normalizeStudioPictureKind(visionRegion.kind);
+          if (!embeddedMatch && !pageIsScan && !visionKindForFilter &&
+              pageTextCoverageRatio(pageLines, visionRect) > 0.72) {
+            console.warn('[STUDIO:PICTURES] page ' + pageNumber + ': an AI box is mostly page text - skipped');
+            cropNextRegion();
+            return;
+          }
           // A text-block answer is a paragraph on a text page, but on a scanned
           // page (or when it is really an embedded image) it is a scanned sign
           // or graphic - those must be captured, not skipped.
@@ -15402,12 +16441,21 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
           // A grid of small pictures often arrives as ONE merged box: capture
           // each embedded picture of that box separately.
           var coveringEmbeddedPictures = embeddedPicturesCoveringVisionBox(visionRect, embeddedPictureRegions);
-          if (coveringEmbeddedPictures.length > 1) {
+          // Two compared panels (left/right options, before/after, A/B) are
+          // ONE picture: the merged box is cropped as a whole. A real grid of
+          // independent pictures is still split into separate pictures.
+          var groupIsComparisonFigure = coveringEmbeddedPictures.length > 1 &&
+            studioVisionRegionGroupIsComparison(coveringEmbeddedPictures, visionRegion,
+              visionRegionRelatedTexts(visionRegion, pageLines, visionRect), pageLines, pageCanvas.width);
+          if (coveringEmbeddedPictures.length > 1 && !groupIsComparisonFigure) {
             console.warn('[STUDIO:PICTURES] page ' + pageNumber + ': one AI box contained ' +
               coveringEmbeddedPictures.length + ' pictures - capturing each one separately');
             captureEmbeddedPictureList(coveringEmbeddedPictures, visionRegion, cropNextRegion);
             return;
           }
+          // A comparison figure is cropped as ONE box: never snap it to the
+          // first embedded panel (that would silently drop the other panel).
+          if (groupIsComparisonFigure) embeddedMatch = null;
           var pictureName = 'page-' + pageNumber + '-' + (capturedCount + 1) + '.jpg';
           if (embeddedMatch && !embeddedMatch.isClipped) {
             var nativeCanvas = null;
@@ -15433,6 +16481,7 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
           // The crop is refined against the page pixels: a tight model box is
           // grown to the picture edge and empty page space is trimmed away.
           var cropRect = refineStudioCropRect(pageCanvas, embeddedMatch ? embeddedMatch : visionRect);
+          if (!embeddedMatch) cropRect = trimVisionBoxToPictureEdge(cropRect, visionRegion, pageLines, pageCanvas);
           try {
             var regionCanvas = document.createElement('canvas');
             regionCanvas.width = cropRect.width;
@@ -16596,7 +17645,6 @@ function publishGeneratedToStudyContent(mode) {
       studioGeneratedHtml + '\n</section>';
   }
   editingStudyHtmlData = null;
-  if (el('edit-html-code')) el('edit-html-code').value = editingHtmlCode;
   if (el('edit-html-code-v2')) el('edit-html-code-v2').value = editingHtmlCode;
   updateHtmlPreview();
   autoSaveCurrentLesson();
@@ -17216,6 +18264,125 @@ var studioImagePreviewVersion = {};
 /** Ticked pictures, kept by image id so a gallery re-render (upload, role
  *  change, version switch) never clears the selection. */
 var studioSelectedImageIds = {};
+/* ── Pictures list: remembered details visibility ──
+   The metadata line and the status chips make a long list; the author can
+   hide them to see more pictures at once. The choice is kept in the browser
+   (localStorage when the sandbox allows it, an in-memory value otherwise). */
+var STUDIO_UI_PREFERENCES_KEY = 'curriculum-builder-ui';
+var studioUiPreferenceMemory = {};
+
+/** Read one browser-persisted UI preference (in-memory fallback). */
+function readStudioUiPreference(preferenceName, fallbackValue) {
+  try {
+    if (window.localStorage) {
+      var storedJson = window.localStorage.getItem(STUDIO_UI_PREFERENCES_KEY);
+      if (storedJson) {
+        var storedPreferences = JSON.parse(storedJson);
+        if (storedPreferences && Object.prototype.hasOwnProperty.call(storedPreferences, preferenceName)) {
+          return storedPreferences[preferenceName];
+        }
+      }
+    }
+  } catch (preferenceReadError) {
+    // Sandboxed frames can block storage; the in-session value still works.
+  }
+  if (Object.prototype.hasOwnProperty.call(studioUiPreferenceMemory, preferenceName)) {
+    return studioUiPreferenceMemory[preferenceName];
+  }
+  return fallbackValue;
+}
+
+/** Write one browser-persisted UI preference (in-memory fallback). */
+function writeStudioUiPreference(preferenceName, preferenceValue) {
+  studioUiPreferenceMemory[preferenceName] = preferenceValue;
+  try {
+    if (!window.localStorage) return;
+    var storedJson = window.localStorage.getItem(STUDIO_UI_PREFERENCES_KEY);
+    var storedPreferences = storedJson ? JSON.parse(storedJson) : {};
+    if (!storedPreferences || typeof storedPreferences !== 'object') storedPreferences = {};
+    storedPreferences[preferenceName] = preferenceValue;
+    window.localStorage.setItem(STUDIO_UI_PREFERENCES_KEY, JSON.stringify(storedPreferences));
+  } catch (preferenceWriteError) {
+    // Sandboxed frames can block storage; the in-session value still works.
+  }
+}
+
+var STUDIO_PICTURE_META_PREFERENCE = 'pictures.showDetails';
+var studioPictureMetaVisible = readStudioUiPreference(STUDIO_PICTURE_META_PREFERENCE, true) !== false;
+
+/** Paint the grid class and every toggle button from the current state. */
+function applyStudioPictureMetaVisibility() {
+  var grid = el('sd-images-grid');
+  if (grid) grid.classList.toggle('is-meta-hidden', !studioPictureMetaVisible);
+  var toggleButtons = document.querySelectorAll('[data-sd-picture-meta-toggle]');
+  for (var toggleIndex = 0; toggleIndex < toggleButtons.length; toggleIndex++) {
+    var toggleButton = toggleButtons[toggleIndex];
+    toggleButton.setAttribute('aria-pressed', studioPictureMetaVisible ? 'true' : 'false');
+    toggleButton.classList.toggle('is-active', studioPictureMetaVisible);
+    toggleButton.textContent = studioPictureMetaVisible ? '🏷 Details on' : '🏷 Details off';
+    toggleButton.title = studioPictureMetaVisible
+      ? 'Hide the picture details (size, storage state, status chips) to see more pictures at once'
+      : 'Show the picture details (size, storage state, status chips) again';
+  }
+}
+
+/** Show or hide the picture details and remember the choice in this browser. */
+function setStudioPictureMetaVisible(shouldShowDetails) {
+  studioPictureMetaVisible = !!shouldShowDetails;
+  writeStudioUiPreference(STUDIO_PICTURE_META_PREFERENCE, studioPictureMetaVisible);
+  applyStudioPictureMetaVisibility();
+}
+
+/** Toggle handler for the panel button. */
+function toggleStudioPictureMetaVisible() {
+  setStudioPictureMetaVisible(!studioPictureMetaVisible);
+}
+
+/** Text types whose visibility can be switched on its own. Extras switch
+ *  together (all or none), never one by one. */
+var STUDIO_PICTURE_TEXT_TYPES = ['above', 'caption', 'extra', 'below'];
+var STUDIO_PICTURE_TEXT_TYPE_LABELS = {
+  above: 'Above text',
+  caption: 'Caption',
+  extra: 'Picture notes',
+  below: 'Below text'
+};
+var STUDIO_PICTURE_TEXT_VISIBILITY_PREFERENCE = 'pictures.textVisibility';
+
+/** The preference is one map: { pictureKey: { above: true, caption: true } } */
+var studioPictureTextVisibilityMap = (function() {
+  var storedMap = readStudioUiPreference(STUDIO_PICTURE_TEXT_VISIBILITY_PREFERENCE, {});
+  return (storedMap && typeof storedMap === 'object') ? storedMap : {};
+})();
+
+/** Stable key of one picture inside the visibility preference */
+function studioPictureTextVisibilityKey(image) {
+  if (!image) return '';
+  return String(image.id || image.name || image.url || '');
+}
+
+/** True when that text type is hidden for this picture */
+function isStudioPictureTextTypeHidden(image, textType) {
+  var pictureKey = studioPictureTextVisibilityKey(image);
+  if (!pictureKey || STUDIO_PICTURE_TEXT_TYPES.indexOf(textType) < 0) return false;
+  var pictureVisibility = studioPictureTextVisibilityMap[pictureKey];
+  return !!(pictureVisibility && pictureVisibility[textType]);
+}
+
+/** Hide or show one text type of one picture and remember it in this browser */
+function setStudioPictureTextTypeHidden(image, textType, shouldHide) {
+  var pictureKey = studioPictureTextVisibilityKey(image);
+  if (!pictureKey || STUDIO_PICTURE_TEXT_TYPES.indexOf(textType) < 0) return;
+  var pictureVisibility = studioPictureTextVisibilityMap[pictureKey];
+  if (!pictureVisibility || typeof pictureVisibility !== 'object') pictureVisibility = {};
+  if (shouldHide) pictureVisibility[textType] = true;
+  else delete pictureVisibility[textType];
+  if (Object.keys(pictureVisibility).length) studioPictureTextVisibilityMap[pictureKey] = pictureVisibility;
+  else delete studioPictureTextVisibilityMap[pictureKey];
+  writeStudioUiPreference(STUDIO_PICTURE_TEXT_VISIBILITY_PREFERENCE, studioPictureTextVisibilityMap);
+}
+
+
 
 /** True when every picture in the list is ticked */
 function studioImageSelectionIsComplete() {
@@ -17245,107 +18412,221 @@ function toggleStudioImageSelection() {
   updateStudioSelectionUi();
 }
 
-/** Real placement preview: the picture is the centre cell and every caption /
- *  extra text sits in the cell chosen by its placement. */
-function buildStudioPictureLayoutPreview(image, imageIndex, previewSrc, imageCardTitle) {
-  var relatedTexts = studioPictureRelatedTexts(image);
-  var pictureTextBlocks = studioPictureTextBlocks(image);
-  var captionPlacement = normalizeStudioPictureTextPlacement(image.captionPlacement);
-  var previewItemsByCell = {};
-  function addPreviewItem(cellKey, previewItem) {
-    if (!previewItemsByCell[cellKey]) previewItemsByCell[cellKey] = [];
-    previewItemsByCell[cellKey].push(previewItem);
+/** The 12 cells of a picture layout, in one place for every preview. */
+var STUDIO_PICTURE_FLOW_CELLS = [
+  { key: 'top-left', className: 'is-top-left' },
+  { key: 'top-center', className: 'is-top-center' },
+  { key: 'top-right', className: 'is-top-right' },
+  { key: 'left-top', className: 'is-left-top' },
+  { key: 'left-center', className: 'is-left-center' },
+  { key: 'left-bottom', className: 'is-left-bottom' },
+  { key: 'right-top', className: 'is-right-top' },
+  { key: 'right-center', className: 'is-right-center' },
+  { key: 'right-bottom', className: 'is-right-bottom' },
+  { key: 'bottom-left', className: 'is-bottom-left' },
+  { key: 'bottom-center', className: 'is-bottom-center' },
+  { key: 'bottom-right', className: 'is-bottom-right' }
+];
+
+/** The grid cell that shows a text with this placement (Auto sits below). */
+function studioPictureFlowCellForPlacement(rawPlacement) {
+  var placement = normalizeStudioPictureTextPlacement(rawPlacement);
+  return placement === 'auto' ? 'bottom-center' : placement;
+}
+
+/** ONE document-flow layout for a picture block: the text above, the figure
+ *  with every caption/extra text in its real placement cell, and the text
+ *  below. The Pictures row and the crop result preview both render through
+ *  this function, so their layout and labels can never drift apart.
+ *  flowOptions:
+ *    mediaHtml              the figure (an <img> or the crop canvas)
+ *    overlaysHtml           badges placed on the figure
+ *    textAttributes(item)   attributes of a caption/extra block button
+ *    proseAboveAttributes   attributes of the above block
+ *    proseBelowAttributes   attributes of the below block
+ *    showEmptyProse         render the above/below blocks even without text
+ *    showEmptyCaption       render the caption slot even without a caption
+ *    gridClass              extra class for the grid
+ *    showTextMenus          render the ⋯ action button of every text type
+ *    textMenuAttributes(type)  extra attributes for that action button
+ *    isTextChip(type)       render that type as a chip (hidden by its menu)
+ *  In the compact (details off) view every block turns into a one-line chip
+ *  in the SAME cell it occupies in the full view, so the position stays true.
+ */
+function buildStudioPictureFlowLayoutHtml(flowContent, flowOptions) {
+  var content = flowContent || {};
+  var options = flowOptions || {};
+  var relatedTexts = normalizeStudioPictureRelatedTexts(content.relatedTexts);
+  var captionPlacement = normalizeStudioPictureTextPlacement(content.captionPlacement);
+  var itemsByCell = {};
+  function addFlowItem(cellKey, flowItem) {
+    if (!itemsByCell[cellKey]) itemsByCell[cellKey] = [];
+    itemsByCell[cellKey].push(flowItem);
   }
-  function previewCellForPlacement(rawPlacement) {
-    var placement = normalizeStudioPictureTextPlacement(rawPlacement);
-    return placement === 'auto' ? 'bottom-center' : placement;
-  }
-  if (image.caption) {
-    addPreviewItem(previewCellForPlacement(captionPlacement), {
+  var captionText = String(content.caption || '').trim();
+  if (captionText || options.showEmptyCaption) {
+    addFlowItem(studioPictureFlowCellForPlacement(captionPlacement), {
       kind: 'caption',
       label: '💬 Caption',
-      text: image.caption,
-      placement: captionPlacement
+      text: captionText,
+      placement: captionPlacement,
+      extraIndex: -1,
+      empty: !captionText
     });
   }
   for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
-    var relatedTextItem = relatedTexts[relatedIndex];
-    addPreviewItem(previewCellForPlacement(relatedTextItem.placement), {
+    addFlowItem(studioPictureFlowCellForPlacement(relatedTexts[relatedIndex].placement), {
       kind: 'related',
-      label: '📌 Extra ' + (relatedIndex + 1),
-      text: relatedTextItem.text,
-      placement: relatedTextItem.placement
+      label: '📌 ' + studioPicturePlacementCode(relatedTexts[relatedIndex].placement),
+      text: relatedTexts[relatedIndex].text,
+      placement: relatedTexts[relatedIndex].placement,
+      extraIndex: relatedIndex
     });
   }
-  function previewTextHtml(previewItem) {
-    var placementLabel = previewItem.placement === 'auto'
-      ? 'Auto · below'
-      : studioPicturePlacementLabel(previewItem.placement);
-    var editAttributes = previewItem.kind === 'caption'
-      ? ' data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="caption"' +
-        ' aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false"'
-      : ' data-sd-pictext="' + imageIndex + '"';
-    var editTitle = previewItem.kind === 'caption'
-      ? 'Click to edit this caption'
-      : 'Click to edit this extra text in the full editor';
-    return '<button type="button" class="sd-image-compose-text is-' + previewItem.kind +
-      (previewItem.placement === 'auto' ? ' is-auto' : '') + '"' + editAttributes +
-      ' title="' + esc(editTitle) + '">' +
-      '<span class="sd-image-compose-text-label"><span>' + previewItem.label + '</span>' +
-      '<span class="sd-image-compose-text-placement">' + esc(placementLabel) + '</span></span>' +
-      '<span class="sd-image-compose-text-body">' + esc(previewItem.text) + '</span>' +
-    '</button>';
+  function flowTypeIsChip(textType) {
+    return options.isTextChip ? !!options.isTextChip(textType) : false;
   }
-  var previewCellDefinitions = [
-    { key: 'top-left', className: 'is-top-left' },
-    { key: 'top-center', className: 'is-top-center' },
-    { key: 'top-right', className: 'is-top-right' },
-    { key: 'left-top', className: 'is-left-top' },
-    { key: 'left-center', className: 'is-left-center' },
-    { key: 'left-bottom', className: 'is-left-bottom' },
-    { key: 'right-top', className: 'is-right-top' },
-    { key: 'right-center', className: 'is-right-center' },
-    { key: 'right-bottom', className: 'is-right-bottom' },
-    { key: 'bottom-left', className: 'is-bottom-left' },
-    { key: 'bottom-center', className: 'is-bottom-center' },
-    { key: 'bottom-right', className: 'is-bottom-right' }
-  ];
-  var previewCellsHtml = '';
-  for (var cellIndex = 0; cellIndex < previewCellDefinitions.length; cellIndex++) {
-    var cellDefinition = previewCellDefinitions[cellIndex];
-    var cellItems = previewItemsByCell[cellDefinition.key] || [];
+  function flowTextMenuHtml(textType, showMenu) {
+    if (!options.showTextMenus || !showMenu) return '';
+    var typeLabel = (STUDIO_PICTURE_TEXT_TYPE_LABELS[textType] || 'text').toLowerCase();
+    return '<button type="button" class="sd-text-menu-btn" data-sd-text-menu="' + textType + '"' +
+      (options.textMenuAttributes ? options.textMenuAttributes(textType) : '') +
+      ' title="Edit or hide the ' + esc(typeLabel) + '"' +
+      ' aria-label="Actions for the ' + esc(typeLabel) + '"' +
+      ' aria-haspopup="menu">⋯</button>';
+  }
+  function flowTextHtml(flowItem) {
+    var placementLabel = flowItem.placement === 'auto'
+      ? 'Auto · below'
+      : studioPicturePlacementLabel(flowItem.placement);
+    var blockAttributes = options.textAttributes ? options.textAttributes(flowItem) : '';
+    var emptyText = flowItem.kind === 'caption' ? 'No caption - click to add' : 'No text - click to add';
+    var stateText = flowItem.empty ? 'empty' : 'text';
+    var textType = flowItem.kind === 'caption' ? 'caption' : 'extra';
+    var isChipBlock = flowTypeIsChip(textType);
+    // Extras are switched together, so their action menu sits on the first one.
+    var showMenu = (!flowItem.empty || isChipBlock) && (textType !== 'extra' || flowItem.extraIndex === 0);
+    return '<div class="sd-flow-text-row' + (isChipBlock ? ' is-text-chip' : '') +
+        (!flowItem.empty || isChipBlock ? '' : ' is-empty-row') + '">' +
+      '<button type="button" class="sd-image-compose-text is-' + flowItem.kind +
+        (flowItem.placement === 'auto' ? ' is-auto' : '') +
+        (flowItem.empty ? ' is-empty' : ' has-text') +
+        (isChipBlock ? ' is-chip' : '') + '"' + blockAttributes +
+        ' title="' + esc((flowItem.empty ? 'No text yet' : 'Text') + ' · ' + placementLabel + ' - click to edit') + '">' +
+        '<span class="sd-image-compose-text-label"><span>' + flowItem.label + '</span>' +
+        '<span class="sd-image-compose-text-placement">' + esc(placementLabel) + '</span></span>' +
+        '<span class="sd-image-compose-text-state">' + stateText + '</span>' +
+        '<span class="sd-image-compose-text-body">' + esc(flowItem.empty ? emptyText : flowItem.text) + '</span>' +
+      '</button>' +
+      flowTextMenuHtml(textType, showMenu) +
+    '</div>';
+  }
+  var flowCellsHtml = '';
+  for (var cellIndex = 0; cellIndex < STUDIO_PICTURE_FLOW_CELLS.length; cellIndex++) {
+    var cellDefinition = STUDIO_PICTURE_FLOW_CELLS[cellIndex];
+    var cellItems = itemsByCell[cellDefinition.key] || [];
     if (!cellItems.length) continue;
     var cellItemsHtml = '';
     for (var cellItemIndex = 0; cellItemIndex < cellItems.length; cellItemIndex++) {
-      cellItemsHtml += previewTextHtml(cellItems[cellItemIndex]);
+      cellItemsHtml += flowTextHtml(cellItems[cellItemIndex]);
     }
-    previewCellsHtml += '<div class="sd-image-compose-cell ' + cellDefinition.className + '">' + cellItemsHtml + '</div>';
+    flowCellsHtml += '<div class="sd-image-compose-cell ' + cellDefinition.className + '">' + cellItemsHtml + '</div>';
   }
-  var contextAboveHtml = image.contextBefore
-    ? '<div class="sd-image-compose-prose is-above">' +
-        '<span class="sd-image-compose-prose-label">⬆ Explanation above · body text before the figure</span>' +
-        '<button type="button" class="sd-image-compose-prose-text" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="before" aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false" title="Click to edit the explanation above the picture">' + esc(image.contextBefore) + '</button>' +
-      '</div>'
+  function flowProseButtonHtml(direction, textValue, blockAttributes) {
+    var emptyText = direction === 'above'
+      ? (options.emptyAboveText || 'No text above - click to add')
+      : (options.emptyBelowText || 'No text below - click to add');
+    var isChipBlock = flowTypeIsChip(direction);
+    return '<button type="button" class="sd-picture-flow-prose is-' + direction +
+        (textValue ? '' : ' is-empty') + (isChipBlock ? ' is-chip' : '') + '"' +
+        (blockAttributes || '') + ' title="Click to edit the text ' + direction + ' the picture">' +
+      '<span class="sd-picture-flow-prose-label">' + (direction === 'above' ? '⬆ Above' : '⬇ Below') + '</span>' +
+      '<span class="sd-picture-flow-prose-state">' + (textValue ? 'text' : 'empty') + '</span>' +
+      '<span class="sd-picture-flow-prose-text' + (textValue ? '' : ' is-empty') + '">' + esc(textValue || emptyText) + '</span>' +
+    '</button>';
+  }
+  function flowProseHtml(direction, textValue, blockAttributes) {
+    if (!textValue && !options.showEmptyProse) return '';
+    var isChipBlock = flowTypeIsChip(direction);
+    return '<div class="sd-flow-text-row is-prose-row' + (isChipBlock ? ' is-text-chip' : '') +
+        (!textValue && !isChipBlock ? ' is-empty-row' : '') + '">' +
+      flowProseButtonHtml(direction, textValue, blockAttributes) +
+      flowTextMenuHtml(direction, !!textValue || isChipBlock) +
+    '</div>';
+  }
+  return '<div class="sd-picture-flow">' +
+    flowProseHtml('above', normalizeStudioPictureContextText(content.contextBefore), options.proseAboveAttributes) +
+    '<div class="sd-image-compose-grid ' + (options.gridClass || 'sd-picture-flow-grid') + '">' +
+      flowCellsHtml +
+      '<div class="sd-image-compose-image">' +
+        (options.mediaHtml || '') +
+        (options.overlaysHtml || '') +
+      '</div>' +
+    '</div>' +
+    flowProseHtml('below', normalizeStudioPictureContextText(content.contextAfter), options.proseBelowAttributes) +
+  '</div>';
+}
+
+/** Gallery preview of one picture block: the same flow layout the crop tool
+ *  and the generated document use, with click-to-edit blocks. */
+function buildStudioPictureLayoutPreview(image, imageIndex, previewSrc, imageCardTitle) {
+  var relatedTexts = studioPictureRelatedTexts(image);
+  var pictureTextBlocks = studioPictureTextBlocks(image);
+  var hasRelatedContent = !!(image.caption || relatedTexts.length || pictureTextBlocks.length ||
+    image.contextBefore || image.contextAfter || image.relatedHtml);
+  var layoutHint = (image.caption || relatedTexts.length)
+    ? 'Caption and picture notes sit where generated content will place them'
+    : 'Click a text to edit it, or use ✏️ in the picture actions';
+  var htmlLayoutChip = image.relatedHtml
+    ? '<button type="button" class="sd-image-compose-chip" data-sd-advanced="' + imageIndex + '" title="This picture has a rich HTML layout - open the advanced editor">HTML layout</button>'
     : '';
-  var contextBelowHtml = image.contextAfter
-    ? '<div class="sd-image-compose-prose is-below">' +
-        '<span class="sd-image-compose-prose-label">⬇ Explanation below · body text after the figure</span>' +
-        '<button type="button" class="sd-image-compose-prose-text" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="after" aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false" title="Click to edit the explanation below the picture">' + esc(image.contextAfter) + '</button>' +
-      '</div>'
-    : '';
-  var pictureInsideTitle = pictureTextBlocks.length ? pictureTextBlocks.join(' · ').substring(0, 300) : '';
-  var insideBadgeHtml = pictureTextBlocks.length
-    ? '<button type="button" class="sd-image-compose-inside" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="texts" aria-controls="sd-inline-editor-' + imageIndex + '" aria-expanded="false" title="' + esc(pictureInsideTitle || 'Text inside this picture') + '">📝 ' + pictureTextBlocks.length + ' inside</button>'
-    : '';
+  var previewMediaHtml = previewSrc
+    ? '<img src="' + esc(previewSrc) + '" alt="' + esc(image.name || 'Picture') + '" title="' + esc(imageCardTitle) + '" data-sd-view="' + imageIndex + '">'
+    : '<div class="sd-image-file-missing" title="Only the picture metadata was saved - the file itself is not stored">' +
+        '<span class="sd-image-file-missing-icon" aria-hidden="true">🖼</span>' +
+        '<span class="sd-image-file-missing-text">Image file is not stored</span>' +
+        '<span class="sd-image-file-missing-hint">the text details below are kept</span>' +
+      '</div>';
   var selectedAttribute = image.id && studioSelectedImageIds[image.id] ? ' checked' : '';
   var imageRole = studioImageRole(image);
-  var hasPositionedText = !!(image.caption || relatedTexts.length);
-  var layoutHint = hasPositionedText
-    ? 'Caption and extra texts sit where generated content will place them'
-    : 'No caption or extra text positioned yet';
-  var htmlLayoutChip = image.relatedHtml
-    ? '<button type="button" class="sd-image-compose-chip" data-sd-pictext="' + imageIndex + '" title="Open the rich HTML layout in the full editor">HTML layout</button>'
+  var pictureInsideTitle = pictureTextBlocks.length ? pictureTextBlocks.join(' · ').substring(0, 300) : '';
+  var insideBadgeHtml = pictureTextBlocks.length
+    ? '<button type="button" class="sd-image-compose-inside" data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="texts" aria-haspopup="dialog" title="' + esc(pictureInsideTitle || 'Text inside this picture') + '">📝 ' + pictureTextBlocks.length + ' inside</button>'
     : '';
+  var overlaysHtml =
+    '<label class="sd-image-check" title="Select this picture">' +
+      '<input type="checkbox" data-sd-select="' + imageIndex + '" aria-label="Select ' + esc(image.name || 'picture') + '"' + selectedAttribute + '>' +
+    '</label>' +
+    '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + imageIndex + '" title="Click to switch: Ours = our own picture used directly, Reference = a picture that still needs a generated version">' +
+      (imageRole === 'source' ? '◐ Reference' : '● Ours') + '</button>' +
+    insideBadgeHtml;
+  var flowHtml = buildStudioPictureFlowLayoutHtml({
+    caption: image.caption,
+    captionPlacement: image.captionPlacement,
+    relatedTexts: image.relatedTexts,
+    contextBefore: image.contextBefore,
+    contextAfter: image.contextAfter
+  }, {
+    mediaHtml: previewMediaHtml,
+    overlaysHtml: overlaysHtml,
+    textAttributes: function(flowItem) {
+      return ' data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="' +
+        (flowItem.kind === 'caption' ? 'caption' : 'extra-' + flowItem.extraIndex) + '"' +
+        ' aria-haspopup="dialog"';
+    },
+    proseAboveAttributes: ' data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="before" aria-haspopup="dialog"',
+    proseBelowAttributes: ' data-sd-inline-edit="' + imageIndex + '" data-sd-inline-focus="after" aria-haspopup="dialog"',
+    textMenuAttributes: function(textType) {
+      return ' data-sd-text-menu-image="' + imageIndex + '"';
+    },
+    isTextChip: function(textType) {
+      return isStudioPictureTextTypeHidden(image, textType);
+    },
+    showTextMenus: true,
+    showEmptyProse: true,
+    showEmptyCaption: true,
+    gridClass: 'sd-picture-flow-grid'
+  });
   return '<div class="sd-image-compose">' +
     '<div class="sd-image-compose-head">' +
       '<span class="sd-image-compose-title">🧭 Layout preview</span>' +
@@ -17353,29 +18634,753 @@ function buildStudioPictureLayoutPreview(image, imageIndex, previewSrc, imageCar
       '<span class="sd-image-compose-mobile-note">Stacked on narrow screens · labels show each position</span>' +
       htmlLayoutChip +
     '</div>' +
-    contextAboveHtml +
-    '<div class="sd-image-compose-grid">' +
-      previewCellsHtml +
-      '<div class="sd-image-compose-image">' +
-        '<img src="' + esc(previewSrc) + '" alt="' + esc(image.name || 'Picture') + '" title="' + esc(imageCardTitle) + '" data-sd-view="' + imageIndex + '">' +
-        '<label class="sd-image-check" title="Select this picture">' +
-          '<input type="checkbox" data-sd-select="' + imageIndex + '" aria-label="Select ' + esc(image.name || 'picture') + '"' + selectedAttribute + '>' +
-        '</label>' +
-        '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + imageIndex + '" title="Click to switch: Ours = our own picture used directly, Reference = a picture that still needs a generated version">' +
-          (imageRole === 'source' ? '◐ Reference' : '● Ours') + '</button>' +
-        insideBadgeHtml +
+    flowHtml +
+  '</div>';
+}
+
+/** Tabs of the compact picture text editor popup. Every tab keeps its own
+ *  form fields, so switching tabs never loses what the author typed. */
+var STUDIO_PICTURE_EDITOR_TABS = [
+  { key: 'caption', label: '💬 Caption' },
+  { key: 'above', label: '⬆ Above' },
+  { key: 'extra', label: '📌 Notes' },
+  { key: 'inside', label: '📝 Inside' },
+  { key: 'below', label: '⬇ Below' },
+  { key: 'advanced', label: '⚙️ Advanced' }
+];
+
+/** Panel names used by the tabs (kept for focus names coming from blocks) */
+var STUDIO_PICTURE_EDITOR_TITLES = {
+  caption: 'Edit the caption and its position',
+  above: 'Edit the text above the picture',
+  extra: 'Edit the picture notes',
+  inside: 'Edit the text inside the picture',
+  below: 'Edit the text below the picture',
+  advanced: 'OCR, heading and rich HTML'
+};
+
+/** Name of the tab a focused block opens (caption, texts, before, after,
+ *  extra-N, advanced). Unknown names open the caption tab. */
+function studioPictureEditorPanelForFocus(focusField) {
+  var fieldName = String(focusField || 'caption');
+  if (fieldName === 'texts') return 'inside';
+  if (fieldName === 'before') return 'above';
+  if (fieldName === 'after') return 'below';
+  if (fieldName.indexOf('extra-') === 0) return 'extra';
+  if (fieldName === 'advanced') return 'advanced';
+  return STUDIO_PICTURE_EDITOR_TITLES[fieldName] ? fieldName : 'caption';
+}
+
+/** Picture thumbnail and identity line at the top of the editor popup */
+function buildStudioPictureEditorHeadHtml(image) {
+  var previewSource = studioImageAcceptedSrc(image) || imageContentSrc(image);
+  var sizeParts = [];
+  if (image.width && image.height) sizeParts.push(image.width + ' × ' + image.height + ' px');
+  if (image.sizeKb) sizeParts.push(image.sizeKb + ' KB');
+  var pictureKindLabel = studioPictureKindLabel(image.kind);
+  if (pictureKindLabel) sizeParts.push(pictureKindLabel);
+  sizeParts.push(studioImageRole(image) === 'source' ? 'reference' : 'ours');
+  return '<div class="sd-picture-editor-head">' +
+    '<button type="button" class="sd-picture-editor-thumb" id="sd-pic-edit-thumb" title="Enlarge this picture to read its text (zoom and pan)" aria-label="Enlarge picture">' +
+      (previewSource
+        ? '<img src="' + esc(previewSource) + '" alt="' + esc(image.name || 'Picture') + '">'
+        : '<span class="sd-image-file-missing-icon" aria-hidden="true">🖼</span>') +
+      '<span class="sd-picture-editor-thumb-zoom" aria-hidden="true">⤢</span>' +
+    '</button>' +
+    '<div class="sd-picture-editor-ident">' +
+      '<strong title="' + esc(image.name || 'Picture') + '">' + esc(image.name || 'Picture') + '</strong>' +
+      '<span>' + esc(sizeParts.join(' · ')) + '</span>' +
+    '</div>' +
+    '<div class="sd-picture-editor-head-tools">' +
+      '<button type="button" class="sd-mini-btn" id="sd-pic-edit-zoom-open" title="Open the picture viewer: zoom to original size and pan while you edit the texts">🔍 View larger</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/** One tab button of the editor popup */
+function buildStudioPictureEditorTabHtml(tabDefinition, activeTabKey) {
+  var isActiveTab = tabDefinition.key === activeTabKey;
+  return '<button type="button" class="sd-picture-editor-tab' + (isActiveTab ? ' is-active' : '') + '"' +
+    ' role="tab" aria-selected="' + (isActiveTab ? 'true' : 'false') + '"' +
+    ' data-sd-picture-editor-tab="' + tabDefinition.key + '">' + tabDefinition.label + '</button>';
+}
+
+/** Advanced tab: OCR of the picture, nearest heading and the rich HTML layout */
+function buildStudioPictureEditorAdvancedHtml(image) {
+  return '<div class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Nearest heading</span>' +
+      '<input type="text" class="sd-crop-edit-input" id="sd-pic-edit-heading" maxlength="300" value="' + esc(image.anchorHeading || '') + '">' +
+    '</div>' +
+    '<div class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Read the picture text</span>' +
+      '<div class="sd-pic-text-inline">' +
+        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-edit-ocr">🔍 OCR</button>' +
+        '<span class="sd-pic-rich-status" id="sd-pic-edit-ocr-status"></span>' +
       '</div>' +
     '</div>' +
-    contextBelowHtml +
+    '<div class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">AI text check</span>' +
+      '<span class="sd-crop-edit-hint">Checks the caption, the text above and below, the picture notes and the text inside for duplicates and flipped positions. It reports problems and never rewrites text.</span>' +
+      '<div class="sd-pic-rich-toolbar">' +
+        '<button type="button" class="btn btn-xs btn-outline" id="sd-pic-edit-qa">✨ Check this picture</button>' +
+      '</div>' +
+      '<div class="sd-ai-qa-result" id="sd-pic-edit-qa-result"></div>' +
+    '</div>' +
+    '<div class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Rich HTML layout</span>' +
+      '<div class="sd-pic-rich-toolbar">' +
+        '<button type="button" class="btn btn-xs btn-outline" id="sd-pic-edit-rich-from-text">↧ From text blocks</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" id="sd-pic-edit-rich-two-options">⇆ Two options</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" id="sd-pic-edit-rich-from-related">⇥ From related texts</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" id="sd-pic-edit-rich-clear">Clear</button>' +
+      '</div>' +
+      '<textarea class="sd-crop-edit-input sd-pic-rich-input" id="sd-pic-edit-rich-html" rows="5" spellcheck="false" placeholder="&lt;table&gt;&lt;tr&gt;&lt;td&gt;Left choice&lt;/td&gt;&lt;td&gt;Right choice&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;"></textarea>' +
+      '<div class="sd-pic-rich-preview" id="sd-pic-edit-rich-preview"></div>' +
+      '<span class="sd-pic-rich-status" id="sd-pic-edit-rich-status"></span>' +
+    '</div>';
+}
+
+/** Picture notes tab: the saved labels plus the add button */
+function buildStudioPictureEditorExtrasHtml() {
+  return '<div class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Picture notes</span>' +
+      '<div class="sd-related-text-list" data-sd-related-texts id="sd-pic-edit-extras"></div>' +
+      '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-edit-add-extra">+ Add picture note</button>' +
+    '</div>';
+}
+
+/** Body of the editor popup: picture on top, tabbed form below */
+function buildStudioPictureEditorBodyHtml(imageIndex, image, activeTabKey) {
+  var fieldSettings = { idPrefix: 'sd-pic-edit', hideHint: true };
+  var tabsHtml = '';
+  for (var tabIndex = 0; tabIndex < STUDIO_PICTURE_EDITOR_TABS.length; tabIndex++) {
+    tabsHtml += buildStudioPictureEditorTabHtml(STUDIO_PICTURE_EDITOR_TABS[tabIndex], activeTabKey);
+  }
+  function panelHtml(panelKey, contentHtml) {
+    return '<div class="sd-picture-editor-panel" role="tabpanel" data-sd-picture-editor-panel="' + panelKey + '"' +
+      (panelKey === activeTabKey ? '' : ' hidden') + '>' + contentHtml + '</div>';
+  }
+  fieldSettings.value = image.caption || '';
+  fieldSettings.placement = image.captionPlacement;
+  var captionHtml = buildStudioPictureTextFieldHtml('caption', fieldSettings);
+  fieldSettings.value = image.contextBefore || '';
+  var aboveHtml = buildStudioPictureTextFieldHtml('above', fieldSettings);
+  fieldSettings.value = studioPictureTextBlocks(image).join('\n\n');
+  var insideHtml = buildStudioPictureTextFieldHtml('inside', fieldSettings);
+  fieldSettings.value = image.contextAfter || '';
+  var belowHtml = buildStudioPictureTextFieldHtml('below', fieldSettings);
+  return '<div class="sd-picture-editor" data-sd-picture-editor="' + imageIndex + '">' +
+    buildStudioPictureEditorHeadHtml(image) +
+    '<div class="sd-picture-editor-work">' +
+      '<div class="sd-pic-zoom" id="sd-pic-edit-zoom" hidden>' + buildStudioPictureZoomHtml() + '</div>' +
+      '<div class="sd-picture-editor-form">' +
+        '<div class="sd-picture-editor-tabs" role="tablist" aria-label="Picture text">' + tabsHtml + '</div>' +
+        panelHtml('caption', captionHtml) +
+        panelHtml('above', aboveHtml) +
+        panelHtml('extra', buildStudioPictureEditorExtrasHtml()) +
+        panelHtml('inside', insideHtml) +
+        panelHtml('below', belowHtml) +
+        panelHtml('advanced', buildStudioPictureEditorAdvancedHtml(image)) +
+      '</div>' +
+    '</div>' +
+    '<div class="sd-picture-editor-actions">' +
+      '<button type="button" class="btn btn-outline" data-sd-close>Cancel</button>' +
+      '<button type="button" class="btn btn-primary" id="sd-pic-edit-save" title="Save these texts (Ctrl+Enter)">💾 Save</button>' +
+    '</div>' +
   '</div>';
+}
+
+/** Show one tab of the open editor popup */
+function selectStudioPictureEditorTab(editorRoot, tabKey, focusFirstField) {
+  if (!editorRoot) return;
+  var panelElements = editorRoot.querySelectorAll('[data-sd-picture-editor-panel]');
+  for (var panelIndex = 0; panelIndex < panelElements.length; panelIndex++) {
+    panelElements[panelIndex].hidden = panelElements[panelIndex].getAttribute('data-sd-picture-editor-panel') !== tabKey;
+  }
+  var tabElements = editorRoot.querySelectorAll('[data-sd-picture-editor-tab]');
+  for (var tabIndex = 0; tabIndex < tabElements.length; tabIndex++) {
+    var isActiveTab = tabElements[tabIndex].getAttribute('data-sd-picture-editor-tab') === tabKey;
+    tabElements[tabIndex].classList.toggle('is-active', isActiveTab);
+    tabElements[tabIndex].setAttribute('aria-selected', isActiveTab ? 'true' : 'false');
+  }
+  if (!focusFirstField) return;
+  var activePanel = editorRoot.querySelector('[data-sd-picture-editor-panel="' + tabKey + '"]');
+  var firstField = activePanel ? activePanel.querySelector('[data-sd-field], [data-sd-related-text], textarea, input') : null;
+  if (firstField && firstField.focus) firstField.focus();
+}
+
+/** Live preview of the rich HTML layout in the advanced tab */
+function renderStudioPictureEditorRichPreview() {
+  var richPreview = el('sd-pic-edit-rich-preview');
+  if (!richPreview) return;
+  var richHtmlInput = el('sd-pic-edit-rich-html');
+  var richStatus = el('sd-pic-edit-rich-status');
+  var rawHtml = richHtmlInput ? richHtmlInput.value : '';
+  var safeHtml = sanitizeStudioRelatedHtml(rawHtml);
+  if (safeHtml) {
+    richPreview.innerHTML = safeHtml;
+    richPreview.classList.remove('is-empty');
+  } else {
+    richPreview.innerHTML = '<span class="sd-pic-rich-empty">No HTML layout yet.</span>';
+    richPreview.classList.add('is-empty');
+  }
+  if (richStatus) richStatus.textContent = rawHtml.trim() ? 'Unsafe tags and attributes are removed on save.' : '';
+}
+
+/* ── Picture viewer inside the text editor ──
+   The popup head keeps its small thumbnail for everyday editing. When the
+   author must READ the fine print inside the picture, 🔍 View larger opens a
+   zoom/pan viewer next to the form (or full screen). 100% means one picture
+   pixel = one CSS pixel, and the fit scale never upscales a small picture. */
+var studioPictureZoomState = null;
+var studioPictureZoomKeyHandler = null;
+
+function studioPictureZoomNewState() {
+  return {
+    editorRoot: null,
+    modalElement: null,
+    naturalWidth: 0,
+    naturalHeight: 0,
+    stageWidth: 0,
+    stageHeight: 0,
+    fitScale: 1,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+    mode: 'fit',
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragOriginX: 0,
+    dragOriginY: 0,
+    activePointerId: null,
+    resizeHandler: null
+  };
+}
+
+function studioPictureZoomElements() {
+  return {
+    panel: el('sd-pic-edit-zoom'),
+    stage: el('sd-pic-edit-zoom-stage'),
+    image: el('sd-pic-edit-zoom-image'),
+    level: el('sd-pic-edit-zoom-level'),
+    emptyState: el('sd-pic-edit-zoom-empty')
+  };
+}
+
+function studioPictureZoomIsOpen() {
+  var panel = el('sd-pic-edit-zoom');
+  return !!(panel && panel.hidden === false);
+}
+
+/** Fill the viewer bar and stage markup (hidden until the author opens it) */
+function buildStudioPictureZoomHtml() {
+  return '<div class="sd-pic-zoom-bar">' +
+      '<span class="sd-pic-zoom-title">🔍 Picture viewer</span>' +
+      '<div class="sd-pic-zoom-tools" role="group" aria-label="Picture zoom">' +
+        '<button type="button" class="sd-mini-btn" data-sd-zoom-action="out" title="Zoom out (−)">−</button>' +
+        '<span class="sd-pic-zoom-level" id="sd-pic-edit-zoom-level">Fit</span>' +
+        '<button type="button" class="sd-mini-btn" data-sd-zoom-action="in" title="Zoom in (+)">+</button>' +
+        '<button type="button" class="sd-mini-btn" data-sd-zoom-action="fit" title="Show the whole picture (0)">Fit</button>' +
+        '<button type="button" class="sd-mini-btn" data-sd-zoom-action="actual" title="Original size: one picture pixel = one screen pixel (1)">100%</button>' +
+        '<button type="button" class="sd-mini-btn" data-sd-zoom-action="full" title="Full screen (F)">⛶ Full screen</button>' +
+      '</div>' +
+      '<button type="button" class="sd-mini-btn" data-sd-zoom-action="close" title="Close the viewer (Esc)">✕</button>' +
+    '</div>' +
+    '<div class="sd-pic-zoom-stage" id="sd-pic-edit-zoom-stage">' +
+      '<img class="sd-pic-zoom-image" id="sd-pic-edit-zoom-image" alt="" draggable="false">' +
+      '<div class="sd-pic-zoom-empty" id="sd-pic-edit-zoom-empty" hidden>The picture could not be loaded.</div>' +
+    '</div>' +
+    '<div class="sd-pic-zoom-hint">Drag to move · wheel to zoom · double-click for 100% · Esc closes the viewer.</div>';
+}
+
+/** Re-read the stage and image size; false when the picture is not ready */
+function studioPictureZoomMeasure() {
+  var zoomState = studioPictureZoomState;
+  var elements = studioPictureZoomElements();
+  if (!zoomState || !elements.stage || !elements.image) return false;
+  var naturalWidth = elements.image.naturalWidth || 0;
+  var naturalHeight = elements.image.naturalHeight || 0;
+  var stageWidth = elements.stage.clientWidth || 0;
+  var stageHeight = elements.stage.clientHeight || 0;
+  if (!naturalWidth || !naturalHeight || !stageWidth || !stageHeight) return false;
+  zoomState.naturalWidth = naturalWidth;
+  zoomState.naturalHeight = naturalHeight;
+  zoomState.stageWidth = stageWidth;
+  zoomState.stageHeight = stageHeight;
+  // Fit shows the whole picture; it never enlarges a small one past 100%.
+  zoomState.fitScale = Math.min(stageWidth / naturalWidth, stageHeight / naturalHeight, 1);
+  if (!(zoomState.fitScale > 0)) zoomState.fitScale = 1;
+  return true;
+}
+
+function studioPictureZoomApply() {
+  var zoomState = studioPictureZoomState;
+  var elements = studioPictureZoomElements();
+  if (!zoomState || !elements.image) return;
+  elements.image.style.transform = 'translate(' + Math.round(zoomState.offsetX) + 'px, ' +
+    Math.round(zoomState.offsetY) + 'px) scale(' + zoomState.scale + ')';
+  if (elements.level) {
+    var zoomPercent = Math.round(zoomState.scale * 100);
+    elements.level.textContent = zoomState.mode === 'fit' ? 'Fit · ' + zoomPercent + '%' : zoomPercent + '%';
+  }
+}
+
+/** Keep the picture inside the stage: no empty gutter when zoomed in */
+function studioPictureZoomClampPan() {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState) return;
+  var imageWidth = zoomState.naturalWidth * zoomState.scale;
+  var imageHeight = zoomState.naturalHeight * zoomState.scale;
+  if (imageWidth <= zoomState.stageWidth) {
+    zoomState.offsetX = (zoomState.stageWidth - imageWidth) / 2;
+  } else {
+    zoomState.offsetX = Math.min(0, Math.max(zoomState.stageWidth - imageWidth, zoomState.offsetX));
+  }
+  if (imageHeight <= zoomState.stageHeight) {
+    zoomState.offsetY = (zoomState.stageHeight - imageHeight) / 2;
+  } else {
+    zoomState.offsetY = Math.min(0, Math.max(zoomState.stageHeight - imageHeight, zoomState.offsetY));
+  }
+}
+
+function studioPictureZoomFit() {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState || !studioPictureZoomMeasure()) return;
+  zoomState.scale = zoomState.fitScale;
+  zoomState.offsetX = (zoomState.stageWidth - zoomState.naturalWidth * zoomState.scale) / 2;
+  zoomState.offsetY = (zoomState.stageHeight - zoomState.naturalHeight * zoomState.scale) / 2;
+  zoomState.mode = 'fit';
+  studioPictureZoomApply();
+}
+
+function studioPictureZoomActual() {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState || !studioPictureZoomMeasure()) return;
+  zoomState.scale = 1;
+  zoomState.offsetX = (zoomState.stageWidth - zoomState.naturalWidth) / 2;
+  zoomState.offsetY = (zoomState.stageHeight - zoomState.naturalHeight) / 2;
+  zoomState.mode = 'actual';
+  studioPictureZoomClampPan();
+  studioPictureZoomApply();
+}
+
+/** Zoom around a stage point (the cursor, or the stage centre) */
+function studioPictureZoomBy(zoomFactor, anchorX, anchorY) {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState || !studioPictureZoomMeasure()) return;
+  var minimumScale = Math.max(0.02, zoomState.fitScale * 0.5);
+  var maximumScale = 8;
+  var nextScale = Math.min(maximumScale, Math.max(minimumScale, zoomState.scale * zoomFactor));
+  if (Math.abs(nextScale - zoomState.scale) < 0.0001) return;
+  var focusX = (typeof anchorX === 'number') ? anchorX : zoomState.stageWidth / 2;
+  var focusY = (typeof anchorY === 'number') ? anchorY : zoomState.stageHeight / 2;
+  var scaleChange = nextScale / zoomState.scale;
+  zoomState.offsetX = focusX - (focusX - zoomState.offsetX) * scaleChange;
+  zoomState.offsetY = focusY - (focusY - zoomState.offsetY) * scaleChange;
+  zoomState.scale = nextScale;
+  zoomState.mode = Math.abs(nextScale - zoomState.fitScale) < 0.002 ? 'fit' : 'actual';
+  studioPictureZoomClampPan();
+  studioPictureZoomApply();
+}
+
+function studioPictureZoomPointerDown(pointerEvent) {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState || !studioPictureZoomIsOpen()) return;
+  if (pointerEvent.button !== undefined && pointerEvent.button !== 0) return;
+  var elements = studioPictureZoomElements();
+  if (!elements.stage) return;
+  pointerEvent.preventDefault();
+  zoomState.dragging = true;
+  zoomState.dragStartX = pointerEvent.clientX;
+  zoomState.dragStartY = pointerEvent.clientY;
+  zoomState.dragOriginX = zoomState.offsetX;
+  zoomState.dragOriginY = zoomState.offsetY;
+  zoomState.activePointerId = pointerEvent.pointerId;
+  elements.stage.classList.add('is-dragging');
+  if (elements.stage.setPointerCapture && pointerEvent.pointerId !== undefined) {
+    try { elements.stage.setPointerCapture(pointerEvent.pointerId); } catch (captureError) { /* the pointer may already be gone */ }
+  }
+}
+
+function studioPictureZoomPointerMove(pointerEvent) {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState || !zoomState.dragging) return;
+  zoomState.offsetX = zoomState.dragOriginX + (pointerEvent.clientX - zoomState.dragStartX);
+  zoomState.offsetY = zoomState.dragOriginY + (pointerEvent.clientY - zoomState.dragStartY);
+  studioPictureZoomClampPan();
+  studioPictureZoomApply();
+}
+
+function studioPictureZoomPointerUp() {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState) return;
+  zoomState.dragging = false;
+  zoomState.activePointerId = null;
+  var stage = el('sd-pic-edit-zoom-stage');
+  if (stage) stage.classList.remove('is-dragging');
+}
+
+function studioPictureZoomDoubleClick() {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState) return;
+  if (zoomState.mode === 'fit') studioPictureZoomActual();
+  else studioPictureZoomFit();
+}
+
+function studioPictureZoomWheel(wheelEvent) {
+  if (!studioPictureZoomState || !studioPictureZoomIsOpen()) return;
+  var elements = studioPictureZoomElements();
+  if (!elements.stage) return;
+  wheelEvent.preventDefault();
+  var stageRect = elements.stage.getBoundingClientRect();
+  studioPictureZoomBy(
+    Math.exp(-wheelEvent.deltaY * 0.0015),
+    wheelEvent.clientX - stageRect.left,
+    wheelEvent.clientY - stageRect.top
+  );
+}
+
+function studioPictureZoomToggleFullscreen(forceOpen) {
+  var panel = el('sd-pic-edit-zoom');
+  if (!panel) return;
+  var shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : !panel.classList.contains('is-zoom-fullscreen');
+  panel.classList.toggle('is-zoom-fullscreen', shouldOpen);
+  var toggleButton = panel.querySelector('[data-sd-zoom-action="full"]');
+  if (toggleButton) toggleButton.textContent = shouldOpen ? '⛶ Exit full screen' : '⛶ Full screen';
+  window.setTimeout(function() {
+    if (!studioPictureZoomState) return;
+    if (!studioPictureZoomMeasure()) return;
+    if (studioPictureZoomState.mode === 'fit') studioPictureZoomFit();
+    else { studioPictureZoomClampPan(); studioPictureZoomApply(); }
+  }, 40);
+}
+
+/** Re-fit (or re-clamp) after the window or the viewer size changed */
+function studioPictureZoomReflow() {
+  var zoomState = studioPictureZoomState;
+  if (!zoomState || !studioPictureZoomIsOpen() || !studioPictureZoomMeasure()) return;
+  if (zoomState.mode === 'fit') studioPictureZoomFit();
+  else { studioPictureZoomClampPan(); studioPictureZoomApply(); }
+}
+
+function studioPictureZoomHandleKeydown(keyEvent) {
+  if (!studioPictureZoomIsOpen()) return;
+  if (keyEvent.key === 'Escape') {
+    keyEvent.preventDefault();
+    keyEvent.stopPropagation();
+    var panel = el('sd-pic-edit-zoom');
+    if (panel && panel.classList.contains('is-zoom-fullscreen')) studioPictureZoomToggleFullscreen(false);
+    else closeStudioPictureZoom();
+    return;
+  }
+  // Typing in a caption or textarea must never zoom the picture.
+  var eventTarget = keyEvent.target;
+  var targetTagName = (eventTarget && eventTarget.tagName) ? eventTarget.tagName.toLowerCase() : '';
+  if (targetTagName === 'input' || targetTagName === 'textarea' || targetTagName === 'select' ||
+      (eventTarget && eventTarget.isContentEditable)) return;
+  if (keyEvent.key === '+' || keyEvent.key === '=') { keyEvent.preventDefault(); studioPictureZoomBy(1.25); return; }
+  if (keyEvent.key === '-') { keyEvent.preventDefault(); studioPictureZoomBy(0.8); return; }
+  if (keyEvent.key === '0') { keyEvent.preventDefault(); studioPictureZoomFit(); return; }
+  if (keyEvent.key === '1') { keyEvent.preventDefault(); studioPictureZoomActual(); return; }
+  if (keyEvent.key === 'f' || keyEvent.key === 'F') { keyEvent.preventDefault(); studioPictureZoomToggleFullscreen(); }
+}
+
+function studioPictureZoomBindDocumentKeys() {
+  if (studioPictureZoomKeyHandler) return;
+  studioPictureZoomKeyHandler = studioPictureZoomHandleKeydown;
+  document.addEventListener('keydown', studioPictureZoomKeyHandler, true);
+}
+
+function studioPictureZoomShowLoadError() {
+  var elements = studioPictureZoomElements();
+  if (elements.emptyState) elements.emptyState.hidden = false;
+}
+
+function openStudioPictureZoom() {
+  var editorRoot = document.querySelector('#sd-modal-body [data-sd-picture-editor]');
+  var elements = studioPictureZoomElements();
+  if (!editorRoot || !elements.panel || !elements.image) return;
+  var previewImage = editorRoot.querySelector('.sd-picture-editor-thumb img');
+  var previewSource = previewImage ? previewImage.getAttribute('src') : '';
+  if (!previewSource) {
+    tool.notify('This picture has no file to show.', 'warning');
+    return;
+  }
+  if (studioPictureZoomState) closeStudioPictureZoom();
+  studioPictureZoomState = studioPictureZoomNewState();
+  studioPictureZoomState.editorRoot = editorRoot;
+  studioPictureZoomState.modalElement = editorRoot.closest ? editorRoot.closest('.sd-modal') : null;
+  elements.image.setAttribute('src', previewSource);
+  elements.image.setAttribute('alt', previewImage.getAttribute('alt') || 'Picture');
+  if (elements.emptyState) elements.emptyState.hidden = true;
+  elements.panel.hidden = false;
+  elements.panel.classList.remove('is-zoom-fullscreen');
+  var fullButton = elements.panel.querySelector('[data-sd-zoom-action="full"]');
+  if (fullButton) fullButton.textContent = '⛶ Full screen';
+  editorRoot.classList.add('is-zoom-open');
+  if (studioPictureZoomState.modalElement) studioPictureZoomState.modalElement.classList.add('is-zoom-open');
+  studioPictureZoomState.resizeHandler = function() { studioPictureZoomReflow(); };
+  window.addEventListener('resize', studioPictureZoomState.resizeHandler);
+  studioPictureZoomBindDocumentKeys();
+  var closeButton = elements.panel.querySelector('[data-sd-zoom-action="close"]');
+  if (closeButton) closeButton.focus();
+  function fitWhenReady() {
+    if (!studioPictureZoomState) return;
+    if (elements.emptyState) elements.emptyState.hidden = true;
+    studioPictureZoomFit();
+  }
+  elements.image.onload = fitWhenReady;
+  elements.image.onerror = studioPictureZoomShowLoadError;
+  if (elements.image.complete && elements.image.naturalWidth) fitWhenReady();
+}
+
+function closeStudioPictureZoom() {
+  var panel = el('sd-pic-edit-zoom');
+  var editorRoot = document.querySelector('#sd-modal-body [data-sd-picture-editor]');
+  if (panel) {
+    panel.hidden = true;
+    panel.classList.remove('is-zoom-fullscreen');
+    var fullButton = panel.querySelector('[data-sd-zoom-action="full"]');
+    if (fullButton) fullButton.textContent = '⛶ Full screen';
+  }
+  if (editorRoot) editorRoot.classList.remove('is-zoom-open');
+  var modalElement = document.querySelector('.sd-picture-editor-modal');
+  if (modalElement) modalElement.classList.remove('is-zoom-open');
+  var imageElement = el('sd-pic-edit-zoom-image');
+  if (imageElement) {
+    imageElement.style.transform = '';
+    imageElement.onload = null;
+    imageElement.onerror = null;
+    imageElement.removeAttribute('src');
+  }
+  teardownStudioPictureZoom();
+  var openButton = el('sd-pic-edit-zoom-open');
+  if (openButton && openButton.focus) openButton.focus();
+}
+
+/** Remove the document keys and window listener when the popup closes */
+function teardownStudioPictureZoom() {
+  if (studioPictureZoomState && studioPictureZoomState.resizeHandler) {
+    window.removeEventListener('resize', studioPictureZoomState.resizeHandler);
+  }
+  studioPictureZoomState = null;
+  if (studioPictureZoomKeyHandler) {
+    document.removeEventListener('keydown', studioPictureZoomKeyHandler, true);
+    studioPictureZoomKeyHandler = null;
+  }
+}
+
+function bindStudioPictureZoomPanel() {
+  var panel = el('sd-pic-edit-zoom');
+  if (!panel || panel.getAttribute('data-sd-zoom-bound') === '1') return;
+  panel.setAttribute('data-sd-zoom-bound', '1');
+  panel.addEventListener('click', function(event) {
+    var actionTarget = (event.target && event.target.closest) ? event.target.closest('[data-sd-zoom-action]') : null;
+    if (!actionTarget) return;
+    var actionName = actionTarget.getAttribute('data-sd-zoom-action');
+    if (actionName === 'in') studioPictureZoomBy(1.25);
+    else if (actionName === 'out') studioPictureZoomBy(0.8);
+    else if (actionName === 'fit') studioPictureZoomFit();
+    else if (actionName === 'actual') studioPictureZoomActual();
+    else if (actionName === 'full') studioPictureZoomToggleFullscreen();
+    else if (actionName === 'close') closeStudioPictureZoom();
+  });
+  var stage = el('sd-pic-edit-zoom-stage');
+  if (!stage) return;
+  stage.addEventListener('pointerdown', studioPictureZoomPointerDown);
+  stage.addEventListener('pointermove', studioPictureZoomPointerMove);
+  stage.addEventListener('pointerup', studioPictureZoomPointerUp);
+  stage.addEventListener('pointercancel', studioPictureZoomPointerUp);
+  stage.addEventListener('dblclick', studioPictureZoomDoubleClick);
+  stage.addEventListener('wheel', studioPictureZoomWheel, { passive: false });
+}
+
+/** Open the compact picture editor popup. focusField selects the tab so a
+ *  clicked text block edits exactly that text; the picture stays visible. */
+function openStudioPictureTextEditor(imageIndex, focusField) {
+  var image = editingStudyDocImages[imageIndex];
+  if (!image) return;
+  normalizeStudioPictureRecord(image);
+  var activeTabKey = studioPictureEditorPanelForFocus(focusField);
+  var imageTextSource = image.imageTextSource || (studioPictureTextBlocks(image).length ? 'ocr' : '');
+  openStudioModal('✏️ Picture text', buildStudioPictureEditorBodyHtml(imageIndex, image, activeTabKey), 'sd-picture-editor-modal');
+  var editorRoot = document.querySelector('#sd-modal-body [data-sd-picture-editor]');
+  if (!editorRoot) return;
+  var extrasList = el('sd-pic-edit-extras');
+  renderStudioRelatedTextRows(extrasList, studioPictureRelatedTexts(image));
+  bindStudioRelatedTextRows(extrasList, el('sd-pic-edit-add-extra'));
+  var tabElements = editorRoot.querySelectorAll('[data-sd-picture-editor-tab]');
+  for (var tabIndex = 0; tabIndex < tabElements.length; tabIndex++) {
+    tabElements[tabIndex].addEventListener('click', function() {
+      selectStudioPictureEditorTab(editorRoot, this.getAttribute('data-sd-picture-editor-tab'), true);
+    });
+  }
+  var pictureZoomButton = el('sd-pic-edit-zoom-open');
+  if (pictureZoomButton) pictureZoomButton.addEventListener('click', openStudioPictureZoom);
+  var pictureThumbButton = el('sd-pic-edit-thumb');
+  if (pictureThumbButton) pictureThumbButton.addEventListener('click', openStudioPictureZoom);
+  bindStudioPictureZoomPanel();
+  var qaButton = el('sd-pic-edit-qa');
+  if (qaButton) qaButton.addEventListener('click', function() { requestStudioPictureQaCheck(qaButton); });
+  var richHtmlInput = el('sd-pic-edit-rich-html');
+  if (richHtmlInput) {
+    richHtmlInput.value = image.relatedHtml || '';
+    richHtmlInput.addEventListener('input', renderStudioPictureEditorRichPreview);
+  }
+  renderStudioPictureEditorRichPreview();
+  var richFromTextButton = el('sd-pic-edit-rich-from-text');
+  if (richFromTextButton) {
+    richFromTextButton.addEventListener('click', function() {
+      var insideField = el('sd-pic-edit-inside');
+      var starterHtml = buildStudioRelatedHtmlFromTextBlocks(splitStudioTextBlocks(insideField ? insideField.value : ''));
+      if (!starterHtml) {
+        var textStatus = el('sd-pic-edit-rich-status');
+        if (textStatus) textStatus.textContent = 'Add a text block in the Inside tab first.';
+        return;
+      }
+      if (richHtmlInput) richHtmlInput.value = starterHtml;
+      renderStudioPictureEditorRichPreview();
+    });
+  }
+  var richTwoOptionsButton = el('sd-pic-edit-rich-two-options');
+  if (richTwoOptionsButton) {
+    richTwoOptionsButton.addEventListener('click', function() {
+      var insideField = el('sd-pic-edit-inside');
+      var twoOptionHtml = buildStudioTwoOptionHtml(splitStudioTextBlocks(insideField ? insideField.value : ''));
+      if (!twoOptionHtml) {
+        var optionStatus = el('sd-pic-edit-rich-status');
+        if (optionStatus) optionStatus.textContent = 'Add two text blocks in the Inside tab first.';
+        return;
+      }
+      if (richHtmlInput) richHtmlInput.value = twoOptionHtml;
+      renderStudioPictureEditorRichPreview();
+    });
+  }
+  var richFromRelatedButton = el('sd-pic-edit-rich-from-related');
+  if (richFromRelatedButton) {
+    richFromRelatedButton.addEventListener('click', function() {
+      var captionField = el('sd-pic-edit-caption');
+      var captionPlacementField = el('sd-pic-edit-caption-placement');
+      var captionText = captionField ? captionField.value.trim().substring(0, 300) : '';
+      var captionPlacement = normalizeStudioPictureTextPlacement(captionPlacementField ? captionPlacementField.value : 'auto');
+      var positionedTexts = [];
+      if (captionText && captionPlacement !== 'auto') {
+        positionedTexts.push({ text: captionText, placement: captionPlacement });
+      }
+      positionedTexts = positionedTexts.concat(readStudioRelatedTextRows(extrasList));
+      if (!positionedTexts.length && captionText) positionedTexts.push({ text: captionText, placement: 'auto' });
+      var positionedHtml = buildStudioPositionedRelatedHtml(positionedTexts);
+      if (!positionedHtml) {
+        var relatedStatus = el('sd-pic-edit-rich-status');
+        if (relatedStatus) relatedStatus.textContent = 'Add a caption or a picture note first.';
+        return;
+      }
+      if (richHtmlInput) richHtmlInput.value = positionedHtml;
+      renderStudioPictureEditorRichPreview();
+    });
+  }
+  var richClearButton = el('sd-pic-edit-rich-clear');
+  if (richClearButton) {
+    richClearButton.addEventListener('click', function() {
+      if (richHtmlInput) richHtmlInput.value = '';
+      renderStudioPictureEditorRichPreview();
+    });
+  }
+  var ocrButton = el('sd-pic-edit-ocr');
+  if (ocrButton) {
+    ocrButton.addEventListener('click', function() {
+      var ocrStatus = el('sd-pic-edit-ocr-status');
+      if (!ocrEngineAvailable()) {
+        if (ocrStatus) ocrStatus.textContent = 'OCR is not enabled for this tool (allowOcr must be on).';
+        return;
+      }
+      ocrButton.disabled = true;
+      if (ocrStatus) ocrStatus.textContent = '⏳ Reading the picture…';
+      ocrGalleryImage(image, function(ocrError, recognizedText, recognizedBlocks) {
+        ocrButton.disabled = false;
+        if (ocrError && !recognizedText) {
+          if (ocrStatus) ocrStatus.textContent = '❌ ' + ocrError;
+          return;
+        }
+        var readBlocks = (Array.isArray(recognizedBlocks) && recognizedBlocks.length)
+          ? splitStudioTextBlocks(recognizedBlocks)
+          : splitStudioTextBlocks(recognizedText);
+        if (!readBlocks.length) {
+          if (ocrStatus) ocrStatus.textContent = 'No text was found inside this picture.';
+          return;
+        }
+        var insideField = el('sd-pic-edit-inside');
+        if (insideField) insideField.value = readBlocks.join('\n\n');
+        imageTextSource = 'ocr';
+        selectStudioPictureEditorTab(editorRoot, 'inside', true);
+        if (ocrStatus) ocrStatus.textContent = '✅ ' + readBlocks.length + ' text block(s) read.';
+      });
+    });
+  }
+  var saveButton = el('sd-pic-edit-save');
+  if (saveButton) {
+    saveButton.addEventListener('click', function() {
+      saveStudioPictureTextEditor(imageIndex, imageTextSource);
+    });
+  }
+  editorRoot.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      closeStudioModal();
+      return;
+    }
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      saveStudioPictureTextEditor(imageIndex, imageTextSource);
+    }
+  });
+  selectStudioPictureEditorTab(editorRoot, activeTabKey, String(focusField || '') !== '' && focusField !== 'all');
+}
+
+/** Save every tab of the editor popup through the shared content writer. */
+function saveStudioPictureTextEditor(imageIndex, imageTextSource) {
+  var image = editingStudyDocImages[imageIndex];
+  if (!image) return;
+  function fieldValue(fieldName) {
+    var field = el('sd-pic-edit-' + fieldName);
+    return field ? field.value : '';
+  }
+  var captionPlacementField = el('sd-pic-edit-caption-placement');
+  var headingField = el('sd-pic-edit-heading');
+  var richHtmlField = el('sd-pic-edit-rich-html');
+  applyStudioPictureContentChanges(image, {
+    textBlocks: splitStudioTextBlocks(fieldValue('inside')),
+    caption: String(fieldValue('caption') || '').trim().substring(0, 300),
+    captionPlacement: captionPlacementField ? captionPlacementField.value : 'auto',
+    relatedTexts: readStudioRelatedTextRows(el('sd-pic-edit-extras')),
+    contextBefore: normalizeStudioPictureContextText(fieldValue('above')),
+    contextAfter: normalizeStudioPictureContextText(fieldValue('below')),
+    anchorHeading: headingField ? headingField.value.trim().substring(0, 300) : (image.anchorHeading || ''),
+    relatedHtml: sanitizeStudioRelatedHtml(richHtmlField ? richHtmlField.value : ''),
+    textSource: imageTextSource || image.imageTextSource || ''
+  }, {
+    texts: studioPictureTextBlocks(image).join('\n\n'),
+    caption: image.caption || '',
+    captionPlacement: image.captionPlacement || 'auto',
+    relatedTexts: image.relatedTexts || [],
+    contextBefore: image.contextBefore || '',
+    contextAfter: image.contextAfter || '',
+    relatedHtml: image.relatedHtml || ''
+  });
+  closeStudioModal();
+  tool.notify('Picture text saved ✅', 'success');
 }
 
 function renderStudyDocImageGallery() {
   closeStudioPictureMoreMenu();
+  closeStudioTextActionMenu();
   var grid = el('sd-images-grid');
   var countEl = el('sd-images-count');
   var tabCountEl = el('sd-pictures-tab-count');
   if (!grid) return;
+  applyStudioPictureMetaVisibility();
   // Forget selections for pictures that are no longer in the list.
   var liveImageIds = {};
   for (var liveIndex = 0; liveIndex < editingStudyDocImages.length; liveIndex++) {
@@ -17469,88 +19474,11 @@ function renderStudyDocImageGallery() {
     for (var metaIndex = 0; metaIndex < metaParts.length; metaIndex++) {
       metaHtml += '<span>' + esc(metaParts[metaIndex]) + '</span>';
     }
-    function pictureRelatedLine(labelText, textValue, extraClass, focusField, editTitle, placementText) {
-      if (!textValue) return '';
-      return '<div class="sd-image-related-line ' + (extraClass || '') + '">' +
-        '<span class="sd-image-related-label">' + labelText + '</span>' +
-        '<button type="button" class="sd-image-related-text sd-image-related-text-edit"' +
-          ' data-sd-inline-edit="' + idx + '" data-sd-inline-focus="' + focusField + '"' +
-          ' aria-controls="sd-inline-editor-' + idx + '" aria-expanded="false"' +
-          ' title="' + esc(editTitle) + '">' +
-          (placementText ? '<span class="sd-image-related-placement">' + esc(placementText) + '</span> ' : '') +
-          esc(textValue) + '</button>' +
-      '</div>';
-    }
-    var firstTextBlock = pictureTextBlocks.length ? pictureTextBlocks[0] : '';
-    var textBlockExtra = pictureTextBlocks.length > 1 ? '  +' + (pictureTextBlocks.length - 1) + ' more' : '';
-    var captionPlacement = normalizeStudioPictureTextPlacement(image.captionPlacement);
-    var captionPlacementText = image.caption && captionPlacement !== 'auto'
-      ? studioPicturePlacementLabel(captionPlacement)
-      : '';
-    var relatedLinesHtml = pictureRelatedLine('💬 Primary caption', image.caption, 'is-caption', 'caption', 'Edit the primary caption here', captionPlacementText);
-    for (var relatedTextIndex = 0; relatedTextIndex < relatedTexts.length; relatedTextIndex++) {
-      var relatedTextItem = relatedTexts[relatedTextIndex];
-      relatedLinesHtml += '<div class="sd-image-related-line is-related">' +
-        '<span class="sd-image-related-label">📌 ' + esc(studioPicturePlacementLabel(relatedTextItem.placement)) + '</span>' +
-        '<span class="sd-image-related-text" title="' + esc(relatedTextItem.text) + '">' + esc(relatedTextItem.text) + '</span>' +
-      '</div>';
-    }
-    relatedLinesHtml += pictureRelatedLine('📝 Inside' + (pictureTextBlocks.length ? ' (' + pictureTextBlocks.length + ')' : ''),
-        firstTextBlock ? firstTextBlock + textBlockExtra : '', 'is-inside', 'texts', 'Edit the text inside the picture here') +
-      pictureRelatedLine('⬆ Above', image.contextBefore, 'is-above', 'before', 'Edit the explanation above here') +
-      pictureRelatedLine('⬇ Below', image.contextAfter, 'is-below', 'after', 'Edit the explanation below here');
-    var inlineFocusField = pictureTextBlocks.length ? 'texts'
-      : (image.caption ? 'caption'
-        : (image.contextBefore ? 'before' : (image.contextAfter ? 'after' : 'texts')));
-    var inlineEditorHtml = '<div class="sd-image-inline-editor" id="sd-inline-editor-' + idx + '" data-sd-inline-editor="' + idx + '" hidden>' +
-      '<div class="sd-image-inline-fields">' +
-        '<label class="sd-image-inline-field is-wide">' +
-          '<span class="sd-image-inline-label">💬 Primary caption</span>' +
-          '<input type="text" class="sd-image-inline-input" data-sd-inline-input="caption" maxlength="300" value="' + esc(image.caption || '') + '" placeholder="The line that belongs to the figure">' +
-        '</label>' +
-        '<label class="sd-image-inline-field is-wide">' +
-          '<span class="sd-image-inline-label">� Caption placement <span class="sd-image-inline-hint">where this caption sits around the picture</span></span>' +
-          '<select class="sd-image-inline-input" data-sd-inline-input="captionPlacement">' + studioPicturePlacementOptionsHtml(image.captionPlacement) + '</select>' +
-        '</label>' +
-        '<label class="sd-image-inline-field is-wide">' +
-          '<span class="sd-image-inline-label">📝 Text inside <span class="sd-image-inline-hint">one block per paragraph or speech bubble, blank line between blocks</span></span>' +
-          '<textarea class="sd-image-inline-input" data-sd-inline-input="texts" rows="4" placeholder="First text block&#10;&#10;Second text block">' + esc(pictureTextBlocks.join('\n\n')) + '</textarea>' +
-        '</label>' +
-        (relatedTexts.length
-          ? '<div class="sd-image-inline-related-note">📌 ' + relatedTexts.length + ' extra text' + (relatedTexts.length === 1 ? '' : 's') + ' around the image - change ' + (relatedTexts.length === 1 ? 'it' : 'them') + ' in the full editor.</div>'
-          : '') +
-        '<label class="sd-image-inline-field">' +
-          '<span class="sd-image-inline-label">⬆ Explanation above</span>' +
-          '<textarea class="sd-image-inline-input" data-sd-inline-input="before" rows="3">' + esc(image.contextBefore || '') + '</textarea>' +
-        '</label>' +
-        '<label class="sd-image-inline-field">' +
-          '<span class="sd-image-inline-label">⬇ Explanation below</span>' +
-          '<textarea class="sd-image-inline-input" data-sd-inline-input="after" rows="3">' + esc(image.contextAfter || '') + '</textarea>' +
-        '</label>' +
-      '</div>' +
-      '<div class="sd-image-inline-actions">' +
-        '<button type="button" class="btn btn-primary btn-sm" data-sd-inline-save="' + idx + '" title="Save this picture\'s related content without leaving the row (Ctrl+Enter)">💾 Save here</button>' +
-        '<button type="button" class="btn btn-outline btn-sm" data-sd-inline-cancel="' + idx + '">Cancel</button>' +
-        '<button type="button" class="sd-image-inline-full-edit" data-sd-pictext="' + idx + '" title="Open the full editor for related texts, the nearest heading and the rich HTML layout">Full editor: related texts, heading &amp; HTML →</button>' +
-      '</div>' +
-    '</div>';
-    var relatedContentHtml = '<div class="sd-image-related">' +
-      '<div class="sd-image-related-head">' +
-        '<span>Text details' +
-          (image.relatedHtml ? ' <span class="sd-image-related-html-badge" title="This picture has a rich HTML layout">HTML</span>' : '') +
-          ' <span class="sd-image-related-hint">· edit what the preview shows</span>' +
-        '</span>' +
-        '<button type="button" class="sd-image-related-edit" data-sd-inline-edit="' + idx + '" data-sd-inline-focus="' + inlineFocusField + '" aria-controls="sd-inline-editor-' + idx + '" aria-expanded="false" title="Edit the caption, text inside and explanations directly under this picture">' +
-          '✏ Edit here' +
-        '</button>' +
-      '</div>' +
-      (relatedLinesHtml || '<div class="sd-image-related-empty">No caption, text inside or explanation captured yet. Open ✏ Edit here to add them.</div>') +
-      inlineEditorHtml +
-    '</div>';
+    // Every text block and chip opens the compact picture text popup.
     var uploadInMoreMenu = !isImageHosted(image) && typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0;
     var moreMenuHtml = '<button type="button" class="sd-image-more-btn" data-sd-more="' + idx + '"' +
       ' title="More actions for this picture" aria-label="More actions for this picture" aria-haspopup="menu">⋯</button>';
-    var primaryActionLabel = hasRelatedContent ? '📝 Text &amp; context' : '📝 Add text &amp; context';
+    var textActionLabel = hasRelatedContent ? '✏️ Edit texts' : '✏️ Add texts';
     var generateActionLabel = hasCandidate ? '🎨 Redo' : (hasAccepted ? '🎨 Regenerate' : '🎨 Generate');
     return '<article class="sd-image-row' + (imageRole === 'source' && !hasAccepted ? ' is-source' : '') + '">' +
       '<div class="sd-image-row-head">' +
@@ -17562,17 +19490,17 @@ function renderStudyDocImageGallery() {
       '</div>' +
       buildStudioPictureLayoutPreview(image, idx, previewSrc, imageCardTitle) +
       '<div class="sd-image-row-body">' +
-        relatedContentHtml +
         versionToggle +
         candidateBar +
         '<div class="sd-image-row-actions">' +
-          '<button type="button" class="btn btn-primary btn-sm sd-image-primary-action" data-sd-pictext="' + idx + '" title="Review the text inside this picture, its caption and the explanation above/below">' + primaryActionLabel + '</button>' +
+          '<button type="button" class="btn btn-primary btn-sm sd-image-text-action" data-sd-inline-edit="' + idx + '" data-sd-inline-focus="all" aria-haspopup="dialog" title="Open the text editor of this picture">' + textActionLabel + '</button>' +
           '<button type="button" class="btn btn-outline btn-sm" data-sd-regen="' + idx + '" title="Generate or regenerate our own version of this picture">' + generateActionLabel + '</button>' +
           moreMenuHtml +
         '</div>' +
       '</div>' +
     '</article>';
   }).join('');
+  applyStudioPictureMetaVisibility();
   updateStudioSelectionUi();
   renderStudioPlacementReportPanel();
 }
@@ -17731,6 +19659,8 @@ function openStudioPictureMoreMenu(imageIndex, anchorButton) {
       ? '<button type="button" role="menuitem" data-sd-more-action="upload">' +
         '<span class="sd-picture-more-icon" aria-hidden="true">☁</span><span>Upload to CMS</span></button>'
       : '') +
+    '<button type="button" role="menuitem" data-sd-more-action="advanced">' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">🧾</span><span>Advanced text, OCR &amp; HTML</span></button>' +
     '<div class="sd-picture-more-separator" role="separator"></div>' +
     '<button type="button" role="menuitem" data-sd-more-action="chat">' +
       '<span class="sd-picture-more-icon" aria-hidden="true">💬</span><span>Chat with AI</span></button>' +
@@ -17755,11 +19685,88 @@ function openStudioPictureMoreMenu(imageIndex, anchorButton) {
     else if (action === 'earlier') moveStudioPicture(imageIndex, -1);
     else if (action === 'later') moveStudioPicture(imageIndex, 1);
     else if (action === 'upload') uploadStudioImageFromGallery(imageIndex);
+    else if (action === 'advanced') openStudioPictureTextEditor(imageIndex, 'advanced');
     else if (action === 'chat') openStudioImageChat(imageIndex);
     else if (action === 'remove') requestRemoveStudioImage(imageIndex);
   });
   studioPictureMoreMenuElement = menu;
 }
+
+/** The ⋯ menu of one text block lives at <body> level (like the picture
+ *  menu), so no grid or scroll container can clip it. */
+var studioTextActionMenuElement = null;
+var studioTextActionMenuAnchor = null;
+
+function closeStudioTextActionMenu() {
+  if (studioTextActionMenuElement && studioTextActionMenuElement.parentNode) {
+    studioTextActionMenuElement.parentNode.removeChild(studioTextActionMenuElement);
+  }
+  studioTextActionMenuElement = null;
+  studioTextActionMenuAnchor = null;
+}
+
+/** Panel of the editor that belongs to a text type */
+function studioPictureTextTypeFocus(textType) {
+  if (textType === 'above') return 'before';
+  if (textType === 'below') return 'after';
+  if (textType === 'extra') return 'extra-0';
+  return 'caption';
+}
+
+/** Open the actions of one text type: edit, or show/hide that type */
+function openStudioTextActionMenu(anchorButton) {
+  var wasOpenForThisButton = !!studioTextActionMenuElement && studioTextActionMenuAnchor === anchorButton;
+  closeStudioTextActionMenu();
+  closeStudioPictureMoreMenu();
+  if (!anchorButton || wasOpenForThisButton) return;
+  var textType = anchorButton.getAttribute('data-sd-text-menu');
+  var imageIndex = parseInt(anchorButton.getAttribute('data-sd-text-menu-image'), 10);
+  var image = editingStudyDocImages[imageIndex];
+  if (!image || !STUDIO_PICTURE_TEXT_TYPE_LABELS[textType]) return;
+  var isHidden = isStudioPictureTextTypeHidden(image, textType);
+  var typeLabel = STUDIO_PICTURE_TEXT_TYPE_LABELS[textType];
+  var menu = document.createElement('div');
+  menu.className = 'sd-picture-more-popover sd-text-action-menu';
+  menu.setAttribute('role', 'menu');
+  menu.setAttribute('aria-label', typeLabel + ' actions');
+  menu.innerHTML =
+    '<div class="sd-picture-more-heading">' + esc(typeLabel) + '</div>' +
+    '<button type="button" role="menuitem" data-sd-text-action="edit">' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">✏️</span><span>Edit</span></button>' +
+    '<button type="button" role="menuitem" data-sd-text-action="toggle">' +
+      '<span class="sd-picture-more-icon" aria-hidden="true">' + (isHidden ? '👁' : '🙈') + '</span>' +
+      '<span>' + (isHidden ? 'Show this text' : 'Hide this text') + '</span></button>';
+  menu.style.visibility = 'hidden';
+  document.body.appendChild(menu);
+  var anchorRect = anchorButton.getBoundingClientRect();
+  var menuRect = menu.getBoundingClientRect();
+  var left = Math.max(8, Math.min(anchorRect.right - menuRect.width, window.innerWidth - menuRect.width - 8));
+  var top = anchorRect.bottom + 6;
+  if (top + menuRect.height > window.innerHeight - 8) top = Math.max(8, anchorRect.top - menuRect.height - 6);
+  menu.style.left = Math.round(left) + 'px';
+  menu.style.top = Math.round(top) + 'px';
+  menu.style.visibility = 'visible';
+  var firstMenuItem = menu.querySelector('button');
+  if (firstMenuItem && firstMenuItem.focus) firstMenuItem.focus();
+  menu.addEventListener('click', function(event) {
+    var actionButton = event.target && event.target.closest ? event.target.closest('[data-sd-text-action]') : null;
+    if (!actionButton) return;
+    var action = actionButton.getAttribute('data-sd-text-action');
+    closeStudioTextActionMenu();
+    if (action === 'edit') {
+      openStudioPictureTextEditor(imageIndex, studioPictureTextTypeFocus(textType));
+      return;
+    }
+    setStudioPictureTextTypeHidden(image, textType, !isHidden);
+    renderStudyDocImageGallery();
+    tool.notify(isHidden
+      ? typeLabel + ' shown again.'
+      : typeLabel + ' hidden - a chip stays in place, so you can show it again from its ⋯ menu.', 'info');
+  });
+  studioTextActionMenuElement = menu;
+  studioTextActionMenuAnchor = anchorButton;
+}
+
 
 /** Switch a picture between Real (use directly) and Source (needs a generated version) */
 function toggleStudioImageRole(imageIndex) {
@@ -17883,13 +19890,6 @@ function discardStudioImageCandidate(imageIndex) {
   tool.notify('Candidate discarded. The reference picture and the accepted version are unchanged.', 'info');
 }
 
-/** Legacy helper: store a generated result and accept it in one step */
-function applyGeneratedVersionToStudioImage(imageIndex, generatedPicture, generatedPromptText) {
-  if (applyCandidateVersionToStudioImage(imageIndex, generatedPicture, generatedPromptText)) {
-    acceptStudioImageCandidate(imageIndex);
-  }
-}
-
 /** Upload one generated version ('accepted' or 'candidate') so the lesson stores a hosted URL */
 function uploadStudioVersionToStorage(imageIndex, version, onDone) {
   var image = editingStudyDocImages[imageIndex];
@@ -17921,11 +19921,6 @@ function uploadStudioVersionToStorage(imageIndex, version, onDone) {
   });
 }
 
-/** Legacy name kept for older callers */
-function uploadStudioGeneratedImageToStorage(imageIndex, onDone) {
-  uploadStudioVersionToStorage(imageIndex, 'accepted', onDone);
-}
-
 function openStudioModal(title, bodyHtml, extraModalClass) {
   closeStudioModal();
   var overlay = document.createElement('div');
@@ -17943,6 +19938,8 @@ function openStudioModal(title, bodyHtml, extraModalClass) {
 
 function closeStudioModal() {
   studioImageViewIndex = null;
+  // The picture text editor may own a zoom viewer and its document keys.
+  teardownStudioPictureZoom();
   // Any popup that closed also ends the page preview session.
   referencePreviewPageNumber = 0;
   // The crop tool owns a rendered page, pointer listeners and a PDF document;
@@ -17953,8 +19950,8 @@ function closeStudioModal() {
 }
 
 /** Apply one authoring edit to a picture record.
- *  The full “Text and context” popup and the inline editor under the
- *  related-content lines both call this, so both save identical fields. */
+ *  The picture text popup is the only caller, so every field is saved
+ *  through this single writer. */
 function applyStudioPictureContentChanges(image, updatedContent, previousContent) {
   if (!image || !updatedContent || !previousContent) return;
   var newTextBlocks = Array.isArray(updatedContent.textBlocks) ? updatedContent.textBlocks : [];
@@ -17995,300 +19992,6 @@ function applyStudioPictureContentChanges(image, updatedContent, previousContent
   persistStudioImages();
   renderStudyDocImageGallery();
   autoSaveCurrentLesson();
-}
-
-/** Open or close the editor that sits directly under a picture's
- *  related-content lines. focusField selects the first field to edit. */
-function setStudioPictureInlineEditorOpen(imageIndex, shouldOpen, focusField) {
-  var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
-  if (!editor) return;
-  editor.hidden = !shouldOpen;
-  var toggleButtons = document.querySelectorAll('[data-sd-inline-edit="' + imageIndex + '"]');
-  for (var toggleIndex = 0; toggleIndex < toggleButtons.length; toggleIndex++) {
-    toggleButtons[toggleIndex].setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
-  }
-  if (!shouldOpen) return;
-  var focusTarget = editor.querySelector('[data-sd-inline-input="' + (focusField || 'texts') + '"]');
-  if (!focusTarget) return;
-  focusTarget.focus();
-  if (focusTarget.select && focusTarget.tagName !== 'TEXTAREA') focusTarget.select();
-}
-
-/** Put the inline fields back to the values stored on the picture. */
-function resetStudioPictureInlineEditorFields(imageIndex) {
-  var image = editingStudyDocImages[imageIndex];
-  var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
-  if (!image || !editor) return;
-  var storedValues = {
-    caption: image.caption || '',
-    captionPlacement: normalizeStudioPictureTextPlacement(image.captionPlacement),
-    texts: studioPictureTextBlocks(image).join('\n\n'),
-    before: image.contextBefore || '',
-    after: image.contextAfter || ''
-  };
-  for (var fieldName in storedValues) {
-    if (!Object.prototype.hasOwnProperty.call(storedValues, fieldName)) continue;
-    var field = editor.querySelector('[data-sd-inline-input="' + fieldName + '"]');
-    if (field) field.value = storedValues[fieldName];
-  }
-}
-
-/** Save the caption, inside text and above/below explanations edited
- *  directly in the picture row, without opening the full editor. */
-function saveStudioPictureInlineEditor(imageIndex) {
-  var image = editingStudyDocImages[imageIndex];
-  var editor = document.querySelector('[data-sd-inline-editor="' + imageIndex + '"]');
-  if (!image || !editor) return;
-  var captionField = editor.querySelector('[data-sd-inline-input="caption"]');
-  var captionPlacementField = editor.querySelector('[data-sd-inline-input="captionPlacement"]');
-  var textsField = editor.querySelector('[data-sd-inline-input="texts"]');
-  var contextBeforeField = editor.querySelector('[data-sd-inline-input="before"]');
-  var contextAfterField = editor.querySelector('[data-sd-inline-input="after"]');
-  applyStudioPictureContentChanges(image, {
-    textBlocks: splitStudioTextBlocks(textsField ? textsField.value : ''),
-    caption: captionField ? captionField.value.trim().substring(0, 300) : '',
-    captionPlacement: captionPlacementField ? captionPlacementField.value : 'auto',
-    relatedTexts: image.relatedTexts || [],
-    contextBefore: normalizeStudioPictureContextText(contextBeforeField ? contextBeforeField.value : ''),
-    contextAfter: normalizeStudioPictureContextText(contextAfterField ? contextAfterField.value : ''),
-    anchorHeading: image.anchorHeading || '',
-    relatedHtml: image.relatedHtml || '',
-    textSource: image.imageTextSource || ''
-  }, {
-    texts: studioPictureTextBlocks(image).join('\n\n'),
-    caption: image.caption || '',
-    captionPlacement: image.captionPlacement || 'auto',
-    relatedTexts: image.relatedTexts || [],
-    contextBefore: image.contextBefore || '',
-    contextAfter: image.contextAfter || '',
-    relatedHtml: image.relatedHtml || ''
-  });
-  tool.notify('Picture text and context saved ✅', 'success');
-}
-
-/** Edit the text inside a picture and the explanation around it.
- *  This is the author-facing half of the three-layer picture model. */
-function openStudioPictureTextDialog(imageIndex) {
-  var image = editingStudyDocImages[imageIndex];
-  if (!image) return;
-  normalizeStudioPictureRecord(image);
-  var textBlocks = studioPictureTextBlocks(image);
-  var originalTexts = textBlocks.join('\n\n');
-  var originalCaption = image.caption || '';
-  var originalCaptionPlacement = normalizeStudioPictureTextPlacement(image.captionPlacement);
-  var originalRelatedTexts = studioPictureRelatedTexts(image);
-  var originalContextBefore = image.contextBefore || '';
-  var originalContextAfter = image.contextAfter || '';
-  var originalRelatedHtml = image.relatedHtml || '';
-  var imageTextSource = image.imageTextSource || (textBlocks.length ? 'ocr' : '');
-  var bodyHtml =
-    '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Text inside the picture <span class="sd-muted">(' + textBlocks.length + ' block' + (textBlocks.length === 1 ? '' : 's') + ')</span></div>' +
-      '<div class="sd-modal-hint">One block per paragraph, speech bubble or label. Leave a blank line between separate texts. OCR fills this automatically; correct anything it misread.</div>' +
-      '<textarea class="form-input form-textarea" id="sd-pic-texts-input" rows="7" spellcheck="true" placeholder="First text block&#10;&#10;Second text block">' + esc(textBlocks.join('\n\n')) + '</textarea>' +
-      '<div class="sd-pic-text-inline">' +
-        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-text-ocr">🔍 Read text with OCR</button>' +
-        '<span class="sd-modal-hint" id="sd-pic-text-status"></span>' +
-      '</div>' +
-    '</div>' +
-    '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Primary caption</div>' +
-      '<div class="sd-modal-hint">The main line that belongs to the figure. It becomes the figcaption and the alt-text source. Extra texts below are separate labels or notes, not the caption.</div>' +
-      '<textarea class="form-input form-textarea" id="sd-pic-caption-input" rows="2" spellcheck="true">' + esc(originalCaption) + '</textarea>' +
-      '<label class="sd-modal-label sd-modal-label-spaced" for="sd-pic-caption-placement">Caption placement</label>' +
-      '<select class="form-input" id="sd-pic-caption-placement">' + studioPicturePlacementOptionsHtml(originalCaptionPlacement) + '</select>' +
-      '<div class="sd-modal-hint">Where this caption sits relative to the picture. Auto lets the layout decide; choose a side when the source puts the caption at a specific edge.</div>' +
-    '</div>' +
-    '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Extra texts around the image <span class="sd-muted">(optional)</span></div>' +
-      '<div class="sd-modal-hint">These are not captions. Add a label under one panel, a connector such as “or”, or a side note. Every text keeps its own position so the generated layout preserves the relation.</div>' +
-      '<div class="sd-related-text-list" data-sd-related-texts id="sd-pic-related-texts-list"></div>' +
-      '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-add-related-text">+ Add extra text</button>' +
-    '</div>' +
-    '<div class="sd-modal-section sd-pic-rich">' +
-      '<div class="sd-modal-label">Rich HTML content <span class="sd-muted">(optional)</span></div>' +
-      '<div class="sd-modal-hint">Use HTML when the related content needs a layout - for example two choices side by side, a table or a list. The plain text above stays the OCR and alt-text source; this HTML is the visual layout and the structure hint sent to the generator.</div>' +
-      '<div class="sd-pic-rich-toolbar">' +
-        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-from-text">↧ From text blocks</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-two-options">⇆ Two options</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-from-related">⇥ From related texts</button>' +
-        '<button type="button" class="btn btn-sm btn-outline" id="sd-pic-rich-clear">Clear</button>' +
-        '<span class="sd-pic-rich-status" id="sd-pic-rich-status"></span>' +
-      '</div>' +
-      '<textarea class="form-input form-textarea sd-pic-rich-input" id="sd-pic-related-html" rows="6" spellcheck="false" placeholder="&lt;table&gt;&lt;tr&gt;&lt;td&gt;Don\'t say anything&lt;/td&gt;&lt;td&gt;Ask him to buckle up?&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;">' + esc(originalRelatedHtml) + '</textarea>' +
-      '<div class="sd-pic-rich-preview-label">Preview</div>' +
-      '<div class="sd-pic-rich-preview" id="sd-pic-rich-preview"></div>' +
-    '</div>' +
-    '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Above text (placement anchor)</div>' +
-      '<div class="sd-modal-hint">Body text before the picture. The figure is placed after the paragraph that ends with this text; it never becomes the caption.</div>' +
-      '<textarea class="form-input form-textarea" id="sd-pic-context-before-input" rows="3" spellcheck="true">' + esc(originalContextBefore) + '</textarea>' +
-    '</div>' +
-    '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Below text (placement anchor)</div>' +
-      '<div class="sd-modal-hint">Body text after the picture. The figure is placed before the paragraph that begins with this text; it never becomes the caption.</div>' +
-      '<textarea class="form-input form-textarea" id="sd-pic-context-after-input" rows="3" spellcheck="true">' + esc(originalContextAfter) + '</textarea>' +
-    '</div>' +
-    '<div class="sd-modal-section">' +
-      '<div class="sd-modal-label">Nearest heading</div>' +
-      '<div class="sd-modal-hint">The section the picture belongs to. It helps the generator place the figure in the right part of the document.</div>' +
-      '<input class="form-input" id="sd-pic-heading-input" type="text" value="' + esc(image.anchorHeading || '') + '">' +
-    '</div>' +
-    '<div class="sd-modal-actions">' +
-      '<button type="button" class="btn btn-outline" data-sd-close>Cancel</button>' +
-      '<button type="button" class="btn btn-primary" id="sd-pic-text-save">💾 Save text &amp; context</button>' +
-    '</div>';
-  openStudioModal('📝 Text and context of "' + (image.name || 'picture') + '"', bodyHtml, 'sd-pic-text-modal');
-  var textsInput = el('sd-pic-texts-input');
-  var captionInput = el('sd-pic-caption-input');
-  var captionPlacementInput = el('sd-pic-caption-placement');
-  var relatedTextsList = el('sd-pic-related-texts-list');
-  renderStudioRelatedTextRows(relatedTextsList, originalRelatedTexts);
-  bindStudioRelatedTextRows(relatedTextsList, el('sd-pic-add-related-text'));
-  var contextBeforeInput = el('sd-pic-context-before-input');
-  var contextAfterInput = el('sd-pic-context-after-input');
-  var headingInput = el('sd-pic-heading-input');
-  var richHtmlInput = el('sd-pic-related-html');
-  var richPreview = el('sd-pic-rich-preview');
-  var richStatus = el('sd-pic-rich-status');
-  var statusElement = el('sd-pic-text-status');
-  var ocrButton = el('sd-pic-text-ocr');
-  var saveButton = el('sd-pic-text-save');
-  function renderRichHtmlPreview() {
-    if (!richPreview) return;
-    var rawHtml = richHtmlInput ? richHtmlInput.value : '';
-    var safeHtml = sanitizeStudioRelatedHtml(rawHtml);
-    if (safeHtml) {
-      richPreview.innerHTML = safeHtml;
-      richPreview.classList.remove('is-empty');
-    } else {
-      richPreview.innerHTML = '<span class="sd-pic-rich-empty">No HTML layout yet. Use “From text blocks” or write your own.</span>';
-      richPreview.classList.add('is-empty');
-    }
-    if (richStatus) {
-      richStatus.textContent = rawHtml.trim() ? 'Preview only - unsafe tags and attributes are removed on save.' : '';
-    }
-  }
-  if (richHtmlInput) richHtmlInput.addEventListener('input', renderRichHtmlPreview);
-  var richFromTextButton = el('sd-pic-rich-from-text');
-  if (richFromTextButton) {
-    richFromTextButton.addEventListener('click', function() {
-      var starterHtml = buildStudioRelatedHtmlFromTextBlocks(splitStudioTextBlocks(textsInput ? textsInput.value : ''));
-      if (!starterHtml) {
-        if (richStatus) richStatus.textContent = 'Add at least one text block first.';
-        return;
-      }
-      if (richHtmlInput) richHtmlInput.value = starterHtml;
-      renderRichHtmlPreview();
-      if (richStatus) richStatus.textContent = 'Starter layout created. Edit it freely, then save.';
-    });
-  }
-  var richTwoOptionsButton = el('sd-pic-rich-two-options');
-  if (richTwoOptionsButton) {
-    richTwoOptionsButton.addEventListener('click', function() {
-      var twoOptionHtml = buildStudioTwoOptionHtml(splitStudioTextBlocks(textsInput ? textsInput.value : ''));
-      if (!twoOptionHtml) {
-        if (richStatus) richStatus.textContent = 'Add at least two text blocks first.';
-        return;
-      }
-      if (richHtmlInput) richHtmlInput.value = twoOptionHtml;
-      renderRichHtmlPreview();
-      if (richStatus) richStatus.textContent = 'Two-option layout created - both choices are side by side.';
-    });
-  }
-  var richFromRelatedButton = el('sd-pic-rich-from-related');
-  if (richFromRelatedButton) {
-    richFromRelatedButton.addEventListener('click', function() {
-      var captionText = captionInput ? captionInput.value.trim().substring(0, 300) : '';
-      var captionPlacement = normalizeStudioPictureTextPlacement(captionPlacementInput ? captionPlacementInput.value : 'auto');
-      var positionedTexts = [];
-      if (captionText && captionPlacement !== 'auto') {
-        positionedTexts.push({ text: captionText, placement: captionPlacement });
-      }
-      positionedTexts = positionedTexts.concat(readStudioRelatedTextRows(relatedTextsList));
-      if (!positionedTexts.length && captionText) {
-        positionedTexts.push({ text: captionText, placement: 'auto' });
-      }
-      var positionedHtml = buildStudioPositionedRelatedHtml(positionedTexts);
-      if (!positionedHtml) {
-        if (richStatus) richStatus.textContent = 'Add a caption or at least one related text first.';
-        return;
-      }
-      if (richHtmlInput) richHtmlInput.value = positionedHtml;
-      renderRichHtmlPreview();
-      if (richStatus) richStatus.textContent = 'Layout created from the related texts - edit it freely, then save.';
-    });
-  }
-  var richClearButton = el('sd-pic-rich-clear');
-  if (richClearButton) {
-    richClearButton.addEventListener('click', function() {
-      if (richHtmlInput) richHtmlInput.value = '';
-      renderRichHtmlPreview();
-    });
-  }
-  renderRichHtmlPreview();
-  if (ocrButton) {
-    ocrButton.addEventListener('click', function() {
-      if (!ocrEngineAvailable()) {
-        if (statusElement) statusElement.textContent = 'OCR is not enabled for this tool (allowOcr must be on).';
-        return;
-      }
-      ocrButton.disabled = true;
-      if (statusElement) statusElement.textContent = '⏳ Reading the picture…';
-      ocrGalleryImage(image, function(ocrError, recognizedText, recognizedBlocks) {
-        ocrButton.disabled = false;
-        if (ocrError && !recognizedText) {
-          if (statusElement) statusElement.textContent = '❌ ' + ocrError;
-          return;
-        }
-        var readBlocks = (Array.isArray(recognizedBlocks) && recognizedBlocks.length)
-          ? splitStudioTextBlocks(recognizedBlocks)
-          : splitStudioTextBlocks(recognizedText);
-        if (!readBlocks.length) {
-          if (statusElement) statusElement.textContent = 'No text was found inside this picture.';
-          return;
-        }
-        if (textsInput) textsInput.value = readBlocks.join('\n\n');
-        imageTextSource = 'ocr';
-        if (statusElement) {
-          statusElement.textContent = '✅ ' + readBlocks.length + ' text block(s) read. Review the text, then save.';
-        }
-      });
-    });
-  }
-  if (saveButton) {
-    saveButton.addEventListener('click', function() {
-      var newTextBlocks = splitStudioTextBlocks(textsInput ? textsInput.value : '');
-      var newCaption = captionInput ? captionInput.value.trim().substring(0, 300) : '';
-      var newCaptionPlacement = normalizeStudioPictureTextPlacement(captionPlacementInput ? captionPlacementInput.value : 'auto');
-      var newRelatedTexts = readStudioRelatedTextRows(relatedTextsList);
-      var newContextBefore = contextBeforeInput ? normalizeStudioPictureContextText(contextBeforeInput.value) : '';
-      var newContextAfter = contextAfterInput ? normalizeStudioPictureContextText(contextAfterInput.value) : '';
-      var newHeading = headingInput ? headingInput.value.trim().substring(0, 300) : '';
-      var newRelatedHtml = sanitizeStudioRelatedHtml(richHtmlInput ? richHtmlInput.value : '');
-      applyStudioPictureContentChanges(image, {
-        textBlocks: newTextBlocks,
-        caption: newCaption,
-        captionPlacement: newCaptionPlacement,
-        relatedTexts: newRelatedTexts,
-        contextBefore: newContextBefore,
-        contextAfter: newContextAfter,
-        anchorHeading: newHeading,
-        relatedHtml: newRelatedHtml,
-        textSource: imageTextSource
-      }, {
-        texts: originalTexts,
-        caption: originalCaption,
-        captionPlacement: originalCaptionPlacement,
-        relatedTexts: originalRelatedTexts,
-        contextBefore: originalContextBefore,
-        contextAfter: originalContextAfter,
-        relatedHtml: originalRelatedHtml
-      });
-      closeStudioModal();
-      tool.notify('Picture text and context saved ✅', 'success');
-    });
-  }
 }
 
 /** Picture shown in the image viewer (-1 when the viewer is closed) */
@@ -18338,7 +20041,7 @@ function openStudioImageView(imageIndex) {
       '<button type="button" class="btn btn-outline" data-sd-view-open>↗ Open Reference</button>' +
       (acceptedSrc ? '<button type="button" class="btn btn-outline" data-sd-view-open-accepted>↗ Open Accepted</button>' : '') +
       '<button type="button" class="btn btn-outline" data-sd-view-download>⬇ Download Reference</button>' +
-      '<button type="button" class="btn btn-outline" data-sd-view-pictext>📝 Text &amp; context</button>' +
+      '<button type="button" class="btn btn-outline" data-sd-view-pictext>✏️ Edit text</button>' +
       '<button type="button" class="btn btn-outline" data-sd-view-chat>💬 Chat</button>' +
       (candidateSrc ? '<button type="button" class="btn btn-outline" data-sd-view-accept>✅ Accept candidate</button>' : '') +
       (candidateSrc ? '<button type="button" class="btn btn-outline" data-sd-view-discard>🗑 Discard candidate</button>' : '') +
@@ -18363,7 +20066,7 @@ function openStudioImageView(imageIndex) {
   var chatButton = modalBody.querySelector('[data-sd-view-chat]');
   if (chatButton) chatButton.addEventListener('click', function() { openStudioImageChat(imageIndex); });
   var pictureTextButton = modalBody.querySelector('[data-sd-view-pictext]');
-  if (pictureTextButton) pictureTextButton.addEventListener('click', function() { openStudioPictureTextDialog(imageIndex); });
+  if (pictureTextButton) pictureTextButton.addEventListener('click', function() { openStudioPictureTextEditor(imageIndex, 'caption'); });
   var acceptButton = modalBody.querySelector('[data-sd-view-accept]');
   if (acceptButton) acceptButton.addEventListener('click', function() {
     acceptStudioImageCandidate(imageIndex);
@@ -18380,40 +20083,6 @@ function openStudioImageView(imageIndex) {
 
 /* ── Studio actions: upload, extract, generate ── */
 /** Upload dialog: choose the document type, then pick the file */
-/** Gate in front of every way a document enters a lesson: the author must
- *  confirm that using it raises no copyright issue. Outside / third-party
- *  source material belongs in the curriculum Reference documents instead. */
-function confirmLessonDocumentCopyright(onConfirmed) {
-  openStudioModal('📋 Before this document is added',
-    '<div class="sd-modal-section">' +
-      '<label class="sd-choice-row"><input type="checkbox" id="sd-copyright-confirm">' +
-        '<span><strong>I confirm this document can be used in this lesson without a copyright issue</strong> - ' +
-        'it is our own material, licensed for us, or in the public domain.</span></label>' +
-      '<div class="sd-modal-hint">Do not add a document you are not allowed to publish. ' +
-        'Outside or third-party source material belongs in <strong>📚 Reference documents</strong> ' +
-        '(curriculum level): upload it there once, prepare the parts, then send them to this lesson.</div>' +
-    '</div>' +
-    '<div class="sd-modal-actions">' +
-      '<button type="button" class="btn btn-outline" data-sd-close>Cancel</button>' +
-      '<button type="button" class="btn btn-primary" id="sd-copyright-continue" disabled style="opacity:0.55">Continue</button>' +
-    '</div>');
-  var confirmCheckbox = el('sd-copyright-confirm');
-  var continueButton = el('sd-copyright-continue');
-  if (confirmCheckbox && continueButton) {
-    confirmCheckbox.addEventListener('change', function() {
-      continueButton.disabled = !this.checked;
-      continueButton.style.opacity = this.checked ? '' : '0.55';
-    });
-  }
-  if (continueButton) {
-    continueButton.addEventListener('click', function() {
-      if (confirmCheckbox && !confirmCheckbox.checked) return;
-      closeStudioModal();
-      if (onConfirmed) onConfirmed();
-    });
-  }
-}
-
 function openUploadDocumentDialog() {
   var typeKeys = ['presentation', 'studyDoc', 'worksheet', 'answerKey', 'htmlDoc'];
   var optionsHtml = typeKeys.map(function(t) {
@@ -18508,6 +20177,489 @@ function addStudyDocImageDirectly() {
    is dragged on it with the mouse, and exactly those pixels become a gallery
    picture - with the same page anchor, CMS upload and save path as an
    automatically captured picture. */
+/** Union of two page rectangles (used when comparison panels are merged) */
+function studioRectUnion(firstRect, secondRect) {
+  var unionLeft = Math.min(firstRect.left, secondRect.left);
+  var unionTop = Math.min(firstRect.top, secondRect.top);
+  var unionRight = Math.max(firstRect.left + firstRect.width, secondRect.left + secondRect.width);
+  var unionBottom = Math.max(firstRect.top + firstRect.height, secondRect.top + secondRect.height);
+  return {
+    left: unionLeft,
+    top: unionTop,
+    width: Math.max(1, unionRight - unionLeft),
+    height: Math.max(1, unionBottom - unionTop)
+  };
+}
+
+/* Words that compare two panels: English and Turkish. */
+var STUDIO_COMPARISON_CUE_PATTERN = /(^|[^a-z0-9])(or|left|right|option|options|before|after|versus|vs|correct|wrong|veya|sol|sağ|seçenek|seçenekler|önce|sonra|doğru|yanlış)([^a-z0-9]|$)/i;
+
+/** True when the page text or the model's own notes between/below two
+ *  regions compare them (left/right, option 1/2, before/after, "or", ...). */
+function studioComparisonCueNearRegions(firstRegion, secondRegion, pageLines, pageWidth) {
+  var unionRect = studioRectUnion(firstRegion.rect, secondRegion.rect);
+  var bandTop = unionRect.top - unionRect.height * 0.2;
+  var bandBottom = unionRect.top + unionRect.height + Math.max(48, unionRect.height * 0.6);
+  var horizontalMargin = Math.max(12, Math.round(pageWidth * 0.02));
+  var textParts = [];
+  var pageLinesSafe = pageLines || [];
+  for (var lineIndex = 0; lineIndex < pageLinesSafe.length; lineIndex++) {
+    var pageLine = pageLinesSafe[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : pageLine.left + 1;
+    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : pageLine.top + 1;
+    var lineCenterX = (pageLine.left + lineRight) / 2;
+    var lineCenterY = (pageLine.top + lineBottom) / 2;
+    if (lineCenterX < unionRect.left - horizontalMargin || lineCenterX > unionRect.left + unionRect.width + horizontalMargin) continue;
+    if (lineCenterY < bandTop || lineCenterY > bandBottom) continue;
+    textParts.push(pageLine.text);
+    if (textParts.length >= 12) break;
+  }
+  function addRegionText(region) {
+    if (!region) return;
+    if (region.caption) textParts.push(String(region.caption));
+    var regionNotes = Array.isArray(region.notes) ? region.notes : [];
+    for (var noteIndex = 0; noteIndex < regionNotes.length; noteIndex++) {
+      var noteItem = regionNotes[noteIndex];
+      var noteText = (noteItem && typeof noteItem === 'object') ? noteItem.text : noteItem;
+      if (noteText) textParts.push(String(noteText));
+    }
+  }
+  addRegionText(firstRegion);
+  addRegionText(secondRegion);
+  if (!textParts.length) return false;
+  return STUDIO_COMPARISON_CUE_PATTERN.test(textParts.join(' '));
+}
+
+/** Two regions that are the panels of ONE comparison figure */
+function studioRegionPairIsComparison(firstRegion, secondRegion, pageLines, pageWidth) {
+  var firstRect = firstRegion && firstRegion.rect;
+  var secondRect = secondRegion && secondRegion.rect;
+  if (!firstRect || !secondRect) return false;
+  var minHeight = Math.min(firstRect.height, secondRect.height);
+  if (minHeight < 40) return false;
+  var overlapTop = Math.max(firstRect.top, secondRect.top);
+  var overlapBottom = Math.min(firstRect.top + firstRect.height, secondRect.top + secondRect.height);
+  if ((overlapBottom - overlapTop) < minHeight * 0.5) return false;
+  var horizontalGap = Math.max(
+    secondRect.left - (firstRect.left + firstRect.width),
+    firstRect.left - (secondRect.left + secondRect.width)
+  );
+  if (horizontalGap > Math.max(32, Math.round(pageWidth * 0.05))) return false;
+  var unionRect = studioRectUnion(firstRect, secondRect);
+  if (unionRect.width > pageWidth * 0.92) return false;
+  if (Math.max(firstRect.height, secondRect.height) > minHeight * 2.2) return false;
+  var topsAligned = Math.abs(firstRect.top - secondRect.top) <= minHeight * 0.5;
+  var bottomsAligned = Math.abs((firstRect.top + firstRect.height) - (secondRect.top + secondRect.height)) <= minHeight * 0.5;
+  if (!topsAligned && !bottomsAligned) return false;
+  return studioComparisonCueNearRegions(firstRegion, secondRegion, pageLines, pageWidth);
+}
+
+/** Merge side-by-side comparison panels into ONE detected area. The model is
+ *  told to return one box, but when it returns two boxes and the text between
+ *  or below them compares them, the areas are combined here. */
+function mergeComparisonPictureRegions(detectedRegions, pageLines, pageWidth) {
+  var regions = (detectedRegions || []).slice();
+  var mergedInPass = true;
+  var mergePass = 0;
+  while (mergedInPass && mergePass < 4) {
+    mergedInPass = false;
+    mergePass++;
+    for (var firstIndex = 0; firstIndex < regions.length && !mergedInPass; firstIndex++) {
+      for (var secondIndex = firstIndex + 1; secondIndex < regions.length; secondIndex++) {
+        if (!studioRegionPairIsComparison(regions[firstIndex], regions[secondIndex], pageLines, pageWidth)) continue;
+        var firstRegion = regions[firstIndex];
+        var secondRegion = regions[secondIndex];
+        var mergedCaption = firstRegion.caption || secondRegion.caption || '';
+        regions[firstIndex] = {
+          rect: studioRectUnion(firstRegion.rect, secondRegion.rect),
+          caption: mergedCaption,
+          kind: (firstRegion.kind && firstRegion.kind === secondRegion.kind) ? firstRegion.kind : (firstRegion.kind || secondRegion.kind || ''),
+          confidence: Math.min(firstRegion.confidence || 0, secondRegion.confidence || 0),
+          notes: (firstRegion.notes || []).concat(secondRegion.notes || []),
+          insideText: [firstRegion.insideText, secondRegion.insideText].filter(function (textValue) { return !!textValue; }).join('\n\n'),
+          captionPlacement: firstRegion.captionPlacement || secondRegion.captionPlacement || 'auto',
+          refined: true,
+          combinedCount: (firstRegion.combinedCount || 1) + (secondRegion.combinedCount || 1)
+        };
+        regions.splice(secondIndex, 1);
+        mergedInPass = true;
+        break;
+      }
+    }
+  }
+  return regions;
+}
+
+/** Manual escape hatch: merge every AI area on the page into one picture */
+function combineStudioCropDetectedAreas() {
+  var state = studioCropState;
+  if (!state || !Array.isArray(state.aiDetectedRegions) || state.aiDetectedRegions.length < 2) return;
+  var combinedRect = null;
+  var combinedCaption = '';
+  var combinedNotes = [];
+  var combinedInsideParts = [];
+  var combinedCaptionPlacement = 'auto';
+  var combinedKindValues = {};
+  var combinedConfidence = 1;
+  var combinedCount = 0;
+  for (var regionIndex = 0; regionIndex < state.aiDetectedRegions.length; regionIndex++) {
+    var aiRegion = state.aiDetectedRegions[regionIndex];
+    if (!aiRegion || !aiRegion.rect) continue;
+    combinedRect = combinedRect ? studioRectUnion(combinedRect, aiRegion.rect) : {
+      left: aiRegion.rect.left,
+      top: aiRegion.rect.top,
+      width: aiRegion.rect.width,
+      height: aiRegion.rect.height
+    };
+    if (!combinedCaption && aiRegion.caption) combinedCaption = aiRegion.caption;
+    if (Array.isArray(aiRegion.notes)) combinedNotes = combinedNotes.concat(aiRegion.notes);
+    if (aiRegion.insideText) combinedInsideParts.push(aiRegion.insideText);
+    if (combinedCaptionPlacement === 'auto' && aiRegion.captionPlacement && aiRegion.captionPlacement !== 'auto') combinedCaptionPlacement = aiRegion.captionPlacement;
+    if (aiRegion.kind) combinedKindValues[aiRegion.kind] = true;
+    combinedConfidence = Math.min(combinedConfidence, aiRegion.confidence || 0);
+    combinedCount += (aiRegion.combinedCount || 1);
+  }
+  if (!combinedRect) return;
+  var combinedKindList = Object.keys(combinedKindValues);
+  state.aiDetectedRegions = [{
+    rect: combinedRect,
+    caption: combinedCaption,
+    kind: combinedKindList.length === 1 ? combinedKindList[0] : '',
+    confidence: combinedConfidence,
+    notes: combinedNotes,
+    insideText: combinedInsideParts.join('\n\n'),
+    captionPlacement: combinedCaptionPlacement,
+    refined: false,
+    combinedCount: combinedCount
+  }];
+  renderStudioCropDetectedPictures();
+  setStudioCropStatus('✅ Combined ' + combinedCount + ' AI areas into one picture. Click it to use the area.', 'ok');
+}
+
+/** A model box that covers several embedded pictures: a comparison figure
+ *  (left/right options, before/after, A/B) stays ONE picture; a grid of
+ *  independent pictures is split. The cue comes from the page text between or
+ *  below the panels, or from the notes the model reported. */
+function studioVisionRegionGroupIsComparison(pictureRegions, visionRegion, relatedNotes, pageLines, pageWidth) {
+  if (!pictureRegions || pictureRegions.length < 2) return false;
+  var sortedRegions = pictureRegions.slice().sort(function(firstRegion, secondRegion) {
+    return firstRegion.left - secondRegion.left;
+  });
+  var firstRegion = sortedRegions[0];
+  var lastRegion = sortedRegions[sortedRegions.length - 1];
+  var firstPanel = {
+    rect: { left: firstRegion.left, top: firstRegion.top, width: firstRegion.width, height: firstRegion.height },
+    caption: (visionRegion && visionRegion.caption) ? String(visionRegion.caption) : '',
+    notes: relatedNotes || []
+  };
+  var lastPanel = {
+    rect: { left: lastRegion.left, top: lastRegion.top, width: lastRegion.width, height: lastRegion.height },
+    caption: '',
+    notes: []
+  };
+  return studioComparisonCueNearRegions(firstPanel, lastPanel, pageLines, pageWidth);
+}
+
+/** Picture areas found on the open crop page: AI answers first (they carry a
+ *  kind and a caption), then embedded images the PDF itself paints. Each one
+ *  is a one-click suggestion - the author still confirms the area. */
+function studioCropDetectedPictureList() {
+  var state = studioCropState;
+  var detectedPictures = [];
+  if (!state) return detectedPictures;
+  var aiRegions = Array.isArray(state.aiDetectedRegions) ? state.aiDetectedRegions : [];
+  var embeddedRegions = Array.isArray(state.pageEmbeddedRegions) ? state.pageEmbeddedRegions : [];
+  for (var aiIndex = 0; aiIndex < aiRegions.length; aiIndex++) {
+    var aiRegion = aiRegions[aiIndex];
+    if (!aiRegion || !aiRegion.rect) continue;
+    detectedPictures.push({
+      source: 'ai',
+      rect: aiRegion.rect,
+      caption: aiRegion.caption || '',
+      kind: aiRegion.kind || '',
+      confidence: aiRegion.confidence || 0,
+      captionPlacement: aiRegion.captionPlacement || 'auto',
+      notes: Array.isArray(aiRegion.notes) ? aiRegion.notes : [],
+      insideText: aiRegion.insideText || '',
+      refined: aiRegion.refined === true,
+      combinedCount: aiRegion.combinedCount || 1
+    });
+  }
+  for (var embeddedIndex = 0; embeddedIndex < embeddedRegions.length; embeddedIndex++) {
+    var embeddedRegion = embeddedRegions[embeddedIndex];
+    if (!embeddedRegion || embeddedRegion.isPageBackground) continue;
+    if (embeddedRegion.width < 40 || embeddedRegion.height < 40) continue;
+    var alreadyCovered = false;
+    for (var knownIndex = 0; knownIndex < detectedPictures.length; knownIndex++) {
+      var knownRect = detectedPictures[knownIndex].rect;
+      if (pictureRegionOverlapArea(embeddedRegion, knownRect) >= 0.7 ||
+          pictureRegionOverlapArea(knownRect, embeddedRegion) >= 0.7) alreadyCovered = true;
+    }
+    if (alreadyCovered) continue;
+    detectedPictures.push({
+      source: 'embedded',
+      rect: { left: embeddedRegion.left, top: embeddedRegion.top, width: embeddedRegion.width, height: embeddedRegion.height },
+      caption: '',
+      kind: '',
+      confidence: 0
+    });
+  }
+  detectedPictures.sort(function(firstPicture, secondPicture) {
+    return (secondPicture.rect.width * secondPicture.rect.height) - (firstPicture.rect.width * firstPicture.rect.height);
+  });
+  return detectedPictures.slice(0, 4);
+}
+
+/** The "Use a picture found on this page" chips under the picture area */
+function renderStudioCropDetectedPictures() {
+  var detectArea = el('sd-crop-detect');
+  var chipsContainer = el('sd-crop-detect-chips');
+  if (!detectArea || !chipsContainer) return;
+  var detectedPictures = studioCropDetectedPictureList();
+  if (!detectedPictures.length) {
+    detectArea.hidden = true;
+    chipsContainer.innerHTML = '';
+    return;
+  }
+  var chipsHtml = '';
+  for (var pictureIndex = 0; pictureIndex < detectedPictures.length; pictureIndex++) {
+    var detectedPicture = detectedPictures[pictureIndex];
+    var kindLabel = studioPictureKindLabel(detectedPicture.kind);
+    var chipParts = ['🖼 #' + (pictureIndex + 1), detectedPicture.rect.width + '×' + detectedPicture.rect.height];
+    if (kindLabel) chipParts.push(kindLabel);
+    chipsHtml += '<button type="button" class="sd-detect-chip" data-crop-use-detected="' + pictureIndex + '" title="' +
+      esc(detectedPicture.caption || 'Use this area on the page') + '">' +
+      '<span class="sd-detect-chip-main">' + esc(chipParts.join(' · ')) + '</span>' +
+      (detectedPicture.caption ? '<span class="sd-detect-chip-caption">' + esc(String(detectedPicture.caption).substring(0, 90)) + '</span>' : '') +
+    '</button>';
+  }
+  chipsContainer.innerHTML = chipsHtml;
+  var combineButton = el('sd-crop-combine-detected');
+  var aiRegionCount = (studioCropState && Array.isArray(studioCropState.aiDetectedRegions)) ? studioCropState.aiDetectedRegions.length : 0;
+  if (combineButton) {
+    combineButton.hidden = aiRegionCount < 2;
+    combineButton.textContent = '⊞ Combine the ' + aiRegionCount + ' AI areas into one picture';
+  }
+  detectArea.hidden = false;
+}
+
+/** Remove one printed line from an above/below field when the same line
+ *  becomes a positioned picture note (a line must not live in both layers). */
+function removeNoteTextFromCropField(fieldId, noteText) {
+  var field = el(fieldId);
+  if (!field) return false;
+  var fieldValue = String(field.value || '');
+  var noteValue = String(noteText || '').replace(/\s+/g, ' ').trim();
+  if (!fieldValue.trim() || !noteValue) return false;
+  var escapedNote = noteValue.replace(/[.*+?^{}()$|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  var matcher = new RegExp('(^|\\s)' + escapedNote + '(?=[\\s.,;:!?]|$)', 'i');
+  if (!matcher.test(fieldValue)) return false;
+  field.value = fieldValue.replace(matcher, ' ').replace(/\s+/g, ' ').trim();
+  return true;
+}
+
+/** Copy the caption, the notes and the inside text of an AI detected area into
+ *  the crop form. Only EMPTY fields are filled and a note that already exists
+ *  is not added twice; the copied strings are exactly what the model read, so
+ *  swapping a note's position never retypes it. */
+function applyStudioDetectedPictureTexts(detectedPicture) {
+  var result = { count: 0, notes: 0, inside: 0, caption: 0 };
+  if (!detectedPicture) return result;
+  var captionInput = el('sd-crop-edit-caption');
+  if (detectedPicture.caption && captionInput && !String(captionInput.value || '').trim()) {
+    captionInput.value = detectedPicture.caption;
+    var captionPlacementInput = el('sd-crop-edit-caption-placement');
+    if (captionPlacementInput && (!captionPlacementInput.value || captionPlacementInput.value === 'auto')) {
+      captionPlacementInput.value = normalizeStudioPictureTextPlacement(detectedPicture.captionPlacement);
+    }
+    result.caption = 1;
+    result.count++;
+  }
+  var detectedNotes = Array.isArray(detectedPicture.notes) ? detectedPicture.notes : [];
+  var noteList = el('sd-crop-related-text-list');
+  if (noteList && detectedNotes.length) {
+    var currentNotes = readStudioRelatedTextRows(noteList);
+    for (var noteIndex = 0; noteIndex < detectedNotes.length; noteIndex++) {
+      var noteItem = detectedNotes[noteIndex];
+      var noteText = String((noteItem && noteItem.text) || '').replace(/\s+/g, ' ').trim();
+      if (!noteText) continue;
+      var normalizedNote = normalizeStudioAiCompareText(noteText);
+      var noteAlreadyThere = false;
+      for (var existingIndex = 0; existingIndex < currentNotes.length; existingIndex++) {
+        if (normalizeStudioAiCompareText(currentNotes[existingIndex].text) === normalizedNote) noteAlreadyThere = true;
+      }
+      if (noteAlreadyThere) continue;
+      // The same printed line moves from the prose layer to a positioned note.
+      removeNoteTextFromCropField('sd-crop-edit-above', noteText);
+      removeNoteTextFromCropField('sd-crop-edit-below', noteText);
+      currentNotes.push({
+        text: noteText,
+        placement: normalizeStudioPictureTextPlacement(noteItem && noteItem.placement)
+      });
+      result.notes++;
+      result.count++;
+    }
+    if (result.notes > 0) renderStudioRelatedTextRows(noteList, currentNotes);
+  }
+  var insideInput = el('sd-crop-edit-inside');
+  if (insideInput && !String(insideInput.value || '').trim() && detectedPicture.insideText) {
+    var insideBlocks = splitStudioTextBlocks(detectedPicture.insideText);
+    if (insideBlocks.length) {
+      insideInput.value = insideBlocks.join('\n\n');
+      result.inside = insideBlocks.length;
+      result.count++;
+    }
+  }
+  if (result.count > 0) captureStudioCropContentEditorState();
+  return result;
+}
+
+/** Take a detected area as the crop, then read the text around it */
+function useStudioCropDetectedPicture(detectedIndex) {
+  var state = studioCropState;
+  if (!state || !state.pageCanvas) return;
+  var detectedPictures = studioCropDetectedPictureList();
+  var detectedPicture = detectedPictures[detectedIndex];
+  if (!detectedPicture) return;
+  var pageWidth = Math.max(1, state.pageCanvas.width);
+  var pageHeight = Math.max(1, state.pageCanvas.height);
+  // The model box is not pixel exact; the page pixels are, so the area is
+  // snapped to the picture edge before it becomes the selection. An AI area
+  // was already refined and trimmed, so it is used as it is.
+  var correctedRect = (detectedPicture.refined === true)
+    ? detectedPicture.rect
+    : refineStudioCropRect(state.pageCanvas, detectedPicture.rect);
+  state.selection = {
+    x: Math.max(0, Math.min(1, correctedRect.left / pageWidth)),
+    y: Math.max(0, Math.min(1, correctedRect.top / pageHeight)),
+    width: Math.max(0.002, Math.min(1, correctedRect.width / pageWidth)),
+    height: Math.max(0.002, Math.min(1, correctedRect.height / pageHeight))
+  };
+  state.selectionEditedContent = null;
+  state.selectionTextBlocks = [];
+  state.selectionTextSource = '';
+  state.detectedPictureKind = detectedPicture.kind || '';
+  resetStudioCropAiSuggestions();
+  clearStudioCropTextSelection();
+  fillStudioCropContentEditor();
+  var appliedDetectedTexts = applyStudioDetectedPictureTexts(detectedPicture);
+  renderStudioCropSelection();
+  var detectedAreaMessage = 'Picture area taken from the detected box.';
+  if (appliedDetectedTexts.count > 0) {
+    detectedAreaMessage += ' Added ' + appliedDetectedTexts.count + ' text(s) from the AI answer';
+    if (appliedDetectedTexts.notes > 0) detectedAreaMessage += ' (' + appliedDetectedTexts.notes + ' picture note(s))';
+    if (appliedDetectedTexts.inside > 0) detectedAreaMessage += ' and the text inside the picture';
+    detectedAreaMessage += ' - review them, then Save.';
+  } else {
+    detectedAreaMessage += ' Adjust it if needed, then Save.';
+  }
+  setStudioCropStatus(detectedAreaMessage, 'ok');
+}
+
+/** One AI vision pass over the open crop page: the same typed contract as the
+ *  bulk capture, so a complex layout can be checked area by area. */
+function requestStudioCropVisionPictures(button) {
+  var state = studioCropState;
+  if (!state || !state.pageCanvas) {
+    setStudioCropStatus('Wait until the page is rendered.', 'warn');
+    return;
+  }
+  if (!toolCapability('aiVision')) {
+    setStudioCropStatus('AI picture detection is not enabled for this tool (allowAIVision must be on).', 'warn');
+    return;
+  }
+  var visionMaxSide = resolveVisionPageMaxSide();
+  var visionCanvas = state.pageCanvas;
+  var pageLongestSide = Math.max(state.pageCanvas.width, state.pageCanvas.height);
+  if (pageLongestSide > visionMaxSide) {
+    var downscale = visionMaxSide / pageLongestSide;
+    visionCanvas = document.createElement('canvas');
+    visionCanvas.width = Math.max(1, Math.round(state.pageCanvas.width * downscale));
+    visionCanvas.height = Math.max(1, Math.round(state.pageCanvas.height * downscale));
+    var visionContext = visionCanvas.getContext('2d');
+    visionContext.fillStyle = '#ffffff';
+    visionContext.fillRect(0, 0, visionCanvas.width, visionCanvas.height);
+    visionContext.drawImage(state.pageCanvas, 0, 0, visionCanvas.width, visionCanvas.height);
+  }
+  var pageImageDataUrl = '';
+  try { pageImageDataUrl = visionCanvas.toDataURL('image/jpeg', 0.9); } catch (encodeError) { pageImageDataUrl = ''; }
+  if (!pageImageDataUrl) {
+    setStudioCropStatus('The page could not be prepared for AI detection.', 'warn');
+    return;
+  }
+  if (button) button.disabled = true;
+  setStudioCropStatus('⏳ Asking AI to find the pictures on this page…', 'busy');
+  try {
+    tool.requestAIVision({
+      instruction: buildVisionPictureInstruction(),
+      pages: [{
+        dataUrl: pageImageDataUrl,
+        pageIndex: state.pageNumber,
+        isScan: state.pageLines.length === 0,
+        hasTextLayer: state.pageLines.length > 0
+      }],
+      options: { detail: 'high', returnRegions: true, returnText: false, maxRegions: 30, minRegionArea: 0.006, minConfidence: 0.2 }
+    }, function(visionError, visionResult) {
+      if (!studioCropState || studioCropState !== state) return;
+      if (button) button.disabled = false;
+      if (visionError) {
+        var visionErrorInfo = (visionResult && typeof visionResult === 'object') ? visionResult : null;
+        console.warn('[STUDIO:CROP] AI detection failed: ' + visionError + describeAiErrorDetails(visionError, visionErrorInfo));
+        setStudioCropStatus('❌ ' + describeAiChannelFailure(visionError, visionErrorInfo), 'warn');
+        return;
+      }
+      var answerPages = (visionResult && visionResult.pages) ? visionResult.pages : [];
+      var answerPage = answerPages[0] || {};
+      var answerRegions = Array.isArray(answerPage.regions) ? answerPage.regions : [];
+      var detectedRegions = [];
+      for (var regionIndex = 0; regionIndex < answerRegions.length; regionIndex++) {
+        var visionRegion = answerRegions[regionIndex];
+        var visionRect = visionBoxToCropRect(visionRegion, state.pageCanvas.width, state.pageCanvas.height);
+        if (!visionRect) continue;
+        if (visionRect.width < 40 || visionRect.height < 40) continue;
+        var regionKind = normalizeStudioPictureKind(visionRegion.kind);
+        if (!regionKind && state.pageLines.length && pageTextCoverageRatio(state.pageLines, visionRect) > 0.72) continue;
+        // An embedded PDF image gives the exact picture rectangle: snap the
+        // model box to it so no caption or page text travels with the crop.
+        var embeddedMatch = (Array.isArray(state.pageEmbeddedRegions) && state.pageEmbeddedRegions.length)
+          ? findEmbeddedPictureInsideVisionBox(visionRect, state.pageEmbeddedRegions)
+          : null;
+        var baseRect = (embeddedMatch && !embeddedMatch.isClipped) ? embeddedMatch : visionRect;
+        var refinedRect = refineStudioCropRect(state.pageCanvas, baseRect);
+        refinedRect = trimVisionBoxToPictureEdge(refinedRect, visionRegion, state.pageLines, state.pageCanvas);
+        detectedRegions.push({
+          rect: refinedRect,
+          caption: visionRegion.caption ? String(visionRegion.caption).substring(0, 200) : '',
+          kind: regionKind,
+          confidence: visionRegionConfidence(visionRegion),
+          notes: visionRegionRelatedTexts(visionRegion, state.pageLines, refinedRect),
+          insideText: splitStudioTextBlocks(visionRegion.text || visionRegion.texts || visionRegion.textBlocks).join('\n\n'),
+          captionPlacement: normalizeStudioPictureTextPlacement(visionRegion.captionPlacement),
+          refined: true
+        });
+      }
+      var combinedRegions = mergeComparisonPictureRegions(detectedRegions, state.pageLines, state.pageCanvas.width);
+      var mergedPanelCount = 0;
+      for (var combinedIndex = 0; combinedIndex < combinedRegions.length; combinedIndex++) {
+        mergedPanelCount += (combinedRegions[combinedIndex].combinedCount || 1) - 1;
+      }
+      state.aiDetectedRegions = combinedRegions;
+      renderStudioCropDetectedPictures();
+      var detectionMessage = combinedRegions.length
+        ? '✅ AI found ' + combinedRegions.length + ' picture area(s)'
+        : 'AI found no picture on this page.';
+      if (mergedPanelCount > 0) detectionMessage += ' (' + mergedPanelCount + ' comparison panel(s) combined into one picture)';
+      if (combinedRegions.length) detectionMessage += ' - click one under "Use a picture found on this page".';
+      setStudioCropStatus(detectionMessage, combinedRegions.length ? 'ok' : 'warn');
+    });
+  } catch (visionCallError) {
+    if (button) button.disabled = false;
+    console.warn('[STUDIO:CROP] requestAIVision threw:', visionCallError);
+    setStudioCropStatus('❌ The AI picture detection call failed.', 'warn');
+  }
+}
+
 var STUDIO_CROP_PAGE_SIZES = [1200, 1600, 2048, 2560, 3072, 4096];
 var STUDIO_CROP_DEFAULT_PAGE_SIZE = 2048;
 var STUDIO_CROP_MIN_SELECTION_PX = 8;
@@ -18526,6 +20678,7 @@ function defaultStudioCropState() {
     pageRenderSize: STUDIO_CROP_DEFAULT_PAGE_SIZE,
     pageCanvas: null,
     pageLines: [],
+    pageWords: [],
     scale: 1,
     zoom: 'fit-width',
     selection: null,
@@ -18533,10 +20686,16 @@ function defaultStudioCropState() {
     selectionTextSource: '',
     selectionEditedContent: null,
     selectionMode: 'image',
+    pageEmbeddedRegions: [],
+    aiDetectedRegions: [],
+    detectedPictureKind: '',
+    aiSuggestion: null,
+    aiRequestToken: 0,
     textSelectionRect: null,
-    textSelectedLineIndexes: [],
+    textSelectedWordIndexes: [],
     textTarget: 'above',
     textPlacement: 'auto',
+    textDraftSelectionKey: '',
     dragMode: '',
     dragAnchor: null,
     dragStartPointer: null,
@@ -18563,6 +20722,82 @@ function openStudioCropTool() {
   loadStudioCropDocument();
 }
 
+/** One labelled text field of a picture. The crop tool and the Pictures row
+ *  both build their text editors with this, so the labels, hints and inputs of
+ *  a caption, an inside text or an explanation can never differ between them.
+ *  settings: idPrefix, value, placement. */
+function buildStudioPictureTextFieldHtml(panelKey, settings) {
+  var fieldOptions = settings || {};
+  var idPrefix = fieldOptions.idPrefix || 'sd-picture-edit';
+  var fieldValue = typeof fieldOptions.value === 'string' ? fieldOptions.value : '';
+  var showFieldHints = !fieldOptions.hideHint;
+  function fieldId(fieldName) { return idPrefix + '-' + fieldName; }
+  if (panelKey === 'above' || panelKey === 'below') {
+    var isAbovePicture = panelKey === 'above';
+    return '<label class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">' + (isAbovePicture ? 'Text above the picture' : 'Text below the picture') + '</span>' +
+      (showFieldHints ? '<span class="sd-crop-edit-hint">' + (isAbovePicture
+        ? 'Body text that introduces the figure.'
+        : 'Body text that continues after the figure.') + '</span>' : '') +
+      '<textarea class="sd-crop-edit-input" id="' + fieldId(panelKey) + '" data-sd-field="' + panelKey + '" rows="3" placeholder="' +
+        (isAbovePicture ? 'Body text before the figure' : 'Body text after the figure') + '">' + esc(fieldValue) + '</textarea>' +
+    '</label>';
+  }
+  if (panelKey === 'inside') {
+    return '<label class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Text inside the picture</span>' +
+      (showFieldHints ? '<span class="sd-crop-edit-hint">Leave a blank line between separate text blocks.</span>' : '') +
+      '<textarea class="sd-crop-edit-input" id="' + fieldId('inside') + '" data-sd-field="inside" rows="4" placeholder="First text block&#10;&#10;Second text block">' + esc(fieldValue) + '</textarea>' +
+    '</label>';
+  }
+  if (panelKey === 'caption') {
+    return '<label class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Caption</span>' +
+      '<input type="text" class="sd-crop-edit-input" id="' + fieldId('caption') + '" data-sd-field="caption" maxlength="300" placeholder="The main line that belongs to the figure" value="' + esc(fieldValue) + '">' +
+    '</label>' +
+    '<label class="sd-crop-edit-field">' +
+      '<span class="sd-crop-edit-label">Caption position</span>' +
+      '<select class="form-input sd-crop-edit-input" id="' + fieldId('caption-placement') + '" data-sd-field="captionPlacement">' +
+        studioPicturePlacementOptionsHtml(fieldOptions.placement) +
+      '</select>' +
+    '</label>';
+  }
+  return '';
+}
+
+/** Gate in front of every way a document enters a lesson: the author must
+ *  confirm that using it raises no copyright issue. Outside / third-party
+ *  source material belongs in the curriculum Reference documents instead. */
+function confirmLessonDocumentCopyright(onConfirmed) {
+  openStudioModal('📋 Before this document is added',
+    '<div class="sd-modal-section">' +
+      '<label class="sd-choice-row"><input type="checkbox" id="sd-copyright-confirm">' +
+        '<span><strong>I confirm this document can be used in this lesson without a copyright issue</strong> - ' +
+        'it is our own material, licensed for us, or in the public domain.</span></label>' +
+      '<div class="sd-modal-hint">Do not add a document you are not allowed to publish. ' +
+        'Outside or third-party source material belongs in <strong>📚 Reference documents</strong> ' +
+        '(curriculum level): upload it there once, prepare the parts, then send them to this lesson.</div>' +
+    '</div>' +
+    '<div class="sd-modal-actions">' +
+      '<button type="button" class="btn btn-outline" data-sd-close>Cancel</button>' +
+      '<button type="button" class="btn btn-primary" id="sd-copyright-continue" disabled style="opacity:0.55">Continue</button>' +
+    '</div>');
+  var confirmCheckbox = el('sd-copyright-confirm');
+  var continueButton = el('sd-copyright-continue');
+  if (confirmCheckbox && continueButton) {
+    confirmCheckbox.addEventListener('change', function() {
+      continueButton.disabled = !this.checked;
+      continueButton.style.opacity = this.checked ? '' : '0.55';
+    });
+  }
+  if (continueButton) {
+    continueButton.addEventListener('click', function() {
+      if (confirmCheckbox && !confirmCheckbox.checked) return;
+      closeStudioModal();
+      if (onConfirmed) onConfirmed();
+    });
+  }
+}
 function buildStudioCropToolHtml() {
   var sizeOptionsHtml = '';
   for (var sizeIndex = 0; sizeIndex < STUDIO_CROP_PAGE_SIZES.length; sizeIndex++) {
@@ -18584,58 +20819,38 @@ function buildStudioCropToolHtml() {
             '<button type="button" class="sd-crop-mode-btn" data-crop-mode="text" aria-pressed="false" title="Drag over words on the page to attach them as above, caption, below, inside or extra text">📝 Page text</button>' +
           '</span>' +
         '</span>' +
-        '<span class="sd-crop-group">' +
-          '<label class="sd-crop-label" for="sd-crop-render-size">Page size</label>' +
-          '<select class="form-input sd-crop-select" id="sd-crop-render-size" title="The page is rendered at this size (longer side). Larger = a sharper crop, slower to render.">' + sizeOptionsHtml + '</select>' +
-        '</span>' +
-        '<span class="sd-crop-group">' +
-          '<label class="sd-crop-label" for="sd-crop-zoom">Zoom</label>' +
-          '<select class="form-input sd-crop-select" id="sd-crop-zoom" title="Fit width fills the area and scrolls down; Fit page shows everything; a percentage is one page pixel to one CSS pixel or more">' +
-            '<option value="fit-width" selected>Fit width</option>' +
-            '<option value="fit">Fit page</option>' +
-            '<option value="0.5">50%</option>' +
-            '<option value="0.75">75%</option>' +
-            '<option value="0.9">90%</option>' +
-            '<option value="1">100%</option>' +
-            '<option value="1.5">150%</option>' +
-            '<option value="2">200%</option>' +
-            '<option value="3">300%</option>' +
-          '</select>' +
-        '</span>' +
         '<span class="sd-crop-group sd-crop-group-right">' +
+          '<details class="sd-crop-view-menu" id="sd-crop-view-menu">' +
+            '<summary class="btn btn-sm btn-outline" title="Page size and zoom">⚙ View</summary>' +
+            '<div class="sd-crop-view-menu-pop">' +
+              '<label class="sd-crop-view-field">Page size' +
+                '<select class="form-input sd-crop-select" id="sd-crop-render-size" title="The page is rendered at this size (longer side). Larger = a sharper crop, slower to render.">' + sizeOptionsHtml + '</select>' +
+              '</label>' +
+              '<label class="sd-crop-view-field">Zoom' +
+                '<select class="form-input sd-crop-select" id="sd-crop-zoom" title="Fit width fills the area; Fit page shows everything; a percentage is one page pixel to one CSS pixel or more">' +
+                  '<option value="fit-width" selected>Fit width</option>' +
+                  '<option value="fit">Fit page</option>' +
+                  '<option value="0.5">50%</option>' +
+                  '<option value="0.75">75%</option>' +
+                  '<option value="0.9">90%</option>' +
+                  '<option value="1">100%</option>' +
+                  '<option value="1.5">150%</option>' +
+                  '<option value="2">200%</option>' +
+                  '<option value="3">300%</option>' +
+                '</select>' +
+              '</label>' +
+            '</div>' +
+          '</details>' +
           '<button type="button" class="btn btn-sm btn-outline sd-crop-help-btn" id="sd-crop-help-btn" title="How to crop a picture" aria-label="Help">?</button>' +
-          '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-whole-page" disabled>Whole page</button>' +
-          '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-clear" disabled>Clear</button>' +
         '</span>' +
-      '</div>' +
-      '<div class="sd-crop-text-mode" id="sd-crop-text-mode" hidden>' +
-        '<div class="sd-crop-text-mode-main">' +
-          '<span class="sd-crop-text-mode-title">📝 Page text selection</span>' +
-          '<label class="sd-crop-text-mode-field" for="sd-crop-text-mode-target">Add selected text to' +
-            '<select class="form-input sd-crop-select" id="sd-crop-text-mode-target">' +
-              '<option value="above">Above text</option>' +
-              '<option value="caption">Primary caption</option>' +
-              '<option value="below">Below text</option>' +
-              '<option value="inside">Text inside</option>' +
-              '<option value="extra">Extra text around the image</option>' +
-            '</select>' +
-          '</label>' +
-          '<label class="sd-crop-text-mode-field" id="sd-crop-text-mode-placement-field" for="sd-crop-text-mode-placement" hidden>Placement' +
-            '<select class="form-input sd-crop-select" id="sd-crop-text-mode-placement">' + studioPicturePlacementOptionsHtml('auto') + '</select>' +
-          '</label>' +
-          '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-text-mode-clear" disabled>Clear text selection</button>' +
-        '</div>' +
-        '<div class="sd-crop-text-mode-hint" id="sd-crop-text-mode-hint">Select the picture area first, then drag over the words you want to attach.</div>' +
-        '<div class="sd-crop-text-mode-status" id="sd-crop-text-mode-status"></div>' +
       '</div>' +
       '<div class="sd-crop-help" id="sd-crop-help" hidden>' +
         '<div class="sd-crop-help-head"><strong>How to crop a picture</strong><button type="button" class="sd-mini-btn" id="sd-crop-help-close" title="Close help">✕</button></div>' +
         '<ul>' +
-          '<li>In <strong>🖼 Image area</strong> mode, drag on the page to draw the picture area. Drag inside it to move it, or a corner to resize it.</li>' +
-          '<li>Switch to <strong>📝 Page text</strong>, choose where the text belongs, then drag over the words. Click one line or drag across several. The chosen text is added to Above, Caption, Below, Inside or an Extra text with its own placement.</li>' +
-          '<li><strong>Page size</strong> is the resolution the page is rendered at - a bigger size gives a sharper crop.</li>' +
-          '<li><strong>Zoom</strong>: Fit width fills the area and scrolls down; Fit page shows everything; percentages are one page pixel to one CSS pixel or more.</li>' +
-          '<li>Press <strong>Save</strong> in the right panel. Crops of this page are listed under it, and ✕ drops one.</li>' +
+          '<li><strong>1. Picture area:</strong> drag on the page to draw it. Drag inside to move it, or a corner to resize it. Page size and zoom are under ⚙ View.</li>' +
+          '<li><strong>2. Page text:</strong> switch to 📝 Page text and drag over the exact words. Edit the draft if needed, click the place around the picture (or ⬆ 💬 📝 ⬇), then click Add.</li>' +
+          '<li><strong>3. Result preview:</strong> the right side reads like the finished document - above text, the picture with its caption and picture notes at their positions, below text. Click any block there to edit it, then click Save this area.</li>' +
+          '<li><strong>✨ AI texts:</strong> Suggest texts classifies the page lines already printed around the picture and never writes new text. Click the suggestions that belong to the picture, then Save. Auto does this right after you draw an area.</li>' +
         '</ul>' +
       '</div>' +
       '<div class="sd-crop-main">' +
@@ -18645,90 +20860,106 @@ function buildStudioCropToolHtml() {
           '</div>' +
         '</div>' +
         '<aside class="sd-crop-side">' +
-          '<div class="sd-crop-side-block">' +
-            '<div class="sd-crop-side-title">Selection</div>' +
-            '<div class="sd-crop-preview"><canvas id="sd-crop-preview" width="1" height="1"></canvas></div>' +
-            '<div class="sd-crop-info" id="sd-crop-info">No area selected - drag on the page to choose the picture.</div>' +
-            '<button type="button" class="btn btn-primary sd-crop-save-btn" id="sd-crop-save" disabled>✂️ Save this area</button>' +
+          '<div class="sd-crop-side-block sd-crop-picture-card" id="sd-crop-picture-card">' +
+            '<div class="sd-crop-step-title"><span class="sd-crop-step-number">1</span><span>Picture area</span>' +
+              '<span class="sd-crop-picture-actions">' +
+                '<button type="button" class="sd-crop-link" id="sd-crop-whole-page" disabled title="Use the whole page as the picture">Whole page</button>' +
+                '<button type="button" class="sd-crop-link" id="sd-crop-clear" disabled title="Remove the picture area">Clear</button>' +
+              '</span>' +
+            '</div>' +
+            '<div class="sd-crop-info" id="sd-crop-info">Draw the picture area on the page.</div>' +
+            '<div class="sd-crop-detect-tools">' +
+              '<button type="button" class="sd-crop-link" id="sd-crop-detect-ai" disabled title="Ask AI vision to find the pictures on this page">✨ Find pictures with AI</button>' +
+            '</div>' +
+            '<div class="sd-crop-detect" id="sd-crop-detect" hidden>' +
+              '<div class="sd-crop-detect-label">Use a picture found on this page:</div>' +
+              '<div class="sd-crop-detect-chips" id="sd-crop-detect-chips"></div>' +
+              '<button type="button" class="sd-crop-link" id="sd-crop-combine-detected" hidden title="Merge every AI area on this page into one picture - use it when the AI split a comparison figure">⊞ Combine the AI areas into one picture</button>' +
+            '</div>' +
           '</div>' +
-          '<div class="sd-crop-side-block sd-crop-related">' +
-            '<div class="sd-crop-side-title sd-crop-related-title">' +
-              '<span>What this crop will store</span>' +
-              '<button type="button" class="sd-crop-edit-toggle" id="sd-crop-edit-content" title="Edit the text that will be saved with this crop">✏ Edit</button>' +
-            '</div>' +
-            '<div class="sd-crop-related-note">The real page stays on the left. Use 🖼 Image area to choose the picture, then 📝 Page text to drag the words that belong to it into these fields. Click a text box or ✏ Edit to correct it before saving.</div>' +
-            '<div id="sd-crop-related-groups">' +
-              '<div class="sd-crop-related-group">' +
-                '<div class="sd-crop-related-label"><span>Text inside the selection</span><span id="sd-crop-inside-count"></span></div>' +
-                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-inside-text" data-crop-edit-focus="inside" role="button" tabindex="0" title="Click to edit the text inside the selection">No text detected inside the selection.</div>' +
+          '<div class="sd-crop-side-block" id="sd-crop-text-card">' +
+            '<div class="sd-crop-step-title"><span class="sd-crop-step-number">2</span><span>Text from the page</span></div>' +
+            '<div class="sd-crop-text-hint" id="sd-crop-text-mode-hint">Draw the picture area first, then switch to 📝 Page text.</div>' +
+            '<div class="sd-crop-text-controls" id="sd-crop-text-controls" hidden>' +
+              '<div class="sd-crop-selected-preview">' +
+                '<div class="sd-crop-selected-label"><span>Selected on the page</span><span class="sd-crop-selected-meta" id="sd-crop-selected-meta"></span></div>' +
+                '<div class="sd-crop-selected-text is-empty" id="sd-crop-selected-text">Drag over the exact words on the page.</div>' +
               '</div>' +
-              '<div class="sd-crop-related-group">' +
-                '<div class="sd-crop-related-label"><span>Caption</span></div>' +
-                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-caption-text" data-crop-edit-focus="caption" role="button" tabindex="0" title="Click to edit the caption">No caption detected.</div>' +
-              '</div>' +
-              '<div class="sd-crop-related-group" id="sd-crop-related-texts-group" hidden>' +
-                '<div class="sd-crop-related-label"><span>Extra texts</span></div>' +
-                '<div class="sd-crop-related-text" id="sd-crop-related-texts-text"></div>' +
-              '</div>' +
-              '<div class="sd-crop-related-group">' +
-                '<div class="sd-crop-related-label"><span>Explanation above</span></div>' +
-                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-above-text" data-crop-edit-focus="above" role="button" tabindex="0" title="Click to edit the explanation above">No text above the selection.</div>' +
-              '</div>' +
-              '<div class="sd-crop-related-group">' +
-                '<div class="sd-crop-related-label"><span>Explanation below</span></div>' +
-                '<div class="sd-crop-related-text is-empty sd-crop-related-text-editable" id="sd-crop-below-text" data-crop-edit-focus="below" role="button" tabindex="0" title="Click to edit the explanation below">No text below the selection.</div>' +
-              '</div>' +
-              '<div class="sd-crop-related-actions">' +
-                '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-read-text" disabled>🔍 Read text in selection</button>' +
-                '<span class="sd-crop-related-status" id="sd-crop-read-status"></span>' +
-              '</div>' +
-            '</div>' +
-            '<div class="sd-crop-content-editor" id="sd-crop-content-editor" hidden>' +
-              '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">📝 Text inside <span class="sd-crop-edit-hint">blank line between blocks</span></span>' +
-                '<textarea class="sd-crop-edit-input" id="sd-crop-edit-inside" rows="4" placeholder="First text block&#10;&#10;Second text block"></textarea>' +
+              '<label class="sd-crop-edit-field sd-crop-draft-field" for="sd-crop-selected-draft">' +
+                '<span class="sd-crop-edit-label">Text to place <span class="sd-crop-edit-hint">selected words appear here; edit them if needed</span></span>' +
+                '<textarea class="sd-crop-edit-input sd-crop-draft" id="sd-crop-selected-draft" rows="3" maxlength="' + STUDIO_PICTURE_TEXT_TOTAL_LIMIT + '" placeholder="Select words on the page, or type the text here"></textarea>' +
               '</label>' +
-              '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">💬 Primary caption</span>' +
-                '<span class="sd-crop-edit-hint">The main line that becomes the figcaption. Extra texts below are separate labels or notes.</span>' +
-                '<input type="text" class="sd-crop-edit-input" id="sd-crop-edit-caption" maxlength="300" placeholder="The line that belongs to the figure">' +
-              '</label>' +
-              '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">📍 Caption placement</span>' +
-                '<select class="sd-crop-edit-input" id="sd-crop-edit-caption-placement">' + studioPicturePlacementOptionsHtml('auto') + '</select>' +
-              '</label>' +
-              '<div class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">📌 Extra texts around the image</span>' +
-                '<span class="sd-crop-edit-hint">Not the caption. Use these for panel labels, notes, or a connector such as “or”. Each keeps its own position.</span>' +
-                '<div class="sd-related-text-list" data-sd-related-texts id="sd-crop-related-text-list"></div>' +
-                '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-related-text">+ Add extra text</button>' +
-              '</div>' +
-              '<details class="sd-crop-text-picker" id="sd-crop-text-picker" open>' +
-                '<summary>📋 Pick text from this page</summary>' +
-                '<div class="sd-crop-text-picker-body">' +
-                  '<label class="sd-crop-text-target" for="sd-crop-text-target">Add selected line to' +
-                    '<select class="sd-crop-edit-input" id="sd-crop-text-target">' +
-                      '<option value="above">Above text</option>' +
-                      '<option value="caption">Primary caption</option>' +
-                      '<option value="below">Below text</option>' +
-                      '<option value="inside">Text inside</option>' +
-                    '</select>' +
-                  '</label>' +
-                  '<div class="sd-crop-text-lines" id="sd-crop-text-lines"><div class="sd-crop-text-lines-empty">No page text detected.</div></div>' +
+              '<div class="sd-crop-place-board" id="sd-crop-place-board">' +
+                '<div class="sd-crop-place-destinations" role="group" aria-label="Where the text belongs">' +
+                  '<button type="button" class="sd-crop-place-dest" data-crop-place-target="above" title="Body text that sits above the picture">⬆ Above</button>' +
+                  '<button type="button" class="sd-crop-place-dest" data-crop-place-target="caption" title="The caption that names the figure">💬 Caption</button>' +
+                  '<button type="button" class="sd-crop-place-dest" data-crop-place-target="inside" title="Text that is inside the picture">📝 Inside</button>' +
+                  '<button type="button" class="sd-crop-place-dest" data-crop-place-target="below" title="Body text that sits below the picture">⬇ Below</button>' +
                 '</div>' +
-              '</details>' +
-              '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">⬆ Above text (placement anchor)</span>' +
-                '<textarea class="sd-crop-edit-input" id="sd-crop-edit-above" rows="3"></textarea>' +
-              '</label>' +
-              '<label class="sd-crop-edit-field">' +
-                '<span class="sd-crop-edit-label">⬇ Below text (placement anchor)</span>' +
-                '<textarea class="sd-crop-edit-input" id="sd-crop-edit-below" rows="3"></textarea>' +
-              '</label>' +
-              '<div class="sd-crop-edit-actions">' +
-                '<button type="button" class="btn btn-primary btn-sm" id="sd-crop-edit-save" title="Save this text with the crop (Ctrl+Enter)">💾 Save text</button>' +
-                '<button type="button" class="btn btn-outline btn-sm" id="sd-crop-edit-cancel">Cancel</button>' +
-                '<button type="button" class="sd-crop-edit-reset" id="sd-crop-edit-reset">↩ Use detected text</button>' +
+                '<div class="sd-crop-place-map" id="sd-crop-place-map" role="group" aria-label="Place the text at a position around the picture">' +
+                  '<button type="button" class="sd-crop-place-cell is-top-left" data-crop-place-placement="top-left" title="Top left of the picture">↖</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-top-center" data-crop-place-placement="top-center" title="Top center of the picture">↑</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-top-right" data-crop-place-placement="top-right" title="Top right of the picture">↗</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-left-top" data-crop-place-placement="left-top" title="Left side, top">←</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-left-center" data-crop-place-placement="left-center" title="Left side, middle">←</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-left-bottom" data-crop-place-placement="left-bottom" title="Left side, bottom">←</button>' +
+                  '<span class="sd-crop-place-figure" aria-hidden="true">🖼</span>' +
+                  '<button type="button" class="sd-crop-place-cell is-right-top" data-crop-place-placement="right-top" title="Right side, top">→</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-right-center" data-crop-place-placement="right-center" title="Right side, middle">→</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-right-bottom" data-crop-place-placement="right-bottom" title="Right side, bottom">→</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-bottom-left" data-crop-place-placement="bottom-left" title="Bottom left of the picture">↓</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-bottom-center" data-crop-place-placement="bottom-center" title="Bottom center of the picture">↓</button>' +
+                  '<button type="button" class="sd-crop-place-cell is-bottom-right" data-crop-place-placement="bottom-right" title="Bottom right of the picture">↓</button>' +
+                '</div>' +
+                '<div class="sd-crop-place-summary" id="sd-crop-place-summary">Goes to: text above the picture</div>' +
+                '<div class="sd-crop-text-actions">' +
+                  '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-text-mode-clear">Clear selection</button>' +
+                  '<button type="button" class="btn btn-primary btn-sm" id="sd-crop-add-selected" disabled>Add to text above</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sd-crop-side-block sd-crop-flow-card" id="sd-crop-form-card">' +
+            '<div class="sd-crop-step-title"><span class="sd-crop-step-number">3</span><span>Result preview</span></div>' +
+            '<div class="sd-crop-flow-meta" id="sd-crop-flow-meta">Draw the picture area on the page to see the result here.</div>' +
+            '<div class="sd-crop-doc-flow" id="sd-crop-doc-flow">' +
+              '<div class="sd-crop-empty">Draw the picture area on the page to see the result here.</div>' +
+            '</div>' +
+            '<div class="sd-crop-flow-actions">' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-edit-all" title="Open every text field of this picture in one form">✏️ Edit all texts</button>' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-read-text" disabled>🔍 Read picture text</button>' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-ai-suggest" title="Classify the page lines that are already printed around this picture; AI never writes new text">✨ Suggest texts</button>' +
+              '<label class="sd-crop-ai-auto" title="After you draw an area, AI fills the empty text fields with high-confidence suggestions; you still press Save"><input type="checkbox" id="sd-crop-ai-auto"><span>Auto</span></label>' +
+              '<button type="button" class="sd-crop-edit-reset" id="sd-crop-edit-reset">↩ Restore detected text</button>' +
+            '</div>' +
+            '<div class="sd-crop-related-status" id="sd-crop-read-status"></div>' +
+            '<div class="sd-crop-ai-tray" id="sd-crop-ai-tray" hidden></div>' +
+            '<div class="sd-crop-ai-status" id="sd-crop-ai-status"></div>' +
+            '<div class="sd-crop-content-editor" id="sd-crop-content-editor" hidden>' +
+              '<div class="sd-crop-editor-head">' +
+                '<span class="sd-crop-edit-label" id="sd-crop-editor-title">Edit text</span>' +
+                '<button type="button" class="sd-crop-link" id="sd-crop-editor-done" title="Close this editor; the text stays with the picture">Done</button>' +
+              '</div>' +
+              '<div class="sd-crop-editor-hint">Select words in 📝 Page text mode, then click the Add button to write them into this field.</div>' +
+              '<div class="sd-crop-edit-panel" data-crop-edit-panel="above">' +
+                buildStudioPictureTextFieldHtml('above', { idPrefix: 'sd-crop-edit' }) +
+              '</div>' +
+              '<div class="sd-crop-edit-panel" data-crop-edit-panel="inside">' +
+                buildStudioPictureTextFieldHtml('inside', { idPrefix: 'sd-crop-edit' }) +
+              '</div>' +
+              '<div class="sd-crop-edit-panel" data-crop-edit-panel="caption">' +
+                buildStudioPictureTextFieldHtml('caption', { idPrefix: 'sd-crop-edit', placement: 'auto' }) +
+              '</div>' +
+              '<div class="sd-crop-edit-panel" data-crop-edit-panel="extra">' +
+                '<div class="sd-crop-edit-field">' +
+                  '<span class="sd-crop-edit-label">Picture notes around the picture</span>' +
+                  '<span class="sd-crop-edit-hint">Labels or notes outside the image; each has its own position.</span>' +
+                  '<div class="sd-related-text-list" data-sd-related-texts id="sd-crop-related-text-list"></div>' +
+                  '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-related-text">+ Add picture note</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="sd-crop-edit-panel" data-crop-edit-panel="below">' +
+                buildStudioPictureTextFieldHtml('below', { idPrefix: 'sd-crop-edit' }) +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -18736,12 +20967,14 @@ function buildStudioCropToolHtml() {
             '<div class="sd-crop-side-title" id="sd-crop-saved-title">Saved from this page</div>' +
             '<div class="sd-crop-saved" id="sd-crop-saved" hidden></div>' +
           '</div>' +
+          '<div class="sd-crop-side-footer">' +
+            '<button type="button" class="btn btn-primary sd-crop-save-btn" id="sd-crop-save" disabled>✂️ Save this area</button>' +
+          '</div>' +
         '</aside>' +
       '</div>' +
       '<div class="sd-crop-status" id="sd-crop-status"></div>' +
     '</div>';
 }
-
 /** Show/hide the "how to" panel. It is an in-place popover, never a modal:
  *  opening a modal would close the crop popup (and its PDF document). */
 function toggleStudioCropHelp(forceOpen) {
@@ -18778,28 +21011,44 @@ function bindStudioCropTool() {
       setStudioCropSelectionMode(this.getAttribute('data-crop-mode'));
     });
   }
-  var textModeTargetSelect = el('sd-crop-text-mode-target');
-  if (textModeTargetSelect) textModeTargetSelect.addEventListener('change', function() {
-    if (!studioCropState) return;
-    studioCropState.textTarget = this.value || 'above';
-    syncStudioCropTextModeControls();
-  });
-  var textModePlacementSelect = el('sd-crop-text-mode-placement');
-  if (textModePlacementSelect) textModePlacementSelect.addEventListener('change', function() {
-    if (!studioCropState) return;
-    studioCropState.textPlacement = this.value || 'auto';
-    syncStudioCropTextModeControls();
-  });
+  // The visible destination control: destination chips + a placement map that
+  // mirrors the picture (click a cell = place an extra text there).
+  var placeBoard = el('sd-crop-place-board');
+  if (placeBoard) {
+    placeBoard.addEventListener('click', function(event) {
+      if (!studioCropState) return;
+      var clickedElement = event.target;
+      if (!clickedElement || !clickedElement.closest) return;
+      var destinationButton = clickedElement.closest('[data-crop-place-target]');
+      if (destinationButton) {
+        studioCropState.textTarget = destinationButton.getAttribute('data-crop-place-target') || 'above';
+        syncStudioCropTextModeControls();
+        return;
+      }
+      var positionCell = clickedElement.closest('[data-crop-place-placement]');
+      if (positionCell) {
+        studioCropState.textTarget = 'extra';
+        studioCropState.textPlacement = positionCell.getAttribute('data-crop-place-placement') || 'auto';
+        syncStudioCropTextModeControls();
+      }
+    });
+  }
+  var draftInput = el('sd-crop-selected-draft');
+  if (draftInput) draftInput.addEventListener('input', function() { syncStudioCropTextModeControls(); });
   var textModeClearButton = el('sd-crop-text-mode-clear');
   if (textModeClearButton) textModeClearButton.addEventListener('click', function() {
     clearStudioCropTextSelection();
-    setStudioCropStatus('Text highlight cleared. Text already added to the fields is kept.', '');
+    setStudioCropStatus('Text selection cleared. Text already added to the fields is kept.', '');
   });
-  var cropTextTargetSelect = el('sd-crop-text-target');
-  if (cropTextTargetSelect) cropTextTargetSelect.addEventListener('change', function() {
-    if (!studioCropState) return;
-    studioCropState.textTarget = this.value || 'above';
-    syncStudioCropTextModeControls();
+  var addSelectedButton = el('sd-crop-add-selected');
+  if (addSelectedButton) addSelectedButton.addEventListener('click', function() {
+    var addedMessage = applyStudioCropDraftText();
+    if (!addedMessage) return;
+    var draftFieldAfterAdd = el('sd-crop-selected-draft');
+    if (draftFieldAfterAdd) draftFieldAfterAdd.value = '';
+    if (studioCropState) studioCropState.textDraftSelectionKey = '';
+    clearStudioCropTextSelection(true);
+    setStudioCropStatus(addedMessage, 'ok');
   });
   var zoomSelect = el('sd-crop-zoom');
   if (zoomSelect) zoomSelect.addEventListener('change', function() {
@@ -18826,8 +21075,10 @@ function bindStudioCropTool() {
     studioCropState.selectionTextBlocks = [];
     studioCropState.selectionTextSource = '';
     studioCropState.selectionEditedContent = null;
-    closeStudioCropContentEditor();
+    studioCropState.detectedPictureKind = '';
+    resetStudioCropAiSuggestions();
     clearStudioCropTextSelection();
+    fillStudioCropContentEditor();
     renderStudioCropSelection();
   });
   var clearButton = el('sd-crop-clear');
@@ -18837,69 +21088,112 @@ function bindStudioCropTool() {
     studioCropState.selectionTextBlocks = [];
     studioCropState.selectionTextSource = '';
     studioCropState.selectionEditedContent = null;
-    closeStudioCropContentEditor();
+    studioCropState.detectedPictureKind = '';
+    resetStudioCropAiSuggestions();
     clearStudioCropTextSelection();
+    clearStudioCropContentEditorFields();
     renderStudioCropSelection();
   });
   var saveButton = el('sd-crop-save');
   if (saveButton) saveButton.addEventListener('click', function() { saveStudioCropSelection(); });
   var readTextButton = el('sd-crop-read-text');
   if (readTextButton) readTextButton.addEventListener('click', readStudioCropSelectionText);
-  var editContentButton = el('sd-crop-edit-content');
-  if (editContentButton) {
-    editContentButton.addEventListener('click', function() {
-      var editorElement = el('sd-crop-content-editor');
-      if (editorElement && !editorElement.hidden) {
-        closeStudioCropContentEditor();
-      } else {
-        openStudioCropContentEditor('inside');
-      }
+  var detectAiButton = el('sd-crop-detect-ai');
+  if (detectAiButton) detectAiButton.addEventListener('click', function() { requestStudioCropVisionPictures(this); });
+  var detectedChips = el('sd-crop-detect-chips');
+  if (detectedChips) detectedChips.addEventListener('click', function(event) {
+    var chipTarget = event.target;
+    if (!chipTarget || !chipTarget.closest) return;
+    var useDetectedButton = chipTarget.closest('[data-crop-use-detected]');
+    if (!useDetectedButton) return;
+    useStudioCropDetectedPicture(parseInt(useDetectedButton.getAttribute('data-crop-use-detected'), 10));
+  });
+  var combineDetectedButton = el('sd-crop-combine-detected');
+  if (combineDetectedButton) combineDetectedButton.addEventListener('click', combineStudioCropDetectedAreas);
+  var aiSuggestButton = el('sd-crop-ai-suggest');
+  if (aiSuggestButton) aiSuggestButton.addEventListener('click', function() { requestStudioCropAiSuggestions({ autoApply: false }); });
+  var aiAutoCheckbox = el('sd-crop-ai-auto');
+  if (aiAutoCheckbox) {
+    aiAutoCheckbox.checked = studioPictureAiAutoFillEnabled();
+    aiAutoCheckbox.addEventListener('change', function() {
+      setStudioPictureAiAutoFillEnabled(this.checked);
+      setStudioCropStatus(this.checked
+        ? 'AI will fill empty text fields after you draw an area. Review the preview, then Save.'
+        : 'AI suggestions stay suggestions - click ✨ Suggest texts when you want them.', '');
     });
   }
-  var editableCropTexts = document.querySelectorAll('#sd-crop-related-groups [data-crop-edit-focus]');
-  for (var editableTextIndex = 0; editableTextIndex < editableCropTexts.length; editableTextIndex++) {
-    editableCropTexts[editableTextIndex].addEventListener('click', function() {
-      openStudioCropContentEditor(this.getAttribute('data-crop-edit-focus'));
-    });
-    editableCropTexts[editableTextIndex].addEventListener('keydown', function(event) {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      openStudioCropContentEditor(this.getAttribute('data-crop-edit-focus'));
-    });
-  }
-  var cropEditSaveButton = el('sd-crop-edit-save');
-  if (cropEditSaveButton) cropEditSaveButton.addEventListener('click', saveStudioCropContentEditor);
-  var cropEditCancelButton = el('sd-crop-edit-cancel');
-  if (cropEditCancelButton) cropEditCancelButton.addEventListener('click', closeStudioCropContentEditor);
+  var aiTray = el('sd-crop-ai-tray');
+  if (aiTray) aiTray.addEventListener('click', function(event) {
+    var trayTarget = event.target;
+    if (!trayTarget || !trayTarget.closest) return;
+    if (trayTarget.closest('#sd-crop-ai-dismiss')) { resetStudioCropAiSuggestions(); return; }
+    var chipElement = trayTarget.closest('[data-sd-ai-chip]');
+    if (!chipElement || !studioCropState || !studioCropState.aiSuggestion) return;
+    var chipIndex = parseInt(chipElement.getAttribute('data-sd-ai-chip'), 10);
+    if (isNaN(chipIndex)) return;
+    var chipApplied = applyStudioCropAiChip(studioCropState.aiSuggestion, chipIndex, false, false);
+    renderStudioCropAiTray(studioCropState.aiSuggestion);
+    var aiStatus = el('sd-crop-ai-status');
+    if (aiStatus) aiStatus.textContent = chipApplied
+      ? '✅ Added to the form - Save keeps it with the picture.'
+      : 'That field already has text, so it was not replaced.';
+  });
   var cropEditResetButton = el('sd-crop-edit-reset');
   if (cropEditResetButton) cropEditResetButton.addEventListener('click', resetStudioCropContentEditor);
-  bindStudioRelatedTextRows(el('sd-crop-related-text-list'), el('sd-crop-add-related-text'));
-  var cropTextLines = el('sd-crop-text-lines');
-  if (cropTextLines) {
-    cropTextLines.addEventListener('click', function(event) {
-      var lineButton = event.target && event.target.closest ? event.target.closest('[data-crop-text-line-index]') : null;
-      if (!lineButton || !studioCropState) return;
-      var lineIndex = parseInt(lineButton.getAttribute('data-crop-text-line-index'), 10);
-      var pageLine = studioCropState.pageLines ? studioCropState.pageLines[lineIndex] : null;
-      if (!pageLine) return;
-      var targetSelect = el('sd-crop-text-target');
-      appendStudioCropPickedText(targetSelect ? targetSelect.value : 'above', pageLine.text);
-      var lineButtons = cropTextLines.querySelectorAll('.sd-crop-text-line');
-      for (var lineButtonIndex = 0; lineButtonIndex < lineButtons.length; lineButtonIndex++) {
-        lineButtons[lineButtonIndex].classList.remove('is-picked');
+  var cropFlowContainer = el('sd-crop-doc-flow');
+  if (cropFlowContainer) {
+    cropFlowContainer.addEventListener('click', function(event) {
+      var flowClickTarget = event.target;
+      if (!flowClickTarget || !flowClickTarget.closest) return;
+      var editBlock = flowClickTarget.closest('[data-crop-edit-target]');
+      if (!editBlock) return;
+      var editTarget = editBlock.getAttribute('data-crop-edit-target');
+      var extraIndexValue = editBlock.getAttribute('data-crop-edit-extra');
+      var editExtraIndex = extraIndexValue === null ? -1 : parseInt(extraIndexValue, 10);
+      if (studioCropState) {
+        // Clicking a block also makes it the destination of the next page-text
+        // selection, so "Below the picture" -> Page text -> Add writes there.
+        if (editTarget === 'extra') {
+          var currentExtras = readStudioCropContentEditorContent().relatedTexts || [];
+          var currentExtra = editExtraIndex >= 0 ? currentExtras[editExtraIndex] : null;
+          studioCropState.textTarget = 'extra';
+          if (currentExtra && currentExtra.placement) studioCropState.textPlacement = currentExtra.placement;
+        } else if (editTarget) {
+          studioCropState.textTarget = editTarget;
+        }
+        syncStudioCropTextModeControls();
       }
-      lineButton.classList.add('is-picked');
+      openStudioCropBlockEditor(editTarget, editExtraIndex);
     });
   }
+  var editAllButton = el('sd-crop-edit-all');
+  if (editAllButton) editAllButton.addEventListener('click', function() { openStudioCropBlockEditor('all'); });
+  var editorDoneButton = el('sd-crop-editor-done');
+  if (editorDoneButton) editorDoneButton.addEventListener('click', closeStudioCropBlockEditor);
+  bindStudioRelatedTextRows(el('sd-crop-related-text-list'), el('sd-crop-add-related-text'));
+  renderStudioRelatedTextRows(el('sd-crop-related-text-list'), []);
   var cropContentEditor = el('sd-crop-content-editor');
   if (cropContentEditor) {
+    cropContentEditor.addEventListener('input', function() { captureStudioCropContentEditorState(); });
+    cropContentEditor.addEventListener('change', function() { captureStudioCropContentEditorState(); });
+    cropContentEditor.addEventListener('click', function(event) {
+      var editorTarget = event.target;
+      if (!editorTarget || !editorTarget.closest) return;
+      if (editorTarget.closest('[data-sd-related-remove]') || editorTarget.closest('#sd-crop-add-related-text')) {
+        setTimeout(function() { captureStudioCropContentEditorState(); }, 0);
+      }
+    });
     cropContentEditor.addEventListener('keydown', function(event) {
       if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        saveStudioCropContentEditor();
+        saveStudioCropSelection();
       }
     });
   }
+  var cropViewMenu = el('sd-crop-view-menu');
+  function closeCropViewMenu() { if (cropViewMenu) cropViewMenu.open = false; }
+  if (sizeSelect) sizeSelect.addEventListener('change', closeCropViewMenu);
+  if (zoomSelect) zoomSelect.addEventListener('change', closeCropViewMenu);
   var stage = el('sd-crop-stage');
   if (stage) stage.addEventListener('pointerdown', beginStudioCropDrag);
   studioCropWindowResizeHandler = function() { applyStudioCropZoom(); };
@@ -18911,8 +21205,8 @@ function bindStudioCropTool() {
     event.preventDefault();
     event.stopPropagation();
     if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-    var contentEditor = el('sd-crop-content-editor');
-    if (contentEditor && !contentEditor.hidden) { closeStudioCropContentEditor(); return; }
+    var cropEditorPanel = el('sd-crop-content-editor');
+    if (cropEditorPanel && !cropEditorPanel.hidden) { closeStudioCropBlockEditor(); return; }
     var helpPanel = el('sd-crop-help');
     if (helpPanel && !helpPanel.hidden) { toggleStudioCropHelp(false); return; }
     closeStudioModal();
@@ -18980,6 +21274,28 @@ function loadStudioCropDocument() {
   });
 }
 
+/** Embedded picture rectangles for the open crop page. It runs AFTER the page
+ *  is shown, because the operator list is only a convenience suggestion and
+ *  must never delay the canvas the author is drawing on. */
+function loadStudioCropEmbeddedRegions(pdfDocument, pageNumber, pageCanvas, cropState) {
+  if (!pdfDocument || !pageCanvas || !cropState) return;
+  pdfDocument.getPage(pageNumber).then(function(pdfPage) {
+    if (typeof pdfPage.getOperatorList !== 'function') return null;
+    var unitViewport = pdfPage.getViewport({ scale: 1 });
+    var pageViewport = pdfPage.getViewport({ scale: pageCanvas.width / Math.max(1, unitViewport.width) });
+    return pdfPage.getOperatorList().then(function(operatorList) {
+      return pdfEmbeddedPictureRegions(operatorList, pageViewport);
+    });
+  }).then(function(embeddedRegions) {
+    if (!embeddedRegions || !studioCropState || studioCropState !== cropState) return;
+    if (cropState.pageNumber !== pageNumber) return;
+    cropState.pageEmbeddedRegions = embeddedRegions;
+    renderStudioCropDetectedPictures();
+  }).catch(function(regionError) {
+    console.warn('[STUDIO:CROP] embedded picture regions could not be read:', regionError);
+  });
+}
+
 function renderStudioCropPage() {
   var state = studioCropState;
   if (!state || !state.pdfDocument || state.busy) return;
@@ -18997,20 +21313,30 @@ function renderStudioCropPage() {
     pageCanvas.height = Math.max(1, Math.floor(pageViewport.height));
     return pdfPage.render({ canvasContext: pageCanvas.getContext('2d'), viewport: pageViewport }).promise.then(function() {
       return pdfPage.getTextContent().then(function(textContent) {
-        return { pageCanvas: pageCanvas, pageLines: pageTextLinesForAnchor(textContent, pageViewport) };
+        return {
+          pageCanvas: pageCanvas,
+          pageLines: pageTextLinesForAnchor(textContent, pageViewport),
+          pageWords: pageTextWordsForSelection(textContent, pageViewport),
+          pageEmbeddedRegions: []
+        };
       }, function(textError) {
         console.warn('[STUDIO:CROP] the page text could not be read (anchors will be empty):', textError);
-        return { pageCanvas: pageCanvas, pageLines: [] };
+        return { pageCanvas: pageCanvas, pageLines: [], pageWords: [] };
       });
     });
   }).then(function(renderResult) {
     if (!studioCropState || studioCropState !== state) return;
     state.pageCanvas = renderResult.pageCanvas;
     state.pageLines = renderResult.pageLines;
+    state.pageWords = renderResult.pageWords || [];
+    state.pageEmbeddedRegions = [];
+    state.aiDetectedRegions = [];
     state.busy = false;
     mountStudioCropCanvas();
     setStudioCropStatus('', '');
+    renderStudioCropDetectedPictures();
     updateStudioCropPageButtons();
+    loadStudioCropEmbeddedRegions(state.pdfDocument, pageNumberToRender, renderResult.pageCanvas, state);
   }).catch(function(pageError) {
     if (!studioCropState || studioCropState !== state) return;
     state.busy = false;
@@ -19047,6 +21373,8 @@ function mountStudioCropCanvas() {
   stage.appendChild(textDragBox);
   applyStudioCropZoom();
   renderStudioCropSavedStrip();
+  if (state.selection) fillStudioCropContentEditor();
+  else clearStudioCropContentEditorFields();
 }
 
 /** Display scale.
@@ -19086,7 +21414,9 @@ function updateStudioCropPageButtons() {
   var pageInput = el('sd-crop-page');
   var wholePageButton = el('sd-crop-whole-page');
   var clearButton = el('sd-crop-clear');
+  var detectAiButton = el('sd-crop-detect-ai');
   var canUsePage = !!(state && state.pageCanvas && !state.busy);
+  if (detectAiButton) detectAiButton.disabled = !canUsePage || !toolCapability('aiVision');
   if (previousButton) previousButton.disabled = !canUsePage || state.pageNumber <= 1;
   if (nextButton) nextButton.disabled = !canUsePage || state.pageNumber >= state.pageTotal;
   if (wholePageButton) wholePageButton.disabled = !canUsePage;
@@ -19107,106 +21437,213 @@ function setStudioCropSelectionMode(requestedMode) {
     modeButton.classList.toggle('is-active', isActive);
     modeButton.setAttribute('aria-pressed', isActive ? 'true' : 'false');
   }
-  var modeBar = el('sd-crop-text-mode');
-  if (modeBar) modeBar.hidden = nextMode !== 'text';
-  clearStudioCropTextSelection();
   var hasCropSelection = !!studioCropSelectionPixels();
+  clearStudioCropTextSelection();
+  syncStudioCropTextModeControls();
   setStudioCropStatus(nextMode === 'text'
     ? (hasCropSelection
-      ? '📝 Page text mode: drag over the words you want to attach.'
-      : 'Select the picture area first, then drag over its page text.')
+      ? '📝 Page text mode: drag over the exact words you want to add.'
+      : 'Draw the picture area first, then select its page text.')
     : '🖼 Image area mode: drag on the page to choose the picture.', nextMode === 'text' && !hasCropSelection ? 'warn' : '');
 }
 
 /** Human label for one text target in the page-text mode */
 function studioCropTextTargetName(targetName) {
   var targetNames = {
-    above: 'Above text',
-    caption: 'Primary caption',
-    below: 'Below text',
-    inside: 'Text inside',
-    extra: 'Extra text around the image'
+    above: 'Text above the picture',
+    caption: 'Caption',
+    below: 'Text below the picture',
+    inside: 'Text inside the picture',
+    extra: 'Picture notes around the picture'
   };
   return targetNames[targetName] || targetNames.above;
 }
 
-/** Keep the target/placement controls and their hint in sync with the state */
+/** Label of the Add button for the chosen destination */
+function studioCropAddButtonLabel(targetName, placement) {
+  if (targetName === 'extra') return 'Add at ' + studioPicturePlacementLabel(placement).toLowerCase();
+  if (targetName === 'caption') return 'Add as caption';
+  return 'Add to text ' + String(targetName || 'above');
+}
+
+/** Character limit of one destination (caption and extras are short) */
+function studioCropTextLimitForTarget(targetName) {
+  if (targetName === 'caption') return 300;
+  if (targetName === 'extra') return STUDIO_PICTURE_RELATED_TEXT_EACH;
+  if (targetName === 'inside') return STUDIO_PICTURE_TEXT_TOTAL_LIMIT;
+  return STUDIO_PICTURE_CONTEXT_TEXT_LIMIT;
+}
+
+/** Append one text to the chosen destination and keep the form state. */
+function studioCropAddTextToTarget(rawText, targetName, placement, wordCount) {
+  var state = studioCropState;
+  if (!state) return '';
+  if (!studioCropSelectionPixels()) {
+    setStudioCropStatus('Draw the picture area first, then add its text.', 'warn');
+    return '';
+  }
+  var textValue = String(rawText || '').replace(/\s+/g, ' ').trim();
+  if (!textValue) return '';
+  var textLimit = studioCropTextLimitForTarget(targetName);
+  if (textValue.length > textLimit) textValue = textValue.substring(0, textLimit).trim();
+  if (targetName === 'extra') {
+    if (!addStudioCropExtraTextFromPage(textValue, placement || 'auto')) return '';
+  } else {
+    appendStudioCropPickedText(targetName, textValue);
+  }
+  captureStudioCropContentEditorState();
+  var destinationLabel = studioCropTextTargetName(targetName) +
+    (targetName === 'extra' ? ' (' + studioPicturePlacementLabel(placement) + ')' : '');
+  var addedWordCount = typeof wordCount === 'number' ? wordCount : textValue.split(/\s+/).length;
+  return '✅ Added ' + addedWordCount + ' word' + (addedWordCount === 1 ? '' : 's') + ' to ' + destinationLabel + '.';
+}
+
+/** Keep the selected-text card, the visual placement board and the Add button
+ *  in sync with the chosen destination. */
 function syncStudioCropTextModeControls() {
   var state = studioCropState;
   if (!state) return;
-  var targetSelect = el('sd-crop-text-mode-target');
-  if (targetSelect) targetSelect.value = state.textTarget || 'above';
-  var placementField = el('sd-crop-text-mode-placement-field');
-  if (placementField) placementField.hidden = (state.textTarget || 'above') !== 'extra';
-  var placementSelect = el('sd-crop-text-mode-placement');
-  if (placementSelect) placementSelect.value = state.textPlacement || 'auto';
-  var clearButton = el('sd-crop-text-mode-clear');
-  if (clearButton) clearButton.disabled = !(state.textSelectedLineIndexes && state.textSelectedLineIndexes.length);
-  var hintElement = el('sd-crop-text-mode-hint');
-  if (hintElement) {
-    if (state.selectionMode !== 'text') {
-      hintElement.textContent = '';
-    } else if (!studioCropSelectionPixels()) {
-      hintElement.textContent = 'Select the picture area first with 🖼 Image area, then drag over the words.';
-    } else if (!state.pageLines || !state.pageLines.length) {
-      hintElement.textContent = 'No page text was detected. This may be a scan - select the picture area and use 🔍 Read text.';
+  var isTextMode = state.selectionMode === 'text';
+  var textControls = el('sd-crop-text-controls');
+  if (textControls) textControls.hidden = !isTextMode;
+  var textCard = el('sd-crop-text-card');
+  if (textCard) textCard.classList.toggle('is-active', isTextMode);
+
+  var currentTarget = state.textTarget || 'above';
+  var currentPlacement = state.textPlacement || 'auto';
+  // The visible control is the board of destination chips + placement cells.
+
+  var destinationButtons = document.querySelectorAll('[data-crop-place-target]');
+  for (var destinationIndex = 0; destinationIndex < destinationButtons.length; destinationIndex++) {
+    var destinationButton = destinationButtons[destinationIndex];
+    var isActiveDestination = currentTarget !== 'extra' &&
+      destinationButton.getAttribute('data-crop-place-target') === currentTarget;
+    destinationButton.classList.toggle('is-active', isActiveDestination);
+    destinationButton.setAttribute('aria-pressed', isActiveDestination ? 'true' : 'false');
+  }
+  var placementCells = document.querySelectorAll('[data-crop-place-placement]');
+  for (var placementIndex = 0; placementIndex < placementCells.length; placementIndex++) {
+    var placementCell = placementCells[placementIndex];
+    var isActivePlacement = currentTarget === 'extra' &&
+      placementCell.getAttribute('data-crop-place-placement') === currentPlacement;
+    placementCell.classList.toggle('is-active', isActivePlacement);
+    placementCell.setAttribute('aria-pressed', isActivePlacement ? 'true' : 'false');
+  }
+  var placeSummary = el('sd-crop-place-summary');
+  if (placeSummary) {
+    placeSummary.textContent = currentTarget === 'extra'
+      ? 'Goes to: picture note · ' + studioPicturePlacementLabel(currentPlacement)
+      : 'Goes to: ' + studioCropTextTargetName(currentTarget).toLowerCase();
+  }
+
+  var selectedWordIndexes = Array.isArray(state.textSelectedWordIndexes) ? state.textSelectedWordIndexes : [];
+  var selectedText = studioCropSelectedTextFromWordIndexes(selectedWordIndexes);
+  var selectedPreview = el('sd-crop-selected-text');
+  if (selectedPreview) {
+    if (selectedText) {
+      selectedPreview.textContent = selectedText;
+      selectedPreview.classList.remove('is-empty');
     } else {
-      hintElement.textContent = 'Drag over the words on the page. They will be added to ' +
-        studioCropTextTargetName(state.textTarget) +
-        (state.textTarget === 'extra' ? ' (' + studioPicturePlacementLabel(state.textPlacement) + ')' : '') + '.';
+      selectedPreview.textContent = !isTextMode
+        ? 'Switch to 📝 Page text to select words from the page.'
+        : (!studioCropSelectionPixels()
+          ? 'Draw the picture area first, then select the words that belong to it.'
+          : (!state.pageWords || !state.pageWords.length
+            ? 'No selectable page text was found. For a scan, use 🔍 Read picture text below.'
+            : 'Drag over the exact words on the page.'));
+      selectedPreview.classList.add('is-empty');
     }
   }
-  var pickerTarget = el('sd-crop-text-target');
-  if (pickerTarget && (state.textTarget || 'above') !== 'extra') pickerTarget.value = state.textTarget || 'above';
+  // The draft keeps the selection editable; a NEW selection replaces it.
+  var draftField = el('sd-crop-selected-draft');
+  if (draftField && selectedText && selectedText !== state.textDraftSelectionKey) {
+    draftField.value = selectedText;
+    state.textDraftSelectionKey = selectedText;
+  }
+  var draftText = String(draftField ? draftField.value : '').replace(/\s+/g, ' ').trim();
+  var selectedMeta = el('sd-crop-selected-meta');
+  if (selectedMeta) {
+    if (selectedText) {
+      selectedMeta.textContent = selectedWordIndexes.length + ' word' + (selectedWordIndexes.length === 1 ? '' : 's') + ' selected';
+    } else if (draftText) {
+      var typedWordCount = draftText.split(/\s+/).length;
+      selectedMeta.textContent = typedWordCount + ' word' + (typedWordCount === 1 ? '' : 's') + ' typed';
+    } else {
+      selectedMeta.textContent = '';
+    }
+  }
+
+  var clearButton = el('sd-crop-text-mode-clear');
+  if (clearButton) clearButton.disabled = !selectedText;
+  var addButton = el('sd-crop-add-selected');
+  if (addButton) {
+    addButton.disabled = !(selectedText || draftText) || !studioCropSelectionPixels();
+    addButton.textContent = studioCropAddButtonLabel(currentTarget, currentPlacement);
+  }
+
+  var hintElement = el('sd-crop-text-mode-hint');
+  if (hintElement) {
+    if (!isTextMode) {
+      hintElement.textContent = 'Draw or adjust the picture area. Switch to 📝 Page text to select words from the page.';
+    } else if (!studioCropSelectionPixels()) {
+      hintElement.textContent = 'Draw the picture area first with 🖼 Image area.';
+    } else if (!state.pageWords || !state.pageWords.length) {
+      hintElement.textContent = 'No selectable text layer on this page. For a scan, use 🔍 Read picture text below.';
+    } else if (!selectedText && !draftText) {
+      hintElement.textContent = 'Drag over the exact words, or type the text below.';
+    } else {
+      hintElement.textContent = 'Click where the text belongs around the picture, then click Add.';
+    }
+  }
 }
 
-/** Drop the text highlight and the drag box, but keep text already added to fields */
-function clearStudioCropTextSelection() {
+/** Drop the word highlight and the drag box, but keep text already added to fields */
+function clearStudioCropTextSelection(keepStatus) {
   var state = studioCropState;
   if (!state) return;
   state.textSelectionRect = null;
-  state.textSelectedLineIndexes = [];
-  var statusElement = el('sd-crop-text-mode-status');
-  if (statusElement) statusElement.textContent = '';
+  state.textSelectedWordIndexes = [];
   renderStudioCropTextSelection();
   syncStudioCropTextModeControls();
 }
 
-/** Draw the blue line highlights and the live text-selection rectangle */
+/** Draw the blue word highlights and the live text-selection rectangle */
 function renderStudioCropTextSelection() {
   var state = studioCropState;
   var stage = el('sd-crop-stage');
   if (!state || !stage) return;
   var isTextMode = state.selectionMode === 'text';
   stage.classList.toggle('is-text-mode', isTextMode);
-  var modeBarElement = el('sd-crop-text-mode');
-  if (modeBarElement) modeBarElement.hidden = !isTextMode;
   var highlightLayer = el('sd-crop-text-highlight-layer');
   var dragBox = el('sd-crop-text-drag');
-  if (!highlightLayer) return;
+  if (!highlightLayer) {
+    syncStudioCropTextModeControls();
+    return;
+  }
   highlightLayer.innerHTML = '';
   if (!isTextMode || !state.pageCanvas) {
     if (dragBox) dragBox.style.display = 'none';
+    syncStudioCropTextModeControls();
     return;
   }
   var pageWidth = Math.max(1, state.pageCanvas.width);
   var pageHeight = Math.max(1, state.pageCanvas.height);
-  var selectedIndexes = Array.isArray(state.textSelectedLineIndexes) ? state.textSelectedLineIndexes : [];
+  var selectedIndexes = Array.isArray(state.textSelectedWordIndexes) ? state.textSelectedWordIndexes : [];
   for (var selectedPosition = 0; selectedPosition < selectedIndexes.length; selectedPosition++) {
-    var pageLine = (state.pageLines || [])[selectedIndexes[selectedPosition]];
-    if (!pageLine || !pageLine.text) continue;
-    var lineLeft = Math.max(0, Math.min(pageWidth, typeof pageLine.left === 'number' ? pageLine.left : 0));
-    var lineRight = Math.max(lineLeft, Math.min(pageWidth, typeof pageLine.right === 'number' ? pageLine.right : lineLeft));
-    var lineTop = Math.max(0, Math.min(pageHeight, typeof pageLine.top === 'number' ? pageLine.top : 0));
-    var lineBottom = Math.max(lineTop, Math.min(pageHeight, typeof pageLine.bottom === 'number' ? pageLine.bottom : lineTop));
-    var lineHighlight = document.createElement('div');
-    lineHighlight.className = 'sd-crop-text-line-highlight';
-    lineHighlight.style.left = (lineLeft / pageWidth * 100) + '%';
-    lineHighlight.style.top = (lineTop / pageHeight * 100) + '%';
-    lineHighlight.style.width = (Math.max(1, lineRight - lineLeft) / pageWidth * 100) + '%';
-    lineHighlight.style.height = (Math.max(1, lineBottom - lineTop) / pageHeight * 100) + '%';
-    lineHighlight.title = pageLine.text;
-    highlightLayer.appendChild(lineHighlight);
+    var pageWord = (state.pageWords || [])[selectedIndexes[selectedPosition]];
+    if (!pageWord || !pageWord.text) continue;
+    var wordLeft = Math.max(0, Math.min(pageWidth, typeof pageWord.left === 'number' ? pageWord.left : 0));
+    var wordRight = Math.max(wordLeft, Math.min(pageWidth, typeof pageWord.right === 'number' ? pageWord.right : wordLeft));
+    var wordTop = Math.max(0, Math.min(pageHeight, typeof pageWord.top === 'number' ? pageWord.top : 0));
+    var wordBottom = Math.max(wordTop, Math.min(pageHeight, typeof pageWord.bottom === 'number' ? pageWord.bottom : wordTop));
+    var wordHighlight = document.createElement('div');
+    wordHighlight.className = 'sd-crop-text-word-highlight';
+    wordHighlight.style.left = (wordLeft / pageWidth * 100) + '%';
+    wordHighlight.style.top = (wordTop / pageHeight * 100) + '%';
+    wordHighlight.style.width = (Math.max(1, wordRight - wordLeft) / pageWidth * 100) + '%';
+    wordHighlight.style.height = (Math.max(1, wordBottom - wordTop) / pageHeight * 100) + '%';
+    wordHighlight.title = pageWord.text;
+    highlightLayer.appendChild(wordHighlight);
   }
   var textRect = state.textSelectionRect;
   if (dragBox && textRect && textRect.width > 0 && textRect.height > 0) {
@@ -19218,12 +21655,13 @@ function renderStudioCropTextSelection() {
   } else if (dragBox) {
     dragBox.style.display = 'none';
   }
+  syncStudioCropTextModeControls();
 }
 
-/** Page-line indexes whose boxes intersect the dragged rectangle */
-function studioCropTextLineIndexesInRect(selectionRect) {
+/** Word indexes whose boxes intersect the dragged rectangle */
+function studioCropTextWordIndexesInRect(selectionRect) {
   var state = studioCropState;
-  if (!state || !state.pageCanvas || !selectionRect || !Array.isArray(state.pageLines)) return [];
+  if (!state || !state.pageCanvas || !selectionRect || !Array.isArray(state.pageWords)) return [];
   var pageWidth = Math.max(1, state.pageCanvas.width);
   var pageHeight = Math.max(1, state.pageCanvas.height);
   var selectionLeft = Math.min(selectionRect.x, selectionRect.x + selectionRect.width) * pageWidth;
@@ -19231,37 +21669,43 @@ function studioCropTextLineIndexesInRect(selectionRect) {
   var selectionTop = Math.min(selectionRect.y, selectionRect.y + selectionRect.height) * pageHeight;
   var selectionBottom = Math.max(selectionRect.y, selectionRect.y + selectionRect.height) * pageHeight;
   var selectedIndexes = [];
-  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
-    var pageLine = state.pageLines[lineIndex];
-    if (!pageLine || !pageLine.text) continue;
-    if (typeof pageLine.left !== 'number' || typeof pageLine.right !== 'number') continue;
-    if (typeof pageLine.top !== 'number' || typeof pageLine.bottom !== 'number') continue;
-    if (pageLine.right >= selectionLeft && pageLine.left <= selectionRight &&
-        pageLine.bottom >= selectionTop && pageLine.top <= selectionBottom) {
-      selectedIndexes.push(lineIndex);
-    }
+  for (var wordIndex = 0; wordIndex < state.pageWords.length; wordIndex++) {
+    var pageWord = state.pageWords[wordIndex];
+    if (!pageWord || !pageWord.text) continue;
+    if (typeof pageWord.left !== 'number' || typeof pageWord.right !== 'number') continue;
+    if (typeof pageWord.top !== 'number' || typeof pageWord.bottom !== 'number') continue;
+    var horizontalOverlap = Math.min(pageWord.right, selectionRight) - Math.max(pageWord.left, selectionLeft);
+    var verticalOverlap = Math.min(pageWord.bottom, selectionBottom) - Math.max(pageWord.top, selectionTop);
+    if (horizontalOverlap <= 0 || verticalOverlap <= 0) continue;
+    // A loose drag must still catch a word near its edge, but a word that only
+    // grazes the rectangle (a corner touch from the next column) stays out.
+    var wordWidth = Math.max(1, pageWord.right - pageWord.left);
+    var wordHeight = Math.max(1, pageWord.bottom - pageWord.top);
+    if (horizontalOverlap < wordWidth * 0.2) continue;
+    if (verticalOverlap < wordHeight * 0.35) continue;
+    selectedIndexes.push(wordIndex);
   }
   return selectedIndexes;
 }
 
-/** Line under a plain click (no drag rectangle) */
-function studioCropTextLineIndexAtPoint(point) {
+/** Word under a plain click (no drag rectangle) */
+function studioCropTextWordIndexAtPoint(point) {
   var state = studioCropState;
-  if (!state || !state.pageCanvas || !point || !Array.isArray(state.pageLines)) return -1;
+  if (!state || !state.pageCanvas || !point || !Array.isArray(state.pageWords)) return -1;
   var pageWidth = Math.max(1, state.pageCanvas.width);
   var pageHeight = Math.max(1, state.pageCanvas.height);
   var pointerX = point.x * pageWidth;
   var pointerY = point.y * pageHeight;
   var bestIndex = -1;
   var bestArea = Infinity;
-  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
-    var pageLine = state.pageLines[lineIndex];
-    if (!pageLine || !pageLine.text) continue;
-    if (typeof pageLine.left !== 'number' || typeof pageLine.right !== 'number') continue;
-    if (pointerX < pageLine.left || pointerX > pageLine.right) continue;
-    if (pointerY < pageLine.top || pointerY > pageLine.bottom) continue;
-    var lineArea = Math.max(1, (pageLine.right - pageLine.left) * (pageLine.bottom - pageLine.top));
-    if (lineArea < bestArea) { bestIndex = lineIndex; bestArea = lineArea; }
+  for (var wordIndex = 0; wordIndex < state.pageWords.length; wordIndex++) {
+    var pageWord = state.pageWords[wordIndex];
+    if (!pageWord || !pageWord.text) continue;
+    if (typeof pageWord.left !== 'number' || typeof pageWord.right !== 'number') continue;
+    if (pointerX < pageWord.left || pointerX > pageWord.right) continue;
+    if (pointerY < pageWord.top || pointerY > pageWord.bottom) continue;
+    var wordArea = Math.max(1, (pageWord.right - pageWord.left) * (pageWord.bottom - pageWord.top));
+    if (wordArea < bestArea) { bestIndex = wordIndex; bestArea = wordArea; }
   }
   return bestIndex;
 }
@@ -19276,15 +21720,15 @@ function beginStudioCropTextDrag(pointerEvent) {
     syncStudioCropTextModeControls();
     return;
   }
-  if (!state.pageLines || !state.pageLines.length) {
-    setStudioCropStatus('This page has no text layer. For a scan, use 🔍 Read text on the selected area.', 'warn');
+  if (!state.pageWords || !state.pageWords.length) {
+    setStudioCropStatus('This page has no selectable text layer. For a scan, use 🔍 Read picture text.', 'warn');
     syncStudioCropTextModeControls();
     return;
   }
   var pointer = studioCropPointerFractions(pointerEvent);
   if (!pointer) return;
   state.textSelectionRect = { x: pointer.x, y: pointer.y, width: 0, height: 0 };
-  state.textSelectedLineIndexes = [];
+  state.textSelectedWordIndexes = [];
   state.dragMode = 'text-new';
   state.dragAnchor = pointer;
   state.dragStartPointer = pointer;
@@ -19294,31 +21738,85 @@ function beginStudioCropTextDrag(pointerEvent) {
   window.addEventListener('pointermove', studioCropDragMoveHandler);
   window.addEventListener('pointerup', studioCropDragEndHandler);
   window.addEventListener('pointercancel', studioCropDragEndHandler);
-  var statusElement = el('sd-crop-text-mode-status');
-  if (statusElement) statusElement.textContent = '';
   renderStudioCropTextSelection();
   pointerEvent.preventDefault();
 }
 
-/** Turn selected line indexes into one readable text string */
-function studioCropSelectedTextFromLineIndexes(lineIndexes) {
-  var state = studioCropState;
-  if (!state || !Array.isArray(lineIndexes)) return '';
-  var selectedLines = [];
-  for (var linePosition = 0; linePosition < lineIndexes.length; linePosition++) {
-    var pageLine = (state.pageLines || [])[lineIndexes[linePosition]];
-    if (!pageLine || !pageLine.text) continue;
-    var lineText = String(pageLine.text).replace(/\s+/g, ' ').trim();
-    if (!lineText) continue;
-    selectedLines.push({ text: lineText, top: pageLine.top || 0, left: pageLine.left || 0 });
-  }
-  selectedLines.sort(function(firstLine, secondLine) {
-    if (Math.abs(firstLine.top - secondLine.top) > 4) return firstLine.top - secondLine.top;
-    return firstLine.left - secondLine.left;
+/** Put selected words in reading order: words are clustered into visual lines
+ *  by vertical overlap (font sizes differ, so a fixed top tolerance merges and
+ *  splits the wrong rows), then each line reads left to right and the lines
+ *  read top to bottom. */
+function studioCropWordsInReadingOrder(selectedWords) {
+  var orderedLines = [];
+  var wordsByPosition = selectedWords.slice().sort(function(firstWord, secondWord) {
+    if (firstWord.top !== secondWord.top) return firstWord.top - secondWord.top;
+    return firstWord.left - secondWord.left;
   });
-  var selectedParts = [];
-  for (var selectedIndex = 0; selectedIndex < selectedLines.length; selectedIndex++) selectedParts.push(selectedLines[selectedIndex].text);
-  return selectedParts.join(' ').replace(/\s+/g, ' ').trim();
+  for (var wordIndex = 0; wordIndex < wordsByPosition.length; wordIndex++) {
+    var currentWord = wordsByPosition[wordIndex];
+    var currentHeight = Math.max(1, currentWord.bottom - currentWord.top);
+    var currentCenter = (currentWord.top + currentWord.bottom) / 2;
+    var targetLine = null;
+    for (var lineIndex = 0; lineIndex < orderedLines.length; lineIndex++) {
+      var existingLine = orderedLines[lineIndex];
+      var verticalOverlap = Math.min(currentWord.bottom, existingLine.bottom) - Math.max(currentWord.top, existingLine.top);
+      var minimumHeight = Math.min(currentHeight, existingLine.height);
+      var sameCenter = Math.abs(currentCenter - existingLine.center) <= Math.max(3, existingLine.height * 0.55);
+      if (verticalOverlap >= minimumHeight * 0.5 || sameCenter) {
+        targetLine = existingLine;
+        break;
+      }
+    }
+    if (!targetLine) {
+      orderedLines.push({
+        words: [currentWord],
+        top: currentWord.top,
+        bottom: currentWord.bottom,
+        height: currentHeight,
+        center: currentCenter
+      });
+    } else {
+      targetLine.words.push(currentWord);
+      targetLine.top = Math.min(targetLine.top, currentWord.top);
+      targetLine.bottom = Math.max(targetLine.bottom, currentWord.bottom);
+      targetLine.height = Math.max(targetLine.height, currentHeight);
+      targetLine.center = (targetLine.top + targetLine.bottom) / 2;
+    }
+  }
+  orderedLines.sort(function(firstLine, secondLine) {
+    if (Math.abs(firstLine.center - secondLine.center) > 3) return firstLine.center - secondLine.center;
+    return firstLine.words[0].left - secondLine.words[0].left;
+  });
+  var orderedTexts = [];
+  for (var orderedLineIndex = 0; orderedLineIndex < orderedLines.length; orderedLineIndex++) {
+    var lineWords = orderedLines[orderedLineIndex].words.slice().sort(function(firstWord, secondWord) {
+      return firstWord.left - secondWord.left;
+    });
+    for (var lineWordIndex = 0; lineWordIndex < lineWords.length; lineWordIndex++) {
+      orderedTexts.push(lineWords[lineWordIndex].text);
+    }
+  }
+  return orderedTexts;
+}
+
+/** Turn selected word indexes into one readable text string */
+function studioCropSelectedTextFromWordIndexes(wordIndexes) {
+  var state = studioCropState;
+  if (!state || !Array.isArray(wordIndexes)) return '';
+  var selectedWords = [];
+  for (var wordPosition = 0; wordPosition < wordIndexes.length; wordPosition++) {
+    var pageWord = (state.pageWords || [])[wordIndexes[wordPosition]];
+    if (!pageWord || !pageWord.text) continue;
+    var wordText = String(pageWord.text).replace(/\s+/g, ' ').trim();
+    if (!wordText) continue;
+    selectedWords.push({
+      text: wordText,
+      top: pageWord.top || 0,
+      bottom: typeof pageWord.bottom === 'number' ? pageWord.bottom : (pageWord.top || 0) + 1,
+      left: pageWord.left || 0
+    });
+  }
+  return studioCropWordsInReadingOrder(selectedWords).join(' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Add a dragged page-text block as a new extra text with its own placement */
@@ -19327,7 +21825,7 @@ function addStudioCropExtraTextFromPage(selectedText, placement) {
   if (!relatedTextList) return false;
   var currentRows = relatedTextList.querySelectorAll('[data-sd-related-row]');
   if (currentRows.length >= STUDIO_PICTURE_RELATED_TEXT_LIMIT) {
-    tool.notify('This picture already has ' + STUDIO_PICTURE_RELATED_TEXT_LIMIT + ' extra texts - remove one first.', 'warning');
+    tool.notify('This picture already has ' + STUDIO_PICTURE_RELATED_TEXT_LIMIT + ' picture notes - remove one first.', 'warning');
     return false;
   }
   var emptyState = relatedTextList.querySelector('.sd-related-text-empty');
@@ -19337,7 +21835,7 @@ function addStudioCropExtraTextFromPage(selectedText, placement) {
   var newRow = wrapper.firstChild;
   if (!newRow) return false;
   relatedTextList.appendChild(newRow);
-  renumberStudioRelatedTextRows(relatedTextList);
+  refreshStudioRelatedTextRowLabels(relatedTextList);
   var newTextField = newRow.querySelector('[data-sd-related-text]');
   if (newTextField) {
     newTextField.focus();
@@ -19346,44 +21844,24 @@ function addStudioCropExtraTextFromPage(selectedText, placement) {
   return true;
 }
 
-/** Append the selected page text to the chosen field and keep the editor state */
-function applyStudioCropSelectedPageText(lineIndexes) {
+/** Add the editable draft (selected words, edited, or typed from scratch). */
+function applyStudioCropDraftText() {
   var state = studioCropState;
-  if (!state) return;
+  if (!state) return '';
   if (!studioCropSelectionPixels()) {
-    setStudioCropStatus('Select the picture area first, then select its text.', 'warn');
-    return;
+    setStudioCropStatus('Draw the picture area first, then add its text.', 'warn');
+    return '';
   }
-  var selectedText = studioCropSelectedTextFromLineIndexes(lineIndexes);
-  if (!selectedText) {
-    setStudioCropStatus('No page text found in that area. For a scan, use 🔍 Read text.', 'warn');
-    return;
+  var draftField = el('sd-crop-selected-draft');
+  var draftText = String(draftField ? draftField.value : '').replace(/\s+/g, ' ').trim();
+  if (!draftText) {
+    draftText = studioCropSelectedTextFromWordIndexes(state.textSelectedWordIndexes || []);
   }
-  var target = state.textTarget || 'above';
-  var textLimit = target === 'caption'
-    ? 300
-    : (target === 'extra' ? STUDIO_PICTURE_RELATED_TEXT_EACH : (target === 'inside' ? STUDIO_PICTURE_TEXT_TOTAL_LIMIT : STUDIO_PICTURE_CONTEXT_TEXT_LIMIT));
-  if (selectedText.length > textLimit) selectedText = selectedText.substring(0, textLimit).trim();
-  var editorElement = el('sd-crop-content-editor');
-  if (editorElement && editorElement.hidden) {
-    openStudioCropContentEditor(target === 'extra' ? 'caption' : target);
-    editorElement = el('sd-crop-content-editor');
-    if (!editorElement || editorElement.hidden) return;
+  if (!draftText) {
+    setStudioCropStatus('Select words on the page or type the text, then choose where it belongs.', 'warn');
+    return '';
   }
-  if (target === 'extra') {
-    if (!addStudioCropExtraTextFromPage(selectedText, state.textPlacement || 'auto')) return;
-  } else {
-    appendStudioCropPickedText(target, selectedText);
-  }
-  captureStudioCropContentEditorState();
-  var lineCount = lineIndexes.length;
-  var targetLabel = studioCropTextTargetName(target) +
-    (target === 'extra' ? ' (' + studioPicturePlacementLabel(state.textPlacement) + ')' : '');
-  var statusMessage = '✅ Added ' + lineCount + ' line' + (lineCount === 1 ? '' : 's') + ' to ' + targetLabel + '.';
-  var modeStatus = el('sd-crop-text-mode-status');
-  if (modeStatus) modeStatus.textContent = statusMessage;
-  setStudioCropStatus(statusMessage, 'ok');
-  syncStudioCropTextModeControls();
+  return studioCropAddTextToTarget(draftText, state.textTarget || 'above', state.textPlacement || 'auto');
 }
 
 /** Overlay + summary + preview for the current selection */
@@ -19405,9 +21883,16 @@ function renderStudioCropSelection() {
   }
   var cropRect = hasSelection ? studioCropSelectionPixels() : null;
   if (saveButton) saveButton.disabled = !cropRect || state.busy || state.saving;
+  var readButton = el('sd-crop-read-text');
+  if (readButton) {
+    readButton.disabled = !cropRect || !ocrEngineAvailable() || state.busy || state.saving;
+    readButton.title = ocrEngineAvailable()
+      ? 'Read the text inside the selected pixels with OCR and put it in the text-inside field'
+      : 'OCR is not enabled for this tool (allowOcr must be on)';
+  }
   updateStudioCropSelectionInfo(cropRect);
   drawStudioCropPreview(cropRect);
-  renderStudioCropDetectedContent(cropRect);
+  renderStudioCropResultPreview();
   renderStudioCropTextSelection();
   syncStudioCropTextModeControls();
 }
@@ -19436,12 +21921,10 @@ function updateStudioCropSelectionInfo(cropRect) {
     return;
   }
   if (!cropRect) {
-    infoElement.textContent = state.selectionMode === 'text'
-      ? 'No picture area yet - switch to 🖼 Image area and drag the picture first.'
-      : 'No area selected - drag on the page to choose the picture.';
+    infoElement.textContent = 'No picture area yet. Drag on the page to draw it.';
     return;
   }
-  infoElement.textContent = 'Selection ' + cropRect.width + ' × ' + cropRect.height + ' px · page rendered at ' +
+  infoElement.textContent = 'Crop ' + cropRect.width + ' × ' + cropRect.height + ' px · page rendered at ' +
     state.pageCanvas.width + ' × ' + state.pageCanvas.height + ' px';
 }
 
@@ -19470,153 +21953,6 @@ function studioCropTextLayerContent(cropRect) {
   return cropContent;
 }
 
-/** Live panel: the real page is on the left, this is the text that will be
- *  stored with the crop on the right. */
-function renderStudioCropDetectedContent(cropRect) {
-  var state = studioCropState;
-  var insideElement = el('sd-crop-inside-text');
-  var countElement = el('sd-crop-inside-count');
-  var captionElement = el('sd-crop-caption-text');
-  var relatedTextsGroup = el('sd-crop-related-texts-group');
-  var relatedTextsElement = el('sd-crop-related-texts-text');
-  var aboveElement = el('sd-crop-above-text');
-  var belowElement = el('sd-crop-below-text');
-  var readButton = el('sd-crop-read-text');
-  function showRelatedText(element, textValue, emptyText) {
-    if (!element) return;
-    if (textValue) {
-      element.textContent = textValue;
-      element.classList.remove('is-empty');
-    } else {
-      element.textContent = emptyText;
-      element.classList.add('is-empty');
-    }
-  }
-  if (!state || !state.pageCanvas || !cropRect) {
-    if (countElement) countElement.textContent = '';
-    if (insideElement) {
-      insideElement.innerHTML = '';
-      insideElement.textContent = 'No text detected inside the selection.';
-      insideElement.classList.add('is-empty');
-    }
-    showRelatedText(captionElement, '', 'No caption detected.');
-    if (relatedTextsGroup) relatedTextsGroup.hidden = true;
-    if (relatedTextsElement) {
-      relatedTextsElement.innerHTML = '';
-      relatedTextsElement.textContent = 'No extra texts.';
-    }
-    showRelatedText(aboveElement, '', 'No text above the selection.');
-    showRelatedText(belowElement, '', 'No text below the selection.');
-    if (readButton) readButton.disabled = true;
-    var emptyReadStatus = el('sd-crop-read-status');
-    if (emptyReadStatus) emptyReadStatus.textContent = '';
-    return;
-  }
-  var cropContent = studioCropTextLayerContent(cropRect);
-  var editedContent = state.selectionEditedContent;
-  var sourceBlocks = editedContent
-    ? editedContent.blocks
-    : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
-      ? state.selectionTextBlocks
-      : cropContent.insideBlocks);
-  var sourceLabel = editedContent
-    ? (state.selectionTextSource === 'ocr' ? 'edited · OCR' : 'edited')
-    : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
-      ? (state.selectionTextSource === 'ocr' ? 'OCR' : 'text layer')
-      : (sourceBlocks.length ? 'text layer' : ''));
-  if (countElement) {
-    countElement.textContent = sourceBlocks.length
-      ? sourceBlocks.length + ' block' + (sourceBlocks.length === 1 ? '' : 's') + (sourceLabel ? ' · ' + sourceLabel : '')
-      : '';
-  }
-  if (insideElement) {
-    if (sourceBlocks.length) {
-      var blocksHtml = '';
-      for (var blockIndex = 0; blockIndex < sourceBlocks.length; blockIndex++) {
-        blocksHtml += '<div class="sd-crop-related-block"><span class="sd-crop-related-block-number">' + (blockIndex + 1) + '.</span> ' +
-          esc(sourceBlocks[blockIndex]) + '</div>';
-      }
-      insideElement.innerHTML = blocksHtml;
-      insideElement.classList.remove('is-empty');
-    } else {
-      insideElement.innerHTML = '';
-  var editedRelatedTexts = editedContent ? normalizeStudioPictureRelatedTexts(editedContent.relatedTexts) : [];
-  if (relatedTextsGroup) relatedTextsGroup.hidden = !editedRelatedTexts.length;
-  if (relatedTextsElement) {
-    if (editedRelatedTexts.length) {
-      var relatedTextsHtml = '';
-      for (var relatedTextIndex = 0; relatedTextIndex < editedRelatedTexts.length; relatedTextIndex++) {
-        relatedTextsHtml += '<div class="sd-crop-related-block"><strong>' +
-          esc(studioPicturePlacementLabel(editedRelatedTexts[relatedTextIndex].placement)) + ':</strong> ' +
-          esc(editedRelatedTexts[relatedTextIndex].text) + '</div>';
-      }
-      relatedTextsElement.innerHTML = relatedTextsHtml;
-      relatedTextsElement.classList.remove('is-empty');
-    } else {
-      relatedTextsElement.innerHTML = '';
-      relatedTextsElement.textContent = 'No extra texts.';
-      relatedTextsElement.classList.add('is-empty');
-    }
-  }
-      insideElement.textContent = 'No text detected inside the selection. If this page is a scan, use 🔍 Read text.';
-      insideElement.classList.add('is-empty');
-    }
-  }
-  showRelatedText(captionElement, editedContent ? editedContent.caption : cropContent.caption, 'No caption detected.');
-  showRelatedText(aboveElement, editedContent ? editedContent.contextBefore : cropContent.contextBefore, 'No text above the selection.');
-  showRelatedText(belowElement, editedContent ? editedContent.contextAfter : cropContent.contextAfter, 'No text below the selection.');
-  if (readButton) {
-    readButton.disabled = !ocrEngineAvailable() || state.busy || state.saving;
-    readButton.title = ocrEngineAvailable()
-      ? 'Read the text inside the selected pixels with OCR and save it as text blocks with the picture'
-      : 'OCR is not enabled for this tool (allowOcr must be on)';
-  }
-}
-
-/** Page lines near the selection, shown as clickable buttons inside the text editor. */
-function renderStudioCropTextPicker() {
-  var linesElement = el('sd-crop-text-lines');
-  if (!linesElement) return;
-  var state = studioCropState;
-  var cropRect = studioCropSelectionPixels();
-  if (!state || !cropRect || !Array.isArray(state.pageLines) || !state.pageLines.length) {
-    linesElement.innerHTML = '<div class="sd-crop-text-lines-empty">No page text detected. Use 🔍 Read text for a scan.</div>';
-    return;
-  }
-  var aboveLines = [];
-  var insideLines = [];
-  var belowLines = [];
-  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
-    var pageLine = state.pageLines[lineIndex];
-    if (!pageLine || !pageLine.text) continue;
-    var lineText = String(pageLine.text).replace(/\s+/g, ' ').trim();
-    if (!lineText) continue;
-    var lineItem = { index: lineIndex, text: lineText, top: pageLine.top, bottom: pageLine.bottom };
-    if (pageLine.bottom <= cropRect.top + 3) aboveLines.push(lineItem);
-    else if (pageLine.top >= cropRect.top + cropRect.height - 3) belowLines.push(lineItem);
-    else insideLines.push(lineItem);
-  }
-  aboveLines.sort(function(firstLine, secondLine) { return secondLine.bottom - firstLine.bottom; });
-  belowLines.sort(function(firstLine, secondLine) { return firstLine.top - secondLine.top; });
-  insideLines.sort(function(firstLine, secondLine) { return firstLine.top - secondLine.top; });
-  aboveLines = aboveLines.slice(0, 8);
-  insideLines = insideLines.slice(0, 8);
-  belowLines = belowLines.slice(0, 8);
-  function pickerSectionHtml(sectionTitle, sectionLines) {
-    if (!sectionLines.length) return '';
-    var sectionHtml = '<div class="sd-crop-text-lines-group"><div class="sd-crop-text-lines-title">' + esc(sectionTitle) + '</div>';
-    for (var sectionIndex = 0; sectionIndex < sectionLines.length; sectionIndex++) {
-      sectionHtml += '<button type="button" class="sd-crop-text-line" data-crop-text-line-index="' + sectionLines[sectionIndex].index + '" title="Add this line to the selected field">' +
-        esc(sectionLines[sectionIndex].text) + '</button>';
-    }
-    return sectionHtml + '</div>';
-  }
-  var pickerHtml = pickerSectionHtml('Above the selection', aboveLines) +
-    pickerSectionHtml('Inside the selection', insideLines) +
-    pickerSectionHtml('Below the selection', belowLines);
-  linesElement.innerHTML = pickerHtml || '<div class="sd-crop-text-lines-empty">No text detected around this selection.</div>';
-}
-
 /** Append a picked page line to one of the crop text fields. */
 function appendStudioCropPickedText(targetField, pickedText) {
   var fieldIds = {
@@ -19641,19 +21977,18 @@ function appendStudioCropPickedText(targetField, pickedText) {
   setTimeout(function() { field.classList.remove('is-picked'); }, 700);
 }
 
-/** Open the editor under "What this crop will store" and fill it with the
- *  current values: edited if they exist, otherwise the detected text. */
-function openStudioCropContentEditor(focusField) {
+/** Fill the always-visible form with the current selection's text. */
+function fillStudioCropContentEditor(focusField) {
   var state = studioCropState;
   var cropRect = studioCropSelectionPixels();
   if (!state || !cropRect) {
-    setStudioCropStatus('Select an area on the page first.', 'warn');
+    clearStudioCropContentEditorFields();
     return;
   }
   var detectedContent = studioCropTextLayerContent(cropRect);
   var editedContent = state.selectionEditedContent;
   var insideBlocks = editedContent
-    ? editedContent.blocks
+    ? (editedContent.blocks || [])
     : ((Array.isArray(state.selectionTextBlocks) && state.selectionTextBlocks.length)
       ? state.selectionTextBlocks
       : detectedContent.insideBlocks);
@@ -19669,34 +22004,48 @@ function openStudioCropContentEditor(focusField) {
   renderStudioRelatedTextRows(relatedTextsList, editedContent ? editedContent.relatedTexts : []);
   if (aboveInput) aboveInput.value = (editedContent ? editedContent.contextBefore : detectedContent.contextBefore) || '';
   if (belowInput) belowInput.value = (editedContent ? editedContent.contextAfter : detectedContent.contextAfter) || '';
-  var groupsElement = el('sd-crop-related-groups');
-  var editorElement = el('sd-crop-content-editor');
-  if (groupsElement) groupsElement.hidden = true;
-  if (editorElement) editorElement.hidden = false;
-  renderStudioCropTextPicker();
-  var editButton = el('sd-crop-edit-content');
-  if (editButton) {
-    editButton.textContent = '✏ Editing';
-    editButton.classList.add('is-active');
+  var readStatus = el('sd-crop-read-status');
+  if (readStatus) readStatus.textContent = '';
+  if (focusField) {
+    var focusInput = el('sd-crop-edit-' + focusField);
+    if (focusInput) {
+      focusInput.focus();
+      if (focusInput.select && focusInput.tagName !== 'TEXTAREA') focusInput.select();
+    }
+  } else {
+    // A fresh selection or page shows the result preview, not an open editor.
+    var editorElement = el('sd-crop-content-editor');
+    if (editorElement) editorElement.hidden = true;
+    var flowCardElement = el('sd-crop-form-card');
+    if (flowCardElement) flowCardElement.classList.remove('is-editing');
   }
-  var focusInput = el('sd-crop-edit-' + (focusField || 'inside'));
-  if (focusInput) {
-    focusInput.focus();
-    if (focusInput.select && focusInput.tagName !== 'TEXTAREA') focusInput.select();
-  }
+  renderStudioCropResultPreview();
 }
 
-/** Return to the read-only comparison without changing the crop values. */
-function closeStudioCropContentEditor() {
-  var groupsElement = el('sd-crop-related-groups');
+/** Empty the form when there is no picture area. */
+function clearStudioCropContentEditorFields() {
+  var insideInput = el('sd-crop-edit-inside');
+  var captionInput = el('sd-crop-edit-caption');
+  var captionPlacementInput = el('sd-crop-edit-caption-placement');
+  var relatedTextsList = el('sd-crop-related-text-list');
+  var aboveInput = el('sd-crop-edit-above');
+  var belowInput = el('sd-crop-edit-below');
+  if (insideInput) insideInput.value = '';
+  if (captionInput) captionInput.value = '';
+  if (captionPlacementInput) captionPlacementInput.value = 'auto';
+  renderStudioRelatedTextRows(relatedTextsList, []);
+  if (aboveInput) aboveInput.value = '';
+  if (belowInput) belowInput.value = '';
+  var draftFieldToClear = el('sd-crop-selected-draft');
+  if (draftFieldToClear) draftFieldToClear.value = '';
+  if (studioCropState) studioCropState.textDraftSelectionKey = '';
+  var readStatus = el('sd-crop-read-status');
+  if (readStatus) readStatus.textContent = '';
   var editorElement = el('sd-crop-content-editor');
-  if (groupsElement) groupsElement.hidden = false;
   if (editorElement) editorElement.hidden = true;
-  var editButton = el('sd-crop-edit-content');
-  if (editButton) {
-    editButton.textContent = '✏ Edit';
-    editButton.classList.remove('is-active');
-  }
+  var flowCardElement = el('sd-crop-form-card');
+  if (flowCardElement) flowCardElement.classList.remove('is-editing');
+  renderStudioCropResultPreview();
 }
 
 /** Read all visible values from the open crop text editor */
@@ -19718,26 +22067,16 @@ function readStudioCropContentEditorContent() {
   };
 }
 
-/** Copy the open editor values into crop state, even before "Save text" is clicked */
+/** Copy the always-visible form values into crop state. */
 function captureStudioCropContentEditorState() {
   var state = studioCropState;
-  var editorElement = el('sd-crop-content-editor');
-  if (!state || !editorElement || editorElement.hidden) return false;
+  if (!state || !studioCropSelectionPixels()) return false;
   var editedContent = readStudioCropContentEditorContent();
   state.selectionEditedContent = editedContent;
   state.selectionTextBlocks = editedContent.blocks;
   state.selectionTextSource = 'manual';
+  renderStudioCropResultPreview();
   return true;
-}
-
-/** Save the edited caption, inside text and explanations into the crop state.
- *  Save this area then stores these values instead of re-reading the page. */
-function saveStudioCropContentEditor() {
-  if (!captureStudioCropContentEditorState()) return;
-  closeStudioCropContentEditor();
-  renderStudioCropDetectedContent(studioCropSelectionPixels());
-  var readStatus = el('sd-crop-read-status');
-  if (readStatus) readStatus.textContent = '✅ Edited text will be saved with this crop.';
 }
 
 /** Throw the edits away and show the text detected on the page again. */
@@ -19747,8 +22086,7 @@ function resetStudioCropContentEditor() {
   state.selectionEditedContent = null;
   state.selectionTextBlocks = [];
   state.selectionTextSource = '';
-  renderStudioCropDetectedContent(studioCropSelectionPixels());
-  openStudioCropContentEditor('inside');
+  fillStudioCropContentEditor('inside');
   var readStatus = el('sd-crop-read-status');
   if (readStatus) readStatus.textContent = 'Detected text restored.';
 }
@@ -19794,12 +22132,130 @@ function readStudioCropSelectionText() {
     state.selectionTextBlocks = readBlocks;
     if (state.selectionEditedContent) state.selectionEditedContent.blocks = readBlocks;
     state.selectionTextSource = 'ocr';
-    renderStudioCropDetectedContent(cropRect);
+    fillStudioCropContentEditor('inside');
     var updatedStatus = el('sd-crop-read-status');
     if (updatedStatus) updatedStatus.textContent = '✅ ' + readBlocks.length + ' block(s) read - saved with the picture.';
   });
 }
+/** Live result preview of the crop. It renders through the same component as
+ *  the Pictures row, so the list and the crop tool always show one layout. */
+function renderStudioCropResultPreview() {
+  var flowContainer = el('sd-crop-doc-flow');
+  if (!flowContainer) return;
+  var state = studioCropState;
+  var cropRect = studioCropSelectionPixels();
+  var flowContent = cropRect
+    ? readStudioCropContentEditorContent()
+    : { blocks: [], caption: '', captionPlacement: 'auto', relatedTexts: [], contextBefore: '', contextAfter: '' };
 
+  flowContainer.innerHTML = buildStudioPictureFlowLayoutHtml(flowContent, {
+    mediaHtml: '<canvas id="sd-crop-preview" width="1" height="1"></canvas>',
+    overlaysHtml: '<span class="sd-crop-flow-page-chip" id="sd-crop-flow-page-chip"></span>' +
+      '<button type="button" class="sd-crop-flow-inside is-empty" id="sd-crop-flow-inside" data-crop-edit-target="inside" title="Click to edit the text inside the picture">+ Text inside the picture</button>',
+    textAttributes: function(flowItem) {
+      return ' data-crop-edit-target="' + (flowItem.kind === 'caption' ? 'caption' : 'extra') + '"' +
+        (flowItem.extraIndex >= 0 ? ' data-crop-edit-extra="' + flowItem.extraIndex + '"' : '');
+    },
+    proseAboveAttributes: ' data-crop-edit-target="above"',
+    proseBelowAttributes: ' data-crop-edit-target="below"',
+    gridClass: 'sd-crop-flow-grid',
+    showEmptyProse: true
+  });
+
+  var pageChip = el('sd-crop-flow-page-chip');
+  if (pageChip) pageChip.textContent = state ? 'Page ' + state.pageNumber : '';
+  var insideButton = el('sd-crop-flow-inside');
+  if (insideButton) {
+    var insideBlockCount = flowContent.blocks.length;
+    insideButton.textContent = insideBlockCount
+      ? '📝 ' + insideBlockCount + ' text block' + (insideBlockCount === 1 ? '' : 's') + ' inside'
+      : '+ Text inside the picture';
+    insideButton.classList.toggle('is-empty', !insideBlockCount);
+  }
+  var metaElement = el('sd-crop-flow-meta');
+  if (metaElement) {
+    if (!cropRect || !state) {
+      metaElement.textContent = 'Draw the picture area on the page to see the result here.';
+    } else {
+      var textSourceLabel;
+      if (state.selectionEditedContent) {
+        textSourceLabel = state.selectionTextSource === 'ocr' ? 'OCR, edited' : 'edited by hand';
+      } else if (flowContent.blocks.length) {
+        textSourceLabel = state.selectionTextSource === 'ocr' ? 'OCR' : 'page text layer';
+      } else {
+        textSourceLabel = 'no text inside';
+      }
+      metaElement.textContent = 'Page ' + state.pageNumber + ' · crop ' + cropRect.width + ' × ' + cropRect.height +
+        ' px · text: ' + textSourceLabel;
+    }
+  }
+  var currentTextTarget = state ? (state.textTarget || 'above') : '';
+  var targetBlocks = flowContainer.querySelectorAll('[data-crop-edit-target]');
+  for (var targetIndex = 0; targetIndex < targetBlocks.length; targetIndex++) {
+    targetBlocks[targetIndex].classList.toggle('is-text-target',
+      targetBlocks[targetIndex].getAttribute('data-crop-edit-target') === currentTextTarget);
+  }
+  // The canvas is re-created by the render, so the crop preview is drawn again.
+  drawStudioCropPreview(cropRect);
+}
+
+/** Titles of the inline editor panels behind the result preview */
+var STUDIO_CROP_EDITOR_TITLES = {
+  above: 'Edit the text above the picture',
+  inside: 'Edit the text inside the picture',
+  caption: 'Edit the caption and its position',
+  extra: 'Edit the picture notes',
+  below: 'Edit the text below the picture',
+  all: 'All texts of this picture'
+};
+
+/** Open one editor panel of the result preview (or all of them) */
+function openStudioCropBlockEditor(editTarget, extraIndex) {
+  var editor = el('sd-crop-content-editor');
+  if (!editor) return;
+  var editorMode = STUDIO_CROP_EDITOR_TITLES[editTarget] ? editTarget : 'all';
+  editor.hidden = false;
+  var editPanels = editor.querySelectorAll('[data-crop-edit-panel]');
+  for (var panelIndex = 0; panelIndex < editPanels.length; panelIndex++) {
+    var panelName = editPanels[panelIndex].getAttribute('data-crop-edit-panel');
+    editPanels[panelIndex].hidden = editorMode !== 'all' && panelName !== editorMode;
+  }
+  var titleElement = el('sd-crop-editor-title');
+  if (titleElement) titleElement.textContent = STUDIO_CROP_EDITOR_TITLES[editorMode];
+  var flowCard = el('sd-crop-form-card');
+  if (flowCard) flowCard.classList.add('is-editing');
+
+  var focusField = null;
+  if (editorMode === 'above') focusField = el('sd-crop-edit-above');
+  else if (editorMode === 'inside') focusField = el('sd-crop-edit-inside');
+  else if (editorMode === 'caption') focusField = el('sd-crop-edit-caption');
+  else if (editorMode === 'below') focusField = el('sd-crop-edit-below');
+  else if (editorMode === 'extra') {
+    var extraRows = editor.querySelectorAll('[data-sd-related-row]');
+    if (!extraRows.length) {
+      focusField = el('sd-crop-add-related-text');
+    } else {
+      var wantedRowIndex = (typeof extraIndex === 'number' && extraIndex >= 0) ? extraIndex : extraRows.length - 1;
+      var extraRow = extraRows[Math.min(wantedRowIndex, extraRows.length - 1)];
+      focusField = extraRow ? extraRow.querySelector('[data-sd-related-text]') : null;
+    }
+  }
+  if (focusField && focusField.focus) focusField.focus();
+}
+
+/** Close the inline editor but keep everything typed (values stay in the form) */
+function closeStudioCropBlockEditor() {
+  var editor = el('sd-crop-content-editor');
+  if (editor) editor.hidden = true;
+  var flowCard = el('sd-crop-form-card');
+  if (flowCard) flowCard.classList.remove('is-editing');
+  // capture repaints the preview; without a picture area just repaint empty.
+  if (!captureStudioCropContentEditorState()) renderStudioCropResultPreview();
+}
+
+
+/** A single scale for BOTH sides: capping width and height separately turned a
+ *  tall selection into a square preview, which made the crop look wrong. */
 function drawStudioCropPreview(cropRect) {
   var state = studioCropState;
   var previewCanvas = el('sd-crop-preview');
@@ -19807,9 +22263,7 @@ function drawStudioCropPreview(cropRect) {
   var previewWidth = 1;
   var previewHeight = 1;
   if (cropRect && cropRect.width > 0 && cropRect.height > 0) {
-    // One scale for BOTH sides: capping width and height separately turned a
-    // tall selection into a square preview, which made the crop look wrong.
-    var previewScale = Math.min(1, 200 / cropRect.width, 150 / cropRect.height);
+    var previewScale = Math.min(1, 280 / cropRect.width, 220 / cropRect.height);
     previewWidth = Math.max(1, Math.round(cropRect.width * previewScale));
     previewHeight = Math.max(1, Math.round(cropRect.height * previewScale));
   }
@@ -19913,13 +22367,6 @@ function beginStudioCropDrag(pointerEvent) {
   var handleElement = (pointerEvent.target && pointerEvent.target.closest) ? pointerEvent.target.closest('[data-crop-handle]') : null;
   var handleName = handleElement ? handleElement.getAttribute('data-crop-handle') : '';
   var selection = state.selection;
-  // Any drag invalidates text read or edited for the old selection.
-  state.selectionTextBlocks = [];
-  state.selectionTextSource = '';
-  state.selectionEditedContent = null;
-  closeStudioCropContentEditor();
-  var readStatusOnDrag = el('sd-crop-read-status');
-  if (readStatusOnDrag) readStatusOnDrag.textContent = '';
   var insideSelection = !!(selection && pointer.x > selection.x && pointer.x < selection.x + selection.width &&
     pointer.y > selection.y && pointer.y < selection.y + selection.height);
   state.dragStartPointer = pointer;
@@ -19934,6 +22381,12 @@ function beginStudioCropDrag(pointerEvent) {
     state.dragMode = 'new';
     state.dragAnchor = pointer;
     state.selection = { x: pointer.x, y: pointer.y, width: 0, height: 0 };
+    // A newly drawn area invalidates text read or edited for the old area.
+    state.selectionTextBlocks = [];
+    state.selectionTextSource = '';
+    state.selectionEditedContent = null;
+    var readStatusOnDrag = el('sd-crop-read-status');
+    if (readStatusOnDrag) readStatusOnDrag.textContent = '';
   }
   studioCropDragMoveHandler = function(moveEvent) { moveStudioCropDrag(moveEvent); };
   studioCropDragEndHandler = function() { endStudioCropDrag(); };
@@ -19955,7 +22408,7 @@ function moveStudioCropDrag(pointerEvent) {
       width: Math.abs(pointer.x - state.dragAnchor.x),
       height: Math.abs(pointer.y - state.dragAnchor.y)
     };
-    state.textSelectedLineIndexes = studioCropTextLineIndexesInRect(state.textSelectionRect);
+    state.textSelectedWordIndexes = studioCropTextWordIndexesInRect(state.textSelectionRect);
     renderStudioCropTextSelection();
     pointerEvent.preventDefault();
     return;
@@ -20015,27 +22468,27 @@ function endStudioCropDrag() {
   }
   if (!state) return;
   if (state.dragMode === 'text-new') {
-    var textLineIndexes = state.textSelectedLineIndexes ? state.textSelectedLineIndexes.slice() : [];
+    var selectedWordIndexes = state.textSelectedWordIndexes ? state.textSelectedWordIndexes.slice() : [];
     var textAnchorPoint = state.dragAnchor;
     state.dragMode = '';
     state.dragAnchor = null;
     state.dragStartPointer = null;
     state.dragStartSelection = null;
     state.textSelectionRect = null;
-    if (!textLineIndexes.length && textAnchorPoint) {
-      var clickedLineIndex = studioCropTextLineIndexAtPoint(textAnchorPoint);
-      if (clickedLineIndex >= 0) textLineIndexes = [clickedLineIndex];
+    if (!selectedWordIndexes.length && textAnchorPoint) {
+      var clickedWordIndex = studioCropTextWordIndexAtPoint(textAnchorPoint);
+      if (clickedWordIndex >= 0) selectedWordIndexes = [clickedWordIndex];
     }
-    state.textSelectedLineIndexes = textLineIndexes;
-    if (textLineIndexes.length) {
-      applyStudioCropSelectedPageText(textLineIndexes);
-    } else {
-      setStudioCropStatus('No page text found in that area. For a scan, use 🔍 Read text on the selected area.', 'warn');
-    }
+    state.textSelectedWordIndexes = selectedWordIndexes;
+    var textSelectionMessage = selectedWordIndexes.length
+      ? 'Selected ' + selectedWordIndexes.length + ' word' + (selectedWordIndexes.length === 1 ? '' : 's') + '. Choose where it belongs, then click Add selected text.'
+      : 'No selectable page text found there. For a scan, use 🔍 Read picture text.';
+    setStudioCropStatus(textSelectionMessage, selectedWordIndexes.length ? '' : 'warn');
     renderStudioCropTextSelection();
     syncStudioCropTextModeControls();
     return;
   }
+  var drewNewSelection = (state.dragMode === 'new');
   if (state.selection && state.pageCanvas) {
     var selectionWidthPx = state.selection.width * state.pageCanvas.width;
     var selectionHeightPx = state.selection.height * state.pageCanvas.height;
@@ -20045,7 +22498,17 @@ function endStudioCropDrag() {
   state.dragAnchor = null;
   state.dragStartPointer = null;
   state.dragStartSelection = null;
+  if (drewNewSelection) {
+    resetStudioCropAiSuggestions();
+    state.detectedPictureKind = '';
+  }
   renderStudioCropSelection();
+  if (state.selection) {
+    fillStudioCropContentEditor();
+    if (drewNewSelection && studioPictureAiAutoFillEnabled()) requestStudioCropAiSuggestions({ autoApply: true });
+  } else {
+    clearStudioCropContentEditorFields();
+  }
 }
 
 function goToStudioCropPage(pageNumber) {
@@ -20059,15 +22522,18 @@ function goToStudioCropPage(pageNumber) {
   }
   if (requestedPage === state.pageNumber && state.pageCanvas) return;
   state.selectionEditedContent = null;
-  closeStudioCropContentEditor();
   state.pageNumber = requestedPage;
   state.selection = null;
+  state.pageEmbeddedRegions = [];
+  state.aiDetectedRegions = [];
+  state.detectedPictureKind = '';
+  resetStudioCropAiSuggestions();
+  renderStudioCropDetectedPictures();
   state.selectionTextBlocks = [];
   state.selectionTextSource = '';
   state.textSelectionRect = null;
-  state.textSelectedLineIndexes = [];
-  var textModeStatusOnPageChange = el('sd-crop-text-mode-status');
-  if (textModeStatusOnPageChange) textModeStatusOnPageChange.textContent = '';
+  state.textSelectedWordIndexes = [];
+  clearStudioCropContentEditorFields();
   var currentPageInput = el('sd-crop-page');
   if (currentPageInput) currentPageInput.value = String(requestedPage);
   renderStudioCropPage();
@@ -20081,9 +22547,7 @@ function changeStudioCropRenderSize(requestedSize) {
   if (nextSize > 4096) nextSize = 4096;
   state.pageRenderSize = nextSize;
   state.textSelectionRect = null;
-  state.textSelectedLineIndexes = [];
-  var textModeStatusOnResize = el('sd-crop-text-mode-status');
-  if (textModeStatusOnResize) textModeStatusOnResize.textContent = '';
+  state.textSelectedWordIndexes = [];
   // The selection is stored as page fractions, so it keeps covering exactly
   // the same part of the page at the new resolution.
   renderStudioCropPage();
@@ -20110,10 +22574,9 @@ function saveStudioCropSelection() {
     tool.notify('Select an area on the page first.', 'warning');
     return;
   }
-  // If the text editor is still open, its visible values are the ones the
-  // author wants saved even when they never clicked "Save text".
-  var openContentEditor = el('sd-crop-content-editor');
-  if (openContentEditor && !openContentEditor.hidden) captureStudioCropContentEditorState();
+  // The always-visible form is the source of truth for the text that will be
+  // stored with the picture.
+  captureStudioCropContentEditorState();
   var cropTextContent = studioCropTextLayerContent(cropRect);
   var editedContent = state.selectionEditedContent;
   var cropImageTexts = editedContent
@@ -20146,6 +22609,8 @@ function saveStudioCropSelection() {
       renderStudioCropSelection();
       return;
     }
+    // The kind decides photo-like reproduction vs a clean vector redraw.
+    var detectedPictureKind = state.detectedPictureKind || detectStudioPictureKindFromCanvas(cropCanvas);
     var textAnchor = pictureAnchorFromPageLines(croppedPageLines, cropRect, croppedPageHeight);
     var picturesOnPage = 0;
     for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
@@ -20166,6 +22631,7 @@ function saveStudioCropSelection() {
       anchorHeading: textAnchor.heading,
       caption: editedContent ? editedContent.caption : textAnchor.caption,
       captionPlacement: editedContent ? editedContent.captionPlacement : 'auto',
+      kind: detectedPictureKind,
       relatedTexts: editedContent ? editedContent.relatedTexts : [],
       contextBefore: editedContent ? editedContent.contextBefore : textAnchor.contextBefore,
       contextAfter: editedContent ? editedContent.contextAfter : textAnchor.contextAfter,
@@ -20183,7 +22649,6 @@ function saveStudioCropSelection() {
     var newImageIndex = editingStudyDocImages.length - 1;
     persistStudioImages();
     state.selectionEditedContent = null;
-    closeStudioCropContentEditor();
     renderStudyDocImageGallery();
     renderPdfEditorList();
     autoSaveCurrentLesson();
@@ -20191,9 +22656,8 @@ function saveStudioCropSelection() {
     state.selectionTextBlocks = [];
     state.selectionTextSource = '';
     state.textSelectionRect = null;
-    state.textSelectedLineIndexes = [];
-    var textModeStatusAfterSave = el('sd-crop-text-mode-status');
-    if (textModeStatusAfterSave) textModeStatusAfterSave.textContent = '';
+    state.textSelectedWordIndexes = [];
+    clearStudioCropContentEditorFields();
     renderStudioCropSelection();
     renderStudioCropSavedStrip();
     setStudioCropStatus('⏳ Saving ' + pictureName + ' (' + cropRect.width + ' × ' + cropRect.height + ' px' +
@@ -20893,15 +23357,6 @@ var REFERENCE_PIPELINE_STEPS = [
   { stage: 'send', icon: '📤', title: 'Send', description: 'Give the parts to lessons.' }
 ];
 
-/** Pipeline stage as a step index: upload 0, split 1, rewrite 2, send 3, done 4 */
-function referencePipelineStageIndex(nextStage) {
-  if (nextStage === 'split') return 1;
-  if (nextStage === 'rewrite') return 2;
-  if (nextStage === 'send') return 3;
-  if (nextStage === 'lesson-content') return 4;
-  return 0;
-}
-
 /** First reference document (list order) that satisfies the predicate */
 function firstReferenceDocumentWhere(predicate) {
   for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
@@ -20934,43 +23389,11 @@ function referencePartPictureCount(documentEntry, partEntry) {
   return Array.isArray(partPictures) ? partPictures.length : 0;
 }
 
-/** Count text of one pipeline step ("3 parts", "2 of 5 rewritten", ...) */
-function referencePipelineStepCount(stepIndex, pipelineStatus) {
-  var partCount = pipelineStatus.partCount;
-  if (stepIndex === 0) {
-    return pipelineStatus.referenceDocumentCount
-      ? pipelineStatus.referenceDocumentCount + ' document' + (pipelineStatus.referenceDocumentCount === 1 ? '' : 's')
-      : 'nothing yet';
-  }
-  if (stepIndex === 1) return partCount ? partCount + ' part' + (partCount === 1 ? '' : 's') : 'no parts yet';
-  if (stepIndex === 2) {
-    if (!partCount) return 'no parts yet';
-    return (partCount - pipelineStatus.partsWaitingForRewrite.length) + ' of ' + partCount + ' rewritten';
-  }
-  if (!partCount) return 'no parts yet';
-  return pipelineStatus.partsSentToLessons.length + ' of ' + partCount + ' with lessons';
-}
-
 /** Document name short enough for a toolbar button */
 function shortReferenceDocumentName(documentEntry) {
   var documentName = (documentEntry && documentEntry.name) ? String(documentEntry.name) : 'the document';
   if (documentName.length > 28) documentName = documentName.substring(0, 25) + '…';
   return documentName;
-}
-
-/** The single primary action of the current step: { key, label } or null */
-function referencePipelineActionFor(pipelineStatus) {
-  var stage = pipelineStatus.nextStage;
-  if (stage === 'upload') return { key: 'upload', label: '⬆ Upload', title: 'Upload a reference PDF' };
-  if (stage === 'split') {
-    var splitDocument = firstReferenceDocumentWhere(function(documentEntry) { return !(documentEntry.parts || []).length; });
-    if (!splitDocument) splitDocument = mainDocuments[0] || null;
-    if (!splitDocument) return { key: 'upload', label: '⬆ Upload PDF' };
-    return { key: 'split', label: '⚙ Process', title: 'Process ' + shortReferenceDocumentName(splitDocument) };
-  }
-  if (stage === 'rewrite') return { key: 'rewrite', label: '✨ Rewrite', title: 'Rewrite the next raw part' };
-  if (stage === 'send') return { key: 'send', label: '📤 Send', title: 'Send parts to lessons' };
-  return null;
 }
 
 /** One-line library summary above the document list.
@@ -24931,31 +27354,37 @@ function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBr
   }
   var pictureList = galleryImages || [];
   if (pictureList.length > 0) {
-    prompt += '\nIMAGES - PLACEMENT MAP (this map is the ground truth for picture placement):\n' +
-      '- Every picture below was extracted from a recorded position in the source. The map says exactly where it belongs.\n' +
-      '- Output ONE <figure> per token: <figure><img src="{{IMGn}}" alt="short description"><figcaption>caption text</figcaption></figure>.\n' +
-      '- Use every token EXACTLY ONCE. Never leave a token unused, never repeat one, never invent a picture that is not in this map.\n' +
-      '- Keep the figures in the order of this map (page order) and never reorder them.\n' +
-      '- Place a figure immediately AFTER the paragraph that ends with the quoted "text right before it ends with", or after the paragraph that discusses its caption / nearest heading.\n' +
-      '- A picture marked PINNED goes inside that section and nowhere else.\n' +
-      '- alt text and figcaption describe what the reader should notice and must not name the origin.\n' +
-      '- "text inside the picture" is part of the figure: use it to write an accurate alt and figcaption and to explain the labels shown. Never output it as a separate paragraph and never overlay it on the image.\n' +
-      '- "explanation above" and "explanation below" are source body text. Keep them in the prose immediately before and after the figure; never copy them into <figcaption>.\n' +
-      '- Use the map caption as <figcaption>. If a picture has no caption, write one short factual sentence from its text inside; never invent a caption.\n' +
-      '- When a picture contains several text blocks (speech bubbles, labels, captions inside the artwork), summarise their relation in one figcaption instead of repeating every block.\n' +
-      '- "rich HTML layout" shows how the author grouped the related text. Recreate the same grouping with the allowed tags only: a two-column <table> for side-by-side options, <ul>/<ol> for a list, <dl> for label/definition pairs. Never copy raw <div>, class or style markup into the document.\n' +
-      '- When the rich layout shows two choices under the figure, keep both choices together in the figcaption or in one paragraph immediately after the figure; never split them into unrelated paragraphs.\n' +
-      '- "related texts around the picture" are author-positioned texts outside the pixels. Keep every one of them with the same figure and preserve the stated side: a left/right pair becomes one table row, and a bottom-center connector such as "or" belongs between them. Never print the placement name, never scatter these texts into unrelated sections, and never invent a position.\n' +
-      '- When one picture contains two side-by-side panels, keep it as ONE figure. Put the per-panel texts in one row beneath the image (table cells in left-to-right order) and keep the connector between them. This preserves the comparison instead of breaking it into two unrelated figures.\n' +
+    prompt += '\nIMAGES - PLACEMENT AND TEXT CONTRACT (this map is the ground truth for every picture):\n' +
+      'A. TOKENS AND FIGURES\n' +
+      '- Output ONE <figure> per token: <figure><img src="{{IMGn}}" alt="short factual description"><figcaption>caption text</figcaption></figure>.\n' +
+      '- Use every token EXACTLY ONCE, never repeat or drop one, never invent a picture that is not in this map, and keep the map order (page order).\n' +
+      '- When the map gives a caption placement above the picture, put <figcaption> BEFORE <img>; otherwise AFTER <img>. Never print a placement name.\n' +
+      '- Place the figure immediately AFTER the body paragraph that ends with the map anchor text "the body paragraph right before the figure ends with", or where its caption / nearest heading is discussed. A PINNED picture goes inside that section and nowhere else.\n' +
+      '- Never merge two pictures into one figure and never split one picture into two.\n\n' +
+      'B. THE FOUR TEXT LAYERS - NEVER MIX THEM\n' +
+      '1) "text inside the picture" is PRINTED IN THE PIXELS. It stays part of the artwork: use it to write an accurate alt and figcaption and to explain the labels the reader sees. Never output it as its own paragraph or list, and never invent a label, number, unit or symbol that is not in the map.\n' +
+      '2) "caption" is text OUTSIDE the pixels and becomes the <figcaption>. Use it verbatim (only obvious punctuation fixes). When the map says there is no caption, write ONE factual sentence from the inside text and the subject; never invent facts.\n' +
+      '3) "picture notes" are OUTSIDE the pixels and every one belongs to this figure on its recorded side. Keep them all together with the figure: a left/right pair becomes ONE table row directly under the figure (left cell, then right cell), and a bottom-center connector such as "or", "and" or "vs" sits BETWEEN the two cells. Top/bottom notes become one short paragraph immediately before/after the figure in reading order. Never print the placement name, never scatter them into other sections, never promote a picture note to the figcaption, and never drop one.\n' +
+      '4) "explanation above/below" is SOURCE BODY PROSE. Keep every sentence in the prose immediately before/after the figure, in the flow of the document; never copy it into <figcaption> and never merge it into an extra text.\n\n' +
+      'C. ACCURACY AND FIDELITY\n' +
+      '- Treat every quoted text in the map as exact content: same spelling, case, numbers and units. Never translate or reword a label.\n' +
+      '- When the artwork contains two side-by-side panels, keep it ONE figure and put the per-panel texts in one table row beneath the image, in left-to-right order, so the comparison survives.\n' +
+      '- "rich HTML layout" is the author\'s grouping of the related text: recreate that grouping with the allowed tags only (a two-column <table> for side-by-side choices, <ul>/<ol> for a list, <dl> for label/definition pairs). Never copy raw <div>, class or style markup into the document.\n' +
+      '- Every picture note and every explanation must be used exactly once in the document. Do not duplicate a caption as a paragraph, and do not repeat the same sentence in two places.\n' +
+      '- alt text describes what the reader should notice, uses the "preferred alt text" when the map gives one, and never names the origin, the page or the file.\n' +
       '- The document text uses "--- PAGE n ---" markers: a page number in the map refers to those markers.\n' +
       'PICTURE MAP:\n';
     var pictureMapLines = buildStudioPictureMapLines(pictureList);
     for (var pictureMapIndex = 0; pictureMapIndex < pictureMapLines.length; pictureMapIndex++) {
       prompt += pictureMapLines[pictureMapIndex] + '\n';
     }
+    prompt += 'SHAPE EXAMPLE ONLY (copy the structure, never the words):\n' +
+      '<figure><img src="{{IMG0}}" alt="..."><figcaption>...</figcaption></figure>\n' +
+      '<table><tr><td>Left label</td><td>or</td><td>Right label</td></tr></table>\n';
   } else {
     prompt += '\nIMAGES: none available - do not output <img> tags and do not describe pictures that are not there.\n';
   }
+
   if (revisionBrief) {
     prompt += '\nREVISION BRIEF - a reviewer compared the previous version with the document and found the problems below (or asked for these changes). Apply them on top of EVERY rule above and return the COMPLETE document again, never only the changed parts:\n"""\n' + revisionBrief + '\n"""\n';
   }
@@ -25572,7 +28001,7 @@ function updateStudioSelectionUi() {
     selectedCountElement.hidden = !hasSelectedPictures;
   }
   var allPicturesSelected = studioImageSelectionIsComplete();
-  var selectAllButtons = [el('btn-sd-select-all-images'), el('btn-sd-select-all')];
+  var selectAllButtons = [el('btn-sd-select-all-images')];
   for (var selectButtonIndex = 0; selectButtonIndex < selectAllButtons.length; selectButtonIndex++) {
     var selectAllButton = selectAllButtons[selectButtonIndex];
     if (!selectAllButton) continue;
@@ -25891,6 +28320,7 @@ function openStudioRegenerateDialog(imageIndexes) {
   }).join('');
   openStudioModal('🎨 Generate our own version' + (imageIndexes.length > 1 ? 's (' + imageIndexes.length + ')' : ''),
     '<div class="sd-modal-builtin" style="margin-bottom:10px">The reference picture is always kept. A result is stored as a <strong>candidate</strong>: it only replaces the reference in generated content after you press <strong>✅ Accept</strong>.</div>' +
+    '<div class="sd-modal-builtin" style="margin-bottom:10px">The recorded caption, inside text, picture notes, above/below explanation and heading of each picture are sent with it, so the redraw keeps the teaching point and every label.</div>' +
     '<div class="sd-modal-section"><div class="sd-modal-label">Rules used for this curriculum <span class="sd-muted">(Settings → 🎨 AI image regeneration rules)</span></div>' +
       '<div class="sd-modal-builtin sd-regen-prompt-preview" id="sd-regen-builtin">' + esc(buildStudioImageBasePrompt()) + '</div></div>' +
     '<div class="sd-modal-section"><div class="sd-modal-label">Style direction (optional)</div><div class="sd-style-chips">' + chipsHtml + '</div></div>' +
@@ -26033,7 +28463,10 @@ function runStudioImageRegenerationQueue(imageIndexes, finalPrompt) {
         processQueueItem();
         return;
       }
-      requestRegeneratedStudioPicture(sampleDataUrl, finalPrompt, function(generateError, generatedPicture, generateErrorInfo) {
+      var picturePrompt = finalPrompt + (studioPictureHasAiContext(originalImage)
+        ? '\n\n' + buildStudioImagePictureContext(originalImage)
+        : '');
+      requestRegeneratedStudioPicture(sampleDataUrl, picturePrompt, function(generateError, generatedPicture, generateErrorInfo) {
         if (generateError || !generatedPicture || (!generatedPicture.url && !generatedPicture.dataUrl)) {
           setStudioStatus('', '');
           tool.notify(describePictureGenerationError(generateError, generateErrorInfo), 'error');
@@ -26043,7 +28476,7 @@ function runStudioImageRegenerationQueue(imageIndexes, finalPrompt) {
         setStudioStatus('', '');
         // The result is a CANDIDATE until the author accepts it: the reference
         // and any earlier accepted version stay untouched.
-        applyCandidateVersionToStudioImage(imageIndex, generatedPicture, finalPrompt);
+        applyCandidateVersionToStudioImage(imageIndex, generatedPicture, picturePrompt);
         appendStudioImageChatMessage(originalImage, 'assistant', 'First draft generated with the curriculum rules.');
         persistStudioImages();
         openStudioImageCompare(imageIndex, studioImageCandidateSrc(originalImage), function(decision) {
@@ -26427,11 +28860,6 @@ function bindEvents() {
   if (btnSdManualCrop) btnSdManualCrop.addEventListener('click', openStudioCropTool);
   var btnSdReadPictureTexts = el('btn-sd-read-picture-texts');
   if (btnSdReadPictureTexts) btnSdReadPictureTexts.addEventListener('click', readStudioPictureTextsNow);
-  var picturesMoreMenu = el('sd-pictures-more');
-  if (picturesMoreMenu) picturesMoreMenu.addEventListener('click', function(event) {
-    var menuButton = event.target && event.target.closest ? event.target.closest('.sd-toolbar-more-menu button') : null;
-    if (menuButton) picturesMoreMenu.open = false;
-  });
   arrangeStudioDrawerLayout();
   var btnSdGenerateImage = el('btn-sd-generate-image');
   if (btnSdGenerateImage) btnSdGenerateImage.addEventListener('click', openGenerateImageForSelection);
@@ -26453,18 +28881,6 @@ function bindEvents() {
       tool.notify(studioOcrLanguageOverride
         ? 'OCR language for this document: ' + resolveActiveOcrLanguage() + '.'
         : 'OCR language follows the curriculum setting.', 'info');
-    });
-  }
-  var studioPictureDetectionSelect = el('sd-picture-detection');
-  if (studioPictureDetectionSelect) {
-    studioPictureDetectionSelect.addEventListener('change', function() {
-      curriculumPictureDetection = normalizePictureDetectionMode(this.value);
-      syncStudioPictureDetectionControls();
-      saveCurriculumPreference();
-      var detectionMode = effectivePictureDetectionMode();
-      tool.notify(detectionMode === 'local'
-        ? 'Pictures will be found locally (PDF.js only - no AI cost).'
-        : 'Pictures will be found with AI vision.', 'info');
     });
   }
   var studioVisionPageSizeSelect = el('sd-vision-page-size');
@@ -26491,14 +28907,7 @@ function bindEvents() {
       saveCurriculumPreference();
       var captureMenu = el('sd-picture-capture-menu');
       if (captureMenu) captureMenu.open = false;
-      extractStudyDocImages();
     });
-  }
-  var visionCaptureChoice = document.querySelector('[data-sd-capture-mode="vision"]');
-  if (visionCaptureChoice && !toolCapability('aiVision')) {
-    visionCaptureChoice.disabled = true;
-    visionCaptureChoice.classList.add('is-unavailable');
-    visionCaptureChoice.title = 'AI vision is not enabled for this tool (allowAiVision must be on). Programmatic capture is still available.';
   }
   var btnSdGenerate = el('btn-sd-generate');
   if (btnSdGenerate) btnSdGenerate.addEventListener('click', startStudioGenerateNewContent);
@@ -26538,10 +28947,13 @@ function bindEvents() {
   if (studioBackdrop) studioBackdrop.addEventListener('click', closeStudioDrawer);
   var btnLessonDrawerClose = el('btn-lesson-drawer-close');
   if (btnLessonDrawerClose) btnLessonDrawerClose.addEventListener('click', cancelLessonEditor);
-  var btnSdSelectAll = el('btn-sd-select-all');
-  if (btnSdSelectAll) btnSdSelectAll.addEventListener('click', toggleStudioImageSelection);
   var btnSdSelectAllImages = el('btn-sd-select-all-images');
   if (btnSdSelectAllImages) btnSdSelectAllImages.addEventListener('click', toggleStudioImageSelection);
+  var pictureMetaToggleButtons = document.querySelectorAll('[data-sd-picture-meta-toggle]');
+  for (var pictureMetaIndex = 0; pictureMetaIndex < pictureMetaToggleButtons.length; pictureMetaIndex++) {
+    pictureMetaToggleButtons[pictureMetaIndex].addEventListener('click', toggleStudioPictureMetaVisible);
+  }
+  applyStudioPictureMetaVisibility();
   var btnSdBulkDelete = el('btn-sd-bulk-delete');
   if (btnSdBulkDelete) btnSdBulkDelete.addEventListener('click', deleteSelectedStudioImages);
   var btnSdBulkGenerate = el('btn-sd-bulk-generate');
@@ -26601,14 +29013,24 @@ function bindEvents() {
     if (studioPictureMoreMenuElement && !studioPictureMoreMenuElement.contains(event.target)) {
       closeStudioPictureMoreMenu();
     }
+    if (studioTextActionMenuElement && !studioTextActionMenuElement.contains(event.target)) {
+      closeStudioTextActionMenu();
+    }
     var captureMenu = el('sd-picture-capture-menu');
     if (captureMenu && captureMenu.open && !captureMenu.contains(event.target)) captureMenu.open = false;
   });
   document.addEventListener('scroll', function() {
     if (studioPictureMoreMenuElement) closeStudioPictureMoreMenu();
+    if (studioTextActionMenuElement) closeStudioTextActionMenu();
   }, true);
   document.addEventListener('keydown', function(event) {
     if (event.key !== 'Escape') return;
+    if (studioTextActionMenuElement) {
+      event.preventDefault();
+      event.stopPropagation();
+      closeStudioTextActionMenu();
+      return;
+    }
     if (studioPictureMoreMenuElement) {
       event.preventDefault();
       event.stopPropagation();
@@ -26633,24 +29055,6 @@ function bindEvents() {
   // Gallery delegation (view large, regenerate, remove)
   var studioImagesGrid = el('sd-images-grid');
   if (studioImagesGrid) {
-    studioImagesGrid.addEventListener('keydown', function(event) {
-      var keyTarget = event.target;
-      if (!keyTarget || !keyTarget.closest) return;
-      var inlineEditor = keyTarget.closest('[data-sd-inline-editor]');
-      if (!inlineEditor) return;
-      var inlineImageIndex = parseInt(inlineEditor.getAttribute('data-sd-inline-editor'), 10);
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        resetStudioPictureInlineEditorFields(inlineImageIndex);
-        setStudioPictureInlineEditorOpen(inlineImageIndex, false);
-        return;
-      }
-      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        saveStudioPictureInlineEditor(inlineImageIndex);
-      }
-    });
     studioImagesGrid.addEventListener('change', function(event) {
       var changedTarget = event.target;
       if (changedTarget && changedTarget.getAttribute && changedTarget.getAttribute('data-sd-select') !== null) {
@@ -26666,24 +29070,23 @@ function bindEvents() {
     studioImagesGrid.addEventListener('click', function(event) {
       var target = event.target;
       if (!target || !target.closest) return;
-      var inlineSaveTarget = target.closest('[data-sd-inline-save]');
-      if (inlineSaveTarget) {
-        saveStudioPictureInlineEditor(parseInt(inlineSaveTarget.getAttribute('data-sd-inline-save'), 10));
+      var textMenuTarget = target.closest('[data-sd-text-menu]');
+      if (textMenuTarget) {
+        event.preventDefault();
+        event.stopPropagation();
+        openStudioTextActionMenu(textMenuTarget);
         return;
       }
-      var inlineCancelTarget = target.closest('[data-sd-inline-cancel]');
-      if (inlineCancelTarget) {
-        var inlineCancelIndex = parseInt(inlineCancelTarget.getAttribute('data-sd-inline-cancel'), 10);
-        resetStudioPictureInlineEditorFields(inlineCancelIndex);
-        setStudioPictureInlineEditorOpen(inlineCancelIndex, false);
+      var advancedTextTarget = target.closest('[data-sd-advanced]');
+      if (advancedTextTarget) {
+        openStudioPictureTextEditor(parseInt(advancedTextTarget.getAttribute('data-sd-advanced'), 10), 'advanced');
         return;
       }
       var inlineEditTarget = target.closest('[data-sd-inline-edit]');
       if (inlineEditTarget) {
-        setStudioPictureInlineEditorOpen(
+        openStudioPictureTextEditor(
           parseInt(inlineEditTarget.getAttribute('data-sd-inline-edit'), 10),
-          true,
-          inlineEditTarget.getAttribute('data-sd-inline-focus') || 'texts'
+          inlineEditTarget.getAttribute('data-sd-inline-focus') || 'all'
         );
         return;
       }
@@ -26693,27 +29096,16 @@ function bindEvents() {
         openStudioPictureMoreMenu(parseInt(moreMenuTarget.getAttribute('data-sd-more'), 10), moreMenuTarget);
         return;
       }
-      var pictureTextTarget = target.closest('[data-sd-pictext]');
-      if (pictureTextTarget) { openStudioPictureTextDialog(parseInt(pictureTextTarget.getAttribute('data-sd-pictext'), 10)); return; }
       var viewTarget = target.closest('[data-sd-view]');
       if (viewTarget) { openStudioImageView(parseInt(viewTarget.getAttribute('data-sd-view'), 10)); return; }
       var regenTarget = target.closest('[data-sd-regen]');
       if (regenTarget) { openStudioRegenerateDialog([parseInt(regenTarget.getAttribute('data-sd-regen'), 10)]); return; }
-      var pinTarget = target.closest('[data-sd-pin]');
-      if (pinTarget) { openStudioPicturePinDialog(parseInt(pinTarget.getAttribute('data-sd-pin'), 10)); return; }
-      var moveTarget = target.closest('[data-sd-move]');
-      if (moveTarget) {
-        moveStudioPicture(parseInt(moveTarget.getAttribute('data-sd-move'), 10), parseInt(moveTarget.getAttribute('data-direction'), 10) || 1);
-        return;
-      }
       var roleTarget = target.closest('[data-sd-role]');
       if (roleTarget) { toggleStudioImageRole(parseInt(roleTarget.getAttribute('data-sd-role'), 10)); return; }
       var acceptTarget = target.closest('[data-sd-accept]');
       if (acceptTarget) { acceptStudioImageCandidate(parseInt(acceptTarget.getAttribute('data-sd-accept'), 10)); return; }
       var discardTarget = target.closest('[data-sd-discard]');
       if (discardTarget) { discardStudioImageCandidate(parseInt(discardTarget.getAttribute('data-sd-discard'), 10)); return; }
-      var chatTarget = target.closest('[data-sd-chat]');
-      if (chatTarget) { openStudioImageChat(parseInt(chatTarget.getAttribute('data-sd-chat'), 10)); return; }
       var uploadTarget = target.closest('[data-sd-upload]');
       if (uploadTarget) {
         uploadStudioImageFromGallery(parseInt(uploadTarget.getAttribute('data-sd-upload'), 10));
@@ -26724,20 +29116,9 @@ function bindEvents() {
         setStudioImageVersion(parseInt(versionTarget.getAttribute('data-sd-version'), 10), versionTarget.getAttribute('data-version'));
         return;
       }
-      var removeTarget = target.closest('[data-sd-remove]');
-      if (removeTarget) {
-        requestRemoveStudioImage(parseInt(removeTarget.getAttribute('data-sd-remove'), 10));
-      }
     });
   }
 
-  var btnGenQuiz = el('btn-generate-quiz-from-pdf');
-  if (btnGenQuiz) {
-    btnGenQuiz.addEventListener('click', function() {
-      if (!guardLessonGenerationAction('the quiz')) return;
-      sandboxConfirm('🤖 Generate 15 quiz questions with AI from your Ready documents? The AI reads the documents and replaces the current questions. It may take about a minute.', function() { generateQuizFromPdf(); }, 'Yes, Generate');
-    });
-  }
   var btnGen2 = el('btn-generate-quiz-from-pdf-2');
   if (btnGen2) {
     btnGen2.addEventListener('click', function() {
@@ -26754,13 +29135,6 @@ function bindEvents() {
   }
   var btnWriteFromScratch = el('btn-write-from-scratch');
   if (btnWriteFromScratch) btnWriteFromScratch.addEventListener('click', openStudioWriteFromScratch);
-  var btnGenFlashcards = el('btn-generate-flashcards');
-  if (btnGenFlashcards) {
-    btnGenFlashcards.addEventListener('click', function() {
-      if (!guardLessonGenerationAction('the flashcards')) return;
-      sandboxConfirm('🃏 Generate flashcards with AI from your Ready documents? The AI reads the documents and replaces the current flashcards. It may take about a minute.', function() { generateFlashcardsFromPdf(); }, 'Yes, Generate');
-    });
-  }
   var btnGenFlashcardsV2 = el('btn-generate-flashcards-v2');
   if (btnGenFlashcardsV2) {
     btnGenFlashcardsV2.addEventListener('click', function() {
@@ -26817,8 +29191,6 @@ function bindEvents() {
   // Live preview: input on code textarea triggers debounced preview update
   var codeAreaV2 = el('edit-html-code-v2');
   if (codeAreaV2) codeAreaV2.addEventListener('input', onHtmlCodeInput);
-  var refreshBtn = el('btn-refresh-preview');
-  if (refreshBtn) refreshBtn.addEventListener('click', updateHtmlPreview);
 
   // IMPORTANT: capture the callback BEFORE hideConfirm() - hideConfirm resets
   // _confirmCallback, so reading it afterwards would always be null.

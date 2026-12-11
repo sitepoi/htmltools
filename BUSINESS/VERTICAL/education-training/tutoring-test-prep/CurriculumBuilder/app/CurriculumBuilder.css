@@ -1,4 +1,4 @@
-/* css build 2026-12-10-2 */
+/* css build 2026-12-11-10 */
 /* ── Curriculum Builder ── */
 /* ── Reset & Base ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2939,7 +2939,8 @@ body.drawer-scroll-locked {
   z-index: 2;
   pointer-events: none;
 }
-.sd-crop-text-line-highlight {
+.sd-crop-text-line-highlight,
+.sd-crop-text-word-highlight {
   position: absolute;
   box-sizing: border-box;
   border: 1px solid rgba(37, 99, 235, 0.8);
@@ -2980,9 +2981,9 @@ body.drawer-scroll-locked {
   .sd-crop-main { flex-direction: column; }
   .sd-crop-side { flex: 0 0 auto; max-height: 34%; border-left: 0; border-top: 1px solid var(--border); }
   .sd-crop-help { top: auto; bottom: 10px; right: 10px; }
-  .sd-crop-text-mode { padding: 8px 10px; }
-  .sd-crop-text-mode-field { flex: 1 1 100%; }
-  .sd-crop-text-mode .sd-crop-select { flex: 1 1 auto; min-width: 0; }
+  .sd-crop-side { padding: 8px; gap: 8px; max-height: 46%; }
+  .sd-crop-side-block { padding: 10px; }
+  .sd-crop-view-menu-pop { right: auto; left: 0; }
 }
 
 /* ── Guided pipeline (G1): generation lock and input summary ── */
@@ -4145,8 +4146,6 @@ body.drawer-scroll-locked {
    ═══════════════════════════════════════════ */
 .sd-image-actions { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 #sd-studio-drawer[data-active-tab="pictures"] .sd-tab-actions[data-tab-group="pictures"] { flex-wrap: wrap; }
-.sd-pic-text-modal .sd-modal-body { max-height: 78vh; overflow-y: auto; }
-.sd-pic-text-modal .form-textarea { font-size: 13px; line-height: 1.55; min-height: 70px; }
 .sd-pic-text-inline {
   display: flex;
   align-items: center;
@@ -4157,7 +4156,6 @@ body.drawer-scroll-locked {
 .sd-pic-text-inline .sd-modal-hint { margin: 0; flex: 1 1 220px; }
 @media (max-width: 460px) {
   .sd-image-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sd-pic-text-modal .sd-modal-body { max-height: 84vh; }
 }
 
 /* ═══════════════════════════════════════════
@@ -4251,6 +4249,7 @@ body.drawer-scroll-locked {
   gap: 4px;
   margin-bottom: 8px;
 }
+.sd-crop-edit-field > .btn { align-self: flex-start; width: auto; }
 .sd-crop-edit-label {
   font-size: 11.5px;
   font-weight: 700;
@@ -4298,16 +4297,437 @@ body.drawer-scroll-locked {
   cursor: pointer;
 }
 .sd-crop-edit-reset:hover { color: #1e3a8a; }
+
+/* Simplified crop form: three numbered cards, a selected-text card, a
+   always-visible saved-text form, and a sticky Save action. */
+.sd-crop-side {
+  flex: 0 0 370px;
+  gap: 10px;
+  padding: 10px;
+  background: #f4f6fa;
+}
+.sd-crop-side-block {
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+.sd-crop-side-block:last-child { border-bottom: 1px solid #e2e8f0; }
+.sd-crop-step-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #1e293b;
+}
+.sd-crop-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-size: 12px;
+  font-weight: 800;
+}
+.sd-crop-picture-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+.sd-crop-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #3b5b92;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sd-crop-link:disabled { color: #a8b2c1; cursor: not-allowed; text-decoration: none; }
+#sd-crop-text-card.is-active { border-color: #93b4f5; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.08); }
+.sd-crop-text-hint { font-size: 12.5px; line-height: 1.45; color: #5f6b7a; }
+.sd-crop-text-controls { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.sd-crop-text-controls[hidden] { display: none; }
+.sd-crop-selected-preview {
+  padding: 8px 9px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.sd-crop-selected-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.sd-crop-selected-text {
+  margin-top: 4px;
+  max-height: 150px;
+  overflow-y: auto;
+  color: #1e293b;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.sd-crop-selected-text.is-empty { color: #94a3b8; font-style: italic; }
+.sd-crop-selected-meta { margin-top: 4px; color: #64748b; font-size: 11.5px; }
+.sd-crop-selected-meta:empty { display: none; }
+.sd-crop-text-controls .sd-crop-edit-field { margin-bottom: 0; }
+.sd-crop-text-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.sd-crop-text-actions .btn-primary { flex: 1 1 150px; }
+.sd-crop-text-status { color: #1d4ed8; font-size: 12px; line-height: 1.45; }
+.sd-crop-text-status:empty { display: none; }
+.sd-crop-form-note { margin-bottom: 8px; color: #64748b; font-size: 11.5px; line-height: 1.45; }
+.sd-crop-content-editor {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.sd-crop-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.sd-crop-side-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 10px 0 0;
+  background: #f4f6fa;
+}
+.sd-crop-side-footer .sd-crop-save-btn { margin-top: 0; }
+
+/* View menu in the toolbar */
+.sd-crop-view-menu { position: relative; }
+.sd-crop-view-menu > summary { list-style: none; cursor: pointer; }
+.sd-crop-view-menu > summary::-webkit-details-marker { display: none; }
+.sd-crop-view-menu[open] > summary { background: #eef2ff; border-color: #a5b4fc; color: #3730a3; }
+.sd-crop-view-menu-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 8;
+  width: 230px;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sd-crop-view-field { display: flex; flex-direction: column; gap: 4px; color: #5f6b7a; font-size: 11.5px; font-weight: 700; }
+.sd-crop-view-field .sd-crop-select { width: 100%; font-size: 13px; }
+
 @media (max-width: 1100px) {
-  .sd-crop-side { flex-basis: 320px; }
+  .sd-crop-side { flex-basis: 330px; }
 }
 @media (max-width: 760px) {
-  /* The page and the related-content panel stack; the popup scrolls as one
-     column so the text below the page is always reachable. */
+  /* The page and the form stack; the popup scrolls as one column so the text
+     fields below the page are always reachable. */
   .sd-crop { overflow-y: auto; }
   .sd-crop-main { flex: 0 0 auto; }
   .sd-crop-stage-col { flex: 0 0 auto; height: 52vh; }
   .sd-crop-side { flex: 0 0 auto; max-height: none; overflow: visible; border-left: 0; border-top: 1px solid var(--border); }
+  .sd-crop-side-footer { position: static; }
+}
+
+/* ═══════════════════════════════════════════
+   CROP TOOL: DOCUMENT-FLOW RESULT PREVIEW (2026-12-10-5)
+   The right side reads like the finished document instead of a form:
+   above text, the figure with caption/extra texts at their real placements,
+   below text. Every block is a click shortcut to its editor panel.
+   ═══════════════════════════════════════════ */
+.sd-crop-side { flex: 0 0 410px; }
+.sd-crop-picture-card .sd-crop-info { margin-top: 2px; }
+.sd-crop-picture-actions {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.sd-crop-picture-actions .sd-crop-link { font-size: 12px; }
+.sd-crop-flow-card { display: flex; flex-direction: column; gap: 8px; }
+.sd-crop-flow-card.is-editing .sd-crop-doc-flow { border-color: #c7d2fe; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.08); }
+.sd-crop-flow-meta {
+  margin-top: -2px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+/* Paper surface: faint ruled lines make it read as a document, not a form */
+.sd-crop-doc-flow {
+  padding: 10px 9px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #ffffff;
+  background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 25px, #f3f6fa 25px, #f3f6fa 26px);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.sd-crop-flow-prose {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px dashed #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.sd-crop-flow-prose:hover,
+.sd-crop-flow-prose:focus-visible { border-color: #93b4f5; background: #f6f9ff; outline: none; }
+.sd-crop-flow-prose-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8a95a5;
+}
+.sd-crop-flow-prose-text {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sd-crop-flow-prose.is-empty .sd-crop-flow-prose-text { color: #94a3b8; font-style: italic; }
+/* Higher specificity than the Pictures `.sd-image-compose-grid` rule, which
+   is defined later in the file and would otherwise set 110/220/110 columns. */
+.sd-crop-side .sd-crop-flow-grid {
+  grid-template-columns: minmax(62px, 0.85fr) minmax(118px, 2.1fr) minmax(62px, 0.85fr);
+  grid-template-rows: auto auto minmax(64px, auto) auto auto;
+  gap: 5px 6px;
+  margin: 7px 0;
+}
+.sd-crop-flow-grid .sd-image-compose-cell { gap: 5px; }
+.sd-crop-flow-grid .sd-image-compose-image { min-height: 86px; padding: 0; }
+.sd-crop-flow-grid .sd-image-compose-image canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 132px;
+  width: auto;
+  height: auto;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+.sd-crop-flow-page-chip,
+.sd-crop-flow-inside {
+  position: absolute;
+  z-index: 1;
+  max-width: calc(100% - 8px);
+  padding: 1px 6px;
+  border: 1px solid #dbe3ef;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #475569;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sd-crop-flow-page-chip { left: 3px; top: 3px; }
+.sd-crop-flow-inside {
+  right: 3px;
+  bottom: 3px;
+  cursor: pointer;
+  border-color: #c7d2fe;
+  background: #eef2ff;
+  color: #3730a3;
+}
+.sd-crop-flow-inside.is-empty { border-color: #dbe3ef; background: rgba(255, 255, 255, 0.95); color: #64748b; font-weight: 600; }
+.sd-crop-flow-inside:hover,
+.sd-crop-flow-inside:focus-visible { filter: brightness(0.97); outline: none; }
+.sd-crop-flow-inside[hidden] { display: none !important; }
+.sd-crop-flow-grid .sd-image-compose-text {
+  padding: 4px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.sd-crop-flow-grid .sd-image-compose-text-label { font-size: 10px; letter-spacing: 0.01em; }
+.sd-crop-flow-grid .sd-image-compose-text-placement { font-size: 9.5px; font-weight: 600; color: #8a95a5; }
+.sd-crop-flow-grid .sd-image-compose-text-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sd-crop-flow-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.sd-crop-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.sd-crop-content-editor {
+  margin: 2px 0 0;
+  padding: 10px;
+  border: 1px solid #c7d2fe;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(30, 64, 175, 0.1);
+}
+.sd-crop-content-editor[hidden],
+.sd-crop-edit-panel[hidden] { display: none !important; }
+.sd-crop-content-editor .sd-crop-edit-field { margin-bottom: 0; }
+.sd-crop-content-editor .sd-crop-edit-field + .sd-crop-edit-field { margin-top: 8px; }
+.sd-crop-content-editor .sd-related-text-list { margin-top: 2px; }
+@media (max-width: 1200px) {
+  .sd-crop-side { flex: 0 0 366px; }
+}
+@media (max-width: 1100px) {
+  .sd-crop-side { flex-basis: 336px; }
+}
+@media (max-width: 900px) {
+  .sd-crop-side .sd-crop-flow-grid {
+    grid-template-columns: minmax(54px, 0.8fr) minmax(104px, 2fr) minmax(54px, 0.8fr);
+    gap: 4px 5px;
+  }
+  .sd-crop-flow-grid .sd-image-compose-image canvas { max-height: 112px; }
+}
+@media (max-width: 760px) {
+  /* Narrow screens stack the page and the preview; the preview keeps the
+     full width, so the base 410px panel width must not apply. */
+  .sd-crop-side {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+  .sd-crop-flow-card { gap: 7px; }
+  .sd-crop-flow-grid .sd-image-compose-image canvas { max-height: 150px; }
+}
+
+/* ═══════════════════════════════════════════
+   CROP TOOL: VISUAL PLACEMENT BOARD (2026-12-10-6)
+   Step 2 no longer uses two dropdowns: destination chips say WHAT the text is
+   (above / caption / inside / below) and the map around a figure says WHERE
+   around the picture an extra text sits. The draft text can be edited or typed.
+   ═══════════════════════════════════════════ */
+.sd-crop-draft-field { margin-bottom: 0; }
+.sd-crop-draft { min-height: 64px; font-size: 13px; line-height: 1.5; }
+.sd-crop-selected-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sd-crop-selected-label .sd-crop-selected-meta { margin-top: 0; font-size: 11.5px; font-weight: 600; color: #64748b; }
+.sd-crop-place-board { display: flex; flex-direction: column; gap: 7px; }
+.sd-crop-place-destinations { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.sd-crop-place-dest {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sd-crop-place-dest:hover,
+.sd-crop-place-dest:focus-visible { border-color: #aab5d2; background: #f5f8ff; outline: none; }
+.sd-crop-place-dest.is-active { background: #eef2ff; border-color: #93b4f5; color: #3730a3; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1); }
+.sd-crop-place-map {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 26px;
+  grid-template-rows: 24px repeat(3, 18px) 24px;
+  gap: 4px;
+  padding: 8px;
+  border: 1px dashed #dbe3ef;
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.sd-crop-place-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #dbe3ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #64748b;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sd-crop-place-cell:hover,
+.sd-crop-place-cell:focus-visible { border-color: #a5b4fc; background: #eef2ff; color: #3730a3; outline: none; }
+.sd-crop-place-cell.is-active { border-color: #93b4f5; background: #e0e7ff; color: #3730a3; }
+.sd-crop-place-cell.is-top-left { grid-area: 1 / 1; }
+.sd-crop-place-cell.is-top-center { grid-area: 1 / 2; }
+.sd-crop-place-cell.is-top-right { grid-area: 1 / 3; }
+.sd-crop-place-cell.is-left-top { grid-area: 2 / 1; }
+.sd-crop-place-cell.is-left-center { grid-area: 3 / 1; }
+.sd-crop-place-cell.is-left-bottom { grid-area: 4 / 1; }
+.sd-crop-place-cell.is-right-top { grid-area: 2 / 3; }
+.sd-crop-place-cell.is-right-center { grid-area: 3 / 3; }
+.sd-crop-place-cell.is-right-bottom { grid-area: 4 / 3; }
+.sd-crop-place-cell.is-bottom-left { grid-area: 5 / 1; }
+.sd-crop-place-cell.is-bottom-center { grid-area: 5 / 2; }
+.sd-crop-place-cell.is-bottom-right { grid-area: 5 / 3; }
+.sd-crop-place-figure {
+  grid-area: 2 / 2 / 5 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 18px;
+}
+.sd-crop-place-summary { font-size: 11.5px; line-height: 1.4; color: #5f6b7a; font-variant-numeric: tabular-nums; }
+.sd-crop-state-carrier { display: none !important; }
+@media (max-width: 420px) {
+  .sd-crop-place-dest { font-size: 11px; padding: 5px 3px; }
 }
 
 /* ═══════════════════════════════════════════
@@ -4736,13 +5156,27 @@ body.drawer-scroll-locked {
   padding: 4px 7px;
   font-size: 12px;
 }
-.sd-related-remove {
+.btn.sd-related-remove {
   flex: 0 0 auto;
-  width: 32px;
-  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
   padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #94a3b8;
   line-height: 1;
+  box-shadow: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
+.btn.sd-related-remove svg { display: block; width: 12px; height: 12px; pointer-events: none; }
+.btn.sd-related-remove:hover:not(:disabled) { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.btn.sd-related-remove:focus-visible { outline: 2px solid #f87171; outline-offset: 1px; border-color: #fecaca; color: #b91c1c; }
 .sd-related-text-empty {
   padding: 9px 10px;
   border: 1px dashed #dbe3ef;
@@ -4754,9 +5188,14 @@ body.drawer-scroll-locked {
 }
 @media (max-width: 620px) {
   .sd-image-related-line.is-related { grid-template-columns: 96px minmax(0, 1fr); }
-  .sd-related-text-card-head { flex-wrap: wrap; }
-  .sd-related-text-card-title { flex-basis: 100%; }
-  .sd-related-placement { flex: 1 1 auto; }
+  .sd-related-text-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .sd-related-text-card-title { grid-column: 1 / -1; }
+  .sd-related-placement { flex: 1 1 auto; min-width: 0; width: 100%; }
 }
 .sd-image-row-actions {
   display: flex;
@@ -5201,4 +5640,670 @@ body.drawer-scroll-locked {
   font-weight: 800;
   letter-spacing: 0.04em;
   vertical-align: middle;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   SHARED PICTURE FLOW (Pictures row + crop result preview) 2026-12-10-7
+   One layout component draws both, so these classes are the single
+   source of truth for the text above/below the figure and the editor
+   that opens under it.
+   ═══════════════════════════════════════════════════════════════════ */
+.sd-picture-flow { display: flex; flex-direction: column; gap: 7px; }
+.sd-picture-flow-prose {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1px dashed #dfe5ee;
+  border-radius: 8px;
+  background: #ffffff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.sd-picture-flow-prose:hover,
+.sd-picture-flow-prose:focus-visible { border-color: #93b4f5; background: #f6f9ff; outline: none; }
+.sd-picture-flow-prose-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8a95a5;
+}
+.sd-picture-flow-prose-text {
+  color: #334155;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sd-picture-flow-prose-text.is-empty { color: #94a3b8; font-style: italic; }
+.sd-picture-flow-grid { margin: 2px 0; }
+.sd-image-compose-text.is-text-target {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+}
+
+/* --- Picture text editor popup: picture on top, compact tabbed form --- */
+/* A fixed window: switching tabs never resizes the popup or moves it. */
+.sd-picture-editor-modal {
+  width: min(720px, calc(100vw - 32px));
+  max-width: 720px;
+  height: min(680px, 88vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sd-picture-editor-modal .sd-modal-header { flex: 0 0 auto; }
+.sd-picture-editor-modal .sd-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  padding: 14px 16px 16px;
+  overflow: hidden;
+}
+.sd-picture-editor { display: flex; flex-direction: column; gap: 10px; width: 100%; min-height: 0; }
+.sd-picture-editor-head,
+.sd-picture-editor-tabs,
+.sd-picture-editor-actions { flex: 0 0 auto; }
+/* Only the active tab scrolls; the picture, tabs and actions stay put. */
+.sd-picture-editor-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.sd-picture-editor-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid #e6ebf3;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.sd-picture-editor-thumb {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84px;
+  height: 62px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #94a3b8;
+  font-size: 18px;
+}
+.sd-picture-editor-thumb img { width: 100%; height: 100%; object-fit: contain; }
+.sd-picture-editor-ident { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.sd-picture-editor-ident strong {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #1e293b;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-picture-editor-ident span { font-size: 12px; color: #64748b; }
+.sd-picture-editor-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 12px 0;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #e9eef5;
+}
+.sd-picture-editor-tab {
+  padding: 6px 11px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.sd-picture-editor-tab:hover { background: #e2e8f0; color: #1e293b; }
+.sd-picture-editor-tab.is-active { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+.sd-picture-editor-tab:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 1px; }
+.sd-picture-editor-panel[hidden] { display: none; }
+.sd-picture-editor-panel .sd-crop-edit-field { margin-bottom: 0; }
+.sd-picture-editor-panel .sd-crop-edit-field + .sd-crop-edit-field { margin-top: 10px; }
+.sd-picture-editor-panel .sd-crop-edit-label { font-size: 12px; color: #475569; }
+.sd-picture-editor-panel .sd-related-text-list { margin-top: 2px; }
+.sd-picture-editor-panel .sd-pic-rich-toolbar { margin-top: 2px; }
+.sd-picture-editor-panel .sd-pic-rich-preview { margin-top: 8px; }
+.sd-picture-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e9eef5;
+}
+@media (max-width: 620px) {
+  .sd-picture-editor-thumb { width: 64px; height: 52px; }
+  .sd-picture-editor-tabs { gap: 3px; }
+  .sd-picture-editor-tab { padding: 5px 9px; font-size: 12px; }
+  .sd-picture-editor-actions .btn { flex: 1 1 auto; }
+}
+.sd-crop-editor-hint { margin: 0 0 8px; font-size: 11.5px; line-height: 1.45; color: #64748b; }
+
+/* A picture whose file was never stored keeps a readable placeholder */
+.sd-image-file-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  padding: 10px 8px;
+  box-sizing: border-box;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  text-align: center;
+}
+.sd-image-file-missing-icon { font-size: 22px; line-height: 1; opacity: 0.55; }
+.sd-image-file-missing-text { font-size: 12px; font-weight: 700; color: #475569; }
+.sd-image-file-missing-hint { font-size: 11.5px; color: #94a3b8; }
+
+/* Row head: the badges get their own line so they never sit on the actions */
+.sd-image-row-head { flex-direction: column; align-items: stretch; gap: 6px; }
+.sd-image-row-badges { justify-content: flex-start; flex-wrap: wrap; row-gap: 4px; }
+.sd-image-row-badges .sd-image-badge { margin-top: 0; font-size: 11.5px; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   PICTURES: COMPACT ROWS (details hidden) 2026-12-11-1
+   The panel button hides the metadata line, the status chips and the
+   preview hints; the title, the text blocks and the actions stay.
+   ═══════════════════════════════════════════════════════════════════ */
+.sd-images-grid.is-meta-hidden .sd-image-row-meta,
+.sd-images-grid.is-meta-hidden .sd-image-row-badges,
+.sd-images-grid.is-meta-hidden .sd-image-compose-hint,
+.sd-images-grid.is-meta-hidden .sd-image-compose-mobile-note { display: none; }
+.sd-images-grid.is-meta-hidden .sd-image-row { gap: 7px; padding: 10px; }
+.sd-images-grid.is-meta-hidden .sd-image-row-head { gap: 0; }
+.sd-images-grid.is-meta-hidden .sd-image-compose { padding: 8px 9px 9px; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-head { margin-bottom: 6px; }
+
+/* The toggle reads as a pressed mini button when details are visible. */
+.sd-mini-btn[data-sd-picture-meta-toggle].is-active {
+  border-color: #93b4f5;
+  background: #eef4ff;
+  color: #1e3a8a;
+}
+
+/* The Pictures header carries one more control now; let it wrap at 390px. */
+#sd-pane-pictures .sd-panel-head { flex-wrap: wrap; row-gap: 6px; }
+#sd-pane-pictures .sd-panel-tools { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   PICTURES: COMPACT CHIPS IN PLACE (details off) 2026-12-11-3
+   Every block becomes a one-line chip in the SAME cell it occupies in
+   the full view: above at the top, caption/extras in their placement
+   cells around the figure, below at the bottom, inside on the figure.
+   The chip says "text" or "empty", so the author still knows what is
+   stored without the long prose.
+   ═══════════════════════════════════════════════════════════════════ */
+/* The state word is part of every block, but only shown in compact mode */
+.sd-picture-flow-prose-state,
+.sd-image-compose-text-state { display: none; font-size: 11.5px; font-weight: 600; color: #8a95a5; }
+
+/* Full view: an empty above/below block or an empty caption slot is noise */
+.sd-images-grid:not(.is-meta-hidden) .sd-picture-flow-prose.is-empty:not(.is-chip),
+.sd-images-grid:not(.is-meta-hidden) .sd-image-compose-text.is-empty:not(.is-chip) { display: none; }
+
+/* Compact view: the grid keeps its real geometry, the blocks shrink to chips */
+.sd-images-grid.is-meta-hidden .sd-picture-flow { gap: 6px; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-grid { gap: 6px 8px; }
+.sd-images-grid.is-meta-hidden .sd-picture-flow-prose {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  width: auto;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-style: solid;
+  border-color: #dbe3ef;
+  border-radius: 999px;
+  background: #fbfcfe;
+}
+.sd-images-grid.is-meta-hidden .sd-picture-flow-prose.is-empty { border-style: dashed; }
+.sd-images-grid.is-meta-hidden .sd-picture-flow-prose-label {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #475569;
+}
+.sd-images-grid.is-meta-hidden .sd-picture-flow-prose-state { display: inline; }
+.sd-images-grid.is-meta-hidden .sd-picture-flow-prose-text { display: none; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-cell { gap: 4px; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sd-images-grid.is-meta-hidden .sd-image-compose-text-label {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sd-images-grid.is-meta-hidden .sd-image-compose-text-placement { display: none; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-text-state { display: inline; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-text-body { display: none; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-text.is-empty { border-style: dashed; background: #fbfcfe; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-image img { max-height: 200px; }
+.sd-images-grid.is-meta-hidden .sd-image-compose-inside { font-size: 10.5px; }
+@media (max-width: 620px) {
+  .sd-images-grid.is-meta-hidden .sd-image-compose-image img { max-height: 180px; }
+  .sd-images-grid.is-meta-hidden .sd-picture-flow-prose,
+  .sd-images-grid.is-meta-hidden .sd-image-compose-text { font-size: 12px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   PICTURE TEXT ACTIONS PER TYPE 2026-12-11-5
+   Every caption, extra text, above and below block carries a ⋯ menu
+   (Edit / Hide). Hiding one type keeps a chip in the same cell, so the
+   layout stays true and the type can be shown again from the chip.
+   Extra texts switch together (all or none).
+   ═══════════════════════════════════════════════════════════════════ */
+.sd-flow-text-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+.sd-flow-text-row.is-prose-row { align-items: center; }
+.sd-flow-text-row > .sd-image-compose-text,
+.sd-flow-text-row > .sd-picture-flow-prose { flex: 1 1 auto; min-width: 0; }
+.sd-text-menu-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+.sd-text-menu-btn:hover { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; opacity: 1; }
+.sd-text-menu-btn:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 1px; opacity: 1; }
+.sd-text-action-menu { min-width: 190px; }
+
+/* A type hidden from its action menu is a one-line chip in its real cell */
+.sd-picture-flow-prose.is-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  width: auto;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-style: solid;
+  border-color: #dbe3ef;
+  border-radius: 999px;
+  background: #fbfcfe;
+}
+.sd-picture-flow-prose.is-chip .sd-picture-flow-prose-label {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
+}
+.sd-picture-flow-prose.is-chip .sd-picture-flow-prose-state { display: inline; }
+.sd-picture-flow-prose.is-chip .sd-picture-flow-prose-text { display: none; }
+.sd-image-compose-text.is-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  max-width: 100%;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sd-image-compose-text.is-chip .sd-image-compose-text-label {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  gap: 4px;
+  font-size: 11.5px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sd-image-compose-text.is-chip .sd-image-compose-text-placement { display: none; }
+.sd-image-compose-text.is-chip .sd-image-compose-text-state { display: inline; }
+.sd-image-compose-text.is-chip .sd-image-compose-text-body { display: none; }
+.sd-image-compose-text.is-chip.is-empty { border-style: dashed; background: #fbfcfe; }
+
+/* Full view: the ⋯ sits inside the text block, at its top-right corner */
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row:not(.is-text-chip) { position: relative; }
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row:not(.is-text-chip) > .sd-text-menu-btn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 1;
+}
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row:not(.is-text-chip) > .sd-image-compose-text,
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row:not(.is-text-chip) > .sd-picture-flow-prose { padding-right: 30px; }
+
+/* Full view: a hidden type keeps a chip row next to its ⋯ button */
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row.is-text-chip { width: auto; max-width: 100%; }
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row.is-prose-row.is-text-chip { align-self: flex-start; }
+
+/* Full view: a block with no text and no menu stays invisible, as before */
+.sd-images-grid:not(.is-meta-hidden) .sd-flow-text-row.is-empty-row { display: none; }
+
+/* Compact view: the row shrinks with its chip */
+.sd-images-grid.is-meta-hidden .sd-flow-text-row { width: auto; max-width: 100%; }
+.sd-images-grid.is-meta-hidden .sd-flow-text-row.is-prose-row { align-self: flex-start; }
+.sd-images-grid.is-meta-hidden .sd-flow-text-row > .sd-image-compose-text,
+.sd-images-grid.is-meta-hidden .sd-flow-text-row > .sd-picture-flow-prose { flex: 0 1 auto; }
+@media (max-width: 620px) {
+  .sd-text-menu-btn { width: 26px; height: 26px; }
+}
+
+
+/* ── AI PICTURE ASSISTANT 2026-12-11-7 ──
+   Suggestion chips for page-line classification, the detected-picture chips
+   and the read-only QA list. Reading scale only: no tiny text, and every row
+   wraps instead of clipping at 390px. */
+.sd-crop-detect-tools { margin-top: 6px; }
+.sd-crop-detect { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
+.sd-crop-detect[hidden] { display: none; }
+#sd-crop-combine-detected { margin-top: 8px; font-size: 12px; }
+.sd-crop-detect-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.sd-crop-detect-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-detect-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.sd-detect-chip:hover { border-color: var(--primary); background: var(--primary-bg); }
+.sd-detect-chip-main { font-weight: 600; }
+.sd-detect-chip-caption {
+  max-width: 210px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sd-crop-ai-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 2px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.sd-crop-ai-auto input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
+.sd-crop-ai-tray {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--primary-light);
+  border-radius: 10px;
+  background: var(--primary-bg);
+}
+.sd-crop-ai-tray[hidden] { display: none; }
+.sd-ai-tray-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.sd-ai-tray-head strong { font-size: 13px; color: var(--text); }
+.sd-ai-tray-head span { font-size: 11.5px; color: var(--text-muted); }
+.sd-ai-tray-head .sd-mini-btn { margin-left: auto; }
+.sd-ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px dashed var(--primary);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: var(--transition);
+}
+.sd-ai-chip:hover { background: var(--primary-light); }
+.sd-ai-chip.is-applied { border-style: solid; border-color: var(--success); background: var(--success-light); cursor: default; }
+.sd-ai-chip.is-skipped { border-color: var(--border); color: var(--text-muted); text-decoration: line-through; cursor: default; }
+.sd-ai-chip:disabled { opacity: 1; }
+.sd-ai-chip-target {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--primary-dark);
+}
+.sd-ai-chip.is-applied .sd-ai-chip-target { color: var(--success); }
+.sd-ai-chip-text { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sd-ai-chip-code { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+.sd-ai-tray-hint { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
+.sd-crop-ai-status { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.sd-crop-ai-status:empty { display: none; }
+.sd-ai-qa-result { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.sd-ai-qa-line { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.sd-ai-qa-line.is-good { color: var(--success); }
+.sd-ai-qa-line.is-bad { color: var(--danger); }
+.sd-ai-qa-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.sd-ai-qa-item strong { color: var(--text); }
+.sd-ai-qa-item span { color: var(--text-muted); }
+.sd-ai-qa-item em { font-style: normal; color: var(--primary-dark); }
+@media (max-width: 620px) {
+  .sd-ai-chip-text { max-width: 170px; }
+  .sd-detect-chip-caption { max-width: 150px; }
+}
+
+/* ── Picture viewer inside the text editor 2026-12-11-8 ──
+   The head keeps its small thumbnail; 🔍 View larger opens a zoom/pan viewer
+   beside the form (or full screen). Reading controls stay at 11.5px+ and the
+   viewer never changes the default 720px popup size. */
+.sd-picture-editor-head-tools { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.sd-picture-editor-thumb { position: relative; padding: 0; font-family: inherit; line-height: 1; cursor: zoom-in; }
+.sd-picture-editor-thumb:hover { border-color: #93a3c4; box-shadow: 0 0 0 2px rgba(91, 107, 158, 0.16); }
+.sd-picture-editor-thumb:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+.sd-picture-editor-thumb-zoom {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.sd-picture-editor-work { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.sd-picture-editor-form { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.sd-modal.sd-picture-editor-modal.is-zoom-open {
+  width: min(1180px, calc(100vw - 32px));
+  max-width: 1180px;
+  height: min(840px, 94vh);
+}
+.sd-picture-editor.is-zoom-open .sd-picture-editor-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: stretch;
+}
+.sd-picture-editor.is-zoom-open .sd-picture-editor-form { min-width: 0; }
+.sd-pic-zoom {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+}
+.sd-pic-zoom[hidden] { display: none !important; }
+.sd-picture-editor.is-zoom-open .sd-pic-zoom { display: flex; }
+.sd-pic-zoom-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+.sd-pic-zoom-title { margin-right: auto; font-size: 12px; font-weight: 700; color: #475569; }
+.sd-pic-zoom-tools { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.sd-pic-zoom-level {
+  min-width: 66px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+}
+.sd-pic-zoom-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 180px;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background-color: #eef2f7;
+  background-image:
+    linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+    linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+}
+.sd-pic-zoom-stage.is-dragging { cursor: grabbing; }
+.sd-pic-zoom-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  max-width: none;
+  max-height: none;
+  background: #ffffff;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.18);
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.sd-pic-zoom-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  color: #64748b;
+  font-size: 13px;
+  text-align: center;
+}
+.sd-pic-zoom-empty[hidden] { display: none; }
+.sd-pic-zoom-hint {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 11.5px;
+  color: #64748b;
+}
+.sd-pic-zoom.is-zoom-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  padding: 12px;
+  border: 0;
+  border-radius: 0;
+  background: #0f172a;
+}
+.sd-pic-zoom.is-zoom-fullscreen .sd-pic-zoom-bar { border-color: #334155; background: #1e293b; }
+.sd-pic-zoom.is-zoom-fullscreen .sd-pic-zoom-title,
+.sd-pic-zoom.is-zoom-fullscreen .sd-pic-zoom-level { color: #e2e8f0; }
+.sd-pic-zoom.is-zoom-fullscreen .sd-pic-zoom-stage { background-color: #0b1220; }
+.sd-pic-zoom.is-zoom-fullscreen .sd-pic-zoom-hint { border-color: #334155; background: #1e293b; color: #cbd5e1; }
+@media (max-width: 900px) {
+  .sd-picture-editor.is-zoom-open .sd-picture-editor-work { display: flex; flex-direction: column; }
+  .sd-picture-editor.is-zoom-open .sd-pic-zoom { flex: 0 0 auto; height: 42%; min-height: 160px; max-height: 300px; }
+  .sd-picture-editor.is-zoom-open .sd-picture-editor-form { flex: 1 1 auto; min-height: 0; }
+  .sd-picture-editor.is-zoom-open .sd-picture-editor-tabs { margin: 6px 0; padding-bottom: 6px; }
+}
+@media (max-width: 620px) {
+  .sd-picture-editor-head-tools .sd-mini-btn { padding: 4px 7px; font-size: 11.5px; }
+  .sd-pic-zoom-title { display: none; }
+  .sd-pic-zoom-level { min-width: 54px; }
+  .sd-pic-zoom-hint { font-size: 11px; }
 }
