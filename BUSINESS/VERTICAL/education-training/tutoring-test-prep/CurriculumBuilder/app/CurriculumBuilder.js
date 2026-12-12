@@ -1,4 +1,4 @@
-/* js build 2026-12-11-10 */
+/* js build 2026-12-12-5 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-12-11-10';
+var TOOL_BUILD = '2026-12-12-5';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -14641,948 +14641,661 @@ function studioPlacementForLineRelativeToRect(pageLine, rect) {
   return 'auto';
 }
 
-function normalizeStudioAiCompareText(rawText) {
-  return String(rawText || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/* ── AI TEXT REGIONS (layout only) ──
+   The model is asked for BOXES, never for the words. Every speech bubble,
+   option, caption and connector is its own region. Tesseract then reads each
+   region separately, so a row-major OCR pass can never glue two blocks
+   together. Picture boxes in the same answer tell the frame which text blocks
+   are printed inside the picture and which are notes around it. */
+function buildStudioAiTextRegionInstruction() {
+  return 'Read the layout of this image. It shows a picture and the text around it. Do NOT transcribe, translate or summarize the text. ' +
+    'Return one region for EVERY separate printed text block and one region for EVERY picture object. ' +
+    'A speech bubble, a dialogue balloon, a label, a heading, a caption, an option and a connector word such as "or", "ve" or "veya" is its own text block. ' +
+    'All lines that belong to one bubble or one option are ONE box; never split a wrapped sentence into separate boxes. ' +
+    'Never merge two bubbles, two options, two labels, or a connector with the text beside it. ' +
+    'Return every text block that belongs to this figure: text inside the picture, its caption, a heading above, option texts and a connector below or beside it. Ignore unrelated body paragraphs. ' +
+    'Text printed inside a picture is still its own text-block region; its box may overlap the picture box. ' +
+    'Always return the picture object when the image contains one, even when it fills the whole image. ' +
+    'The picture box stops at the picture edge: text printed below, above or beside the picture is outside that box. ' +
+    'Use kind "text-block" for every text block. ' +
+    'Use photo, illustration, drawing, diagram, chart, table, map, logo, stamp or signature for a picture. ' +
+    'Boxes are tight around the ink and are fractions of THIS image: x, y, width and height in 0..1, top-left origin. ' +
+    'Ignore the background, borders, rules, decorative lines and shadows. ' +
+    'When there is no text, return picture regions only.';
 }
 
-/** The page line that prints a given note text (for a geometric position) */
-function findStudioPageLineForText(pageLines, noteText) {
-  var wantedText = normalizeStudioAiCompareText(noteText);
-  if (!wantedText || !pageLines || !pageLines.length) return null;
-  var bestLine = null;
-  var bestLength = 0;
-  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
-    var pageLine = pageLines[lineIndex];
-    if (!pageLine || !pageLine.text) continue;
-    var normalizedLine = normalizeStudioAiCompareText(pageLine.text);
-    if (!normalizedLine) continue;
-    if (normalizedLine === wantedText) return pageLine;
-    if (normalizedLine.length >= 6 &&
-        (normalizedLine.indexOf(wantedText) !== -1 || wantedText.indexOf(normalizedLine) !== -1) &&
-        normalizedLine.length > bestLength) {
-      bestLine = pageLine;
-      bestLength = normalizedLine.length;
-    }
-  }
-  return bestLine;
-}
-
-/** Vision confidence of one region (0..1); a missing value is trusted mildly */
-function visionRegionConfidence(visionRegion) {
-  var confidenceValue = Number(visionRegion ? visionRegion.confidence : NaN);
-  if (!isFinite(confidenceValue) || confidenceValue <= 0) return 0.6;
-  return confidenceValue > 1 ? 1 : confidenceValue;
-}
-
-/** Notes the vision model reported beside the picture, with a position.
- *  A note without a position is placed from the page line it matches. */
-function visionRegionRelatedTexts(visionRegion, pageLines, pictureRect) {
-  if (!visionRegion) return [];
-  var rawNotes = Array.isArray(visionRegion.notes) ? visionRegion.notes
-    : (Array.isArray(visionRegion.relatedTexts) ? visionRegion.relatedTexts : []);
-  var relatedTexts = [];
-  for (var noteIndex = 0; noteIndex < rawNotes.length; noteIndex++) {
-    var rawNote = rawNotes[noteIndex];
-    var noteText = String((rawNote && typeof rawNote === 'object') ? (rawNote.text || '') : (rawNote || ''))
-      .replace(/\s+/g, ' ').trim();
-    if (!noteText) continue;
-    var placementValue = normalizeStudioPictureTextPlacement(rawNote && rawNote.placement);
-    if (placementValue === 'auto' && pictureRect && pageLines && pageLines.length) {
-      var matchedLine = findStudioPageLineForText(pageLines, noteText);
-      if (matchedLine) placementValue = studioPlacementForLineRelativeToRect(matchedLine, pictureRect);
-    }
-    relatedTexts.push({ text: noteText, placement: placementValue });
-  }
-  return normalizeStudioPictureRelatedTexts(relatedTexts);
-}
-
-/** The FIRST JSON object/array in a model answer (fences and prose removed) */
-function parseStudioAiJsonPayload(rawAnswer, expectedType) {
-  var answerText = String(rawAnswer || '').replace(/^\uFEFF/, '').trim();
-  if (!answerText) return null;
-  var openCharacter = expectedType === 'array' ? '[' : '{';
-  var closeCharacter = expectedType === 'array' ? ']' : '}';
-  var startIndex = answerText.indexOf(openCharacter);
-  var endIndex = answerText.lastIndexOf(closeCharacter);
-  if (startIndex < 0 || endIndex <= startIndex) return null;
-  var jsonText = answerText.substring(startIndex, endIndex + 1);
+/** Ask the platform AI only where the separate text blocks are. The answer
+ *  carries boxes and kinds; the words still come from the PDF text layer or
+ *  from Tesseract. */
+function requestStudioAiTextRegions(cropCanvas, onDone) {
+  var cropDataUrl = '';
+  try { cropDataUrl = cropCanvas.toDataURL('image/jpeg', 0.9); } catch (encodeError) { cropDataUrl = ''; }
+  if (!cropDataUrl) { onDone('encode_failed', [], null); return; }
   try {
-    var parsedPayload = JSON.parse(jsonText);
-    if (expectedType === 'array' && !Array.isArray(parsedPayload)) return null;
-    if (expectedType !== 'array' && (!parsedPayload || typeof parsedPayload !== 'object' || Array.isArray(parsedPayload))) return null;
-    return parsedPayload;
-  } catch (parseError) {
-    return null;
+    tool.requestAIVision({
+      instruction: buildStudioAiTextRegionInstruction(),
+      pages: [{ dataUrl: cropDataUrl, pageIndex: 1, isScan: false, hasTextLayer: false }],
+      options: {
+        detail: 'high',
+        returnRegions: true,
+        returnText: false,
+        maxRegions: 40,
+        minRegionArea: 0.00005,
+        minConfidence: 0.1
+      }
+    }, function(visionError, visionResult) {
+      if (visionError) {
+        var visionErrorInfo = (visionResult && typeof visionResult === 'object') ? visionResult : null;
+        console.warn('[STUDIO:CROP:OCR] AI text-region detection failed: ' + visionError + describeAiErrorDetails(visionError, visionErrorInfo));
+        onDone(visionError, [], visionErrorInfo);
+        return;
+      }
+      var answerPages = (visionResult && visionResult.pages) ? visionResult.pages : [];
+      var answerPage = answerPages[0] || {};
+      var answerRegions = Array.isArray(answerPage.regions) ? answerPage.regions : [];
+      if (!answerRegions.length && visionResult && Array.isArray(visionResult.regions)) answerRegions = visionResult.regions;
+      onDone(null, answerRegions, null);
+    });
+  } catch (visionCallError) {
+    console.warn('[STUDIO:CROP:OCR] requestAIVision threw:', visionCallError);
+    onDone('internal_error', [], null);
   }
 }
 
-/** One text-AI call that must answer JSON: onDone(errorCode, payload, errorInfo) */
-function requestStudioAiJson(promptText, expectedType, onDone) {
-  if (!aiTextChannelAvailable()) { onDone('not_configured', null, null); return; }
-  var fullAnswer = '';
-  var answerFinished = false;
-  function finishRequest(errorCode, errorInfo) {
-    if (answerFinished) return;
-    answerFinished = true;
-    if (errorCode) { onDone(errorCode, null, errorInfo || null); return; }
-    var parsedPayload = parseStudioAiJsonPayload(fullAnswer, expectedType);
-    if (!parsedPayload) {
-      console.warn('[STUDIO:AI] the answer was not usable JSON: ' + String(fullAnswer).substring(0, 200));
-      onDone('invalid_json', null, null);
-      return;
+/** One model box in the crop image -> a pixel rectangle in the crop, or null */
+function studioAiRegionRectInCrop(rawRegion, canvasWidth, canvasHeight) {
+  var visionBox = normalizeVisionBoxValues(rawRegion ? rawRegion.box : null);
+  if (!visionBox) return null;
+  var boxLeft = Number(visionBox.x);
+  var boxTop = Number(visionBox.y);
+  var boxWidth = Number(visionBox.width);
+  var boxHeight = Number(visionBox.height);
+  if (!isFinite(boxLeft) || !isFinite(boxTop) || !isFinite(boxWidth) || !isFinite(boxHeight)) return null;
+  if (boxWidth <= 0 || boxHeight <= 0) return null;
+  if (boxLeft > 1.5 || boxTop > 1.5 || boxWidth > 1.5 || boxHeight > 1.5) return null;
+  var left = Math.max(0, Math.floor(boxLeft * canvasWidth));
+  var top = Math.max(0, Math.floor(boxTop * canvasHeight));
+  var right = Math.min(canvasWidth, Math.ceil((boxLeft + boxWidth) * canvasWidth));
+  var bottom = Math.min(canvasHeight, Math.ceil((boxTop + boxHeight) * canvasHeight));
+  if (right - left < 5 || bottom - top < 5) return null;
+  return { left: left, top: top, width: right - left, height: bottom - top };
+}
+
+/** How much of one rectangle lies inside another (0..1) */
+function studioRectInsideRatio(rect, containerRect) {
+  if (!rect || !containerRect) return 0;
+  var rectArea = Math.max(1, rect.width * rect.height);
+  return Math.min(1, pictureRegionOverlapArea(rect, containerRect) / rectArea);
+}
+
+function studioRectCenterInside(rect, containerRect) {
+  if (!rect || !containerRect) return false;
+  var centerX = rect.left + rect.width / 2;
+  var centerY = rect.top + rect.height / 2;
+  return centerX >= containerRect.left && centerX <= containerRect.left + containerRect.width &&
+    centerY >= containerRect.top && centerY <= containerRect.top + containerRect.height;
+}
+
+/** Reading order: top to bottom, then left to right for one visual row.
+ *  Comparing the vertical CENTER keeps an option and a slightly smaller
+ *  connector on the same row together; comparing the top edge would push the
+ *  centered "or" below the options. */
+function studioCompareAiTextRegions(firstEntry, secondEntry) {
+  var firstRect = firstEntry && firstEntry.rect ? firstEntry.rect : firstEntry;
+  var secondRect = secondEntry && secondEntry.rect ? secondEntry.rect : secondEntry;
+  if (!firstRect || !secondRect) return 0;
+  var firstCenterY = firstRect.top + firstRect.height / 2;
+  var secondCenterY = secondRect.top + secondRect.height / 2;
+  var rowTolerance = Math.max(4, Math.min(firstRect.height, secondRect.height) * 0.6);
+  if (Math.abs(firstCenterY - secondCenterY) > rowTolerance) return firstCenterY - secondCenterY;
+  return firstRect.left - secondRect.left;
+}
+
+/** Position of an outside text block around the picture */
+function studioAiTextRegionPlacement(rect, pictureRect) {
+  if (!rect || !pictureRect) return 'auto';
+  var tolerance = Math.max(4, pictureRect.height * 0.02);
+  var rectRight = rect.left + rect.width;
+  var rectBottom = rect.top + rect.height;
+  var pictureRight = pictureRect.left + pictureRect.width;
+  var pictureBottom = pictureRect.top + pictureRect.height;
+  var centerX = rect.left + rect.width / 2;
+  var centerY = rect.top + rect.height / 2;
+  var horizontalBand = 'center';
+  // A wide left option can have its CENTER near the middle of the picture.
+  // The printed edges are the reliable signal: a block that starts at the
+  // picture left edge is the left option, and one that reaches the right
+  // edge is the right option.
+  var leftEdgeBand = pictureRect.left + pictureRect.width * 0.15;
+  var rightEdgeBand = pictureRight - pictureRect.width * 0.15;
+  if (rect.left <= leftEdgeBand) horizontalBand = 'left';
+  else if (rectRight >= rightEdgeBand) horizontalBand = 'right';
+  else if (centerX < pictureRect.left + pictureRect.width / 3) horizontalBand = 'left';
+  else if (centerX > pictureRect.left + (pictureRect.width * 2) / 3) horizontalBand = 'right';
+  if (rectBottom <= pictureRect.top + tolerance) return 'top-' + horizontalBand;
+  if (rect.top >= pictureBottom - tolerance) return 'bottom-' + horizontalBand;
+  var verticalBand = 'center';
+  if (centerY < pictureRect.top + pictureRect.height / 3) verticalBand = 'top';
+  else if (centerY > pictureRect.top + (pictureRect.height * 2) / 3) verticalBand = 'bottom';
+  if (rectRight <= pictureRect.left + tolerance) return 'left-' + verticalBand;
+  if (rect.left >= pictureRight - tolerance) return 'right-' + verticalBand;
+  return 'auto';
+}
+
+/** Two model boxes for the two lines of one wrapped option belong to ONE
+ *  block. A separate bubble on the next line has a larger gap, so it stays
+ *  separate. This only repairs line-per-box answers; a real bubble box is
+ *  already one box. */
+function mergeStudioAiTextRegionLines(textEntries, canvasWidth) {
+  var sortedEntries = textEntries.slice(0);
+  sortedEntries.sort(studioCompareAiTextRegions);
+  var mergedEntries = [];
+  for (var entryIndex = 0; entryIndex < sortedEntries.length; entryIndex++) {
+    var entry = sortedEntries[entryIndex];
+    var targetEntry = null;
+    for (var mergedIndex = 0; mergedIndex < mergedEntries.length; mergedIndex++) {
+      var existingEntry = mergedEntries[mergedIndex];
+      var overlapWidth = Math.min(existingEntry.rect.left + existingEntry.rect.width, entry.rect.left + entry.rect.width) -
+        Math.max(existingEntry.rect.left, entry.rect.left);
+      var smallerWidth = Math.max(1, Math.min(existingEntry.rect.width, entry.rect.width));
+      var horizontalOverlap = overlapWidth / smallerWidth;
+      var existingCenterX = existingEntry.rect.left + existingEntry.rect.width / 2;
+      var entryCenterX = entry.rect.left + entry.rect.width / 2;
+      var gapLimit = Math.max(3, Math.round(Math.min(existingEntry.rect.height, entry.rect.height) * 0.3));
+      var verticalGap = entry.rect.top - (existingEntry.rect.top + existingEntry.rect.height);
+      if ((horizontalOverlap >= 0.55 || Math.abs(existingCenterX - entryCenterX) <= canvasWidth * 0.04) &&
+          verticalGap >= -2 && verticalGap <= gapLimit) {
+        targetEntry = existingEntry;
+        break;
+      }
     }
-    onDone(null, parsedPayload, null);
-  }
-  try {
-    tool.requestAIStream(promptText, null, {
-      onToken: function(token) { fullAnswer += String(token || ''); },
-      onComplete: function() { finishRequest(null, null); },
-      onError: function(errorCode, errorInfo) { finishRequest(errorCode || 'model_error', errorInfo); }
-    });
-  } catch (callError) {
-    console.warn('[STUDIO:AI] requestAIStream threw:', callError);
-    finishRequest('internal_error', null);
-  }
-}
-
-/** The page lines around the current crop, with an id and a zone. Only these
- *  lines can ever be returned by the classifier, and their text is copied. */
-function collectStudioCropAiCandidates(cropRect) {
-  var state = studioCropState;
-  var candidates = [];
-  if (!state || !state.pageLines || !state.pageLines.length || !cropRect) return candidates;
-  var verticalWindow = Math.max(80, Math.round(cropRect.height * 0.9));
-  var horizontalWindow = Math.max(60, Math.round(cropRect.width * 0.4));
-  var cropRight = cropRect.left + cropRect.width;
-  var cropBottom = cropRect.top + cropRect.height;
-  var collected = [];
-  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
-    var pageLine = state.pageLines[lineIndex];
-    if (!pageLine || !pageLine.text) continue;
-    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : pageLine.left + 1;
-    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : pageLine.top + 1;
-    var lineCenterX = (pageLine.left + lineRight) / 2;
-    var lineCenterY = (pageLine.top + lineBottom) / 2;
-    if (lineCenterX < cropRect.left - horizontalWindow || lineCenterX > cropRight + horizontalWindow) continue;
-    if (lineCenterY < cropRect.top - verticalWindow || lineCenterY > cropBottom + verticalWindow) continue;
-    var lineArea = Math.max(1, (lineRight - pageLine.left) * (lineBottom - pageLine.top));
-    var overlapRatio = studioLineRectOverlapArea(pageLine, cropRect) / lineArea;
-    var zone = '';
-    if (overlapRatio >= 0.6) zone = 'inside';
-    else if (lineBottom <= cropRect.top + 6) zone = 'above';
-    else if (pageLine.top >= cropBottom - 6) zone = 'below';
-    else if (lineRight <= cropRect.left + 6) zone = 'left';
-    else if (pageLine.left >= cropRight - 6) zone = 'right';
-    else if (overlapRatio >= 0.15) zone = 'inside';
-    else continue;
-    var distanceX = Math.max(0, Math.max(cropRect.left - lineRight, pageLine.left - cropRight));
-    var distanceY = Math.max(0, Math.max(cropRect.top - lineBottom, pageLine.top - cropBottom));
-    collected.push({
-      pageLine: pageLine,
-      zone: zone,
-      placementHint: studioPlacementForLineRelativeToRect(pageLine, cropRect),
-      distance: Math.round(Math.sqrt(distanceX * distanceX + distanceY * distanceY))
-    });
-  }
-  collected.sort(function(firstCandidate, secondCandidate) {
-    if (firstCandidate.zone === 'inside' && secondCandidate.zone !== 'inside') return -1;
-    if (secondCandidate.zone === 'inside' && firstCandidate.zone !== 'inside') return 1;
-    return firstCandidate.distance - secondCandidate.distance;
-  });
-  var totalCharacters = 0;
-  for (var candidateIndex = 0; candidateIndex < collected.length && candidates.length < STUDIO_CROP_AI_CANDIDATE_LIMIT; candidateIndex++) {
-    var candidateText = String(collected[candidateIndex].pageLine.text).replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
-    if (!candidateText) continue;
-    if (totalCharacters + candidateText.length > STUDIO_CROP_AI_CANDIDATE_TEXT_LIMIT) break;
-    totalCharacters += candidateText.length;
-    candidates.push({
-      id: 'line-' + (candidates.length + 1),
-      text: candidateText,
-      zone: collected[candidateIndex].zone,
-      placementHint: collected[candidateIndex].placementHint,
-      top: Number(collected[candidateIndex].pageLine.top) || 0,
-      left: Number(collected[candidateIndex].pageLine.left) || 0
-    });
-  }
-  return candidates;
-}
-
-/** Classification prompt. The source text is quoted as data, never rewritten. */
-function buildStudioCropAiPrompt(candidates, pageNumber) {
-  var candidateLines = [];
-  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-    var candidate = candidates[candidateIndex];
-    candidateLines.push(candidate.id + ' [' + candidate.zone +
-      (candidate.placementHint !== 'auto' ? ' | ' + candidate.placementHint : '') + '] "' + candidate.text + '"');
-  }
-  return 'You are processing an EXISTING page of a document: the author has cropped ONE picture on page ' + pageNumber + ' and must attach the page lines that belong to it.\n' +
-    'Classify the page lines below. NEVER write, retype, translate, shorten or improve text: answer with line ids only.\n' +
-    'Targets:\n' +
-    '- caption: the printed line that names or describes THIS picture (often starts with Figure or Table).\n' +
-    '- note: a short printed label, connector (for example "or") or remark that sits BESIDE the picture, outside it.\n' +
-    '- above: body prose that introduces the picture and stays in the flow before it.\n' +
-    '- below: body prose that continues after the picture.\n' +
-    '- inside: words printed inside the picture pixels (chart labels, signs, speech bubbles).\n' +
-    'Rules: use ONLY the ids below. Never repeat an id. A caption is never also above, below, inside or a note. Leave a list empty when no line fits, and omit a line when you are unsure.\n' +
-    'Positions: auto, top-left, top-center, top-right, left-top, left-center, left-bottom, right-top, right-center, right-bottom, bottom-left, bottom-center, bottom-right.\n' +
-    'Answer with ONLY this JSON (no markdown, no explanation):\n' +
-    '{"caption":"line-4","captionPlacement":"bottom-center","notes":[{"line":"line-7","placement":"left-center"}],"above":["line-1","line-2"],"below":["line-9"],"inside":[],"confidence":0.0}\n' +
-    'confidence is 0..1 for the whole answer.\n\n' +
-    'PAGE ' + pageNumber + ' LINES (' + candidates.length + '):\n' + candidateLines.join('\n');
-}
-
-/** Model answer -> suggestions whose text is the ORIGINAL page line text */
-function parseStudioCropAiSuggestion(rawPayload, candidates) {
-  var candidateById = {};
-  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
-    candidateById[candidates[candidateIndex].id] = candidates[candidateIndex];
-  }
-  var usedLineIds = {};
-  function resolveLineId(rawLineId) {
-    if (rawLineId === undefined || rawLineId === null) return '';
-    var lineId = String(rawLineId).trim().toLowerCase();
-    if (!lineId) return '';
-    if (lineId.indexOf('line-') !== 0) {
-      var numericId = parseInt(lineId.replace(/[^0-9]/g, ''), 10);
-      if (!numericId) return '';
-      lineId = 'line-' + numericId;
+    if (targetEntry) {
+      var unionLeft = Math.min(targetEntry.rect.left, entry.rect.left);
+      var unionTop = Math.min(targetEntry.rect.top, entry.rect.top);
+      var unionRight = Math.max(targetEntry.rect.left + targetEntry.rect.width, entry.rect.left + entry.rect.width);
+      var unionBottom = Math.max(targetEntry.rect.top + targetEntry.rect.height, entry.rect.top + entry.rect.height);
+      targetEntry.rect = { left: unionLeft, top: unionTop, width: unionRight - unionLeft, height: unionBottom - unionTop };
+      targetEntry.regionIds.push(entry.regionId);
+    } else {
+      mergedEntries.push({ rect: entry.rect, regionId: entry.regionId, regionIds: [entry.regionId] });
     }
-    if (!candidateById[lineId]) return '';
-    if (usedLineIds[lineId]) return '';
-    usedLineIds[lineId] = true;
-    return lineId;
   }
-  function resolveLineList(rawList) {
-    var resolvedLines = [];
-    if (!Array.isArray(rawList)) return resolvedLines;
-    for (var listIndex = 0; listIndex < rawList.length; listIndex++) {
-      var resolvedId = resolveLineId(rawList[listIndex]);
-      if (resolvedId) resolvedLines.push(candidateById[resolvedId]);
-    }
-    // Paragraphs are joined in PAGE reading order, whatever order the model
-    // listed the ids in (the prompt sorts candidates by distance, not flow).
-    resolvedLines.sort(function(firstLine, secondLine) {
-      if (Math.abs(firstLine.top - secondLine.top) > 3) return firstLine.top - secondLine.top;
-      return firstLine.left - secondLine.left;
+  return mergedEntries;
+}
+
+/** Turn the AI region answer into an OCR plan: every text box, in reading
+ *  order, marked as inside the picture or as a note around it. */
+function buildStudioAiTextRegionPlan(rawRegions, canvasWidth, canvasHeight) {
+  var sourceRegions = Array.isArray(rawRegions) ? rawRegions : [];
+  var pictureRects = [];
+  var textEntries = [];
+  for (var regionIndex = 0; regionIndex < sourceRegions.length; regionIndex++) {
+    var rawRegion = sourceRegions[regionIndex];
+    var regionRect = studioAiRegionRectInCrop(rawRegion, canvasWidth, canvasHeight);
+    if (!regionRect) continue;
+    var pictureKind = normalizeStudioPictureKind(rawRegion ? rawRegion.kind : '');
+    if (pictureKind) { pictureRects.push(regionRect); continue; }
+    textEntries.push({
+      rect: regionRect,
+      regionId: (rawRegion && rawRegion.id) ? String(rawRegion.id) : ('r' + (regionIndex + 1))
     });
-    return resolvedLines;
   }
-  function joinLineTexts(resolvedLines, separator) {
-    var textParts = [];
-    for (var lineIndex = 0; lineIndex < resolvedLines.length; lineIndex++) textParts.push(resolvedLines[lineIndex].text);
-    return textParts.join(separator);
+  // One physical text block returned twice would be OCRed twice. Keep the
+  // larger box when two text boxes almost completely contain each other.
+  var uniqueTextEntries = [];
+  for (var textIndex = 0; textIndex < textEntries.length; textIndex++) {
+    var candidateEntry = textEntries[textIndex];
+    var duplicateEntry = null;
+    for (var uniqueIndex = 0; uniqueIndex < uniqueTextEntries.length; uniqueIndex++) {
+      var existingTextEntry = uniqueTextEntries[uniqueIndex];
+      var containmentRatio = studioRectInsideRatio(candidateEntry.rect, existingTextEntry.rect);
+      if (containmentRatio < 0.9) {
+        containmentRatio = studioRectInsideRatio(existingTextEntry.rect, candidateEntry.rect);
+      }
+      if (containmentRatio >= 0.9) { duplicateEntry = existingTextEntry; break; }
+    }
+    if (!duplicateEntry) {
+      uniqueTextEntries.push(candidateEntry);
+    } else {
+      var candidateArea = candidateEntry.rect.width * candidateEntry.rect.height;
+      var duplicateArea = duplicateEntry.rect.width * duplicateEntry.rect.height;
+      if (candidateArea > duplicateArea) duplicateEntry.rect = candidateEntry.rect;
+    }
   }
-  var payload = rawPayload || {};
-  var captionId = resolveLineId(payload.caption);
-  var captionCandidate = captionId ? candidateById[captionId] : null;
-  var captionText = captionCandidate ? captionCandidate.text : '';
-  var captionPlacement = normalizeStudioPictureTextPlacement(payload.captionPlacement);
-  if (captionText && captionPlacement === 'auto' && captionCandidate) captionPlacement = captionCandidate.placementHint;
-  var notes = [];
-  var rawNotes = Array.isArray(payload.notes) ? payload.notes : [];
-  for (var noteIndex = 0; noteIndex < rawNotes.length && notes.length < STUDIO_PICTURE_RELATED_TEXT_LIMIT; noteIndex++) {
-    var rawNote = rawNotes[noteIndex];
-    var noteLineId = resolveLineId((rawNote && typeof rawNote === 'object') ? (rawNote.line || rawNote.id) : rawNote);
-    if (!noteLineId) continue;
-    var noteCandidate = candidateById[noteLineId];
-    var notePlacement = normalizeStudioPictureTextPlacement(rawNote && rawNote.placement);
-    if (notePlacement === 'auto') notePlacement = noteCandidate.placementHint;
-    notes.push({ text: noteCandidate.text, placement: notePlacement });
+  var pictureRect = null;
+  for (var pictureIndex = 0; pictureIndex < pictureRects.length; pictureIndex++) {
+    var pictureBox = pictureRects[pictureIndex];
+    if (!pictureRect) {
+      pictureRect = { left: pictureBox.left, top: pictureBox.top, width: pictureBox.width, height: pictureBox.height };
+    } else {
+      var unionRight = Math.max(pictureRect.left + pictureRect.width, pictureBox.left + pictureBox.width);
+      var unionBottom = Math.max(pictureRect.top + pictureRect.height, pictureBox.top + pictureBox.height);
+      pictureRect.left = Math.min(pictureRect.left, pictureBox.left);
+      pictureRect.top = Math.min(pictureRect.top, pictureBox.top);
+      pictureRect.width = unionRight - pictureRect.left;
+      pictureRect.height = unionBottom - pictureRect.top;
+    }
   }
-  var aboveText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.above), ' '));
-  var belowText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.below), ' '));
-  var insideText = splitStudioTextBlocks(joinLineTexts(resolveLineList(payload.inside), '\n')).join('\n\n');
-  var confidenceValue = Number(payload.confidence);
-  if (!isFinite(confidenceValue) || confidenceValue < 0) confidenceValue = 0.5;
-  if (confidenceValue > 1) confidenceValue = 1;
-  var chips = [];
-  if (captionText) chips.push({ target: 'caption', text: captionText, placement: captionPlacement, applied: false, blocked: false });
-  for (var noteChipIndex = 0; noteChipIndex < notes.length; noteChipIndex++) {
-    chips.push({ target: 'note', text: notes[noteChipIndex].text, placement: notes[noteChipIndex].placement, applied: false, blocked: false });
+  var lineEntries = mergeStudioAiTextRegionLines(uniqueTextEntries, canvasWidth);
+  var insideEntries = [];
+  var outsideEntries = [];
+  for (var lineIndex = 0; lineIndex < lineEntries.length; lineIndex++) {
+    var lineEntry = lineEntries[lineIndex];
+    // No picture box means the whole crop is the figure; every text block is
+    // then inside it, exactly like a text-only crop.
+    var insideRatio = pictureRect ? studioRectInsideRatio(lineEntry.rect, pictureRect) : 1;
+    var isInside = !pictureRect || insideRatio >= 0.5 || studioRectCenterInside(lineEntry.rect, pictureRect);
+    lineEntry.inside = isInside;
+    lineEntry.placement = isInside ? 'auto' : studioAiTextRegionPlacement(lineEntry.rect, pictureRect);
+    if (isInside) insideEntries.push(lineEntry);
+    else outsideEntries.push(lineEntry);
   }
-  if (aboveText) chips.push({ target: 'above', text: aboveText, placement: 'auto', applied: false, blocked: false });
-  if (belowText) chips.push({ target: 'below', text: belowText, placement: 'auto', applied: false, blocked: false });
-  if (insideText) chips.push({ target: 'inside', text: insideText, placement: 'auto', applied: false, blocked: false });
+  insideEntries.sort(studioCompareAiTextRegions);
+  outsideEntries.sort(studioCompareAiTextRegions);
   return {
-    caption: captionText,
-    captionPlacement: captionPlacement,
-    notes: notes,
-    aboveText: aboveText,
-    belowText: belowText,
-    insideText: insideText,
-    confidence: confidenceValue,
-    chips: chips
+    insideEntries: insideEntries,
+    outsideEntries: outsideEntries,
+    pictureRect: pictureRect,
+    pictureCount: pictureRects.length,
+    textRegionCount: lineEntries.length
   };
 }
 
-function studioCropAiChipTargetLabel(chipTarget) {
-  if (chipTarget === 'caption') return 'Caption';
-  if (chipTarget === 'note') return 'Picture note';
-  if (chipTarget === 'above') return 'Above';
-  if (chipTarget === 'below') return 'Below';
-  if (chipTarget === 'inside') return 'Inside';
-  return 'Text';
+/** Key for one crop selection, so the same area is not read twice. */
+function studioCropSelectionRectKey(state, cropRect) {
+  var pageNumber = state ? (state.pageNumber || 1) : 1;
+  return pageNumber + ':' + Math.round(cropRect.left) + ':' + Math.round(cropRect.top) + ':' +
+    Math.round(cropRect.width) + ':' + Math.round(cropRect.height);
 }
 
-/** Copy ONE accepted suggestion into the crop form. Only EMPTY fields are
- *  filled unless force is set, so author text is never replaced. The value is
- *  already the exact page line text. */
-function applyStudioCropAiChip(suggestion, chipIndex, forceWrite, skipSync) {
-  var state = studioCropState;
-  var chip = suggestion && suggestion.chips ? suggestion.chips[chipIndex] : null;
-  if (!state || !chip || chip.applied || chip.blocked) return false;
-  if (chip.target === 'caption') {
-    var captionInput = el('sd-crop-edit-caption');
-    if (!captionInput) return false;
-    if (!forceWrite && String(captionInput.value || '').trim()) { chip.blocked = true; return false; }
-    captionInput.value = chip.text;
-    var captionPlacementInput = el('sd-crop-edit-caption-placement');
-    if (captionPlacementInput && (forceWrite || !captionPlacementInput.value || captionPlacementInput.value === 'auto')) {
-      captionPlacementInput.value = normalizeStudioPictureTextPlacement(chip.placement);
+/** True when the page carries selectable text. */
+function studioCropHasPageTextSource(state) {
+  return !!(state && ((state.pageWords && state.pageWords.length) || (state.pageLines && state.pageLines.length)));
+}
+
+/** Stop a layout pass that belongs to an older page or selection. */
+function resetStudioCropAiLayout(state) {
+  if (!state) return;
+  state.aiLayoutToken = (state.aiLayoutToken || 0) + 1;
+  state.aiLayoutBusy = false;
+  state.aiLayoutKey = '';
+}
+
+/** The picture plus the text that belongs to it. A tight crop cannot show
+ *  options printed below it, so the analysis area is expanded downward. The
+ *  saved crop itself stays exactly as selected. */
+function buildStudioCropLayoutAnalysisRect(cropRect, pageCanvas) {
+  if (!cropRect || !pageCanvas) return cropRect;
+  var pageWidth = Math.max(1, pageCanvas.width);
+  var pageHeight = Math.max(1, pageCanvas.height);
+  // Options below a picture can be wider than the picture itself, so the
+  // horizontal analysis area is generous. The saved crop is unchanged.
+  var sidePad = Math.max(80, Math.round(cropRect.width));
+  var topPad = Math.max(100, Math.round(cropRect.height * 0.4));
+  var bottomPad = Math.max(180, Math.round(cropRect.height * 0.9));
+  bottomPad = Math.min(bottomPad, Math.round(pageHeight * 0.5));
+  var left = Math.max(0, Math.floor(cropRect.left - sidePad));
+  var top = Math.max(0, Math.floor(cropRect.top - topPad));
+  var right = Math.min(pageWidth, Math.ceil(cropRect.left + cropRect.width + sidePad));
+  var bottom = Math.min(pageHeight, Math.ceil(cropRect.top + cropRect.height + bottomPad));
+  return { left: left, top: top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
+}
+
+/** Render the analysis area, upscaled when it is small enough for Tesseract. */
+function renderStudioCropLayoutCanvas(sourceCanvas, analysisRect) {
+  var longestSide = Math.max(analysisRect.width, analysisRect.height, 1);
+  var layoutScale = Math.min(2.5, 2400 / longestSide);
+  var layoutCanvas = document.createElement('canvas');
+  layoutCanvas.width = Math.max(1, Math.round(analysisRect.width * layoutScale));
+  layoutCanvas.height = Math.max(1, Math.round(analysisRect.height * layoutScale));
+  var layoutContext = layoutCanvas.getContext('2d');
+  layoutContext.fillStyle = '#ffffff';
+  layoutContext.fillRect(0, 0, layoutCanvas.width, layoutCanvas.height);
+  layoutContext.drawImage(sourceCanvas, analysisRect.left, analysisRect.top, analysisRect.width, analysisRect.height,
+    0, 0, layoutCanvas.width, layoutCanvas.height);
+  return layoutCanvas;
+}
+
+/** One AI box in the analysis canvas -> page canvas pixels. */
+function studioCropLayoutPageRect(regionRect, analysisRect, layoutCanvas) {
+  var scaleX = analysisRect.width / Math.max(1, layoutCanvas.width);
+  var scaleY = analysisRect.height / Math.max(1, layoutCanvas.height);
+  return {
+    left: analysisRect.left + regionRect.left * scaleX,
+    top: analysisRect.top + regionRect.top * scaleY,
+    width: regionRect.width * scaleX,
+    height: regionRect.height * scaleY
+  };
+}
+
+/** The picture boundary used to split inside text from notes. A model box
+ *  much larger than the selection swallowed the notes, so the selection is
+ *  then the safer boundary. */
+function studioCropLayoutPictureBoundary(plan, analysisRect, layoutCanvas, cropRect) {
+  var boundary = cropRect;
+  if (!plan || !plan.pictureRect) return boundary;
+  var aiPictureRect = studioCropLayoutPageRect(plan.pictureRect, analysisRect, layoutCanvas);
+  var cropArea = Math.max(1, cropRect.width * cropRect.height);
+  var aiArea = Math.max(1, aiPictureRect.width * aiPictureRect.height);
+  var overlapRatio = pictureRegionOverlapArea(aiPictureRect, cropRect) / cropArea;
+  if (overlapRatio >= 0.3 && aiArea <= cropArea * 1.3) return aiPictureRect;
+  return boundary;
+}
+
+/** True when a text box is close enough to be a note of this picture. */
+function studioCropLayoutNoteNearPicture(noteRect, pictureRect) {
+  if (!noteRect || !pictureRect) return false;
+  var noteCenterX = noteRect.left + noteRect.width / 2;
+  var noteCenterY = noteRect.top + noteRect.height / 2;
+  var pictureRight = pictureRect.left + pictureRect.width;
+  var pictureBottom = pictureRect.top + pictureRect.height;
+  var horizontalDistance = 0;
+  if (noteCenterX < pictureRect.left) horizontalDistance = pictureRect.left - noteCenterX;
+  else if (noteCenterX > pictureRight) horizontalDistance = noteCenterX - pictureRight;
+  var verticalDistance = 0;
+  if (noteCenterY < pictureRect.top) verticalDistance = pictureRect.top - noteCenterY;
+  else if (noteCenterY > pictureBottom) verticalDistance = noteCenterY - pictureBottom;
+  var maxHorizontal = Math.max(100, pictureRect.width * 0.5);
+  var maxVertical = Math.max(220, pictureRect.height * 0.9);
+  return horizontalDistance <= maxHorizontal && verticalDistance <= maxVertical;
+}
+
+/** Assign every page word to the ONE AI text box that contains it best. */
+function studioCropLayoutWordsInRegions(pageWords, regionEntries) {
+  var assignedWords = [];
+  for (var entryIndex = 0; entryIndex < regionEntries.length; entryIndex++) assignedWords.push([]);
+  var words = Array.isArray(pageWords) ? pageWords : [];
+  for (var wordIndex = 0; wordIndex < words.length; wordIndex++) {
+    var pageWord = words[wordIndex];
+    if (!pageWord || !pageWord.text) continue;
+    var wordLeft = Number(pageWord.left) || 0;
+    var wordTop = Number(pageWord.top) || 0;
+    var wordRect = {
+      left: wordLeft,
+      top: wordTop,
+      width: Math.max(1, (Number(pageWord.right) || 0) - wordLeft),
+      height: Math.max(1, (Number(pageWord.bottom) || 0) - wordTop)
+    };
+    var wordArea = Math.max(1, wordRect.width * wordRect.height);
+    var bestRegionIndex = -1;
+    var bestScore = 0;
+    for (var regionIndex = 0; regionIndex < regionEntries.length; regionIndex++) {
+      var regionRect = regionEntries[regionIndex].pageRect;
+      var overlapRatio = pictureRegionOverlapArea(wordRect, regionRect) / wordArea;
+      var centerInside = studioRectCenterInside(wordRect, regionRect);
+      if (overlapRatio < 0.2 && !centerInside) continue;
+      var score = overlapRatio + (centerInside ? 0.25 : 0);
+      if (score > bestScore) { bestScore = score; bestRegionIndex = regionIndex; }
     }
-    chip.applied = true;
-  } else if (chip.target === 'note') {
-    var noteList = el('sd-crop-related-text-list');
-    if (!noteList) return false;
-    var currentNotes = readStudioRelatedTextRows(noteList);
-    var noteAlreadyThere = false;
-    for (var noteIndex = 0; noteIndex < currentNotes.length; noteIndex++) {
-      if (normalizeStudioAiCompareText(currentNotes[noteIndex].text) === normalizeStudioAiCompareText(chip.text)) noteAlreadyThere = true;
-    }
-    if (noteAlreadyThere) { chip.blocked = true; return false; }
-    currentNotes.push({ text: chip.text, placement: chip.placement });
-    renderStudioRelatedTextRows(noteList, currentNotes);
-    chip.applied = true;
-  } else {
-    var fieldIds = { above: 'sd-crop-edit-above', below: 'sd-crop-edit-below', inside: 'sd-crop-edit-inside' };
-    var targetField = el(fieldIds[chip.target]);
-    if (!targetField) return false;
-    if (!forceWrite && String(targetField.value || '').trim()) { chip.blocked = true; return false; }
-    targetField.value = chip.text;
-    chip.applied = true;
+    if (bestRegionIndex >= 0) assignedWords[bestRegionIndex].push(pageWord);
   }
-  if (!skipSync) captureStudioCropContentEditorState();
+  return assignedWords;
+}
+
+/** Rebuild blocks from page words. The same word geometry that separated
+ *  OCR columns also repairs a model box that still contains two bubbles or
+ *  a left option / OR / right option row. */
+function studioCropLayoutBlocksFromWords(pageWords) {
+  if (!pageWords || !pageWords.length) return [];
+  var visualWords = [];
+  for (var wordIndex = 0; wordIndex < pageWords.length; wordIndex++) {
+    var pageWord = pageWords[wordIndex];
+    visualWords.push({
+      text: pageWord.text,
+      x0: pageWord.left,
+      x1: pageWord.right,
+      y0: pageWord.top,
+      y1: pageWord.bottom
+    });
+  }
+  var visualLines = buildOcrWordLines(visualWords);
+  var lineSegments = buildOcrLineSegments(visualLines);
+  var wordBlocks = buildOcrBlocksFromSegments(lineSegments);
+  if (wordBlocks.length) return wordBlocks;
+  // A one-word block may be below the segment usability threshold. Join the
+  // visual lines so the exact printed words are still not lost.
+  var lineTexts = [];
+  for (var lineIndex = 0; lineIndex < visualLines.length; lineIndex++) {
+    var lineWords = visualLines[lineIndex].words.slice().sort(function(firstWord, secondWord) {
+      return firstWord.x0 - secondWord.x0;
+    });
+    var lineText = '';
+    for (var lineWordIndex = 0; lineWordIndex < lineWords.length; lineWordIndex++) {
+      if (lineText) lineText += ' ';
+      lineText += lineWords[lineWordIndex].text;
+    }
+    lineText = lineText.replace(/\s+([,.;:!?%)\]])/g, '$1').replace(/([(\[])\s+/g, '$1').replace(/\s+/g, ' ').trim();
+    if (lineText) lineTexts.push(lineText);
+  }
+  var joinedText = lineTexts.join(' ').trim();
+  return joinedText ? [joinedText] : [];
+}
+
+/** Line-box fallback for a PDF text layer without word boxes. */
+function studioCropLayoutTextFromLines(pageLines, regionRect) {
+  var selectedLines = [];
+  var lines = Array.isArray(pageLines) ? pageLines : [];
+  for (var lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+    var pageLine = lines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineRect = {
+      left: pageLine.left,
+      top: pageLine.top,
+      width: Math.max(1, (pageLine.right || pageLine.left) - pageLine.left),
+      height: Math.max(1, (pageLine.bottom || pageLine.top) - pageLine.top)
+    };
+    if (!studioRectCenterInside(lineRect, regionRect) &&
+        studioRectInsideRatio(lineRect, regionRect) < 0.5) continue;
+    selectedLines.push(pageLine);
+  }
+  selectedLines.sort(function(firstLine, secondLine) {
+    return (firstLine.top - secondLine.top) || (firstLine.left - secondLine.left);
+  });
+  var lineTexts = [];
+  for (var selectedIndex = 0; selectedIndex < selectedLines.length; selectedIndex++) {
+    var lineText = String(selectedLines[selectedIndex].text || '').replace(/\s+/g, ' ').trim();
+    if (lineText) lineTexts.push(lineText);
+  var singleText = (blockTexts && blockTexts.length === 1) ? blockTexts[0] : '';
+  if (singleText && studioConnectorWordText(singleText)) {
+    var connectorBand = placement.indexOf('top-') === 0 ? 'top' : (placement.indexOf('bottom-') === 0 ? 'bottom' : '');
+    if (connectorBand) return [connectorBand + '-center'];
+  }
+  }
+  return lineTexts.join(' ').trim();
+}
+
+/** Place several blocks from one AI box left / center / right on the same
+ *  side of the picture. */
+function studioCropLayoutPlacementsForBlocks(regionPlacement, blockTexts) {
+  var placement = normalizeStudioPictureTextPlacement(regionPlacement);
+  var singleText = (blockTexts && blockTexts.length === 1) ? blockTexts[0] : '';
+  if (singleText && studioConnectorWordText(singleText)) {
+    var connectorBand = placement.indexOf('top-') === 0 ? 'top' : (placement.indexOf('bottom-') === 0 ? 'bottom' : '');
+    if (connectorBand) return [connectorBand + '-center'];
+  }
+  if (!blockTexts || blockTexts.length <= 1) return [placement];
+  var verticalBand = '';
+  if (placement.indexOf('bottom-') === 0) verticalBand = 'bottom';
+  else if (placement.indexOf('top-') === 0) verticalBand = 'top';
+  if (!verticalBand) return blockTexts.map(function() { return placement; });
+  var placements = [];
+  for (var blockIndex = 0; blockIndex < blockTexts.length; blockIndex++) {
+    if (blockIndex === 0) placements.push(verticalBand + '-left');
+    else if (blockIndex === blockTexts.length - 1) placements.push(verticalBand + '-right');
+    else placements.push(verticalBand + '-center');
+  }
+  return placements;
+}
+
+/** One AI layout pass over the picture and the text around it.
+ *  settings = { auto, force, replaceNotes, focusInside, source, fallbackOcr, onDone }
+ *  Returns true when a pass started. */
+function runStudioCropAiLayoutRead(settings) {
+  var options = settings || {};
+  var state = studioCropState;
+  if (!state || !state.pageCanvas) return false;
+  if (!toolCapability('aiVision')) return false;
+  if (!studioCropHasPageTextSource(state) && !ocrEngineAvailable()) return false;
+  var cropRect = studioCropSelectionPixels();
+  if (!cropRect) return false;
+  var selectionKey = studioCropSelectionRectKey(state, cropRect);
+  if (state.aiLayoutKey === selectionKey && !options.force) return false;
+  var requestToken = (state.aiLayoutToken || 0) + 1;
+  state.aiLayoutToken = requestToken;
+  state.aiLayoutKey = selectionKey;
+  state.aiLayoutBusy = true;
+  var readButton = el('sd-crop-read-text');
+  var statusElement = el('sd-crop-read-status');
+  var insideInputAtStart = el('sd-crop-edit-inside');
+  var insideValueAtStart = insideInputAtStart ? String(insideInputAtStart.value || '') : '';
+  if (readButton && options.source === 'button') readButton.disabled = true;
+  if (statusElement && options.showBusy !== false) {
+    statusElement.textContent = '⏳ AI is separating the text inside the picture from the notes around it…';
+  }
+  var analysisRect = buildStudioCropLayoutAnalysisRect(cropRect, state.pageCanvas);
+  var layoutCanvas = renderStudioCropLayoutCanvas(state.pageCanvas, analysisRect);
+  var layoutFinished = false;
+  function finishFallback(reason) {
+    if (layoutFinished) return;
+    if (!studioCropState || studioCropState !== state || state.aiLayoutToken !== requestToken) return;
+    layoutFinished = true;
+    state.aiLayoutBusy = false;
+    if (readButton) readButton.disabled = false;
+    if (statusElement) {
+      statusElement.textContent = options.auto
+        ? 'AI could not separate the text blocks; the page text layout is shown.'
+        : 'AI could not separate the text blocks; reading the whole area with OCR…';
+    }
+    if (options.onDone) options.onDone({ handled: false, fallbackReason: reason });
+    if (options.fallbackOcr && !studioCropHasPageTextSource(state) && ocrEngineAvailable()) {
+      readStudioCropSelectionText(true);
+    }
+  }
+  requestStudioAiTextRegions(layoutCanvas, function(visionError, rawRegions, visionErrorInfo) {
+    if (!studioCropState || studioCropState !== state || state.aiLayoutToken !== requestToken) return;
+    if (visionError) {
+      console.warn('[STUDIO:CROP:LAYOUT] AI layout failed: ' + visionError + describeAiErrorDetails(visionError, visionErrorInfo));
+      finishFallback(visionError);
+      return;
+    }
+    var plan = buildStudioAiTextRegionPlan(rawRegions, layoutCanvas.width, layoutCanvas.height);
+    var textEntries = plan.insideEntries.concat(plan.outsideEntries);
+    textEntries.sort(studioCompareAiTextRegions);
+    if (!textEntries.length) { finishFallback('no_text_regions'); return; }
+    var pictureBoundary = studioCropLayoutPictureBoundary(plan, analysisRect, layoutCanvas, cropRect);
+    var regionEntries = [];
+    for (var textIndex = 0; textIndex < textEntries.length; textIndex++) {
+      var textEntry = textEntries[textIndex];
+      var pageRect = studioCropLayoutPageRect(textEntry.rect, analysisRect, layoutCanvas);
+      var isInside = studioRectInsideRatio(pageRect, pictureBoundary) >= 0.5 ||
+        studioRectCenterInside(pageRect, pictureBoundary);
+      if (!isInside && !studioCropLayoutNoteNearPicture(pageRect, cropRect)) continue;
+      regionEntries.push({
+        rect: textEntry.rect,
+        pageRect: pageRect,
+        inside: isInside,
+        placement: isInside ? 'auto' : studioAiTextRegionPlacement(pageRect, pictureBoundary),
+        blocks: []
+      });
+    }
+    if (!regionEntries.length) { finishFallback('no_text_regions'); return; }
+    var assignedWords = studioCropLayoutWordsInRegions(state.pageWords, regionEntries);
+    var ocrEntries = [];
+    for (var regionIndex = 0; regionIndex < regionEntries.length; regionIndex++) {
+      var wordBlocks = studioCropLayoutBlocksFromWords(assignedWords[regionIndex]);
+      if (wordBlocks.length) regionEntries[regionIndex].blocks = wordBlocks;
+      else {
+        var lineText = studioCropLayoutTextFromLines(state.pageLines, regionEntries[regionIndex].pageRect);
+        if (lineText) regionEntries[regionIndex].blocks = [lineText];
+        if (!lineText && ocrEngineAvailable()) {
+          ocrEntries.push({ index: regionIndex, rect: regionEntries[regionIndex].rect, text: lineText });
+        }
+      }
+    }
+    function finishLayout(ocrResults) {
+      if (layoutFinished) return;
+      if (!studioCropState || studioCropState !== state || state.aiLayoutToken !== requestToken) return;
+      layoutFinished = true;
+      var ocrByRegion = {};
+      for (var ocrIndex = 0; ocrIndex < (ocrResults || []).length; ocrIndex++) {
+        var ocrResult = ocrResults[ocrIndex];
+        if (ocrResult && typeof ocrResult.index === 'number') ocrByRegion[ocrResult.index] = ocrResult;
+      }
+      var insideBlocks = [];
+      var outsideNotes = [];
+      var detectedCaption = '';
+      var captionPlacement = 'bottom-center';
+      var failedRegionCount = 0;
+      for (var entryIndex = 0; entryIndex < regionEntries.length; entryIndex++) {
+        var regionEntry = regionEntries[entryIndex];
+        var blockTexts = regionEntry.blocks.slice();
+        var ocrResultForRegion = ocrByRegion[entryIndex];
+        if (ocrResultForRegion && !ocrResultForRegion.error) {
+          var rawBlocks = (Array.isArray(ocrResultForRegion.blocks) && ocrResultForRegion.blocks.length)
+            ? ocrResultForRegion.blocks : [ocrResultForRegion.text];
+          for (var rawIndex = 0; rawIndex < rawBlocks.length; rawIndex++) {
+            var rawText = studioNormalizeRegionOcrText(rawBlocks[rawIndex]);
+            if (rawText && rawText.length >= 2) blockTexts.push(rawText);
+          }
+        }
+        if (!blockTexts.length) { failedRegionCount++; continue; }
+        if (regionEntry.inside) {
+          for (var insideIndex = 0; insideIndex < blockTexts.length; insideIndex++) insideBlocks.push(blockTexts[insideIndex]);
+          continue;
+        }
+        var notePlacements = studioCropLayoutPlacementsForBlocks(regionEntry.placement, blockTexts);
+        for (var noteIndex = 0; noteIndex < blockTexts.length; noteIndex++) {
+          var noteText = blockTexts[noteIndex];
+          if (!detectedCaption && notePlacements[noteIndex] === 'bottom-center' &&
+              studioLineLooksLikePictureCaption({ text: noteText })) {
+            detectedCaption = noteText.substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+            captionPlacement = 'bottom-center';
+            continue;
+          }
+          outsideNotes.push({ text: noteText, placement: notePlacements[noteIndex] });
+        }
+      }
+      if (!insideBlocks.length && !outsideNotes.length && !detectedCaption) {
+        finishFallback('no_readable_text');
+        return;
+      }
+      applyStudioCropReadResult(insideBlocks, {
+        notes: outsideNotes,
+        caption: detectedCaption,
+        captionPlacement: captionPlacement,
+        regionCount: regionEntries.length,
+        failedRegionCount: failedRegionCount,
+        replaceNotes: !!options.replaceNotes,
+        focusInside: options.focusInside !== false
+      }, { state: state, insideValueAtOcrStart: insideValueAtStart });
+      state.aiLayoutBusy = false;
+      if (readButton) readButton.disabled = false;
+      if (options.onDone) options.onDone({ handled: true });
+    }
+    if (!ocrEntries.length) { finishLayout([]); return; }
+    if (statusElement) statusElement.textContent = '⏳ Reading the text blocks that are not in the PDF text layer…';
+    var ocrRegionInputs = [];
+    for (var ocrEntryIndex = 0; ocrEntryIndex < ocrEntries.length; ocrEntryIndex++) {
+      ocrRegionInputs.push({ rect: ocrEntries[ocrEntryIndex].rect });
+    }
+    runOcrRegionsOnCanvas(layoutCanvas, ocrRegionInputs, function(doneCount, totalCount) {
+      if (statusElement) statusElement.textContent = '⏳ Reading text block ' + doneCount + ' of ' + totalCount + '…';
+    }, function(ocrError, ocrResults) {
+      if (!studioCropState || studioCropState !== state || state.aiLayoutToken !== requestToken) return;
+      var mappedResults = [];
+      for (var resultIndex = 0; resultIndex < (ocrResults || []).length; resultIndex++) {
+        var result = ocrResults[resultIndex];
+        if (!result) continue;
+        var targetIndex = ocrEntries[result.index] ? ocrEntries[result.index].index : -1;
+        if (targetIndex < 0) continue;
+        mappedResults.push({ index: targetIndex, text: result.text, blocks: result.blocks, error: result.error });
+      }
+      finishLayout(mappedResults);
+    });
+  });
   return true;
 }
 
-function applyStudioCropAiSuggestion(suggestion, options) {
-  if (!suggestion || !suggestion.chips || !suggestion.chips.length) return 0;
-  var minimumConfidence = (options && typeof options.minConfidence === 'number') ? options.minConfidence : 0;
-  if (suggestion.confidence < minimumConfidence) return 0;
-  var appliedCount = 0;
-  for (var chipIndex = 0; chipIndex < suggestion.chips.length; chipIndex++) {
-    if (applyStudioCropAiChip(suggestion, chipIndex, false, true)) appliedCount++;
-  }
-  if (appliedCount) captureStudioCropContentEditorState();
-  return appliedCount;
-}
-
-/** The suggestion chips: click one to accept it, leave it to reject it */
-function renderStudioCropAiTray(suggestion) {
-  var tray = el('sd-crop-ai-tray');
-  if (!tray) return;
-  if (!suggestion || !suggestion.chips || !suggestion.chips.length) {
-    tray.hidden = true;
-    tray.innerHTML = '';
-    return;
-  }
-  var chipsHtml = '';
-  for (var chipIndex = 0; chipIndex < suggestion.chips.length; chipIndex++) {
-    var chip = suggestion.chips[chipIndex];
-    var chipClass = 'sd-ai-chip';
-    if (chip.applied) chipClass += ' is-applied';
-    if (chip.blocked) chipClass += ' is-skipped';
-    var chipTitle = chip.applied
-      ? 'Added to the form - Save keeps it with the picture'
-      : (chip.blocked ? 'That field already has text; the author text is kept' : 'Click to add this exact page text');
-    chipsHtml += '<button type="button" class="' + chipClass + '" data-sd-ai-chip="' + chipIndex + '"' +
-      (chip.applied ? ' disabled' : '') + ' title="' + esc(chipTitle) + '">' +
-      '<span class="sd-ai-chip-target">' + esc(studioCropAiChipTargetLabel(chip.target)) + '</span>' +
-      '<span class="sd-ai-chip-text">' + esc(String(chip.text).substring(0, STUDIO_CROP_AI_CHIP_TEXT_LIMIT)) + '</span>' +
-      (chip.target === 'note' ? '<span class="sd-ai-chip-code">' + esc(studioPicturePlacementCode(chip.placement)) + '</span>' : '') +
-    '</button>';
-  }
-  tray.innerHTML =
-    '<div class="sd-ai-tray-head">' +
-      '<strong>✨ Suggested texts</strong>' +
-      '<span>' + suggestion.chips.length + ' suggestion(s) · confidence ' + Math.round(suggestion.confidence * 100) + '%</span>' +
-      '<button type="button" class="sd-mini-btn" id="sd-crop-ai-dismiss" title="Hide the suggestions">✕</button>' +
-    '</div>' +
-    '<div class="sd-ai-chips">' + chipsHtml + '</div>' +
-    '<div class="sd-ai-tray-hint">The AI only classifies lines that are already printed on the page; it never writes new text. Click a suggestion to add that exact text, then press Save.</div>';
-  tray.hidden = false;
-}
-
-/** Stop any pending AI answer and hide the tray (new area, new page, reset) */
-function resetStudioCropAiSuggestions() {
-  if (!studioCropState) return;
-  studioCropState.aiSuggestion = null;
-  studioCropState.aiRequestToken = (studioCropState.aiRequestToken || 0) + 1;
-  var tray = el('sd-crop-ai-tray');
-  if (tray) { tray.hidden = true; tray.innerHTML = ''; }
-  var statusElement = el('sd-crop-ai-status');
-  if (statusElement) statusElement.textContent = '';
-  var suggestButton = el('sd-crop-ai-suggest');
-  if (suggestButton) suggestButton.disabled = false;
-}
-
-function requestStudioCropAiSuggestions(options) {
-  var requestOptions = options || {};
-  var state = studioCropState;
-  var statusElement = el('sd-crop-ai-status');
-  var suggestButton = el('sd-crop-ai-suggest');
-  if (!state || !state.pageCanvas) {
-    if (statusElement) statusElement.textContent = 'Draw the picture area first.';
-    return;
-  }
-  var cropRect = studioCropSelectionPixels();
-  if (!cropRect) {
-    if (statusElement) statusElement.textContent = 'Draw the picture area first.';
-    return;
-  }
-  if (!aiTextChannelAvailable()) {
-    if (statusElement) statusElement.textContent = 'AI is switched off for this tool (allowAI must be on).';
-    return;
-  }
-  var candidates = collectStudioCropAiCandidates(cropRect);
-  if (!candidates.length) {
-    if (statusElement) statusElement.textContent = 'No page text around this area. On a scanned page use 🔍 Read picture text (OCR) instead.';
-    return;
-  }
-  var requestToken = (state.aiRequestToken || 0) + 1;
-  state.aiRequestToken = requestToken;
-  if (suggestButton) suggestButton.disabled = true;
-  if (statusElement) statusElement.textContent = '⏳ Asking AI to classify ' + candidates.length + ' page line(s)…';
-  requestStudioAiJson(buildStudioCropAiPrompt(candidates, state.pageNumber), 'object', function(errorCode, payload, errorInfo) {
-    if (!studioCropState || studioCropState !== state || state.aiRequestToken !== requestToken) return;
-    if (suggestButton) suggestButton.disabled = false;
-    if (errorCode) {
-      var failureText = errorCode === 'invalid_json'
-        ? 'the AI answer was not the expected JSON. Try again.'
-        : describeAiChannelFailure(errorCode, errorInfo);
-      if (statusElement) statusElement.textContent = '❌ ' + failureText;
-      console.warn('[STUDIO:AI] picture text classification failed: ' + errorCode + describeAiErrorDetails(errorCode, errorInfo));
-      return;
-    }
-    var suggestion = parseStudioCropAiSuggestion(payload, candidates);
-    if (!suggestion.chips.length) {
-      if (statusElement) statusElement.textContent = 'AI found no page line that belongs to this picture.';
-      return;
-    }
-    state.aiSuggestion = suggestion;
-    var shouldAutoApply = requestOptions.autoApply === true || studioPictureAiAutoFillEnabled();
-    var appliedCount = 0;
-    if (shouldAutoApply) appliedCount = applyStudioCropAiSuggestion(suggestion, { minConfidence: STUDIO_CROP_AI_AUTO_CONFIDENCE });
-    renderStudioCropAiTray(suggestion);
-    if (statusElement) {
-      if (!shouldAutoApply) {
-        statusElement.textContent = '✅ ' + suggestion.chips.length + ' suggestion(s) ready - click the ones that belong to the picture.';
-      } else if (appliedCount > 0) {
-        statusElement.textContent = '✅ Filled ' + appliedCount + ' empty field(s) from AI (confidence ' +
-          Math.round(suggestion.confidence * 100) + '%). Review the preview, then Save.';
-      } else if (suggestion.confidence < STUDIO_CROP_AI_AUTO_CONFIDENCE) {
-        statusElement.textContent = 'ℹ️ Confidence ' + Math.round(suggestion.confidence * 100) + '% is below ' +
-          Math.round(STUDIO_CROP_AI_AUTO_CONFIDENCE * 100) + '% - nothing was filled. Click a suggestion to use it.';
-      } else {
-        statusElement.textContent = 'ℹ️ The fields already have text, so nothing was replaced. Click a suggestion to inspect it.';
-      }
-    }
-  });
-}
-
-/* ── Picture text QA (text only, never writes) ── */
-
-function readStudioPictureEditorTextsForQa() {
-  var captionField = el('sd-pic-edit-caption');
-  var captionPlacementField = el('sd-pic-edit-caption-placement');
-  var aboveField = el('sd-pic-edit-above');
-  var belowField = el('sd-pic-edit-below');
-  var insideField = el('sd-pic-edit-inside');
-  return {
-    caption: captionField ? String(captionField.value || '').trim().substring(0, 300) : '',
-    captionPlacement: normalizeStudioPictureTextPlacement(captionPlacementField ? captionPlacementField.value : 'auto'),
-    above: normalizeStudioPictureContextText(aboveField ? aboveField.value : ''),
-    below: normalizeStudioPictureContextText(belowField ? belowField.value : ''),
-    notes: readStudioRelatedTextRows(el('sd-pic-edit-extras')),
-    insideBlocks: splitStudioTextBlocks(insideField ? insideField.value : '')
-  };
-}
-
-function buildStudioPictureQaPrompt(pictureTexts) {
-  var noteParts = [];
-  for (var noteIndex = 0; noteIndex < pictureTexts.notes.length; noteIndex++) {
-    noteParts.push('"' + String(pictureTexts.notes[noteIndex].text).substring(0, 300) + '" [' +
-      studioPicturePlacementLabel(pictureTexts.notes[noteIndex].placement).toLowerCase() + ']');
-  }
-  var insideParts = [];
-  for (var insideIndex = 0; insideIndex < pictureTexts.insideBlocks.length; insideIndex++) {
-    insideParts.push('"' + String(pictureTexts.insideBlocks[insideIndex]).substring(0, 300) + '"');
-  }
-  return 'You are checking the text recorded for ONE picture in a teaching document. The picture is already placed; catch inconsistencies, do not write content.\n' +
-    'Check in this order:\n' +
-    '1. The caption must not be repeated word-for-word in the text above, the text below or a picture note.\n' +
-    '2. Text printed INSIDE the picture must not repeat the caption.\n' +
-    '3. A picture note that reads like a second caption belongs in the caption; a note position must match its wording (left/right/top/bottom).\n' +
-    '4. Text above must introduce the picture and text below must continue it; a pure caption in either field is misplaced.\n' +
-    '5. Report a missing caption only when the document clearly needs one.\n' +
-    'Never quote more than 12 words, never rewrite the text, and do not invent content. Return [] when nothing is wrong, at most ' + STUDIO_PICTURE_AI_ISSUE_LIMIT + ' issues.\n' +
-    'Answer with ONLY this JSON: {"issues":[{"problem":"short label","detail":"what is wrong and where","suggestion":"what the author should change"}]}\n\n' +
-    'RECORDED PICTURE TEXT (may be unsaved):\n' +
-    'caption: "' + pictureTexts.caption + '"\n' +
-    'caption position: ' + pictureTexts.captionPlacement + '\n' +
-    'text above: "' + pictureTexts.above + '"\n' +
-    'text below: "' + pictureTexts.below + '"\n' +
-    'picture notes: ' + (noteParts.length ? noteParts.join(' || ') : 'none') + '\n' +
-    'text inside: ' + (insideParts.length ? insideParts.join(' || ') : 'none');
-}
-
-function renderStudioPictureQaResult(issues, errorMessage) {
-  var resultElement = el('sd-pic-edit-qa-result');
-  if (!resultElement) return;
-  if (errorMessage) {
-    resultElement.innerHTML = '<div class="sd-ai-qa-line is-bad">❌ ' + esc(errorMessage) + '</div>';
-    return;
-  }
-  if (!issues || !issues.length) {
-    resultElement.innerHTML = '<div class="sd-ai-qa-line is-good">✅ No text problem found.</div>';
-    return;
-  }
-  var issuesHtml = '';
-  for (var issueIndex = 0; issueIndex < issues.length; issueIndex++) {
-    var issue = issues[issueIndex] || {};
-    var problemText = String(issue.problem || 'Problem').substring(0, 140);
-    var detailText = String(issue.detail || '').substring(0, 400);
-    var suggestionText = String(issue.suggestion || '').substring(0, 300);
-    issuesHtml += '<div class="sd-ai-qa-item">' +
-      '<strong>' + esc(problemText) + '</strong>' +
-      (detailText ? '<span>' + esc(detailText) + '</span>' : '') +
-      (suggestionText ? '<em>Suggested fix: ' + esc(suggestionText) + '</em>' : '') +
-    '</div>';
-  }
-  resultElement.innerHTML = '<div class="sd-ai-qa-line">' + issues.length + ' thing(s) to check:</div>' + issuesHtml;
-}
-
-function requestStudioPictureQaCheck(button) {
-  var resultElement = el('sd-pic-edit-qa-result');
-  if (!aiTextChannelAvailable()) {
-    renderStudioPictureQaResult(null, 'AI is switched off for this tool (allowAI must be on).');
-    return;
-  }
-  var pictureTexts = readStudioPictureEditorTextsForQa();
-  if (!pictureTexts.caption && !pictureTexts.above && !pictureTexts.below && !pictureTexts.notes.length && !pictureTexts.insideBlocks.length) {
-    renderStudioPictureQaResult(null, 'This picture has no text recorded yet.');
-    return;
-  }
-  if (button) button.disabled = true;
-  if (resultElement) resultElement.innerHTML = '<div class="sd-ai-qa-line">⏳ Checking the recorded text…</div>';
-  requestStudioAiJson(buildStudioPictureQaPrompt(pictureTexts), 'object', function(errorCode, payload, errorInfo) {
-    if (button) button.disabled = false;
-    if (errorCode) {
-      var failureText = errorCode === 'invalid_json'
-        ? 'the AI answer was not the expected JSON. Try again.'
-        : describeAiChannelFailure(errorCode, errorInfo);
-      renderStudioPictureQaResult(null, failureText);
-      console.warn('[STUDIO:AI] picture QA failed: ' + errorCode + describeAiErrorDetails(errorCode, errorInfo));
-      return;
-    }
-    var issues = Array.isArray(payload.issues) ? payload.issues.slice(0, STUDIO_PICTURE_AI_ISSUE_LIMIT) : [];
-    renderStudioPictureQaResult(issues, '');
-  });
-}
-
-/** Guess the kind of a cropped picture from its own pixels. Used when no AI
- *  vision answer exists, so a redraw still knows photo from diagram. */
-function detectStudioPictureKindFromCanvas(canvas) {
-  if (!canvas || !canvas.width || !canvas.height) return '';
-  try {
-    var maxSampleSide = 96;
-    var sampleScale = Math.min(1, maxSampleSide / Math.max(canvas.width, canvas.height));
-    var sampleWidth = Math.max(1, Math.round(canvas.width * sampleScale));
-    var sampleHeight = Math.max(1, Math.round(canvas.height * sampleScale));
-    var sampleCanvas = document.createElement('canvas');
-    sampleCanvas.width = sampleWidth;
-    sampleCanvas.height = sampleHeight;
-    var sampleContext = sampleCanvas.getContext('2d');
-    sampleContext.drawImage(canvas, 0, 0, sampleWidth, sampleHeight);
-    var pixelData = sampleContext.getImageData(0, 0, sampleWidth, sampleHeight).data;
-    var pixelCount = sampleWidth * sampleHeight;
-    var whitePixels = 0;
-    var colorBuckets = {};
-    var bucketCount = 0;
-    for (var pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
-      var offset = pixelIndex * 4;
-      var redValue = pixelData[offset];
-      var greenValue = pixelData[offset + 1];
-      var blueValue = pixelData[offset + 2];
-      var alphaValue = pixelData[offset + 3];
-      if (alphaValue < 16) continue;
-      if (redValue > 244 && greenValue > 244 && blueValue > 244) whitePixels++;
-      var bucketKey = (redValue >> 4) + '-' + (greenValue >> 4) + '-' + (blueValue >> 4);
-      if (!colorBuckets[bucketKey]) { colorBuckets[bucketKey] = true; bucketCount++; }
-    }
-    var whiteRatio = whitePixels / Math.max(1, pixelCount);
-    if (whiteRatio > 0.72 && bucketCount <= 16) return 'diagram';
-    if (whiteRatio > 0.55 && bucketCount <= 48) return 'chart';
-    if (bucketCount > 90 && whiteRatio < 0.5) return 'photo';
-    return 'illustration';
-  } catch (sampleError) {
-    return '';
-  }
-}
-
-/* ── AI PICTURE DETECTION (tool.requestAIVision) ──
-   The model reads the rendered page and answers with normalised boxes
-   (0..1, top-left origin). It is the only detector that understands the
-   content, so it decides whether fragments that sit close together are one
-   picture or two. This frame still owns every pixel: the page is rendered
-   locally and each box is cropped here at render scale. */
-/** '' (use the tool parameter) | 'auto' | 'local' | 'vision' */
-function normalizePictureDetectionMode(rawMode) {
-  var detectionMode = String(rawMode === undefined || rawMode === null ? '' : rawMode).toLowerCase();
-  if (detectionMode === 'local' || detectionMode === 'vision' || detectionMode === 'auto') return detectionMode;
-  return '';
-}
-
-/** The mode actually used. Only two real choices exist: 'local' and 'vision';
- *  the old 'auto'/'tool default' values mean "AI vision when the host offers it". */
-function effectivePictureDetectionMode() {
-  var detectionMode = normalizePictureDetectionMode(curriculumPictureDetection);
-  if (!detectionMode) detectionMode = normalizePictureDetectionMode(tool.param('pictureDetection', 'auto'));
-  return detectionMode === 'local' ? 'local' : 'vision';
-}
-
-function pictureVisionDetectionEnabled() {
-  if (effectivePictureDetectionMode() === 'local') return false;
-  return toolCapability('aiVision');
-}
-
-/** Sizes offered for the AI page picture: the LONGEST side in pixels.
- *  72 dpi (scale 1) is not enough to crop a small picture cleanly, so the
- *  render below scales the vector page UP when a larger size is chosen. */
-var VISION_PAGE_SIZE_OPTIONS = [800, 1200, 1600, 2048, 2560, 3072, 4096];
-var VISION_PAGE_MAX_SIZE = 4096;
-
-/** "1600 px" - always the longer side (width or height, whichever is bigger) */
-function visionPageSizeLabel(sizeValue) {
-  return sizeValue + ' px';
-}
-
-/** Vision render size in px: 0 = follow the tool parameter */
-function normalizeVisionPageMaxSide(rawSize) {
-  var pageSize = parseInt(rawSize, 10);
-  if (!pageSize || pageSize < 600) return 0;
-  if (pageSize > VISION_PAGE_MAX_SIZE) return VISION_PAGE_MAX_SIZE;
-  return pageSize;
-}
-
-/** The page size used for the AI image: curriculum choice, else tool parameter */
-function resolveVisionPageMaxSide() {
-  var pageSize = curriculumVisionPageMaxSide || parseInt(tool.param('visionPageMaxSide', '1600'), 10);
-  if (!pageSize || pageSize < 600) pageSize = 1600;
-  if (pageSize > VISION_PAGE_MAX_SIZE) pageSize = VISION_PAGE_MAX_SIZE;
-  return pageSize;
-}
-
-/* ── Rephrasing rules ──
-   THE editing contract of every AI rewrite: coverage, rewriting, originality,
-   document shape and the silent self-check. It is shown in
-   Settings → ✍️ AI rephrasing rules; a curriculum can store its own version.
-   The tool always appends its technical HTML output rules on top of this. */
-var DEFAULT_REPHRASE_RULES =
-  'You are a senior instructional designer and technical writer. Turn the document given at the end of this prompt into ONE complete, self-contained study document in your own words.\n\n' +
-
-  'PART 1 - COVERAGE CONTRACT (highest priority: zero omission)\n' +
-  '- Keep, without exception: every rule, prohibition, permission, obligation and exception; every scenario, worked example and case; every number (amounts, speeds, distances, times, dates, ages, limits, percentages, ratios, points, penalties); every name, symbol, marking, sign, label and unit; every condition, hazard and special case; every warning, caution and every "must", "never", "always"; every cause-and-effect chain and every "if X, then Y"; every definition, acronym and term; every comparison and contrast; every list with all of its items, in order.\n' +
-  '- Never compress: do not summarise, merge, group or "clean up" distinct rules; no "etc.", "and so on", "..." or "[see above]"; items that look repeated are usually separate rules - keep them all; a paragraph with three ideas must become three explained points, not one bullet; no example is too small to keep.\n' +
-  '- Never truncate. A long answer is expected: the last section must be as complete as the first.\n' +
-  '- Expand only additively: one or two clarifying sentences per rule that explain the SAME rule. Never invent a rule, number, law, name, date, penalty or scenario the document does not support. If the document is ambiguous, keep it ambiguous instead of guessing with outside knowledge.\n' +
-  '- Accuracy beats elegance; completeness beats brevity.\n\n' +
-
-  'PART 2 - REWRITING RULES (a real rewrite, not a light edit)\n' +
-  '1. Rebuild every sentence: do not keep a source sentence and swap a word or two - new structure, new word order, new wording.\n' +
-  '2. Keep the meaning complete and exact: never drop, change or invent a fact, rule, definition, number, formula, date, name or technical term.\n' +
-  '3. Keep terms, names and formulas exactly as written. Quote verbatim only what must stay verbatim (law, formal definitions, direct quotations) inside <blockquote>.\n' +
-  '4. Restructure where it helps: merge or split paragraphs, reorder inside a section, turn prose into lists and lists into prose.\n' +
-  '5. Change the voice and the rhythm (active/passive, sentence length, connectors) and prefer short, clear sentences.\n' +
-  '6. Rewrite heading text too, but never lose a section or a heading level.\n' +
-  '7. Do not summarise the document away and do not shorten it; only merge real repetition.\n' +
-  '8. Give every rule its own scenario-driven explanation instead of a bare checklist line.\n' +
-  '9. Do not add examples, opinions, advice or facts that the document does not contain.\n' +
-  '10. If a sentence is short and generic, join it with the next one and rewrite the pair as one thought - never leave a stub sentence.\n' +
-  '11. Write in the same language as the document and do not mix languages, except for terms that must stay in their original form.\n\n' +
-
-  'PART 3 - ORIGINALITY AND SILENCE (the document must stand entirely on its own)\n' +
-  '- Never reveal the origin: no file name, organisation, author, publisher, book or course title, edition or website - not in the title, headings, body text, captions, alt text, ids or comments.\n' +
-  '- No provenance and no meta talk: no "based on", "adapted from", "compiled from", "source", "according to", and no sentence explaining where the content came from. No disclaimers about advice or accuracy unless the document itself contains them.\n' +
-  '- No external links, QR codes, promotional text or calls to action.\n' +
-  '- Standard terms, official denominations, laws and definitions stay exact; rephrase the explanation around them and never rename a regulated term.\n' +
-  '- Do not reuse a distinctive phrase, metaphor, coined label or example wording from the document when a plain alternative exists.\n\n' +
-
-  'PART 4 - DOCUMENT SHAPE\n' +
-  '- Start with ONE <h1> naming the subject in your own words: neutral, descriptive, never the origin.\n' +
-  '- If the document has four or more major parts, follow the <h1> with a short contents list (<nav><ol><li><a href="#id">...</a></li></ol></nav>) and give every linked <h2> a matching unique id.\n' +
-  '- <h2> for major parts, <h3> for topics, <h4> only for fine detail. Never skip a level and never leave a heading without content.\n' +
-  '- Mirror the document\'s own logic and order of ideas. Open each major section with two to four sentences of plain-language overview, then the full detail - the overview never replaces the detail.\n' +
-  '- Turn dense numeric or comparative content into a real <table> with <caption> and <thead>; the prose stays as well.\n' +
-  '- Use <dl> for definitions, <ul>/<ol> for lists and <strong>/<em> sparingly. Use <blockquote> for a key rule, warning or exception worth calling out, but the same rule must also appear in the body text.\n' +
-  '- Optional: end with a short "Quick reference" list restating the rules in compressed form. It is an addition, never a replacement.\n\n' +
-
-  'PART 5 - SILENT SELF-CHECK (do not print it)\n' +
-  '- Enumerate every heading, bullet, rule, number and warning of the document, map each one to a section of your output, then re-read the document and add whatever is missing.\n' +
-  '- Confirm: nothing was summarised away, no sentence is copied or lightly reworded, no origin is named, and the last section is as complete as the first.';
-
-/** '' or the author's rules, trimmed and bounded */
-function normalizeRephrasePrompt(rawPrompt) {
-  var promptText = typeof rawPrompt === 'string' ? rawPrompt : '';
-  promptText = promptText.replace(/\r\n/g, '\n').trim();
-  if (promptText.length > 20000) promptText = promptText.substring(0, 20000);
-  return promptText;
-}
-
-/** The rules that are actually sent: saved curriculum text, else the default */
-function resolveRephraseRules() {
-  return curriculumRephrasePrompt || DEFAULT_REPHRASE_RULES;
-}
-
-/** Settings card: show the saved rules, or the built-in ones when none exist */
-function syncRephrasePromptSettings() {
-  var promptField = el('curriculum-rephrase-prompt');
-  if (promptField) promptField.value = resolveRephraseRules();
-  var stateElement = el('curriculum-rephrase-state');
-  if (stateElement) {
-    stateElement.textContent = curriculumRephrasePrompt
-      ? 'This curriculum uses its own contract (' + formatCount(curriculumRephrasePrompt.length) + ' characters). The built-in text is not sent while this is saved.'
-      : 'Nothing saved yet - these are the built-in rules. Edit them and press Save to make them this curriculum\'s own.';
-  }
-}
-
-/** "💾 Save these rules": the built-in text unchanged means "no custom rules" */
-function saveRephrasePromptFromSettings() {
-  var promptField = el('curriculum-rephrase-prompt');
-  var normalizedRules = normalizeRephrasePrompt(promptField ? promptField.value : '');
-  curriculumRephrasePrompt = (normalizedRules === DEFAULT_REPHRASE_RULES) ? '' : normalizedRules;
-  syncRephrasePromptSettings();
-  saveCurriculum();
-  tool.notify(curriculumRephrasePrompt
-    ? 'Rephrasing rules saved with this curriculum ✅'
-    : 'These are the built-in rules - nothing extra is stored ✅', 'success');
-}
-
-/** "↩ Restore the built-in rules" */
-function resetRephrasePromptToDefault() {
-  curriculumRephrasePrompt = '';
-  syncRephrasePromptSettings();
-  saveCurriculum();
-  tool.notify('Built-in rephrasing rules restored.', 'info');
-}
-
-/* ── Picture redraw rules ──
-   THE contract of every picture generation: same teaching subject and labels,
-   clearly new artwork, no rights-protected material. Shown in
-   Settings → 🎨 AI image regeneration rules; a curriculum can store its own
-   version. The tool always appends IMAGE_REGENERATION_SAFETY_CONTRACT. */
-var DEFAULT_IMAGE_REGEN_RULES =
-  'You redraw a reference picture so this course owns a NEW original artwork of the same teaching subject.\n\n' +
-
-  'PART 1 - THE SUBJECT MUST STAY THE SAME (fidelity)\n' +
-  '- Keep the teaching purpose and the message: the new picture explains exactly the same thing as the reference.\n' +
-  '- Keep every object that carries meaning: the same parts, the same relationships, the same sequence or layout logic, the same quantities and proportions that matter.\n' +
-  '- Keep every label, number, symbol, unit and abbreviation EXACTLY as written, re-set in a new typography. Never invent, correct or translate a label; never add explanatory sentences.\n' +
-  '- Keep the orientation (portrait stays portrait, landscape stays landscape) and the reference aspect ratio.\n' +
-  '- If the reference is a photo, produce a NEW original photograph-like image of the same subject; if it is a drawing, diagram, chart, map or illustration, produce a new one of the same kind.\n' +
-  '- A reader who knows the reference must still recognise the same subject, the same labels and the same teaching point.\n\n' +
-
-  'PART 2 - THE ARTWORK MUST BE CLEARLY DIFFERENT (originality)\n' +
-  '- Redraw from scratch. Do not trace, crop, recolour, filter or lightly retouch the reference, and do not reproduce its exact outlines.\n' +
-  '- Change the composition: new arrangement, new viewing angle or framing, new spacing, new background.\n' +
-  '- Change the visual language: new palette, new line weight, new shapes, new shading, new icon style.\n' +
-  '- Change every decorative and non-meaningful element completely (backgrounds, frames, ornaments, texture, lighting) and replace it with your own design.\n' +
-  '- The difference must be visible at a glance, not only in the pixels: a side-by-side comparison must show two different pictures of the same subject.\n' +
-  '- Keep the informative content identical while the artwork is unmistakably new.\n\n' +
-
-  'PART 3 - NEVER CARRY OVER RIGHTS-PROTECTED MATERIAL\n' +
-  '- No logos, brand marks, trademarks, product packaging or trade dress; replace a brand mark with a neutral generic shape or a plain word.\n' +
-  '- No watermarks, signatures, ownership stamps, copyright notices, QR codes or URLs.\n' +
-  '- No copyrighted characters, mascots, cartoon or film figures, celebrity or recognisable real-person likeness.\n' +
-  '- No identifiable school, club, company or team emblem; use neutral equivalents.\n' +
-  '- Do not imitate a named artist, studio or one specific existing illustration style.\n' +
-  '- If a person appears, show an anonymous, generic person.\n\n' +
-
-  'PART 4 - QUALITY FOR LEARNING MATERIAL\n' +
-  '- Clean, professional educational illustration; high contrast; readable at print size and on a phone.\n' +
-  '- Text must be spelled correctly, horizontal and large enough to read; no decorative or distorted lettering.\n' +
-  '- Plain white or transparent background unless the background itself carries meaning.\n' +
-  '- One single picture, full frame, no collage of unrelated images, no mockup frames, no drop shadow behind the canvas.\n' +
-  '- No border unless the reference has one, and then a new simple border.\n\n' +
-
-  'PART 5 - SILENT SELF-CHECK (do not print it)\n' +
-  '- Compare with the reference: same subject, same labels, same teaching point?\n' +
-  '- Is the artwork visibly different in composition, style and palette?\n' +
-  '- Any logo, watermark, signature, brand, copyrighted character or celebrity? Remove it.\n' +
-  '- Is every label spelled exactly as in the reference and readable?';
-
-/** Always appended, never editable: the copyright and output floor. */
-var IMAGE_REGENERATION_SAFETY_CONTRACT =
-  'MANDATORY OUTPUT CONTRACT (always applied): produce ONE new original picture that teaches the same subject as the reference, redrawn - never copied, traced or closely imitated. ' +
-  'Keep the reference aspect ratio and every label, number and symbol exactly as written. ' +
-  'Add no logo, brand, trademark, watermark, signature, QR code, copyrighted character, celebrity likeness or extra explanatory text. ' +
-  'Answer with the finished picture only.';
-
-/** '' or the author's picture rules, trimmed and bounded */
-function normalizeImageRegenPrompt(rawPrompt) {
-  var promptText = typeof rawPrompt === 'string' ? rawPrompt : '';
-  promptText = promptText.replace(/\r\n/g, '\n').trim();
-  if (promptText.length > 20000) promptText = promptText.substring(0, 20000);
-  return promptText;
-}
-
-/** The rules that are actually sent: saved curriculum text, else the default */
-function resolveImageRegenRules() {
-  return curriculumImagePrompt || DEFAULT_IMAGE_REGEN_RULES;
-}
-
-/** Settings card: show the saved rules, or the built-in ones when none exist */
-function syncImagePromptSettings() {
-  var promptField = el('curriculum-image-prompt');
-  if (promptField) promptField.value = resolveImageRegenRules();
-  var stateElement = el('curriculum-image-state');
-  if (stateElement) {
-    stateElement.textContent = curriculumImagePrompt
-      ? 'This curriculum uses its own picture rules (' + formatCount(curriculumImagePrompt.length) + ' characters). The built-in text is not sent while this is saved.'
-      : 'Nothing saved yet - these are the built-in rules. Edit them and press Save to make them this curriculum\'s own.';
-  }
-}
-
-/** "💾 Save these rules": the built-in text unchanged means "no custom rules" */
-function saveImagePromptFromSettings() {
-  var promptField = el('curriculum-image-prompt');
-  var normalizedRules = normalizeImageRegenPrompt(promptField ? promptField.value : '');
-  curriculumImagePrompt = (normalizedRules === DEFAULT_IMAGE_REGEN_RULES) ? '' : normalizedRules;
-  syncImagePromptSettings();
-  saveCurriculum();
-  tool.notify(curriculumImagePrompt
-    ? 'Picture regeneration rules saved with this curriculum ✅'
-    : 'These are the built-in picture rules - nothing extra is stored ✅', 'success');
-}
-
-/** "↩ Restore the built-in rules" */
-function resetImagePromptToDefault() {
-  curriculumImagePrompt = '';
-  syncImagePromptSettings();
-  saveCurriculum();
-  tool.notify('Built-in picture regeneration rules restored.', 'info');
-}
-
-/** The base instruction of a first generation: the rules + the safety floor */
-function buildStudioImageBasePrompt() {
-  return resolveImageRegenRules() + '\n\n' + IMAGE_REGENERATION_SAFETY_CONTRACT;
-}
-
-/** Prompt of one generation: rules + optional style direction + optional comment */
-function buildStudioImageRegenerationPrompt(styleDirection, extraInstruction) {
-  var promptParts = [resolveImageRegenRules()];
-  if (styleDirection) promptParts.push('STYLE DIRECTION: ' + styleDirection);
-  if (extraInstruction) promptParts.push('EXTRA INSTRUCTION FROM THE AUTHOR: ' + extraInstruction);
-  promptParts.push(IMAGE_REGENERATION_SAFETY_CONTRACT);
-  return promptParts.join('\n\n');
-}
-
-/** Always appended with the picture context */
-var IMAGE_PICTURE_CONTEXT_RULES =
-  'HOW TO USE THIS CONTEXT:\n' +
-  '- The redraw shows ONLY the subject of the reference picture and the words that are printed INSIDE it; everything else in this context is drawn around the figure by the document.\n' +
-  '- Never render the caption, the picture notes, the body explanations or the rich HTML layout as text inside the picture.\n' +
-  '- Use the caption, the picture notes and the explanations to understand the teaching point: the new artwork must make that point obvious and keep the same relationships between the parts.\n' +
-  '- Reproduce every inside label exactly - spelling, case, numbers, units and their order. Never invent a label that is not in this context.\n' +
-  '- When the context compares panels, options or stages, keep the same count and the same layout logic.\n' +
-  '- Do not add a title, a caption, a legend explanation or any sentence that is not part of the inside text.';
-
-/** True when the author recorded text that must guide a redraw */
-function studioPictureHasAiContext(image) {
-  if (!image) return false;
-  return !!(image.caption || image.anchorHeading || image.pinnedHeading ||
-    image.contextBefore || image.contextAfter || image.relatedHtml || image.altText ||
-    studioPictureRelatedTexts(image).length || studioPictureTextBlocks(image).length);
-}
-
-/** The recorded text of one picture, written for the image model: the redraw
- *  keeps the subject and every label printed inside the picture, while the
- *  caption, picture notes and explanations stay outside the artwork. */
-function buildStudioImagePictureContext(image) {
-  if (!image) return '';
-  var contextLines = [];
-  if (image.name) contextLines.push('file: ' + String(image.name).substring(0, 160));
-  if (image.sourcePage) contextLines.push('source page: ' + image.sourcePage);
-  var kindContextLine = buildStudioPictureKindContextLine(image.kind);
-  if (kindContextLine) contextLines.push(kindContextLine);
-  if (image.pinnedHeading) contextLines.push('must stay inside the section: "' + String(image.pinnedHeading).substring(0, 160) + '"');
-  if (image.anchorHeading) contextLines.push('nearest heading: "' + String(image.anchorHeading).substring(0, 160) + '"');
-  if (image.caption) {
-    contextLines.push('caption (rendered OUTSIDE the artwork - never draw it): "' + String(image.caption).substring(0, 300) + '"');
-  }
-  var relatedTexts = studioPictureRelatedTexts(image);
-  if (relatedTexts.length) {
-    var relatedParts = [];
-    for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
-      relatedParts.push('"' + String(relatedTexts[relatedIndex].text).substring(0, 220) + '" [' +
-        studioPicturePlacementLabel(relatedTexts[relatedIndex].placement).toLowerCase() + ']');
-    }
-    contextLines.push('picture notes around the picture (rendered OUTSIDE the artwork - never draw them; they explain how the figure is used): ' + relatedParts.join(' || '));
-  }
-  if (image.contextBefore) {
-    contextLines.push('body explanation above the picture (document prose - never draw it): "' + String(image.contextBefore).substring(0, 400) + '"');
-  }
-  if (image.contextAfter) {
-    contextLines.push('body explanation below the picture (document prose - never draw it): "' + String(image.contextAfter).substring(0, 400) + '"');
-  }
-  var insideBlocks = studioPictureTextBlocks(image);
-  if (insideBlocks.length) {
-    var insideParts = [];
-    for (var blockIndex = 0; blockIndex < insideBlocks.length; blockIndex++) {
-      insideParts.push('"' + String(insideBlocks[blockIndex]).substring(0, 220) + '"');
-    }
-    contextLines.push('text printed INSIDE the picture (' + insideBlocks.length + ' block(s), reading order - reproduce EXACTLY): ' + insideParts.join(' || '));
-  } else {
-    contextLines.push('text printed inside the picture: none recorded - do not invent labels, words or numbers');
-  }
-  if (image.relatedHtml) {
-    contextLines.push('rich HTML grouping of the related text (document layout - never draw it): ' +
-      String(image.relatedHtml).replace(/\s+/g, ' ').substring(0, 500));
-  }
-  if (image.altText) contextLines.push('preferred alt text: "' + String(image.altText).substring(0, 160) + '"');
-  if (image.relation) contextLines.push('recorded relation: ' + String(image.relation));
-  return 'PICTURE CONTEXT RECORDED BY THE AUTHOR (ground truth for this redraw):\n' +
-    contextLines.join('\n') + '\n\n' + IMAGE_PICTURE_CONTEXT_RULES;
-}
-
-
-/** Prompt of a chat turn: rules + recorded context + the author's
- *  conversation + the newest request */
-function buildStudioImageChatPrompt(image, newestInstruction) {
-  var authorMessages = [];
-  var chatMessages = (image && Array.isArray(image.imageChat)) ? image.imageChat : [];
-  for (var chatIndex = 0; chatIndex < chatMessages.length; chatIndex++) {
-    if (chatMessages[chatIndex] && chatMessages[chatIndex].role === 'user' && chatMessages[chatIndex].text) {
-      authorMessages.push(chatMessages[chatIndex].text);
-    }
-  }
-  if (authorMessages.length > 12) authorMessages = authorMessages.slice(authorMessages.length - 12);
-  var conversationLines = [];
-  for (var messageIndex = 0; messageIndex < authorMessages.length; messageIndex++) {
-    conversationLines.push('- ' + String(authorMessages[messageIndex]).slice(0, 400));
-  }
-  var contextBlock = studioPictureHasAiContext(image)
-    ? '\n\n' + buildStudioImagePictureContext(image)
-    : '';
-  return resolveImageRegenRules() + '\n\n' +
-    'AUTHOR CONVERSATION ABOUT THIS PICTURE (oldest first):\n' + conversationLines.join('\n') + '\n\n' +
-    'Apply the whole conversation; the LAST instruction is the most important and must be visible in the result. ' +
-    'Keep everything the author liked and never undo an earlier accepted improvement unless the newest instruction asks for it.' +
-    contextBlock + '\n\n' +
-    'NEWEST REQUEST: ' + newestInstruction + '\n\n' + IMAGE_REGENERATION_SAFETY_CONTRACT;
-}
-
-/** Instruction sent with every page batch (the gateway allows 2000 chars) */
 function buildVisionPictureInstruction() {
   return "Find every real picture on every page: photos, drawings, diagrams, charts, maps, logos, signs and signatures. " +
     "Return ONE tight box per visual object that contains the picture only - EXCLUDE captions, page numbers, headers, labels outside the picture and surrounding body text. " +
@@ -16011,6 +15724,90 @@ function trimVisionBoxToPictureEdge(visionRect, visionRegion, pageLines, pageCan
 
   if (rect.width < 40 || rect.height < 40) return visionRect;
   return rect;
+}
+
+/** A loose model box can include the heading above and the option texts below
+ *  the illustration. Page pixels show those as short dark runs separated from
+ *  the tall illustration run, so this keeps the tallest content cluster and
+ *  trims the top/bottom outside it. It works on scans too (no text layer), and
+ *  refuses to act when the main cluster is shorter than 45% of the box. */
+function trimSparseTextBandsFromCropRect(pageCanvas, cropRect) {
+  if (!pageCanvas || !cropRect) return cropRect;
+  var pageWidth = pageCanvas.width || 0;
+  var pageHeight = pageCanvas.height || 0;
+  if (!pageWidth || !pageHeight) return cropRect;
+  var rectLeft = Math.max(0, Math.floor(cropRect.left));
+  var rectTop = Math.max(0, Math.floor(cropRect.top));
+  var rectRight = Math.min(pageWidth, Math.ceil(cropRect.left + cropRect.width));
+  var rectBottom = Math.min(pageHeight, Math.ceil(cropRect.top + cropRect.height));
+  var rectWidth = rectRight - rectLeft;
+  var rectHeight = rectBottom - rectTop;
+  if (rectWidth < 60 || rectHeight < 100) return cropRect;
+  var sampleWidth = Math.max(24, Math.min(320, rectWidth));
+  var sampleHeight = Math.max(60, Math.min(900, rectHeight));
+  var sampleCanvas = document.createElement('canvas');
+  sampleCanvas.width = sampleWidth;
+  sampleCanvas.height = sampleHeight;
+  var sampleContext = sampleCanvas.getContext('2d');
+  if (!sampleContext) return cropRect;
+  var pixels;
+  try {
+    sampleContext.drawImage(pageCanvas, rectLeft, rectTop, rectWidth, rectHeight, 0, 0, sampleWidth, sampleHeight);
+    pixels = sampleContext.getImageData(0, 0, sampleWidth, sampleHeight).data;
+  } catch (sampleError) {
+    return cropRect;
+  }
+  if (!pixels || !pixels.length) return cropRect;
+  var rowDark = new Float32Array(sampleHeight);
+  for (var rowIndex = 0; rowIndex < sampleHeight; rowIndex++) {
+    var darkPixels = 0;
+    var rowOffset = rowIndex * sampleWidth * 4;
+    for (var columnIndex = 0; columnIndex < sampleWidth; columnIndex++) {
+      var pixelOffset = rowOffset + columnIndex * 4;
+      if (pixels[pixelOffset + 3] < 16) continue;
+      var luminance = pixels[pixelOffset] * 0.299 + pixels[pixelOffset + 1] * 0.587 + pixels[pixelOffset + 2] * 0.114;
+      if (luminance < 185) darkPixels++;
+    }
+    rowDark[rowIndex] = darkPixels / sampleWidth;
+  }
+  var contentThreshold = 0.035;
+  var runs = [];
+  var currentRun = null;
+  for (var scanRow = 0; scanRow < sampleHeight; scanRow++) {
+    if (rowDark[scanRow] >= contentThreshold) {
+      if (!currentRun) currentRun = { start: scanRow, end: scanRow };
+      else currentRun.end = scanRow;
+    } else if (currentRun) {
+      runs.push(currentRun);
+      currentRun = null;
+    }
+  }
+  if (currentRun) runs.push(currentRun);
+  if (!runs.length) return cropRect;
+  var gapTolerance = Math.max(2, Math.round(sampleHeight * 0.015));
+  var clusters = [];
+  for (var runIndex = 0; runIndex < runs.length; runIndex++) {
+    var run = runs[runIndex];
+    var previousCluster = clusters.length ? clusters[clusters.length - 1] : null;
+    if (previousCluster && (run.start - previousCluster.end) <= gapTolerance) previousCluster.end = run.end;
+    else clusters.push({ start: run.start, end: run.end });
+  }
+  var bestCluster = null;
+  for (var clusterIndex = 0; clusterIndex < clusters.length; clusterIndex++) {
+    if (!bestCluster || (clusters[clusterIndex].end - clusters[clusterIndex].start) > (bestCluster.end - bestCluster.start)) {
+      bestCluster = clusters[clusterIndex];
+    }
+  }
+  if (!bestCluster) return cropRect;
+  var clusterHeight = bestCluster.end - bestCluster.start + 1;
+  if (clusterHeight < sampleHeight * 0.45) return cropRect;
+  if (bestCluster.start <= 1 && bestCluster.end >= sampleHeight - 2) return cropRect;
+  var scaleY = rectHeight / sampleHeight;
+  var padding = Math.max(3, Math.round(rectHeight * 0.01));
+  var trimmedTop = Math.max(rectTop, rectTop + Math.floor(bestCluster.start * scaleY) - padding);
+  var trimmedBottom = Math.min(rectBottom, rectTop + Math.ceil((bestCluster.end + 1) * scaleY) + padding);
+  if (trimmedBottom - trimmedTop < rectHeight * 0.35) return cropRect;
+  return { left: rectLeft, top: trimmedTop, width: rectWidth, height: trimmedBottom - trimmedTop };
 }
 
 /** Trim obviously empty page space from a crop WITHOUT growing it.
@@ -16480,8 +16277,11 @@ function captureVisionPagePictures(pdfDocument, pageNumber, visionPageResult, pa
           // unavailable, crop THAT image rectangle (never the loose box).
           // The crop is refined against the page pixels: a tight model box is
           // grown to the picture edge and empty page space is trimmed away.
-          var cropRect = refineStudioCropRect(pageCanvas, embeddedMatch ? embeddedMatch : visionRect);
-          if (!embeddedMatch) cropRect = trimVisionBoxToPictureEdge(cropRect, visionRegion, pageLines, pageCanvas);
+          var cropRect = refineStudioCropRect(pageCanvas, embeddedMatch ? embeddedMatch : visionRect, { maxTrimX: 0 });
+          if (!embeddedMatch) {
+            cropRect = trimVisionBoxToPictureEdge(cropRect, visionRegion, pageLines, pageCanvas);
+            cropRect = trimSparseTextBandsFromCropRect(pageCanvas, cropRect);
+          }
           try {
             var regionCanvas = document.createElement('canvas');
             regionCanvas.width = cropRect.width;
@@ -17010,11 +16810,503 @@ function resolveActiveOcrLanguage() {
 /** Document URL currently being OCR'd (prevents duplicate runs) */
 var ocrInProgressDocUrl = '';
 
+/** Read one coordinate from a Tesseract box (x0/left, x1/right, ...). */
+function ocrBoxNumber(rawBox, shortName, longName) {
+  if (!rawBox) return null;
+  if (typeof rawBox[shortName] === 'number') return rawBox[shortName];
+  if (typeof rawBox[longName] === 'number') return rawBox[longName];
+  return null;
+}
+
+/** Read an end coordinate, falling back to start + width/height. */
+function ocrBoxEndNumber(rawBox, endShort, endLong, startShort, startLong, sizeName) {
+  var directEnd = ocrBoxNumber(rawBox, endShort, endLong);
+  if (directEnd !== null) return directEnd;
+  var startValue = ocrBoxNumber(rawBox, startShort, startLong);
+  var sizeValue = ocrBoxNumber(rawBox, sizeName, sizeName);
+  if (startValue !== null && sizeValue !== null) return startValue + sizeValue;
+  return null;
+}
+
+/** A word is usable when it has a letter/digit and is not OCR noise.
+ *  Low-confidence words (typical of background clutter such as screens,
+ *  labels and icons) are dropped so they cannot interleave with real text. */
+function ocrWordIsUsable(rawWord) {
+  if (!rawWord) return false;
+  var wordText = String(rawWord.text || '').trim();
+  if (!wordText) return false;
+  var wordConfidence = Number(rawWord.confidence);
+  if (!isNaN(wordConfidence) && wordConfidence > 0 && wordConfidence < 35) return false;
+  return /[0-9A-Za-zÀ-ÖØ-öø-ÿĀ-ž]/.test(wordText);
+}
+
+/** A text segment is usable when it contains at least two letters/digits. */
+function ocrSegmentIsUsable(segmentText) {
+  var textValue = String(segmentText || '').replace(/\s+/g, ' ').trim();
+  if (!textValue) return false;
+  var alphanumericCount = (textValue.match(/[0-9A-Za-zÀ-ÖØ-öø-ÿĀ-ž]/g) || []).length;
+  return alphanumericCount >= 2;
+}
+
+/** Word boxes from Tesseract TSV output (level 5 rows). Some engine builds
+ *  return TSV but not data.words, and the boxes are still enough to separate
+ *  side-by-side columns. */
+function collectOcrTsvWords(rawTsv) {
+  var tsvText = String(rawTsv || '').replace(/\r/g, '').trim();
+  if (!tsvText) return [];
+  var tsvLines = tsvText.split('\n');
+  var tsvWords = [];
+  for (var tsvIndex = 0; tsvIndex < tsvLines.length; tsvIndex++) {
+    var tsvColumns = tsvLines[tsvIndex].split('\t');
+    if (tsvColumns.length < 12) continue;
+    if (String(tsvColumns[0]).trim() !== '5') continue;
+    var tsvTextValue = String(tsvColumns[11] || '').trim();
+    if (!tsvTextValue) continue;
+    var tsvLeft = Number(tsvColumns[6]);
+    var tsvTop = Number(tsvColumns[7]);
+    var tsvWidth = Number(tsvColumns[8]);
+    var tsvHeight = Number(tsvColumns[9]);
+    if (isNaN(tsvLeft) || isNaN(tsvTop) || isNaN(tsvWidth) || isNaN(tsvHeight)) continue;
+    tsvWords.push({
+      text: tsvTextValue,
+      confidence: Number(tsvColumns[10]) || 0,
+      bbox: { x0: tsvLeft, y0: tsvTop, x1: tsvLeft + tsvWidth, y1: tsvTop + tsvHeight }
+    });
+  }
+  return tsvWords;
+}
+
+/** Flatten Tesseract words, whether they are on data.words or nested under
+ *  blocks, paragraphs and lines. Word boxes let us separate text columns
+ *  even when Tesseract returns one merged block. */
+function collectOcrWords(ocrData) {
+  var rawWords = [];
+  function addLineWords(rawLine) {
+    if (!rawLine || !Array.isArray(rawLine.words)) return;
+    for (var wordIndex = 0; wordIndex < rawLine.words.length; wordIndex++) {
+      rawWords.push(rawLine.words[wordIndex]);
+    }
+  }
+  function addParagraphWords(rawParagraph) {
+    if (!rawParagraph || !Array.isArray(rawParagraph.lines)) return;
+    for (var paragraphLineIndex = 0; paragraphLineIndex < rawParagraph.lines.length; paragraphLineIndex++) {
+      addLineWords(rawParagraph.lines[paragraphLineIndex]);
+    }
+  }
+  function addBlockWords(rawBlock) {
+    if (!rawBlock) return;
+    if (Array.isArray(rawBlock.lines)) {
+      for (var blockLineIndex = 0; blockLineIndex < rawBlock.lines.length; blockLineIndex++) {
+        addLineWords(rawBlock.lines[blockLineIndex]);
+      }
+    }
+    if (Array.isArray(rawBlock.paragraphs)) {
+      for (var blockParagraphIndex = 0; blockParagraphIndex < rawBlock.paragraphs.length; blockParagraphIndex++) {
+        addParagraphWords(rawBlock.paragraphs[blockParagraphIndex]);
+      }
+    }
+  }
+  if (ocrData) {
+    if (Array.isArray(ocrData.words) && ocrData.words.length) {
+      rawWords = ocrData.words.slice();
+    } else if (Array.isArray(ocrData.lines) && ocrData.lines.length) {
+      for (var directLineIndex = 0; directLineIndex < ocrData.lines.length; directLineIndex++) {
+        addLineWords(ocrData.lines[directLineIndex]);
+      }
+    } else if (Array.isArray(ocrData.paragraphs) && ocrData.paragraphs.length) {
+      for (var directParagraphIndex = 0; directParagraphIndex < ocrData.paragraphs.length; directParagraphIndex++) {
+        addParagraphWords(ocrData.paragraphs[directParagraphIndex]);
+      }
+    } else if (Array.isArray(ocrData.blocks) && ocrData.blocks.length) {
+      for (var directBlockIndex = 0; directBlockIndex < ocrData.blocks.length; directBlockIndex++) {
+        addBlockWords(ocrData.blocks[directBlockIndex]);
+      }
+    }
+    if (!rawWords.length && typeof ocrData.tsv === 'string') {
+      rawWords = collectOcrTsvWords(ocrData.tsv);
+    }
+  }
+  var usableWords = [];
+  for (var rawWordIndex = 0; rawWordIndex < rawWords.length; rawWordIndex++) {
+    var rawWord = rawWords[rawWordIndex];
+    if (!ocrWordIsUsable(rawWord)) continue;
+    var wordBox = rawWord.bbox || rawWord;
+    var wordLeft = ocrBoxNumber(wordBox, 'x0', 'left');
+    var wordTop = ocrBoxNumber(wordBox, 'y0', 'top');
+    var wordRight = ocrBoxEndNumber(wordBox, 'x1', 'right', 'x0', 'left', 'width');
+    var wordBottom = ocrBoxEndNumber(wordBox, 'y1', 'bottom', 'y0', 'top', 'height');
+    if (wordLeft === null || wordTop === null || wordRight === null || wordBottom === null) continue;
+    var wordConfidence = Number(rawWord.confidence);
+    usableWords.push({
+      text: String(rawWord.text || '').trim(),
+      x0: Math.min(wordLeft, wordRight),
+      x1: Math.max(wordLeft, wordRight),
+      y0: Math.min(wordTop, wordBottom),
+      y1: Math.max(wordTop, wordBottom),
+      confidence: isNaN(wordConfidence) ? 0 : wordConfidence
+    });
+  }
+  return usableWords;
+}
+
+/** Group words that share the same visual row into lines. Left and right
+ *  columns intentionally stay in the same visual line here - they are split
+ *  later by their horizontal gap. */
+function buildOcrWordLines(ocrWords) {
+  var sortedWords = ocrWords.slice().sort(function(firstWord, secondWord) {
+    return (firstWord.y0 - secondWord.y0) || (firstWord.x0 - secondWord.x0);
+  });
+  var visualLines = [];
+  for (var wordIndex = 0; wordIndex < sortedWords.length; wordIndex++) {
+    var currentWord = sortedWords[wordIndex];
+    var targetLine = null;
+    for (var lineIndex = 0; lineIndex < visualLines.length; lineIndex++) {
+      var candidateLine = visualLines[lineIndex];
+      var overlapHeight = Math.min(currentWord.y1, candidateLine.y1) - Math.max(currentWord.y0, candidateLine.y0);
+      var smallestHeight = Math.max(1, Math.min(currentWord.y1 - currentWord.y0, candidateLine.y1 - candidateLine.y0));
+      if (overlapHeight >= smallestHeight * 0.45) {
+        targetLine = candidateLine;
+        break;
+      }
+    }
+    if (!targetLine) {
+      targetLine = {
+        words: [],
+        x0: currentWord.x0,
+        x1: currentWord.x1,
+        y0: currentWord.y0,
+        y1: currentWord.y1
+      };
+      visualLines.push(targetLine);
+    }
+    targetLine.words.push(currentWord);
+    targetLine.x0 = Math.min(targetLine.x0, currentWord.x0);
+    targetLine.x1 = Math.max(targetLine.x1, currentWord.x1);
+    targetLine.y0 = Math.min(targetLine.y0, currentWord.y0);
+    targetLine.y1 = Math.max(targetLine.y1, currentWord.y1);
+  }
+  return visualLines;
+}
+
+/** Connector words that join two options in a comparison figure. */
+var STUDIO_OPTION_CONNECTOR_PATTERN = /^(or|and|vs|vs\.|ve|veya|oder|ou)$/i;
+
+/** Return the clean connector word, or an empty string for a normal word. */
+function studioConnectorWordText(rawText) {
+  var cleanWord = String(rawText || '').replace(/^[^A-Za-z\u00C0-\u024F]+|[^A-Za-z\u00C0-\u024F]+$/g, '');
+  if (!cleanWord) return '';
+  return STUDIO_OPTION_CONNECTOR_PATTERN.test(cleanWord) ? cleanWord : '';
+}
+
+/** A line that carries two options and a connector, for example
+ *  "Take the time to learn or Not worry about it?". The split is deliberately
+ *  conservative: a normal sentence with a lowercase "or" stays one line.
+ *  A split is allowed when the connector is uppercase or the text after it
+ *  starts with a capital letter, which is how option labels are printed. */
+function studioSplitOptionLineText(rawLineText) {
+  var rawLineValue = String(rawLineText || '');
+  var hasWideConnectorGap = /\s{2,}(or|and|vs\.?|ve|veya|oder|ou)\s{2,}/i.test(rawLineValue);
+  var lineText = rawLineValue.replace(/\s+/g, ' ').trim();
+  if (!lineText) return null;
+  var optionMatch = lineText.match(/^(.+?)\s+(or|and|vs\.?|ve|veya|oder|ou)\s+(.+)$/i);
+  if (!optionMatch) return null;
+  var leftText = String(optionMatch[1] || '').trim();
+  var connectorText = String(optionMatch[2] || '').trim();
+  var rightText = String(optionMatch[3] || '').trim();
+  if (leftText.length < 8 || rightText.length < 4) return null;
+  if (leftText.split(/\s+/).length < 2) return null;
+  if (/,\s*$/.test(leftText)) return null;
+  var connectorIsUpper = connectorText === connectorText.toUpperCase() && /[A-Z]/.test(connectorText);
+  var rightStartsUpper = /^[A-Z\u00C0-\u024F]/.test(rightText);
+  if (!connectorIsUpper && !rightStartsUpper && !hasWideConnectorGap) return null;
+  return { left: leftText, connector: connectorText, right: rightText };
+}
+
+/** Synthetic boxes for a line-level OCR result with two options. The boxes
+ *  leave a vertical whitespace corridor around the connector, so the normal
+ *  column grouping can read left text, connector and right text in order. */
+function buildOcrOptionLineSegments(lineText, lineLeft, lineTop, lineRight, lineBottom) {
+  var optionParts = studioSplitOptionLineText(lineText);
+  if (!optionParts) return [];
+  var lineWidth = Math.max(1, lineRight - lineLeft);
+  var totalCharacters = Math.max(1, optionParts.left.length + optionParts.connector.length + optionParts.right.length);
+  var usableWidth = lineWidth * 0.86;
+  var corridorWidth = lineWidth * 0.05;
+  var leftWidth = Math.max(1, usableWidth * (optionParts.left.length / totalCharacters));
+  var connectorWidth = Math.max(1, usableWidth * (optionParts.connector.length / totalCharacters));
+  var rightWidth = Math.max(1, usableWidth * (optionParts.right.length / totalCharacters));
+  var leftSegment = {
+    text: optionParts.left,
+    x0: lineLeft,
+    x1: Math.min(lineRight, lineLeft + leftWidth),
+    y0: lineTop,
+    y1: lineBottom
+  };
+  var connectorX0 = leftSegment.x1 + corridorWidth;
+  var connectorSegment = {
+    text: optionParts.connector,
+    x0: connectorX0,
+    x1: Math.min(lineRight, connectorX0 + connectorWidth),
+    y0: lineTop,
+    y1: lineBottom
+  };
+  var rightSegment = {
+    text: optionParts.right,
+    x0: Math.max(connectorSegment.x1 + corridorWidth, lineRight - rightWidth),
+    x1: lineRight,
+    y0: lineTop,
+    y1: lineBottom
+  };
+  return [leftSegment, connectorSegment, rightSegment];
+}
+
+/** Split a visual line into segments at large horizontal gaps. This is what
+ *  separates "Playground zones:..." from "Signs are easy." when both bubbles
+ *  share the same rows. */
+function buildOcrLineSegments(visualLines) {
+  var segments = [];
+  for (var lineIndex = 0; lineIndex < visualLines.length; lineIndex++) {
+    var currentLine = visualLines[lineIndex];
+    var lineWords = currentLine.words.slice().sort(function(firstWord, secondWord) {
+      return firstWord.x0 - secondWord.x0;
+    });
+    var lineHeight = Math.max(1, currentLine.y1 - currentLine.y0);
+    var segmentGap = Math.max(12, lineHeight * 0.9);
+    var currentWords = [];
+    var closeSegment = function() {
+      if (!currentWords.length) return;
+      var segmentText = currentWords.map(function(segmentWord) { return segmentWord.text; }).join(' ').replace(/\s+/g, ' ').trim();
+      if (ocrSegmentIsUsable(segmentText)) {
+        var segmentLeft = currentWords[0].x0;
+        var segmentRight = currentWords[0].x1;
+        var segmentTop = currentWords[0].y0;
+        var segmentBottom = currentWords[0].y1;
+        for (var segmentWordIndex = 1; segmentWordIndex < currentWords.length; segmentWordIndex++) {
+          segmentLeft = Math.min(segmentLeft, currentWords[segmentWordIndex].x0);
+          segmentRight = Math.max(segmentRight, currentWords[segmentWordIndex].x1);
+          segmentTop = Math.min(segmentTop, currentWords[segmentWordIndex].y0);
+          segmentBottom = Math.max(segmentBottom, currentWords[segmentWordIndex].y1);
+        }
+        segments.push({
+          text: segmentText,
+          x0: segmentLeft,
+          x1: segmentRight,
+          y0: segmentTop,
+          y1: segmentBottom
+        });
+      }
+      currentWords = [];
+    };
+    var connectorGap = Math.max(6, segmentGap * 0.45);
+    for (var wordIndex = 0; wordIndex < lineWords.length; wordIndex++) {
+      var currentWord = lineWords[wordIndex];
+      if (currentWords.length) {
+        var previousWord = currentWords[currentWords.length - 1];
+        var nextWord = lineWords[wordIndex + 1];
+        var wordGap = currentWord.x0 - previousWord.x1;
+        var currentConnectorText = studioConnectorWordText(currentWord.text);
+        var previousConnectorText = studioConnectorWordText(previousWord.text);
+        var currentIsConnector = !!currentConnectorText;
+        var previousIsConnector = !!previousConnectorText;
+        var currentConnectorIsUpper = currentConnectorText && currentConnectorText === currentConnectorText.toUpperCase() && /[A-Z]/.test(currentConnectorText);
+        var previousConnectorIsUpper = previousConnectorText && previousConnectorText === previousConnectorText.toUpperCase() && /[A-Z]/.test(previousConnectorText);
+        var nextStartsUpper = !!(nextWord && /^[A-Z\u00C0-\u024F]/.test(String(nextWord.text || '')));
+        var currentStartsUpper = /^[A-Z\u00C0-\u024F]/.test(String(currentWord.text || ''));
+        var connectorForcesSplit = (currentIsConnector && (currentConnectorIsUpper || nextStartsUpper)) ||
+          (previousIsConnector && (previousConnectorIsUpper || currentStartsUpper));
+        if (wordGap > segmentGap ||
+            connectorForcesSplit ||
+            (currentIsConnector && wordGap >= connectorGap) ||
+            (previousIsConnector && wordGap >= connectorGap)) closeSegment();
+      }
+      currentWords.push(currentWord);
+    }
+    closeSegment();
+  }
+  return segments;
+}
+
+/** Group segments into reading-order blocks: split columns at the widest
+ *  vertical whitespace corridor, read each column top to bottom, and start a
+ *  new block when a vertical gap is bigger than a normal line spacing. */
+function buildOcrBlocksFromSegments(segments) {
+  if (!segments.length) return [];
+  var totalLeft = segments[0].x0;
+  var totalRight = segments[0].x1;
+  for (var segmentIndex = 1; segmentIndex < segments.length; segmentIndex++) {
+    totalLeft = Math.min(totalLeft, segments[segmentIndex].x0);
+    totalRight = Math.max(totalRight, segments[segmentIndex].x1);
+  }
+  var totalWidth = Math.max(1, totalRight - totalLeft);
+  var intervals = segments.map(function(segment) {
+    return { x0: segment.x0, x1: segment.x1 };
+  }).sort(function(firstInterval, secondInterval) {
+    return firstInterval.x0 - secondInterval.x0;
+  });
+  var mergedIntervals = [];
+  for (var intervalIndex = 0; intervalIndex < intervals.length; intervalIndex++) {
+    var currentInterval = intervals[intervalIndex];
+    if (!mergedIntervals.length || currentInterval.x0 > mergedIntervals[mergedIntervals.length - 1].x1 + 2) {
+      mergedIntervals.push({ x0: currentInterval.x0, x1: currentInterval.x1 });
+    } else {
+      mergedIntervals[mergedIntervals.length - 1].x1 = Math.max(mergedIntervals[mergedIntervals.length - 1].x1, currentInterval.x1);
+    }
+  }
+  // Collect EVERY significant vertical whitespace corridor. A row of options
+  // has three columns (left text, a center connector such as OR, right text),
+  // so splitting only at the single widest gap would glue "OR" to one side.
+  var columnGaps = [];
+  for (var gapIndex = 1; gapIndex < mergedIntervals.length; gapIndex++) {
+    var previousInterval = mergedIntervals[gapIndex - 1];
+    var nextInterval = mergedIntervals[gapIndex];
+    var gapSize = nextInterval.x0 - previousInterval.x1;
+    var gapCenter = (previousInterval.x1 + nextInterval.x0) / 2;
+    if (gapSize < Math.max(3, totalWidth * 0.005)) continue;
+    if (gapCenter < totalLeft + totalWidth * 0.08 || gapCenter > totalLeft + totalWidth * 0.92) continue;
+    columnGaps.push({ center: gapCenter, size: gapSize });
+  }
+  // Keep the strongest corridors if a table has many columns, then read them
+  // from left to right.
+  if (columnGaps.length > 4) {
+    columnGaps.sort(function(firstGap, secondGap) { return secondGap.size - firstGap.size; });
+    columnGaps = columnGaps.slice(0, 4);
+  }
+  columnGaps.sort(function(firstGap, secondGap) { return firstGap.center - secondGap.center; });
+  var columnGroups = [];
+  if (columnGaps.length) {
+    for (var groupSlotIndex = 0; groupSlotIndex <= columnGaps.length; groupSlotIndex++) {
+      columnGroups.push([]);
+    }
+    for (var centerIndex = 0; centerIndex < segments.length; centerIndex++) {
+      var segmentCenter = (segments[centerIndex].x0 + segments[centerIndex].x1) / 2;
+      var targetGroupIndex = 0;
+      while (targetGroupIndex < columnGaps.length && segmentCenter > columnGaps[targetGroupIndex].center) {
+        targetGroupIndex++;
+      }
+      columnGroups[targetGroupIndex].push(segments[centerIndex]);
+    }
+    columnGroups = columnGroups.filter(function(groupSegments) { return groupSegments.length > 0; });
+  } else {
+    columnGroups.push(segments);
+  }
+  var textBlocks = [];
+  for (var groupIndex = 0; groupIndex < columnGroups.length; groupIndex++) {
+    var columnSegments = columnGroups[groupIndex].slice().sort(function(firstSegment, secondSegment) {
+      return (firstSegment.y0 - secondSegment.y0) || (firstSegment.x0 - secondSegment.x0);
+    });
+    var segmentHeights = columnSegments.map(function(segment) {
+      return Math.max(1, segment.y1 - segment.y0);
+    }).sort(function(firstHeight, secondHeight) {
+      return firstHeight - secondHeight;
+    });
+    var medianSegmentHeight = segmentHeights[Math.floor(segmentHeights.length / 2)] || 20;
+    var maxVerticalGap = Math.max(9, medianSegmentHeight * 1.15);
+    var currentBlockSegments = [];
+    for (var columnIndex = 0; columnIndex < columnSegments.length; columnIndex++) {
+      var columnSegment = columnSegments[columnIndex];
+      if (currentBlockSegments.length) {
+        var previousSegment = currentBlockSegments[currentBlockSegments.length - 1];
+        if (columnSegment.y0 - previousSegment.y1 > maxVerticalGap) {
+          textBlocks.push(currentBlockSegments.map(function(blockSegment) { return blockSegment.text; }).join(' '));
+          currentBlockSegments = [];
+        }
+      }
+      currentBlockSegments.push(columnSegment);
+    }
+    if (currentBlockSegments.length) {
+      textBlocks.push(currentBlockSegments.map(function(blockSegment) { return blockSegment.text; }).join(' '));
+    }
+  }
+  return textBlocks;
+}
+
+/** Line-box fallback for engines that return lines but no words. */
+function collectOcrLineSegments(ocrData) {
+  var lineSegments = [];
+  function addLineSegment(rawLine) {
+    if (!rawLine) return;
+    var lineBox = rawLine.bbox || rawLine;
+    var lineLeft = ocrBoxNumber(lineBox, 'x0', 'left');
+    var lineTop = ocrBoxNumber(lineBox, 'y0', 'top');
+    var lineRight = ocrBoxEndNumber(lineBox, 'x1', 'right', 'x0', 'left', 'width');
+    var lineBottom = ocrBoxEndNumber(lineBox, 'y1', 'bottom', 'y0', 'top', 'height');
+    if (lineLeft === null || lineTop === null || lineRight === null || lineBottom === null) return;
+    var lineText = String(rawLine.text || '').replace(/\s+/g, ' ').trim();
+    if (!ocrSegmentIsUsable(lineText)) return;
+    var lineConfidence = Number(rawLine.confidence);
+    if (!isNaN(lineConfidence) && lineConfidence > 0 && lineConfidence < 30) return;
+    var lineBoxLeft = Math.min(lineLeft, lineRight);
+    var lineBoxTop = Math.min(lineTop, lineBottom);
+    var lineBoxRight = Math.max(lineLeft, lineRight);
+    var lineBoxBottom = Math.max(lineTop, lineBottom);
+    var optionLineSegments = buildOcrOptionLineSegments(lineText, lineBoxLeft, lineBoxTop, lineBoxRight, lineBoxBottom);
+    if (optionLineSegments.length) {
+      for (var optionSegmentIndex = 0; optionSegmentIndex < optionLineSegments.length; optionSegmentIndex++) {
+        lineSegments.push(optionLineSegments[optionSegmentIndex]);
+      }
+      return;
+    }
+    lineSegments.push({
+      text: lineText,
+      x0: lineBoxLeft,
+      x1: lineBoxRight,
+      y0: lineBoxTop,
+      y1: lineBoxBottom
+    });
+  }
+  function addParagraphLines(rawParagraph) {
+    if (!rawParagraph || !Array.isArray(rawParagraph.lines)) return;
+    for (var paragraphLineIndex = 0; paragraphLineIndex < rawParagraph.lines.length; paragraphLineIndex++) {
+      addLineSegment(rawParagraph.lines[paragraphLineIndex]);
+    }
+  }
+  if (ocrData) {
+    if (Array.isArray(ocrData.lines) && ocrData.lines.length) {
+      for (var directLineIndex = 0; directLineIndex < ocrData.lines.length; directLineIndex++) {
+        addLineSegment(ocrData.lines[directLineIndex]);
+      }
+    } else if (Array.isArray(ocrData.paragraphs) && ocrData.paragraphs.length) {
+      for (var directParagraphIndex = 0; directParagraphIndex < ocrData.paragraphs.length; directParagraphIndex++) {
+        addParagraphLines(ocrData.paragraphs[directParagraphIndex]);
+      }
+    } else if (Array.isArray(ocrData.blocks) && ocrData.blocks.length) {
+      for (var directBlockIndex = 0; directBlockIndex < ocrData.blocks.length; directBlockIndex++) {
+        var directBlock = ocrData.blocks[directBlockIndex];
+        if (!directBlock) continue;
+        if (Array.isArray(directBlock.lines)) {
+          for (var blockLineIndex = 0; blockLineIndex < directBlock.lines.length; blockLineIndex++) {
+            addLineSegment(directBlock.lines[blockLineIndex]);
+          }
+        }
+        if (Array.isArray(directBlock.paragraphs)) {
+          for (var blockParagraphIndex = 0; blockParagraphIndex < directBlock.paragraphs.length; blockParagraphIndex++) {
+            addParagraphLines(directBlock.paragraphs[blockParagraphIndex]);
+          }
+        }
+      }
+    }
+  }
+  return lineSegments;
+}
+
 /** Turn a Tesseract result into SEPARATE text blocks.
- *  Prefers blocks/paragraphs, then lines, then blank-line-separated text.
- *  The blocks are the array stored on the picture as imageTexts. */
+ *  Word geometry is used first so two text columns (for example two speech
+ *  bubbles) become two blocks instead of alternating lines. Then lines,
+ *  paragraphs and blank-line-separated text are used as fallbacks. */
 function extractOcrTextBlocks(recognition) {
   var ocrData = recognition && recognition.data ? recognition.data : null;
+  var ocrWords = collectOcrWords(ocrData);
+  if (ocrWords.length) {
+    var visualWordLines = buildOcrWordLines(ocrWords);
+    var wordSegments = buildOcrLineSegments(visualWordLines);
+    var wordGeometryBlocks = buildOcrBlocksFromSegments(wordSegments);
+    if (wordGeometryBlocks.length) return splitStudioTextBlocks(wordGeometryBlocks);
+  }
+  var lineSegments = collectOcrLineSegments(ocrData);
+  if (lineSegments.length) {
+    var lineGeometryBlocks = buildOcrBlocksFromSegments(lineSegments);
+    if (lineGeometryBlocks.length) return splitStudioTextBlocks(lineGeometryBlocks);
+  }
   var rawBlocks = [];
   function collectParagraphTexts(paragraphList) {
     if (!Array.isArray(paragraphList) || !paragraphList.length) return false;
@@ -17066,44 +17358,326 @@ function extractOcrTextBlocks(recognition) {
   return splitStudioTextBlocks(rawBlocks);
 }
 
+/** A valid http(s) base for the hosted Tesseract paths. The tool can run in
+ *  a frame whose own URL is not a usable base, so the injected Tesseract
+ *  script URL (same CMS origin) is the first choice. */
+function studioOcrPathBase() {
+  var candidates = [];
+  try {
+    var scriptElements = document.querySelectorAll('script[src]');
+    for (var scriptIndex = 0; scriptIndex < scriptElements.length; scriptIndex++) {
+      var scriptSource = scriptElements[scriptIndex].src || '';
+      if (/tesseract/i.test(scriptSource)) candidates.push(scriptSource);
+    }
+  } catch (scriptError) { /* keep looking */ }
+  try { if (window.location && window.location.href) candidates.push(window.location.href); } catch (locationError) { /* ignore */ }
+  try { if (document.baseURI) candidates.push(document.baseURI); } catch (baseError) { /* ignore */ }
+  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    try {
+      var parsedUrl = new URL(candidates[candidateIndex]);
+      if (parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:') return parsedUrl.href;
+    } catch (urlError) { /* try the next candidate */ }
+  }
+  return '';
+}
+
+/** Resolve a host OCR path against the base; absolute URLs pass through. */
+function studioOcrAbsolutePath(rawPath, baseUrl) {
+  var pathText = String(rawPath || '').trim();
+  if (!pathText) return '';
+  if (!baseUrl) return pathText;
+  try { return new URL(pathText, baseUrl).href; } catch (urlError) { return pathText; }
+}
+
+/** True for a usable http(s) URL. */
+function studioOcrIsAbsoluteUrl(rawUrl) {
+  try {
+    var parsedUrl = new URL(String(rawUrl || ''));
+    return parsedUrl.protocol === 'http:' || parsedUrl.protocol === 'https:';
+  } catch (urlError) {
+    return false;
+  }
+}
+
+/** A readable OCR startup error instead of the browser's cryptic URL text. */
+function describeStudioOcrError(ocrError) {
+  var message = String((ocrError && ocrError.message) || ocrError || 'OCR failed');
+  if (/Failed to construct 'URL'/i.test(message) || /Invalid URL/i.test(message)) {
+    return 'OCR engine could not start: the hosted Tesseract worker/core/language path is not a valid URL. ' +
+      'The CMS must supply ocrWorkerPath, ocrCorePath and ocrLanguagePath (same origin).';
+  }
+  return message;
+}
+
 /** OCR one rendered page; callback(errorText, recognizedText, textBlocks) */
 function runOcrOnCanvas(pageCanvas, onDone) {
   var ocrEngine = window.Tesseract;
   var ocrLanguageText = resolveActiveOcrLanguage();
   try {
+    var ocrPathBase = studioOcrPathBase();
+    var workerPath = studioOcrAbsolutePath(tool.param('ocrWorkerPath', ''), ocrPathBase);
+    var corePath = studioOcrAbsolutePath(tool.param('ocrCorePath', ''), ocrPathBase);
+    var languagePath = studioOcrAbsolutePath(tool.param('ocrLanguagePath', ''), ocrPathBase);
+    if (!workerPath && ocrPathBase) workerPath = studioOcrAbsolutePath('worker.min.js', ocrPathBase);
+    if (!corePath && ocrPathBase) corePath = studioOcrAbsolutePath('tesseract-core-simd.wasm.js', ocrPathBase);
+    if (!languagePath && ocrPathBase) languagePath = studioOcrAbsolutePath('tessdata/', ocrPathBase);
+    console.log('[STUDIO:OCR] base=' + ocrPathBase + ' worker=' + workerPath + ' core=' + corePath + ' lang=' + languagePath);
+    if ((workerPath && !studioOcrIsAbsoluteUrl(workerPath)) ||
+        (corePath && !studioOcrIsAbsoluteUrl(corePath)) ||
+        (languagePath && !studioOcrIsAbsoluteUrl(languagePath))) {
+      onDone('OCR engine could not start: the hosted Tesseract worker/core/language paths are relative and no valid CMS base URL was found. Set ocrWorkerPath, ocrCorePath and ocrLanguagePath to absolute same-origin URLs.');
+      return;
+    }
+    if (!workerPath && !corePath && !languagePath) {
+      onDone('OCR engine could not start: the CMS did not supply the hosted Tesseract paths (ocrWorkerPath, ocrCorePath, ocrLanguagePath).');
+      return;
+    }
     if (typeof ocrEngine.createWorker === 'function') {
       var workerOptions = {};
-      var workerPath = tool.param('ocrWorkerPath', '');
-      var corePath = tool.param('ocrCorePath', '');
-      var languagePath = tool.param('ocrLanguagePath', '');
       if (workerPath) workerOptions.workerPath = workerPath;
       if (corePath) workerOptions.corePath = corePath;
       if (languagePath) workerOptions.langPath = languagePath;
       var workerPromise = ocrEngine.createWorker(ocrLanguageText, 1, workerOptions);
       workerPromise.then(function(ocrWorker) {
-        ocrWorker.recognize(pageCanvas).then(function(recognition) {
+        // PSM 3 lets Tesseract find columns and paragraphs on its own;
+        // preserving interword spaces keeps word boxes readable. The word
+        // geometry is still used to separate side-by-side columns.
+        var setupPromise = null;
+        if (typeof ocrWorker.setParameters === 'function') {
+          try {
+            setupPromise = ocrWorker.setParameters({
+              tessedit_pageseg_mode: '3',
+              preserve_interword_spaces: '1'
+            });
+          } catch (parameterError) {
+            setupPromise = null;
+          }
+        }
+        if (!setupPromise || typeof setupPromise.then !== 'function') setupPromise = Promise.resolve();
+        setupPromise.then(function() {
+          return ocrWorker.recognize(pageCanvas);
+        }).then(function(recognition) {
           var recognizedText = (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '';
           var recognizedBlocks = extractOcrTextBlocks(recognition);
           try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
           onDone(null, recognizedText, recognizedBlocks);
         }).catch(function(recognizeError) {
           try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
-          onDone(String((recognizeError && recognizeError.message) || recognizeError));
+          onDone(describeStudioOcrError(recognizeError));
         });
       }).catch(function(workerError) {
-        onDone(String((workerError && workerError.message) || workerError));
+        onDone(describeStudioOcrError(workerError));
       });
       return;
     }
-    ocrEngine.recognize(pageCanvas, ocrLanguageText).then(function(recognition) {
+    var recognizeOptions = {};
+    if (workerPath) recognizeOptions.workerPath = workerPath;
+    if (corePath) recognizeOptions.corePath = corePath;
+    if (languagePath) recognizeOptions.langPath = languagePath;
+    ocrEngine.recognize(pageCanvas, ocrLanguageText, recognizeOptions).then(function(recognition) {
       onDone(null,
         (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '',
         extractOcrTextBlocks(recognition));
     }).catch(function(recognizeError) {
-      onDone(String((recognizeError && recognizeError.message) || recognizeError));
+      onDone(describeStudioOcrError(recognizeError));
     });
   } catch (ocrError) {
-    onDone(String((ocrError && ocrError.message) || ocrError));
+    onDone(describeStudioOcrError(ocrError));
+  }
+}
+
+/* ── PER-REGION OCR ──
+   AI says where each text block is; Tesseract reads each block on its own.
+   One worker is reused for all regions, so a bubble layout does not start a
+   worker per bubble. PSM 6 treats one small crop as one uniform text block. */
+function studioRegionOcrRuntime() {
+  var runtime = {
+    engine: window.Tesseract,
+    language: resolveActiveOcrLanguage(),
+    workerPath: '',
+    corePath: '',
+    languagePath: '',
+    error: ''
+  };
+  if (!runtime.engine) {
+    runtime.error = 'OCR engine is not available.';
+    return runtime;
+  }
+  try {
+    var ocrPathBase = studioOcrPathBase();
+    var workerPath = studioOcrAbsolutePath(tool.param('ocrWorkerPath', ''), ocrPathBase);
+    var corePath = studioOcrAbsolutePath(tool.param('ocrCorePath', ''), ocrPathBase);
+    var languagePath = studioOcrAbsolutePath(tool.param('ocrLanguagePath', ''), ocrPathBase);
+    if (!workerPath && ocrPathBase) workerPath = studioOcrAbsolutePath('worker.min.js', ocrPathBase);
+    if (!corePath && ocrPathBase) corePath = studioOcrAbsolutePath('tesseract-core-simd.wasm.js', ocrPathBase);
+    if (!languagePath && ocrPathBase) languagePath = studioOcrAbsolutePath('tessdata/', ocrPathBase);
+    runtime.workerPath = workerPath;
+    runtime.corePath = corePath;
+    runtime.languagePath = languagePath;
+    console.log('[STUDIO:OCR:REGIONS] base=' + ocrPathBase + ' worker=' + workerPath + ' core=' + corePath + ' lang=' + languagePath);
+    if ((workerPath && !studioOcrIsAbsoluteUrl(workerPath)) ||
+        (corePath && !studioOcrIsAbsoluteUrl(corePath)) ||
+        (languagePath && !studioOcrIsAbsoluteUrl(languagePath))) {
+      runtime.error = 'OCR engine could not start: the hosted Tesseract worker/core/language paths are relative and no valid CMS base URL was found. Set ocrWorkerPath, ocrCorePath and ocrLanguagePath to absolute same-origin URLs.';
+      return runtime;
+    }
+    if (!workerPath && !corePath && !languagePath) {
+      runtime.error = 'OCR engine could not start: the CMS did not supply the hosted Tesseract paths (ocrWorkerPath, ocrCorePath, ocrLanguagePath).';
+      return runtime;
+    }
+  } catch (runtimeError) {
+    runtime.error = describeStudioOcrError(runtimeError);
+  }
+  return runtime;
+}
+
+/** Crop one AI text box from the selection canvas and upscale small text so
+ *  Tesseract sees readable glyphs. The padding is deliberately small: it must
+ *  not reach into the next bubble or option. */
+function buildStudioOcrRegionCanvas(sourceCanvas, regionRect) {
+  if (!sourceCanvas || !regionRect) return null;
+  var padX = Math.min(10, Math.max(2, Math.round(regionRect.width * 0.03)));
+  var padY = Math.min(10, Math.max(2, Math.round(regionRect.height * 0.12)));
+  var left = Math.max(0, Math.floor(regionRect.left) - padX);
+  var top = Math.max(0, Math.floor(regionRect.top) - padY);
+  var right = Math.min(sourceCanvas.width, Math.ceil(regionRect.left + regionRect.width) + padX);
+  var bottom = Math.min(sourceCanvas.height, Math.ceil(regionRect.top + regionRect.height) + padY);
+  var width = Math.max(1, right - left);
+  var height = Math.max(1, bottom - top);
+  var longSide = Math.max(width, height);
+  var scale = Math.min(4, Math.max(1, 900 / longSide));
+  if (Math.min(width, height) < 26) scale = Math.min(5, Math.max(scale, 2.5));
+  var regionCanvas = document.createElement('canvas');
+  regionCanvas.width = Math.max(1, Math.round(width * scale));
+  regionCanvas.height = Math.max(1, Math.round(height * scale));
+  var regionContext = regionCanvas.getContext('2d');
+  regionContext.fillStyle = '#ffffff';
+  regionContext.fillRect(0, 0, regionCanvas.width, regionCanvas.height);
+  regionContext.drawImage(sourceCanvas, left, top, width, height, 0, 0, regionCanvas.width, regionCanvas.height);
+  return regionCanvas;
+}
+
+/** A whole region is one printed block, so its wrapped lines are joined with
+ *  spaces instead of being split per line (a wrapped option must stay one
+ *  block). Blank-line paragraphs inside one AI box become one block too; the
+ *  model was told to give every separate block its own box. */
+function studioNormalizeRegionOcrText(rawText) {
+  return String(rawText || '')
+    .replace(/\r/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** OCR every AI text box with ONE Tesseract worker. callback(error, results)
+ *  results[index] = { index, text, error }. A failed region is recorded and
+ *  the next region still runs, so one bad box cannot lose the whole layout. */
+function runOcrRegionsOnCanvas(sourceCanvas, regionEntries, onProgress, onDone) {
+  var entries = Array.isArray(regionEntries) ? regionEntries : [];
+  var results = [];
+  if (!entries.length) { onDone(null, results); return; }
+  var runtime = studioRegionOcrRuntime();
+  if (runtime.error) { onDone(runtime.error, results); return; }
+  var finished = false;
+  function finish(errorCode) {
+    if (finished) return;
+    finished = true;
+    onDone(errorCode || null, results);
+  }
+  function stopWorker(ocrWorker) {
+    if (!ocrWorker) return;
+    try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
+  }
+  function recognizeNextRegion(regionIndex, ocrWorker) {
+    if (regionIndex >= entries.length) { stopWorker(ocrWorker); finish(null); return; }
+    var regionCanvas = buildStudioOcrRegionCanvas(sourceCanvas, entries[regionIndex].rect);
+    if (!regionCanvas) {
+      results.push({ index: regionIndex, text: '', error: 'empty_region' });
+      recognizeNextRegion(regionIndex + 1, ocrWorker);
+      return;
+    }
+    ocrWorker.recognize(regionCanvas).then(function(recognition) {
+      var recognitionText = (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '';
+      var recognitionBlocks = [];
+      try { recognitionBlocks = extractOcrTextBlocks(recognition); } catch (blockError) { recognitionBlocks = []; }
+      results.push({
+        index: regionIndex,
+        text: studioNormalizeRegionOcrText(recognitionText),
+        blocks: recognitionBlocks,
+        error: null
+      });
+      if (onProgress) onProgress(regionIndex + 1, entries.length);
+      recognizeNextRegion(regionIndex + 1, ocrWorker);
+    }).catch(function(recognizeError) {
+      results.push({ index: regionIndex, text: '', error: describeStudioOcrError(recognizeError) });
+      if (onProgress) onProgress(regionIndex + 1, entries.length);
+      recognizeNextRegion(regionIndex + 1, ocrWorker);
+    });
+  }
+  function runWithoutWorker(regionIndex) {
+    if (regionIndex >= entries.length) { finish(null); return; }
+    var regionCanvas = buildStudioOcrRegionCanvas(sourceCanvas, entries[regionIndex].rect);
+    if (!regionCanvas) {
+      results.push({ index: regionIndex, text: '', error: 'empty_region' });
+      runWithoutWorker(regionIndex + 1);
+      return;
+    }
+    var recognizeOptions = {};
+    if (runtime.workerPath) recognizeOptions.workerPath = runtime.workerPath;
+    if (runtime.corePath) recognizeOptions.corePath = runtime.corePath;
+    if (runtime.languagePath) recognizeOptions.langPath = runtime.languagePath;
+    runtime.engine.recognize(regionCanvas, runtime.language, recognizeOptions).then(function(recognition) {
+      var recognitionText = (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '';
+      var recognitionBlocks = [];
+      try { recognitionBlocks = extractOcrTextBlocks(recognition); } catch (blockError) { recognitionBlocks = []; }
+      results.push({
+        index: regionIndex,
+        text: studioNormalizeRegionOcrText(recognitionText),
+        blocks: recognitionBlocks,
+        error: null
+      });
+      if (onProgress) onProgress(regionIndex + 1, entries.length);
+      runWithoutWorker(regionIndex + 1);
+    }).catch(function(recognizeError) {
+      results.push({ index: regionIndex, text: '', error: describeStudioOcrError(recognizeError) });
+      if (onProgress) onProgress(regionIndex + 1, entries.length);
+      runWithoutWorker(regionIndex + 1);
+    });
+  }
+  if (typeof runtime.engine.createWorker === 'function') {
+    var workerOptions = {};
+    if (runtime.workerPath) workerOptions.workerPath = runtime.workerPath;
+    if (runtime.corePath) workerOptions.corePath = runtime.corePath;
+    if (runtime.languagePath) workerOptions.langPath = runtime.languagePath;
+    var workerPromise;
+    try {
+      workerPromise = runtime.engine.createWorker(runtime.language, 1, workerOptions);
+    } catch (workerCreateError) {
+      finish(describeStudioOcrError(workerCreateError));
+      return;
+    }
+    workerPromise.then(function(ocrWorker) {
+      var setupPromise = null;
+      if (typeof ocrWorker.setParameters === 'function') {
+        try {
+          setupPromise = ocrWorker.setParameters({
+            tessedit_pageseg_mode: '6',
+            preserve_interword_spaces: '1'
+          });
+        } catch (parameterError) {
+          setupPromise = null;
+        }
+      }
+      if (!setupPromise || typeof setupPromise.then !== 'function') setupPromise = Promise.resolve();
+      Promise.resolve(setupPromise).catch(function() { return null; }).then(function() {
+        recognizeNextRegion(0, ocrWorker);
+      });
+    }).catch(function(workerError) {
+      finish(describeStudioOcrError(workerError));
+    });
+  } else {
+    runWithoutWorker(0);
   }
 }
 
@@ -20258,7 +20832,7 @@ function studioRegionPairIsComparison(firstRegion, secondRegion, pageLines, page
 /** Merge side-by-side comparison panels into ONE detected area. The model is
  *  told to return one box, but when it returns two boxes and the text between
  *  or below them compares them, the areas are combined here. */
-function mergeComparisonPictureRegions(detectedRegions, pageLines, pageWidth) {
+function mergeComparisonPictureRegions(detectedRegions, pageLines, pageWidth, pageCanvas) {
   var regions = (detectedRegions || []).slice();
   var mergedInPass = true;
   var mergePass = 0;
@@ -20271,8 +20845,10 @@ function mergeComparisonPictureRegions(detectedRegions, pageLines, pageWidth) {
         var firstRegion = regions[firstIndex];
         var secondRegion = regions[secondIndex];
         var mergedCaption = firstRegion.caption || secondRegion.caption || '';
+        var mergedRect = studioRectUnion(firstRegion.rect, secondRegion.rect);
+        if (pageCanvas) mergedRect = trimSparseTextBandsFromCropRect(pageCanvas, mergedRect);
         regions[firstIndex] = {
-          rect: studioRectUnion(firstRegion.rect, secondRegion.rect),
+          rect: mergedRect,
           caption: mergedCaption,
           kind: (firstRegion.kind && firstRegion.kind === secondRegion.kind) ? firstRegion.kind : (firstRegion.kind || secondRegion.kind || ''),
           confidence: Math.min(firstRegion.confidence || 0, secondRegion.confidence || 0),
@@ -20321,6 +20897,7 @@ function combineStudioCropDetectedAreas() {
     combinedCount += (aiRegion.combinedCount || 1);
   }
   if (!combinedRect) return;
+  combinedRect = trimSparseTextBandsFromCropRect(state.pageCanvas, combinedRect);
   var combinedKindList = Object.keys(combinedKindValues);
   state.aiDetectedRegions = [{
     rect: combinedRect,
@@ -20459,6 +21036,458 @@ function removeNoteTextFromCropField(fieldId, noteText) {
   return true;
 }
 
+/** Remove every line that is not printed inside the picture from a candidate
+ *  inside-text list. A page line mostly INSIDE the crop is protected even when
+ *  the same words appear again outside (the options below); an exact outside
+ *  line, a long fragment of outside prose or an outside note is removed. */
+function filterStudioCropInsideTextBlocks(rawBlocks) {
+  var filtered = { kept: [], removed: 0 };
+  var insideCandidates = splitStudioTextBlocks(rawBlocks);
+  if (!insideCandidates.length) return filtered;
+  var captionInput = el('sd-crop-edit-caption');
+  var aboveInput = el('sd-crop-edit-above');
+  var belowInput = el('sd-crop-edit-below');
+  var noteList = el('sd-crop-related-text-list');
+  var currentNotes = noteList ? readStudioRelatedTextRows(noteList) : [];
+  var aboveTextKey = aboveInput ? normalizeStudioAiCompareText(aboveInput.value) : '';
+  var belowTextKey = belowInput ? normalizeStudioAiCompareText(belowInput.value) : '';
+  var outsideTextKeys = [];
+  function addOutsideTextKey(rawText) {
+    var textKey = normalizeStudioAiCompareText(rawText);
+    if (textKey) outsideTextKeys.push(textKey);
+  }
+  if (captionInput && captionInput.value) addOutsideTextKey(captionInput.value);
+  for (var outsideNoteIndex = 0; outsideNoteIndex < currentNotes.length; outsideNoteIndex++) {
+    addOutsideTextKey(currentNotes[outsideNoteIndex].text);
+  }
+  // Every page text line that sits OUTSIDE the crop is by definition not text
+  // inside the picture - this catches the heading, the paragraph and the
+  // option texts even when the model did not list them as notes.
+  var outsideLineKeys = [];
+  var insideLineKeys = [];
+  var cropState = studioCropState;
+  var selectionForFilter = cropState && cropState.selection;
+  var pageLinesForFilter = (cropState && Array.isArray(cropState.pageLines)) ? cropState.pageLines : [];
+  if (selectionForFilter && cropState.pageCanvas && pageLinesForFilter.length) {
+    var filterPageWidth = Math.max(1, cropState.pageCanvas.width);
+    var filterPageHeight = Math.max(1, cropState.pageCanvas.height);
+    var selectionRect = {
+      left: selectionForFilter.x * filterPageWidth,
+      top: selectionForFilter.y * filterPageHeight,
+      width: selectionForFilter.width * filterPageWidth,
+      height: selectionForFilter.height * filterPageHeight
+    };
+    for (var filterLineIndex = 0; filterLineIndex < pageLinesForFilter.length; filterLineIndex++) {
+      var filterLine = pageLinesForFilter[filterLineIndex];
+      if (!filterLine || !filterLine.text) continue;
+      var filterLineRight = (typeof filterLine.right === 'number') ? filterLine.right : filterLine.left + 1;
+      var filterLineBottom = (typeof filterLine.bottom === 'number') ? filterLine.bottom : filterLine.top + 1;
+      var filterLineArea = Math.max(1, (filterLineRight - filterLine.left) * (filterLineBottom - filterLine.top));
+      var filterLineKey = normalizeStudioAiCompareText(filterLine.text);
+      if (!filterLineKey) continue;
+      // A line mostly inside the crop is text printed INSIDE the picture and
+      // must survive even when the same words also appear outside (options).
+      if ((studioLineRectOverlapArea(filterLine, selectionRect) / filterLineArea) >= 0.45) insideLineKeys.push(filterLineKey);
+      else outsideLineKeys.push(filterLineKey);
+    }
+  }
+  function insideTextMatchKind(insideKey) {
+    if (!insideKey) return '';
+    for (var insideLineIndex = 0; insideLineIndex < insideLineKeys.length; insideLineIndex++) {
+      var insideLineKey = insideLineKeys[insideLineIndex];
+      if (insideKey === insideLineKey) return 'exact';
+    }
+    for (var containedIndex = 0; containedIndex < insideLineKeys.length; containedIndex++) {
+      if (insideLineKeys[containedIndex].length >= 12 && insideKey.indexOf(insideLineKeys[containedIndex]) !== -1) return 'contains';
+    }
+    return '';
+  }
+  function blockExactlyMatchesOutsideLine(insideKey) {
+    for (var exactOutsideIndex = 0; exactOutsideIndex < outsideLineKeys.length; exactOutsideIndex++) {
+      if (insideKey === outsideLineKeys[exactOutsideIndex]) return true;
+    }
+    return false;
+  }
+  var keptInsideBlocks = [];
+  var removedInsideCount = 0;
+  for (var insideIndex = 0; insideIndex < insideCandidates.length; insideIndex++) {
+    var insideBlock = insideCandidates[insideIndex];
+    var insideKey = normalizeStudioAiCompareText(insideBlock);
+    var insideMatchKind = insideTextMatchKind(insideKey);
+    if (insideMatchKind === 'exact') {
+      keptInsideBlocks.push(insideBlock);
+      continue;
+    }
+    if (blockExactlyMatchesOutsideLine(insideKey)) {
+      removedInsideCount++;
+      continue;
+    }
+    if (insideMatchKind === 'contains') {
+      keptInsideBlocks.push(insideBlock);
+      continue;
+    }
+    var blockIsOutside = false;
+    for (var outsideKeyIndex = 0; outsideKeyIndex < outsideTextKeys.length; outsideKeyIndex++) {
+      var outsideKey = outsideTextKeys[outsideKeyIndex];
+      if (!outsideKey) continue;
+      if (insideKey === outsideKey) { blockIsOutside = true; break; }
+      // Only a long inside block can be a fragment of a longer outside line;
+      // short speech-bubble lines may repeat words printed in a note/option.
+      if (insideKey.length >= 40 && outsideKey.indexOf(insideKey) !== -1) { blockIsOutside = true; break; }
+    }
+    if (!blockIsOutside && insideKey.length >= 40 && aboveTextKey && aboveTextKey.indexOf(insideKey) !== -1) blockIsOutside = true;
+    if (!blockIsOutside && insideKey.length >= 40 && belowTextKey && belowTextKey.indexOf(insideKey) !== -1) blockIsOutside = true;
+    if (!blockIsOutside) {
+      for (var outsideLineIndex = 0; outsideLineIndex < outsideLineKeys.length; outsideLineIndex++) {
+        var outsideLineKey = outsideLineKeys[outsideLineIndex];
+        if (!outsideLineKey) continue;
+        if (insideKey === outsideLineKey) { blockIsOutside = true; break; }
+        if (outsideLineKey.length >= 20 && insideKey.indexOf(outsideLineKey) !== -1) { blockIsOutside = true; break; }
+        if (insideKey.length >= 20 && outsideLineKey.indexOf(insideKey) !== -1) { blockIsOutside = true; break; }
+      }
+    }
+    if (blockIsOutside) { removedInsideCount++; continue; }
+    keptInsideBlocks.push(insideBlock);
+  }
+  filtered.kept = keptInsideBlocks;
+  filtered.removed = removedInsideCount;
+  return filtered;
+}
+
+/** Page text printed just outside a picture box, grouped into positioned
+ *  picture notes. The vision gateway does not carry custom note fields on
+ *  every provider, so the page words are the source of truth: the heading rows
+ *  above become ONE top-center note (even when kerning gaps or a line wrap
+ *  split them), and the first tight row group below (the option texts and a
+ *  connector such as "or") becomes positioned notes. A wide body paragraph is
+ *  not a note - its line is wider than the picture. Returns the note list plus
+ *  the exact page-line texts that must leave the above/below prose fields. */
+function collectStudioPictureOutsideNotes(cropRect, pageWords, pageLines, pageHeight) {
+  var collected = { notes: [], sourceTexts: [] };
+  if (!cropRect || !Array.isArray(pageWords) || !pageWords.length) return collected;
+  var cropLeft = Number(cropRect.left) || 0;
+  var cropTop = Number(cropRect.top) || 0;
+  var cropWidth = Math.max(1, Number(cropRect.width) || 0);
+  var cropHeight = Math.max(1, Number(cropRect.height) || 0);
+  var cropRight = cropLeft + cropWidth;
+  var cropBottom = cropTop + cropHeight;
+  var pageTotalHeight = Math.max(1, Number(pageHeight) || 1000);
+  var bandHeight = Math.max(36, Math.min(Math.round(cropHeight * 0.28), Math.round(pageTotalHeight * 0.09)));
+  var marginX = Math.max(12, Math.round(cropWidth * 0.14));
+  var maxSegmentWidth = Math.max(48, Math.round(cropWidth * 1.15));
+  var wordHeights = [];
+  for (var heightIndex = 0; heightIndex < pageWords.length; heightIndex++) {
+    if (pageWords[heightIndex] && pageWords[heightIndex].text) wordHeights.push(pageWords[heightIndex].height || 12);
+  }
+  wordHeights.sort(function (firstHeight, secondHeight) { return firstHeight - secondHeight; });
+  var medianWordHeight = wordHeights.length ? wordHeights[Math.floor(wordHeights.length / 2)] : 12;
+  var gapThreshold = Math.max(9, Math.round(medianWordHeight * 0.85));
+  var verticalTolerance = Math.max(2, Math.round(medianWordHeight * 0.4));
+
+  function wordsOnSide(side) {
+    var sideWords = [];
+    for (var wordIndex = 0; wordIndex < pageWords.length; wordIndex++) {
+      var word = pageWords[wordIndex];
+      if (!word || !word.text) continue;
+      if (word.right <= cropLeft - marginX || word.left >= cropRight + marginX) continue;
+      if (side === 'above') {
+        if (word.bottom <= cropTop + 2 && word.top >= cropTop - bandHeight) sideWords.push(word);
+      } else if (word.top >= cropBottom - 2 && word.bottom <= cropBottom + bandHeight) {
+        sideWords.push(word);
+      }
+    }
+    return sideWords;
+  }
+
+  function rowsForWords(words) {
+    var sortedWords = words.slice().sort(function (firstWord, secondWord) {
+      if (Math.abs(firstWord.top - secondWord.top) > verticalTolerance) return firstWord.top - secondWord.top;
+      return firstWord.left - secondWord.left;
+    });
+    var rows = [];
+    for (var sortedIndex = 0; sortedIndex < sortedWords.length; sortedIndex++) {
+      var sortedWord = sortedWords[sortedIndex];
+      var targetRow = null;
+      for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+        var row = rows[rowIndex];
+        var overlap = Math.min(row.bottom, sortedWord.bottom) - Math.max(row.top, sortedWord.top);
+        var shorterHeight = Math.min(row.bottom - row.top, sortedWord.bottom - sortedWord.top);
+        if (overlap > 0 && shorterHeight > 0 && overlap >= shorterHeight * 0.35) {
+          targetRow = row;
+          break;
+        }
+      }
+      if (!targetRow) {
+        targetRow = { top: sortedWord.top, bottom: sortedWord.bottom, height: sortedWord.height || medianWordHeight, words: [] };
+        rows.push(targetRow);
+      }
+      targetRow.top = Math.min(targetRow.top, sortedWord.top);
+      targetRow.bottom = Math.max(targetRow.bottom, sortedWord.bottom);
+      targetRow.height = Math.max(targetRow.height, sortedWord.height || medianWordHeight);
+      targetRow.words.push(sortedWord);
+    }
+    for (var sortRowIndex = 0; sortRowIndex < rows.length; sortRowIndex++) {
+      rows[sortRowIndex].words.sort(function (firstWord, secondWord) { return firstWord.left - secondWord.left; });
+    }
+    rows.sort(function (firstRow, secondRow) { return firstRow.top - secondRow.top; });
+    return rows;
+  }
+
+  function segmentsForRow(row) {
+    var segments = [];
+    var currentSegment = null;
+    var connectorPattern = STUDIO_OPTION_CONNECTOR_PATTERN;
+    var connectorGap = Math.max(4, gapThreshold * 0.4);
+    for (var rowWordIndex = 0; rowWordIndex < row.words.length; rowWordIndex++) {
+      var rowWord = row.words[rowWordIndex];
+      var cleanWord = String(rowWord.text || '').replace(/^[^A-Za-z\u00C0-\u024F]+|[^A-Za-z\u00C0-\u024F]+$/g, '');
+      var isConnector = connectorPattern.test(cleanWord);
+      if (!currentSegment) {
+        currentSegment = { left: rowWord.left, right: rowWord.right, top: rowWord.top, bottom: rowWord.bottom, words: [rowWord] };
+        continue;
+      }
+      var previousSegmentWord = currentSegment.words[currentSegment.words.length - 1];
+      var previousCleanWord = String(previousSegmentWord.text || '').replace(/^[^A-Za-z\u00C0-\u024F]+|[^A-Za-z\u00C0-\u024F]+$/g, '');
+      var previousIsConnector = connectorPattern.test(previousCleanWord);
+      var wordGap = rowWord.left - currentSegment.right;
+      if (wordGap > gapThreshold ||
+          (isConnector && wordGap >= connectorGap) ||
+          (previousIsConnector && wordGap >= connectorGap)) {
+        // A connector such as "or" is its own note even when the gap on either
+        // side is only slightly wider than a normal word space.
+        segments.push(currentSegment);
+        currentSegment = { left: rowWord.left, right: rowWord.right, top: rowWord.top, bottom: rowWord.bottom, words: [rowWord] };
+      } else {
+        currentSegment.right = Math.max(currentSegment.right, rowWord.right);
+        currentSegment.bottom = Math.max(currentSegment.bottom, rowWord.bottom);
+        currentSegment.words.push(rowWord);
+      }
+    }
+    if (currentSegment) segments.push(currentSegment);
+    return segments;
+  }
+
+  function textForSegment(segment) {
+    var textParts = [];
+    for (var segmentWordIndex = 0; segmentWordIndex < segment.words.length; segmentWordIndex++) {
+      textParts.push(segment.words[segmentWordIndex].text);
+    }
+    return textParts.join(' ').replace(/\s+([,.;:!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+
+  function validSegment(segment) {
+    var segmentWidth = segment.right - segment.left;
+    if (segmentWidth > maxSegmentWidth) return false;
+    var segmentText = textForSegment(segment);
+    if (segmentText.length < 2 || segmentText.length > 180) return false;
+    if (/^\d{1,4}$/.test(segmentText)) return false;
+    if (!/[A-Za-z0-9\u00C0-\u024F]/.test(segmentText)) return false;
+    if (studioLineLooksLikePictureCaption({ text: segmentText })) return false;
+    return true;
+  }
+
+  var noteByPlacement = {};
+  var noteOrder = [];
+  var usedWordKeys = {};
+  function wordKey(word) {
+    return (word.itemIndex || 0) + '|' + Math.round(word.left) + '|' + Math.round(word.top) + '|' + word.text;
+  }
+  function addNote(segment, side, segmentCount, placementOverride) {
+    if (!validSegment(segment)) return;
+    // A body paragraph below the figure starts at the page text margin, which
+    // is left of the picture; the option notes sit under the picture. Keep a
+    // narrow side margin for the BELOW band so a narrow body column is not
+    // mistaken for an option note.
+    if (side === 'below') {
+      var belowSideMargin = cropWidth * 0.06;
+      if (segment.left < cropLeft - belowSideMargin || segment.right > cropRight + belowSideMargin) return;
+    }
+    var center = (segment.left + segment.right) / 2;
+    var fraction = (center - cropLeft) / cropWidth;
+    var placement;
+    if (placementOverride) {
+      placement = placementOverride;
+    } else if (side === 'above' && segmentCount === 1) {
+      placement = 'top-center';
+    } else {
+      var column = fraction < 0.34 ? 'left' : (fraction > 0.66 ? 'right' : 'center');
+      placement = (side === 'above' ? 'top-' : 'bottom-') + column;
+    }
+    var noteText = textForSegment(segment);
+    if (!noteByPlacement[placement]) {
+      noteByPlacement[placement] = { text: noteText, placement: placement, words: [] };
+      noteOrder.push(placement);
+    } else {
+      noteByPlacement[placement].text = (noteByPlacement[placement].text + ' ' + noteText).replace(/\s+/g, ' ').trim();
+    }
+    for (var noteWordIndex = 0; noteWordIndex < segment.words.length; noteWordIndex++) {
+      noteByPlacement[placement].words.push(segment.words[noteWordIndex]);
+      usedWordKeys[wordKey(segment.words[noteWordIndex])] = true;
+    }
+  }
+
+  var aboveRows = rowsForWords(wordsOnSide('above'));
+  if (aboveRows.length) {
+    var nearestAboveRow = aboveRows[aboveRows.length - 1];
+    // A heading is ONE note, even when its words are separate text items with
+    // wide kerning gaps or wrap onto two lines. A body paragraph above is wide
+    // and/or separated by a paragraph gap, so the group stops there.
+    var aboveGroupRows = [nearestAboveRow];
+    for (var aboveRowIndex = aboveRows.length - 2; aboveRowIndex >= 0; aboveRowIndex--) {
+      var candidateAboveRow = aboveRows[aboveRowIndex];
+      var lowerAboveRow = aboveGroupRows[0];
+      var aboveGap = lowerAboveRow.top - candidateAboveRow.bottom;
+      // A wrapped heading has normal line spacing; a body paragraph above is
+      // separated by a paragraph gap. Keep the group tight so the paragraph is
+      // never glued to the heading.
+      if (aboveGap > Math.max(6, Math.round(medianWordHeight * 0.55))) break;
+      if ((candidateAboveRow.right - candidateAboveRow.left) > cropWidth * 0.92) break;
+      if (candidateAboveRow.right < nearestAboveRow.left - cropWidth * 0.2 ||
+          candidateAboveRow.left > nearestAboveRow.right + cropWidth * 0.2) break;
+      aboveGroupRows.unshift(candidateAboveRow);
+    }
+    var aboveGroupWords = [];
+    for (var groupRowIndex = 0; groupRowIndex < aboveGroupRows.length; groupRowIndex++) {
+      for (var groupWordIndex = 0; groupWordIndex < aboveGroupRows[groupRowIndex].words.length; groupWordIndex++) {
+        aboveGroupWords.push(aboveGroupRows[groupRowIndex].words[groupWordIndex]);
+      }
+    }
+    aboveGroupWords.sort(function (firstWord, secondWord) {
+      if (Math.abs(firstWord.top - secondWord.top) > 2) return firstWord.top - secondWord.top;
+      return firstWord.left - secondWord.left;
+    });
+    if (aboveGroupWords.length) {
+      var mergedAboveSegment = {
+        left: aboveGroupWords[0].left,
+        right: aboveGroupWords[0].right,
+        top: aboveGroupWords[0].top,
+        bottom: aboveGroupWords[0].bottom,
+        words: aboveGroupWords
+      };
+      for (var mergedWordIndex = 1; mergedWordIndex < aboveGroupWords.length; mergedWordIndex++) {
+        var mergedWord = aboveGroupWords[mergedWordIndex];
+        mergedAboveSegment.left = Math.min(mergedAboveSegment.left, mergedWord.left);
+        mergedAboveSegment.right = Math.max(mergedAboveSegment.right, mergedWord.right);
+        mergedAboveSegment.top = Math.min(mergedAboveSegment.top, mergedWord.top);
+        mergedAboveSegment.bottom = Math.max(mergedAboveSegment.bottom, mergedWord.bottom);
+      }
+      addNote(mergedAboveSegment, 'above', 1);
+    }
+  }
+  var belowRows = rowsForWords(wordsOnSide('below'));
+  if (belowRows.length) {
+    var selectedBelowRows = [belowRows[0]];
+    for (var belowRowIndex = 1; belowRowIndex < belowRows.length; belowRowIndex++) {
+      var previousRow = selectedBelowRows[selectedBelowRows.length - 1];
+      if (belowRows[belowRowIndex].top - previousRow.bottom > Math.max(8, medianWordHeight * 1.0)) break;
+      selectedBelowRows.push(belowRows[belowRowIndex]);
+    }
+    var belowOptionSplitCenter = null;
+    for (var selectedRowIndex = 0; selectedRowIndex < selectedBelowRows.length; selectedRowIndex++) {
+      var belowSegments = segmentsForRow(selectedBelowRows[selectedRowIndex]);
+      var belowConnectorIndex = -1;
+      for (var connectorIndex = 0; connectorIndex < belowSegments.length; connectorIndex++) {
+        if (studioConnectorWordText(textForSegment(belowSegments[connectorIndex]))) {
+          belowConnectorIndex = connectorIndex;
+          break;
+        }
+      }
+      // The connector is the real boundary between the two options. Reading
+      // rows with fixed page thirds moved a long left option into the center
+      // and appended its wrapped line to the wrong note.
+      if (selectedRowIndex === 0 && belowConnectorIndex !== -1) {
+        belowOptionSplitCenter = (belowSegments[belowConnectorIndex].left + belowSegments[belowConnectorIndex].right) / 2;
+      }
+      for (var belowIndex = 0; belowIndex < belowSegments.length; belowIndex++) {
+        var belowSegment = belowSegments[belowIndex];
+        var belowPlacementOverride = '';
+        if (belowOptionSplitCenter !== null) {
+          if (belowIndex === belowConnectorIndex) {
+            belowPlacementOverride = 'bottom-center';
+          } else {
+            var belowSegmentCenter = (belowSegment.left + belowSegment.right) / 2;
+            belowPlacementOverride = belowSegmentCenter < belowOptionSplitCenter ? 'bottom-left' : 'bottom-right';
+          }
+        }
+        addNote(belowSegment, 'below', belowSegments.length, belowPlacementOverride);
+      }
+    }
+  }
+
+  for (var noteOrderIndex = 0; noteOrderIndex < noteOrder.length; noteOrderIndex++) {
+    collected.notes.push({ text: noteByPlacement[noteOrder[noteOrderIndex]].text, placement: noteByPlacement[noteOrder[noteOrderIndex]].placement });
+  }
+
+  // A page line is source text for the notes when most of its words were used
+  // by a kept segment. That removes the exact printed line (the heading, the
+  // option line, the wrapped option line) from the above/below prose fields.
+  if (Array.isArray(pageLines) && pageLines.length) {
+    var sourceTextKeys = {};
+    for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+      var pageLine = pageLines[lineIndex];
+      if (!pageLine || !pageLine.text) continue;
+      var lineWordCount = 0;
+      var usedLineWordCount = 0;
+      for (var lineWordIndex = 0; lineWordIndex < pageWords.length; lineWordIndex++) {
+        var lineWord = pageWords[lineWordIndex];
+        if (!lineWord || !lineWord.text) continue;
+        var centerX = (lineWord.left + lineWord.right) / 2;
+        var centerY = (lineWord.top + lineWord.bottom) / 2;
+        if (centerX < pageLine.left - 2 || centerX > pageLine.right + 2) continue;
+        if (centerY < pageLine.top - 2 || centerY > pageLine.bottom + 2) continue;
+        lineWordCount++;
+        if (usedWordKeys[wordKey(lineWord)]) usedLineWordCount++;
+      }
+      if (!lineWordCount || usedLineWordCount / lineWordCount < 0.7) continue;
+      var lineText = String(pageLine.text).replace(/\s+/g, ' ').trim();
+      var lineKey = normalizeStudioAiCompareText(lineText);
+      if (!lineKey || sourceTextKeys[lineKey]) continue;
+      sourceTextKeys[lineKey] = true;
+      collected.sourceTexts.push(lineText);
+    }
+  }
+  return collected;
+}
+
+/** Geometric notes first (precise positions), then any model note that is not
+ *  already covered by one of them. A model note that contains a geometric note
+ *  is dropped because the split version is more precise. */
+function mergeStudioPictureNotes(geometricNotes, modelNotes) {
+  var mergedNotes = [];
+  function keyOf(note) {
+    return normalizeStudioAiCompareText(note && note.text);
+  }
+  function addNote(note) {
+    var noteText = String((note && note.text) || '').replace(/\s+/g, ' ').trim();
+    if (!noteText) return;
+    var noteKey = normalizeStudioAiCompareText(noteText);
+    for (var existingIndex = 0; existingIndex < mergedNotes.length; existingIndex++) {
+      var existingKey = keyOf(mergedNotes[existingIndex]);
+      if (existingKey === noteKey) return;
+    }
+    mergedNotes.push({ text: noteText, placement: normalizeStudioPictureTextPlacement(note && note.placement) });
+  }
+  var geometricList = Array.isArray(geometricNotes) ? geometricNotes : [];
+  for (var geometricIndex = 0; geometricIndex < geometricList.length; geometricIndex++) addNote(geometricList[geometricIndex]);
+  var modelList = Array.isArray(modelNotes) ? modelNotes : [];
+  for (var modelIndex = 0; modelIndex < modelList.length; modelIndex++) {
+    var modelNote = modelList[modelIndex];
+    var modelText = String((modelNote && modelNote.text) || '').replace(/\s+/g, ' ').trim();
+    if (!modelText) continue;
+    var modelKey = normalizeStudioAiCompareText(modelText);
+    var coveredByGeometric = false;
+    for (var coveredIndex = 0; coveredIndex < mergedNotes.length; coveredIndex++) {
+      var geometricKey = keyOf(mergedNotes[coveredIndex]);
+      if (!geometricKey) continue;
+      if (geometricKey === modelKey) { coveredByGeometric = true; break; }
+      if (modelKey.length >= 12 && geometricKey.indexOf(modelKey) !== -1) { coveredByGeometric = true; break; }
+      if (geometricKey.length >= 12 && modelKey.indexOf(geometricKey) !== -1) { coveredByGeometric = true; break; }
+    }
+    if (!coveredByGeometric) addNote(modelNote);
+  }
+  return mergedNotes;
+}
+
 /** Copy the caption, the notes and the inside text of an AI detected area into
  *  the crop form. Only EMPTY fields are filled and a note that already exists
  *  is not added twice; the copied strings are exactly what the model read, so
@@ -20477,9 +21506,24 @@ function applyStudioDetectedPictureTexts(detectedPicture) {
     result.count++;
   }
   var detectedNotes = Array.isArray(detectedPicture.notes) ? detectedPicture.notes : [];
+  var geometricNoteSourceTexts = [];
+  var selectionForNotes = studioCropSelectionPixels();
+  var cropStateForNotes = studioCropState;
+  if (selectionForNotes && cropStateForNotes && Array.isArray(cropStateForNotes.pageWords) && cropStateForNotes.pageWords.length) {
+    var geometricNotes = collectStudioPictureOutsideNotes(selectionForNotes, cropStateForNotes.pageWords, cropStateForNotes.pageLines, cropStateForNotes.pageCanvas ? cropStateForNotes.pageCanvas.height : 0);
+    geometricNoteSourceTexts = geometricNotes.sourceTexts;
+    detectedNotes = mergeStudioPictureNotes(geometricNotes.notes, detectedNotes);
+  }
   var noteList = el('sd-crop-related-text-list');
+  var currentNotes = noteList ? readStudioRelatedTextRows(noteList) : [];
+  // The exact printed lines that became notes must not stay as prose. Remove
+  // the whole line BEFORE individual note fragments: the option line is one
+  // printed line, and deleting "or" first would leave a half line behind.
+  for (var sourceTextIndex = 0; sourceTextIndex < geometricNoteSourceTexts.length; sourceTextIndex++) {
+    removeNoteTextFromCropField('sd-crop-edit-above', geometricNoteSourceTexts[sourceTextIndex]);
+    removeNoteTextFromCropField('sd-crop-edit-below', geometricNoteSourceTexts[sourceTextIndex]);
+  }
   if (noteList && detectedNotes.length) {
-    var currentNotes = readStudioRelatedTextRows(noteList);
     for (var noteIndex = 0; noteIndex < detectedNotes.length; noteIndex++) {
       var noteItem = detectedNotes[noteIndex];
       var noteText = String((noteItem && noteItem.text) || '').replace(/\s+/g, ' ').trim();
@@ -20490,6 +21534,14 @@ function applyStudioDetectedPictureTexts(detectedPicture) {
         if (normalizeStudioAiCompareText(currentNotes[existingIndex].text) === normalizedNote) noteAlreadyThere = true;
       }
       if (noteAlreadyThere) continue;
+      // The heading may already be the caption; never store it twice.
+      var captionTextForCompare = detectedPicture.caption || (captionInput ? String(captionInput.value || '') : '');
+      var captionKeyForCompare = normalizeStudioAiCompareText(captionTextForCompare);
+      var noteKeyForCompare = normalizeStudioAiCompareText(noteText);
+      if (captionKeyForCompare && noteKeyForCompare &&
+          (captionKeyForCompare === noteKeyForCompare ||
+           (noteKeyForCompare.length >= 12 && captionKeyForCompare.indexOf(noteKeyForCompare) !== -1) ||
+           (captionKeyForCompare.length >= 12 && noteKeyForCompare.indexOf(captionKeyForCompare) !== -1))) continue;
       // The same printed line moves from the prose layer to a positioned note.
       removeNoteTextFromCropField('sd-crop-edit-above', noteText);
       removeNoteTextFromCropField('sd-crop-edit-below', noteText);
@@ -20502,16 +21554,51 @@ function applyStudioDetectedPictureTexts(detectedPicture) {
     }
     if (result.notes > 0) renderStudioRelatedTextRows(noteList, currentNotes);
   }
+  // A page line can be split into several text items, so the Above field may
+  // keep a fragment of the heading after the note was built. A fragment that
+  // is contained in a top note is not separate prose - clear it.
+  var aboveFieldAfterNotes = el('sd-crop-edit-above');
+  var aboveFieldKeyAfterNotes = aboveFieldAfterNotes ? normalizeStudioAiCompareText(aboveFieldAfterNotes.value) : '';
+  if (aboveFieldKeyAfterNotes && aboveFieldKeyAfterNotes.length >= 8) {
+    var topTextKeys = [];
+    for (var topNoteIndex = 0; topNoteIndex < currentNotes.length; topNoteIndex++) {
+      var topNote = currentNotes[topNoteIndex];
+      if (normalizeStudioPictureTextPlacement(topNote.placement).indexOf('top-') !== 0) continue;
+      var topNoteKey = normalizeStudioAiCompareText(topNote.text);
+      if (topNoteKey) topTextKeys.push(topNoteKey);
+    }
+    if (captionInput) {
+      var topCaptionKey = normalizeStudioAiCompareText(captionInput.value);
+      if (topCaptionKey) topTextKeys.push(topCaptionKey);
+    }
+    for (var topTextIndex = 0; topTextIndex < topTextKeys.length; topTextIndex++) {
+      if (topTextKeys[topTextIndex].indexOf(aboveFieldKeyAfterNotes) !== -1) {
+        aboveFieldAfterNotes.value = '';
+        break;
+      }
+    }
+  }
+  // The inside field must only carry text printed INSIDE the picture. The
+  // shared filter protects lines printed inside the crop and removes the
+  // heading, the body paragraph and the option texts that lie outside it.
   var insideInput = el('sd-crop-edit-inside');
-  if (insideInput && !String(insideInput.value || '').trim() && detectedPicture.insideText) {
-    var insideBlocks = splitStudioTextBlocks(detectedPicture.insideText);
-    if (insideBlocks.length) {
-      insideInput.value = insideBlocks.join('\n\n');
-      result.inside = insideBlocks.length;
+  var insideCandidates = splitStudioTextBlocks(insideInput ? insideInput.value : '');
+  if (!insideCandidates.length && detectedPicture.insideText) insideCandidates = splitStudioTextBlocks(detectedPicture.insideText);
+  var filteredInside = filterStudioCropInsideTextBlocks(insideCandidates);
+  var keptInsideBlocks = filteredInside.kept;
+  var removedInsideCount = filteredInside.removed;
+  if (insideInput) {
+    var hadInsideValue = !!String(insideInput.value || '').trim();
+    if (removedInsideCount > 0 || (!hadInsideValue && keptInsideBlocks.length)) {
+      insideInput.value = keptInsideBlocks.join('\n\n');
+    }
+    if (!hadInsideValue && keptInsideBlocks.length) {
+      result.inside = keptInsideBlocks.length;
       result.count++;
     }
   }
-  if (result.count > 0) captureStudioCropContentEditorState();
+  result.insideRemoved = removedInsideCount;
+  if (result.count > 0 || removedInsideCount > 0) captureStudioCropContentEditorState();
   return result;
 }
 
@@ -20529,7 +21616,8 @@ function useStudioCropDetectedPicture(detectedIndex) {
   // was already refined and trimmed, so it is used as it is.
   var correctedRect = (detectedPicture.refined === true)
     ? detectedPicture.rect
-    : refineStudioCropRect(state.pageCanvas, detectedPicture.rect);
+    : refineStudioCropRect(state.pageCanvas, detectedPicture.rect, { maxTrimX: 0 });
+  if (detectedPicture.refined !== true) correctedRect = trimSparseTextBandsFromCropRect(state.pageCanvas, correctedRect);
   state.selection = {
     x: Math.max(0, Math.min(1, correctedRect.left / pageWidth)),
     y: Math.max(0, Math.min(1, correctedRect.top / pageHeight)),
@@ -20554,7 +21642,40 @@ function useStudioCropDetectedPicture(detectedIndex) {
   } else {
     detectedAreaMessage += ' Adjust it if needed, then Save.';
   }
+  if (appliedDetectedTexts.insideRemoved > 0) {
+    detectedAreaMessage += ' Removed ' + appliedDetectedTexts.insideRemoved + ' surrounding line(s) from the inside text.';
+  }
   setStudioCropStatus(detectedAreaMessage, 'ok');
+  // The same AI layout pass that runs after a manual selection separates the
+  // bubbles inside the picture from the options below it. It uses the exact
+  // page text when the PDF has a text layer and per-region OCR otherwise.
+  var insideFieldAfterApply = el('sd-crop-edit-inside');
+  var insideIsEmpty = !insideFieldAfterApply || !String(insideFieldAfterApply.value || '').trim();
+  var pageHasTextLayerForOcr = !!(state.pageHasTextLayer || (state.pageLines && state.pageLines.length));
+  var autoOcrKindAllowed = detectedPicture.kind !== 'logo' && detectedPicture.kind !== 'signature';
+  var autoLayoutStarted = false;
+  if (autoOcrKindAllowed) {
+    autoLayoutStarted = runStudioCropAiLayoutRead({
+      auto: true,
+      force: true,
+      replaceNotes: true,
+      focusInside: false,
+      fallbackOcr: true
+    });
+  }
+  if (!autoLayoutStarted) {
+    if (insideIsEmpty && !pageHasTextLayerForOcr && ocrEngineAvailable() && autoOcrKindAllowed) {
+      // A true scan (no text layer) is the only page type that is OCRed
+      // automatically. Text-based PDFs use the PDF text layer.
+      readStudioCropSelectionText(true);
+    } else if (insideIsEmpty && pageHasTextLayerForOcr && autoOcrKindAllowed) {
+      var readStatusTextLayerHint = el('sd-crop-read-status');
+      if (readStatusTextLayerHint) readStatusTextLayerHint.textContent = 'The inside text is not in the PDF text layer (it is part of the image). Use 🔍 Read picture text if you need OCR for the image text.';
+    } else if (insideIsEmpty && !pageHasTextLayerForOcr && !ocrEngineAvailable() && autoOcrKindAllowed) {
+      var readStatusHint = el('sd-crop-read-status');
+      if (readStatusHint) readStatusHint.textContent = 'Text inside the picture was not read: OCR is not enabled for this tool (allowOcr). Type it in Inside or ask the CMS to enable OCR.';
+    }
+  }
 }
 
 /** One AI vision pass over the open crop page: the same typed contract as the
@@ -20609,49 +21730,73 @@ function requestStudioCropVisionPictures(button) {
         setStudioCropStatus('❌ ' + describeAiChannelFailure(visionError, visionErrorInfo), 'warn');
         return;
       }
-      var answerPages = (visionResult && visionResult.pages) ? visionResult.pages : [];
-      var answerPage = answerPages[0] || {};
-      var answerRegions = Array.isArray(answerPage.regions) ? answerPage.regions : [];
-      var detectedRegions = [];
-      for (var regionIndex = 0; regionIndex < answerRegions.length; regionIndex++) {
-        var visionRegion = answerRegions[regionIndex];
-        var visionRect = visionBoxToCropRect(visionRegion, state.pageCanvas.width, state.pageCanvas.height);
-        if (!visionRect) continue;
-        if (visionRect.width < 40 || visionRect.height < 40) continue;
-        var regionKind = normalizeStudioPictureKind(visionRegion.kind);
-        if (!regionKind && state.pageLines.length && pageTextCoverageRatio(state.pageLines, visionRect) > 0.72) continue;
-        // An embedded PDF image gives the exact picture rectangle: snap the
-        // model box to it so no caption or page text travels with the crop.
-        var embeddedMatch = (Array.isArray(state.pageEmbeddedRegions) && state.pageEmbeddedRegions.length)
-          ? findEmbeddedPictureInsideVisionBox(visionRect, state.pageEmbeddedRegions)
-          : null;
-        var baseRect = (embeddedMatch && !embeddedMatch.isClipped) ? embeddedMatch : visionRect;
-        var refinedRect = refineStudioCropRect(state.pageCanvas, baseRect);
-        refinedRect = trimVisionBoxToPictureEdge(refinedRect, visionRegion, state.pageLines, state.pageCanvas);
-        detectedRegions.push({
-          rect: refinedRect,
-          caption: visionRegion.caption ? String(visionRegion.caption).substring(0, 200) : '',
-          kind: regionKind,
-          confidence: visionRegionConfidence(visionRegion),
-          notes: visionRegionRelatedTexts(visionRegion, state.pageLines, refinedRect),
-          insideText: splitStudioTextBlocks(visionRegion.text || visionRegion.texts || visionRegion.textBlocks).join('\n\n'),
-          captionPlacement: normalizeStudioPictureTextPlacement(visionRegion.captionPlacement),
-          refined: true
-        });
+      try {
+        var answerPages = (visionResult && visionResult.pages) ? visionResult.pages : [];
+        var answerPage = answerPages[0] || {};
+        var answerRegions = Array.isArray(answerPage.regions) ? answerPage.regions : [];
+        var detectedRegions = [];
+        for (var regionIndex = 0; regionIndex < answerRegions.length; regionIndex++) {
+          var visionRegion = answerRegions[regionIndex];
+          var visionRect = visionBoxToCropRect(visionRegion, state.pageCanvas.width, state.pageCanvas.height);
+          if (!visionRect) continue;
+          if (visionRect.width < 40 || visionRect.height < 40) continue;
+          var regionKind = normalizeStudioPictureKind(visionRegion.kind);
+          if (!regionKind && state.pageLines.length && pageTextCoverageRatio(state.pageLines, visionRect) > 0.72) continue;
+          // An embedded PDF image gives the exact picture rectangle: snap the
+          // model box to it so no caption or page text travels with the crop.
+          // A box that overlaps SEVERAL embedded pictures (even partially) is a
+          // comparison/merged figure: never snap to one panel, which would cut
+          // the other side.
+          var cropOverlappingPictureCount = 0;
+          if (Array.isArray(state.pageEmbeddedRegions)) {
+            for (var cropEmbeddedIndex = 0; cropEmbeddedIndex < state.pageEmbeddedRegions.length; cropEmbeddedIndex++) {
+              var cropEmbeddedRegion = state.pageEmbeddedRegions[cropEmbeddedIndex];
+              if (!cropEmbeddedRegion || cropEmbeddedRegion.isPageBackground) continue;
+              var cropOverlapArea = pictureRegionOverlapArea(visionRect, cropEmbeddedRegion);
+              if (!cropOverlapArea) continue;
+              var cropEmbeddedArea = Math.max(1, cropEmbeddedRegion.width * cropEmbeddedRegion.height);
+              if (cropOverlapArea / cropEmbeddedArea < 0.25) continue;
+              if (cropOverlapArea / Math.max(1, visionRect.width * visionRect.height) < 0.04) continue;
+              cropOverlappingPictureCount++;
+            }
+          }
+          var embeddedMatch = cropOverlappingPictureCount > 1
+            ? null
+            : ((Array.isArray(state.pageEmbeddedRegions) && state.pageEmbeddedRegions.length)
+              ? findEmbeddedPictureInsideVisionBox(visionRect, state.pageEmbeddedRegions)
+              : null);
+          var baseRect = (embeddedMatch && !embeddedMatch.isClipped) ? embeddedMatch : visionRect;
+          var refinedRect = refineStudioCropRect(state.pageCanvas, baseRect, { maxTrimX: 0 });
+          refinedRect = trimVisionBoxToPictureEdge(refinedRect, visionRegion, state.pageLines, state.pageCanvas);
+          refinedRect = trimSparseTextBandsFromCropRect(state.pageCanvas, refinedRect);
+          detectedRegions.push({
+            rect: refinedRect,
+            caption: visionRegion.caption ? String(visionRegion.caption).substring(0, 200) : '',
+            kind: regionKind,
+            confidence: visionRegionConfidence(visionRegion),
+            notes: visionRegionRelatedTexts(visionRegion, state.pageLines, refinedRect),
+            insideText: splitStudioTextBlocks(visionRegion.text || visionRegion.texts || visionRegion.textBlocks).join('\n\n'),
+            captionPlacement: normalizeStudioPictureTextPlacement(visionRegion.captionPlacement),
+            refined: true
+          });
+        }
+        var combinedRegions = mergeComparisonPictureRegions(detectedRegions, state.pageLines, state.pageCanvas.width, state.pageCanvas);
+        var mergedPanelCount = 0;
+        for (var combinedIndex = 0; combinedIndex < combinedRegions.length; combinedIndex++) {
+          mergedPanelCount += (combinedRegions[combinedIndex].combinedCount || 1) - 1;
+        }
+        state.aiDetectedRegions = combinedRegions;
+        renderStudioCropDetectedPictures();
+        var detectionMessage = combinedRegions.length
+          ? '✅ AI found ' + combinedRegions.length + ' picture area(s)'
+          : 'AI found no picture on this page.';
+        if (mergedPanelCount > 0) detectionMessage += ' (' + mergedPanelCount + ' comparison panel(s) combined into one picture)';
+        if (combinedRegions.length) detectionMessage += ' - click one under "Use a picture found on this page".';
+        setStudioCropStatus(detectionMessage, combinedRegions.length ? 'ok' : 'warn');
+      } catch (visionProcessError) {
+        console.warn('[STUDIO:CROP] AI detection result could not be processed:', visionProcessError);
+        setStudioCropStatus('❌ The AI answer arrived, but one picture area could not be processed: ' + (visionProcessError && visionProcessError.message ? visionProcessError.message : String(visionProcessError)), 'warn');
       }
-      var combinedRegions = mergeComparisonPictureRegions(detectedRegions, state.pageLines, state.pageCanvas.width);
-      var mergedPanelCount = 0;
-      for (var combinedIndex = 0; combinedIndex < combinedRegions.length; combinedIndex++) {
-        mergedPanelCount += (combinedRegions[combinedIndex].combinedCount || 1) - 1;
-      }
-      state.aiDetectedRegions = combinedRegions;
-      renderStudioCropDetectedPictures();
-      var detectionMessage = combinedRegions.length
-        ? '✅ AI found ' + combinedRegions.length + ' picture area(s)'
-        : 'AI found no picture on this page.';
-      if (mergedPanelCount > 0) detectionMessage += ' (' + mergedPanelCount + ' comparison panel(s) combined into one picture)';
-      if (combinedRegions.length) detectionMessage += ' - click one under "Use a picture found on this page".';
-      setStudioCropStatus(detectionMessage, combinedRegions.length ? 'ok' : 'warn');
     });
   } catch (visionCallError) {
     if (button) button.disabled = false;
@@ -20664,6 +21809,7 @@ var STUDIO_CROP_PAGE_SIZES = [1200, 1600, 2048, 2560, 3072, 4096];
 var STUDIO_CROP_DEFAULT_PAGE_SIZE = 2048;
 var STUDIO_CROP_MIN_SELECTION_PX = 8;
 var studioCropState = null;
+var studioCropNativeSelectionBound = false;
 var studioCropDragMoveHandler = null;
 var studioCropDragEndHandler = null;
 var studioCropWindowResizeHandler = null;
@@ -20679,6 +21825,12 @@ function defaultStudioCropState() {
     pageCanvas: null,
     pageLines: [],
     pageWords: [],
+    pageHasTextLayer: false,
+    pageViewport: null,
+    pageTextContent: null,
+    pdfTextLayerTask: null,
+    pdfTextLayerPending: false,
+    nativeSelectedText: '',
     scale: 1,
     zoom: 'fit-width',
     selection: null,
@@ -20691,11 +21843,17 @@ function defaultStudioCropState() {
     detectedPictureKind: '',
     aiSuggestion: null,
     aiRequestToken: 0,
+    aiLayoutToken: 0,
+    aiLayoutKey: '',
+    aiLayoutBusy: false,
     textSelectionRect: null,
     textSelectedWordIndexes: [],
+    textSelectionGranularity: 'line',
+    textSelectionFromLineDrag: false,
     textTarget: 'above',
     textPlacement: 'auto',
     textDraftSelectionKey: '',
+    inlineEditor: null,
     dragMode: '',
     dragAnchor: null,
     dragStartPointer: null,
@@ -20718,7 +21876,13 @@ function openStudioCropTool() {
   openStudioModal('✂️ Crop pictures from a page', buildStudioCropToolHtml(), 'sd-crop-modal');
   studioCropState = defaultStudioCropState();
   studioCropState.docUrl = studioCurrentDocUrl;
-  bindStudioCropTool();
+  try {
+    bindStudioCropTool();
+  } catch (bindError) {
+    // A failed control binding must never stop the page from loading. The
+    // console keeps the exact control; the document still opens.
+    console.warn('[STUDIO:CROP] the crop controls could not be bound:', bindError);
+  }
   loadStudioCropDocument();
 }
 
@@ -20816,7 +21980,7 @@ function buildStudioCropToolHtml() {
           '<span class="sd-crop-label">Select</span>' +
           '<span class="sd-crop-mode-switch" role="group" aria-label="Page selection mode">' +
             '<button type="button" class="sd-crop-mode-btn is-active" data-crop-mode="image" aria-pressed="true" title="Drag to select the picture area. Switching to Page text does not change the picture area.">🖼 Image area</button>' +
-            '<button type="button" class="sd-crop-mode-btn" data-crop-mode="text" aria-pressed="false" title="Drag over words on the page to attach them as above, caption, below, inside or extra text">📝 Page text</button>' +
+            '<button type="button" class="sd-crop-mode-btn" data-crop-mode="text" aria-pressed="false" title="Select text from the PDF page exactly like a PDF reader and attach it as above, caption, below, inside or a picture note">📝 Page text</button>' +
           '</span>' +
         '</span>' +
         '<span class="sd-crop-group sd-crop-group-right">' +
@@ -20848,7 +22012,7 @@ function buildStudioCropToolHtml() {
         '<div class="sd-crop-help-head"><strong>How to crop a picture</strong><button type="button" class="sd-mini-btn" id="sd-crop-help-close" title="Close help">✕</button></div>' +
         '<ul>' +
           '<li><strong>1. Picture area:</strong> drag on the page to draw it. Drag inside to move it, or a corner to resize it. Page size and zoom are under ⚙ View.</li>' +
-          '<li><strong>2. Page text:</strong> switch to 📝 Page text and drag over the exact words. Edit the draft if needed, click the place around the picture (or ⬆ 💬 📝 ⬇), then click Add.</li>' +
+          '<li><strong>2. Page text:</strong> switch to 📝 Page text and select text on the page exactly like a PDF (drag across lines, double-click a word, Shift-click to extend). Edit the draft if needed, click the place around the picture (or ⬆ 💬 📝 ⬇), then click Add.</li>' +
           '<li><strong>3. Result preview:</strong> the right side reads like the finished document - above text, the picture with its caption and picture notes at their positions, below text. Click any block there to edit it, then click Save this area.</li>' +
           '<li><strong>✨ AI texts:</strong> Suggest texts classifies the page lines already printed around the picture and never writes new text. Click the suggestions that belong to the picture, then Save. Auto does this right after you draw an area.</li>' +
         '</ul>' +
@@ -20857,6 +22021,10 @@ function buildStudioCropToolHtml() {
         '<div class="sd-crop-stage-col">' +
           '<div class="sd-crop-stage-wrap" id="sd-crop-stage-wrap">' +
             '<div class="sd-crop-stage" id="sd-crop-stage"><div class="sd-crop-empty" id="sd-crop-empty">Reading the document…</div></div>' +
+          '</div>' +
+          '<div class="sd-crop-selection-bar" id="sd-crop-selection-bar" hidden aria-live="polite">' +
+            '<span class="sd-crop-selection-bar-text" id="sd-crop-selection-bar-text"></span>' +
+            '<button type="button" class="btn btn-primary btn-sm" id="sd-crop-selection-bar-add" disabled>Add to text above</button>' +
           '</div>' +
         '</div>' +
         '<aside class="sd-crop-side">' +
@@ -20883,11 +22051,11 @@ function buildStudioCropToolHtml() {
             '<div class="sd-crop-text-controls" id="sd-crop-text-controls" hidden>' +
               '<div class="sd-crop-selected-preview">' +
                 '<div class="sd-crop-selected-label"><span>Selected on the page</span><span class="sd-crop-selected-meta" id="sd-crop-selected-meta"></span></div>' +
-                '<div class="sd-crop-selected-text is-empty" id="sd-crop-selected-text">Drag over the exact words on the page.</div>' +
+                '<div class="sd-crop-selected-text is-empty" id="sd-crop-selected-text">Select text on the page exactly like a PDF.</div>' +
               '</div>' +
               '<label class="sd-crop-edit-field sd-crop-draft-field" for="sd-crop-selected-draft">' +
-                '<span class="sd-crop-edit-label">Text to place <span class="sd-crop-edit-hint">selected words appear here; edit them if needed</span></span>' +
-                '<textarea class="sd-crop-edit-input sd-crop-draft" id="sd-crop-selected-draft" rows="3" maxlength="' + STUDIO_PICTURE_TEXT_TOTAL_LIMIT + '" placeholder="Select words on the page, or type the text here"></textarea>' +
+                '<span class="sd-crop-edit-label">Text to place <span class="sd-crop-edit-hint">selected line text appears here; edit it if needed</span></span>' +
+                '<textarea class="sd-crop-edit-input sd-crop-draft" id="sd-crop-selected-draft" rows="3" maxlength="' + STUDIO_PICTURE_TEXT_TOTAL_LIMIT + '" placeholder="Select text on the page, or type the text here"></textarea>' +
               '</label>' +
               '<div class="sd-crop-place-board" id="sd-crop-place-board">' +
                 '<div class="sd-crop-place-destinations" role="group" aria-label="Where the text belongs">' +
@@ -20926,41 +22094,22 @@ function buildStudioCropToolHtml() {
               '<div class="sd-crop-empty">Draw the picture area on the page to see the result here.</div>' +
             '</div>' +
             '<div class="sd-crop-flow-actions">' +
-              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-edit-all" title="Open every text field of this picture in one form">✏️ Edit all texts</button>' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-note" title="Add a picture note beside the image, then type it in the preview">📌 + Note</button>' +
               '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-read-text" disabled>🔍 Read picture text</button>' +
               '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-ai-suggest" title="Classify the page lines that are already printed around this picture; AI never writes new text">✨ Suggest texts</button>' +
               '<label class="sd-crop-ai-auto" title="After you draw an area, AI fills the empty text fields with high-confidence suggestions; you still press Save"><input type="checkbox" id="sd-crop-ai-auto"><span>Auto</span></label>' +
               '<button type="button" class="sd-crop-edit-reset" id="sd-crop-edit-reset">↩ Restore detected text</button>' +
             '</div>' +
             '<div class="sd-crop-related-status" id="sd-crop-read-status"></div>' +
+            '<div class="sd-crop-ai-status" id="sd-crop-ai-status" role="status" aria-live="polite"></div>' +
             '<div class="sd-crop-ai-tray" id="sd-crop-ai-tray" hidden></div>' +
-            '<div class="sd-crop-ai-status" id="sd-crop-ai-status"></div>' +
-            '<div class="sd-crop-content-editor" id="sd-crop-content-editor" hidden>' +
-              '<div class="sd-crop-editor-head">' +
-                '<span class="sd-crop-edit-label" id="sd-crop-editor-title">Edit text</span>' +
-                '<button type="button" class="sd-crop-link" id="sd-crop-editor-done" title="Close this editor; the text stays with the picture">Done</button>' +
-              '</div>' +
-              '<div class="sd-crop-editor-hint">Select words in 📝 Page text mode, then click the Add button to write them into this field.</div>' +
-              '<div class="sd-crop-edit-panel" data-crop-edit-panel="above">' +
-                buildStudioPictureTextFieldHtml('above', { idPrefix: 'sd-crop-edit' }) +
-              '</div>' +
-              '<div class="sd-crop-edit-panel" data-crop-edit-panel="inside">' +
-                buildStudioPictureTextFieldHtml('inside', { idPrefix: 'sd-crop-edit' }) +
-              '</div>' +
-              '<div class="sd-crop-edit-panel" data-crop-edit-panel="caption">' +
-                buildStudioPictureTextFieldHtml('caption', { idPrefix: 'sd-crop-edit', placement: 'auto' }) +
-              '</div>' +
-              '<div class="sd-crop-edit-panel" data-crop-edit-panel="extra">' +
-                '<div class="sd-crop-edit-field">' +
-                  '<span class="sd-crop-edit-label">Picture notes around the picture</span>' +
-                  '<span class="sd-crop-edit-hint">Labels or notes outside the image; each has its own position.</span>' +
-                  '<div class="sd-related-text-list" data-sd-related-texts id="sd-crop-related-text-list"></div>' +
-                  '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-related-text">+ Add picture note</button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="sd-crop-edit-panel" data-crop-edit-panel="below">' +
-                buildStudioPictureTextFieldHtml('below', { idPrefix: 'sd-crop-edit' }) +
-              '</div>' +
+            '<div class="sd-crop-content-editor sd-crop-edit-storage" id="sd-crop-content-editor" hidden aria-hidden="true">' +
+              buildStudioPictureTextFieldHtml('above', { idPrefix: 'sd-crop-edit', hideHint: true }) +
+              buildStudioPictureTextFieldHtml('inside', { idPrefix: 'sd-crop-edit', hideHint: true }) +
+              buildStudioPictureTextFieldHtml('caption', { idPrefix: 'sd-crop-edit', placement: 'auto', hideHint: true }) +
+              '<div class="sd-related-text-list" data-sd-related-texts id="sd-crop-related-text-list"></div>' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-related-text" hidden>+ Add picture note</button>' +
+              buildStudioPictureTextFieldHtml('below', { idPrefix: 'sd-crop-edit', hideHint: true }) +
             '</div>' +
           '</div>' +
           '<div class="sd-crop-side-block sd-crop-side-saved">' +
@@ -20984,6 +22133,35 @@ function toggleStudioCropHelp(forceOpen) {
   helpPanel.hidden = !shouldOpen;
   var helpButton = el('sd-crop-help-btn');
   if (helpButton) helpButton.classList.toggle('is-active', shouldOpen);
+}
+
+/** Focus or click on a right-side field makes it the destination of the next
+ *  page-text selection. This is the "last clicked field" behavior. */
+function bindStudioCropFieldTarget(fieldId, targetName) {
+  var field = el(fieldId);
+  if (!field) return;
+  var useTarget = function() {
+    var state = studioCropState;
+    if (!state || state.textTarget === targetName) return;
+    state.textTarget = targetName;
+    syncStudioCropTextModeControls();
+    markStudioCropTextTargetBlocks();
+  };
+  field.addEventListener('focus', useTarget);
+  field.addEventListener('click', useTarget);
+}
+
+/** Highlight the result-preview block that will receive the next selection. */
+function markStudioCropTextTargetBlocks() {
+  var state = studioCropState;
+  var flowContainer = el('sd-crop-doc-flow');
+  if (!state || !flowContainer) return;
+  var currentTextTarget = state.textTarget || 'above';
+  var targetBlocks = flowContainer.querySelectorAll('[data-crop-edit-target]');
+  for (var targetIndex = 0; targetIndex < targetBlocks.length; targetIndex++) {
+    targetBlocks[targetIndex].classList.toggle('is-text-target',
+      targetBlocks[targetIndex].getAttribute('data-crop-edit-target') === currentTextTarget);
+  }
 }
 
 function bindStudioCropTool() {
@@ -21041,15 +22219,33 @@ function bindStudioCropTool() {
     setStudioCropStatus('Text selection cleared. Text already added to the fields is kept.', '');
   });
   var addSelectedButton = el('sd-crop-add-selected');
-  if (addSelectedButton) addSelectedButton.addEventListener('click', function() {
-    var addedMessage = applyStudioCropDraftText();
-    if (!addedMessage) return;
-    var draftFieldAfterAdd = el('sd-crop-selected-draft');
-    if (draftFieldAfterAdd) draftFieldAfterAdd.value = '';
-    if (studioCropState) studioCropState.textDraftSelectionKey = '';
-    clearStudioCropTextSelection(true);
-    setStudioCropStatus(addedMessage, 'ok');
-  });
+  if (addSelectedButton) addSelectedButton.addEventListener('click', addStudioCropSelectedTextToTarget);
+  var selectionBarAddButton = el('sd-crop-selection-bar-add');
+  if (selectionBarAddButton) selectionBarAddButton.addEventListener('click', addStudioCropSelectedTextToTarget);
+  bindStudioCropFieldTarget('sd-crop-edit-above', 'above');
+  bindStudioCropFieldTarget('sd-crop-edit-caption', 'caption');
+  bindStudioCropFieldTarget('sd-crop-edit-caption-placement', 'caption');
+  bindStudioCropFieldTarget('sd-crop-edit-below', 'below');
+  bindStudioCropFieldTarget('sd-crop-edit-inside', 'inside');
+  var cropRelatedTextList = el('sd-crop-related-text-list');
+  if (cropRelatedTextList) {
+    var useRelatedTextTarget = function(event) {
+      var relatedRow = event.target && event.target.closest ? event.target.closest('[data-sd-related-row]') : null;
+      if (!relatedRow || !studioCropState) return;
+      var placementField = relatedRow.querySelector('[data-sd-related-placement]');
+      studioCropState.textTarget = 'extra';
+      studioCropState.textPlacement = placementField ? (placementField.value || 'auto') : 'auto';
+      syncStudioCropTextModeControls();
+      markStudioCropTextTargetBlocks();
+    };
+    cropRelatedTextList.addEventListener('focusin', useRelatedTextTarget);
+    cropRelatedTextList.addEventListener('click', useRelatedTextTarget);
+    cropRelatedTextList.addEventListener('change', function(event) {
+      if (event.target && event.target.getAttribute && event.target.getAttribute('data-sd-related-placement') !== null) {
+        useRelatedTextTarget(event);
+      }
+    });
+  }
   var zoomSelect = el('sd-crop-zoom');
   if (zoomSelect) zoomSelect.addEventListener('change', function() {
     if (!studioCropState) return;
@@ -21064,6 +22260,14 @@ function bindStudioCropTool() {
     if (!removeTarget) return;
     removeStudioCropSavedPicture(parseInt(removeTarget.getAttribute('data-crop-remove'), 10));
   });
+  if (!studioCropNativeSelectionBound && document.addEventListener) {
+    document.addEventListener('selectionchange', handleStudioCropNativeTextSelection);
+    // Some host browsers do not emit selectionchange for a PDF text layer;
+    // mouseup/keyup re-read the final selection.
+    document.addEventListener('mouseup', handleStudioCropNativeTextSelection);
+    document.addEventListener('keyup', handleStudioCropNativeTextSelection);
+    studioCropNativeSelectionBound = true;
+  }
   var helpButton = el('sd-crop-help-btn');
   if (helpButton) helpButton.addEventListener('click', function() { toggleStudioCropHelp(); });
   var helpCloseButton = el('sd-crop-help-close');
@@ -21071,6 +22275,7 @@ function bindStudioCropTool() {
   var wholePageButton = el('sd-crop-whole-page');
   if (wholePageButton) wholePageButton.addEventListener('click', function() {
     if (!studioCropState || !studioCropState.pageCanvas) return;
+    resetStudioCropAiLayout(studioCropState);
     studioCropState.selection = { x: 0, y: 0, width: 1, height: 1 };
     studioCropState.selectionTextBlocks = [];
     studioCropState.selectionTextSource = '';
@@ -21084,6 +22289,7 @@ function bindStudioCropTool() {
   var clearButton = el('sd-crop-clear');
   if (clearButton) clearButton.addEventListener('click', function() {
     if (!studioCropState) return;
+    resetStudioCropAiLayout(studioCropState);
     studioCropState.selection = null;
     studioCropState.selectionTextBlocks = [];
     studioCropState.selectionTextSource = '';
@@ -21097,7 +22303,12 @@ function bindStudioCropTool() {
   var saveButton = el('sd-crop-save');
   if (saveButton) saveButton.addEventListener('click', function() { saveStudioCropSelection(); });
   var readTextButton = el('sd-crop-read-text');
-  if (readTextButton) readTextButton.addEventListener('click', readStudioCropSelectionText);
+  if (readTextButton) {
+    readTextButton.addEventListener('click', function() { readStudioCropSelectionText(false); });
+    readTextButton.title = toolCapability('aiVision')
+      ? 'AI separates each speech bubble, option and note into a box, then reads the exact PDF text in every box'
+      : 'OCR reads the selected picture text';
+  }
   var detectAiButton = el('sd-crop-detect-ai');
   if (detectAiButton) detectAiButton.addEventListener('click', function() { requestStudioCropVisionPictures(this); });
   var detectedChips = el('sd-crop-detect-chips');
@@ -21133,10 +22344,9 @@ function bindStudioCropTool() {
     if (isNaN(chipIndex)) return;
     var chipApplied = applyStudioCropAiChip(studioCropState.aiSuggestion, chipIndex, false, false);
     renderStudioCropAiTray(studioCropState.aiSuggestion);
-    var aiStatus = el('sd-crop-ai-status');
-    if (aiStatus) aiStatus.textContent = chipApplied
+    setStudioCropAiStatus(chipApplied
       ? '✅ Added to the form - Save keeps it with the picture.'
-      : 'That field already has text, so it was not replaced.';
+      : 'That field already has text, so it was not replaced.', chipApplied ? 'ok' : 'warn');
   });
   var cropEditResetButton = el('sd-crop-edit-reset');
   if (cropEditResetButton) cropEditResetButton.addEventListener('click', resetStudioCropContentEditor);
@@ -21145,6 +22355,9 @@ function bindStudioCropTool() {
     cropFlowContainer.addEventListener('click', function(event) {
       var flowClickTarget = event.target;
       if (!flowClickTarget || !flowClickTarget.closest) return;
+      if (flowClickTarget.closest('[data-inline-edit-save]')) { event.preventDefault(); commitStudioCropInlineEdit(); return; }
+      if (flowClickTarget.closest('[data-inline-edit-cancel]')) { event.preventDefault(); cancelStudioCropInlineEdit(); return; }
+      if (flowClickTarget.closest('[data-inline-edit-remove]')) { event.preventDefault(); removeStudioCropInlineNote(); return; }
       var editBlock = flowClickTarget.closest('[data-crop-edit-target]');
       if (!editBlock) return;
       var editTarget = editBlock.getAttribute('data-crop-edit-target');
@@ -21163,13 +22376,21 @@ function bindStudioCropTool() {
         }
         syncStudioCropTextModeControls();
       }
-      openStudioCropBlockEditor(editTarget, editExtraIndex);
+      startStudioCropInlineEdit(editTarget, editExtraIndex);
+    });
+    cropFlowContainer.addEventListener('keydown', function(event) {
+      var inlineEditor = event.target && event.target.closest ? event.target.closest('.sd-picture-inline-editor') : null;
+      if (!inlineEditor) return;
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancelStudioCropInlineEdit(); return; }
+      var inputElement = event.target.closest('[data-inline-edit-input]');
+      if (!inputElement || event.key !== 'Enter') return;
+      var isMultiline = inputElement.getAttribute('data-inline-edit-multiline') === '1';
+      var shouldCommit = !event.shiftKey && (!isMultiline || event.ctrlKey || event.metaKey);
+      if (shouldCommit) { event.preventDefault(); commitStudioCropInlineEdit(); }
     });
   }
-  var editAllButton = el('sd-crop-edit-all');
-  if (editAllButton) editAllButton.addEventListener('click', function() { openStudioCropBlockEditor('all'); });
-  var editorDoneButton = el('sd-crop-editor-done');
-  if (editorDoneButton) editorDoneButton.addEventListener('click', closeStudioCropBlockEditor);
+  var addNoteButton = el('sd-crop-add-note');
+  if (addNoteButton) addNoteButton.addEventListener('click', addStudioCropNoteInline);
   bindStudioRelatedTextRows(el('sd-crop-related-text-list'), el('sd-crop-add-related-text'));
   renderStudioRelatedTextRows(el('sd-crop-related-text-list'), []);
   var cropContentEditor = el('sd-crop-content-editor');
@@ -21205,8 +22426,7 @@ function bindStudioCropTool() {
     event.preventDefault();
     event.stopPropagation();
     if (event.stopImmediatePropagation) event.stopImmediatePropagation();
-    var cropEditorPanel = el('sd-crop-content-editor');
-    if (cropEditorPanel && !cropEditorPanel.hidden) { closeStudioCropBlockEditor(); return; }
+    if (studioCropState.inlineEditor) { cancelStudioCropInlineEdit(); return; }
     var helpPanel = el('sd-crop-help');
     if (helpPanel && !helpPanel.hidden) { toggleStudioCropHelp(false); return; }
     closeStudioModal();
@@ -21235,6 +22455,20 @@ function describeStudioCropLoadFailure(errorCode, documentMeta) {
   if (errorCode === 'no_channel') return 'File downloads are switched off for this tool (allowFileFetch: yes is needed to read the page).';
   if (errorCode === 'empty') return 'The document was downloaded but it is empty.';
   return describeDocumentDownloadFailure(errorCode, documentMeta, studioCurrentDocUrl);
+}
+
+/** Turn a PDF.js open failure into a useful crop-tool message. A damaged
+ *  compressed stream usually means the stored part itself is broken, so the
+ *  author must re-create it instead of retrying the same bytes. */
+function describeStudioCropPdfOpenError(openError) {
+  var errorMessage = String((openError && openError.message) || openError || '');
+  if (/Unknown compression method|Invalid stream|FormatError|flate stream/i.test(errorMessage)) {
+    return 'The PDF part contains a damaged compressed stream. Re-create the part from the original document, then try again.';
+  }
+  if (/password|encrypted|decrypt/i.test(errorMessage)) {
+    return 'The PDF part is protected and could not be opened. Re-create it from the original document.';
+  }
+  return 'The document could not be opened for the crop tool - try the page preview again.';
 }
 
 function loadStudioCropDocument() {
@@ -21269,7 +22503,7 @@ function loadStudioCropDocument() {
     }).catch(function(openError) {
       if (!studioCropState || studioCropState !== state) return;
       console.warn('[STUDIO:CROP] the document could not be opened:', openError);
-      setStudioCropStatus('❌ The document could not be opened for the crop tool - try the page preview again.', 'warn');
+      setStudioCropStatus('❌ ' + describeStudioCropPdfOpenError(openError), 'warn');
     });
   });
 }
@@ -21299,6 +22533,7 @@ function loadStudioCropEmbeddedRegions(pdfDocument, pageNumber, pageCanvas, crop
 function renderStudioCropPage() {
   var state = studioCropState;
   if (!state || !state.pdfDocument || state.busy) return;
+  resetStudioCropPdfTextLayerTask();
   state.busy = true;
   setStudioCropStatus('⏳ Rendering page ' + state.pageNumber + ' at ' + state.pageRenderSize + ' px…', 'busy');
   var renderSizeLimit = state.pageRenderSize;
@@ -21315,20 +22550,27 @@ function renderStudioCropPage() {
       return pdfPage.getTextContent().then(function(textContent) {
         return {
           pageCanvas: pageCanvas,
+          pageViewport: pageViewport,
+          pageTextContent: textContent,
           pageLines: pageTextLinesForAnchor(textContent, pageViewport),
           pageWords: pageTextWordsForSelection(textContent, pageViewport),
+          pageHasTextLayer: !!(textContent && textContent.items && textContent.items.length),
           pageEmbeddedRegions: []
         };
       }, function(textError) {
         console.warn('[STUDIO:CROP] the page text could not be read (anchors will be empty):', textError);
-        return { pageCanvas: pageCanvas, pageLines: [], pageWords: [] };
+        return { pageCanvas: pageCanvas, pageViewport: pageViewport, pageTextContent: null, pageLines: [], pageWords: [], pageHasTextLayer: false };
       });
     });
   }).then(function(renderResult) {
     if (!studioCropState || studioCropState !== state) return;
     state.pageCanvas = renderResult.pageCanvas;
+    state.pageViewport = renderResult.pageViewport || null;
+    state.pageTextContent = renderResult.pageTextContent || null;
     state.pageLines = renderResult.pageLines;
     state.pageWords = renderResult.pageWords || [];
+    state.pageHasTextLayer = !!renderResult.pageHasTextLayer;
+    state.nativeSelectedText = '';
     state.pageEmbeddedRegions = [];
     state.aiDetectedRegions = [];
     state.busy = false;
@@ -21341,7 +22583,8 @@ function renderStudioCropPage() {
     if (!studioCropState || studioCropState !== state) return;
     state.busy = false;
     console.warn('[STUDIO:CROP] page ' + pageNumberToRender + ' could not be rendered:', pageError);
-    setStudioCropStatus('❌ Page ' + pageNumberToRender + ' could not be rendered.', 'warn');
+    var pageFailureText = describeStudioCropPdfOpenError(pageError);
+    setStudioCropStatus('❌ Page ' + pageNumberToRender + ': ' + pageFailureText, 'warn');
   });
 }
 
@@ -21353,6 +22596,12 @@ function mountStudioCropCanvas() {
   stage.innerHTML = '';
   stage.appendChild(state.pageCanvas);
   state.pageCanvas.className = 'sd-crop-page';
+  // The real PDF text layer sits directly over the rendered page: its text is
+  // transparent, so the browser selects it exactly like a PDF reader does.
+  var pdfTextLayer = document.createElement('div');
+  pdfTextLayer.className = 'sd-crop-pdf-text-layer';
+  pdfTextLayer.id = 'sd-crop-pdf-text-layer';
+  stage.appendChild(pdfTextLayer);
   var selectionElement = document.createElement('div');
   selectionElement.className = 'sd-crop-selection';
   selectionElement.id = 'sd-crop-selection';
@@ -21372,9 +22621,178 @@ function mountStudioCropCanvas() {
   textDragBox.style.display = 'none';
   stage.appendChild(textDragBox);
   applyStudioCropZoom();
+  ensureStudioCropPdfTextLayerRendered();
+  syncStudioCropPdfTextLayerVisibility();
   renderStudioCropSavedStrip();
   if (state.selection) fillStudioCropContentEditor();
   else clearStudioCropContentEditorFields();
+}
+
+/** Cancel any pending PDF.js text-layer task (page change, rebuild, close). */
+function resetStudioCropPdfTextLayerTask() {
+  var state = studioCropState;
+  if (!state) return;
+  if (state.pdfTextLayerTask && typeof state.pdfTextLayerTask.cancel === 'function') {
+    try { state.pdfTextLayerTask.cancel(); } catch (textLayerCancelError) { /* already finished */ }
+  }
+  state.pdfTextLayerTask = null;
+  state.pdfTextLayerPending = false;
+}
+
+/** Render the layer once. PDF.js appends its spans in a promise, so a
+ *  pending task must not be started again (that would duplicate the text). */
+function ensureStudioCropPdfTextLayerRendered() {
+  var state = studioCropState;
+  var pdfTextLayer = el('sd-crop-pdf-text-layer');
+  if (!state || !state.pageCanvas || state.pdfTextLayerPending) return;
+  if (!pdfTextLayer || !pdfTextLayer.childNodes.length) renderStudioCropPdfTextLayer();
+}
+
+/** Show the PDF text layer only in page-text mode, and build it on first use. */
+function syncStudioCropPdfTextLayerVisibility() {
+  var state = studioCropState;
+  var pdfTextLayer = el('sd-crop-pdf-text-layer');
+  if (!state || !pdfTextLayer || !state.pageCanvas) return;
+  var isTextMode = state.selectionMode === 'text';
+  // Kept laid out (not display:none) so the browser can measure the spans;
+  // only the visibility and pointer events change with the mode.
+  pdfTextLayer.style.display = 'block';
+  pdfTextLayer.style.visibility = isTextMode ? 'visible' : 'hidden';
+  pdfTextLayer.style.pointerEvents = isTextMode ? 'auto' : 'none';
+  if (isTextMode && state.pageHasTextLayer && !state.pdfTextLayerPending && !pdfTextLayer.childNodes.length) {
+    renderStudioCropPdfTextLayer();
+  }
+}
+
+/** Build the PDF.js text layer (transparent, selectable text) over the page. */
+function renderStudioCropPdfTextLayer() {
+  var state = studioCropState;
+  var pdfTextLayer = el('sd-crop-pdf-text-layer');
+  if (!state || !pdfTextLayer || !state.pageCanvas) return;
+  // A rebuild cancels the previous task: its spans would otherwise land in
+  // the fresh (cleared) layer a moment later.
+  resetStudioCropPdfTextLayerTask();
+  pdfTextLayer.innerHTML = '';
+  pdfTextLayer.style.width = state.pageCanvas.width + 'px';
+  pdfTextLayer.style.height = state.pageCanvas.height + 'px';
+  pdfTextLayer.style.transformOrigin = '0 0';
+  pdfTextLayer.style.transform = 'scale(' + (state.scale || 1) + ')';
+  if (!state.pageHasTextLayer || !state.pageTextContent || !state.pageViewport) return;
+  // PDF.js 3.11 lays out every span with calc(var(--scale-factor) * ...),
+  // so the layer must advertise the viewport scale it was rendered at.
+  if (state.pageViewport.scale) {
+    pdfTextLayer.style.setProperty('--scale-factor', String(state.pageViewport.scale));
+  }
+  var textLayerTask = null;
+  if (window.pdfjsLib && typeof window.pdfjsLib.renderTextLayer === 'function') {
+    try {
+      textLayerTask = window.pdfjsLib.renderTextLayer({
+        textContentSource: state.pageTextContent,
+        textContent: state.pageTextContent,
+        container: pdfTextLayer,
+        viewport: state.pageViewport,
+        textDivs: []
+      });
+      if (textLayerTask) {
+        state.pdfTextLayerTask = textLayerTask;
+        state.pdfTextLayerPending = true;
+        var finishTextLayerTask = function() {
+          if (state.pdfTextLayerTask === textLayerTask) {
+            state.pdfTextLayerTask = null;
+            state.pdfTextLayerPending = false;
+          }
+        };
+        if (textLayerTask.promise && typeof textLayerTask.promise.then === 'function') {
+          textLayerTask.promise.then(finishTextLayerTask, finishTextLayerTask);
+        } else {
+          finishTextLayerTask();
+        }
+      }
+    } catch (textLayerError) {
+      console.warn('[STUDIO:CROP] the PDF text layer could not be rendered, using plain spans:', textLayerError);
+      textLayerTask = null;
+      state.pdfTextLayerTask = null;
+      state.pdfTextLayerPending = false;
+    }
+  }
+  if (!textLayerTask) renderStudioCropPlainPdfTextLayer(pdfTextLayer, state);
+}
+
+/** Fallback text layer when PDF.js does not expose renderTextLayer. */
+function renderStudioCropPlainPdfTextLayer(pdfTextLayer, state) {
+  var pageTextContent = state.pageTextContent;
+  var pageViewport = state.pageViewport;
+  if (!pageTextContent || !pageTextContent.items || !pageViewport) return;
+  var previousDisplay = pdfTextLayer.style.display;
+  pdfTextLayer.style.display = 'block';
+  for (var textItemIndex = 0; textItemIndex < pageTextContent.items.length; textItemIndex++) {
+    var textItem = pageTextContent.items[textItemIndex];
+    if (!textItem || !textItem.str) continue;
+    var itemMatrix = multiplyPdfMatrices(pageViewport.transform, textItem.transform || [1, 0, 0, 1, 0, 0]);
+    var fontHeight = Math.hypot(itemMatrix[2], itemMatrix[3]) || 10;
+    var horizontalScale = Math.hypot(itemMatrix[0], itemMatrix[1]) || 1;
+    var itemWidth = Math.max(1, (Number(textItem.width) || 0) * horizontalScale);
+    var textSpan = document.createElement('span');
+    textSpan.textContent = textItem.str;
+    textSpan.style.left = itemMatrix[4] + 'px';
+    textSpan.style.top = (itemMatrix[5] - fontHeight) + 'px';
+    textSpan.style.fontSize = fontHeight + 'px';
+    textSpan.style.fontFamily = 'sans-serif';
+    textSpan.style.lineHeight = '1';
+    textSpan.style.whiteSpace = 'pre';
+    textSpan.style.transformOrigin = '0 0';
+    pdfTextLayer.appendChild(textSpan);
+    var renderedWidth = textSpan.offsetWidth || (textItem.str.length * fontHeight * 0.5);
+    if (renderedWidth > 0 && itemWidth > 0) {
+      textSpan.style.transform = 'scaleX(' + (itemWidth / renderedWidth) + ')';
+    }
+  }
+  pdfTextLayer.style.display = previousDisplay;
+}
+
+/** Bring the selected-text card into view and flash it, so a selection never
+ *  looks like it did nothing. */
+function revealStudioCropSelectionCard() {
+  var card = el('sd-crop-text-card');
+  if (!card) return;
+  if (typeof card.scrollIntoView === 'function') {
+    try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    catch (scrollError) { card.scrollIntoView(false); }
+  }
+  card.classList.remove('is-selection-flash');
+  // Reading offsetWidth restarts the CSS animation without a timer.
+  void card.offsetWidth;
+  card.classList.add('is-selection-flash');
+}
+
+/** Read the browser's native text selection inside the PDF text layer. */
+function handleStudioCropNativeTextSelection() {
+  var state = studioCropState;
+  var pdfTextLayer = el('sd-crop-pdf-text-layer');
+  if (!state || !pdfTextLayer || state.selectionMode !== 'text' || !state.pageHasTextLayer) return;
+  var selection = window.getSelection ? window.getSelection() : null;
+  if (!selection || !selection.rangeCount) return;
+  if (selection.isCollapsed) {
+    var activeField = document.activeElement;
+    var isEditingField = !!(activeField && (activeField.tagName === 'TEXTAREA' || activeField.tagName === 'INPUT' || activeField.tagName === 'SELECT'));
+    if (!isEditingField && state.nativeSelectedText) {
+      state.nativeSelectedText = '';
+      renderStudioCropTextSelection();
+    }
+    return;
+  }
+  var selectionRange = selection.getRangeAt(0);
+  if (!pdfTextLayer.contains(selectionRange.startContainer) || !pdfTextLayer.contains(selectionRange.endContainer)) return;
+  var selectedText = String(selection.toString() || '').replace(/\s+/g, ' ').trim();
+  if (selectedText === (state.nativeSelectedText || '')) return;
+  state.nativeSelectedText = selectedText;
+  state.textSelectedWordIndexes = [];
+  state.textSelectionFromLineDrag = false;
+  state.textSelectionRect = null;
+  renderStudioCropTextSelection();
+  revealStudioCropSelectionCard();
+  var capturedWordTotal = selectedText.split(/\s+/).length;
+  setStudioCropStatus('📋 ' + capturedWordTotal + ' word' + (capturedWordTotal === 1 ? '' : 's') + ' selected. The last clicked field is the destination; click Add.', '');
 }
 
 /** Display scale.
@@ -21403,6 +22821,14 @@ function applyStudioCropZoom() {
   pageCanvas.style.height = displayHeight + 'px';
   stage.style.width = displayWidth + 'px';
   stage.style.height = displayHeight + 'px';
+  var pdfTextLayer = el('sd-crop-pdf-text-layer');
+  if (pdfTextLayer) {
+    pdfTextLayer.style.width = pageCanvas.width + 'px';
+    pdfTextLayer.style.height = pageCanvas.height + 'px';
+    pdfTextLayer.style.transformOrigin = '0 0';
+    pdfTextLayer.style.transform = 'scale(' + displayScale + ')';
+  }
+  syncStudioCropPdfTextLayerVisibility();
   renderStudioCropSelection();
   updateStudioCropPageButtons();
 }
@@ -21439,10 +22865,13 @@ function setStudioCropSelectionMode(requestedMode) {
   }
   var hasCropSelection = !!studioCropSelectionPixels();
   clearStudioCropTextSelection();
+  syncStudioCropPdfTextLayerVisibility();
   syncStudioCropTextModeControls();
   setStudioCropStatus(nextMode === 'text'
     ? (hasCropSelection
-      ? '📝 Page text mode: drag over the exact words you want to add.'
+      ? (state.pageHasTextLayer
+        ? '📝 Page text mode: select text on the page exactly like a PDF (drag across lines, Shift-click to extend).'
+        : '📝 Page text mode: this page is an image, so use 🔍 Read picture text below.')
       : 'Draw the picture area first, then select its page text.')
     : '🖼 Image area mode: drag on the page to choose the picture.', nextMode === 'text' && !hasCropSelection ? 'warn' : '');
 }
@@ -21498,6 +22927,48 @@ function studioCropAddTextToTarget(rawText, targetName, placement, wordCount) {
   return '✅ Added ' + addedWordCount + ' word' + (addedWordCount === 1 ? '' : 's') + ' to ' + destinationLabel + '.';
 }
 
+/** Both Add buttons run this: write the draft to the current destination,
+ *  then clear the selection so the next one starts clean. */
+function addStudioCropSelectedTextToTarget() {
+  var addedMessage = applyStudioCropDraftText();
+  if (!addedMessage) return;
+  var draftField = el('sd-crop-selected-draft');
+  if (draftField) draftField.value = '';
+  if (studioCropState) studioCropState.textDraftSelectionKey = '';
+  clearStudioCropTextSelection(true);
+  setStudioCropStatus(addedMessage, 'ok');
+}
+
+/** The strip under the page: what is selected and which field receives it. */
+function updateStudioCropSelectionBar(isTextMode, selectedText, currentTarget, currentPlacement, selectedWordIndexes, usesNativeTextSelection) {
+  var selectionBar = el('sd-crop-selection-bar');
+  if (!selectionBar) return;
+  var barText = el('sd-crop-selection-bar-text');
+  var barAddButton = el('sd-crop-selection-bar-add');
+  var selectionValue = String(selectedText || '').replace(/\s+/g, ' ').trim();
+  var shouldShow = !!(isTextMode && selectionValue);
+  selectionBar.hidden = !shouldShow;
+  if (!shouldShow) {
+    if (barAddButton) barAddButton.disabled = true;
+    return;
+  }
+  var wordTotal = usesNativeTextSelection
+    ? selectionValue.split(/\s+/).length
+    : (Array.isArray(selectedWordIndexes) && selectedWordIndexes.length ? selectedWordIndexes.length : selectionValue.split(/\s+/).length);
+  var previewValue = selectionValue.length > 64 ? selectionValue.substring(0, 64).trim() + '…' : selectionValue;
+  if (barText) {
+    barText.innerHTML = '📋 <strong>' + wordTotal + ' word' + (wordTotal === 1 ? '' : 's') + ' selected</strong> · ' + esc(previewValue);
+    if (!studioCropSelectionPixels()) {
+      barText.innerHTML += ' · draw the picture area first';
+    }
+  }
+  if (barAddButton) {
+    barAddButton.disabled = !studioCropSelectionPixels();
+    barAddButton.textContent = studioCropAddButtonLabel(currentTarget, currentPlacement);
+    barAddButton.title = 'Add the selected text to ' + studioCropTextTargetName(currentTarget).toLowerCase();
+  }
+}
+
 /** Keep the selected-text card, the visual placement board and the Add button
  *  in sync with the chosen destination. */
 function syncStudioCropTextModeControls() {
@@ -21536,8 +23007,14 @@ function syncStudioCropTextModeControls() {
       : 'Goes to: ' + studioCropTextTargetName(currentTarget).toLowerCase();
   }
 
-  var selectedWordIndexes = Array.isArray(state.textSelectedWordIndexes) ? state.textSelectedWordIndexes : [];
-  var selectedText = studioCropSelectedTextFromWordIndexes(selectedWordIndexes);
+  var usesNativeTextSelection = !!(isTextMode && state.pageHasTextLayer && state.nativeSelectedText);
+  var selectedWordIndexes = usesNativeTextSelection
+    ? []
+    : (Array.isArray(state.textSelectedWordIndexes) ? state.textSelectedWordIndexes : []);
+  var selectedLineCount = usesNativeTextSelection ? 0 : studioCropSelectedLineCount(selectedWordIndexes);
+  var selectedText = usesNativeTextSelection
+    ? String(state.nativeSelectedText).replace(/\s+/g, ' ').trim()
+    : studioCropSelectedTextFromWordIndexes(selectedWordIndexes);
   var selectedPreview = el('sd-crop-selected-text');
   if (selectedPreview) {
     if (selectedText) {
@@ -21545,12 +23022,12 @@ function syncStudioCropTextModeControls() {
       selectedPreview.classList.remove('is-empty');
     } else {
       selectedPreview.textContent = !isTextMode
-        ? 'Switch to 📝 Page text to select words from the page.'
+        ? 'Switch to 📝 Page text to select text lines from the page.'
         : (!studioCropSelectionPixels()
           ? 'Draw the picture area first, then select the words that belong to it.'
-          : (!state.pageWords || !state.pageWords.length
+          : (!state.pageHasTextLayer
             ? 'No selectable page text was found. For a scan, use 🔍 Read picture text below.'
-            : 'Drag over the exact words on the page.'));
+            : 'Select text on the page exactly like a PDF.'));
       selectedPreview.classList.add('is-empty');
     }
   }
@@ -21564,7 +23041,12 @@ function syncStudioCropTextModeControls() {
   var selectedMeta = el('sd-crop-selected-meta');
   if (selectedMeta) {
     if (selectedText) {
-      selectedMeta.textContent = selectedWordIndexes.length + ' word' + (selectedWordIndexes.length === 1 ? '' : 's') + ' selected';
+      var selectedWordCount = usesNativeTextSelection
+        ? selectedText.split(/\s+/).length
+        : selectedWordIndexes.length;
+      selectedMeta.textContent = selectedLineCount > 1
+        ? selectedLineCount + ' lines · ' + selectedWordCount + ' words selected'
+        : selectedWordCount + ' word' + (selectedWordCount === 1 ? '' : 's') + ' selected';
     } else if (draftText) {
       var typedWordCount = draftText.split(/\s+/).length;
       selectedMeta.textContent = typedWordCount + ' word' + (typedWordCount === 1 ? '' : 's') + ' typed';
@@ -21574,25 +23056,26 @@ function syncStudioCropTextModeControls() {
   }
 
   var clearButton = el('sd-crop-text-mode-clear');
-  if (clearButton) clearButton.disabled = !selectedText;
+  if (clearButton) clearButton.disabled = !(selectedText || draftText);
   var addButton = el('sd-crop-add-selected');
   if (addButton) {
     addButton.disabled = !(selectedText || draftText) || !studioCropSelectionPixels();
     addButton.textContent = studioCropAddButtonLabel(currentTarget, currentPlacement);
   }
+  updateStudioCropSelectionBar(isTextMode, selectedText, currentTarget, currentPlacement, selectedWordIndexes, usesNativeTextSelection);
 
   var hintElement = el('sd-crop-text-mode-hint');
   if (hintElement) {
     if (!isTextMode) {
-      hintElement.textContent = 'Draw or adjust the picture area. Switch to 📝 Page text to select words from the page.';
+      hintElement.textContent = 'Draw or adjust the picture area. Switch to 📝 Page text to select text lines from the page.';
     } else if (!studioCropSelectionPixels()) {
       hintElement.textContent = 'Draw the picture area first with 🖼 Image area.';
-    } else if (!state.pageWords || !state.pageWords.length) {
-      hintElement.textContent = 'No selectable text layer on this page. For a scan, use 🔍 Read picture text below.';
+    } else if (!state.pageHasTextLayer) {
+      hintElement.textContent = 'This page is an image. For a scan, use 🔍 Read picture text below, or type the text.';
     } else if (!selectedText && !draftText) {
-      hintElement.textContent = 'Drag over the exact words, or type the text below.';
+      hintElement.textContent = 'Select text on the page exactly like a PDF (drag across lines), or type the text below.';
     } else {
-      hintElement.textContent = 'Click where the text belongs around the picture, then click Add.';
+      hintElement.textContent = 'Click a field on the right to choose the destination, then click Add. The last clicked field is used by default.';
     }
   }
 }
@@ -21603,6 +23086,14 @@ function clearStudioCropTextSelection(keepStatus) {
   if (!state) return;
   state.textSelectionRect = null;
   state.textSelectedWordIndexes = [];
+  state.textSelectionFromLineDrag = false;
+  state.nativeSelectedText = '';
+  var pdfTextLayer = el('sd-crop-pdf-text-layer');
+  var nativeSelection = window.getSelection ? window.getSelection() : null;
+  if (nativeSelection && nativeSelection.rangeCount && pdfTextLayer &&
+      (pdfTextLayer.contains(nativeSelection.anchorNode) || pdfTextLayer.contains(nativeSelection.focusNode))) {
+    nativeSelection.removeAllRanges();
+  }
   renderStudioCropTextSelection();
   syncStudioCropTextModeControls();
 }
@@ -21656,6 +23147,93 @@ function renderStudioCropTextSelection() {
     dragBox.style.display = 'none';
   }
   syncStudioCropTextModeControls();
+}
+
+/** Expand a page-text drag to the whole printed lines it touches. The PDF
+ *  text layer is the source of truth; selecting a line is the natural unit, so
+ *  the draft uses the exact line text instead of guessed per-word boxes. */
+function studioCropExpandWordIndexesToLines(wordIndexes, selectionRect) {
+  var state = studioCropState;
+  if (!state || !Array.isArray(wordIndexes) || !wordIndexes.length || !selectionRect) return wordIndexes || [];
+  var pageLines = Array.isArray(state.pageLines) ? state.pageLines : [];
+  var pageWords = Array.isArray(state.pageWords) ? state.pageWords : [];
+  if (!pageLines.length || !pageWords.length) return wordIndexes;
+  var pageWidth = Math.max(1, state.pageCanvas.width);
+  var pageHeight = Math.max(1, state.pageCanvas.height);
+  var selectionLeft = Math.min(selectionRect.x, selectionRect.x + selectionRect.width) * pageWidth;
+  var selectionRight = Math.max(selectionRect.x, selectionRect.x + selectionRect.width) * pageWidth;
+  var selectionTop = Math.min(selectionRect.y, selectionRect.y + selectionRect.height) * pageHeight;
+  var selectionBottom = Math.max(selectionRect.y, selectionRect.y + selectionRect.height) * pageHeight;
+  var selectedIndexSet = {};
+  for (var selectedPosition = 0; selectedPosition < wordIndexes.length; selectedPosition++) selectedIndexSet[wordIndexes[selectedPosition]] = true;
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var pageLine = pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineLeft = Number(pageLine.left) || 0;
+    var lineTop = Number(pageLine.top) || 0;
+    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : lineLeft + 1;
+    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : lineTop + 1;
+    var lineWords = [];
+    var selectedLineWords = 0;
+    for (var wordIndex = 0; wordIndex < pageWords.length; wordIndex++) {
+      var pageWord = pageWords[wordIndex];
+      if (!pageWord || !pageWord.text) continue;
+      var wordCenterX = (pageWord.left + pageWord.right) / 2;
+      var wordCenterY = (pageWord.top + pageWord.bottom) / 2;
+      if (wordCenterX < lineLeft - 2 || wordCenterX > lineRight + 2) continue;
+      if (wordCenterY < lineTop - 2 || wordCenterY > lineBottom + 2) continue;
+      lineWords.push(wordIndex);
+      if (selectedIndexSet[wordIndex]) selectedLineWords++;
+    }
+    if (!lineWords.length) continue;
+    var verticalOverlap = Math.min(lineBottom, selectionBottom) - Math.max(lineTop, selectionTop);
+    var horizontalOverlap = Math.min(lineRight, selectionRight) - Math.max(lineLeft, selectionLeft);
+    var lineTouched = verticalOverlap >= Math.max(1, (lineBottom - lineTop)) * 0.4 && horizontalOverlap > 0;
+    if (!selectedLineWords && !lineTouched) continue;
+    for (var lineWordPosition = 0; lineWordPosition < lineWords.length; lineWordPosition++) {
+      selectedIndexSet[lineWords[lineWordPosition]] = true;
+    }
+  }
+  var expandedIndexes = [];
+  for (var expandedIndex = 0; expandedIndex < pageWords.length; expandedIndex++) {
+    if (selectedIndexSet[expandedIndex]) expandedIndexes.push(expandedIndex);
+  }
+  return expandedIndexes;
+}
+
+/** How many printed lines the selected words belong to (0 when unknown). */
+function studioCropSelectedLineCount(wordIndexes) {
+  var state = studioCropState;
+  if (!state || !Array.isArray(wordIndexes) || !wordIndexes.length) return 0;
+  var pageLines = Array.isArray(state.pageLines) ? state.pageLines : [];
+  var pageWords = Array.isArray(state.pageWords) ? state.pageWords : [];
+  if (!pageLines.length || !pageWords.length) return 0;
+  var selectedIndexSet = {};
+  for (var selectedPosition = 0; selectedPosition < wordIndexes.length; selectedPosition++) selectedIndexSet[wordIndexes[selectedPosition]] = true;
+  var lineCount = 0;
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var pageLine = pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineLeft = Number(pageLine.left) || 0;
+    var lineTop = Number(pageLine.top) || 0;
+    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : lineLeft + 1;
+    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : lineTop + 1;
+    var hasSelectedWord = false;
+    for (var wordIndex = 0; wordIndex < pageWords.length; wordIndex++) {
+      if (!selectedIndexSet[wordIndex]) continue;
+      var pageWord = pageWords[wordIndex];
+      if (!pageWord || !pageWord.text) continue;
+      var wordCenterX = (pageWord.left + pageWord.right) / 2;
+      var wordCenterY = (pageWord.top + pageWord.bottom) / 2;
+      if (wordCenterX >= lineLeft - 2 && wordCenterX <= lineRight + 2 &&
+          wordCenterY >= lineTop - 2 && wordCenterY <= lineBottom + 2) {
+        hasSelectedWord = true;
+        break;
+      }
+    }
+    if (hasSelectedWord) lineCount++;
+  }
+  return lineCount;
 }
 
 /** Word indexes whose boxes intersect the dragged rectangle */
@@ -21729,6 +23307,8 @@ function beginStudioCropTextDrag(pointerEvent) {
   if (!pointer) return;
   state.textSelectionRect = { x: pointer.x, y: pointer.y, width: 0, height: 0 };
   state.textSelectedWordIndexes = [];
+  state.textSelectionGranularity = pointerEvent.altKey ? 'word' : 'line';
+  state.textSelectionFromLineDrag = false;
   state.dragMode = 'text-new';
   state.dragAnchor = pointer;
   state.dragStartPointer = pointer;
@@ -21803,20 +23383,78 @@ function studioCropWordsInReadingOrder(selectedWords) {
 function studioCropSelectedTextFromWordIndexes(wordIndexes) {
   var state = studioCropState;
   if (!state || !Array.isArray(wordIndexes)) return '';
-  var selectedWords = [];
-  for (var wordPosition = 0; wordPosition < wordIndexes.length; wordPosition++) {
-    var pageWord = (state.pageWords || [])[wordIndexes[wordPosition]];
-    if (!pageWord || !pageWord.text) continue;
-    var wordText = String(pageWord.text).replace(/\s+/g, ' ').trim();
-    if (!wordText) continue;
-    selectedWords.push({
-      text: wordText,
-      top: pageWord.top || 0,
-      bottom: typeof pageWord.bottom === 'number' ? pageWord.bottom : (pageWord.top || 0) + 1,
-      left: pageWord.left || 0
+  var pageWords = Array.isArray(state.pageWords) ? state.pageWords : [];
+  var pageLines = Array.isArray(state.pageLines) ? state.pageLines : [];
+  var selectedIndexes = {};
+  for (var wordPosition = 0; wordPosition < wordIndexes.length; wordPosition++) selectedIndexes[wordIndexes[wordPosition]] = true;
+  var lineTexts = [];
+  var usedWordIndexes = {};
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var pageLine = pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineLeft = Number(pageLine.left) || 0;
+    var lineTop = Number(pageLine.top) || 0;
+    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : lineLeft + 1;
+    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : lineTop + 1;
+    var lineWordIndexes = [];
+    var selectedLineWordCount = 0;
+    for (var wordIndex = 0; wordIndex < pageWords.length; wordIndex++) {
+      var pageWord = pageWords[wordIndex];
+      if (!pageWord || !pageWord.text) continue;
+      var wordCenterX = (pageWord.left + pageWord.right) / 2;
+      var wordCenterY = (pageWord.top + pageWord.bottom) / 2;
+      if (wordCenterX < lineLeft - 2 || wordCenterX > lineRight + 2) continue;
+      if (wordCenterY < lineTop - 2 || wordCenterY > lineBottom + 2) continue;
+      lineWordIndexes.push(wordIndex);
+      if (selectedIndexes[wordIndex]) selectedLineWordCount++;
+    }
+    if (!lineWordIndexes.length || !selectedLineWordCount) continue;
+    // When most of the line is selected, use the exact PDF text-layer line
+    // (correct punctuation and spacing) instead of re-joining guessed words.
+    if (state.textSelectionFromLineDrag && selectedLineWordCount / lineWordIndexes.length >= 0.7) {
+      lineTexts.push({ text: String(pageLine.text).replace(/\s+/g, ' ').trim(), top: lineTop, left: lineLeft });
+      // Mark every selected word on the same baseline as used, even when its
+      // estimated box sits slightly outside the line box. This prevents a
+      // stray tail word from being appended twice after the exact line text.
+      for (var selectedPosition = 0; selectedPosition < wordIndexes.length; selectedPosition++) {
+        var bandWordIndex = wordIndexes[selectedPosition];
+        var bandWord = pageWords[bandWordIndex];
+        if (!bandWord || !bandWord.text) continue;
+        var bandWordCenterY = (bandWord.top + bandWord.bottom) / 2;
+        if (bandWordCenterY >= lineTop - 2 && bandWordCenterY <= lineBottom + 2) {
+          usedWordIndexes[bandWordIndex] = true;
+        }
+      }
+    }
+  }
+  var remainingWords = [];
+  for (var selectedPosition = 0; selectedPosition < wordIndexes.length; selectedPosition++) {
+    var selectedWordIndex = wordIndexes[selectedPosition];
+    if (usedWordIndexes[selectedWordIndex]) continue;
+    var selectedWord = pageWords[selectedWordIndex];
+    if (!selectedWord || !selectedWord.text) continue;
+    var selectedText = String(selectedWord.text).replace(/\s+/g, ' ').trim();
+    if (!selectedText) continue;
+    remainingWords.push({
+      text: selectedText,
+      top: selectedWord.top || 0,
+      bottom: typeof selectedWord.bottom === 'number' ? selectedWord.bottom : (selectedWord.top || 0) + 1,
+      left: selectedWord.left || 0
     });
   }
-  return studioCropWordsInReadingOrder(selectedWords).join(' ').replace(/\s+/g, ' ').trim();
+  if (remainingWords.length) {
+    var remainingText = studioCropWordsInReadingOrder(remainingWords).join(' ').replace(/\s+/g, ' ').trim();
+    if (remainingText) lineTexts.push({ text: remainingText, top: remainingWords[0].top || 0, left: remainingWords[0].left || 0 });
+  }
+  lineTexts.sort(function(firstLine, secondLine) {
+    if (Math.abs(firstLine.top - secondLine.top) > 2) return firstLine.top - secondLine.top;
+    return firstLine.left - secondLine.left;
+  });
+  var textParts = [];
+  for (var lineTextIndex = 0; lineTextIndex < lineTexts.length; lineTextIndex++) {
+    if (lineTexts[lineTextIndex].text) textParts.push(lineTexts[lineTextIndex].text);
+  }
+  return textParts.join(' ').replace(/\s+/g, ' ').trim();
 }
 
 /** Add a dragged page-text block as a new extra text with its own placement */
@@ -21848,12 +23486,16 @@ function addStudioCropExtraTextFromPage(selectedText, placement) {
 function applyStudioCropDraftText() {
   var state = studioCropState;
   if (!state) return '';
+  if (state.inlineEditor) commitStudioCropInlineEdit(false);
   if (!studioCropSelectionPixels()) {
     setStudioCropStatus('Draw the picture area first, then add its text.', 'warn');
     return '';
   }
   var draftField = el('sd-crop-selected-draft');
   var draftText = String(draftField ? draftField.value : '').replace(/\s+/g, ' ').trim();
+  if (!draftText && state.nativeSelectedText) {
+    draftText = String(state.nativeSelectedText).replace(/\s+/g, ' ').trim();
+  }
   if (!draftText) {
     draftText = studioCropSelectedTextFromWordIndexes(state.textSelectedWordIndexes || []);
   }
@@ -21930,9 +23572,20 @@ function updateStudioCropSelectionInfo(cropRect) {
 
 /** Text that belongs to the current crop, straight from the PDF text layer.
  *  Used both by the live "what this crop will store" panel and by Save. */
+/** Remove one printed line from a context string (the live preview has no
+ *  input element to pass to removeNoteTextFromCropField). */
+function removeTextFromStudioContextString(contextText, removeText) {
+  var contextValue = String(contextText || '').replace(/\s+/g, ' ').trim();
+  var removeValue = String(removeText || '').replace(/\s+/g, ' ').trim();
+  if (!contextValue || !removeValue) return contextValue;
+  var escapedRemove = removeValue.replace(/[.*+?^{}()$|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  var removeMatcher = new RegExp('(^|\\s)' + escapedRemove + '(?=[\\s.,;:!?]|$)', 'i');
+  return contextValue.replace(removeMatcher, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function studioCropTextLayerContent(cropRect) {
   var state = studioCropState;
-  var cropContent = { insideBlocks: [], contextBefore: '', contextAfter: '', caption: '' };
+  var cropContent = { insideBlocks: [], contextBefore: '', contextAfter: '', caption: '', relatedTexts: [] };
   if (!state || !state.pageCanvas || !state.pageLines || !cropRect) return cropContent;
   var insideParts = [];
   var cropRight = cropRect.left + cropRect.width;
@@ -21950,6 +23603,27 @@ function studioCropTextLayerContent(cropRect) {
   cropContent.contextBefore = anchor.contextBefore || '';
   cropContent.contextAfter = anchor.contextAfter || '';
   cropContent.caption = anchor.caption || '';
+  // Below-image options (left text, an OR connector and right text) are notes,
+  // not one row-major prose line. Only the option shape is promoted; a normal
+  // below paragraph keeps its prose field.
+  if (Array.isArray(state.pageWords) && state.pageWords.length) {
+    var outsideNotes = collectStudioPictureOutsideNotes(cropRect, state.pageWords, state.pageLines, state.pageCanvas.height);
+    var optionNotes = [];
+    var hasOptionConnector = false;
+    for (var optionNoteIndex = 0; optionNoteIndex < outsideNotes.notes.length; optionNoteIndex++) {
+      var optionNote = outsideNotes.notes[optionNoteIndex];
+      var optionNotePlacement = normalizeStudioPictureTextPlacement(optionNote.placement);
+      if (optionNotePlacement.indexOf('bottom-') !== 0) continue;
+      optionNotes.push(optionNote);
+      if (studioConnectorWordText(optionNote.text)) hasOptionConnector = true;
+    }
+    if (hasOptionConnector && optionNotes.length) {
+      cropContent.relatedTexts = optionNotes;
+      for (var sourceTextIndex = 0; sourceTextIndex < outsideNotes.sourceTexts.length; sourceTextIndex++) {
+        cropContent.contextAfter = removeTextFromStudioContextString(cropContent.contextAfter, outsideNotes.sourceTexts[sourceTextIndex]);
+      }
+    }
+  }
   return cropContent;
 }
 
@@ -22001,25 +23675,14 @@ function fillStudioCropContentEditor(focusField) {
   if (insideInput) insideInput.value = insideBlocks.join('\n\n');
   if (captionInput) captionInput.value = (editedContent ? editedContent.caption : detectedContent.caption) || '';
   if (captionPlacementInput) captionPlacementInput.value = normalizeStudioPictureTextPlacement(editedContent ? editedContent.captionPlacement : 'auto');
-  renderStudioRelatedTextRows(relatedTextsList, editedContent ? editedContent.relatedTexts : []);
+  renderStudioRelatedTextRows(relatedTextsList, editedContent ? editedContent.relatedTexts : (detectedContent.relatedTexts || []));
   if (aboveInput) aboveInput.value = (editedContent ? editedContent.contextBefore : detectedContent.contextBefore) || '';
   if (belowInput) belowInput.value = (editedContent ? editedContent.contextAfter : detectedContent.contextAfter) || '';
   var readStatus = el('sd-crop-read-status');
   if (readStatus) readStatus.textContent = '';
-  if (focusField) {
-    var focusInput = el('sd-crop-edit-' + focusField);
-    if (focusInput) {
-      focusInput.focus();
-      if (focusInput.select && focusInput.tagName !== 'TEXTAREA') focusInput.select();
-    }
-  } else {
-    // A fresh selection or page shows the result preview, not an open editor.
-    var editorElement = el('sd-crop-content-editor');
-    if (editorElement) editorElement.hidden = true;
-    var flowCardElement = el('sd-crop-form-card');
-    if (flowCardElement) flowCardElement.classList.remove('is-editing');
-  }
+  state.inlineEditor = focusField ? { target: focusField, extraIndex: -1 } : null;
   renderStudioCropResultPreview();
+  if (focusField) focusStudioCropInlineEditor();
 }
 
 /** Empty the form when there is no picture area. */
@@ -22041,15 +23704,29 @@ function clearStudioCropContentEditorFields() {
   if (studioCropState) studioCropState.textDraftSelectionKey = '';
   var readStatus = el('sd-crop-read-status');
   if (readStatus) readStatus.textContent = '';
-  var editorElement = el('sd-crop-content-editor');
-  if (editorElement) editorElement.hidden = true;
-  var flowCardElement = el('sd-crop-form-card');
-  if (flowCardElement) flowCardElement.classList.remove('is-editing');
+  if (studioCropState) studioCropState.inlineEditor = null;
   renderStudioCropResultPreview();
 }
 
-/** Read all visible values from the open crop text editor */
+/** Empty note rows have no text to show; remove them before indexing notes. */
+function pruneEmptyStudioCropNoteRows() {
+  var noteList = el('sd-crop-related-text-list');
+  if (!noteList) return;
+  var noteRows = noteList.querySelectorAll('[data-sd-related-row]');
+  var removedAny = false;
+  for (var noteIndex = noteRows.length - 1; noteIndex >= 0; noteIndex--) {
+    var noteField = noteRows[noteIndex].querySelector('[data-sd-related-text]');
+    if (!noteField || !String(noteField.value || '').trim()) {
+      noteRows[noteIndex].remove();
+      removedAny = true;
+    }
+  }
+  if (removedAny) refreshStudioRelatedTextRowLabels(noteList);
+}
+
+/** Read all visible values from the hidden field storage */
 function readStudioCropContentEditorContent() {
+  pruneEmptyStudioCropNoteRows();
   var insideInput = el('sd-crop-edit-inside');
   var captionInput = el('sd-crop-edit-caption');
   var captionPlacementInput = el('sd-crop-edit-caption-placement');
@@ -22091,54 +23768,203 @@ function resetStudioCropContentEditor() {
   if (readStatus) readStatus.textContent = 'Detected text restored.';
 }
 
-/** OCR only the selected pixels, then show and keep the blocks for Save */
-function readStudioCropSelectionText() {
+/** Add detected picture notes to the notes the teacher already has. An
+ *  existing note wins, so a re-read never overwrites a manual placement. */
+function mergeStudioAiReadNotes(existingNotes, detectedNotes) {
+  var mergedNotes = normalizeStudioPictureRelatedTexts(existingNotes || []);
+  var detectedList = normalizeStudioPictureRelatedTexts(detectedNotes || []);
+  for (var detectedIndex = 0; detectedIndex < detectedList.length; detectedIndex++) {
+    var detectedKey = normalizeStudioAiCompareText(detectedList[detectedIndex].text);
+    if (!detectedKey) continue;
+    var alreadyThere = false;
+    for (var mergedIndex = 0; mergedIndex < mergedNotes.length; mergedIndex++) {
+      if (normalizeStudioAiCompareText(mergedNotes[mergedIndex].text) === detectedKey) {
+        alreadyThere = true;
+        break;
+      }
+    }
+    if (!alreadyThere) mergedNotes.push(detectedList[detectedIndex]);
+    if (mergedNotes.length >= STUDIO_PICTURE_RELATED_TEXT_LIMIT) break;
+  }
+  return normalizeStudioPictureRelatedTexts(mergedNotes);
+}
+
+/** A note that now has its own row must not stay in the above/below prose:
+ *  the same words would otherwise be stored twice. */
+function removeStudioAiNotesFromReadContext(editedContent, notes, caption) {
+  if (!editedContent) return;
+  var noteList = Array.isArray(notes) ? notes : [];
+  for (var noteIndex = 0; noteIndex < noteList.length; noteIndex++) {
+    var note = noteList[noteIndex];
+    if (!note || !note.text) continue;
+    var placement = normalizeStudioPictureTextPlacement(note.placement);
+    if (placement.indexOf('bottom-') === 0) {
+      editedContent.contextAfter = removeTextFromStudioContextString(editedContent.contextAfter, note.text);
+    } else if (placement.indexOf('top-') === 0) {
+      editedContent.contextBefore = removeTextFromStudioContextString(editedContent.contextBefore, note.text);
+    }
+  }
+  if (caption) {
+    editedContent.contextAfter = removeTextFromStudioContextString(editedContent.contextAfter, caption);
+    editedContent.contextBefore = removeTextFromStudioContextString(editedContent.contextBefore, caption);
+  }
+}
+
+/** Show one read result in the preview and keep it for Save. Used by the
+ *  whole-area OCR fallback and by the AI-region path, so both behave the same.
+ *  readDetails = { notes, caption, captionPlacement, removed, regionCount,
+ *  failedRegionCount, emptyMessage }. */
+function applyStudioCropReadResult(readBlocks, readDetails, readContext) {
+  var state = studioCropState;
+  if (!state || (readContext && readContext.state && studioCropState !== readContext.state)) return;
+  var readButton = el('sd-crop-read-text');
+  if (readButton) readButton.disabled = false;
+  var statusElement = el('sd-crop-read-status');
+  var keptReadBlocks = Array.isArray(readBlocks) ? readBlocks : [];
+  var details = readDetails || {};
+  var detectedNotes = Array.isArray(details.notes) ? details.notes : [];
+  var detectedCaption = details.caption ? String(details.caption).trim() : '';
+  if (!keptReadBlocks.length && !detectedNotes.length && !detectedCaption) {
+    if (statusElement) statusElement.textContent = details.emptyMessage || 'No text was found inside the selection.';
+    return;
+  }
+  var insideInputAfterOcr = el('sd-crop-edit-inside');
+  var currentInsideValue = insideInputAfterOcr ? String(insideInputAfterOcr.value || '') : '';
+  var insideValueAtOcrStart = readContext && readContext.insideValueAtOcrStart !== undefined
+    ? String(readContext.insideValueAtOcrStart)
+    : '';
+  var userChangedInside = !!(currentInsideValue.trim() && currentInsideValue !== insideValueAtOcrStart);
+  if (!state.selectionEditedContent) captureStudioCropContentEditorState();
+  if (!state.selectionEditedContent) {
+    if (statusElement) statusElement.textContent = 'The text could not be applied because the crop area is no longer open.';
+    return;
+  }
+  var appliedBlockCount = 0;
+  if (keptReadBlocks.length && !userChangedInside) {
+    state.selectionTextBlocks = keptReadBlocks;
+    state.selectionEditedContent.blocks = keptReadBlocks;
+    appliedBlockCount = keptReadBlocks.length;
+  }
+  if (details.replaceNotes && detectedNotes.length) {
+    state.selectionEditedContent.relatedTexts = normalizeStudioPictureRelatedTexts(detectedNotes);
+  } else {
+    state.selectionEditedContent.relatedTexts = mergeStudioAiReadNotes(state.selectionEditedContent.relatedTexts, detectedNotes);
+  }
+  if (detectedCaption && !state.selectionEditedContent.caption) {
+    state.selectionEditedContent.caption = detectedCaption;
+    state.selectionEditedContent.captionPlacement = normalizeStudioPictureTextPlacement(details.captionPlacement || 'bottom-center');
+  }
+  removeStudioAiNotesFromReadContext(state.selectionEditedContent, detectedNotes, detectedCaption);
+  state.selectionTextSource = 'ocr';
+  fillStudioCropContentEditor(appliedBlockCount && details.focusInside !== false ? 'inside' : null);
+  var updatedStatus = el('sd-crop-read-status');
+  if (!updatedStatus) return;
+  var statusParts = [];
+  if (keptReadBlocks.length && userChangedInside) statusParts.push('Your inside text was kept; ' + keptReadBlocks.length + ' block' + (keptReadBlocks.length === 1 ? '' : 's') + ' found');
+  else if (appliedBlockCount) statusParts.push('✅ ' + appliedBlockCount + ' block' + (appliedBlockCount === 1 ? '' : 's') + ' read');
+  if (details.regionCount) {
+    statusParts.push('from ' + details.regionCount + ' separate text region' + (details.regionCount === 1 ? '' : 's'));
+  }
+  if (detectedNotes.length) {
+    statusParts.push(detectedNotes.length + ' picture note' + (detectedNotes.length === 1 ? '' : 's') + ' separated');
+  }
+  if (detectedCaption) statusParts.push('caption detected');
+  if (details.removed) statusParts.push(details.removed + ' outside line(s) ignored');
+  if (details.failedRegionCount) {
+    statusParts.push(details.failedRegionCount + ' region' + (details.failedRegionCount === 1 ? '' : 's') + ' had no readable text');
+  }
+  updatedStatus.textContent = statusParts.join(' · ') + ' - saved with the picture.';
+}
+
+/** OCR only the selected pixels, then show and keep the blocks for Save.
+ *  When AI vision is available, AI first separates the bubbles, options and
+ *  notes into boxes and Tesseract reads each box on its own. */
+function readStudioCropSelectionText(skipAiLayout) {
   var state = studioCropState;
   if (!state || !state.pageCanvas) return;
+  if (state.inlineEditor) commitStudioCropInlineEdit(false);
   var cropRect = studioCropSelectionPixels();
   if (!cropRect) {
     setStudioCropStatus('Select an area on the page first.', 'warn');
     return;
   }
-  if (!ocrEngineAvailable()) {
+  var pageHasTextSource = studioCropHasPageTextSource(state);
+  if (!pageHasTextSource && !ocrEngineAvailable()) {
     setStudioCropStatus('OCR is not enabled for this tool (allowOcr must be on).', 'warn');
     return;
   }
   var readButton = el('sd-crop-read-text');
   var statusElement = el('sd-crop-read-status');
+  var insideInputAtOcrStart = el('sd-crop-edit-inside');
+  var insideValueAtOcrStart = insideInputAtOcrStart ? String(insideInputAtOcrStart.value || '') : '';
   if (readButton) readButton.disabled = true;
   if (statusElement) statusElement.textContent = '⏳ Reading the selection…';
-  var ocrScale = Math.min(1, 1800 / Math.max(cropRect.width, cropRect.height, 1));
+  // Small selections (typical speech bubbles and labels) are upscaled so
+  // Tesseract sees readable glyphs; large selections are downscaled so the
+  // OCR canvas stays bounded.
+  var ocrMaxSide = Math.max(cropRect.width, cropRect.height, 1);
+  var ocrScale = Math.min(2.5, 1800 / ocrMaxSide);
   var ocrCanvas = document.createElement('canvas');
   ocrCanvas.width = Math.max(1, Math.round(cropRect.width * ocrScale));
   ocrCanvas.height = Math.max(1, Math.round(cropRect.height * ocrScale));
   ocrCanvas.getContext('2d').drawImage(state.pageCanvas,
     cropRect.left, cropRect.top, cropRect.width, cropRect.height,
     0, 0, ocrCanvas.width, ocrCanvas.height);
-  runOcrOnCanvas(ocrCanvas, function(ocrError, recognizedText, recognizedBlocks) {
-    if (!studioCropState || studioCropState !== state) return;
-    if (readButton) readButton.disabled = false;
-    if (ocrError && !recognizedText) {
-      if (statusElement) statusElement.textContent = '❌ ' + ocrError;
-      return;
-    }
-    var readBlocks = (Array.isArray(recognizedBlocks) && recognizedBlocks.length)
-      ? recognizedBlocks
-      : splitStudioTextBlocks(recognizedText);
-    if (!readBlocks.length) {
-      if (statusElement) statusElement.textContent = 'No text was found inside the selection.';
-      return;
-    }
-    state.selectionTextBlocks = readBlocks;
-    if (state.selectionEditedContent) state.selectionEditedContent.blocks = readBlocks;
-    state.selectionTextSource = 'ocr';
-    fillStudioCropContentEditor('inside');
-    var updatedStatus = el('sd-crop-read-status');
-    if (updatedStatus) updatedStatus.textContent = '✅ ' + readBlocks.length + ' block(s) read - saved with the picture.';
-  });
+  var readContext = {
+    state: state,
+    statusElement: statusElement,
+    insideValueAtOcrStart: insideValueAtOcrStart
+  };
+  function runWholeSelectionOcr() {
+    runOcrOnCanvas(ocrCanvas, function(ocrError, recognizedText, recognizedBlocks) {
+      if (!studioCropState || studioCropState !== state) return;
+      if (ocrError && !recognizedText) {
+        if (readButton) readButton.disabled = false;
+        if (statusElement) statusElement.textContent = '❌ ' + ocrError;
+        return;
+      }
+      var readBlocks = (Array.isArray(recognizedBlocks) && recognizedBlocks.length)
+        ? recognizedBlocks
+        : splitStudioTextBlocks(recognizedText);
+      if (!readBlocks.length) {
+        applyStudioCropReadResult([], { emptyMessage: 'No text was found inside the selection.' }, readContext);
+        return;
+      }
+      var filteredRead = filterStudioCropInsideTextBlocks(readBlocks);
+      if (!filteredRead.kept.length) {
+        applyStudioCropReadResult([], {
+          emptyMessage: 'No text inside the picture was found' +
+            (filteredRead.removed > 0 ? ' (' + filteredRead.removed + ' surrounding line(s) ignored).' : '.')
+        }, readContext);
+        return;
+      }
+      applyStudioCropReadResult(filteredRead.kept, { removed: filteredRead.removed }, readContext);
+    });
+  }
+  if (!skipAiLayout) {
+    var layoutStarted = runStudioCropAiLayoutRead({
+      auto: false,
+      force: true,
+      replaceNotes: false,
+      focusInside: true,
+      source: 'button',
+      onDone: function(layoutOutcome) {
+        if (!studioCropState || studioCropState !== state) return;
+        if (layoutOutcome && layoutOutcome.handled) return;
+        if (!ocrEngineAvailable()) {
+          if (statusElement) statusElement.textContent = 'AI could not separate the text blocks; the page text layout is shown.';
+          return;
+        }
+        if (readButton) readButton.disabled = true;
+        if (statusElement) statusElement.textContent = 'AI could not separate the text blocks; reading the whole area with OCR…';
+        runWholeSelectionOcr();
+      }
+    });
+    if (layoutStarted) return;
+  }
+  runWholeSelectionOcr();
 }
-/** Live result preview of the crop. It renders through the same component as
- *  the Pictures row, so the list and the crop tool always show one layout. */
+
 function renderStudioCropResultPreview() {
   var flowContainer = el('sd-crop-doc-flow');
   if (!flowContainer) return;
@@ -22159,7 +23985,8 @@ function renderStudioCropResultPreview() {
     proseAboveAttributes: ' data-crop-edit-target="above"',
     proseBelowAttributes: ' data-crop-edit-target="below"',
     gridClass: 'sd-crop-flow-grid',
-    showEmptyProse: true
+    showEmptyProse: true,
+    showEmptyCaption: true
   });
 
   var pageChip = el('sd-crop-flow-page-chip');
@@ -22195,61 +24022,258 @@ function renderStudioCropResultPreview() {
     targetBlocks[targetIndex].classList.toggle('is-text-target',
       targetBlocks[targetIndex].getAttribute('data-crop-edit-target') === currentTextTarget);
   }
+  renderStudioCropInlineEditor(flowContainer);
   // The canvas is re-created by the render, so the crop preview is drawn again.
   drawStudioCropPreview(cropRect);
 }
 
-/** Titles of the inline editor panels behind the result preview */
-var STUDIO_CROP_EDITOR_TITLES = {
-  above: 'Edit the text above the picture',
-  inside: 'Edit the text inside the picture',
-  caption: 'Edit the caption and its position',
-  extra: 'Edit the picture notes',
-  below: 'Edit the text below the picture',
-  all: 'All texts of this picture'
-};
-
-/** Open one editor panel of the result preview (or all of them) */
-function openStudioCropBlockEditor(editTarget, extraIndex) {
-  var editor = el('sd-crop-content-editor');
-  if (!editor) return;
-  var editorMode = STUDIO_CROP_EDITOR_TITLES[editTarget] ? editTarget : 'all';
-  editor.hidden = false;
-  var editPanels = editor.querySelectorAll('[data-crop-edit-panel]');
-  for (var panelIndex = 0; panelIndex < editPanels.length; panelIndex++) {
-    var panelName = editPanels[panelIndex].getAttribute('data-crop-edit-panel');
-    editPanels[panelIndex].hidden = editorMode !== 'all' && panelName !== editorMode;
+/** Text of the block that is being edited in the preview. */
+function studioCropInlineEditorValue(editTarget, extraIndex) {
+  if (editTarget === 'extra') {
+    var noteList = el('sd-crop-related-text-list');
+    var noteRows = noteList ? noteList.querySelectorAll('[data-sd-related-row]') : [];
+    var noteRow = noteRows[extraIndex];
+    var noteField = noteRow ? noteRow.querySelector('[data-sd-related-text]') : null;
+    return noteField ? String(noteField.value || '') : '';
   }
-  var titleElement = el('sd-crop-editor-title');
-  if (titleElement) titleElement.textContent = STUDIO_CROP_EDITOR_TITLES[editorMode];
-  var flowCard = el('sd-crop-form-card');
-  if (flowCard) flowCard.classList.add('is-editing');
-
-  var focusField = null;
-  if (editorMode === 'above') focusField = el('sd-crop-edit-above');
-  else if (editorMode === 'inside') focusField = el('sd-crop-edit-inside');
-  else if (editorMode === 'caption') focusField = el('sd-crop-edit-caption');
-  else if (editorMode === 'below') focusField = el('sd-crop-edit-below');
-  else if (editorMode === 'extra') {
-    var extraRows = editor.querySelectorAll('[data-sd-related-row]');
-    if (!extraRows.length) {
-      focusField = el('sd-crop-add-related-text');
-    } else {
-      var wantedRowIndex = (typeof extraIndex === 'number' && extraIndex >= 0) ? extraIndex : extraRows.length - 1;
-      var extraRow = extraRows[Math.min(wantedRowIndex, extraRows.length - 1)];
-      focusField = extraRow ? extraRow.querySelector('[data-sd-related-text]') : null;
-    }
-  }
-  if (focusField && focusField.focus) focusField.focus();
+  var fieldIds = { above: 'sd-crop-edit-above', below: 'sd-crop-edit-below', caption: 'sd-crop-edit-caption', inside: 'sd-crop-edit-inside' };
+  var field = el(fieldIds[editTarget]);
+  return field ? String(field.value || '') : '';
 }
 
-/** Close the inline editor but keep everything typed (values stay in the form) */
-function closeStudioCropBlockEditor() {
-  var editor = el('sd-crop-content-editor');
-  if (editor) editor.hidden = true;
-  var flowCard = el('sd-crop-form-card');
-  if (flowCard) flowCard.classList.remove('is-editing');
-  // capture repaints the preview; without a picture area just repaint empty.
+/** Position of the caption or picture note being edited. */
+function studioCropInlineEditorPlacement(editTarget, extraIndex) {
+  if (editTarget === 'caption') {
+    var captionPlacementField = el('sd-crop-edit-caption-placement');
+    return normalizeStudioPictureTextPlacement(captionPlacementField ? captionPlacementField.value : 'auto');
+  }
+  if (editTarget === 'extra') {
+    var noteList = el('sd-crop-related-text-list');
+    var noteRows = noteList ? noteList.querySelectorAll('[data-sd-related-row]') : [];
+    var noteRow = noteRows[extraIndex];
+    var placementField = noteRow ? noteRow.querySelector('[data-sd-related-placement]') : null;
+    return normalizeStudioPictureTextPlacement(placementField ? placementField.value : 'auto');
+  }
+  return 'auto';
+}
+
+/** One inline editor, rendered in the same block it edits. */
+function buildStudioCropInlineEditorHtml(editTarget, extraIndex) {
+  var editorLabels = { above: '⬆ Text above', below: '⬇ Text below', caption: '💬 Caption', inside: '📝 Text inside', extra: '📌 Picture note' };
+  var editorPlaceholders = { above: 'Type the text above the picture', below: 'Type the text below the picture', caption: 'Type the caption', inside: 'Type the text inside the picture', extra: 'Type the note text' };
+  var isMultiline = editTarget === 'above' || editTarget === 'below' || editTarget === 'inside';
+  var editorValue = studioCropInlineEditorValue(editTarget, extraIndex);
+  var insideBlockCount = 0;
+  if (editTarget === 'inside') {
+    var insideBlockParts = String(editorValue || '').split(/\n\s*\n+/);
+    for (var insideBlockIndex = 0; insideBlockIndex < insideBlockParts.length; insideBlockIndex++) {
+      if (insideBlockParts[insideBlockIndex].trim()) insideBlockCount++;
+    }
+  }
+  var editorHeadHints = {
+    inside: insideBlockCount + (insideBlockCount === 1 ? ' block' : ' blocks') + ' · blank line = new block'
+  };
+  var editorHeadHint = editorHeadHints[editTarget] || 'editing';
+  var placementHtml = '';
+  if (editTarget === 'caption' || editTarget === 'extra') {
+    placementHtml = '<label class="sd-picture-inline-placement"><span>Position</span><select data-inline-edit-placement>' +
+      studioPicturePlacementOptionsHtml(studioCropInlineEditorPlacement(editTarget, extraIndex)) + '</select></label>';
+  }
+  var removeHtml = editTarget === 'extra'
+    ? '<button type="button" class="btn btn-sm btn-outline sd-picture-inline-remove" data-inline-edit-remove title="Remove this picture note">🗑</button>'
+    : '';
+  return '<div class="sd-picture-inline-editor' + (editTarget === 'inside' ? ' is-inside' : '') + '"' +
+      ' data-inline-edit-target="' + editTarget + '"' +
+      (editTarget === 'extra' ? ' data-inline-edit-extra="' + extraIndex + '"' : '') + '>' +
+    '<div class="sd-picture-inline-editor-head"><strong>' + editorLabels[editTarget] + '</strong><span>' + editorHeadHint + '</span></div>' +
+    '<div class="sd-picture-inline-editor-input" contenteditable="true" spellcheck="false" role="textbox"' +
+      ' aria-multiline="' + (isMultiline ? 'true' : 'false') + '"' +
+      ' data-inline-edit-input="' + editTarget + '"' +
+      ' data-inline-edit-multiline="' + (isMultiline ? '1' : '0') + '"' +
+      ' data-inline-edit-placeholder="' + editorPlaceholders[editTarget] + '">' + esc(editorValue) + '</div>' +
+    '<div class="sd-picture-inline-editor-actions">' + placementHtml + removeHtml +
+      '<span class="sd-picture-inline-editor-spacer"></span>' +
+      '<button type="button" class="btn btn-sm btn-outline" data-inline-edit-cancel>Cancel</button>' +
+      '<button type="button" class="btn btn-sm btn-primary" data-inline-edit-save>Done</button>' +
+    '</div>' +
+  '</div>';
+}
+
+/** Replace the clicked block with its inline editor. */
+function renderStudioCropInlineEditor(flowContainer) {
+  var state = studioCropState;
+  if (!state || !state.inlineEditor || !flowContainer) return;
+  var editTarget = state.inlineEditor.target;
+  var extraIndex = state.inlineEditor.extraIndex;
+  var targetBlock = null;
+  if (editTarget === 'above') targetBlock = flowContainer.querySelector('.sd-picture-flow-prose.is-above');
+  else if (editTarget === 'below') targetBlock = flowContainer.querySelector('.sd-picture-flow-prose.is-below');
+  else if (editTarget === 'inside') targetBlock = flowContainer.querySelector('#sd-crop-flow-inside');
+  else if (editTarget === 'caption') targetBlock = flowContainer.querySelector('[data-crop-edit-target="caption"]');
+  else if (editTarget === 'extra') targetBlock = flowContainer.querySelector('[data-crop-edit-target="extra"][data-crop-edit-extra="' + extraIndex + '"]');
+  if (!targetBlock) {
+    state.inlineEditor = null;
+    return;
+  }
+  if (editTarget === 'inside') {
+    // Text inside a picture belongs to the whole figure, not to the small
+    // image cell. Hide the badge and open a full-width editor under the
+    // figure so several OCR blocks stay comfortable to read and fix.
+    var insideEditorWrapper = document.createElement('div');
+    insideEditorWrapper.innerHTML = buildStudioCropInlineEditorHtml('inside', -1);
+    var insideEditorNode = insideEditorWrapper.firstElementChild || insideEditorWrapper.firstChild;
+    var insideFlowRoot = flowContainer.querySelector('.sd-picture-flow') || flowContainer;
+    var belowProseButton = insideFlowRoot.querySelector('.sd-picture-flow-prose.is-below');
+    // The Below prose is a button inside its own sd-flow-text-row wrapper, so
+    // insert before the wrapper (not before the button) to stay in the flow.
+    var belowProseRow = belowProseButton ? (belowProseButton.closest('.sd-flow-text-row') || belowProseButton) : null;
+    if (insideEditorNode) {
+      if (belowProseRow && belowProseRow.parentNode === insideFlowRoot) insideFlowRoot.insertBefore(insideEditorNode, belowProseRow);
+      else insideFlowRoot.appendChild(insideEditorNode);
+    }
+    targetBlock.hidden = true;
+    targetBlock.style.display = 'none';
+    return;
+  }
+  var editorRow = targetBlock.closest('.sd-flow-text-row') || targetBlock.parentNode;
+  var editorCell = targetBlock.closest('.sd-image-compose-cell');
+  if (editorRow) {
+    editorRow.classList.add('is-inline-editor-row');
+    var blockMenu = editorRow.querySelector('.sd-text-menu-btn');
+    if (blockMenu) blockMenu.hidden = true;
+  }
+  if (editorCell && editTarget !== 'inside') editorCell.classList.add('is-inline-editor-cell');
+  targetBlock.outerHTML = buildStudioCropInlineEditorHtml(editTarget, extraIndex);
+}
+
+/** Put the caret in the inline editor after the preview repaints. */
+function focusStudioCropInlineEditor() {
+  var inputElement = document.querySelector('.sd-picture-inline-editor [data-inline-edit-input]');
+  if (!inputElement) return;
+  if (inputElement.focus) inputElement.focus();
+  if (window.getSelection && inputElement.firstChild) {
+    var caretRange = document.createRange();
+    caretRange.selectNodeContents(inputElement);
+    caretRange.collapse(false);
+    var caretSelection = window.getSelection();
+    caretSelection.removeAllRanges();
+    caretSelection.addRange(caretRange);
+  }
+}
+
+/** Click a preview block: edit it in place, not in a form below. */
+function startStudioCropInlineEdit(editTarget, extraIndex) {
+  var state = studioCropState;
+  if (!state) return;
+  if (state.inlineEditor) commitStudioCropInlineEdit(false);
+  var normalizedTarget = (editTarget === 'above' || editTarget === 'below' || editTarget === 'caption' || editTarget === 'inside' || editTarget === 'extra') ? editTarget : 'above';
+  var normalizedExtraIndex = -1;
+  if (normalizedTarget === 'extra') {
+    var noteRows = el('sd-crop-related-text-list') ? el('sd-crop-related-text-list').querySelectorAll('[data-sd-related-row]') : [];
+    normalizedExtraIndex = (typeof extraIndex === 'number' && extraIndex >= 0) ? extraIndex : Math.max(0, noteRows.length - 1);
+  }
+  state.inlineEditor = { target: normalizedTarget, extraIndex: normalizedExtraIndex, isNew: false };
+  state.textTarget = normalizedTarget;
+  if (normalizedTarget === 'extra') state.textPlacement = studioCropInlineEditorPlacement('extra', normalizedExtraIndex);
+  syncStudioCropTextModeControls();
+  renderStudioCropResultPreview();
+  focusStudioCropInlineEditor();
+}
+
+/** Write the inline text back to the shared fields and close the editor. */
+function commitStudioCropInlineEdit(shouldRender) {
+  var state = studioCropState;
+  if (!state || !state.inlineEditor) return false;
+  var editTarget = state.inlineEditor.target;
+  var extraIndex = state.inlineEditor.extraIndex;
+  var editorElement = document.querySelector('.sd-picture-inline-editor');
+  if (!editorElement) { state.inlineEditor = null; return false; }
+  var inputElement = editorElement.querySelector('[data-inline-edit-input]');
+  var rawValue = inputElement ? String(inputElement.innerText || inputElement.textContent || '') : '';
+  var placementElement = editorElement.querySelector('[data-inline-edit-placement]');
+  var placementValue = normalizeStudioPictureTextPlacement(placementElement ? placementElement.value : 'auto');
+  if (editTarget === 'above' || editTarget === 'below') {
+    var contextField = el('sd-crop-edit-' + editTarget);
+    if (contextField) contextField.value = normalizeStudioPictureContextText(rawValue);
+  } else if (editTarget === 'caption') {
+    var captionField = el('sd-crop-edit-caption');
+    if (captionField) captionField.value = String(rawValue).replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+    var captionPlacementField = el('sd-crop-edit-caption-placement');
+    if (captionPlacementField) captionPlacementField.value = placementValue;
+  } else if (editTarget === 'inside') {
+    var insideField = el('sd-crop-edit-inside');
+    if (insideField) insideField.value = String(rawValue).replace(/\r\n/g, '\n').trim();
+  } else if (editTarget === 'extra') {
+    var noteList = el('sd-crop-related-text-list');
+    var noteRows = noteList ? noteList.querySelectorAll('[data-sd-related-row]') : [];
+    var noteRow = noteRows[extraIndex];
+    var noteText = String(rawValue).replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+    if (noteRow) {
+      var isUntouchedNewNote = state.inlineEditor.isNew && noteText === 'New picture note';
+      if (!noteText || isUntouchedNewNote) {
+        noteRow.remove();
+        refreshStudioRelatedTextRowLabels(noteList);
+      } else {
+        var noteField = noteRow.querySelector('[data-sd-related-text]');
+        var notePlacementField = noteRow.querySelector('[data-sd-related-placement]');
+        if (noteField) noteField.value = noteText;
+        if (notePlacementField) notePlacementField.value = placementValue;
+      }
+    }
+  }
+  state.inlineEditor = null;
+  if (shouldRender !== false) {
+    if (!captureStudioCropContentEditorState()) renderStudioCropResultPreview();
+    setStudioCropStatus('Text updated in the preview. Save this area keeps it.', 'ok');
+  }
+  return true;
+}
+
+/** Drop the inline edit and show the stored text again. */
+function cancelStudioCropInlineEdit() {
+  var state = studioCropState;
+  if (!state || !state.inlineEditor) return false;
+  var activeEdit = state.inlineEditor;
+  if (activeEdit.target === 'extra' && activeEdit.isNew) {
+    var noteList = el('sd-crop-related-text-list');
+    var noteRows = noteList ? noteList.querySelectorAll('[data-sd-related-row]') : [];
+    var noteRow = noteRows[activeEdit.extraIndex];
+    if (noteRow) noteRow.remove();
+    refreshStudioRelatedTextRowLabels(noteList);
+  }
+  state.inlineEditor = null;
+  renderStudioCropResultPreview();
+  return true;
+}
+
+/** Add a note in the preview and start editing it immediately. */
+function addStudioCropNoteInline() {
+  var state = studioCropState;
+  if (!state) return;
+  if (!studioCropSelectionPixels()) { setStudioCropStatus('Draw the picture area first.', 'warn'); return; }
+  if (state.inlineEditor) commitStudioCropInlineEdit(false);
+  var noteList = el('sd-crop-related-text-list');
+  if (!noteList) return;
+  if (!addStudioCropExtraTextFromPage('New picture note', 'auto')) return;
+  var normalizedNotes = readStudioRelatedTextRows(noteList);
+  state.inlineEditor = { target: 'extra', extraIndex: Math.max(0, normalizedNotes.length - 1), isNew: true };
+  state.textTarget = 'extra';
+  state.textPlacement = 'auto';
+  syncStudioCropTextModeControls();
+  renderStudioCropResultPreview();
+  focusStudioCropInlineEditor();
+}
+
+/** Remove the picture note that is open in the inline editor. */
+function removeStudioCropInlineNote() {
+  var state = studioCropState;
+  if (!state || !state.inlineEditor || state.inlineEditor.target !== 'extra') return;
+  var noteList = el('sd-crop-related-text-list');
+  var noteRows = noteList ? noteList.querySelectorAll('[data-sd-related-row]') : [];
+  var noteRow = noteRows[state.inlineEditor.extraIndex];
+  if (noteRow) noteRow.remove();
+  refreshStudioRelatedTextRowLabels(noteList);
+  state.inlineEditor = null;
   if (!captureStudioCropContentEditorState()) renderStudioCropResultPreview();
 }
 
@@ -22361,7 +24385,13 @@ function beginStudioCropDrag(pointerEvent) {
   var state = studioCropState;
   if (!state || !state.pageCanvas || state.busy || state.saving) return;
   if (pointerEvent.button !== undefined && pointerEvent.button !== 0 && pointerEvent.pointerType === 'mouse') return;
-  if (state.selectionMode === 'text') { beginStudioCropTextDrag(pointerEvent); return; }
+  if (state.selectionMode === 'text') {
+    // Text PDFs use the real PDF.js text layer and the browser's own
+    // selection, so the custom word-drag overlay must stay out of the way.
+    if (state.pageHasTextLayer) return;
+    beginStudioCropTextDrag(pointerEvent);
+    return;
+  }
   var pointer = studioCropPointerFractions(pointerEvent);
   if (!pointer) return;
   var handleElement = (pointerEvent.target && pointerEvent.target.closest) ? pointerEvent.target.closest('[data-crop-handle]') : null;
@@ -22470,6 +24500,7 @@ function endStudioCropDrag() {
   if (state.dragMode === 'text-new') {
     var selectedWordIndexes = state.textSelectedWordIndexes ? state.textSelectedWordIndexes.slice() : [];
     var textAnchorPoint = state.dragAnchor;
+    var textSelectionRectAtEnd = state.textSelectionRect;
     state.dragMode = '';
     state.dragAnchor = null;
     state.dragStartPointer = null;
@@ -22479,10 +24510,20 @@ function endStudioCropDrag() {
       var clickedWordIndex = studioCropTextWordIndexAtPoint(textAnchorPoint);
       if (clickedWordIndex >= 0) selectedWordIndexes = [clickedWordIndex];
     }
+    var textSelectionWidthPx = textSelectionRectAtEnd ? textSelectionRectAtEnd.width * state.pageCanvas.width : 0;
+    var textSelectionHeightPx = textSelectionRectAtEnd ? textSelectionRectAtEnd.height * state.pageCanvas.height : 0;
+    var textSelectionWasClick = !textSelectionRectAtEnd || (textSelectionWidthPx < 4 && textSelectionHeightPx < 4);
+    state.textSelectionFromLineDrag = !textSelectionWasClick && state.textSelectionGranularity !== 'word';
+    if (selectedWordIndexes.length && !textSelectionWasClick && state.textSelectionGranularity !== 'word') {
+      selectedWordIndexes = studioCropExpandWordIndexesToLines(selectedWordIndexes, textSelectionRectAtEnd);
+    }
     state.textSelectedWordIndexes = selectedWordIndexes;
+    var selectedLineCount = studioCropSelectedLineCount(selectedWordIndexes);
     var textSelectionMessage = selectedWordIndexes.length
-      ? 'Selected ' + selectedWordIndexes.length + ' word' + (selectedWordIndexes.length === 1 ? '' : 's') + '. Choose where it belongs, then click Add selected text.'
-      : 'No selectable page text found there. For a scan, use 🔍 Read picture text.';
+      ? 'Selected ' + (selectedLineCount > 1
+        ? selectedLineCount + ' text lines (' + selectedWordIndexes.length + ' words)'
+        : selectedWordIndexes.length + ' word' + (selectedWordIndexes.length === 1 ? '' : 's')) + '. Choose where it belongs, then click Add selected text.'
+      : 'No selectable page text found there. Select a text line from the PDF text layer.';
     setStudioCropStatus(textSelectionMessage, selectedWordIndexes.length ? '' : 'warn');
     renderStudioCropTextSelection();
     syncStudioCropTextModeControls();
@@ -22505,8 +24546,21 @@ function endStudioCropDrag() {
   renderStudioCropSelection();
   if (state.selection) {
     fillStudioCropContentEditor();
-    if (drewNewSelection && studioPictureAiAutoFillEnabled()) requestStudioCropAiSuggestions({ autoApply: true });
+    var autoLayoutStarted = false;
+    if (drewNewSelection) {
+      autoLayoutStarted = runStudioCropAiLayoutRead({
+        auto: true,
+        force: true,
+        replaceNotes: true,
+        focusInside: false,
+        fallbackOcr: true
+      });
+    }
+    if (!autoLayoutStarted && drewNewSelection && studioPictureAiAutoFillEnabled()) {
+      requestStudioCropAiSuggestions({ autoApply: true });
+    }
   } else {
+    resetStudioCropAiLayout(state);
     clearStudioCropContentEditorFields();
   }
 }
@@ -22514,6 +24568,7 @@ function endStudioCropDrag() {
 function goToStudioCropPage(pageNumber) {
   var state = studioCropState;
   if (!state || !state.pdfDocument || state.busy) return;
+  resetStudioCropAiLayout(state);
   var requestedPage = parseInt(pageNumber, 10);
   if (!requestedPage || requestedPage < 1 || requestedPage > state.pageTotal) {
     var pageInput = el('sd-crop-page');
@@ -22568,14 +24623,23 @@ function nextStudioCropPictureName(pageNumber) {
 /** Crop the selection, store it in the gallery and upload it to CMS storage */
 function saveStudioCropSelection() {
   var state = studioCropState;
+  if (state.aiLayoutBusy) {
+    setStudioCropStatus('Wait for AI to finish reading the picture text, then save.', 'busy');
+    return;
+  }
   if (!state || !state.pageCanvas || state.saving) return;
+  if (state.aiLayoutBusy) {
+    setStudioCropStatus('Wait for AI to finish reading the picture text, then save.', 'busy');
+    return;
+  }
   var cropRect = studioCropSelectionPixels();
   if (!cropRect || cropRect.width < STUDIO_CROP_MIN_SELECTION_PX || cropRect.height < STUDIO_CROP_MIN_SELECTION_PX) {
     tool.notify('Select an area on the page first.', 'warning');
     return;
   }
-  // The always-visible form is the source of truth for the text that will be
-  // stored with the picture.
+  // The hidden fields and the preview editor are the source of truth for the
+  // text that will be stored with the picture.
+  if (state.inlineEditor) commitStudioCropInlineEdit(false);
   captureStudioCropContentEditorState();
   var cropTextContent = studioCropTextLayerContent(cropRect);
   var editedContent = state.selectionEditedContent;
@@ -22629,12 +24693,12 @@ function saveStudioCropSelection() {
       anchorBefore: textAnchor.before,
       anchorAfter: textAnchor.after,
       anchorHeading: textAnchor.heading,
-      caption: editedContent ? editedContent.caption : textAnchor.caption,
+      caption: editedContent ? editedContent.caption : cropTextContent.caption,
       captionPlacement: editedContent ? editedContent.captionPlacement : 'auto',
       kind: detectedPictureKind,
-      relatedTexts: editedContent ? editedContent.relatedTexts : [],
-      contextBefore: editedContent ? editedContent.contextBefore : textAnchor.contextBefore,
-      contextAfter: editedContent ? editedContent.contextAfter : textAnchor.contextAfter,
+      relatedTexts: editedContent ? editedContent.relatedTexts : (cropTextContent.relatedTexts || []),
+      contextBefore: editedContent ? editedContent.contextBefore : cropTextContent.contextBefore,
+      contextAfter: editedContent ? editedContent.contextAfter : cropTextContent.contextAfter,
       contextSource: editedContent ? 'manual' : textAnchor.contextSource,
       imageTexts: cropImageTexts,
       imageTextSource: cropImageTextSource,
@@ -22680,6 +24744,7 @@ function saveStudioCropSelection() {
 /** Close everything the crop tool set up (called by closeStudioModal) */
 function teardownStudioCropTool() {
   var state = studioCropState;
+  if (state) resetStudioCropPdfTextLayerTask();
   if (state && state.pdfDocument) {
     try { state.pdfDocument.destroy(); } catch (destroyError) { /* the document may already be gone */ }
   }
@@ -29428,6 +31493,943 @@ function startCurriculumValueWatchdog() {
       }
     }
   }, pollIntervalMs);
+}
+
+var VISION_PAGE_SIZE_OPTIONS = [800, 1200, 1600, 2048, 2560, 3072, 4096];
+
+var VISION_PAGE_MAX_SIZE = 4096;
+
+var DEFAULT_REPHRASE_RULES =
+  'You are a senior instructional designer and technical writer. Turn the document given at the end of this prompt into ONE complete, self-contained study document in your own words.\n\n' +
+
+  'PART 1 - COVERAGE CONTRACT (highest priority: zero omission)\n' +
+  '- Keep, without exception: every rule, prohibition, permission, obligation and exception; every scenario, worked example and case; every number (amounts, speeds, distances, times, dates, ages, limits, percentages, ratios, points, penalties); every name, symbol, marking, sign, label and unit; every condition, hazard and special case; every warning, caution and every "must", "never", "always"; every cause-and-effect chain and every "if X, then Y"; every definition, acronym and term; every comparison and contrast; every list with all of its items, in order.\n' +
+  '- Never compress: do not summarise, merge, group or "clean up" distinct rules; no "etc.", "and so on", "..." or "[see above]"; items that look repeated are usually separate rules - keep them all; a paragraph with three ideas must become three explained points, not one bullet; no example is too small to keep.\n' +
+  '- Never truncate. A long answer is expected: the last section must be as complete as the first.\n' +
+  '- Expand only additively: one or two clarifying sentences per rule that explain the SAME rule. Never invent a rule, number, law, name, date, penalty or scenario the document does not support. If the document is ambiguous, keep it ambiguous instead of guessing with outside knowledge.\n' +
+  '- Accuracy beats elegance; completeness beats brevity.\n\n' +
+
+  'PART 2 - REWRITING RULES (a real rewrite, not a light edit)\n' +
+  '1. Rebuild every sentence: do not keep a source sentence and swap a word or two - new structure, new word order, new wording.\n' +
+  '2. Keep the meaning complete and exact: never drop, change or invent a fact, rule, definition, number, formula, date, name or technical term.\n' +
+  '3. Keep terms, names and formulas exactly as written. Quote verbatim only what must stay verbatim (law, formal definitions, direct quotations) inside <blockquote>.\n' +
+  '4. Restructure where it helps: merge or split paragraphs, reorder inside a section, turn prose into lists and lists into prose.\n' +
+  '5. Change the voice and the rhythm (active/passive, sentence length, connectors) and prefer short, clear sentences.\n' +
+  '6. Rewrite heading text too, but never lose a section or a heading level.\n' +
+  '7. Do not summarise the document away and do not shorten it; only merge real repetition.\n' +
+  '8. Give every rule its own scenario-driven explanation instead of a bare checklist line.\n' +
+  '9. Do not add examples, opinions, advice or facts that the document does not contain.\n' +
+  '10. If a sentence is short and generic, join it with the next one and rewrite the pair as one thought - never leave a stub sentence.\n' +
+  '11. Write in the same language as the document and do not mix languages, except for terms that must stay in their original form.\n\n' +
+
+  'PART 3 - ORIGINALITY AND SILENCE (the document must stand entirely on its own)\n' +
+  '- Never reveal the origin: no file name, organisation, author, publisher, book or course title, edition or website - not in the title, headings, body text, captions, alt text, ids or comments.\n' +
+  '- No provenance and no meta talk: no "based on", "adapted from", "compiled from", "source", "according to", and no sentence explaining where the content came from. No disclaimers about advice or accuracy unless the document itself contains them.\n' +
+  '- No external links, QR codes, promotional text or calls to action.\n' +
+  '- Standard terms, official denominations, laws and definitions stay exact; rephrase the explanation around them and never rename a regulated term.\n' +
+  '- Do not reuse a distinctive phrase, metaphor, coined label or example wording from the document when a plain alternative exists.\n\n' +
+
+  'PART 4 - DOCUMENT SHAPE\n' +
+  '- Start with ONE <h1> naming the subject in your own words: neutral, descriptive, never the origin.\n' +
+  '- If the document has four or more major parts, follow the <h1> with a short contents list (<nav><ol><li><a href="#id">...</a></li></ol></nav>) and give every linked <h2> a matching unique id.\n' +
+  '- <h2> for major parts, <h3> for topics, <h4> only for fine detail. Never skip a level and never leave a heading without content.\n' +
+  '- Mirror the document\'s own logic and order of ideas. Open each major section with two to four sentences of plain-language overview, then the full detail - the overview never replaces the detail.\n' +
+  '- Turn dense numeric or comparative content into a real <table> with <caption> and <thead>; the prose stays as well.\n' +
+  '- Use <dl> for definitions, <ul>/<ol> for lists and <strong>/<em> sparingly. Use <blockquote> for a key rule, warning or exception worth calling out, but the same rule must also appear in the body text.\n' +
+  '- Optional: end with a short "Quick reference" list restating the rules in compressed form. It is an addition, never a replacement.\n\n' +
+
+  'PART 5 - SILENT SELF-CHECK (do not print it)\n' +
+  '- Enumerate every heading, bullet, rule, number and warning of the document, map each one to a section of your output, then re-read the document and add whatever is missing.\n' +
+  '- Confirm: nothing was summarised away, no sentence is copied or lightly reworded, no origin is named, and the last section is as complete as the first.';
+
+var DEFAULT_IMAGE_REGEN_RULES =
+  'You redraw a reference picture so this course owns a NEW original artwork of the same teaching subject.\n\n' +
+
+  'PART 1 - THE SUBJECT MUST STAY THE SAME (fidelity)\n' +
+  '- Keep the teaching purpose and the message: the new picture explains exactly the same thing as the reference.\n' +
+  '- Keep every object that carries meaning: the same parts, the same relationships, the same sequence or layout logic, the same quantities and proportions that matter.\n' +
+  '- Keep every label, number, symbol, unit and abbreviation EXACTLY as written, re-set in a new typography. Never invent, correct or translate a label; never add explanatory sentences.\n' +
+  '- Keep the orientation (portrait stays portrait, landscape stays landscape) and the reference aspect ratio.\n' +
+  '- If the reference is a photo, produce a NEW original photograph-like image of the same subject; if it is a drawing, diagram, chart, map or illustration, produce a new one of the same kind.\n' +
+  '- A reader who knows the reference must still recognise the same subject, the same labels and the same teaching point.\n\n' +
+
+  'PART 2 - THE ARTWORK MUST BE CLEARLY DIFFERENT (originality)\n' +
+  '- Redraw from scratch. Do not trace, crop, recolour, filter or lightly retouch the reference, and do not reproduce its exact outlines.\n' +
+  '- Change the composition: new arrangement, new viewing angle or framing, new spacing, new background.\n' +
+  '- Change the visual language: new palette, new line weight, new shapes, new shading, new icon style.\n' +
+  '- Change every decorative and non-meaningful element completely (backgrounds, frames, ornaments, texture, lighting) and replace it with your own design.\n' +
+  '- The difference must be visible at a glance, not only in the pixels: a side-by-side comparison must show two different pictures of the same subject.\n' +
+  '- Keep the informative content identical while the artwork is unmistakably new.\n\n' +
+
+  'PART 3 - NEVER CARRY OVER RIGHTS-PROTECTED MATERIAL\n' +
+  '- No logos, brand marks, trademarks, product packaging or trade dress; replace a brand mark with a neutral generic shape or a plain word.\n' +
+  '- No watermarks, signatures, ownership stamps, copyright notices, QR codes or URLs.\n' +
+  '- No copyrighted characters, mascots, cartoon or film figures, celebrity or recognisable real-person likeness.\n' +
+  '- No identifiable school, club, company or team emblem; use neutral equivalents.\n' +
+  '- Do not imitate a named artist, studio or one specific existing illustration style.\n' +
+  '- If a person appears, show an anonymous, generic person.\n\n' +
+
+  'PART 4 - QUALITY FOR LEARNING MATERIAL\n' +
+  '- Clean, professional educational illustration; high contrast; readable at print size and on a phone.\n' +
+  '- Text must be spelled correctly, horizontal and large enough to read; no decorative or distorted lettering.\n' +
+  '- Plain white or transparent background unless the background itself carries meaning.\n' +
+  '- One single picture, full frame, no collage of unrelated images, no mockup frames, no drop shadow behind the canvas.\n' +
+  '- No border unless the reference has one, and then a new simple border.\n\n' +
+
+  'PART 5 - SILENT SELF-CHECK (do not print it)\n' +
+  '- Compare with the reference: same subject, same labels, same teaching point?\n' +
+  '- Is the artwork visibly different in composition, style and palette?\n' +
+  '- Any logo, watermark, signature, brand, copyrighted character or celebrity? Remove it.\n' +
+  '- Is every label spelled exactly as in the reference and readable?';
+
+var IMAGE_REGENERATION_SAFETY_CONTRACT =
+  'MANDATORY OUTPUT CONTRACT (always applied): produce ONE new original picture that teaches the same subject as the reference, redrawn - never copied, traced or closely imitated. ' +
+  'Keep the reference aspect ratio and every label, number and symbol exactly as written. ' +
+  'Add no logo, brand, trademark, watermark, signature, QR code, copyrighted character, celebrity likeness or extra explanatory text. ' +
+  'Answer with the finished picture only.';
+
+var IMAGE_PICTURE_CONTEXT_RULES =
+  'HOW TO USE THIS CONTEXT:\n' +
+  '- The redraw shows ONLY the subject of the reference picture and the words that are printed INSIDE it; everything else in this context is drawn around the figure by the document.\n' +
+  '- Never render the caption, the picture notes, the body explanations or the rich HTML layout as text inside the picture.\n' +
+  '- Use the caption, the picture notes and the explanations to understand the teaching point: the new artwork must make that point obvious and keep the same relationships between the parts.\n' +
+  '- Reproduce every inside label exactly - spelling, case, numbers, units and their order. Never invent a label that is not in this context.\n' +
+  '- When the context compares panels, options or stages, keep the same count and the same layout logic.\n' +
+  '- Do not add a title, a caption, a legend explanation or any sentence that is not part of the inside text.';
+
+var STUDIO_CROP_EDITOR_TITLES = {
+  above: 'Edit the text above the picture',
+  inside: 'Edit the text inside the picture',
+  caption: 'Edit the caption and its position',
+  extra: 'Edit the picture notes',
+  below: 'Edit the text below the picture',
+  all: 'All texts of this picture'
+};
+
+function normalizeStudioAiCompareText(rawText) {
+  return String(rawText || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function findStudioPageLineForText(pageLines, noteText) {
+  var wantedText = normalizeStudioAiCompareText(noteText);
+  if (!wantedText || !pageLines || !pageLines.length) return null;
+  var bestLine = null;
+  var bestLength = 0;
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var pageLine = pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var normalizedLine = normalizeStudioAiCompareText(pageLine.text);
+    if (!normalizedLine) continue;
+    if (normalizedLine === wantedText) return pageLine;
+    if (normalizedLine.length >= 6 &&
+        (normalizedLine.indexOf(wantedText) !== -1 || wantedText.indexOf(normalizedLine) !== -1) &&
+        normalizedLine.length > bestLength) {
+      bestLine = pageLine;
+      bestLength = normalizedLine.length;
+    }
+  }
+  return bestLine;
+}
+
+function visionRegionConfidence(visionRegion) {
+  var confidenceValue = Number(visionRegion ? visionRegion.confidence : NaN);
+  if (!isFinite(confidenceValue) || confidenceValue <= 0) return 0.6;
+  return confidenceValue > 1 ? 1 : confidenceValue;
+}
+
+function visionRegionRelatedTexts(visionRegion, pageLines, pictureRect) {
+  if (!visionRegion) return [];
+  var rawNotes = Array.isArray(visionRegion.notes) ? visionRegion.notes
+    : (Array.isArray(visionRegion.relatedTexts) ? visionRegion.relatedTexts : []);
+  var relatedTexts = [];
+  for (var noteIndex = 0; noteIndex < rawNotes.length; noteIndex++) {
+    var rawNote = rawNotes[noteIndex];
+    var noteText = String((rawNote && typeof rawNote === 'object') ? (rawNote.text || '') : (rawNote || ''))
+      .replace(/\s+/g, ' ').trim();
+    if (!noteText) continue;
+    var placementValue = normalizeStudioPictureTextPlacement(rawNote && rawNote.placement);
+    if (placementValue === 'auto' && pictureRect && pageLines && pageLines.length) {
+      var matchedLine = findStudioPageLineForText(pageLines, noteText);
+      if (matchedLine) placementValue = studioPlacementForLineRelativeToRect(matchedLine, pictureRect);
+    }
+    relatedTexts.push({ text: noteText, placement: placementValue });
+  }
+  return normalizeStudioPictureRelatedTexts(relatedTexts);
+}
+
+function parseStudioAiJsonPayload(rawAnswer, expectedType) {
+  var answerText = String(rawAnswer || '').replace(/^\uFEFF/, '').trim();
+  if (!answerText) return null;
+  var openCharacter = expectedType === 'array' ? '[' : '{';
+  var closeCharacter = expectedType === 'array' ? ']' : '}';
+  var startIndex = answerText.indexOf(openCharacter);
+  var endIndex = answerText.lastIndexOf(closeCharacter);
+  if (startIndex < 0 || endIndex <= startIndex) return null;
+  var jsonText = answerText.substring(startIndex, endIndex + 1);
+  try {
+    var parsedPayload = JSON.parse(jsonText);
+    if (expectedType === 'array' && !Array.isArray(parsedPayload)) return null;
+    if (expectedType !== 'array' && (!parsedPayload || typeof parsedPayload !== 'object' || Array.isArray(parsedPayload))) return null;
+    return parsedPayload;
+  } catch (parseError) {
+    return null;
+  }
+}
+
+function requestStudioAiJson(promptText, expectedType, onDone) {
+  if (!aiTextChannelAvailable()) { onDone('not_configured', null, null); return; }
+  var fullAnswer = '';
+  var answerFinished = false;
+  function finishRequest(errorCode, errorInfo) {
+    if (answerFinished) return;
+    answerFinished = true;
+    if (errorCode) { onDone(errorCode, null, errorInfo || null); return; }
+    var parsedPayload = parseStudioAiJsonPayload(fullAnswer, expectedType);
+    if (!parsedPayload) {
+      console.warn('[STUDIO:AI] the answer was not usable JSON: ' + String(fullAnswer).substring(0, 200));
+      onDone('invalid_json', null, null);
+      return;
+    }
+    onDone(null, parsedPayload, null);
+  }
+  try {
+    tool.requestAIStream(promptText, null, {
+      onToken: function(token) { fullAnswer += String(token || ''); },
+      onComplete: function() { finishRequest(null, null); },
+      onError: function(errorCode, errorInfo) { finishRequest(errorCode || 'model_error', errorInfo); }
+    });
+  } catch (callError) {
+    console.warn('[STUDIO:AI] requestAIStream threw:', callError);
+    finishRequest('internal_error', null);
+  }
+}
+
+function collectStudioCropAiCandidates(cropRect) {
+  var state = studioCropState;
+  var candidates = [];
+  if (!state || !state.pageLines || !state.pageLines.length || !cropRect) return candidates;
+  var verticalWindow = Math.max(80, Math.round(cropRect.height * 0.9));
+  var horizontalWindow = Math.max(60, Math.round(cropRect.width * 0.4));
+  var cropRight = cropRect.left + cropRect.width;
+  var cropBottom = cropRect.top + cropRect.height;
+  var collected = [];
+  for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
+    var pageLine = state.pageLines[lineIndex];
+    if (!pageLine || !pageLine.text) continue;
+    var lineRight = (typeof pageLine.right === 'number') ? pageLine.right : pageLine.left + 1;
+    var lineBottom = (typeof pageLine.bottom === 'number') ? pageLine.bottom : pageLine.top + 1;
+    var lineCenterX = (pageLine.left + lineRight) / 2;
+    var lineCenterY = (pageLine.top + lineBottom) / 2;
+    if (lineCenterX < cropRect.left - horizontalWindow || lineCenterX > cropRight + horizontalWindow) continue;
+    if (lineCenterY < cropRect.top - verticalWindow || lineCenterY > cropBottom + verticalWindow) continue;
+    var lineArea = Math.max(1, (lineRight - pageLine.left) * (lineBottom - pageLine.top));
+    var overlapRatio = studioLineRectOverlapArea(pageLine, cropRect) / lineArea;
+    var zone = '';
+    if (overlapRatio >= 0.6) zone = 'inside';
+    else if (lineBottom <= cropRect.top + 6) zone = 'above';
+    else if (pageLine.top >= cropBottom - 6) zone = 'below';
+    else if (lineRight <= cropRect.left + 6) zone = 'left';
+    else if (pageLine.left >= cropRight - 6) zone = 'right';
+    else if (overlapRatio >= 0.15) zone = 'inside';
+    else continue;
+    var distanceX = Math.max(0, Math.max(cropRect.left - lineRight, pageLine.left - cropRight));
+    var distanceY = Math.max(0, Math.max(cropRect.top - lineBottom, pageLine.top - cropBottom));
+    collected.push({
+      pageLine: pageLine,
+      zone: zone,
+      placementHint: studioPlacementForLineRelativeToRect(pageLine, cropRect),
+      distance: Math.round(Math.sqrt(distanceX * distanceX + distanceY * distanceY))
+    });
+  }
+  collected.sort(function(firstCandidate, secondCandidate) {
+    if (firstCandidate.zone === 'inside' && secondCandidate.zone !== 'inside') return -1;
+    if (secondCandidate.zone === 'inside' && firstCandidate.zone !== 'inside') return 1;
+    return firstCandidate.distance - secondCandidate.distance;
+  });
+  var totalCharacters = 0;
+  for (var candidateIndex = 0; candidateIndex < collected.length && candidates.length < STUDIO_CROP_AI_CANDIDATE_LIMIT; candidateIndex++) {
+    var candidateText = String(collected[candidateIndex].pageLine.text).replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+    if (!candidateText) continue;
+    if (totalCharacters + candidateText.length > STUDIO_CROP_AI_CANDIDATE_TEXT_LIMIT) break;
+    totalCharacters += candidateText.length;
+    candidates.push({
+      id: 'line-' + (candidates.length + 1),
+      text: candidateText,
+      zone: collected[candidateIndex].zone,
+      placementHint: collected[candidateIndex].placementHint,
+      top: Number(collected[candidateIndex].pageLine.top) || 0,
+      left: Number(collected[candidateIndex].pageLine.left) || 0
+    });
+  }
+  return candidates;
+}
+
+function buildStudioCropAiPrompt(candidates, pageNumber) {
+  var candidateLines = [];
+  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    var candidate = candidates[candidateIndex];
+    candidateLines.push(candidate.id + ' [' + candidate.zone +
+      (candidate.placementHint !== 'auto' ? ' | ' + candidate.placementHint : '') + '] "' + candidate.text + '"');
+  }
+  return 'You are processing an EXISTING page of a document: the author has cropped ONE picture on page ' + pageNumber + ' and must attach the page lines that belong to it.\n' +
+    'Classify the page lines below. NEVER write, retype, translate, shorten or improve text: answer with line ids only.\n' +
+    'Targets:\n' +
+    '- caption: the printed line that names or describes THIS picture (often starts with Figure or Table).\n' +
+    '- note: a short printed label, connector (for example "or") or remark that sits BESIDE the picture, outside it.\n' +
+    '- above: body prose that introduces the picture and stays in the flow before it.\n' +
+    '- below: body prose that continues after the picture.\n' +
+    '- inside: words printed inside the picture pixels (chart labels, signs, speech bubbles).\n' +
+    'Rules: use ONLY the ids below. Never repeat an id. A caption is never also above, below, inside or a note. Leave a list empty when no line fits, and omit a line when you are unsure.\n' +
+    'Positions: auto, top-left, top-center, top-right, left-top, left-center, left-bottom, right-top, right-center, right-bottom, bottom-left, bottom-center, bottom-right.\n' +
+    'Answer with ONLY this JSON (no markdown, no explanation):\n' +
+    '{"caption":"line-4","captionPlacement":"bottom-center","notes":[{"line":"line-7","placement":"left-center"}],"above":["line-1","line-2"],"below":["line-9"],"inside":[],"confidence":0.0}\n' +
+    'confidence is 0..1 for the whole answer.\n\n' +
+    'PAGE ' + pageNumber + ' LINES (' + candidates.length + '):\n' + candidateLines.join('\n');
+}
+
+function parseStudioCropAiSuggestion(rawPayload, candidates) {
+  var candidateById = {};
+  for (var candidateIndex = 0; candidateIndex < candidates.length; candidateIndex++) {
+    candidateById[candidates[candidateIndex].id] = candidates[candidateIndex];
+  }
+  var usedLineIds = {};
+  function resolveLineId(rawLineId) {
+    if (rawLineId === undefined || rawLineId === null) return '';
+    var lineId = String(rawLineId).trim().toLowerCase();
+    if (!lineId) return '';
+    if (lineId.indexOf('line-') !== 0) {
+      var numericId = parseInt(lineId.replace(/[^0-9]/g, ''), 10);
+      if (!numericId) return '';
+      lineId = 'line-' + numericId;
+    }
+    if (!candidateById[lineId]) return '';
+    if (usedLineIds[lineId]) return '';
+    usedLineIds[lineId] = true;
+    return lineId;
+  }
+  function resolveLineList(rawList) {
+    var resolvedLines = [];
+    if (!Array.isArray(rawList)) return resolvedLines;
+    for (var listIndex = 0; listIndex < rawList.length; listIndex++) {
+      var resolvedId = resolveLineId(rawList[listIndex]);
+      if (resolvedId) resolvedLines.push(candidateById[resolvedId]);
+    }
+    // Paragraphs are joined in PAGE reading order, whatever order the model
+    // listed the ids in (the prompt sorts candidates by distance, not flow).
+    resolvedLines.sort(function(firstLine, secondLine) {
+      if (Math.abs(firstLine.top - secondLine.top) > 3) return firstLine.top - secondLine.top;
+      return firstLine.left - secondLine.left;
+    });
+    return resolvedLines;
+  }
+  function joinLineTexts(resolvedLines, separator) {
+    var textParts = [];
+    for (var lineIndex = 0; lineIndex < resolvedLines.length; lineIndex++) textParts.push(resolvedLines[lineIndex].text);
+    return textParts.join(separator);
+  }
+  var payload = rawPayload || {};
+  var captionId = resolveLineId(payload.caption);
+  var captionCandidate = captionId ? candidateById[captionId] : null;
+  var captionText = captionCandidate ? captionCandidate.text : '';
+  var captionPlacement = normalizeStudioPictureTextPlacement(payload.captionPlacement);
+  if (captionText && captionPlacement === 'auto' && captionCandidate) captionPlacement = captionCandidate.placementHint;
+  var notes = [];
+  var rawNotes = Array.isArray(payload.notes) ? payload.notes : [];
+  for (var noteIndex = 0; noteIndex < rawNotes.length && notes.length < STUDIO_PICTURE_RELATED_TEXT_LIMIT; noteIndex++) {
+    var rawNote = rawNotes[noteIndex];
+    var noteLineId = resolveLineId((rawNote && typeof rawNote === 'object') ? (rawNote.line || rawNote.id) : rawNote);
+    if (!noteLineId) continue;
+    var noteCandidate = candidateById[noteLineId];
+    var notePlacement = normalizeStudioPictureTextPlacement(rawNote && rawNote.placement);
+    if (notePlacement === 'auto') notePlacement = noteCandidate.placementHint;
+    notes.push({ text: noteCandidate.text, placement: notePlacement });
+  }
+  var aboveText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.above), ' '));
+  var belowText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.below), ' '));
+  var insideText = splitStudioTextBlocks(joinLineTexts(resolveLineList(payload.inside), '\n')).join('\n\n');
+  var confidenceValue = Number(payload.confidence);
+  if (!isFinite(confidenceValue) || confidenceValue < 0) confidenceValue = 0.5;
+  if (confidenceValue > 1) confidenceValue = 1;
+  var chips = [];
+  if (captionText) chips.push({ target: 'caption', text: captionText, placement: captionPlacement, applied: false, blocked: false });
+  for (var noteChipIndex = 0; noteChipIndex < notes.length; noteChipIndex++) {
+    chips.push({ target: 'note', text: notes[noteChipIndex].text, placement: notes[noteChipIndex].placement, applied: false, blocked: false });
+  }
+  if (aboveText) chips.push({ target: 'above', text: aboveText, placement: 'auto', applied: false, blocked: false });
+  if (belowText) chips.push({ target: 'below', text: belowText, placement: 'auto', applied: false, blocked: false });
+  if (insideText) chips.push({ target: 'inside', text: insideText, placement: 'auto', applied: false, blocked: false });
+  return {
+    caption: captionText,
+    captionPlacement: captionPlacement,
+    notes: notes,
+    aboveText: aboveText,
+    belowText: belowText,
+    insideText: insideText,
+    confidence: confidenceValue,
+    chips: chips
+  };
+}
+
+function studioCropAiChipTargetLabel(chipTarget) {
+  if (chipTarget === 'caption') return 'Caption';
+  if (chipTarget === 'note') return 'Picture note';
+  if (chipTarget === 'above') return 'Above';
+  if (chipTarget === 'below') return 'Below';
+  if (chipTarget === 'inside') return 'Inside';
+  return 'Text';
+}
+
+function applyStudioCropAiChip(suggestion, chipIndex, forceWrite, skipSync) {
+  var state = studioCropState;
+  var chip = suggestion && suggestion.chips ? suggestion.chips[chipIndex] : null;
+  if (!state || !chip || chip.applied || chip.blocked) return false;
+  if (chip.target === 'caption') {
+    var captionInput = el('sd-crop-edit-caption');
+    if (!captionInput) return false;
+    if (!forceWrite && String(captionInput.value || '').trim()) { chip.blocked = true; return false; }
+    captionInput.value = chip.text;
+    var captionPlacementInput = el('sd-crop-edit-caption-placement');
+    if (captionPlacementInput && (forceWrite || !captionPlacementInput.value || captionPlacementInput.value === 'auto')) {
+      captionPlacementInput.value = normalizeStudioPictureTextPlacement(chip.placement);
+    }
+    chip.applied = true;
+  } else if (chip.target === 'note') {
+    var noteList = el('sd-crop-related-text-list');
+    if (!noteList) return false;
+    var currentNotes = readStudioRelatedTextRows(noteList);
+    var noteAlreadyThere = false;
+    for (var noteIndex = 0; noteIndex < currentNotes.length; noteIndex++) {
+      if (normalizeStudioAiCompareText(currentNotes[noteIndex].text) === normalizeStudioAiCompareText(chip.text)) noteAlreadyThere = true;
+    }
+    if (noteAlreadyThere) { chip.blocked = true; return false; }
+    currentNotes.push({ text: chip.text, placement: chip.placement });
+    renderStudioRelatedTextRows(noteList, currentNotes);
+    chip.applied = true;
+  } else {
+    var fieldIds = { above: 'sd-crop-edit-above', below: 'sd-crop-edit-below', inside: 'sd-crop-edit-inside' };
+    var targetField = el(fieldIds[chip.target]);
+    if (!targetField) return false;
+    if (!forceWrite && String(targetField.value || '').trim()) { chip.blocked = true; return false; }
+    targetField.value = chip.text;
+    chip.applied = true;
+  }
+  if (!skipSync) captureStudioCropContentEditorState();
+  return true;
+}
+
+function applyStudioCropAiSuggestion(suggestion, options) {
+  if (!suggestion || !suggestion.chips || !suggestion.chips.length) return 0;
+  var minimumConfidence = (options && typeof options.minConfidence === 'number') ? options.minConfidence : 0;
+  if (suggestion.confidence < minimumConfidence) return 0;
+  var appliedCount = 0;
+  for (var chipIndex = 0; chipIndex < suggestion.chips.length; chipIndex++) {
+    if (applyStudioCropAiChip(suggestion, chipIndex, false, true)) appliedCount++;
+  }
+  if (appliedCount) captureStudioCropContentEditorState();
+  return appliedCount;
+}
+
+function renderStudioCropAiTray(suggestion) {
+  var tray = el('sd-crop-ai-tray');
+  if (!tray) return;
+  if (!suggestion || !suggestion.chips || !suggestion.chips.length) {
+    tray.hidden = true;
+    tray.innerHTML = '';
+    return;
+  }
+  var chipsHtml = '';
+  for (var chipIndex = 0; chipIndex < suggestion.chips.length; chipIndex++) {
+    var chip = suggestion.chips[chipIndex];
+    var chipClass = 'sd-ai-chip';
+    if (chip.applied) chipClass += ' is-applied';
+    if (chip.blocked) chipClass += ' is-skipped';
+    var chipTitle = chip.applied
+      ? 'Added to the form - Save keeps it with the picture'
+      : (chip.blocked ? 'That field already has text; the author text is kept' : 'Click to add this exact page text');
+    chipsHtml += '<button type="button" class="' + chipClass + '" data-sd-ai-chip="' + chipIndex + '"' +
+      (chip.applied ? ' disabled' : '') + ' title="' + esc(chipTitle) + '">' +
+      '<span class="sd-ai-chip-target">' + esc(studioCropAiChipTargetLabel(chip.target)) + '</span>' +
+      '<span class="sd-ai-chip-text">' + esc(String(chip.text).substring(0, STUDIO_CROP_AI_CHIP_TEXT_LIMIT)) + '</span>' +
+      (chip.target === 'note' ? '<span class="sd-ai-chip-code">' + esc(studioPicturePlacementCode(chip.placement)) + '</span>' : '') +
+    '</button>';
+  }
+  tray.innerHTML =
+    '<div class="sd-ai-tray-head">' +
+      '<strong>✨ Suggested texts</strong>' +
+      '<span>' + suggestion.chips.length + ' suggestion(s) · confidence ' + Math.round(suggestion.confidence * 100) + '%</span>' +
+      '<button type="button" class="sd-mini-btn" id="sd-crop-ai-dismiss" title="Hide the suggestions">✕</button>' +
+    '</div>' +
+    '<div class="sd-ai-chips">' + chipsHtml + '</div>' +
+    '<div class="sd-ai-tray-hint">The AI only classifies lines that are already printed on the page; it never writes new text. Click a suggestion to add that exact text, then press Save.</div>';
+  tray.hidden = false;
+}
+
+/** One status line for the AI suggestion tray. The CSS classes is-working,
+ *  is-ok and is-warn already style the banner. */
+function setStudioCropAiStatus(message, stateName) {
+  var statusElement = el('sd-crop-ai-status');
+  if (!statusElement) return;
+  statusElement.textContent = message || '';
+  statusElement.className = 'sd-crop-ai-status' + (stateName ? ' is-' + stateName : '');
+}
+
+function resetStudioCropAiSuggestions() {
+  if (!studioCropState) return;
+  studioCropState.aiSuggestion = null;
+  studioCropState.aiRequestToken = (studioCropState.aiRequestToken || 0) + 1;
+  var tray = el('sd-crop-ai-tray');
+  if (tray) { tray.hidden = true; tray.innerHTML = ''; }
+  var statusElement = el('sd-crop-ai-status');
+  if (statusElement) statusElement.textContent = '';
+  var suggestButton = el('sd-crop-ai-suggest');
+  if (suggestButton) suggestButton.disabled = false;
+}
+
+function requestStudioCropAiSuggestions(options) {
+  var requestOptions = options || {};
+  var state = studioCropState;
+  var statusElement = el('sd-crop-ai-status');
+  var suggestButton = el('sd-crop-ai-suggest');
+  if (!state || !state.pageCanvas) {
+    if (statusElement) statusElement.textContent = 'Draw the picture area first.';
+    return;
+  }
+  var cropRect = studioCropSelectionPixels();
+  if (!cropRect) {
+    if (statusElement) statusElement.textContent = 'Draw the picture area first.';
+    return;
+  }
+  if (!aiTextChannelAvailable()) {
+    if (statusElement) statusElement.textContent = 'AI is switched off for this tool (allowAI must be on).';
+    return;
+  }
+  var candidates = collectStudioCropAiCandidates(cropRect);
+  if (!candidates.length) {
+    if (statusElement) statusElement.textContent = 'No page text around this area. On a scanned page use 🔍 Read picture text (OCR) instead.';
+    return;
+  }
+  var requestToken = (state.aiRequestToken || 0) + 1;
+  state.aiRequestToken = requestToken;
+  if (suggestButton) suggestButton.disabled = true;
+  if (statusElement) statusElement.textContent = '⏳ Asking AI to classify ' + candidates.length + ' page line(s)…';
+  requestStudioAiJson(buildStudioCropAiPrompt(candidates, state.pageNumber), 'object', function(errorCode, payload, errorInfo) {
+    if (!studioCropState || studioCropState !== state || state.aiRequestToken !== requestToken) return;
+    if (suggestButton) suggestButton.disabled = false;
+    if (errorCode) {
+      var failureText = errorCode === 'invalid_json'
+        ? 'the AI answer was not the expected JSON. Try again.'
+        : describeAiChannelFailure(errorCode, errorInfo);
+      if (statusElement) statusElement.textContent = '❌ ' + failureText;
+      console.warn('[STUDIO:AI] picture text classification failed: ' + errorCode + describeAiErrorDetails(errorCode, errorInfo));
+      return;
+    }
+    var suggestion = parseStudioCropAiSuggestion(payload, candidates);
+    if (!suggestion.chips.length) {
+      if (statusElement) statusElement.textContent = 'AI found no page line that belongs to this picture.';
+      return;
+    }
+    state.aiSuggestion = suggestion;
+    var shouldAutoApply = requestOptions.autoApply === true || studioPictureAiAutoFillEnabled();
+    var appliedCount = 0;
+    if (shouldAutoApply) appliedCount = applyStudioCropAiSuggestion(suggestion, { minConfidence: STUDIO_CROP_AI_AUTO_CONFIDENCE });
+    renderStudioCropAiTray(suggestion);
+    if (statusElement) {
+      if (!shouldAutoApply) {
+        statusElement.textContent = '✅ ' + suggestion.chips.length + ' suggestion(s) ready - click the ones that belong to the picture.';
+      } else if (appliedCount > 0) {
+        statusElement.textContent = '✅ Filled ' + appliedCount + ' empty field(s) from AI (confidence ' +
+          Math.round(suggestion.confidence * 100) + '%). Review the preview, then Save.';
+      } else if (suggestion.confidence < STUDIO_CROP_AI_AUTO_CONFIDENCE) {
+        statusElement.textContent = 'ℹ️ Confidence ' + Math.round(suggestion.confidence * 100) + '% is below ' +
+          Math.round(STUDIO_CROP_AI_AUTO_CONFIDENCE * 100) + '% - nothing was filled. Click a suggestion to use it.';
+      } else {
+        statusElement.textContent = 'ℹ️ The fields already have text, so nothing was replaced. Click a suggestion to inspect it.';
+      }
+    }
+  });
+}
+
+function readStudioPictureEditorTextsForQa() {
+  var captionField = el('sd-pic-edit-caption');
+  var captionPlacementField = el('sd-pic-edit-caption-placement');
+  var aboveField = el('sd-pic-edit-above');
+  var belowField = el('sd-pic-edit-below');
+  var insideField = el('sd-pic-edit-inside');
+  return {
+    caption: captionField ? String(captionField.value || '').trim().substring(0, 300) : '',
+    captionPlacement: normalizeStudioPictureTextPlacement(captionPlacementField ? captionPlacementField.value : 'auto'),
+    above: normalizeStudioPictureContextText(aboveField ? aboveField.value : ''),
+    below: normalizeStudioPictureContextText(belowField ? belowField.value : ''),
+    notes: readStudioRelatedTextRows(el('sd-pic-edit-extras')),
+    insideBlocks: splitStudioTextBlocks(insideField ? insideField.value : '')
+  };
+}
+
+function buildStudioPictureQaPrompt(pictureTexts) {
+  var noteParts = [];
+  for (var noteIndex = 0; noteIndex < pictureTexts.notes.length; noteIndex++) {
+    noteParts.push('"' + String(pictureTexts.notes[noteIndex].text).substring(0, 300) + '" [' +
+      studioPicturePlacementLabel(pictureTexts.notes[noteIndex].placement).toLowerCase() + ']');
+  }
+  var insideParts = [];
+  for (var insideIndex = 0; insideIndex < pictureTexts.insideBlocks.length; insideIndex++) {
+    insideParts.push('"' + String(pictureTexts.insideBlocks[insideIndex]).substring(0, 300) + '"');
+  }
+  return 'You are checking the text recorded for ONE picture in a teaching document. The picture is already placed; catch inconsistencies, do not write content.\n' +
+    'Check in this order:\n' +
+    '1. The caption must not be repeated word-for-word in the text above, the text below or a picture note.\n' +
+    '2. Text printed INSIDE the picture must not repeat the caption.\n' +
+    '3. A picture note that reads like a second caption belongs in the caption; a note position must match its wording (left/right/top/bottom).\n' +
+    '4. Text above must introduce the picture and text below must continue it; a pure caption in either field is misplaced.\n' +
+    '5. Report a missing caption only when the document clearly needs one.\n' +
+    'Never quote more than 12 words, never rewrite the text, and do not invent content. Return [] when nothing is wrong, at most ' + STUDIO_PICTURE_AI_ISSUE_LIMIT + ' issues.\n' +
+    'Answer with ONLY this JSON: {"issues":[{"problem":"short label","detail":"what is wrong and where","suggestion":"what the author should change"}]}\n\n' +
+    'RECORDED PICTURE TEXT (may be unsaved):\n' +
+    'caption: "' + pictureTexts.caption + '"\n' +
+    'caption position: ' + pictureTexts.captionPlacement + '\n' +
+    'text above: "' + pictureTexts.above + '"\n' +
+    'text below: "' + pictureTexts.below + '"\n' +
+    'picture notes: ' + (noteParts.length ? noteParts.join(' || ') : 'none') + '\n' +
+    'text inside: ' + (insideParts.length ? insideParts.join(' || ') : 'none');
+}
+
+function renderStudioPictureQaResult(issues, errorMessage) {
+  var resultElement = el('sd-pic-edit-qa-result');
+  if (!resultElement) return;
+  if (errorMessage) {
+    resultElement.innerHTML = '<div class="sd-ai-qa-line is-bad">❌ ' + esc(errorMessage) + '</div>';
+    return;
+  }
+  if (!issues || !issues.length) {
+    resultElement.innerHTML = '<div class="sd-ai-qa-line is-good">✅ No text problem found.</div>';
+    return;
+  }
+  var issuesHtml = '';
+  for (var issueIndex = 0; issueIndex < issues.length; issueIndex++) {
+    var issue = issues[issueIndex] || {};
+    var problemText = String(issue.problem || 'Problem').substring(0, 140);
+    var detailText = String(issue.detail || '').substring(0, 400);
+    var suggestionText = String(issue.suggestion || '').substring(0, 300);
+    issuesHtml += '<div class="sd-ai-qa-item">' +
+      '<strong>' + esc(problemText) + '</strong>' +
+      (detailText ? '<span>' + esc(detailText) + '</span>' : '') +
+      (suggestionText ? '<em>Suggested fix: ' + esc(suggestionText) + '</em>' : '') +
+    '</div>';
+  }
+  resultElement.innerHTML = '<div class="sd-ai-qa-line">' + issues.length + ' thing(s) to check:</div>' + issuesHtml;
+}
+
+function requestStudioPictureQaCheck(button) {
+  var resultElement = el('sd-pic-edit-qa-result');
+  if (!aiTextChannelAvailable()) {
+    renderStudioPictureQaResult(null, 'AI is switched off for this tool (allowAI must be on).');
+    return;
+  }
+  var pictureTexts = readStudioPictureEditorTextsForQa();
+  if (!pictureTexts.caption && !pictureTexts.above && !pictureTexts.below && !pictureTexts.notes.length && !pictureTexts.insideBlocks.length) {
+    renderStudioPictureQaResult(null, 'This picture has no text recorded yet.');
+    return;
+  }
+  if (button) button.disabled = true;
+  if (resultElement) resultElement.innerHTML = '<div class="sd-ai-qa-line">⏳ Checking the recorded text…</div>';
+  requestStudioAiJson(buildStudioPictureQaPrompt(pictureTexts), 'object', function(errorCode, payload, errorInfo) {
+    if (button) button.disabled = false;
+    if (errorCode) {
+      var failureText = errorCode === 'invalid_json'
+        ? 'the AI answer was not the expected JSON. Try again.'
+        : describeAiChannelFailure(errorCode, errorInfo);
+      renderStudioPictureQaResult(null, failureText);
+      console.warn('[STUDIO:AI] picture QA failed: ' + errorCode + describeAiErrorDetails(errorCode, errorInfo));
+      return;
+    }
+    var issues = Array.isArray(payload.issues) ? payload.issues.slice(0, STUDIO_PICTURE_AI_ISSUE_LIMIT) : [];
+    renderStudioPictureQaResult(issues, '');
+  });
+}
+
+function detectStudioPictureKindFromCanvas(canvas) {
+  if (!canvas || !canvas.width || !canvas.height) return '';
+  try {
+    var maxSampleSide = 96;
+    var sampleScale = Math.min(1, maxSampleSide / Math.max(canvas.width, canvas.height));
+    var sampleWidth = Math.max(1, Math.round(canvas.width * sampleScale));
+    var sampleHeight = Math.max(1, Math.round(canvas.height * sampleScale));
+    var sampleCanvas = document.createElement('canvas');
+    sampleCanvas.width = sampleWidth;
+    sampleCanvas.height = sampleHeight;
+    var sampleContext = sampleCanvas.getContext('2d');
+    sampleContext.drawImage(canvas, 0, 0, sampleWidth, sampleHeight);
+    var pixelData = sampleContext.getImageData(0, 0, sampleWidth, sampleHeight).data;
+    var pixelCount = sampleWidth * sampleHeight;
+    var whitePixels = 0;
+    var colorBuckets = {};
+    var bucketCount = 0;
+    for (var pixelIndex = 0; pixelIndex < pixelCount; pixelIndex++) {
+      var offset = pixelIndex * 4;
+      var redValue = pixelData[offset];
+      var greenValue = pixelData[offset + 1];
+      var blueValue = pixelData[offset + 2];
+      var alphaValue = pixelData[offset + 3];
+      if (alphaValue < 16) continue;
+      if (redValue > 244 && greenValue > 244 && blueValue > 244) whitePixels++;
+      var bucketKey = (redValue >> 4) + '-' + (greenValue >> 4) + '-' + (blueValue >> 4);
+      if (!colorBuckets[bucketKey]) { colorBuckets[bucketKey] = true; bucketCount++; }
+    }
+    var whiteRatio = whitePixels / Math.max(1, pixelCount);
+    if (whiteRatio > 0.72 && bucketCount <= 16) return 'diagram';
+    if (whiteRatio > 0.55 && bucketCount <= 48) return 'chart';
+    if (bucketCount > 90 && whiteRatio < 0.5) return 'photo';
+    return 'illustration';
+  } catch (sampleError) {
+    return '';
+  }
+}
+
+function normalizePictureDetectionMode(rawMode) {
+  var detectionMode = String(rawMode === undefined || rawMode === null ? '' : rawMode).toLowerCase();
+  if (detectionMode === 'local' || detectionMode === 'vision' || detectionMode === 'auto') return detectionMode;
+  return '';
+}
+
+function effectivePictureDetectionMode() {
+  var detectionMode = normalizePictureDetectionMode(curriculumPictureDetection);
+  if (!detectionMode) detectionMode = normalizePictureDetectionMode(tool.param('pictureDetection', 'auto'));
+  return detectionMode === 'local' ? 'local' : 'vision';
+}
+
+function pictureVisionDetectionEnabled() {
+  if (effectivePictureDetectionMode() === 'local') return false;
+  return toolCapability('aiVision');
+}
+
+function visionPageSizeLabel(sizeValue) {
+  return sizeValue + ' px';
+}
+
+function normalizeVisionPageMaxSide(rawSize) {
+  var pageSize = parseInt(rawSize, 10);
+  if (!pageSize || pageSize < 600) return 0;
+  if (pageSize > VISION_PAGE_MAX_SIZE) return VISION_PAGE_MAX_SIZE;
+  return pageSize;
+}
+
+function resolveVisionPageMaxSide() {
+  var pageSize = curriculumVisionPageMaxSide || parseInt(tool.param('visionPageMaxSide', '1600'), 10);
+  if (!pageSize || pageSize < 600) pageSize = 1600;
+  if (pageSize > VISION_PAGE_MAX_SIZE) pageSize = VISION_PAGE_MAX_SIZE;
+  return pageSize;
+}
+
+function normalizeRephrasePrompt(rawPrompt) {
+  var promptText = typeof rawPrompt === 'string' ? rawPrompt : '';
+  promptText = promptText.replace(/\r\n/g, '\n').trim();
+  if (promptText.length > 20000) promptText = promptText.substring(0, 20000);
+  return promptText;
+}
+
+function resolveRephraseRules() {
+  return curriculumRephrasePrompt || DEFAULT_REPHRASE_RULES;
+}
+
+function syncRephrasePromptSettings() {
+  var promptField = el('curriculum-rephrase-prompt');
+  if (promptField) promptField.value = resolveRephraseRules();
+  var stateElement = el('curriculum-rephrase-state');
+  if (stateElement) {
+    stateElement.textContent = curriculumRephrasePrompt
+      ? 'This curriculum uses its own contract (' + formatCount(curriculumRephrasePrompt.length) + ' characters). The built-in text is not sent while this is saved.'
+      : 'Nothing saved yet - these are the built-in rules. Edit them and press Save to make them this curriculum\'s own.';
+  }
+}
+
+function saveRephrasePromptFromSettings() {
+  var promptField = el('curriculum-rephrase-prompt');
+  var normalizedRules = normalizeRephrasePrompt(promptField ? promptField.value : '');
+  curriculumRephrasePrompt = (normalizedRules === DEFAULT_REPHRASE_RULES) ? '' : normalizedRules;
+  syncRephrasePromptSettings();
+  saveCurriculum();
+  tool.notify(curriculumRephrasePrompt
+    ? 'Rephrasing rules saved with this curriculum ✅'
+    : 'These are the built-in rules - nothing extra is stored ✅', 'success');
+}
+
+function resetRephrasePromptToDefault() {
+  curriculumRephrasePrompt = '';
+  syncRephrasePromptSettings();
+  saveCurriculum();
+  tool.notify('Built-in rephrasing rules restored.', 'info');
+}
+
+function normalizeImageRegenPrompt(rawPrompt) {
+  var promptText = typeof rawPrompt === 'string' ? rawPrompt : '';
+  promptText = promptText.replace(/\r\n/g, '\n').trim();
+  if (promptText.length > 20000) promptText = promptText.substring(0, 20000);
+  return promptText;
+}
+
+function resolveImageRegenRules() {
+  return curriculumImagePrompt || DEFAULT_IMAGE_REGEN_RULES;
+}
+
+function syncImagePromptSettings() {
+  var promptField = el('curriculum-image-prompt');
+  if (promptField) promptField.value = resolveImageRegenRules();
+  var stateElement = el('curriculum-image-state');
+  if (stateElement) {
+    stateElement.textContent = curriculumImagePrompt
+      ? 'This curriculum uses its own picture rules (' + formatCount(curriculumImagePrompt.length) + ' characters). The built-in text is not sent while this is saved.'
+      : 'Nothing saved yet - these are the built-in rules. Edit them and press Save to make them this curriculum\'s own.';
+  }
+}
+
+function saveImagePromptFromSettings() {
+  var promptField = el('curriculum-image-prompt');
+  var normalizedRules = normalizeImageRegenPrompt(promptField ? promptField.value : '');
+  curriculumImagePrompt = (normalizedRules === DEFAULT_IMAGE_REGEN_RULES) ? '' : normalizedRules;
+  syncImagePromptSettings();
+  saveCurriculum();
+  tool.notify(curriculumImagePrompt
+    ? 'Picture regeneration rules saved with this curriculum ✅'
+    : 'These are the built-in picture rules - nothing extra is stored ✅', 'success');
+}
+
+function resetImagePromptToDefault() {
+  curriculumImagePrompt = '';
+  syncImagePromptSettings();
+  saveCurriculum();
+  tool.notify('Built-in picture regeneration rules restored.', 'info');
+}
+
+function buildStudioImageBasePrompt() {
+  return resolveImageRegenRules() + '\n\n' + IMAGE_REGENERATION_SAFETY_CONTRACT;
+}
+
+function buildStudioImageRegenerationPrompt(styleDirection, extraInstruction) {
+  var promptParts = [resolveImageRegenRules()];
+  if (styleDirection) promptParts.push('STYLE DIRECTION: ' + styleDirection);
+  if (extraInstruction) promptParts.push('EXTRA INSTRUCTION FROM THE AUTHOR: ' + extraInstruction);
+  promptParts.push(IMAGE_REGENERATION_SAFETY_CONTRACT);
+  return promptParts.join('\n\n');
+}
+
+function studioPictureHasAiContext(image) {
+  if (!image) return false;
+  return !!(image.caption || image.anchorHeading || image.pinnedHeading ||
+    image.contextBefore || image.contextAfter || image.relatedHtml || image.altText ||
+    studioPictureRelatedTexts(image).length || studioPictureTextBlocks(image).length);
+}
+
+function buildStudioImagePictureContext(image) {
+  if (!image) return '';
+  var contextLines = [];
+  if (image.name) contextLines.push('file: ' + String(image.name).substring(0, 160));
+  if (image.sourcePage) contextLines.push('source page: ' + image.sourcePage);
+  var kindContextLine = buildStudioPictureKindContextLine(image.kind);
+  if (kindContextLine) contextLines.push(kindContextLine);
+  if (image.pinnedHeading) contextLines.push('must stay inside the section: "' + String(image.pinnedHeading).substring(0, 160) + '"');
+  if (image.anchorHeading) contextLines.push('nearest heading: "' + String(image.anchorHeading).substring(0, 160) + '"');
+  if (image.caption) {
+    contextLines.push('caption (rendered OUTSIDE the artwork - never draw it): "' + String(image.caption).substring(0, 300) + '"');
+  }
+  var relatedTexts = studioPictureRelatedTexts(image);
+  if (relatedTexts.length) {
+    var relatedParts = [];
+    for (var relatedIndex = 0; relatedIndex < relatedTexts.length; relatedIndex++) {
+      relatedParts.push('"' + String(relatedTexts[relatedIndex].text).substring(0, 220) + '" [' +
+        studioPicturePlacementLabel(relatedTexts[relatedIndex].placement).toLowerCase() + ']');
+    }
+    contextLines.push('picture notes around the picture (rendered OUTSIDE the artwork - never draw them; they explain how the figure is used): ' + relatedParts.join(' || '));
+  }
+  if (image.contextBefore) {
+    contextLines.push('body explanation above the picture (document prose - never draw it): "' + String(image.contextBefore).substring(0, 400) + '"');
+  }
+  if (image.contextAfter) {
+    contextLines.push('body explanation below the picture (document prose - never draw it): "' + String(image.contextAfter).substring(0, 400) + '"');
+  }
+  var insideBlocks = studioPictureTextBlocks(image);
+  if (insideBlocks.length) {
+    var insideParts = [];
+    for (var blockIndex = 0; blockIndex < insideBlocks.length; blockIndex++) {
+      insideParts.push('"' + String(insideBlocks[blockIndex]).substring(0, 220) + '"');
+    }
+    contextLines.push('text printed INSIDE the picture (' + insideBlocks.length + ' block(s), reading order - reproduce EXACTLY): ' + insideParts.join(' || '));
+  } else {
+    contextLines.push('text printed inside the picture: none recorded - do not invent labels, words or numbers');
+  }
+  if (image.relatedHtml) {
+    contextLines.push('rich HTML grouping of the related text (document layout - never draw it): ' +
+      String(image.relatedHtml).replace(/\s+/g, ' ').substring(0, 500));
+  }
+  if (image.altText) contextLines.push('preferred alt text: "' + String(image.altText).substring(0, 160) + '"');
+  if (image.relation) contextLines.push('recorded relation: ' + String(image.relation));
+  return 'PICTURE CONTEXT RECORDED BY THE AUTHOR (ground truth for this redraw):\n' +
+    contextLines.join('\n') + '\n\n' + IMAGE_PICTURE_CONTEXT_RULES;
+}
+
+function buildStudioImageChatPrompt(image, newestInstruction) {
+  var authorMessages = [];
+  var chatMessages = (image && Array.isArray(image.imageChat)) ? image.imageChat : [];
+  for (var chatIndex = 0; chatIndex < chatMessages.length; chatIndex++) {
+    if (chatMessages[chatIndex] && chatMessages[chatIndex].role === 'user' && chatMessages[chatIndex].text) {
+      authorMessages.push(chatMessages[chatIndex].text);
+    }
+  }
+  if (authorMessages.length > 12) authorMessages = authorMessages.slice(authorMessages.length - 12);
+  var conversationLines = [];
+  for (var messageIndex = 0; messageIndex < authorMessages.length; messageIndex++) {
+    conversationLines.push('- ' + String(authorMessages[messageIndex]).slice(0, 400));
+  }
+  var contextBlock = studioPictureHasAiContext(image)
+    ? '\n\n' + buildStudioImagePictureContext(image)
+    : '';
+  return resolveImageRegenRules() + '\n\n' +
+    'AUTHOR CONVERSATION ABOUT THIS PICTURE (oldest first):\n' + conversationLines.join('\n') + '\n\n' +
+    'Apply the whole conversation; the LAST instruction is the most important and must be visible in the result. ' +
+    'Keep everything the author liked and never undo an earlier accepted improvement unless the newest instruction asks for it.' +
+    contextBlock + '\n\n' +
+    'NEWEST REQUEST: ' + newestInstruction + '\n\n' + IMAGE_REGENERATION_SAFETY_CONTRACT;
+}
+
+function openStudioCropBlockEditor(editTarget, extraIndex) {
+  var editor = el('sd-crop-content-editor');
+  if (!editor) return;
+  var editorMode = STUDIO_CROP_EDITOR_TITLES[editTarget] ? editTarget : 'all';
+  editor.hidden = false;
+  var editPanels = editor.querySelectorAll('[data-crop-edit-panel]');
+  for (var panelIndex = 0; panelIndex < editPanels.length; panelIndex++) {
+    var panelName = editPanels[panelIndex].getAttribute('data-crop-edit-panel');
+    editPanels[panelIndex].hidden = editorMode !== 'all' && panelName !== editorMode;
+  }
+  var titleElement = el('sd-crop-editor-title');
+  if (titleElement) titleElement.textContent = STUDIO_CROP_EDITOR_TITLES[editorMode];
+  var flowCard = el('sd-crop-form-card');
+  if (flowCard) flowCard.classList.add('is-editing');
+
+  var focusField = null;
+  if (editorMode === 'above') focusField = el('sd-crop-edit-above');
+  else if (editorMode === 'inside') focusField = el('sd-crop-edit-inside');
+  else if (editorMode === 'caption') focusField = el('sd-crop-edit-caption');
+  else if (editorMode === 'below') focusField = el('sd-crop-edit-below');
+  else if (editorMode === 'extra') {
+    var extraRows = editor.querySelectorAll('[data-sd-related-row]');
+    if (!extraRows.length) {
+      focusField = el('sd-crop-add-related-text');
+    } else {
+      var wantedRowIndex = (typeof extraIndex === 'number' && extraIndex >= 0) ? extraIndex : extraRows.length - 1;
+      var extraRow = extraRows[Math.min(wantedRowIndex, extraRows.length - 1)];
+      focusField = extraRow ? extraRow.querySelector('[data-sd-related-text]') : null;
+    }
+  }
+  if (focusField && focusField.focus) focusField.focus();
+}
+
+function closeStudioCropBlockEditor() {
+  var editor = el('sd-crop-content-editor');
+  if (editor) editor.hidden = true;
+  var flowCard = el('sd-crop-form-card');
+  if (flowCard) flowCard.classList.remove('is-editing');
+  // capture repaints the preview; without a picture area just repaint empty.
+  if (!captureStudioCropContentEditorState()) renderStudioCropResultPreview();
 }
 
 earlyCmsHandshake.readyHandler = startCurriculumTool;

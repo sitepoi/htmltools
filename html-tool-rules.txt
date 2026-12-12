@@ -1,11 +1,20 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-html-tool-rules.txt — VERSION 3.20 — 2026-12-01
+html-tool-rules.txt — VERSION 3.21 — 2026-12-12
 
-CHANGELOG v3.20: new GLOBAL REQUIREMENT - READABLE TYPOGRAPHY. Important
-content must never be rendered in tiny 9-10px text. Every tool uses the SSOT
-reading scale (16px body, clean sans-serif stack), a clear section hierarchy,
-and a visual check at desktop and 390px width. Density is solved with layout,
-not by shrinking fonts.
+CHANGELOG v3.21: MERGED the two v3.20 branches into one file. From the html-tools
+builder codebase (2026-12-01): new GLOBAL REQUIREMENT - READABLE TYPOGRAPHY —
+important content is never rendered in tiny 9-10px text; every tool uses the SSOT
+reading scale (15-16px body, clean sans-serif stack), a clear section hierarchy and
+a visual check at desktop and 390px width; density is solved with layout, not by
+shrinking fonts. From this CMS (2026-12-12, entry below): the OCR core is the SPLIT
+WASM build. NO SDK contract changed by either branch.
+CHANGELOG v3.20: the OCR core is now the SPLIT WASM build. `tool.param('ocrCorePath')`
+is `/vendor/tesseract/5.1.0/tesseract-core-simd.js` — a same-origin loader that
+fetches `tesseract-core-simd.wasm` as its own file — instead of the embedded
+`tesseract-core-simd.wasm.js` build, whose base64 data: URL a strict
+`connect-src 'self'` CSP blocks (D-HTMLT-64). Pass the param through unchanged;
+never append a query string and never point it at the .wasm binary, a directory
+or the old .wasm.js file. NO SDK contract changed.
 CHANGELOG v3.19: the DEV panel now REPORTS EVERY DOCUMENT the host read for a tool
 (D-HTMLT-42 / D-HTMLT-50), which makes "why did this tool touch that object?"
 answerable without reading the code first. Two separate lists — Tool code (the
@@ -320,7 +329,8 @@ images, fonts, API data — MUST come through the PARENT CMS. Two channels:
 
     if (window.Tesseract) {           // OCR available
       tool.param('ocrWorkerPath')     // /vendor/tesseract/5.1.0/worker.min.js
-      tool.param('ocrCorePath')       // /vendor/tesseract/5.1.0/tesseract-core-simd.wasm.js
+      tool.param('ocrCorePath')       // /vendor/tesseract/5.1.0/tesseract-core-simd.js
+                                      // split wasm core — MUST end in .js, no query string
       tool.param('ocrLanguagePath')   // /vendor/tesseract/5.1.0/tessdata
       tool.param('ocrLanguage')       // 'eng' (default)
       Tesseract.createWorker(tool.param('ocrLanguage') || 'eng', 1, {
@@ -341,6 +351,16 @@ images, fonts, API data — MUST come through the PARENT CMS. Two channels:
   paths above into createWorker / recognize options. OCR runs entirely in
   the browser: no OCR API route, no server cost, no third-party origins.
   Requires settings.allowPdfRender = 'yes' for page rasterization.
+
+  WHY THE CORE PATH ENDS IN .js: tesseract.js only treats a corePath as a
+  FILE when its last two characters are "js". Anything else — the .wasm
+  binary itself, a directory, or a URL with a query string like ?v=1 —
+  makes the worker append /tesseract-core-simd.wasm.js again and reload the
+  wrong build. The supplied .js path loads the SPLIT core, which fetches
+  tesseract-core-simd.wasm as a separate same-origin file; that is what
+  works under a strict `connect-src 'self'` CSP. NEVER substitute the
+  embedded tesseract-core-simd.wasm.js build: it embeds the binary as a
+  data: URL, which the CSP blocks. Pass the param through unchanged.
 
   OCR LANGUAGE (D-HTMLT-23) — Tesseract uses 3-letter ISO 639-2/T codes:
   Turkish is `tur`, NOT `tr`; German is `deu`, not `de`; Chinese needs the
@@ -2178,6 +2198,9 @@ HARD RULES
    the SAME line, never a raw </script anywhere (write <\/script), never
    <script src="https://cdn…"> or external <link> from the three files.
    See GLOBAL REQUIREMENT - INLINE-SCRIPT TOKENIZER SAFETY.
+✓  Readable typography: body text 15-16px, labels/hints 11.5-13px — NEVER
+   9-10px for content the user must read; solve density with layout, cards and
+   spacing, not smaller fonts. See GLOBAL REQUIREMENT - READABLE TYPOGRAPHY.
 ✓  Always call tool.declareParams() for EVERY param your tool reads
 ✓  Always call tool.reportMissingParams() inside tool.onReady() if required
    params are missing — this triggers a warning banner in the CMS UI so

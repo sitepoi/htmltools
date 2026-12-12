@@ -1,4 +1,4 @@
-/* css build 2026-12-11-10 */
+/* css build 2026-12-12-5 */
 /* ── Curriculum Builder ── */
 /* ── Reset & Base ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -2716,7 +2716,7 @@ body.drawer-scroll-locked {
 /* Page on the left, selection + saved crops on the right, so the page keeps
    the full height of the popup and a tall picture is easy to select. */
 .sd-crop-main { flex: 1 1 auto; min-height: 0; display: flex; }
-.sd-crop-stage-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
+.sd-crop-stage-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .sd-crop-side {
   flex: 0 0 230px;
   min-height: 0;
@@ -2856,6 +2856,40 @@ body.drawer-scroll-locked {
   background-size: 18px 18px;
   background-position: 0 0, 0 9px, 9px -9px, -9px 0;
 }
+/* The selection strip under the page proves that a native selection was
+   captured and names the field that will receive it. */
+.sd-crop-selection-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1e3a8a;
+  font-size: 12.5px;
+}
+.sd-crop-selection-bar[hidden] { display: none; }
+.sd-crop-selection-bar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-crop-selection-bar-text strong { font-weight: 700; }
+.sd-crop-selection-bar .btn { flex: 0 0 auto; }
+.sd-crop-text-card.is-selection-flash { animation: sd-crop-selection-flash 0.9s ease-out; }
+@keyframes sd-crop-selection-flash {
+  0% { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.42); }
+  100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+}
+@media (max-width: 760px) {
+  .sd-crop-selection-bar { flex-wrap: wrap; }
+  .sd-crop-selection-bar .btn { width: 100%; }
+}
 .sd-crop-stage {
   position: relative;
   flex: 0 0 auto;
@@ -2868,6 +2902,47 @@ body.drawer-scroll-locked {
   box-shadow: 0 2px 12px rgba(15, 23, 42, 0.22);
 }
 .sd-crop-page { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+/* Real PDF.js text layer over the rendered page: transparent text, native
+   browser selection (the same behaviour as a PDF reader). */
+.sd-crop-pdf-text-layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  z-index: 1;
+  display: block;
+  visibility: hidden;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  -webkit-text-size-adjust: none;
+  forced-color-adjust: none;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+/* PDF.js wraps tagged text in a markedContent span; the viewer keeps it
+   collapsed so the inner text spans own the positioning. */
+.sd-crop-pdf-text-layer span.markedContent { top: 0; height: 0; }
+.sd-crop-pdf-text-layer span,
+.sd-crop-pdf-text-layer br {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  white-space: pre;
+  color: transparent;
+  cursor: text;
+  transform-origin: 0 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.sd-crop-pdf-text-layer span::selection,
+.sd-crop-pdf-text-layer br::selection {
+  background: rgba(37, 99, 235, 0.35);
+  color: transparent;
+}
+.sd-crop-stage.is-text-mode .sd-crop-pdf-text-layer { cursor: text; }
 /* Saved crops of the current page: vertical rows in the side panel */
 .sd-crop-saved { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; }
 .sd-crop-saved[hidden] { display: none; }
@@ -2931,6 +3006,7 @@ body.drawer-scroll-locked {
   border-style: dashed;
   pointer-events: none;
   cursor: text;
+  z-index: 2;
 }
 .sd-crop-stage.is-text-mode .sd-crop-handle { display: none; }
 .sd-crop-text-highlight-layer {
@@ -4447,7 +4523,8 @@ body.drawer-scroll-locked {
      fields below the page are always reachable. */
   .sd-crop { overflow-y: auto; }
   .sd-crop-main { flex: 0 0 auto; }
-  .sd-crop-stage-col { flex: 0 0 auto; height: 52vh; }
+  .sd-crop-stage-col { flex: 0 0 auto; height: auto; }
+  .sd-crop-stage-wrap { flex: 0 0 auto; height: 52vh; }
   .sd-crop-side { flex: 0 0 auto; max-height: none; overflow: visible; border-left: 0; border-top: 1px solid var(--border); }
   .sd-crop-side-footer { position: static; }
 }
@@ -4589,6 +4666,102 @@ body.drawer-scroll-locked {
   gap: 7px;
   flex-wrap: wrap;
 }
+/* The preview block becomes its own editor; no form opens below it. */
+.sd-flow-text-row.is-inline-editor-row { position: relative; z-index: 30; }
+.sd-image-compose-cell.is-inline-editor-cell {
+  grid-column: 1 / -1 !important;
+  grid-row: auto !important;
+  min-width: 0;
+  overflow: visible;
+  z-index: 25;
+}
+.sd-picture-flow-prose.is-inline-editor,
+.sd-picture-inline-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #93c5fd;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+}
+.sd-picture-inline-editor.is-inside {
+  position: static;
+  width: 100%;
+  max-height: none;
+  overflow: visible;
+  margin: 2px 0;
+}
+.sd-picture-inline-editor.is-inside .sd-picture-inline-editor-head { font-size: 12.5px; flex-wrap: wrap; }
+.sd-picture-inline-editor.is-inside .sd-picture-inline-editor-head span { font-size: 11.5px; }
+.sd-picture-inline-editor.is-inside .sd-picture-inline-editor-input {
+  min-height: 180px;
+  max-height: 360px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.sd-picture-inline-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #1e3a8a;
+  font-size: 11.5px;
+}
+.sd-picture-inline-editor-head span {
+  color: #64748b;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.sd-picture-inline-editor-input {
+  min-height: 44px;
+  max-height: 150px;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #0f172a;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  outline: none;
+}
+.sd-picture-inline-editor-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+.sd-picture-inline-editor-input:empty::before {
+  content: attr(data-inline-edit-placeholder);
+  color: #94a3b8;
+}
+.sd-picture-inline-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sd-picture-inline-placement {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #475569;
+  font-size: 11px;
+}
+.sd-picture-inline-placement select {
+  max-width: 150px;
+  padding: 3px 5px;
+  font-size: 11.5px;
+}
+.sd-picture-inline-editor-spacer { flex: 1 1 auto; }
+.sd-picture-inline-remove { color: #b91c1c; }
+.sd-crop-edit-storage[hidden] { display: none !important; }
 .sd-crop-editor-head {
   display: flex;
   align-items: center;
@@ -6140,6 +6313,27 @@ body.drawer-scroll-locked {
 .sd-ai-tray-hint { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--text-muted); }
 .sd-crop-ai-status { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .sd-crop-ai-status:empty { display: none; }
+.sd-crop-ai-status:not(:empty) {
+  padding: 7px 9px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.sd-crop-ai-status.is-working { border-color: #bfdbfe; background: #eff6ff; color: #1e3a8a; }
+.sd-crop-ai-status.is-ok { border-color: #a7f3d0; background: #ecfdf5; color: #065f46; }
+.sd-crop-ai-status.is-warn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+.btn.is-ai-working { display: inline-flex; align-items: center; gap: 6px; }
+.btn.is-ai-working::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sd-ai-spin 0.7s linear infinite;
+}
+@keyframes sd-ai-spin { to { transform: rotate(360deg); } }
 .sd-ai-qa-result { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .sd-ai-qa-line { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .sd-ai-qa-line.is-good { color: var(--success); }
