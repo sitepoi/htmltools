@@ -1,0 +1,2273 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future Bridge Academy - Online ve Yüz Yüze Model SWOT Analizi</title>
+<meta name="description" content="Future Bridge Academy'nin online ve yüz yüze eğitim modelleri için ayrıntılı SWOT analizi, ağırlıklı değerlendirme, TOWS stratejileri ve risk kaydı.">
+<style>
+  :root{
+    --navy:#00325A;
+    --navy-deep:#00233f;
+    --blue:#004E89;
+    --blue-soft:#eaf3fb;
+    --orange:#FF6B35;
+    --orange-ink:#b45309;
+    --gold:#FFD23F;
+    --ink:#14243a;
+    --muted:#5b6b80;
+    --line:#dbe4ee;
+    --bg:#f4f7fb;
+    --card:#ffffff;
+    --green:#1f8a5b;
+    --green-ink:#146c45;
+    --green-soft:#eef9f2;
+    --red:#c2413a;
+    --red-ink:#9b2c27;
+    --red-soft:#fdf1f0;
+    --blue-ink:#003f70;
+    --blue-tint:#edf5fc;
+    --amber:#b45309;
+    --amber-ink:#8a3f06;
+    --amber-soft:#fff6e8;
+    --shadow:0 1px 2px rgba(16,35,58,.05),0 10px 30px -18px rgba(16,35,58,.22);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:86px}
+  body{
+    margin:0;
+    font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    font-size:16px;
+    line-height:1.6;
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%;height:auto}
+  a{color:var(--blue)}
+  button{font:inherit}
+  :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .skip{position:absolute;left:-9999px;top:0;background:#fff;color:var(--navy);padding:10px 16px;z-index:100;border-radius:0 0 8px 0}
+  .skip:focus{left:0}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    background:rgba(255,255,255,.95);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .topbar-inner{
+    max-width:1240px;margin:0 auto;padding:9px 24px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--navy);flex:0 0 auto}
+  .brand img{height:38px;width:auto;display:block}
+  .brand-text{display:flex;flex-direction:column;line-height:1.12}
+  .brand-text strong{font-size:13.5px;letter-spacing:.02em}
+  .brand-text span{font-size:11.5px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .topnav{
+    display:flex;gap:1px;overflow-x:auto;scrollbar-width:none;
+    flex:1;min-width:0;padding:2px 0;
+  }
+  .topnav::-webkit-scrollbar{display:none}
+  .topnav a{
+    padding:8px 9px;border-radius:8px;font-size:12.5px;font-weight:700;
+    color:var(--muted);text-decoration:none;white-space:nowrap;
+  }
+  .topnav a:hover{background:#eef4fa;color:var(--navy)}
+  .print-btn{
+    flex:0 0 auto;border:1px solid var(--navy);background:var(--navy);color:#fff;
+    border-radius:9px;padding:9px 13px;font-size:12.5px;font-weight:800;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .print-btn:hover{background:var(--blue);border-color:var(--blue)}
+  .print-btn svg{width:15px;height:15px;flex:0 0 auto}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative;overflow:hidden;color:#fff;
+    background:
+      radial-gradient(1000px 560px at 84% -12%,rgba(10,90,160,.85) 0%,transparent 58%),
+      linear-gradient(135deg,#001b31 0%,var(--navy) 52%,var(--blue) 100%);
+    padding:64px 0 58px;
+  }
+  .hero::before{
+    content:"";position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+    background-size:48px 48px;
+    mask-image:linear-gradient(to bottom,rgba(0,0,0,.9),transparent 82%);
+    pointer-events:none;
+  }
+  .hero::after{
+    content:"";position:absolute;width:460px;height:460px;border-radius:50%;
+    right:-120px;top:-160px;
+    background:radial-gradient(circle,rgba(255,210,63,.2),transparent 66%);
+    pointer-events:none;
+  }
+  .hero-inner{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:0 24px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);
+  }
+  .eyebrow::before{content:"";width:28px;height:2px;background:var(--gold);display:inline-block}
+  .hero h1{
+    font-size:clamp(34px,5.2vw,62px);line-height:1.04;letter-spacing:-.035em;
+    margin:14px 0 18px;max-width:920px;font-weight:800;
+  }
+  .hero .lede{
+    font-size:clamp(16px,1.7vw,20px);line-height:1.55;color:#d7e6f5;
+    max-width:800px;margin:0 0 26px;
+  }
+  .hero-meta{display:flex;flex-wrap:wrap;gap:8px}
+  .hero-meta span{
+    border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+    padding:6px 11px;border-radius:999px;font-size:12.5px;color:#eaf3fb;
+  }
+  .hero-stats{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
+    margin-top:38px;max-width:840px;
+  }
+  .hero-stat{border-top:2px solid rgba(255,210,63,.55);padding-top:12px}
+  .hero-stat strong{display:block;font-size:clamp(24px,3vw,34px);color:var(--gold);line-height:1}
+  .hero-stat span{display:block;margin-top:6px;font-size:12.5px;color:#c9dceb}
+
+  /* ---------- layout ---------- */
+  .section{padding:64px 0}
+  .section.alt{background:#fff}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+  .section-head{max-width:860px;margin-bottom:30px}
+  .kicker{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+  .section h2{
+    font-size:clamp(26px,3.4vw,40px);line-height:1.12;letter-spacing:-.02em;
+    margin:8px 0 12px;color:var(--navy);font-weight:800;
+  }
+  .section .lede{font-size:17px;color:var(--muted);margin:0;max-width:830px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px;box-shadow:var(--shadow);
+  }
+  .callout{
+    background:linear-gradient(135deg,#fff8e1,#fffdf5);
+    border:1px solid #f0d98a;border-left:6px solid var(--gold);
+    border-radius:14px;padding:20px 22px;margin-top:20px;
+  }
+  .callout strong{color:var(--navy)}
+  .callout p{margin:0;font-size:15px;color:#4b3a12}
+  .note{
+    margin-top:14px;padding:13px 16px;border-radius:12px;
+    background:#f1f7fc;border:1px solid #cfe2f2;color:var(--blue-ink);
+    font-size:13px;line-height:1.55;
+  }
+
+  /* ---------- executive summary ---------- */
+  .finding-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .finding{position:relative;padding-top:18px}
+  .finding .num{font-size:11.5px;font-weight:900;letter-spacing:.13em;color:var(--orange);text-transform:uppercase}
+  .finding h3{font-size:18px;line-height:1.25;margin:6px 0 8px;color:var(--navy)}
+  .finding p{font-size:14px;color:var(--muted);margin:0}
+  .finding::before{
+    content:"";position:absolute;left:0;top:0;width:100%;height:3px;
+    border-radius:999px;background:linear-gradient(90deg,var(--orange),var(--gold));
+    opacity:.85;
+  }
+
+  /* ---------- strategic frame ---------- */
+  .frame-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:20px;align-items:start}
+  .frame-card h3{margin:0 0 12px;font-size:18px;color:var(--navy)}
+  .asset-list{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .asset{
+    display:flex;gap:9px;padding:11px 12px;border:1px solid var(--line);
+    border-radius:11px;background:#fbfdff;font-size:13px;line-height:1.45;
+  }
+  .asset b{color:var(--blue);flex:0 0 auto}
+  .gap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .gap-stat{border:1px solid var(--line);border-radius:12px;padding:13px 12px;background:#fbfdff}
+  .gap-stat strong{display:block;font-size:27px;line-height:1;color:var(--navy);letter-spacing:-.02em}
+  .gap-stat span{display:block;margin-top:5px;font-size:11.5px;line-height:1.35;color:var(--muted)}
+  .grade-track{display:flex;gap:4px;margin:14px 0 10px}
+  .grade-track i{
+    flex:1;height:10px;border-radius:3px;background:#dbe4ee;
+  }
+  .grade-track i.on{background:var(--orange)}
+  .grade-track i.gap{background:var(--gold)}
+  .grade-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 4px;font-size:11.5px;color:var(--muted)}
+  .grade-legend span{display:inline-flex;align-items:center;gap:6px}
+  .grade-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:0 0 auto}
+  .grade-legend i.gap{background:var(--gold)}
+  .grade-legend i.on{background:var(--orange)}
+  .grade-legend i.rest{background:#dbe4ee}
+  .positioning{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:22px}
+  .pos-card{
+    border:1px solid var(--line);border-radius:15px;padding:18px;background:#fff;
+    border-top:4px solid var(--blue);box-shadow:var(--shadow);
+  }
+  .pos-card:nth-child(1){border-top-color:var(--amber)}
+  .pos-card:nth-child(2){border-top-color:var(--blue)}
+  .pos-card:nth-child(3){border-top-color:var(--green)}
+  .pos-card .grade{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .pos-card h3{margin:5px 0 7px;font-size:18px;color:var(--navy)}
+  .pos-card p{margin:0;font-size:13.5px;color:var(--muted)}
+
+  /* ---------- tables ---------- */
+  .table-scroll{
+    overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:#fff;
+    max-width:100%;
+  }
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{
+    font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);
+    background:#f8fafc;font-weight:900;white-space:nowrap;
+  }
+  tr:last-child td{border-bottom:0}
+  td.num{text-align:center;font-weight:800;color:var(--navy);white-space:nowrap}
+  .table-caption{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .demand-table table{min-width:720px}
+  .compare-table table{min-width:760px}
+  .compare-table td:first-child{min-width:220px}
+  .compare-table td:first-child b{display:block;color:var(--navy);font-size:13.5px}
+  .compare-table td:first-child span{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+
+  /* meter */
+  .meter{display:inline-flex;align-items:center;gap:8px;min-width:96px;color:var(--c)}
+  .meter .track{width:64px;height:7px;border-radius:999px;background:#e2e8f0;overflow:hidden;flex:0 0 auto}
+  .meter .fill{display:block;height:100%;width:calc(var(--score) * 20%);background:var(--c);border-radius:999px}
+  .meter b{font-size:11.5px;color:var(--muted);width:11px;text-align:right}
+  .m-online{--c:var(--blue)}
+  .m-person{--c:var(--orange)}
+  .m-hybrid{--c:var(--green)}
+
+  /* ---------- model sections ---------- */
+  .model-head{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-bottom:16px}
+  .model-badge{
+    flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;
+    border-radius:15px;padding:16px 18px;background:var(--navy);color:#fff;min-width:170px;
+  }
+  .model-badge span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:800}
+  .model-badge strong{font-size:20px;line-height:1.15;margin-top:3px}
+  .model-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;flex:1}
+  .model-stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 13px;min-width:0}
+  .model-stat span{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+  .model-stat strong{display:block;margin-top:3px;font-size:12.5px;line-height:1.4;color:var(--navy);font-weight:700}
+
+  .swot-grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+  .quadrant{
+    border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden;
+    border-top:5px solid var(--q);box-shadow:var(--shadow);min-width:0;
+  }
+  .q-s{--q:var(--green);--qtint:var(--green-soft);--qink:var(--green-ink)}
+  .q-w{--q:var(--red);--qtint:var(--red-soft);--qink:var(--red-ink)}
+  .q-o{--q:var(--blue);--qtint:var(--blue-tint);--qink:var(--blue-ink)}
+  .q-t{--q:var(--amber);--qtint:var(--amber-soft);--qink:var(--amber-ink)}
+  .q-head{display:flex;gap:13px;align-items:center;padding:17px 18px;background:var(--qtint);border-bottom:1px solid var(--line)}
+  .q-letter{
+    width:44px;height:44px;border-radius:12px;background:var(--q);color:#fff;
+    display:grid;place-items:center;font-weight:900;font-size:22px;flex:0 0 auto;
+  }
+  .q-head h3{margin:0;font-size:19px;line-height:1.2;color:var(--qink)}
+  .q-head p{margin:2px 0 0;font-size:12.5px;line-height:1.4;color:var(--muted)}
+  .q-body{display:grid;gap:9px;padding:13px}
+  .swot-item{
+    border:1px solid var(--line);border-left:4px solid var(--q);border-radius:11px;
+    padding:12px 13px;background:#fff;min-width:0;
+  }
+  .swot-item.key{background:linear-gradient(180deg,#fff 20%,var(--qtint) 100%)}
+  .item-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:5px}
+  .code{
+    font-size:11.5px;font-weight:900;letter-spacing:.05em;color:var(--qink);
+    background:var(--qtint);border:1px solid var(--line);padding:2px 7px;border-radius:6px;
+  }
+  .tag{
+    margin-left:auto;font-size:11.5px;font-weight:800;color:var(--muted);
+    background:#f3f6fa;padding:2px 8px;border-radius:999px;white-space:nowrap;
+  }
+  .pin{
+    font-size:10.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;
+    color:#6b4a00;background:#fff2c4;border:1px solid #f0d98a;padding:2px 6px;border-radius:999px;
+    white-space:nowrap;
+  }
+  .swot-item h4{margin:0 0 4px;font-size:14px;line-height:1.35;color:var(--navy)}
+  .swot-item p{margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+
+  .priority-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:17px}
+  .priority{
+    border:1px solid var(--line);border-radius:14px;padding:16px 17px;background:#fff;
+    border-left:5px solid var(--c);box-shadow:var(--shadow);
+  }
+  .priority h3{margin:0 0 7px;font-size:13px;text-transform:uppercase;letter-spacing:.07em;color:var(--c)}
+  .priority p{margin:0;font-size:13.5px;line-height:1.55;color:var(--ink)}
+  .priority.use{--c:var(--green)}
+  .priority.fix{--c:var(--orange)}
+  .priority.watch{--c:var(--blue)}
+
+  /* ---------- hybrid ---------- */
+  .segment-table table{min-width:780px}
+  .segment-table td:first-child{font-weight:800;color:var(--navy);white-space:nowrap}
+
+  /* ---------- weighted ---------- */
+  .preset-bar{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 8px}
+  .preset{
+    border:1px solid var(--line);background:#fff;color:var(--navy);
+    border-radius:999px;padding:9px 14px;font-size:12.5px;font-weight:800;cursor:pointer;
+  }
+  .preset:hover{border-color:var(--blue);color:var(--blue)}
+  .preset[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .score-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0}
+  .score-card{
+    border:1px solid var(--line);border-radius:15px;padding:18px;background:#fff;
+    border-top:4px solid var(--c);box-shadow:var(--shadow);min-width:0;
+  }
+  .score-card.online{--c:var(--blue)}
+  .score-card.person{--c:var(--orange)}
+  .score-card.hybrid{--c:var(--green)}
+  .score-card .label{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:900;color:var(--muted)}
+  .score-card .big{font-size:40px;line-height:1;font-weight:900;color:var(--navy);letter-spacing:-.03em;margin:6px 0 0}
+  .score-card .big small{font-size:15px;color:var(--muted);font-weight:700;letter-spacing:0}
+  .score-card .bar{height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden;margin-top:11px}
+  .score-card .bar span{display:block;height:100%;width:0;background:var(--c);border-radius:999px;transition:width .35s ease}
+  .score-card .rank{display:inline-block;margin-top:9px;font-size:11.5px;font-weight:900;color:var(--c);letter-spacing:.04em}
+  .weight-table table{min-width:820px}
+  .weight-table td:first-child b{display:block;color:var(--navy);font-size:13.5px}
+  .weight-table td:first-child span{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
+  .weight-table .weight{font-weight:900;color:var(--navy);white-space:nowrap;text-align:center}
+  .weight-note{
+    margin-top:14px;border:1px solid #cfe2f2;background:#f1f7fc;border-radius:14px;
+    padding:16px 18px;font-size:14px;line-height:1.6;color:var(--blue-ink);
+  }
+  .weight-note b{color:var(--navy)}
+
+  /* ---------- TOWS ---------- */
+  .tows-grid{display:grid;grid-template-columns:1fr 1fr;gap:19px}
+  .tows-col h3{
+    margin:0 0 11px;font-size:20px;color:var(--navy);
+    display:flex;align-items:center;gap:9px;
+  }
+  .tows-col h3 span{
+    display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;
+    background:var(--navy);color:#fff;font-size:13px;font-weight:900;
+  }
+  .tows-box{
+    border:1px solid var(--line);border-radius:13px;padding:15px 17px;background:#fff;
+    margin-bottom:11px;border-left:5px solid var(--c);box-shadow:var(--shadow);
+  }
+  .tows-box h4{
+    margin:0 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--c);
+    font-weight:900;
+  }
+  .tows-box ul{margin:0;padding-left:18px}
+  .tows-box li{font-size:13px;line-height:1.55;margin:5px 0;color:var(--ink)}
+  .tows-box.so{--c:var(--green)}
+  .tows-box.wo{--c:var(--blue)}
+  .tows-box.st{--c:var(--orange)}
+  .tows-box.wt{--c:var(--red)}
+  .hybrid-band{
+    margin-top:18px;border-radius:16px;padding:20px 22px;color:#fff;
+    background:linear-gradient(135deg,var(--navy),var(--blue));box-shadow:var(--shadow);
+  }
+  .hybrid-band h3{margin:0 0 10px;font-size:18px;color:var(--gold)}
+  .hybrid-band ul{margin:0;padding-left:18px}
+  .hybrid-band li{font-size:13.5px;line-height:1.6;margin:5px 0;color:#e8f2fb}
+
+  /* ---------- risk ---------- */
+  .risk-table table{min-width:980px}
+  .risk-table td:nth-child(2){white-space:nowrap}
+  .pill{
+    display:inline-block;padding:3px 8px;border-radius:999px;font-size:11.5px;font-weight:900;
+    letter-spacing:.03em;white-space:nowrap;
+  }
+  .pill.high{background:#fee2e2;color:#991b1b}
+  .pill.med{background:#fef3c7;color:#92400e}
+  .pill.low{background:#dcfce7;color:#166534}
+  .pill.crit{background:#7f1d1d;color:#fff}
+  .pill.model{background:#eef4fa;color:var(--blue-ink)}
+
+  /* ---------- roadmap ---------- */
+  .roadmap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+  .phase{
+    position:relative;background:#fff;border:1px solid var(--line);border-radius:15px;
+    padding:18px;border-top:4px solid var(--blue);box-shadow:var(--shadow);min-width:0;
+  }
+  .phase:nth-child(2){border-top-color:var(--green)}
+  .phase:nth-child(3){border-top-color:var(--orange)}
+  .phase:nth-child(4){border-top-color:var(--gold)}
+  .phase .year{font-size:11px;font-weight:900;letter-spacing:.1em;color:var(--orange);text-transform:uppercase}
+  .phase h3{font-size:17px;line-height:1.25;margin:5px 0 7px;color:var(--navy)}
+  .phase p{margin:0;font-size:13px;color:var(--muted)}
+  .phase .gate{
+    margin-top:12px;padding:10px 12px;border-radius:10px;background:#f1f7fc;
+    font-size:11.5px;line-height:1.5;color:var(--blue-ink);
+  }
+  .phase .gate b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--navy);margin-bottom:3px}
+  .decision-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:20px}
+  .decision{
+    display:flex;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:#fff;
+  }
+  .decision .n{
+    flex:0 0 auto;width:27px;height:27px;border-radius:8px;background:var(--navy);color:var(--gold);
+    display:grid;place-items:center;font-size:12px;font-weight:900;
+  }
+  .decision p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink)}
+  .kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:18px}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:#fff}
+  .kpi strong{display:block;font-size:12.5px;color:var(--navy)}
+  .kpi span{display:block;margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--muted)}
+
+  /* ---------- method ---------- */
+  .method-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:19px;align-items:start}
+  .source-list{margin:0;padding:0;list-style:none;display:grid;gap:9px}
+  .source-list li{
+    border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:#fff;
+    font-size:13px;line-height:1.5;
+  }
+  .source-list b{color:var(--navy)}
+  .question-list{margin:0;padding-left:20px}
+  .question-list li{font-size:13.5px;line-height:1.55;margin:7px 0;color:var(--ink)}
+
+  /* ---------- footer ---------- */
+  .footer{background:var(--navy-deep);color:#c9dceb;padding:34px 0;margin-top:22px}
+  .footer .wrap{display:flex;flex-wrap:wrap;gap:15px;justify-content:space-between;align-items:center}
+  .footer strong{color:#fff}
+  .footer a{color:var(--gold);text-decoration:none}
+  .footer small{display:block;font-size:11.5px;line-height:1.5;color:#9fb7ca}
+
+  /* ---------- back to top ---------- */
+  .backtop{
+    position:fixed;right:18px;bottom:18px;z-index:40;width:44px;height:44px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.25);background:var(--navy);color:#fff;font-size:19px;
+    cursor:pointer;box-shadow:0 8px 24px -8px rgba(0,35,63,.55);opacity:0;pointer-events:none;
+    transition:opacity .2s ease,transform .2s ease;
+  }
+  .backtop.show{opacity:1;pointer-events:auto}
+  .backtop:hover{transform:translateY(-2px);background:var(--blue)}
+
+  /* ---------- model map ---------- */
+  .model-map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+  .map-col{
+    border:1px solid var(--line);border-radius:14px;padding:15px 17px;background:#fff;
+    border-top:4px solid var(--c);box-shadow:var(--shadow);min-width:0;
+  }
+  .map-col h3{margin:0 0 8px;font-size:14px;line-height:1.3;color:var(--navy)}
+  .map-col ul{margin:0;padding-left:17px}
+  .map-col li{font-size:12.5px;line-height:1.45;margin:4px 0;color:var(--ink)}
+  .now-online{--c:var(--blue)}
+  .now-person{--c:var(--orange)}
+  .next{--c:var(--green)}
+
+  /* ---------- evidence / folder scan ---------- */
+  .evidence-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .evidence-card{
+    border:1px solid var(--line);border-radius:14px;padding:17px 18px;background:#fff;
+    box-shadow:var(--shadow);min-width:0;
+  }
+  .source-tag{font-size:11.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--orange-ink)}
+  .evidence-card h3{margin:6px 0 7px;font-size:16.5px;line-height:1.3;color:var(--navy)}
+  .evidence-card p{margin:0;font-size:13px;line-height:1.55;color:var(--muted)}
+  .evidence-verdict{
+    margin-top:10px;padding:9px 10px;border-radius:8px;background:#f7fbff;
+    border-top:1px dashed var(--line);font-size:12.5px;line-height:1.5;color:var(--blue-ink);
+  }
+  .subhead{margin:28px 0 12px;font-size:19px;color:var(--navy)}
+  .conflict-table table{min-width:900px}
+  .conflict-table td{font-size:13px}
+  .conflict-table td:first-child{white-space:nowrap;color:var(--navy)}
+  .source-table table{min-width:860px}
+  .source-table td{font-size:13px}
+  .source-table code{font-size:11.5px;background:#f1f5f9;padding:1px 4px;border-radius:4px}
+  .scroll-hint{display:none;margin:8px 0 0;font-size:12px;color:var(--muted)}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:980px){
+    .scroll-hint{display:block}
+    .evidence-grid{grid-template-columns:1fr}
+    .model-map{grid-template-columns:1fr}
+    .finding-grid{grid-template-columns:1fr 1fr}
+    .frame-grid,.method-grid{grid-template-columns:1fr}
+    .positioning{grid-template-columns:1fr}
+    .swot-grid{grid-template-columns:1fr}
+    .model-stats{grid-template-columns:1fr 1fr}
+    .priority-box{grid-template-columns:1fr}
+    .tows-grid{grid-template-columns:1fr}
+    .roadmap{grid-template-columns:1fr 1fr}
+    .kpi-grid{grid-template-columns:1fr 1fr 1fr}
+    .score-cards{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .topbar-inner{padding:8px 14px;gap:8px}
+    .brand-text{display:none}
+    .brand img{height:32px}
+    .print-btn{padding:8px 10px;font-size:11.5px}
+    .print-btn span{display:none}
+    .hero{padding:44px 0 40px}
+    .hero-inner,.wrap{padding:0 16px}
+    .hero-stats{grid-template-columns:1fr 1fr;gap:12px;margin-top:28px}
+    .section{padding:46px 0}
+    .section-head{margin-bottom:22px}
+    .finding-grid,.asset-list,.gap-stats,.roadmap,.decision-grid,.kpi-grid{grid-template-columns:1fr}
+    .model-stats{grid-template-columns:1fr}
+    .model-badge{width:100%}
+    .card{padding:17px}
+    .q-head{padding:14px}
+    .q-letter{width:38px;height:38px;font-size:19px}
+    .q-head h3{font-size:17px}
+    .swot-item{padding:11px 12px}
+    .swot-item h4{font-size:13.5px}
+    .swot-item p{font-size:12.5px}
+    .score-card .big{font-size:34px}
+  }
+
+  /* ---------- print ---------- */
+  @media print{
+    @page{size:A4;margin:12mm 10mm}
+    html{scroll-padding-top:0}
+    body{background:#fff;font-size:10.5pt;line-height:1.45}
+    .topbar,.print-btn,.preset-bar,.no-print,.backtop{display:none !important}
+    .skip{display:none !important}
+    .hero{
+      padding:22px 0 20px;background:var(--navy) !important;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    }
+    .hero h1{font-size:26pt;margin:8px 0 10px}
+    .hero .lede{font-size:11pt;margin-bottom:14px}
+    .hero-stats{margin-top:16px;grid-template-columns:repeat(4,1fr) !important}
+    .hero-stat strong{font-size:18pt}
+    .section{padding:20px 0}
+    .wrap{padding:0 2mm}
+    .section h2{font-size:19pt}
+    .section .lede{font-size:10.5pt}
+    .finding-grid,.swot-grid,.positioning,.roadmap,.score-cards,.tows-grid,.frame-grid,.method-grid,.decision-grid,.kpi-grid{
+      grid-template-columns:1fr 1fr !important;
+    }
+    .finding-grid{grid-template-columns:1fr 1fr 1fr !important}
+    .model-map{grid-template-columns:repeat(3,1fr) !important}
+    .roadmap{grid-template-columns:1fr 1fr !important}
+    .kpi-grid{grid-template-columns:1fr 1fr 1fr !important}
+    .swot-item,.quadrant,.tows-box,.phase,.card,.decision,.score-card,tr{break-inside:avoid}
+    h2,h3,h4{break-after:avoid}
+    .model-head{margin-bottom:10px;gap:7px;break-after:avoid;break-inside:avoid}
+    #yuzyuze,#hibrit{break-before:page}
+    .priority-box{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px}
+    .priority{padding:10px 12px;border-radius:10px}
+    .model-badge{min-width:120px;padding:9px 12px;border-radius:11px}
+    .model-badge span{font-size:8pt}
+    .model-badge strong{font-size:14pt}
+    .model-stats{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:6px}
+    .model-stat{padding:7px 9px;border-radius:9px}
+    .model-stat span{font-size:7.6pt}
+    .model-stat strong{font-size:8.4pt;margin-top:1px}
+    .swot-grid{gap:12px}
+    .q-head{padding:10px 12px;gap:9px}
+    .q-letter{width:32px;height:32px;font-size:16pt;border-radius:9px}
+    .q-head h3{font-size:14pt}
+    .q-head p{font-size:8.4pt}
+    .q-body{padding:9px;gap:6px}
+    .swot-item{padding:8px 9px;border-radius:9px}
+    .swot-item h4{font-size:10pt;margin-bottom:2px}
+    .swot-item p{font-size:8.6pt;line-height:1.4}
+    .item-top{gap:5px;margin-bottom:3px}
+    .code,.tag,.pin{font-size:7.6pt;padding:1px 5px}
+    .table-scroll{overflow:visible;border-color:#c9d4e0}
+    .scroll-hint{display:none !important}
+    table{font-size:8.8pt}
+    th,td{padding:7px 8px}
+    .section .lede,.tows-box li,.finding p{font-size:9.3pt}
+    .swot-item p{font-size:8.6pt;line-height:1.4}
+    a{color:inherit;text-decoration:none}
+    .hero::before,.hero::after{display:none}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="Future Bridge Academy - sayfa başı">
+      <img src="https://firebasestorage.googleapis.com/v0/b/websites-a0e13.appspot.com/o/IBAP%2FCMS_CONTENT%2FMEDIA%2Fwebsite%2F2025-09-22-Y29G6FKM7K-ibap%2FLogoFull-400-CMMY.webp?alt=media&amp;token=0b0e973f-f3de-4f7e-9abf-d94c5871a9cd" alt="Future Bridge Academy logosu">
+      <span class="brand-text"><strong>Stratejik SWOT</strong><span>Online ve yüz yüze</span></span>
+    </a>
+    <nav class="topnav" aria-label="Bölümler">
+      <a href="#ozet">Özet</a>
+      <a href="#bulgular">Bulgular</a>
+      <a href="#cerceve">Çerçeve</a>
+      <a href="#karsilastirma">Karşılaştırma</a>
+      <a href="#online">Online</a>
+      <a href="#yuzyuze">Yüz yüze</a>
+      <a href="#hibrit">Hibrit</a>
+      <a href="#agirlikli">Ağırlıklı</a>
+      <a href="#tows">TOWS</a>
+      <a href="#riskler">Riskler</a>
+      <a href="#yol">Yol haritası</a>
+    </nav>
+    <button class="print-btn" id="printBtn" type="button" aria-label="Yazdır veya PDF olarak kaydet">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+      <span>Yazdır / PDF</span>
+    </button>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <div class="eyebrow">Future Bridge Academy · Stratejik Temel 2027-2032</div>
+    <h1>Online ve Yüz Yüze Model SWOT Analizi</h1>
+    <p class="lede">Future Bridge Academy'nin (FBA) bugünkü uzaktan operasyonunu ve güncellenecek hibrit modelini yansıtan ayrıntılı SWOT ve karar destek dokümanı.</p>
+    <div class="hero-meta">
+      <span>Aralık 2026</span>
+      <span>Kanıt temelli analiz</span>
+      <span>Karar destek dokümanı</span>
+      <span>Sürüm 2.0</span>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><strong>2</strong><span>Temel model: online ve yüz yüze</span></div>
+      <div class="hero-stat"><strong id="swotCount">84</strong><span>SWOT maddesi ve hibrit sentez</span></div>
+      <div class="hero-stat"><strong>10</strong><span>Ağırlıklı değerlendirme kriteri</span></div>
+      <div class="hero-stat"><strong>8</strong><span>Kanıt grubu</span></div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ================= ÖZET ================= -->
+  <section class="section" id="ozet">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Yönetici Özeti</div>
+        <h2>Kanıtların özeti: model artık online-first hibrit</h2>
+        <p class="lede">Kamuya açık vaatler, saha faaliyetleri, hizmet tanıtımları, burs duyuruları, kayıt formları ve eğitim materyalleri birlikte okundu. Bulgu: FBA'nın gerçek operasyonu, web sitesinin anlattığından daha geniş bir online modele geçmiş durumda.</p>
+      </div>
+
+      <div class="finding-grid">
+        <article class="finding card">
+          <div class="num">01 · Uzaktan</div>
+          <h3>Altı hizmet bugün uzaktan yürüyor</h3>
+          <p>Mentörlük, yol haritası, portföy takibi, CEMC contest club, IB/AP ve trades hazırlığı fiziki merkezi beklemiyor. Web sitesi bu altı hizmeti hâlâ "merkezle açılır" diye etiketliyor.</p>
+        </article>
+        <article class="finding card">
+          <div class="num">02 · Ürün</div>
+          <h3>Dijital ürün yığını hazır</h3>
+          <p>Curriculum Builder, Self-Paced Education, Student File Builder, Essay Subject Builder, Essay Writing Educator ve Occupation Knowledge Hub. 297 meslek, 20 sektör, 16 bölüm ve 9 dilde rapor.</p>
+        </article>
+        <article class="finding card">
+          <div class="num">03 · K-7</div>
+          <h3>K-7 yüz yüze kalıyor</h3>
+          <p>Gözlenen talebin yaklaşık %80'i 7. sınıfın altında. Bu segmentte veli güveni, gözetim ve aidiyet online-only modelin önüne geçiyor; fiziksel çapa hâlâ gerekli.</p>
+        </article>
+        <article class="finding card">
+          <div class="num">04 · Kapasite</div>
+          <h3>Yüz yüze kanıt var, kapasite dar</h3>
+          <p>New Westminster mekânı, deneme sınavları, CEMC denemeleri ve ~100 kişilik Career Fair kanıt üretiyor. Ancak 7-8 gönüllü, 2-3 düzenli katkı ve Toronto'da mekânın henüz kesinleşmemesi ciddi kısıtlar.</p>
+        </article>
+        <article class="finding card">
+          <div class="num">05 · Tutarlılık</div>
+          <h3>Vaatler operasyonla hizalanmalı</h3>
+          <p>Aylık deneme / yılda 4 deneme, 6 şehir / 4 şehir, 4-12 / 5-12 sınıf ve merkez / uzaktan anlatımları aynı anda yaşıyor. Bu çelişkiler güven ve operasyon riski üretiyor.</p>
+        </article>
+        <article class="finding card">
+          <div class="num">06 · Sentez</div>
+          <h3>Hibrit en yüksek skor</h3>
+          <p>Online-first omurga, K-7 için fiziksel çapa ve asset-light partner mekânı en yüksek stratejik skoru veriyor. Merkez tek maliyet merkezi değil; güven ve topluluk çapası.</p>
+        </article>
+      </div>
+
+      <div class="callout">
+        <p><strong>Yeni model önerisi:</strong> Altı uzaktan hizmeti tek öğrenci dosyası ve tek müfredatla birleştirin. K-7 için fiziksel çapa ve yerel partner mekânı kullanın. Her vaadi operasyonel kapasiteye bağlayın. Merkez açılışını Curriculum Builder içerik tamamlanmasına ve doluluk eşiğine bağlayın.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BULGULAR ================= -->
+  <section class="section" id="bulgular">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Kanıtlar</div>
+        <h2>SWOT'un dayandığı bulgular</h2>
+        <p class="lede">Aşağıdaki bulgular, kamuya açık vaatler ile sahadaki uygulamanın karşılaştırılmasına dayanır. Çelişkiler SWOT'ta zayıflık ve tehdit olarak işaretlendi; ağırlıklı skorların gerekçesi de bu tabloya dayanır.</p>
+      </div>
+
+      <div class="evidence-grid">
+        <article class="evidence-card">
+          <div class="source-tag">01 · Web sitesi</div>
+          <h3>Web sitesi vaatleri</h3>
+          <p>Canlı hizmetler, "merkezle açılacaklar", yayın kuralları, formlar, sayfa envanteri ve açık sorular. Tek e-posta, telefondan kaçınma, fiyat yayınlamama ve veli rızası kuralları burada.</p>
+          <div class="evidence-verdict">Sonuç: güçlü bir yayın disiplini var; ama web sitesi ile sahadaki uygulama aynı hizada değil.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">02 · Site</div>
+          <h3>13 kamu sayfası</h3>
+          <p>Ana sayfa, nasıl çalışır, programlar, ücretsiz dersler, deneme sınavları, SSS, katılım, iletişim, hakkımızda, gönüllülük, IB, CEMC ve gönüllü pozisyonları. Ortak vaat: 4-12. sınıf, ücretsiz giriş, kamuya açık grup dersi, özel ders yok, online deneme yok, fiyat yok.</p>
+          <div class="evidence-verdict">Sonuç: ücretsiz huni ve güven dili güçlü; form sürtünmesi ve bazı vaatler operasyonla uyuşmuyor.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">03 · Hizmet tanıtımı</div>
+          <h3>6 ücretsiz program + 3 yeni hizmet</h3>
+          <p>Self-Paced Courses, Student Files (kariyer ve akademik koçluk) ve English Article Writing. Arkada beş araç: Curriculum Builder, Self-Paced Education, Student File Builder, Essay Subject Builder, Essay Writing Educator.</p>
+          <div class="evidence-verdict">Sonuç: online modelin ürün derinliği ve gelir potansiyeli güçlü.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">04 · Saha faaliyetleri</div>
+          <h3>Sahadaki gerçek operasyon</h3>
+          <p>Haftada 5 online ders (her sınıf düzeyi), yılda 4 deneme sınavı, 8-9 burs semineri, 7-8 gönüllü (2-3 düzenli), Career Fair ~100 kişi, CEMC 4 şehir. Altı hizmet uzaktan yürüyor; merkez bir yıl içinde hedefleniyor.</p>
+          <div class="evidence-verdict">Sonuç: en güçlü saha kanıtı burada; aynı zamanda web sitesiyle en çok çelişen tablo da bu.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">05 · Burs</div>
+          <h3>Burs duyuruları ve kayıtlar</h3>
+          <p>Aralık 2026 için 19 burs ve 54 kayıt. Değer, son tarih, uygunluk, yazma gereksinimleri ve resmi bağlantılar. Aylık online seminerlerin içerik motoru.</p>
+          <div class="evidence-verdict">Sonuç: düşük maliyetli, yüksek algı değerli bir online huni; güncel tutma yükü ve doğrulama riski var.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">06 · Tanıtım ve topluluk</div>
+          <h3>Tanıtım materyalleri ve WhatsApp mesajları</h3>
+          <p>Batı Kanada ve Toronto için sınıf/saat tabloları, 10 gönüllü rolü afişi, CEMC ve IB afişleri, Türkçe ve İngilizce paylaşım metinleri. Topluluk kanalı canlı ve çok dilli.</p>
+          <div class="evidence-verdict">Sonuç: dağıtım ve topluluk erişimi güçlü; kanal dağınık, takvim ve sürüm yönetimi zayıf.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">07 · Kayıt sistemi</div>
+          <h3>Kayıt formları, üst menü ve site yapısı</h3>
+          <p>CEMC kayıt formları şehir/tarih/gizli alanlarla çalışıyor; Career Fair kapıda kayıt formu; tek e-posta; 6 üst menü ve 33 link. Yayın sistemi alan adı izni görevi hâlâ açık.</p>
+          <div class="evidence-verdict">Sonuç: kayıt altyapısı gerçek; mekânın kesinleşmemesi, alan adı izni hatası ve tarih kayması gibi operasyonel riskler sürüyor.</div>
+        </article>
+        <article class="evidence-card">
+          <div class="source-tag">08 · Eğitim</div>
+          <h3>Kariyer koçluğu eğitimi</h3>
+          <p>Kariyer koçluğu için ayrı bir eğitim dokümanı ve süreç. Gönüllüyü role hazırlayan somut bir varlık; ama eğitim yükü ve zaman maliyeti var.</p>
+          <div class="evidence-verdict">Sonuç: gönüllü kalitesi için güçlü bir temel; ölçekleme için eğitim hattının standartlaşması gerek.</div>
+        </article>
+      </div>
+
+      <h3 class="subhead">Kritik çelişkiler ve karar gerektiren noktalar</h3>
+      <div class="table-scroll conflict-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Konu</th>
+              <th>Yayınlanan vaat</th>
+              <th>Sahadaki uygulama</th>
+              <th>Neden önemli?</th>
+              <th>Gerekli karar</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Deneme sıklığı</b></td><td>Web sitesi: aylık deneme</td><td>Faaliyet raporu: yılda 4 deneme</td><td>Vaat ile kapasite uyuşmazsa güven ve memnuniyet düşer</td><td>Tek sıklık onayla; site, form ve duyuruları aynı güne getir</td></tr>
+            <tr><td><b>CEMC şehirleri</b></td><td>Web sitesi: 6 şehir</td><td>Faaliyet raporu: 4 şehir; Toronto 13 Aralık'a taşındı</td><td>Yanlış şehir/tarih kayıt ve itibar kaybı üretir</td><td>Güncel şehir/tarih envanteri ve tek kaynak</td></tr>
+            <tr><td><b>Merkez kapısı</b></td><td>Web sitesi: altı hizmet "merkezle açılır"</td><td>Faaliyet raporu: altı hizmet bugün uzaktan yürüyor</td><td>Gereksiz gecikme ve yanlış konumlandırma</td><td>Online-first etiketleme; merkezi yalnızca fiziksel çapa yap</td></tr>
+            <tr><td><b>Sınıf aralığı</b></td><td>Web sitesi: 4-12</td><td>Stratejik plan: 5-12</td><td>Hedef segment ve kapasite planı belirsizleşir</td><td>Tek kapsam onayla; K-4 boşluğunu ayrı hipotez olarak yönet</td></tr>
+            <tr><td><b>Kabul süreci</b></td><td>Web sitesi: kısa değerlendirme ve hedef görüşmesi</td><td>Faaliyet raporu: gruba giren herkes kabul, ön değerlendirme yok</td><td>Veli beklentisi ve kalite standardı çelişir</td><td>Açık giriş mi, değerlendirme mi? Tek süreç tanımla</td></tr>
+            <tr><td><b>Form sürtünmesi</b></td><td>Web sitesi metni: kısa form</td><td>Kayıt ve iletişim formu: telefon ve şehir zorunlu; SSS "dört alan" diyor</td><td>Dönüşüm düşer, veri minimizasyonu zayıflar</td><td>Alanları azalt veya SSS ve site metnini güncelle</td></tr>
+            <tr><td><b>Dil</b></td><td>Site: İngilizce</td><td>Topluluk: ağırlıklı Türkçe; Türkçe sayfalar planlı ama yok</td><td>En güçlü topluluk kanalı yeterince kullanılmıyor</td><td>Türkçe sayfaları ve çok dilli içerikleri önceliklendir</td></tr>
+            <tr><td><b>Takvim</b></td><td>Site: ders tarihleri toplulukta</td><td>Tanıtım materyalleri: sınıf/saat tablosu var</td><td>Aile plan yapamıyor; kayıt dönüşümü düşüyor</td><td>Tek yayınlanan ders takvimi ve hatırlatma akışı</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="scroll-hint">Tabloyu yatay kaydırarak tüm sütunları görebilirsiniz.</p>
+      <div class="note">Bu çelişkiler SWOT'ta zayıflık ve tehdit olarak işaretlendi. Yeni modelin ilk işi tek bir "vaat envanteri" ve tek bir "operasyon takvimi" oluşturmak olmalı; aksi halde büyüme her yeni şehirde aynı güven sorununu çoğaltır.</div>
+      <div class="note"><b>Sürüm 2.0 - 12 Aralık 2026:</b> Kanıt tabanı genişletildi. 84 SWOT maddesinin 25'ten fazlası saha ve operasyon verileriyle güncellendi; Bulgular bölümü, 4 yeni risk ve 8 kanıt grubunu tanıtan yöntem tablosu eklendi.</div>
+    </div>
+  </section>
+
+  <!-- ================= ÇERÇEVE ================= -->
+  <section class="section alt" id="cerceve">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Stratejik Çerçeve</div>
+        <h2>Gerçek durum: online-first hibrit, merkez henüz çapa</h2>
+        <p class="lede">Kanıtlar, FBA'nın altı hizmeti zaten uzaktan yürüttüğünü; yüz yüze modelin ise deneme sınavları, CEMC, kariyer fuarı ve planlanan merkezle sınırlı olduğunu gösteriyor. Yeni model bu gerçeği yansıtmalı.</p>
+      </div>
+
+      <div class="frame-grid">
+        <div class="card frame-card">
+          <h3>Mevcut varlıklar</h3>
+          <div class="asset-list">
+            <div class="asset"><b>01</b><span>Proprietary dijital yığın: Curriculum Builder, Self-Paced, Student File, Essay araçları, Occupation Hub</span></div>
+            <div class="asset"><b>02</b><span>Bugün uzaktan yürüyen altı hizmet</span></div>
+            <div class="asset"><b>03</b><span>10 gönüllü rolü, eğitim dokümanı ve seçim süreci</span></div>
+            <div class="asset"><b>04</b><span>Ücretsiz huni: haftalık ders, 19 burs duyurusu, seminerler, WhatsApp topluluğu</span></div>
+            <div class="asset"><b>05</b><span>Yüz yüze kanıt: New Westminster mekânı, deneme sınavları, CEMC, Career Fair</span></div>
+            <div class="asset"><b>06</b><span>8 şehirde partner ağı, tek e-posta, web kayıt formları</span></div>
+          </div>
+        </div>
+
+        <div class="card frame-card">
+          <h3>Kapsam ve pazar boşluğu</h3>
+          <div class="gap-stats">
+            <div class="gap-stat"><strong>4-12</strong><span>Web sitesi kamu kapsamı</span></div>
+            <div class="gap-stat"><strong>%80</strong><span>Gözlenen talebin 7. sınıf altında olduğu tahmini</span></div>
+            <div class="gap-stat"><strong>K-3/K-4</strong><span>Potansiyel kapsam boşluğu</span></div>
+          </div>
+          <div class="grade-track" aria-hidden="true">
+            <i class="gap"></i><i class="gap"></i><i class="gap"></i><i class="gap"></i>
+            <i class="on"></i><i class="on"></i><i class="on"></i>
+            <i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="grade-legend">
+            <span><i class="gap"></i>K-4 potansiyel boşluk</span>
+            <span><i class="on"></i>5-7 yoğun talep</span>
+            <span><i class="rest"></i>8-12 mevcut kapsam</span>
+          </div>
+          <p class="table-caption">Turuncu: 5-7 mevcut kapsam ve yoğun talep. Altın: K-4 potansiyel boşluk. Gri: 8-12 mevcut kapsam. Sınıf aralığı kaynaklarda farklı: web sitesi 4-12, stratejik plan 5-12. Bu doküman 4-12'yi mevcut kamu kapsamı, 5-12'yi stratejik plan varsayımı olarak gösterir. BC talep araştırmasında tek kapsam onaylanmalı.</p>
+        </div>
+      </div>
+
+      <div class="positioning">
+        <article class="pos-card">
+          <div class="grade">K-7</div>
+          <h3>Yüz yüze öncelikli</h3>
+          <p>Fiziksel çapa ve yerel partner mekânı; online kaynaklar öğrenmeyi, gelişimi ve pazarlamayı destekler. Çekirdek deneyim elde ve gözetimde kurulur.</p>
+        </article>
+        <article class="pos-card">
+          <div class="grade">8-12</div>
+          <h3>Online öncelikli</h3>
+          <p>Dijital yürütme ve sınav/kariyer hattı; yüz yüze dönemsel destek, sınav ve atölyelerle beslenir.</p>
+        </article>
+        <article class="pos-card">
+          <div class="grade">Tüm sınıflar</div>
+          <h3>Online-first hibrit</h3>
+          <p>Tek öğrenci dosyası, tek müfredat, tek kalite standardı. Online omurga her yerde; yüz yüze temas güven gerektiren yerde.</p>
+        </article>
+      </div>
+
+      <div class="model-map">
+        <div class="map-col now-online">
+          <h3>Bugün uzaktan yürüyen 6 hizmet</h3>
+          <ul>
+            <li>Birebir mentorluk ve aylık gelişim raporu</li>
+            <li>Yol haritası danışmanlığı</li>
+            <li>Başvuru portföyü takibi</li>
+            <li>CEMC contest club</li>
+            <li>IB ve AP hazırlığı</li>
+            <li>Trades / Red Seal hazırlığı</li>
+          </ul>
+        </div>
+        <div class="map-col now-person">
+          <h3>Bugün yüz yüze yürüyen 3 şey</h3>
+          <ul>
+            <li>Deneme sınavları (aylık / yılda 4 kez tartışmalı)</li>
+            <li>CEMC denemeleri (4-6 şehir)</li>
+            <li>Career Fair ve topluluk etkinlikleri</li>
+            <li>New Westminster mekânı ve yerel partnerler</li>
+          </ul>
+        </div>
+        <div class="map-col next">
+          <h3>Merkezle gelecek / kapıya bağlı</h3>
+          <ul>
+            <li>Fiziksel çalışma salonu ve gözetim</li>
+            <li>K-7 küçük grup dersleri</li>
+            <li>Merkez operasyonu ve kira kararı</li>
+            <li>Curriculum Builder içerik tamamlanması</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="table-scroll demand-table" style="margin-top:22px">
+        <table>
+          <thead>
+            <tr>
+              <th>Talep hipotezi</th>
+              <th>1-4. sınıf</th>
+              <th>5-7. sınıf</th>
+              <th>8-12. sınıf</th>
+              <th>Pilotta nasıl test edilir?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Ebeveyn odaklı kayıt</b></td><td>Çok güçlü</td><td>Güçlü</td><td>Azalan</td><td>Veli görüşmeleri, kayıt formu analizi</td></tr>
+            <tr><td><b>Gözetim ihtiyacı</b></td><td>Yüksek</td><td>Orta</td><td>Düşük</td><td>Pilot devam ve memnuniyet verisi</td></tr>
+            <tr><td><b>Akademik temeller</b></td><td>Yüksek</td><td>Yüksek</td><td>Uzmanlaşmış</td><td>Tanılama testi, öğretmen gözlemi</td></tr>
+            <tr><td><b>Öğrenme alışkanlıkları</b></td><td>Yüksek</td><td>Yüksek</td><td>Orta</td><td>Öğrenci dosyası ve mentor notları</td></tr>
+            <tr><td><b>Kariyer planlama</b></td><td>Düşük</td><td>Gelişmekte</td><td>Yüksek</td><td>Program tercih ve talep verisi</td></tr>
+            <tr><td><b>Tekrarlanan kayıt</b></td><td>Yüksek</td><td>Yüksek</td><td>Değişken</td><td>3, 6 ve 12 ay devam oranı</td></tr>
+            <tr><td><b>Eğitim biçimine uygunluk</b></td><td>Yüz yüze</td><td>Hibrit</td><td>Online / hedefli</td><td>Format tercih anketi, dönüşüm oranı</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Bu tablo, 2027-2032 stratejik temelindeki nitel hipotezleri korur. Saha verisi değildir; BC talep araştırmasında sınanmalıdır.</p>
+    </div>
+  </section>
+
+  <!-- ================= KARŞILAŞTIRMA ================= -->
+  <section class="section" id="karsilastirma">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Model Karşılaştırması</div>
+        <h2>Nerede güçlü, nerede zayıf?</h2>
+        <p class="lede">Aşağıdaki puanlar yönetim değerlendirmesidir. 5 güçlü veya avantajlı, 1 zayıf veya dezavantajlı anlamına gelir. Finansal model ya da pazar araştırması yerine geçmez.</p>
+      </div>
+
+      <div class="table-scroll compare-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Kriter</th>
+              <th>Online</th>
+              <th>Yüz yüze</th>
+              <th>Hibrit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>K-7 uyumu</b><span>Gözetim, güven, temel beceri</span></td>
+              <td><span class="meter m-online" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr>
+              <td><b>8-12 uyumu</b><span>Uzmanlaşma, esneklik, sınav</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Ulusal erişim</b><span>Coğrafyadan bağımsız ölçek</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:1"><span class="track"><span class="fill"></span></span><b>1</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Aile güveni</b><span>Somut mekân, kurumsal varlık</span></td>
+              <td><span class="meter m-online" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Gözetim ve rutin</b><span>Çalışma salonu, ödev desteği</span></td>
+              <td><span class="meter m-online" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Uzman erişimi</b><span>IB/AP, CEMC, kariyer koçluğu</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Dijital ürün derinliği</b><span>Self-paced, öğrenci dosyası, essay, meslek hub'ı</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Ölçme güvenilirliği</b><span>Gözetimli sınav, doğrudan gözlem</span></td>
+              <td><span class="meter m-online" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Başlangıç maliyeti</b><span>5 = düşük yatırım</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:1"><span class="track"><span class="fill"></span></span><b>1</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Ölçeklenebilir birim ekonomi</b><span>Öğrenci başına marjinal maliyet</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Operasyonel sadelik</b><span>5 = daha basit yönetim</span></td>
+              <td><span class="meter m-online" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Hız ve çeviklik</b><span>Yeni segmenti hızlı test etme</span></td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+            <tr>
+              <td><b>Premium fiyatlama</b><span>Somut değer ve paket satışı</span></td>
+              <td><span class="meter m-online" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Renkler: mavi online, turuncu yüz yüze, yeşil hibrit. Puanlar bu dokümandaki SWOT maddeleriyle tutarlı bir yönetim özetidir.</p>
+
+      <div class="priority-box">
+        <div class="priority use">
+          <h3>Online'ın kazandığı yerler</h3>
+          <p>Ulusal erişim, 8-12 uzmanlaşması, uzman havuzu, düşük marjinal maliyet ve hızlı deney.</p>
+        </div>
+        <div class="priority fix">
+          <h3>Yüz yüzenin kazandığı yerler</h3>
+          <p>K-7 güveni, gözetim, aidiyet, güvenilir ölçme, veli ilişkisi ve premium fiyatlama.</p>
+        </div>
+        <div class="priority watch">
+          <h3>Hibritin kazandığı yerler</h3>
+          <p>Segment uyumu, yaşam boyu değer, pazarlama sinerjisi ve risk dengeleme.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ONLINE SWOT ================= -->
+  <section class="section alt" id="online">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Model 1</div>
+        <h2>Online model SWOT</h2>
+        <p class="lede">Online model artık yalnızca ders değil: mentorluk, yol haritası, portföy, CEMC, IB/AP, trades, self-paced kurslar, öğrenci dosyası ve essay değerlendirme aynı dijital omurgada. En güçlü olduğu alan 8-12 ve kariyer/sınav; en kırılgan olduğu alan K-7 güveni ve gönüllü kapasitesi.</p>
+      </div>
+
+      <div class="model-head">
+        <div class="model-badge"><span>Model</span><strong>Online</strong></div>
+        <div class="model-stats">
+          <div class="model-stat"><span>Bugünkü kanıt</span><strong>Haftada 5 canlı ders, 6 uzaktan hizmet, 19 burs duyurusu, 9 dilde rapor</strong></div>
+          <div class="model-stat"><span>En iyi uyum</span><strong>8-12, sınav, kariyer, portföy ve self-paced</strong></div>
+          <div class="model-stat"><span>Ana kısıt</span><strong>K-7 güveni, 7-8 gönüllü, içerik tamamlanması</strong></div>
+          <div class="model-stat"><span>Stratejik rol</span><strong>Ulusal ölçek ve ürün omurgası</strong></div>
+        </div>
+      </div>
+
+      <div class="swot-grid">
+        <div class="quadrant q-s">
+          <div class="q-head"><div class="q-letter">S</div><div><h3>Güçlü Yönler</h3><p>İç kaynaklar ve kontrol edilebilir avantajlar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-S1</span><span class="pin">Öncelikli</span><span class="tag">Erişim</span></div>
+              <h4>Ulusal erişim, tek platform</h4>
+              <p>Coğrafya sınırı yok. BC'de başlayan bir program Kanada'nın her eyaletindeki aileye ulaşabilir; mevcut ulusal erişim varlığını büyütür.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-S2</span><span class="pin">Öncelikli</span><span class="tag">Ölçek</span></div>
+              <h4>Düşük marjinal maliyet</h4>
+              <p>Yeni öğrenci başına ek sınıf, kira veya donanım gerekmez. Öğretmen saati ve platform kapasitesi sınırına kadar ölçeklenir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-S3</span><span class="tag">Ürün</span></div>
+              <h4>Özel dijital ürün yığını</h4>
+              <p>Curriculum Builder, Self-Paced Education, Student File Builder, Essay Subject Builder, Essay Writing Educator ve Occupation Knowledge Hub. Beş araç, üç yeni hizmet; 297 meslek ve 9 dilde rapor.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-S4</span><span class="tag">Uzaktan</span></div>
+              <h4>Altı hizmet bugün uzaktan yürüyor</h4>
+              <p>Mentorluk, yol haritası, portföy, CEMC contest club, IB/AP ve trades hazırlığı fiziki merkezi beklemiyor; aynı ekip ve dijital altyapıyla yürüyor.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-S5</span><span class="tag">Kişiselleştirme</span></div>
+              <h4>Öğrenci dosyası ve hazırlık göstergesi</h4>
+              <p>Student File Builder altı başvuru yolunu, hazırlık yüzdesini, mentor notlarını ve her öğrenciye özel WhatsApp grubunu tek yerde tutuyor.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-S6</span><span class="tag">Çeviklik</span></div>
+              <h4>Hızlı ve düşük maliyetli deney</h4>
+              <p>Yeni bir ders, saat veya segment günler içinde açılabilir. 2027-28 pilotunda hipotezleri hızlı test etmeyi sağlar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-S7</span><span class="tag">Dil</span></div>
+              <h4>Çok dilli rapor ve topluluk</h4>
+              <p>Self-Paced raporları WhatsApp, görsel veya e-posta ile 9 dilde gidiyor; Türkçe konuşan topluluk en güçlü erken benimseme kanalı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-S8</span><span class="tag">Pazarlama</span></div>
+              <h4>Ölçeklenebilir ücretsiz huni</h4>
+              <p>Haftada beş canlı ders, yılda 8-9 burs semineri ve 19 burs duyurusu; düşük maliyetli ve geniş bir üst huni oluşturur.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-w">
+          <div class="q-head"><div class="q-letter">W</div><div><h3>Zayıf Yönler</h3><p>İç kısıtlar ve kırılganlıklar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-W1</span><span class="pin">Öncelikli</span><span class="tag">Segment riski</span></div>
+              <h4>7. sınıf altında zayıf uyum</h4>
+              <p>Küçük yaş grubu gözetim, rutin ve elden destek ister. Gözlenen talebin yaklaşık %80'i 7. sınıfın altında ve bu segment yüz yüze eğilimli.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-W2</span><span class="pin">Öncelikli</span><span class="tag">Öğrenme</span></div>
+              <h4>Ekran yorgunluğu ve dikkat</h4>
+              <p>Uzun online oturumlarda katılım düşer; öğretmenin ekranda dikkat çekmesi zorlaşır. Küçük yaşta öğrenme kaybı riski büyür.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-W3</span><span class="tag">Erişim</span></div>
+              <h4>Teknoloji, erişim ve saat dilimi</h4>
+              <p>Cihaz, internet, dijital okuryazarlık ve saat dilimi farkları. Batı Kanada ve Toronto için ayrı ders saatleri gerekiyor; destek yükü personel ve gönüllülere düşer.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-W4</span><span class="tag">Güven</span></div>
+              <h4>Veli güveni ve algılanan değer</h4>
+              <p>Online eğitim, özellikle küçük yaşta daha az ciddi algılanabilir. Fiziksel ortamın verdiği güven ve aidiyet duygusu zayıftır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-W5</span><span class="tag">Operasyon</span></div>
+              <h4>Gönüllü kapasitesi ince</h4>
+              <p>Bugün 7-8 gönüllü var, yalnızca 2-3'ü düzenli zaman ayırıyor. On rolün tamamı açık; kilit kişiler gidince kalite ve süreklilik düşer.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-W6</span><span class="tag">Aidiyet</span></div>
+              <h4>Sınırlı sosyal-duygusal öğrenme</h4>
+              <p>Fiziksel çalışma salonu, akran grubu ve yüz yüze mentorluk yok. Aidiyet zayıf; yenilik etkisi geçince devam oranı düşebilir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-W7</span><span class="tag">Uyum</span></div>
+              <h4>Çocuk güvenliği ve mahremiyet yükü</h4>
+              <p>Kamera, kayıt, sohbet, WhatsApp grubu, öğrenci dosyası ve essay metinleri; rıza, moderasyon ve veri koruma yükümlülükleri daha yüksek. Tek olay markayı sarsar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-W8</span><span class="tag">Tutarlılık</span></div>
+              <h4>İçerik ve vaat uyumsuzluğu</h4>
+              <p>Curriculum Builder ve Occupation Hub içerikleri hâlâ tamamlanıyor; site aylık deneme/6 şehir derken saha yılda 4/4 şehir diyor. Bu, ölçek iddiasını zayıflatır.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-o">
+          <div class="q-head"><div class="q-letter">O</div><div><h3>Fırsatlar</h3><p>Dış koşullar ve büyüme kapıları</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-O1</span><span class="pin">Öncelikli</span><span class="tag">Pazar</span></div>
+              <h4>Ulusal diaspora ve partner ağı</h4>
+              <p>Calgary, Edmonton, Toronto, Ottawa, Kitchener, London, Hamilton ve Montreal'deki partner kuruluşlar online modele referans üretebilir.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-O2</span><span class="pin">Öncelikli</span><span class="tag">Gelir</span></div>
+              <h4>8-12 uzmanlaşması ve sınav hazırlığı</h4>
+              <p>IB/AP, CEMC, üniversite başvurusu ve burs hazırlığı online için doğal format. Sonuç odaklı ailelerin ödeme isteği daha yüksek.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-O3</span><span class="tag">Ortaklık</span></div>
+              <h4>Okul ve topluluk ortaklıkları</h4>
+              <p>Online programlar okullar ve derneklerle ortak sunulabilir. Partnerler sınav ve atölye için fiziksel ev sahipliği yapabilir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-O4</span><span class="tag">Verimlilik</span></div>
+              <h4>Yapay zekâ ve değerlendirme teknolojisi</h4>
+              <p>Essay Writing Educator'ın rubrik değerlendirmesi, adaptif alıştırma, içerik üretimi ve çeviri maliyeti düşürüp kişiselleştirmeyi artırabilir. İnsan denetimi şarttır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-O5</span><span class="tag">Talep</span></div>
+              <h4>Dijital eğitim kabulü</h4>
+              <p>Pandemi sonrası aileler görüntülü derse ve online seminere alışkın. Online teslim artık yeni değil, beklenen bir seçenek.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-O6</span><span class="tag">Büyüme</span></div>
+              <h4>Veriyle elde tutma ve çapraz satış</h4>
+              <p>Student File hazırlık yüzdesi, quiz geçmişi ve essay rubrik geçmişi değiştirme maliyeti yaratır; mentorluk, self-paced, essay ve başvuru paketleriyle çapraz satış yapılabilir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-O7</span><span class="tag">Pazarlama</span></div>
+              <h4>Düşük maliyetli geniş toplantılar</h4>
+              <p>19 burs duyurusu, yılda 8-9 burs semineri ve aylık meslek seminerleri yüzlerce kişiye aynı anda ulaşabilir; aile başına maliyet düşer.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-O8</span><span class="tag">Kapsam</span></div>
+              <h4>Çok dilli ve çok topluluklu genişleme</h4>
+              <p>Self-Paced raporları 9 dilde; çeviri ve çok dilli gönüllülerle Türkçe, Arapça, Farsça, Hintçe, Mandarin veya İspanyolca konuşan ailelere genişleyebilir.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-t">
+          <div class="q-head"><div class="q-letter">T</div><div><h3>Tehditler</h3><p>Dış riskler ve baskılar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-T1</span><span class="pin">Öncelikli</span><span class="tag">Rekabet</span></div>
+              <h4>Büyük online oyuncular ve ücretsiz içerik</h4>
+              <p>Küresel platformlar, okul kurulları, YouTube ve yapay zekâ destekli öğretmenler fiyat ve erişim baskısı yaratır.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">O-T2</span><span class="pin">Öncelikli</span><span class="tag">Talep</span></div>
+              <h4>Küçük yaşta yüz yüze tercihi</h4>
+              <p>En büyük talep segmenti olan K-7, online-only modeli reddedebilir. Fiziksel merkezi olan rakipler bu segmenti kazanır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-T3</span><span class="tag">Uyum</span></div>
+              <h4>Mevzuat ve uyum değişiklikleri</h4>
+              <p>Mahremiyet (PIPEDA ve eyalet yasaları), çocuk güvenliği, tüketici koruması ve online rıza kuralları maliyeti artırabilir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-T4</span><span class="tag">Teknoloji</span></div>
+              <h4>Çoklu araç ve entegrasyon riski</h4>
+              <p>Beş özel araç, yayın sistemi, form altyapısı ve WhatsApp. Veri tek yerde toplanmazsa veli deneyimi parçalanır; bakım yükü ve veri ihlali riski artar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-T5</span><span class="tag">Kapasite</span></div>
+              <h4>Gönüllü kaybı ve kapasite</h4>
+              <p>7-8 gönüllü, 2-3 düzenli katkı ve on açık rol. Uzaktan bağlılık kırılgan; kilit kişiler gidince ders, sınav ve mentorluk aksar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-T6</span><span class="tag">İtibar</span></div>
+              <h4>Güven olayı ve hızlı yayılan itibar riski</h4>
+              <p>Online güvenlik olayı, yanlış vaat (aylık deneme/6 şehir) veya düşük sınav sonucu topluluk ağlarında ve sosyal medyada hızla yayılır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-T7</span><span class="tag">Ekonomi</span></div>
+              <h4>Ekonomik baskı ve fiyat hassasiyeti</h4>
+              <p>Ailelerin harcanabilir geliri azalabilir; ücretsiz ve düşük maliyetli alternatifler öne çıkar. Ödeme güçlüğü kayıt kaybına yol açar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">O-T8</span><span class="tag">Operasyon</span></div>
+              <h4>Saat dilimi ve program çakışması</h4>
+              <p>Batı Kanada ve Toronto için ayrı ders saatleri gerekiyor. Ulusal erişim, ulusal uygunluk anlamına gelmez; farklı eyaletlerde farklı okul ve aile programları var.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <div class="priority-box">
+        <div class="priority use">
+          <h3>Hemen kullan</h3>
+          <p>Altı uzaktan hizmeti tek pakete bağla. Student File hazırlık yüzdesini, 9 dilde raporu ve 297 mesleklik Hub'ı veliye somut kanıt olarak sun.</p>
+        </div>
+        <div class="priority fix">
+          <h3>Hemen düzelt</h3>
+          <p>K-7'ye online-only satış yapma. Aylık/4 deneme ve 6/4 şehir vaatlerini hizala. Gönüllü kapasitesini 20+ aktif gönüllüye çıkar.</p>
+        </div>
+        <div class="priority watch">
+          <h3>Yakından izle</h3>
+          <p>Curriculum Builder ve Occupation Hub içerik tamamlanması; araç entegrasyonu; çocuk güvenliği ve veri koruma.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= YÜZ YÜZE SWOT ================= -->
+  <section class="section" id="yuzyuze">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Model 2</div>
+        <h2>Yüz yüze model SWOT</h2>
+        <p class="lede">Yüz yüze model, FBA'nın güven, gözetim ve topluluk avantajını temsil ediyor. New Westminster mekânı, deneme sınavları, CEMC ve Career Fair gerçek kanıt üretiyor; ancak 7-8 gönüllü, mekân belirsizliği ve sabit maliyet ölçeklenmeyi sınırlıyor.</p>
+      </div>
+
+      <div class="model-head">
+        <div class="model-badge"><span>Model</span><strong>Yüz yüze</strong></div>
+        <div class="model-stats">
+          <div class="model-stat"><span>Bugünkü kanıt</span><strong>New Westminster mekânı, deneme sınavları, CEMC 4-6 şehir, Career Fair ~100</strong></div>
+          <div class="model-stat"><span>En iyi uyum</span><strong>K-7, gözetim, temel beceriler, veli topluluğu</strong></div>
+          <div class="model-stat"><span>Ana kısıt</span><strong>7-8 gönüllü, mekân belirsizliği, kira ve sabit maliyet</strong></div>
+          <div class="model-stat"><span>Stratejik rol</span><strong>Güven, ölçme ve topluluk çapası</strong></div>
+        </div>
+      </div>
+
+      <div class="swot-grid">
+        <div class="quadrant q-s">
+          <div class="q-head"><div class="q-letter">S</div><div><h3>Güçlü Yönler</h3><p>İç kaynaklar ve kontrol edilebilir avantajlar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-S1</span><span class="pin">Öncelikli</span><span class="tag">Güven</span></div>
+              <h4>Somut güven ve doğrulanmış mekân</h4>
+              <p>New Westminster'deki 93 6th St mekânı kalıcılık, güvenlik ve ciddiyet sinyali verir. Özellikle K-7 ve yeni göç etmiş aileler için belirleyicidir.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-S2</span><span class="pin">Öncelikli</span><span class="tag">Öğrenme ortamı</span></div>
+              <h4>Gözetim, rutin ve ekransız çalışma</h4>
+              <p>Çalışma salonu, ödev desteği ve yapılandırılmış ortam; ebeveynlerin gözetim ihtiyacını karşılar, ekran süresini azaltır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-S3</span><span class="tag">Aidiyet</span></div>
+              <h4>Sosyal-duygusal öğrenme</h4>
+              <p>Akran grubu, arkadaşlıklar, grup çalışması ve yüz yüze mentorluk. Bağlılık ve tekrar kayıt oranını güçlendirir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-S4</span><span class="tag">Ölçme</span></div>
+              <h4>Doğrudan gözlem ve güvenilir ölçme</h4>
+              <p>Öğretmen dikkat, çaba ve davranışı anında görür. Sınavlar gözetimli yapılır; sonuçların inandırıcılığı artar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-S5</span><span class="tag">Topluluk</span></div>
+              <h4>Veli katılımı ve yüz yüze ilişki</h4>
+              <p>Veliler kapıda görüşür, atölyelere katılır. Güven ve ağızdan ağıza pazarlama güçlenir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-S6</span><span class="tag">Gelir</span></div>
+              <h4>Premium konumlandırma ve fiyatlama</h4>
+              <p>Somut mekân daha yüksek ücreti ve paket programları destekler: çalışma salonu, sınav hazırlığı, mentorluk.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-S7</span><span class="tag">Etkinlik</span></div>
+              <h4>Kanıtlanmış etkinlik operasyonu</h4>
+              <p>Deneme sınavları, CEMC denemeleri (4-6 şehir), ~100 kişilik Career Fair ve burs seminerleri. On gönüllü rolü ve beş adımlı seçim süreci yazılı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-S8</span><span class="tag">Uygulama</span></div>
+              <h4>Mekân ve partner ağı</h4>
+              <p>New Westminster mekânı doğrulanmış; Calgary, Edmonton, Toronto, Ottawa, Kitchener, London, Hamilton ve Montreal'de partner kuruluşlar var. Topluluk mekânları etkinlikleri taşıyor.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-w">
+          <div class="q-head"><div class="q-letter">W</div><div><h3>Zayıf Yönler</h3><p>İç kısıtlar ve kırılganlıklar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-W1</span><span class="pin">Öncelikli</span><span class="tag">Maliyet</span></div>
+              <h4>Yüksek sabit maliyet ve açılmamış merkez</h4>
+              <p>Merkez henüz açılmadı; kira ve tadilat taahhüdü yok. Açıldığında kira, mobilya, ekipman, sigorta ve personel başabaş için minimum doluluk ister; boş kapasite pahalıdır.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-W2</span><span class="pin">Öncelikli</span><span class="tag">Ölçek</span></div>
+              <h4>Coğrafi sınır</h4>
+              <p>Yalnızca ulaşım mesafesindeki ailelere hizmet verir. Tek merkezden ulusal ölçek kurulamaz; her şehir yeni ekip ve yatırım ister.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-W3</span><span class="tag">Operasyon</span></div>
+              <h4>Gönüllü kapasitesi ve eğitim yükü</h4>
+              <p>Bugün 7-8 gönüllü, 2-3 düzenli katkı. Deneme organizatörü sınav başına 6-8 saat veriyor; eğitim, seçim ve çocuk güvenliği süreçleri zaman alıyor.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-W4</span><span class="tag">Çeviklik</span></div>
+              <h4>Yavaş kurulum ve mekân belirsizliği</h4>
+              <p>Yer seçimi, izinler, erişilebilirlik ve güvenlik denetimleri zaman alır. Toronto gibi şehirlerde mekân hâlâ kesinleşmedi; yeni segment hızla test edilemez.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-W5</span><span class="tag">Kapasite</span></div>
+              <h4>Zirve saat darboğazı</h4>
+              <p>Akşam ve hafta sonu dolar, gündüz boş kalır. Program verimliliği düşer; bekleme listesi aileleri kaçırır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-W6</span><span class="tag">Uyum</span></div>
+              <h4>Uyum ve işletme yükü</h4>
+              <p>Yangın, sağlık, erişilebilirlik, sigorta, gıda alerjeni ve çocuk koruma kuralları. Denetim ve dokümantasyon yükü.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-W7</span><span class="tag">Segment</span></div>
+              <h4>8-12 uzmanlaşmasında sınırlı kapasite</h4>
+              <p>İleri düzey dersler, esnek saatler ve sınav hazırlığı için uzman öğretmen gerekir. Tek merkez her dersi karşılayamaz.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-W8</span><span class="tag">Erişim</span></div>
+              <h4>Takvim ve vaat tutarsızlığı</h4>
+              <p>Site aylık deneme/6 şehir derken saha yılda 4/4 şehir diyor. Toronto 13 Aralık için mekân henüz kesinleşmedi; CEMC sayfası hâlâ 7 Kasım'ı gösteriyor. Bu, kayıt ve güven kaybı üretir.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-o">
+          <div class="q-head"><div class="q-letter">O</div><div><h3>Fırsatlar</h3><p>Dış koşullar ve büyüme kapıları</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-O1</span><span class="pin">Öncelikli</span><span class="tag">Segment</span></div>
+              <h4>K-7 talebinin yoğunlaşması</h4>
+              <p>Gözlenen talebin yaklaşık %80'i 7. sınıf altında. Yüz yüze öncelik, en büyük ve ebeveyn odaklı segmentle örtüşür.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-O2</span><span class="pin">Öncelikli</span><span class="tag">Gelir</span></div>
+              <h4>Hibrit paketler ve yaşam boyu değer</h4>
+              <p>Merkez fiziksel çapa, online araçlar destek. K-7'de merkezle başlayan aile 8-12'de online devam eder; aile başına gelir artar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-O3</span><span class="tag">Ortaklık</span></div>
+              <h4>Ortak mekân ve topluluk ortaklıkları</h4>
+              <p>Dernekler, okullar ve topluluk merkezleriyle mekân paylaşımı. Sermaye yükünü azaltır, yerel güveni hızlandırır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-O4</span><span class="tag">Finansman</span></div>
+              <h4>Hibe ve kamu finansmanı</h4>
+              <p>Eğitim erişimi, yeni göçmen desteği, çocuk bakımı ve okul sonrası programlar için hibe ve fon imkânları.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-O5</span><span class="tag">Pazarlama</span></div>
+              <h4>Yerel referans ağları</h4>
+              <p>Cami, dernek, kültür merkezi, okul ve veli grupları üzerinden düşük maliyetli edinim.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-O6</span><span class="tag">Ürün</span></div>
+              <h4>Premium sınav ve kariyer hizmetleri</h4>
+              <p>CEMC denemeleri, deneme sınavları, Career Fair, IB/AP ve trades hazırlığı. Yüksek marj, ayrışma ve yerel görünürlük.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-O7</span><span class="tag">İnsan kaynağı</span></div>
+              <h4>Yerel insan kaynağı havuzu</h4>
+              <p>Üniversite öğrencileri, emekli öğretmenler ve profesyoneller; kariyer yolculuğu sunucuları; topluluk katılımı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-O8</span><span class="tag">Ölçek</span></div>
+              <h4>Asset-light çok şehirli çoğaltma</h4>
+              <p>Partner mekânı + online müfredat + yerel gözetimle her şehirde aynı model kurulabilir. Fiziksel merkez; bağışçı, sponsor ve medya için somut kanıt.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-t">
+          <div class="q-head"><div class="q-letter">T</div><div><h3>Tehditler</h3><p>Dış riskler ve baskılar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-T1</span><span class="pin">Öncelikli</span><span class="tag">Maliyet</span></div>
+              <h4>Gayrimenkul ve işletme maliyeti enflasyonu</h4>
+              <p>Kira, sigorta, enerji ve ücretler. Sabit maliyetler ücretlerden hızlı artabilir; uzun kira taahhüdü riski büyür.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">Y-T2</span><span class="pin">Öncelikli</span><span class="tag">Uyum</span></div>
+              <h4>Ruhsat, imar ve uyum riski</h4>
+              <p>İmar, izin, yangın, erişilebilirlik ve çocuk bakımı lisansı. Gecikmeler ve ek maliyetler açılışı geciktirir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-T3</span><span class="tag">Rekabet</span></div>
+              <h4>Yerel rekabet</h4>
+              <p>Yerleşik etüt merkezleri, zincirler, okul kurulları ve topluluk merkezleri. Fiyat ve kolaylık rekabeti.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-T4</span><span class="tag">Talep</span></div>
+              <h4>Talep dalgalanması</h4>
+              <p>Kayıt mevsimselliği, ekonomik daralma ve demografik değişim. Ara dönemlerde boş koltuk.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-T5</span><span class="tag">Risk</span></div>
+              <h4>Güvenlik ve sorumluluk olayları</h4>
+              <p>Çocuk güvenliği, yaralanma, alerji ve ulaşım. Hukuki ve itibar riski; sigorta maliyeti.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-T6</span><span class="tag">Kapasite</span></div>
+              <h4>Nitelikli yerel personel bulma zorluğu</h4>
+              <p>Uzman öğretmen, merkez yöneticisi ve çocuk güvenliği lideri. Ücret rekabeti ve devir riski.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-T7</span><span class="tag">Erişim</span></div>
+              <h4>Ulaşım, otopark ve hava koşulları</h4>
+              <p>Trafik, park, kötü hava ve uzak mesafe. Devam oranını ve memnuniyeti düşürür.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">Y-T8</span><span class="tag">Ortaklık</span></div>
+              <h4>Partner ve mekân bağımlılığı</h4>
+              <p>Mekân ortağı, okul veya topluluk kuruluşu önceliğini değiştirebilir. Toronto'da mekânın kesinleşmemesi ve CEMC tarih kayması gibi olaylar kayıt ve güven kaybı üretir.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <div class="priority-box">
+        <div class="priority use">
+          <h3>Hemen kullan</h3>
+          <p>New Westminster'i K-7 çalışma salonu, ödev desteği ve veli atölyeleri için aç. CEMC denemelerini ve Career Fair'i burada topla.</p>
+        </div>
+        <div class="priority fix">
+          <h3>Hemen düzelt</h3>
+          <p>Mekân belirsizliğini ve tarih kaymasını kapat. Aylık/4 deneme ve 6/4 şehir vaatlerini hizala. 20+ aktif gönüllüye çıkmadan büyüme.</p>
+        </div>
+        <div class="priority watch">
+          <h3>Yakından izle</h3>
+          <p>Kira ve sabit maliyet; çocuk güvenliği ve sigorta; partner bağımlılığı; yerel rakip fiyatları.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HİBRİT ================= -->
+  <section class="section alt" id="hibrit">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Sentez</div>
+        <h2>Hibrit model: online-first omurga, fiziksel çapa</h2>
+        <p class="lede">Hibrit, online ve yüz yüzenin basit toplamı değil; altı hizmetin uzaktan yürüdüğü, K-7 için fiziksel çapanın korunduğu ve her şehirde asset-light partner mekânının kullanıldığı bir işletim modeli.</p>
+      </div>
+
+      <div class="swot-grid">
+        <div class="quadrant q-s">
+          <div class="q-head"><div class="q-letter">S</div><div><h3>Güçlü Yönler</h3><p>İki modelin birleşen avantajları</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">H-S1</span><span class="pin">Öncelikli</span><span class="tag">Segment</span></div>
+              <h4>Online-first + fiziksel çapa</h4>
+              <p>Altı hizmet uzaktan yürür; K-7 için New Westminster veya partner mekânı güven ve gözetim sağlar. Her segment kendi ihtiyacına uygun teması alır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-S2</span><span class="tag">Tutarlılık</span></div>
+              <h4>Tek öğrenci dosyası ve tek müfredat</h4>
+              <p>Student File Builder, Curriculum Builder ve Self-Paced aynı öğrenci kaydını paylaşır. Kanal değişse de yolculuk ve kanıt kopmaz.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-S3</span><span class="tag">Denge</span></div>
+              <h4>Maliyet ve güven dengesi</h4>
+              <p>Merkez güven ve gözetim sağlar; online ölçek ve uzmanlık getirir. İki kanal birbirinin zayıflığını dengeler.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-S4</span><span class="tag">Gelir</span></div>
+              <h4>Daha yüksek yaşam boyu değer</h4>
+              <p>K-7'de merkezle başlayan aile, 8-12'de online devam eder. Erken kayıt, uzun vadeli ilişkiye dönüşür.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-S5</span><span class="tag">Pazarlama</span></div>
+              <h4>Pazarlama sinerjisi</h4>
+              <p>Fiziksel etkinlikler online huniyi besler; online seminerler merkeze trafik getirir. Tek marka, iki temas noktası.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-w">
+          <div class="q-head"><div class="q-letter">W</div><div><h3>Zayıf Yönler</h3><p>Tasarım ve yönetim kısıtları</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">H-W1</span><span class="pin">Öncelikli</span><span class="tag">Karmaşıklık</span></div>
+              <h4>Vaat tutarlılığı</h4>
+              <p>Site "merkezle" ve "aylık" derken saha "uzaktan" ve "yılda 4" diyor. Hibrit modelin en büyük zayıflığı operasyon değil, anlatı tutarsızlığı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-W2</span><span class="tag">Maliyet</span></div>
+              <h4>Maliyet disiplini</h4>
+              <p>Merkez sabit maliyeti online gelirle sübvanse edilmemeli. Her kanalın şeffaf birim ekonomisi olmalı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-W3</span><span class="tag">Veri</span></div>
+              <h4>Teknoloji ve veri entegrasyonu</h4>
+              <p>İki kanalın verisi tek yerde toplanmazsa veli deneyimi parçalanır; ilerleme raporu ve faturalama karışır.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-W4</span><span class="tag">İnsan kaynağı</span></div>
+              <h4>Gönüllü kapasitesi</h4>
+              <p>7-8 gönüllü, 2-3 düzenli katkı ve on açık rol. Hem online hem yüz yüze beklentisi aynı kişileri zorlar; yedek havuz ve paid lead gerekir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-W5</span><span class="tag">Marka</span></div>
+              <h4>Marka netliği</h4>
+              <p>"Hibrit" mesajı karmaşık görünebilir. Veliye basit bir vaat olarak anlatılmalı: doğru ortam, doğru yaşta, doğru yoğunlukta.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-o">
+          <div class="q-head"><div class="q-letter">O</div><div><h3>Fırsatlar</h3><p>Hibritin açtığı dış kapılar</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">H-O1</span><span class="pin">Öncelikli</span><span class="tag">Ölçek</span></div>
+              <h4>Asset-light çoğaltma</h4>
+              <p>Partner mekânı + online müfredat + yerel gözetim. Yeni şehirde büyük kira yerine yerel ev sahibiyle başlama; CEMC ve Career Fair'i bu modelle taşıma.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-O2</span><span class="tag">Finansman</span></div>
+              <h4>Devlet ve hibe programları</h4>
+              <p>Hibrit model, erişim ve dijital eşitlik gündemine uyar. Kamu ve vakıf fonları için güçlü bir anlatı sunar.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-O3</span><span class="tag">Ortaklık</span></div>
+              <h4>Kurumsal ve okul ortaklıkları</h4>
+              <p>Okul sonrası programı online ve yerinde destekle paketleme. Okullar için tamamlayıcı, aile için tek çözüm.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-O4</span><span class="tag">Kanıt</span></div>
+              <h4>Veri ve etki hikâyesi</h4>
+              <p>Readiness yüzdesi, quiz geçmişi, essay rubrik geçmişi ve 9 dilde rapor; bağışçı, sponsor ve partner için ölçülebilir kanıt üretir.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-O5</span><span class="tag">Kapsam</span></div>
+              <h4>Çok dilli topluluklar</h4>
+              <p>Online genişlik ve yerel güven birleşir. Farklı topluluklara kendi dilinde ve kendi mahallesinde ulaşma imkânı.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="quadrant q-t">
+          <div class="q-head"><div class="q-letter">T</div><div><h3>Tehditler</h3><p>Hibritin dış riskleri</p></div></div>
+          <div class="q-body">
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">H-T1</span><span class="pin">Öncelikli</span><span class="tag">Kanal</span></div>
+              <h4>Kanal çatışması</h4>
+              <p>Merkez ve online aynı aile için farklı fiyat veya teklif üretirse güven zedelenir. Tek fiyat ve tek vaat mimarisi gerekir.</p>
+            </article>
+            <article class="swot-item key">
+              <div class="item-top"><span class="code">H-T2</span><span class="pin">Öncelikli</span><span class="tag">Maliyet</span></div>
+              <h4>Sabit maliyet tuzağı</h4>
+              <p>Merkez kapasitesi dolmazsa hibrit model zararı büyütür. Online gelir, boş koltuk maliyetini kapatmak için kullanılmamalı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-T3</span><span class="tag">Kalite</span></div>
+              <h4>Kalite tutarsızlığı</h4>
+              <p>İki kanalda farklı deneyim markayı zedeler. Aynı müfredat, aynı ölçme ve aynı veli iletişimi standart olmalı.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-T4</span><span class="tag">Uyum</span></div>
+              <h4>Düzenleyici karmaşıklık</h4>
+              <p>Hem online mahremiyet hem fiziksel güvenlik yükümlülükleri aynı anda yönetilmeli. İki denetim dünyası, tek uyum dosyası.</p>
+            </article>
+            <article class="swot-item">
+              <div class="item-top"><span class="code">H-T5</span><span class="tag">Yönetim</span></div>
+              <h4>Yönetim ve içerik odağı</h4>
+              <p>İki modeli ve beş aracı aynı anda büyütmek yönetim kapasitesini aşabilir. Öncelik sırası, tek sorumlu ve içerik tamamlanma planı şart.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-scroll segment-table" style="margin-top:20px">
+        <table>
+          <thead>
+            <tr>
+              <th>Segment</th>
+              <th>Baskın format</th>
+              <th>Neden</th>
+              <th>Ana risk</th>
+              <th>Önerilen hamle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>K-4</td><td>Yüz yüze öncelikli</td><td>Gözetim, temel beceri, veli güveni, oyun temelli öğrenme</td><td>Yüksek sabit maliyet ve düşük doluluk</td><td>Partner mekân, küçük gruplar, ebeveyn atölyeleri</td></tr>
+            <tr><td>5-7</td><td>Hibrit</td><td>Gözetim ve akademik temel; veli katılımı; online destek</td><td>Kapasite, ulaşım ve program çakışması</td><td>Merkezde çalışma salonu, online kaynak ve ödev takibi</td></tr>
+            <tr><td>8-12</td><td>Online öncelikli</td><td>Uzmanlaşma, sınav hazırlığı, esneklik, kariyer planlama</td><td>Aidiyet ve ekran yorgunluğu</td><td>Online koçluk, dönemsel yüz yüze atölye ve sınav</td></tr>
+            <tr><td>Tümü</td><td>Hibrit omurga</td><td>Ortak portföy, müfredat ve veri; tek marka vaadi</td><td>Karmaşıklık ve kanal çatışması</td><td>Tek öğrenci dosyası, tek fiyat mimarisi, tek kalite standardı</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <p><strong>Kritik tasarım kuralı:</strong> Merkez, online geliri sübvanse eden bir maliyet merkezi olmamalı. Online omurga her yerde çalışmalı; merkez yalnızca K-7 güveni, gözetim ve topluluk için fiziksel çapa olmalı. Her şehirde partner mekânı ve yerel gözetimle asset-light açılış yapılmalı.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= AĞIRLIKLI ================= -->
+  <section class="section" id="agirlikli">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Ağırlıklı SWOT</div>
+        <h2>Ağırlıklar değişince karar da değişir</h2>
+        <p class="lede">Aşağıdaki model, 10 kriteri yönetim önceliklerine göre ağırlıklandırır. Hazır ağırlık setlerinden birini seçerek hangi modelin öne çıktığını görebilirsiniz. Puanlar 1-5 arasındadır; toplam 100 üzerinden normalize edilir.</p>
+      </div>
+
+      <div class="preset-bar" role="group" aria-label="Ağırlık setleri">
+        <button class="preset" type="button" data-preset="balanced" aria-pressed="true">Dengeli</button>
+        <button class="preset" type="button" data-preset="k7" aria-pressed="false">K-7 odaklı</button>
+        <button class="preset" type="button" data-preset="g812" aria-pressed="false">8-12 odaklı</button>
+        <button class="preset" type="button" data-preset="scale" aria-pressed="false">Ölçek ve maliyet</button>
+        <button class="preset" type="button" data-preset="trust" aria-pressed="false">Güven ve sonuç</button>
+      </div>
+
+      <div class="score-cards" aria-live="polite">
+        <div class="score-card online">
+          <div class="label">Online</div>
+          <div class="big"><span id="scoreOnline">73.2</span><small> / 100</small></div>
+          <div class="bar"><span id="barOnline"></span></div>
+          <div class="rank" id="rankOnline">Sıralama hesaplanıyor</div>
+        </div>
+        <div class="score-card person">
+          <div class="label">Yüz yüze</div>
+          <div class="big"><span id="scorePerson">71.4</span><small> / 100</small></div>
+          <div class="bar"><span id="barPerson"></span></div>
+          <div class="rank" id="rankPerson">Sıralama hesaplanıyor</div>
+        </div>
+        <div class="score-card hybrid">
+          <div class="label">Hibrit</div>
+          <div class="big"><span id="scoreHybrid">83.4</span><small> / 100</small></div>
+          <div class="bar"><span id="barHybrid"></span></div>
+          <div class="rank" id="rankHybrid">Sıralama hesaplanıyor</div>
+        </div>
+      </div>
+
+      <div class="table-scroll weight-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Kriter</th>
+              <th>Ağırlık</th>
+              <th>Online</th>
+              <th>Yüz yüze</th>
+              <th>Hibrit</th>
+            </tr>
+          </thead>
+          <tbody id="weightRows">
+            <tr data-online="4" data-inperson="4" data-hybrid="5">
+              <td><b>Stratejik segment uyumu</b><span>K-7 ve 8-12 hedeflerine ne kadar hizmet ediyor?</span></td>
+              <td class="weight">12%</td>
+              <td><span class="meter m-online" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+              <td><span class="meter m-person" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr data-online="5" data-inperson="2" data-hybrid="4">
+              <td><b>Ulusal erişim ve ölçek</b><span>Coğrafyadan bağımsız büyüme kapasitesi</span></td>
+              <td class="weight">12%</td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+            </tr>
+            <tr data-online="3" data-inperson="5" data-hybrid="5">
+              <td><b>Aile güveni ve marka</b><span>Somutluk, süreklilik ve referans gücü</span></td>
+              <td class="weight">12%</td>
+              <td><span class="meter m-online" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr data-online="4" data-inperson="5" data-hybrid="5">
+              <td><b>Öğrenme çıktısı ve ölçme</b><span>Akademik sonuç ve güvenilir değerlendirme</span></td>
+              <td class="weight">12%</td>
+              <td><span class="meter m-online" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr data-online="2" data-inperson="5" data-hybrid="4">
+              <td><b>Gözetim, rutin ve aidiyet</b><span>Küçük yaşta yapı ve sosyal bağ</span></td>
+              <td class="weight">10%</td>
+              <td><span class="meter m-online" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+            </tr>
+            <tr data-online="5" data-inperson="2" data-hybrid="3">
+              <td><b>Maliyet ve başabaş</b><span>5 = daha avantajlı maliyet yapısı</span></td>
+              <td class="weight">10%</td>
+              <td><span class="meter m-online" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+            <tr data-online="4" data-inperson="5" data-hybrid="5">
+              <td><b>Gelir potansiyeli ve fiyatlama</b><span>Paket satışı ve aile başına gelir</span></td>
+              <td class="weight">8%</td>
+              <td><span class="meter m-online" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+              <td><span class="meter m-person" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:5"><span class="track"><span class="fill"></span></span><b>5</b></span></td>
+            </tr>
+            <tr data-online="3" data-inperson="2" data-hybrid="3">
+              <td><b>Operasyonel sadelik</b><span>5 = daha basit yönetim ve daha az kırılganlık</span></td>
+              <td class="weight">8%</td>
+              <td><span class="meter m-online" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+            <tr data-online="3" data-inperson="3" data-hybrid="4">
+              <td><b>Gönüllü ve insan kaynağı</b><span>Uzman ve gönüllü havuzuna erişim</span></td>
+              <td class="weight">7%</td>
+              <td><span class="meter m-online" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-person" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:4"><span class="track"><span class="fill"></span></span><b>4</b></span></td>
+            </tr>
+            <tr data-online="3" data-inperson="2" data-hybrid="3">
+              <td><b>Risk, uyum ve sürdürülebilirlik</b><span>5 = daha düşük risk ve daha kolay uyum</span></td>
+              <td class="weight">9%</td>
+              <td><span class="meter m-online" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+              <td><span class="meter m-person" style="--score:2"><span class="track"><span class="fill"></span></span><b>2</b></span></td>
+              <td><span class="meter m-hybrid" style="--score:3"><span class="track"><span class="fill"></span></span><b>3</b></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="weight-note" id="weightNote">
+        <b>Dengeli ağırlık:</b> Hibrit 83.4 ile açık ara önde; online 73.2 ve yüz yüze 71.4 birbirine yakın. Bu, online-first hibrit ve K-7 fiziksel çapa yaklaşımını destekliyor.
+      </div>
+      <div class="note">Bu tablo bir karar destek aracıdır; kesin bir sıralama değildir. Ağırlıklar yönetimin stratejik önceliklerini temsil eder. Finansal model, pazar araştırması ve pilot verisiyle güncellenmelidir.</div>
+    </div>
+  </section>
+
+  <!-- ================= TOWS ================= -->
+  <section class="section alt" id="tows">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Strateji Üretimi</div>
+        <h2>SWOT'tan TOWS'a: Ne yapacağız?</h2>
+        <p class="lede">SWOT maddelerini birbirine bağlayan dört strateji ailesi. Her kutu, 2027-28 pilotunda test edilebilecek somut hamleler içeriyor.</p>
+      </div>
+
+      <div class="tows-grid">
+        <div class="tows-col">
+          <h3><span>O</span> Online model</h3>
+          <div class="tows-box so">
+            <h4>SO · Güçlü yönler + fırsatlar</h4>
+            <ul>
+              <li>Altı uzaktan hizmeti tek paket olarak sun: mentorluk + yol haritası + portföy + CEMC + IB/AP + trades.</li>
+              <li>Student File hazırlık yüzdesini, 9 dilde raporu ve 297 mesleklik Hub'ı veli güveni için kanıt olarak kullan.</li>
+              <li>Ücretsiz ders ve 19 bursluk seminer hunisini 8-12 sınav/kariyer paketine bağla.</li>
+            </ul>
+          </div>
+          <div class="tows-box wo">
+            <h4>WO · Zayıflıklar + fırsatlar</h4>
+            <ul>
+              <li>K-7 için online-only satış yapma; partner mekânda "online ders + yerinde destek" podu kur.</li>
+              <li>Curriculum Builder ve Occupation Hub içeriklerini tamamlamadan ölçek iddiası kurma.</li>
+              <li>Ders takvimini web sitesinde yayınla; "tarihler toplulukta" belirsizliğini kaldır.</li>
+            </ul>
+          </div>
+          <div class="tows-box st">
+            <h4>ST · Güçlü yönler + tehditler</h4>
+            <ul>
+              <li>Vaatleri operasyonla hizala: aylık/4 deneme, 6/4 şehir, merkez/uzaktan.</li>
+              <li>Çocuk güvenliği, veri koruma ve essay değerlendirme denetimini marka kanıtı yap.</li>
+              <li>Okul ve partner anlaşmalarıyla erişimi kurumsallaştır; tek tüketici kanalına bağımlı kalma.</li>
+            </ul>
+          </div>
+          <div class="tows-box wt">
+            <h4>WT · Zayıflıklar + tehditler</h4>
+            <ul>
+              <li>K-7'yi online-only büyütme; bu segmentte yüz yüze ve hibrit dışında vaat verme.</li>
+              <li>Ücretsiz içerikle fiyat savaşına girme; ideal müşteri profilini netleştir: 8-12, hedefli, ödev disiplini olan.</li>
+              <li>Gönüllü kapasitesi 20+ aktif gönüllüye çıkmadan büyüme hızını sınırla; yedek havuz ve paid lead kur.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="tows-col">
+          <h3><span>Y</span> Yüz yüze model</h3>
+          <div class="tows-box so">
+            <h4>SO · Güçlü yönler + fırsatlar</h4>
+            <ul>
+              <li>New Westminster'i K-7 çalışma salonu, ödev desteği ve veli atölyeleri için aç; online araçlarla besle.</li>
+              <li>CEMC denemelerini ve Career Fair'i merkezde topla; partner görünürlüğünü artır.</li>
+              <li>Yerel üniversite öğrencileri ve emekli öğretmenlerle gönüllü havuzu kur.</li>
+            </ul>
+          </div>
+          <div class="tows-box wo">
+            <h4>WO · Zayıflıklar + fırsatlar</h4>
+            <ul>
+              <li>Uzun kira yerine partner mekân ve modüler açılış kullan; doluluk eşiğini görmeden büyük yatırım yapma.</li>
+              <li>Mekân belirsizliğini ve tarih kaymasını tek sorumluyla kapat; yedek mekân planı tut.</li>
+              <li>Gündüz boş saatleri okul grupları, veli atölyeleri ve kurumsal etkinliklerle doldur.</li>
+            </ul>
+          </div>
+          <div class="tows-box st">
+            <h4>ST · Güçlü yönler + tehditler</h4>
+            <ul>
+              <li>Çocuk güvenliği, yangın, erişilebilirlik ve sigorta için yazılı uyum dosyası oluştur.</li>
+              <li>Geliri çeşitlendir: sınav hizmetleri, atölyeler, mekân kiralama, partner etkinlikleri.</li>
+              <li>Esnek kira ve çıkış maddesi olan sözleşmelerle sabit maliyet riskini sınırla.</li>
+            </ul>
+          </div>
+          <div class="tows-box wt">
+            <h4>WT · Zayıflıklar + tehditler</h4>
+            <ul>
+              <li>Talep doğrulanmadan uzun kira ve büyük tadilat taahhüdü verme.</li>
+              <li>Başabaş doluluk ve nakit tamponu kapısını geçmeyen açılışı durdur.</li>
+              <li>Mekân belirsizliği, tarih kayması ve güvenlik olayı için kriz planı, sigorta ve tek sorumlu tanımla.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="hybrid-band">
+        <h3>Hibrit için üç ortak strateji</h3>
+        <ul>
+          <li><b>Online-first omurga + K-7 fiziksel çapa + asset-light partner mekânı:</b> altı hizmet uzaktan, güven gerektiren yerde yerel ev sahibi.</li>
+          <li><b>Tek öğrenci dosyası, tek müfredat, tek kalite standardı:</b> Student File, Curriculum Builder ve Self-Paced aynı kaydı paylaşır.</li>
+          <li><b>Merkez açılışını içerik ve doluluk kapısına bağla:</b> Curriculum Builder tamamlanmadan ve başabaş doluluk görülmeden büyük kira taahhüdü verme.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RİSKLER ================= -->
+  <section class="section" id="riskler">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Risk Kaydı</div>
+        <h2>Öncelikli 14 risk ve erken uyarı göstergeleri</h2>
+        <p class="lede">Riskler, SWOT tehditlerinin operasyonel karşılığı. Her risk için olasılık, etki, erken uyarı ve azaltım tanımlı.</p>
+      </div>
+
+      <div class="table-scroll risk-table">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Risk</th>
+              <th>Model</th>
+              <th>Olasılık</th>
+              <th>Etki</th>
+              <th>Erken uyarı göstergesi</th>
+              <th>Azaltım</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">1</td>
+              <td><b>K-7 ailelerinin online-only modeli reddetmesi</b></td>
+              <td><span class="pill model">Online</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>K-7 online kayıt dönüşümü hedefin altında; veli görüşmelerinde "yüz yüze var mı?" sorusu</td>
+              <td>K-7'yi yüz yüze/hibrit sat; online'ı destek kanalı olarak konumla</td>
+            </tr>
+            <tr>
+              <td class="num">2</td>
+              <td><b>Merkez doluluk ve başabaş</b></td>
+              <td><span class="pill model">Yüz yüze</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>İlk iki dönem doluluk %60'ın altında; gündüz saatleri boş</td>
+              <td>Partner mekân, modüler açılış, ön kayıt eşiği, esnek kira</td>
+            </tr>
+            <tr>
+              <td class="num">3</td>
+              <td><b>Çocuk güvenliği ve mahremiyet olayı</b></td>
+              <td><span class="pill model">Her ikisi</span></td>
+              <td><span class="pill low">Düşük</span></td>
+              <td><span class="pill crit">Kritik</span></td>
+              <td>Şikayet veya olay sayısının sıfırdan büyük olması; veri erişim ihlali</td>
+              <td>Politika, tarama, moderasyon, sigorta, kriz planı, tek sorumlu</td>
+            </tr>
+            <tr>
+              <td class="num">4</td>
+              <td><b>Gönüllü arzı ve kalitesi</b></td>
+              <td><span class="pill model">Online</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>7-8 gönüllü, 2-3 düzenli; on rol açık; ders/sınav iptalleri</td>
+              <td>20+ aktif gönüllü hedefi, yedek havuz, eğitim, paid lead</td>
+            </tr>
+            <tr>
+              <td class="num">5</td>
+              <td><b>Ücretsiz ve ucuz online rekabet</b></td>
+              <td><span class="pill model">Online</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td>Fiyat itirazı ve teklif kaybı artışı; "neden siz?" sorusu</td>
+              <td>Portföy ve mentorlukla ayrış; fiyat savaşından kaçın</td>
+            </tr>
+            <tr>
+              <td class="num">6</td>
+              <td><b>Ruhsat ve uyum gecikmesi</b></td>
+              <td><span class="pill model">Yüz yüze</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>İzin takvimi üç aydan fazla sapma; eksik belge</td>
+              <td>Erken başvuru, hukuk kontrolü, esnek mekân, danışman</td>
+            </tr>
+            <tr>
+              <td class="num">7</td>
+              <td><b>Teknoloji ve tedarikçi kesintisi</b></td>
+              <td><span class="pill model">Online</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td>Ders iptali %2'nin üzerinde; platform kesintisi</td>
+              <td>Yedek platform, offline materyal, SLA, veri yedeği</td>
+            </tr>
+            <tr>
+              <td class="num">8</td>
+              <td><b>Öğrenme çıktısının kanıtlanamaması</b></td>
+              <td><span class="pill model">Her ikisi</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>Ön test ve son test farkı ölçülemiyor; veli raporu soyut</td>
+              <td>Standart ölçme, üç aylık rapor, bağımsız değerlendirme</td>
+            </tr>
+            <tr>
+              <td class="num">9</td>
+              <td><b>Partner bağımlılığı</b></td>
+              <td><span class="pill model">Her ikisi</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>Tek partnerin payı %40'ın üzerinde; sözlü anlaşma</td>
+              <td>Çoklu partner, yazılı MOU, alternatif mekân ve referans</td>
+            </tr>
+            <tr>
+              <td class="num">10</td>
+              <td><b>Marka ve itibar olayı</b></td>
+              <td><span class="pill model">Her ikisi</span></td>
+              <td><span class="pill low">Düşük</span></td>
+              <td><span class="pill crit">Kritik</span></td>
+              <td>Sosyal medyada olumsuz yayılım; veli şikayetinde artış</td>
+              <td>Kalite güvence, şikayet yönetimi, kriz iletişimi, sigorta</td>
+            </tr>
+            <tr>
+              <td class="num">11</td>
+              <td><b>Vaat-operasyon uyumsuzluğu</b></td>
+              <td><span class="pill model">Her ikisi</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>Site aylık/6 şehir derken saha yılda 4/4 şehir diyor; merkez/uzaktan karışıyor</td>
+              <td>Tek vaat envanteri, tek takvim, çeyreklik doğrulama</td>
+            </tr>
+            <tr>
+              <td class="num">12</td>
+              <td><b>Mekân ve tarih kayması</b></td>
+              <td><span class="pill model">Yüz yüze</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td>Toronto 13 Aralık mekânı kesinleşmedi; CEMC sayfası hâlâ 7 Kasım</td>
+              <td>Yedek mekân, tek sorumlu, tarih değişince tüm kanalları güncelle</td>
+            </tr>
+            <tr>
+              <td class="num">13</td>
+              <td><b>İçerik tamamlanma riski</b></td>
+              <td><span class="pill model">Online</span></td>
+              <td><span class="pill high">Yüksek</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td>Curriculum Builder ve Occupation Hub içerik yüzdeleri hedefin altında</td>
+              <td>İçerik tamamlanma kapısı; öncelikli ders ve meslek listesi</td>
+            </tr>
+            <tr>
+              <td class="num">14</td>
+              <td><b>Yayın sistemi ve form sürtünmesi</b></td>
+              <td><span class="pill model">Her ikisi</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td><span class="pill med">Orta</span></td>
+              <td>Form gönderiminde alan adı izni hatası; kayıt ve iletişim formunda telefon ve şehir zorunlu</td>
+              <td>Alan adı iznini düzeltme, alan azaltma, uçtan uca form testi</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-caption">Olasılık ve etki seviyeleri yönetim tahminidir. Pilot verisi geldikçe çeyreklik olarak güncellenmelidir.</p>
+    </div>
+  </section>
+
+  <!-- ================= YOL HARİTASI ================= -->
+  <section class="section alt" id="yol">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Yol Haritası</div>
+        <h2>2027-2032: Kuruluş, doğrulama, yaygınlaştırma</h2>
+        <p class="lede">Planın dört aşaması, SWOT kararlarının uygulama takvimi. Her aşama için bir geçiş kapısı kriteri tanımlı.</p>
+      </div>
+
+      <div class="roadmap">
+        <article class="phase">
+          <div class="year">2027-2028</div>
+          <h3>Kuruluş</h3>
+          <p>Altı uzaktan hizmeti tek öğrenci dosyası ve tek müfredatla birleştir; vaatleri hizala; K-7 yüz yüze/hibrit pilotu kur.</p>
+          <div class="gate"><b>Geçiş kapısı</b>Altı hizmet tek panelde; vaat envanteri onaylı; 20+ aktif gönüllü; K-7 pilot doluluk %60; içerik tamamlanma %80.</div>
+        </article>
+        <article class="phase">
+          <div class="year">2028-2029</div>
+          <h3>Doğrulama</h3>
+          <p>Öğrenme kazanımı, devam, veli NPS ve katkı marjını ölç; self-paced, student file ve essay hizmetlerini ücretli pilotla doğrula.</p>
+          <div class="gate"><b>Geçiş kapısı</b>12 ay devam, öğrenme kazanımı, katkı marjı, NPS ve 9 dilde rapor hedefleri.</div>
+        </article>
+        <article class="phase">
+          <div class="year">2029-2032</div>
+          <h3>Bölgesel yaygınlaştırma</h3>
+          <p>Asset-light partner mekânlarıyla BC genişlemesi; merkez açılışını içerik ve doluluk kapısına bağla.</p>
+          <div class="gate"><b>Geçiş kapısı</b>Şehir başına başabaş, partner MOU, kalite denetimi ve merkez doluluk eşiği.</div>
+        </article>
+        <article class="phase">
+          <div class="year">2029-2032</div>
+          <h3>Ulusal yaygınlaştırma</h3>
+          <p>Playbook, lisans veya paydaş modeli ve çok dilli içerikle diğer eyaletlere yayıl.</p>
+          <div class="gate"><b>Geçiş kapısı</b>Playbook, merkezi kalite, marka kontrolü ve yerel partner kapasitesi.</div>
+        </article>
+      </div>
+
+      <h3 class="subhead">Öncelikli ilk 8 karar</h3>
+      <div class="decision-grid">
+        <div class="decision"><div class="n">1</div><p><b>Online-first hibrit modeli onayla:</b> altı hizmet uzaktan, K-7 yüz yüze çapa, tümü hibrit.</p></div>
+        <div class="decision"><div class="n">2</div><p><b>Vaat envanterini tek kaynağa indir:</b> deneme sıklığı, CEMC şehirleri, sınıf aralığı ve kabul süreci.</p></div>
+        <div class="decision"><div class="n">3</div><p><b>Merkezi "maliyet merkezi" değil, "güven ve topluluk çapası" olarak tanımla.</b></p></div>
+        <div class="decision"><div class="n">4</div><p><b>Her şehirde asset-light model:</b> partner mekân, online eğitim, yerel gözetim ve sınav.</p></div>
+        <div class="decision"><div class="n">5</div><p><b>Tek öğrenci dosyası, tek müfredat ve tek kalite standardı kur.</b></p></div>
+        <div class="decision"><div class="n">6</div><p><b>Gönüllü kapasitesini büyüme kapısı yap:</b> 20+ aktif gönüllü olmadan ölçekleme.</p></div>
+        <div class="decision"><div class="n">7</div><p><b>İçerik tamamlanmasını merkez açılış kapısı yap:</b> Curriculum Builder ve Occupation Hub bitmeden büyük kira taahhüdü verme.</p></div>
+        <div class="decision"><div class="n">8</div><p><b>Yayın sistemi alan adı iznini ve mekân belirsizliğini kapat;</b> tarih değişince tüm kanalları aynı gün güncelle.</p></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><strong>Aktif gönüllü</strong><span>Bugün 7-8; hedef 20+ aktif</span></div>
+        <div class="kpi"><strong>Uzaktan hizmet</strong><span>Tek panelde çalışan altı hizmet</span></div>
+        <div class="kpi"><strong>İçerik tamamlanma</strong><span>Curriculum Builder ve Occupation Hub yüzdesi</span></div>
+        <div class="kpi"><strong>Vaat doğruluğu</strong><span>Site, form ve duyuruların aynı sıklık/şehir/sınıfı söylemesi</span></div>
+        <div class="kpi"><strong>Veli NPS</strong><span>Memnuniyet ve referans eğilimi</span></div>
+        <div class="kpi"><strong>Devam</strong><span>3, 6 ve 12 ay devam oranı</span></div>
+        <div class="kpi"><strong>Öğrenme kazanımı</strong><span>Ön test ve son test farkı</span></div>
+        <div class="kpi"><strong>Birim maliyet</strong><span>Öğrenci başına toplam maliyet</span></div>
+        <div class="kpi"><strong>Katkı marjı</strong><span>Program bazında katkı payı</span></div>
+        <div class="kpi"><strong>Partner MOU</strong><span>Yazılı anlaşma ve aktif partner sayısı</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= YÖNTEM ================= -->
+  <section class="section" id="kaynak">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="kicker">Yöntem ve Kaynaklar</div>
+        <h2>Bu doküman neye dayanıyor, neye dayanmıyor?</h2>
+        <p class="lede">Bu doküman; kamuya açık web sayfaları, hizmet ve faaliyet dokümanları, burs duyuruları, tanıtım ve kayıt materyalleri ile eğitim dokümanlarından derlenen kanıtlara dayanır. Sayısal pazar büyüklüğü, fiyat esnekliği veya finansal projeksiyon iddiası taşımaz.</p>
+      </div>
+
+      <div class="table-scroll source-table">
+        <table>
+          <thead>
+            <tr><th>Kanıt grubu</th><th>Kapsam</th><th>Ne katkı verdi?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Stratejik plan</b></td><td>Vizyon, misyon, segment çerçevesi ve 2027-2032 aşamaları</td><td>Uzun vadeli yön ve model varsayımları.</td></tr>
+            <tr><td><b>Web sitesi</b></td><td>Canlı ve merkezle açılacak hizmetler, yayınlanan vaatler, form kuralları ve sayfa envanteri</td><td>Kamuya açık vaatler ve karşılaştırma tabanı.</td></tr>
+            <tr><td><b>Kamu sayfaları</b></td><td>Ana sayfa, programlar, ücretsiz dersler, deneme sınavları, SSS, kayıt, iletişim, gönüllülük, IB ve CEMC sayfaları</td><td>4-12 sınıf, ücretsiz giriş, kamuya açık grup dersi, özel ders yok, fiyat yok, tek e-posta ve New Westminster mekânı.</td></tr>
+            <tr><td><b>Hizmet tanıtımı</b></td><td>6 ücretsiz program, 3 yeni hizmet ve 5 dijital araç</td><td>Online ürün derinliği ve gelir potansiyeli.</td></tr>
+            <tr><td><b>Saha faaliyetleri</b></td><td>Haftada 5 ders, yılda 4 deneme, 8-9 seminer, 7-8 gönüllü, CEMC 4 şehir ve Career Fair ~100 kişi</td><td>Gerçek kapasite, operasyon ve web sitesiyle çelişkiler.</td></tr>
+            <tr><td><b>Burs duyuruları</b></td><td>19 burs, 54 kayıt, değer, son tarih, uygunluk ve yazma gereksinimleri</td><td>Ücretsiz huninin içerik motoru.</td></tr>
+            <tr><td><b>Tanıtım ve kayıt materyalleri</b></td><td>Sınıf/saat tabloları, 10 gönüllü rolü afişi, CEMC kayıt formları, üst menü ve iletişim bilgileri</td><td>Dağıtım, topluluk erişimi ve form sürtünmesi.</td></tr>
+            <tr><td><b>Eğitim dokümanları</b></td><td>Kariyer koçluğu eğitimi ve rol standardı</td><td>Gönüllü kalitesi ve ölçekleme ihtiyacı.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="scroll-hint">Tabloyu yatay kaydırarak tüm sütunları görebilirsiniz.</p>
+
+      <div class="method-grid" style="margin-top:18px">
+        <div class="card">
+          <h3 style="margin:0 0 12px;font-size:18px;color:var(--navy)">Sınırlar</h3>
+          <ul class="source-list">
+            <li><b>Saha verisi değil:</b> Puanlar, ağırlıklar ve risk seviyeleri yönetim değerlendirmesidir; öğrenci anketi veya finansal model değildir.</li>
+            <li><b>Kaynak çelişkileri korunmuştur:</b> Aylık/4 deneme, 6/4 şehir, 4-12/5-12 sınıf ve merkez/uzaktan farkları gizlenmemiş, karar sorusu olarak işaretlenmiştir.</li>
+            <li><b>Finansal projeksiyon yok:</b> Kira, fiyat, burs ve kapasite varsayımları pilotta ayrıca modellenmelidir.</li>
+            <li><b>Hukuki görüş değil:</b> Çocuk güvenliği, veri koruma, lisans ve kira konuları için uzman incelemesi gerekir.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="margin:0 0 12px;font-size:18px;color:var(--navy)">Doğrulanacak açık sorular</h3>
+          <ol class="question-list">
+            <li>Deneme sıklığı aylık mı, yılda 4 mü? Hangi sıklık taahhüt edilecek?</li>
+            <li>CEMC denemeleri hangi şehirlerde ve hangi tarihlerde? 4 mü, 6 mı?</li>
+            <li>Altı hizmet "uzaktan" mı, "merkezle" mi sunulacak? Kamu dili ne olacak?</li>
+            <li>Sınıf kapsamı 4-12 mi, 5-12 mi? K-3/K-4 boşluğu ayrı ürün mü?</li>
+            <li>Kabul süreci açık giriş mi, kısa değerlendirme mi?</li>
+            <li>Kayıt ve iletişim formunda telefon ve şehir zorunlu mu kalmalı? Dönüşüm/veri minimizasyonu dengesi ne?</li>
+            <li>Türkçe sayfalar ve çok dilli içerik ne zaman açılacak?</li>
+            <li>Ders takvimi nerede yayınlanacak: topluluk mu, site mi?</li>
+            <li>Gönüllü kapasitesi 20+ aktif gönüllüye nasıl çıkarılacak? Hangi roller paid lead olacak?</li>
+            <li>Merkez açılışı için içerik tamamlanma ve doluluk eşiği nedir?</li>
+            <li>Yayın sistemi alan adı izni ve form sürtünmesi ne zaman kapatılacak?</li>
+            <li>Ücretli hizmetler (self-paced, student file, essay) için fiyat ve burs modeli ne olacak?</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="callout">
+        <p><strong>Kullanım notu:</strong> Bu doküman bir karar destek taslağıdır. 12 Aralık 2026 itibarıyla mevcut kamuya açık ve operasyonel bilgilere dayanır. Pilot verisi geldikçe ağırlıklar, puanlar ve risk seviyeleri güncellenmelidir. Yatırım, kira, lisans veya işe alım kararları için ayrıca finansal model ve hukuki inceleme gerekir.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div>
+      <strong>Future Bridge Academy</strong>
+      <small>Stratejik SWOT Analizi · Online ve Yüz Yüze Modeller · Aralık 2026 · Sürüm 2.0</small>
+      <small>Bağımsız stratejik değerlendirme. Kamuya açık bilgiler ve saha verileriyle hazırlanmıştır.</small>
+    </div>
+    <div>
+      <small><a href="#top">Sayfa başına dön</a></small>
+    </div>
+  </div>
+</footer>
+
+<button class="backtop no-print" id="backtop" type="button" aria-label="Sayfa başına dön">↑</button>
+
+<script>
+(function () {
+  'use strict';
+
+  var printButton = document.getElementById('printBtn');
+  if (printButton) {
+    printButton.addEventListener('click', function () {
+      window.print();
+    });
+  }
+
+  var backtop = document.getElementById('backtop');
+  if (backtop) {
+    window.addEventListener('scroll', function () {
+      if (window.scrollY > 700) {
+        backtop.classList.add('show');
+      } else {
+        backtop.classList.remove('show');
+      }
+    }, { passive: true });
+    backtop.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  var swotCount = document.getElementById('swotCount');
+  if (swotCount) {
+    swotCount.textContent = String(document.querySelectorAll('.swot-item').length);
+  }
+
+  var presets = {
+    balanced: {
+      weights: [12, 12, 12, 12, 10, 10, 8, 8, 7, 9],
+      note: '<b>Dengeli ağırlık:</b> Hibrit 83.4 ile açık ara önde; online 73.2 ve yüz yüze 71.4 birbirine yakın. Bu, online-first hibrit ve K-7 fiziksel çapa yaklaşımını destekliyor.'
+    },
+    k7: {
+      weights: [24, 6, 18, 14, 16, 8, 4, 4, 3, 3],
+      note: '<b>K-7 odaklı ağırlık:</b> Hibrit 89.0, yüz yüze 81.4, online 70.8. Online-only model K-7 için savunulamaz; K-7 yüz yüze önceliği doğrulanıyor.'
+    },
+    g812: {
+      weights: [24, 16, 6, 10, 4, 10, 10, 6, 8, 6],
+      note: '<b>8-12 odaklı ağırlık:</b> Hibrit 85.6, online 78.4, yüz yüze 69.2. Hibrit ve online öne çıkıyor; yüz yüze destekleyici rolde kalıyor.'
+    },
+    scale: {
+      weights: [10, 22, 8, 8, 6, 20, 6, 10, 6, 4],
+      note: '<b>Ölçek ve maliyet ağırlığı:</b> Online 80.4, hibrit 79.6, yüz yüze 62.0. Online ve hibrit başa baş; yüz yüze maliyet yüküyle geride kalıyor.'
+    },
+    trust: {
+      weights: [14, 8, 20, 18, 12, 7, 8, 5, 4, 4],
+      note: '<b>Güven ve sonuç ağırlığı:</b> Hibrit 88.8, yüz yüze 81.2, online 71.6. Online güven açığını kapatmak için yüz yüze çapa gerekiyor.'
+    }
+  };
+
+  var rows = Array.prototype.slice.call(document.querySelectorAll('#weightRows tr'));
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.preset'));
+  var scoreNodes = {
+    online: document.getElementById('scoreOnline'),
+    person: document.getElementById('scorePerson'),
+    hybrid: document.getElementById('scoreHybrid')
+  };
+  var barNodes = {
+    online: document.getElementById('barOnline'),
+    person: document.getElementById('barPerson'),
+    hybrid: document.getElementById('barHybrid')
+  };
+  var rankNodes = {
+    online: document.getElementById('rankOnline'),
+    person: document.getElementById('rankPerson'),
+    hybrid: document.getElementById('rankHybrid')
+  };
+  var noteNode = document.getElementById('weightNote');
+
+  function setRank(node, position) {
+    if (!node) return;
+    if (position === 1) {
+      node.textContent = '1. sıra · en yüksek skor';
+    } else if (position === 2) {
+      node.textContent = '2. sıra';
+    } else {
+      node.textContent = '3. sıra';
+    }
+  }
+
+  function applyPreset(key) {
+    var preset = presets[key];
+    if (!preset || !rows.length) return;
+
+    var totals = { online: 0, person: 0, hybrid: 0 };
+
+    rows.forEach(function (row, index) {
+      var weight = preset.weights[index];
+      var weightCell = row.querySelector('.weight');
+      if (weightCell) weightCell.textContent = weight + '%';
+      totals.online += weight * Number(row.getAttribute('data-online'));
+      totals.person += weight * Number(row.getAttribute('data-inperson'));
+      totals.hybrid += weight * Number(row.getAttribute('data-hybrid'));
+    });
+
+    var scores = {
+      online: totals.online / 5,
+      person: totals.person / 5,
+      hybrid: totals.hybrid / 5
+    };
+
+    Object.keys(scores).forEach(function (key) {
+      if (scoreNodes[key]) scoreNodes[key].textContent = scores[key].toFixed(1);
+      if (barNodes[key]) barNodes[key].style.width = Math.max(0, Math.min(100, scores[key])) + '%';
+    });
+
+    var ordered = ['online', 'person', 'hybrid'].sort(function (a, b) {
+      return scores[b] - scores[a];
+    });
+
+    ordered.forEach(function (key, index) {
+      setRank(rankNodes[key], index + 1);
+    });
+
+    if (noteNode) noteNode.innerHTML = preset.note;
+
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', button.getAttribute('data-preset') === key ? 'true' : 'false');
+    });
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      applyPreset(button.getAttribute('data-preset'));
+    });
+  });
+
+  applyPreset('balanced');
+})();
+</script>
+</body>
+</html>

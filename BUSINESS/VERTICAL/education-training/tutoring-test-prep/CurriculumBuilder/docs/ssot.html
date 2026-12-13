@@ -31,7 +31,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v3.25</span>
+      <span>v3.29</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -76,7 +76,7 @@
     never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>3.25</td></tr>
+    <tr><th>Document version</th><td>3.29</td></tr>
     <tr><th>Last updated</th><td>2026-12-12</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (CurriculumBuilder).</td></tr>
@@ -168,6 +168,11 @@
       <td>This document - the single source of truth.</td>
       <td>Whole file.</td>
     </tr>
+    <tr>
+      <td><a href="automation-agent-plan.html"><code>docs/automation-agent-plan.html</code></a></td>
+      <td>Planning document for the two-stage curriculum automation agent: artifacts, agent roles, stage gates, reporting, licensing rules and rollout.</td>
+      <td>Whole file; this SSOT remains the decision and task register.</td>
+    </tr>
   </table>
 
   <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
@@ -230,6 +235,8 @@
 <tr><td>C-53</td><td><strong>Crop tool crash fixed: the crop popup now binds its controls before loading the page.</strong> A duplicated <code>readTextButton</code> block had been inserted before the variable declaration in <code>bindStudioCropTool</code>. Opening the crop tool threw <code>TypeError: Cannot read properties of undefined (reading 'addEventListener')</code> and stopped <code>openStudioCropTool</code> before <code>loadStudioCropDocument</code> ran, so the page never loaded. The stray block was removed; the real guarded block remains after the declaration. <code>openStudioCropTool</code> now also catches a binding failure and still calls <code>loadStudioCropDocument</code>, so one bad control can never block the page again. The PDF.js warning about an unknown flate compression method may still appear for a damaged stream in the source part, but it no longer prevents the crop tool from opening; a failed open now names a damaged compressed stream and tells the author to re-create the part; a page-render failure uses the same message.</td><td><code>bindStudioCropTool</code>, <code>openStudioCropTool</code>, <code>loadStudioCropDocument</code></td><td>build 2026-12-12-3</td><td>Static check: <code>readTextButton</code> is declared before every use in <code>bindStudioCropTool</code>; every crop control lookup is guarded; <code>node --check</code>; 5 cells.</td></tr>
 <tr><td>C-54</td><td><strong>AI layout now runs for manual selections and AI-detected pictures, over an expanded context area, and maps the exact PDF words into each AI text box.</strong> <code>runStudioCropAiLayoutRead</code> renders an analysis area around the crop (full-width side context and below-picture space; the saved crop stays unchanged), asks <code>requestStudioAiTextRegions</code> for picture and separate text boxes, and uses <code>buildStudioAiTextRegionPlan</code> to normalize, merge and sort them. <code>studioCropLayoutWordsInRegions</code> assigns every page word to the best box; <code>studioCropLayoutBlocksFromWords</code> rebuilds blocks with the word geometry, including capitalization-aware connector splitting and a lower column-gap threshold, so two bubbles or left/OR/right stay separate even when one AI box merged them. Text outside the picture becomes positioned notes (edge-aware left/right, connector forced to center); exact page words are used when the PDF has a text layer, and per-region Tesseract (one worker, PSM 6) reads only boxes without page words. The pass runs automatically after a new manual selection and after an AI-detected picture, and the Read button forces it; saving is blocked while it runs. <code>applyStudioCropReadResult</code> can replace stale notes and avoid opening the inside editor for automatic passes. If AI or text extraction fails, the previous page text layout or whole-crop OCR remains.</td><td><code>runStudioCropAiLayoutRead</code>, <code>buildStudioCropLayoutAnalysisRect</code>, <code>renderStudioCropLayoutCanvas</code>, <code>studioCropLayoutWordsInRegions</code>, <code>studioCropLayoutBlocksFromWords</code>, <code>buildOcrLineSegments</code>, <code>buildOcrBlocksFromSegments</code>, <code>studioCropLayoutPlacementsForBlocks</code>, <code>runOcrRegionsOnCanvas</code>, <code>applyStudioCropReadResult</code>, <code>endStudioCropDrag</code>, <code>useStudioCropDetectedPicture</code>, <code>readStudioCropSelectionText</code></td><td>build 2026-12-12-4</td><td>AI layout harness 20/20: picture with two inside bubbles becomes two blocks; picture plus left/OR/right becomes three notes; one merged bubble box becomes two blocks; one merged option box becomes three notes; a normal lowercase-or sentence stays one block. Per-region OCR 7/7: one worker, PSM 6, sequential progress. Fake-DOM boot and crop bind OK; <code>node --check</code>.</td></tr>
 <tr><td>C-55</td><td><strong>AI picture detection can no longer hang after the model answers.</strong> The success callback of <code>requestStudioCropVisionPictures</code> now runs inside a try/catch: a region helper that throws shows a red status with the exact message and re-enables the button instead of leaving the busy status on screen. The restored <code>trimSparseTextBandsFromCropRect</code> helper is used when the AI box is trimmed to the picture edge, and <code>setStudioCropAiStatus</code> is restored for the AI suggestion tray. Normal answers and a synthetic trim failure both finish the status in a focused callback test.</td><td><code>requestStudioCropVisionPictures</code>, <code>trimSparseTextBandsFromCropRect</code>, <code>setStudioCropAiStatus</code></td><td>build 2026-12-12-5</td><td>Focused callback test: normal answer ends with the green "AI found 1 picture area" status and the button enabled; a throwing trim helper ends with a red status naming the failure and the button enabled. <code>node --check</code> passes.</td></tr>
+<tr><td>C-56</td><td><strong>AI vision now starts only from a button, and picture notes come from page geometry on text-layer PDFs.</strong> Drawing a picture area and choosing an AI-detected picture fill only the local page-text preview; they no longer start AI layout or AI suggestions. The Auto checkbox was removed, and <code>requestStudioCropAiSuggestions</code> never auto-applies chips. AI starts only from <code>Read picture text</code> or <code>Suggest texts</code>. In the AI layout pass, <code>collectStudioPictureOutsideNotes</code> now supplies the notes around the picture when page words exist: one tight heading row above and the first tight row group below, split into left, connector and right. Model outside boxes are kept only for side columns, so a body paragraph or a line fragment cannot become a top-left note. The full source lines that became notes are removed from the above/below prose, and the below band accepts a right option that extends slightly past the crop. <code>applyStudioCropReadResult</code> removes those whole source lines before merging notes.</td><td><code>endStudioCropDrag</code>, <code>useStudioCropDetectedPicture</code>, <code>runStudioCropAiLayoutRead</code>, <code>collectStudioPictureOutsideNotes</code>, <code>applyStudioCropReadResult</code></td><td>build 2026-12-12-6</td><td>Synthetic screenshot-like page: four notes only (heading, left option, or, right option); body paragraph above and below stays out of notes and source texts. No <code>auto: true</code>, <code>autoApply: true</code> or Auto checkbox remains. <code>node --check</code> and CSS braces 1658/1658 pass.</td></tr>
+<tr><td>C-57</td><td><strong>Suggest texts and the initial preview now group page lines into visual text blocks before anything is shown.</strong> <code>groupStudioCropAiCandidateBlocks</code> joins the lines of one bubble, label or wrapped option by horizontal overlap and vertical gap, and keeps two side-by-side bubbles separate even when their first lines share a baseline. <code>collectStudioCropAiCandidates</code> sends the AI one candidate per block, not one per printed line, and the prompt says each block is already one bubble, option, heading or paragraph. <code>parseStudioCropAiSuggestion</code> also adds every candidate whose geometry is inside the picture, so an empty or incomplete AI inside list cannot lose a bubble. The first page-text preview uses the same grouping through <code>studioCropTextLayerContent</code>. The AI layout path rebuilds inside blocks from every page word inside the selected picture, so a line-level AI box can no longer create a line-by-line text block.</td><td><code>groupStudioCropAiCandidateBlocks</code>, <code>studioCropAiZoneForPageRect</code>, <code>collectStudioCropAiCandidates</code>, <code>buildStudioCropAiPrompt</code>, <code>parseStudioCropAiSuggestion</code>, <code>studioCropTextLayerContent</code>, <code>runStudioCropAiLayoutRead</code></td><td>build 2026-12-12-7</td><td>Synthetic two-bubble page: Suggest candidates are two inside blocks with exact bubble order, not interleaved lines; parser keeps two blocks even with an empty AI inside list; AI layout word/block test returns the two bubbles as two blocks; geometric notes still return heading/left/or/right and reject body paragraphs. <code>node --check</code> and CSS braces 1658/1658 pass.</td></tr>
   </table>
 
   <h2 id="sec-glossary">4. Glossary</h2>
@@ -249,6 +256,17 @@
     <tr><td>Focus note</td><td>A short instruction stored on a part that says which part of a shared page the rewrite must teach.</td></tr>
     <tr><td>Ready document</td><td>A lesson document confirmed as ours (copyright gate) and used directly by the lesson generators.</td></tr>
     <tr><td>Sample document</td><td>A lesson document marked as outside source material. It may be used to create a Ready document but never feeds student-facing generation.</td></tr>
+    <tr><td>Automation run</td><td>One persisted execution of the two-stage pipeline for a curriculum, section, lesson or document scope. It owns stage state, checkpoints, budget, events and review items.</td></tr>
+    <tr><td>Document map</td><td>The structured intake result of one reference document: page count, text or scan per page, table of contents, headings, language and page roles.</td></tr>
+    <tr><td>Part plan</td><td>The proposed mapping of reference page ranges to planned lessons, with confidence, rationale, gaps, duplicates and cost estimate.</td></tr>
+    <tr><td>Course Pack</td><td>The frozen owned output of Stage 1: sanitized HTML, outline, plain text, media manifest, QA scores and provenance. Stage 2 reads it instead of a reference PDF.</td></tr>
+    <tr><td>Lesson Blueprint</td><td>The shared teaching plan for one lesson: objectives, key concepts, outline, media catalog, examples, glossary, assessment plan and duration. Every Stage 2 generator reads it.</td></tr>
+    <tr><td>Owned media asset</td><td>A picture generated, uploaded or licensed for our use, with a CMS storage URL, provenance, alt text, caption, notes, inside text and QA.</td></tr>
+    <tr><td>Review item</td><td>One human decision attached to a run: approve a plan, fix a picture, accept a rewrite, resolve a failure, skip with a reason or approve a publish.</td></tr>
+    <tr><td>Checkpoint</td><td>The persisted state after one stage, used to resume a run without repeating completed writes.</td></tr>
+    <tr><td>Shadow mode</td><td>A run that analyzes, maps and estimates but writes no student-facing content.</td></tr>
+    <tr><td>Rights attestation</td><td>The human record that a source may be used for this curriculum, including owner, licence or permission, scope and expiry.</td></tr>
+    <tr><td>Provenance</td><td>The recorded source fingerprint, prompt version, model/provider, run id, reviewer, artifact version and timestamp of an output.</td></tr>
   </table>
 
   <h2 id="sec-problem">5. Verified problem and root cause</h2>
@@ -297,6 +315,16 @@ allUrls = allUrls.filter(function (url) { return !isSourceDocumentUrl(url); });
     <li><strong>R-08 Legacy safety.</strong> Curricula created before this change keep working: parts without generated content are shown as raw and block generation until rewritten; nothing is auto-generated from them.</li>
     <li><strong>R-09 No new storage burden.</strong> All state is derived from existing fields; the only new stored value is the dismissed onboarding flag, and it stays inside the 1 MB curriculum record.</li>
     <li><strong>R-10 Plain language.</strong> Every step uses one verb and one noun from the glossary (section 4), in short sentences a non-technical author can follow.</li>
+    <li><strong>R-11 Two-stage boundary.</strong> Stage 1 owns the reference material and produces a Course Pack. Stage 2 reads only Course Packs and Lesson Blueprints; it never receives a reference PDF URL or a reference image URL.</li>
+    <li><strong>R-12 Course Pack contract.</strong> Every frozen Course Pack carries sanitized HTML, section outline, plain text, a media manifest, QA scores, a version and a checksum.</li>
+    <li><strong>R-13 Owned media only.</strong> Every picture in student-facing HTML has an owned asset record. A reference image URL is a hard error, not a fallback.</li>
+    <li><strong>R-14 Lesson Blueprint.</strong> Study Content, Presentation, Flashcards, Quiz and the Interactive App read one shared blueprint, so their facts, media and objectives cannot drift apart.</li>
+    <li><strong>R-15 Resumable run.</strong> A run persists after every stage, survives a reload or browser close and resumes from the last valid checkpoint.</li>
+    <li><strong>R-16 Human gates.</strong> Rights attestation, plan approval for low-confidence plans, media exceptions, rewrite exceptions and the configured publish gate require a human decision.</li>
+    <li><strong>R-17 Reporting.</strong> The run exposes every stage, item, retry, skip, failure, cost and human intervention in one report; no step is silently missing.</li>
+    <li><strong>R-18 Idempotency and budget.</strong> Repeating a step returns the existing artifact. AI and image calls obey rate limits and a per-run budget; a limit pauses the run instead of corrupting it.</li>
+    <li><strong>R-19 Interactive App.</strong> The app is a first-class output generated from the Lesson Blueprint, sandboxed and checked for accessibility and external-origin use.</li>
+    <li><strong>R-20 Shadow and assisted rollout.</strong> The first real curriculum runs in shadow or assisted mode until the acceptance metrics are met; auto mode is a measured step, not a default.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -469,6 +497,32 @@ function autoSaveEditingLesson(reasonLabel) {
     <li>A raw part has no 👁 button (there is nothing of ours to show) and keeps <code>✨ Rewrite</code>.</li>
   </ul>
 
+  <h3>8.11 Automation invariants</h3>
+  <table>
+    <tr><th>ID</th><th>Invariant</th><th>Why it exists</th></tr>
+    <tr><td>AUTO-01</td><td>Stage 2 reads only a frozen Course Pack and a Lesson Blueprint. It never reads a reference document, part PDF or reference image URL.</td><td>Same material boundary as MAT-01, extended to the whole automation chain.</td></tr>
+    <tr><td>AUTO-02</td><td>Every artifact has a version, checksum and provenance. A step is idempotent by run id, item id, stage, input checksum and prompt version.</td><td>Long runs must not duplicate parts, rewrites or published outputs after a retry or reload.</td></tr>
+    <tr><td>AUTO-03</td><td>Every stage has a machine-readable status. A skipped, failed or waiting item is a ReviewItem; it is never omitted from the report.</td><td>A long unattended run is only trustworthy when every missing item is visible.</td></tr>
+    <tr><td>AUTO-04</td><td>Student-facing HTML references only owned media assets. Reference media is kept for audit and never leaves Stage 1.</td><td>Recreating the source is the purpose of Step 1; a reference URL would defeat it.</td></tr>
+    <tr><td>AUTO-05</td><td>The run pauses on a budget limit, a rate limit, a rights failure or a host failure. It never silently continues with a lower-quality substitute.</td><td>A hidden fallback produces content nobody can audit.</td></tr>
+    <tr><td>AUTO-06</td><td>Rights attestation and the configured publish gate are human decisions. No automation step may approve its own legal or student-facing release.</td><td>AI can check similarity, but it cannot take responsibility for source rights or publication.</td></tr>
+    <tr><td>AUTO-07</td><td>QA is deterministic and scored: similarity, coverage, schema, media ownership, links, labels, answer keys and accessibility.</td><td>Thresholds must be testable and comparable between runs.</td></tr>
+    <tr><td>AUTO-08</td><td>The first real curriculum runs in shadow or assisted mode until the rollout gate passes.</td><td>Automation must earn trust with evidence before it runs unattended.</td></tr>
+  </table>
+
+  <h3>8.12 Automation artifacts</h3>
+  <table>
+    <tr><th>Artifact</th><th>Owner</th><th>Key fields</th><th>Storage direction</th></tr>
+    <tr><td><code>AutomationRun</code></td><td>Orchestrator</td><td>runId, curriculumId, mode, scope, status, currentStage, lock, budget, usage, counts, artifact references, lastError.</td><td>Separate CMS object, kept small; heavy artifacts are references.</td></tr>
+    <tr><td><code>DocumentMap</code></td><td>Intake agent</td><td>documentId, page count, text/scan per page, TOC, headings, language, page roles, source hash.</td><td>Run artifact, cached by source hash.</td></tr>
+    <tr><td><code>PartPlan</code></td><td>Alignment agent</td><td>partId, lessonId, pages, confidence, rationale, gaps, duplicates, estimated characters and images.</td><td>Frozen version after approval.</td></tr>
+    <tr><td><code>CoursePack</code></td><td>Extraction, media and rewrite agents</td><td>coursePackId, partId, version, checksum, html, outline, plainText, media[], qa, provenance, status.</td><td>Separate object per part or a versioned reference record.</td></tr>
+    <tr><td><code>LessonBlueprint</code></td><td>Courseware agent</td><td>objectives, keyConcepts, outline, examples, mediaCatalog, glossary, assessmentPlan, duration, sourcePackIds.</td><td>Lesson document or separate object; all generators read it.</td></tr>
+    <tr><td><code>LessonOutput</code></td><td>Courseware and publisher</td><td>type, version, blueprintVersion, html/json, checksum, qa, status, publishedAt.</td><td>Lesson document field or heavy object.</td></tr>
+    <tr><td><code>ReviewItem</code></td><td>QA and orchestrator</td><td>reviewId, stage, severity, reasonCode, artifactRef, allowed actions, confidence, assignee, status, resolution.</td><td>Run object or review collection.</td></tr>
+    <tr><td><code>EventLog</code></td><td>Orchestrator</td><td>timestamp, stage, item, status, attempt, duration, model, characters, images, requestId, errorClass.</td><td>Bounded list in the run; export on demand.</td></tr>
+  </table>
+
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
   <table>
     <tr><th>Scenario</th><th>Outcome</th></tr>
@@ -497,6 +551,14 @@ function autoSaveEditingLesson(reasonLabel) {
     <tr><td>L-04</td><td>The tool UI stays English; only the help page carries a Turkish quick start.</td><td>Turkish authors read the help once, then follow the guided UI.</td><td>Deferred - a full translation is a separate decision.</td></tr>
     <tr><td>L-05</td><td>Content generated before the rule cannot be proven free of raw text.</td><td>It may contain wording close to the source.</td><td>Accepted - regenerating after the rewrite replaces it.</td></tr>
     <tr><td>L-06</td><td>Picture bytes are never saved inline: <code>MAX_SAVED_INLINE_IMAGE_BYTES = 0</code>, so a picture is only durable once its upload to CMS storage succeeded.</td><td>If an upload fails or is unavailable, the gallery keeps the metadata and the text but the file itself is gone after a reload; the row then shows “❌ picture data missing” and a placeholder.</td><td>Accepted by design (keeps lessons small). Uploads now keep the inline bytes when the answer has no usable URL, and the badges tell the author before saving.</td></tr>
+    <tr><td>L-07</td><td>The host has no background job API. A run can execute only while the tool page is open and must persist and resume from checkpoints.</td><td>A closed tab stops progress; the next open resumes from the last checkpoint, never from zero.</td><td>Accepted for the first version - an in-page orchestrator; a platform queue is an idea (I-07).</td></tr>
+    <tr><td>L-08</td><td>Picture generation is rate-limited by the host (currently 20 calls per hour per user) and each edit has a timeout.</td><td>A curriculum with many pictures needs pauses and a visible wait state.</td><td>Accepted - the orchestrator must throttle and resume; do not treat the limit as a failure.</td></tr>
+    <tr><td>L-09</td><td>AI rewriting and image recreation do not by themselves prove legal clearance.</td><td>A high-risk source needs a human or legal review even when similarity is low.</td><td>Accepted - rights attestation and provenance are mandatory; the UI must not claim "license-free".</td></tr>
+    <tr><td>L-10</td><td>There is no Interactive App generator today.</td><td>Stage 2 cannot yet produce every requested output type.</td><td>Planned - T-43; existing outputs stay available.</td></tr>
+    <tr><td>L-11</td><td>The two-bubble picture text case still fails on the real page after several heuristic changes.</td><td>A Course Pack built on this layout would contain interleaved text and wrong notes.</td><td>P0 blocker - T-24; no automation rollout until the failing fixture passes.</td></tr>
+    <tr><td>L-12</td><td>The current iframe CSP blocks the embedded Tesseract WASM data URL.</td><td>Scanned pages cannot be read automatically until the host CSP or the external WASM core is fixed.</td><td>P0 blocker - T-25; text-layer PDFs are unaffected.</td></tr>
+    <tr><td>L-13</td><td>There is no structured Course Pack or Lesson Blueprint today.</td><td>Stage 2 receives PDFs and flat rewritten text, so it cannot reuse sections, media or provenance.</td><td>Planned - T-33 and T-40.</td></tr>
+    <tr><td>L-14</td><td>There is no persistent run state, review inbox or run report.</td><td>Long runs cannot be audited, resumed or trusted at scale.</td><td>Planned - T-27, T-48, T-49 and T-50.</td></tr>
   </table>
 
   <h2 id="sec-decisions">11. Decision register</h2>
@@ -554,6 +616,15 @@ function autoSaveEditingLesson(reasonLabel) {
 <tr><td>D-CB-50</td><td>2026-12-12</td><td>Below-image options are read by their printed columns: left option, center connector, right option; a wrapped line belongs to its option.</td><td>The OCR returned "Take the time to learn or Not worry about it? the rules of the road?" because it read row-major. The center OR is the natural boundary between the two options; grouping by columns and using that boundary keeps the two-line left option and the one-line right option separate.</td><td class="status-adopted">Adopted</td></tr>
 <tr><td>D-CB-51</td><td>2026-12-12</td><td>AI text-region detection plus per-region Tesseract is the layout reader; no other OCR system is integrated.</td><td>Row-major OCR still interleaved two speech bubbles and glued below-image options to their connector in real pages. AI sees the layout and returns separate boxes, while Tesseract remains the exact text source; this separates blocks structurally instead of adding more heuristics. The whole-area OCR stays as the fallback when AI boxes are unavailable.</td><td class="status-adopted">Adopted</td></tr>
 <tr><td>D-CB-52</td><td>2026-12-12</td><td>AI text boxes plus exact PDF word assignment are the layout source; Tesseract reads only boxes that have no page text.</td><td>Manual selections and AI-detected pictures still filled text from line-based page lines, and below-image options were outside the crop AI pass, so row-major blocks returned. Analyzing the picture plus its surrounding context and mapping each page word into its AI box fixes the grouping without replacing exact PDF text with OCR.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-53</td><td>2026-12-12</td><td>The automation program uses two major stages with a frozen Course Pack as the boundary: Stage 1 owns the source material and Stage 2 reads only Course Packs and Lesson Blueprints.</td><td>One boundary makes the raw-material rule enforceable and lets every downstream generator reuse the same owned material and media.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-54</td><td>2026-12-12</td><td>Runs are persisted in a separate CMS object with checkpoints, a lock, idempotency keys and event log; the orchestrator runs in the page because the host has no background job API.</td><td>A long AI run cannot be trusted if a reload loses its state. A small run object with heavy artifact references keeps the curriculum safe under the 1 MB limit.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-55</td><td>2026-12-12</td><td>Human interaction is exception-based: rights attestation is always human, plan approval is automatic only above a confidence threshold, media and rewrite exceptions are human, and the publish gate follows a configurable policy.</td><td>Fully automated does not mean unaccountable. The human should see only decisions that evidence cannot make.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-56</td><td>2026-12-12</td><td>Student-facing content may use only owned media assets. A reference image URL is a hard failure in the Course Pack and in every Stage 2 output.</td><td>The purpose of Stage 1 is to replace the source; a silent reference URL would defeat the ownership promise and create a licensing risk.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-57</td><td>2026-12-12</td><td>All Stage 2 generators read one Lesson Blueprint derived from Course Packs, and every output records the blueprint version it used.</td><td>Independent generators drift in facts, media and objectives; one blueprint makes the outputs comparable and reviewable.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-58</td><td>2026-12-12</td><td>The Interactive App is a first-class Stage 2 output, generated from the Lesson Blueprint with a sandboxed HTML contract and accessibility QA.</td><td>Apps are part of the requested curriculum; treating them as an afterthought would break the "all outputs from one blueprint" rule.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-59</td><td>2026-12-12</td><td>Reporting is a first-class product surface: stage board, item queue, exception inbox, cost meter, event log and exportable run report.</td><td>A run without visible status is a black box; human effort and broken steps must be measurable before automation scales.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-60</td><td>2026-12-12</td><td>Picture text layout stabilization (the two-bubble case) and scan OCR unblocking are P0 prerequisites, not parallel nice-to-haves.</td><td>Every downstream step trusts these two outputs; automating them with known bad results only multiplies the damage.</td><td class="status-adopted">Adopted</td></tr>
+    <tr><td>D-CB-61</td><td>2026-12-12</td><td>Every automation run has a cost budget, a rate-limit policy and a deterministic failure taxonomy. Budget or rate limits pause the run; they never trigger a lower-quality fallback.</td><td>Unbounded or silent fallback behavior is both expensive and unauditable.</td><td class="status-adopted">Adopted</td></tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -600,6 +671,17 @@ function autoSaveEditingLesson(reasonLabel) {
     <li><strong>Q-01 - bulk rewrite.</strong> Do we want one "Rewrite all raw parts" action that opens each part in turn (a queue), or is one part at a time enough? <em>Proposed default: one at a time; a queue is a separate task (L-03).</em></li>
     <li><strong>Q-02 - strip placement.</strong> Should the reference pipeline strip also appear on the course-structure page? <em>Proposed default: no; the course structure shows lesson status badges only, the strip stays in Reference Docs.</em></li>
     <li><strong>Q-03 - already generated lessons.</strong> Should lessons whose content predates the rule be marked with a banner that asks for a regeneration? <em>Proposed default: yes, one warning row in the readiness banner with a "Regenerate" button.</em></li>
+    <li><strong>Q-04 - run storage.</strong> Should runs and Course Packs live in separate CMS object types, or as fields on the reference and lesson objects? <em>Proposed default: separate objects; the 1 MB curriculum limit is the hard constraint.</em></li>
+    <li><strong>Q-05 - default automation mode.</strong> Assisted or auto for the first real curriculum? <em>Proposed default: assisted, with a measured path to auto.</em></li>
+    <li><strong>Q-06 - rights evidence.</strong> Who signs the source rights attestation and what evidence is accepted? <em>Proposed default: the curriculum owner, with owner, licence or permission note, scope and expiry.</em></li>
+    <li><strong>Q-07 - publish gate.</strong> Always human, first N lessons, or red-QA only? <em>Proposed default: human for the first curriculum, then red-QA-only.</em></li>
+    <li><strong>Q-08 - app scope.</strong> Is the Interactive App a first-release output or a later output? <em>Proposed default: first-release contract, later visual polish.</em></li>
+    <li><strong>Q-09 - alignment threshold.</strong> What confidence allows an automatic part plan? <em>Proposed default: 0.85 and no uncovered lesson.</em></li>
+    <li><strong>Q-10 - similarity threshold.</strong> What score forces a human review? <em>Proposed default: configured per curriculum, never silently passed.</em></li>
+    <li><strong>Q-11 - budget.</strong> What is the default per-run character and image budget? <em>Proposed default: estimate first, cap at the curriculum policy, pause at 100 percent.</em></li>
+    <li><strong>Q-12 - source types.</strong> PDF only, or DOCX, HTML and URL later? <em>Proposed default: PDF first; the artifact model stays source-agnostic.</em></li>
+    <li><strong>Q-13 - blueprint storage.</strong> A separate object or a typed lesson-document field? <em>Proposed default: separate object if it grows; otherwise a typed lesson field.</em></li>
+    <li><strong>Q-14 - language.</strong> One language per run, or per-lesson overrides? <em>Proposed default: one curriculum language, per-lesson override later.</em></li>
   </ol>
 
   <h2 id="sec-tasklist">15. Development task list</h2>
@@ -1144,6 +1226,606 @@ function autoSaveEditingLesson(reasonLabel) {
       </details>
     </div>
   </section>
+
+  <section class="task-group" data-release-group="G7-AUTOFOUND" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G7-AUTOFOUND - Automation foundation and blockers</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="G7-AUTOFOUND">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G7-AUTOFOUND"></div></div>
+    <p class="task-group-note">Why these belong together: the P0 picture-text and OCR blockers plus the artifact schemas, run store and automation shell. Every later stage depends on all five.</p>
+
+    <div class="task-item" data-task-id="T-24" data-group="G7-AUTOFOUND" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-24</span>
+          <span class="task-title">P0 picture-text fixture and lock</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-24 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The two-bubble page still produces interleaved lines and wrong notes after several heuristic changes. Without a captured failing fixture every new heuristic is a guess.</p>
+          <p><strong>How we will solve it:</strong> Save the real page and part locally, export the page lines, AI regions, candidate blocks and final blocks into one Layout Evidence report, and add a repeatable fixture with the two-bubble acceptance: two inside blocks, three option notes and no body paragraph.</p>
+          <p><strong>Acceptance test:</strong> The failing page reproduces from the fixture; the report names the exact step that merged the blocks; the two bubbles become separate blocks and the body text never becomes a note.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, temporary VM harness and a local fixture.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-25" data-group="G7-AUTOFOUND" data-task-status="in-progress">
+      <details>
+        <summary>
+          <span class="task-id">T-25</span>
+          <span class="task-title">Unblock scan OCR under the iframe CSP</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-25 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The embedded Tesseract core tries to fetch a data: WASM URL and the iframe CSP blocks it, so scanned pages cannot become Course Packs.</p>
+          <p><strong>How we will solve it:</strong> Use the external same-origin tesseract-core-simd.js plus tesseract-core-simd.wasm and set ocrCorePath to the .js file, or add the minimum host CSP allowance. Keep OCR local and same-origin.</p>
+          <p><strong>Acceptance test:</strong> A scanned page starts OCR with no CSP error, produces text blocks and leaves the run in a clean state. The console shows the resolved worker and core URLs.</p>
+          <p><strong>Files:</strong> CMS host config, <code>docs/automation-agent-plan.html</code> and the OCR test fixture.</p>
+          <p><strong>Status:</strong> in progress - the 2026-12-12 runtime log resolves <code>ocrCorePath</code> to the external <code>tesseract-core-simd.js</code>; waiting for the WASM load and non-empty scan text before marking done.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-26" data-group="G7-AUTOFOUND" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-26</span>
+          <span class="task-title">Automation artifact schemas and validators</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-26 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Without typed artifacts every stage invents its own shape and a resumable run cannot be validated.</p>
+          <p><strong>How we will solve it:</strong> Add pure ES5 builders and validators for AutomationRun, DocumentMap, PartPlan, CoursePack, MediaAsset, LessonBlueprint, LessonOutput, ReviewItem and EventLog. Invalid artifacts fail closed, especially a reference media URL in a student pack.</p>
+          <p><strong>Acceptance test:</strong> Fixtures validate in the VM harness; an artifact with a missing id, an unknown status or a reference image URL is rejected with a named error.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and a temporary harness.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-27" data-group="G7-AUTOFOUND" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-27</span>
+          <span class="task-title">Persistent run store, lock and checkpoint</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-27 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A long run currently lives only in memory, so a reload or a second tab can duplicate work or lose everything.</p>
+          <p><strong>How we will solve it:</strong> Store the small run object in a separate CMS object through the existing object API. Add a lock with heartbeat, a checkpoint after each stage, an idempotency key and a bounded event list. Heavy artifacts stay in their own objects.</p>
+          <p><strong>Acceptance test:</strong> Create a dummy run, close the page, reopen it and resume from the checkpoint; a second tab cannot claim the lock; no duplicate write occurs.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and the CMS object schema.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-28" data-group="G7-AUTOFOUND" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-28</span>
+          <span class="task-title">Automation tab and run controls</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-28 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The run needs one visible home; putting controls into the existing drawers would hide the overall state.</p>
+          <p><strong>How we will solve it:</strong> Add a new Automation tab with a run list, a new-run wizard, a stage board, an item table and start/pause/resume/cancel/retry controls. Render only from the run model.</p>
+          <p><strong>Acceptance test:</strong> The shell shows a dummy run in every state; every control calls the run model and the item table filters to needs-me items.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code>.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G8-AUTOPLAN" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G8-AUTOPLAN - Intake and plan</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G8-AUTOPLAN">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G8-AUTOPLAN"></div></div>
+    <p class="task-group-note">Why these belong together: intake, alignment, rights and the frozen plan are the first human checkpoint. Starting a rewrite before this plan is frozen is how the wrong pages become expensive.</p>
+
+    <div class="task-item" data-task-id="T-29" data-group="G8-AUTOPLAN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-29</span>
+          <span class="task-title">Document intake map</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-29 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The agent cannot split or map a document it does not understand, and scans need a different path from text PDFs.</p>
+          <p><strong>How we will solve it:</strong> Build a DocumentMap from page count, text layer presence, TOC, headings, language and page roles. Cache it by source hash and mark low-confidence pages.</p>
+          <p><strong>Acceptance test:</strong> A text PDF and a scan PDF produce a correct page map; a missing page count never becomes zero silently; a low-confidence map is a review item.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, PDF text helpers.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-30" data-group="G8-AUTOPLAN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-30</span>
+          <span class="task-title">Part and lesson alignment proposal</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-30 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The current splitter requires the author to decide every page range and lesson link by hand.</p>
+          <p><strong>How we will solve it:</strong> Propose parts from the document map and the curriculum skeleton, with page ranges, target lesson, confidence, rationale, gaps and duplicate coverage. Never change lesson order without an explicit human decision.</p>
+          <p><strong>Acceptance test:</strong> Two documents and four lessons produce a readable plan; every uncovered lesson and every duplicate page is listed; a manual remap creates a new plan version.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and the plan report harness.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-31" data-group="G8-AUTOPLAN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-31</span>
+          <span class="task-title">Rights attestation and plan approval gate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-31 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The agent must not process a source before a human confirms the right to use it, and a low-confidence plan must not start automatically.</p>
+          <p><strong>How we will solve it:</strong> Add a rights record per source: owner, licence or permission, scope, expiry and evidence. Add the plan approval gate with a confidence threshold and an audit entry for approve, remap or reject.</p>
+          <p><strong>Acceptance test:</strong> No AI call happens before attestation; a plan below threshold waits for a human; an approved plan is frozen and cannot be changed by a later stage.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.html</code>, run store.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-32" data-group="G8-AUTOPLAN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-32</span>
+          <span class="task-title">Plan report and cost estimate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-32 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The author needs to see the size and cost of a run before approving it.</p>
+          <p><strong>How we will solve it:</strong> Show coverage, gaps, duplicate pages, expected characters, picture count and an estimated image-call budget. Persist the estimate with the plan version.</p>
+          <p><strong>Acceptance test:</strong> The plan shows every number before start; changing a page range updates the estimate; the report is exported with the run.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and the Automation UI.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G9-AUTOPACK" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G9-AUTOPACK - Course Pack and owned media</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="G9-AUTOPACK">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G9-AUTOPACK"></div></div>
+    <p class="task-group-note">Why these belong together: the Course Pack is the material boundary. It is only trustworthy when the section structure, picture text QA and owned-media gate ship together.</p>
+
+    <div class="task-item" data-task-id="T-33" data-group="G9-AUTOPACK" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-33</span>
+          <span class="task-title">Course Pack builder</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-33 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Stage 2 currently receives flat rewritten text and PDF URLs instead of a structured, versioned artifact.</p>
+          <p><strong>How we will solve it:</strong> Build the Course Pack from the approved part: sections, outline, plain text, sanitized HTML, media manifest, version and checksum. The builder never reads a reference URL twice.</p>
+          <p><strong>Acceptance test:</strong> A part produces a valid pack; every section is mapped; HTML has no script, style, raw div layout or reference media URL; the checksum changes when the source or prompt changes.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, sanitizer and fixture.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-34" data-group="G9-AUTOPACK" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-34</span>
+          <span class="task-title">Picture text QA and media context</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-34 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A picture with interleaved bubbles, wrong notes or missing labels poisons every downstream output.</p>
+          <p><strong>How we will solve it:</strong> Run the two-bubble, option-row and comparison fixtures against the picture record. Check separate blocks, caption, notes, alt, inside text and label fidelity. Low confidence creates a review item.</p>
+          <p><strong>Acceptance test:</strong> The two-bubble fixture passes; a wrong block count or a mismatched label is a red review item; every picture carries its context.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, picture QA harness.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-35" data-group="G9-AUTOPACK" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-35</span>
+          <span class="task-title">Owned-image queue and hard gate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-35 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The current generated HTML can fall back to a reference image URL when no accepted version exists.</p>
+          <p><strong>How we will solve it:</strong> Generate or upload an owned version for every source picture, accept it, record provenance and insert only the owned URL into the Course Pack. A reference URL anywhere in the pack is a hard failure. Throttle image calls and pause on the host limit.</p>
+          <p><strong>Acceptance test:</strong> No Course Pack can freeze with a reference image URL; a failed image generation becomes a Media ReviewItem; the 20/hour limit pauses cleanly.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, image queue and storage helpers.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-36" data-group="G9-AUTOPACK" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-36</span>
+          <span class="task-title">Freeze and surface Course Pack status</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-36 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A pack that is not frozen can change under Stage 2, and the author cannot see whether a part is truly ready.</p>
+          <p><strong>How we will solve it:</strong> Validate schema, ownership, checksum and QA, then freeze the pack version. Show its status in the reference library and on the part row.</p>
+          <p><strong>Acceptance test:</strong> A pack with open red QA or a reference URL cannot freeze; the reference row shows Planned, Extracted, Media ready, Rewritten and Frozen states.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, <code>docs/ssot.html</code>, library renderers.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G10-AUTOWRITE" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G10-AUTOWRITE - Rewrite and QA</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G10-AUTOWRITE">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G10-AUTOWRITE"></div></div>
+    <p class="task-group-note">Why these belong together: a rewrite is not accepted until similarity, coverage, media ownership and schema pass, and an exception has a human path.</p>
+
+    <div class="task-item" data-task-id="T-37" data-group="G10-AUTOWRITE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-37</span>
+          <span class="task-title">Rewrite from Course Pack</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-37 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> The rewrite must see the source content and picture map while being unable to read a raw reference URL later.</p>
+          <p><strong>How we will solve it:</strong> Generate HTML from the pack draft, picture map, focus note and rephrasing contract. Resolve only owned media tokens. Record the prompt version and coverage map.</p>
+          <p><strong>Acceptance test:</strong> The prompt contains no reference URL or unowned image; every section is covered; the HTML uses only allowed tags and owned URLs.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, rewrite harness.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-38" data-group="G10-AUTOWRITE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-38</span>
+          <span class="task-title">Similarity, coverage and schema QA</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-38 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A fluent rewrite can still copy too much, miss a section or break the document schema.</p>
+          <p><strong>How we will solve it:</strong> Score similarity, quoted spans, section coverage, schema, media links and label fidelity. Retry once with a targeted revision brief; then create a human review item with the diff.</p>
+          <p><strong>Acceptance test:</strong> A high-similarity pack retries once and stops at a readable exception; a missing section is named; schema errors never publish.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, ReviewItem schema.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-39" data-group="G10-AUTOWRITE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-39</span>
+          <span class="task-title">Rewrite exception inbox and freeze</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-39 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> An automated rewrite needs a human decision path that does not lose the artifact or the reason.</p>
+          <p><strong>How we will solve it:</strong> Add approve, revise, edit and reject actions to the ReviewItem, with artifact version, source spans, prompt and reviewer note. Freeze only the approved version.</p>
+          <p><strong>Acceptance test:</strong> Every action is audited; a revised version gets a new checksum; the frozen pack is immutable to later stages.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, Automation UI.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G11-AUTOCOURSE" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G11-AUTOCOURSE - Lesson Blueprint and outputs</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="G11-AUTOCOURSE">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G11-AUTOCOURSE"></div></div>
+    <p class="task-group-note">Why these belong together: the blueprint is the single teaching truth; all outputs and the app must ship against it so facts and media cannot drift.</p>
+
+    <div class="task-item" data-task-id="T-40" data-group="G11-AUTOCOURSE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-40</span>
+          <span class="task-title">Lesson Blueprint builder</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-40 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Each generator currently interprets the source independently, which makes outputs disagree and multiplies token cost.</p>
+          <p><strong>How we will solve it:</strong> Build objectives, key concepts, outline, examples, media catalog, glossary, assessment plan and duration from the linked Course Packs. Store the source pack ids and version.</p>
+          <p><strong>Acceptance test:</strong> Every output can trace facts and media to a pack; no PDF is read; a lesson without a pack is visibly uncovered.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, Lesson Blueprint schema.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-41" data-group="G11-AUTOCOURSE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-41</span>
+          <span class="task-title">Study Content and Presentation from Blueprint</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-41 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> These two outputs need the same teaching structure and media catalog.</p>
+          <p><strong>How we will solve it:</strong> Generate both from the blueprint with their existing contracts. Reuse owned media; never read a PDF. Validate HTML, anchors, links and media ownership.</p>
+          <p><strong>Acceptance test:</strong> Both outputs record the same blueprint version; no reference URL; presentation and study content agree on objectives and key terms.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and existing generators.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-42" data-group="G11-AUTOCOURSE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-42</span>
+          <span class="task-title">Flashcards and Quiz from Blueprint</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-42 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Cards and questions drift when they are generated from a different input than the study content.</p>
+          <p><strong>How we will solve it:</strong> Generate both from the blueprint. Validate card/answer schema, answer keys, explanations and source traceability. Every fact must come from the pack/blueprint.</p>
+          <p><strong>Acceptance test:</strong> Schema and answer-key checks pass; no invented fact; flashcards and quiz objectives match the blueprint.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and existing generators.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-43" data-group="G11-AUTOCOURSE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-43</span>
+          <span class="task-title">Interactive App generator</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-43 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> No app output exists today; adding it later without a blueprint would create a sixth interpretation of the source.</p>
+          <p><strong>How we will solve it:</strong> Define an app spec from the blueprint, generate sandboxed HTML with no external origin, validate accessibility, keyboard use, answer state and source traceability.</p>
+          <p><strong>Acceptance test:</strong> The app runs in the sandbox, uses owned media only, has no external link, and every interactive answer traces to the blueprint.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, app schema and sandbox fixture.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-44" data-group="G11-AUTOCOURSE" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-44</span>
+          <span class="task-title">Lesson publish and readiness</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-44 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Publishing several outputs without idempotency can duplicate writes or leave a lesson half-published.</p>
+          <p><strong>How we will solve it:</strong> Publish approved outputs to lesson documents with idempotency keys; update curriculum readiness and the lesson badge; never partially publish a failed set.</p>
+          <p><strong>Acceptance test:</strong> A publish writes once, the lesson badge changes, a retry does not duplicate, and a failed output keeps the previous published version.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, lesson document helpers.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G12-AUTORUN" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G12-AUTORUN - Orchestrator and controls</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="G12-AUTORUN">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G12-AUTORUN"></div></div>
+    <p class="task-group-note">Why these belong together: state, retries, rate limits and resume are one engine. Splitting them produces a run that can lose work or spend without a ceiling.</p>
+
+    <div class="task-item" data-task-id="T-45" data-group="G12-AUTORUN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-45</span>
+          <span class="task-title">Stage state machine and idempotency</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-45 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Without deterministic transitions a retry can repeat a write or skip a stage.</p>
+          <p><strong>How we will solve it:</strong> Implement the stage state machine, allowed transitions, idempotency keys and artifact lookup. Repeating a step returns the existing artifact.</p>
+          <p><strong>Acceptance test:</strong> A repeated stage produces one artifact; an illegal transition is rejected; the run report shows the exact path.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code> and run fixtures.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-46" data-group="G12-AUTORUN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-46</span>
+          <span class="task-title">Retry, timeout, dead-letter and error taxonomy</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-46 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Transient and content failures need different behavior; blind retries waste money and can hide a source problem.</p>
+          <p><strong>How we will solve it:</strong> Classify failures as transient, content, rights, budget, permission or host. Retry only transient with backoff and jitter; move exhausted items to dead-letter.</p>
+          <p><strong>Acceptance test:</strong> A transient failure retries and succeeds; a content failure goes straight to the inbox; no infinite loop.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, error helper.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-47" data-group="G12-AUTORUN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-47</span>
+          <span class="task-title">Rate limiter, concurrency and budget</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-47 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> AI and image calls have host limits and real cost; an unbounded run is unsafe.</p>
+          <p><strong>How we will solve it:</strong> One AI stream at a time by default; image token bucket for the 20/hour host cap; per-run character, call and image budget with warnings at 80 percent and a pause at 100 percent.</p>
+          <p><strong>Acceptance test:</strong> The run pauses at the limit with remaining work visible; raising the budget resumes; no call is silently dropped.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, run policy.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-48" data-group="G12-AUTORUN" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-48</span>
+          <span class="task-title">Resume, lock recovery and cancellation</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-48 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A browser close, a stale tab or a cancel must not leave duplicate writes or a frozen lock.</p>
+          <p><strong>How we will solve it:</strong> Persist checkpoints, recover a stale lock after a timeout with an audit event, check cancellation between stages, and resume from the last valid artifact checksum.</p>
+          <p><strong>Acceptance test:</strong> Close and reopen mid-run: resume works. Cancel mid-run: no partial publish. Stale lock recovery is audited.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, run store.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="task-group" data-release-group="G13-AUTOREVIEW" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: G13-AUTOREVIEW - Review, reporting and rollout</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="G13-AUTOREVIEW">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="G13-AUTOREVIEW"></div></div>
+    <p class="task-group-note">Why these belong together: the inbox and report are how a human trusts the run; the fixtures and rollout prove it before scale.</p>
+
+    <div class="task-item" data-task-id="T-49" data-group="G13-AUTOREVIEW" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-49</span>
+          <span class="task-title">Review inbox UI</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-49 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Exceptions spread across drawers are invisible in a long run.</p>
+          <p><strong>How we will solve it:</strong> Build one Needs me queue with artifact preview, diff, picture comparison, reason, confidence and explicit actions. Audit every resolution.</p>
+          <p><strong>Acceptance test:</strong> Every exception has an action and an audit entry; the queue filters by stage and severity; resolved items stay visible.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.html</code>, <code>app/CurriculumBuilder.js</code>, <code>app/CurriculumBuilder.css</code>.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-50" data-group="G13-AUTOREVIEW" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-50</span>
+          <span class="task-title">Run reporting dashboard and export</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-50 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A long run needs a single answer to what is done, what is blocked, what it cost and what needs a human.</p>
+          <p><strong>How we will solve it:</strong> Add stage board, item table, cost meter, intervention count, broken-step list and JSON/CSV export. The report reads only persisted artifacts.</p>
+          <p><strong>Acceptance test:</strong> The report matches the run state; every failed or skipped item is visible; export contains the same counts.</p>
+          <p><strong>Files:</strong> <code>app/CurriculumBuilder.js</code>, Automation UI.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-51" data-group="G13-AUTOREVIEW" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-51</span>
+          <span class="task-title">End-to-end fixture harness</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-51 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> A plan is not proven by unit tests alone; the whole two-stage run must be repeatable.</p>
+          <p><strong>How we will solve it:</strong> Cover a text PDF, a scan, the two-bubble figure, a comparison figure, high similarity, image failure, rate limit, browser close, cancel and publish. Assert both artifacts and human gates.</p>
+          <p><strong>Acceptance test:</strong> Every fixture passes or fails with a named reason; no silent skip; the harness runs locally without touching production data.</p>
+          <p><strong>Files:</strong> Temporary VM and DOM harness, fixtures.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-52" data-group="G13-AUTOREVIEW" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-52</span>
+          <span class="task-title">Shadow, assisted and auto rollout</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-52 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> Auto mode without measured evidence would put unverified content in front of students.</p>
+          <p><strong>How we will solve it:</strong> Run shadow on a real curriculum, then assisted, then auto for a limited scope. Track interventions, similarity, media ownership, broken steps, cost and publish quality. Update the SSOT and help.</p>
+          <p><strong>Acceptance test:</strong> The rollout gate passes with no raw reference content, no silent skip, a resumable run and interventions below the agreed target.</p>
+          <p><strong>Files:</strong> Run reports, <code>docs/ssot.html</code>, <code>docs/automation-agent-plan.html</code>.</p>
+          <p><strong>Status:</strong> planned; no runtime code changed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
   <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
   <p>Ideas are discussed here before they become work. An agreed idea moves to
   section 15; a rejected one is marked ignored with the reason.</p>
@@ -1188,6 +1870,42 @@ function autoSaveEditingLesson(reasonLabel) {
     </details>
   </div>
 
+  <div class="idea-item" data-idea-id="I-04" data-idea-status="new">
+    <details>
+      <summary><span class="idea-id">I-04</span><span class="idea-title">Approval templates by exception type</span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-04 as done" /></summary>
+      <div class="idea-details"><p>Let an owner pre-approve a class of low-risk exception, for example a picture regenerated with the same labels, instead of approving every item one by one. The template is audited and still records the artifact version.</p></div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-05" data-idea-status="new">
+    <details>
+      <summary><span class="idea-id">I-05</span><span class="idea-title">Cost estimator and provider fallback</span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-05 as done" /></summary>
+      <div class="idea-details"><p>Estimate characters and image calls before a run and show the projected cost. A provider fallback could be offered only as an explicit human choice, never as a silent lower-quality retry.</p></div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-06" data-idea-status="new">
+    <details>
+      <summary><span class="idea-id">I-06</span><span class="idea-title">Import source-rights metadata</span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-06 as done" /></summary>
+      <div class="idea-details"><p>Read licence metadata from the source file or a sidecar record and pre-fill the rights attestation. A human still confirms the scope and evidence.</p></div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-07" data-idea-status="new">
+    <details>
+      <summary><span class="idea-id">I-07</span><span class="idea-title">Background queue runner</span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-07 as done" /></summary>
+      <div class="idea-details"><p>If the CMS later exposes a background job or queue API, move the orchestrator behind it. The run and artifact contracts are designed to survive that move without changing the user experience.</p></div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-08" data-idea-status="new">
+    <details>
+      <summary><span class="idea-id">I-08</span><span class="idea-title">Run replay and prompt comparison</span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-08 as done" /></summary>
+      <div class="idea-details"><p>Replay a frozen run with a different prompt or threshold and compare the artifacts. Useful for tuning similarity and coverage without changing the source.</p></div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-09" data-idea-status="new">
+    <details>
+      <summary><span class="idea-id">I-09</span><span class="idea-title">Multi-language output pipeline</span><input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-09 as done" /></summary>
+      <div class="idea-details"><p>Generate a Course Pack once and produce lesson outputs in several languages from the same blueprint, with per-language QA and terminology control.</p></div>
+    </details>
+  </div>
   <h2 id="sec-testplan">17. Test plan - step by step</h2>
   <p>Preparation: one curriculum with at least two reference documents, one
   lesson with Ready documents only, one lesson with a rewritten part and one
@@ -1208,6 +1926,18 @@ function autoSaveEditingLesson(reasonLabel) {
     <li><strong>TP-10 - narrow layout.</strong> Repeat TP-01 and TP-02 at 820 px width. <em>PASS if:</em> the strip wraps, the banner collapses and the dialog fits without horizontal scroll.</li>
     <li><strong>TP-11 - Save Lesson commits the CMS object.</strong> Edit a lesson title, add a document, press Save Lesson. <em>PASS if:</em> the toast says the CMS object was saved too, and a reload shows the change without pressing the CMS Save button. Repeat with <code>allowRequestSave</code> off. <em>PASS if:</em> the toast says the object was not auto-saved and the footer is amber.</li>
     <li><strong>TP-12 - Our Documents semantics.</strong> Open a lesson with one rewritten part and one raw part. <em>PASS if:</em> the rewritten row is titled with our document, 👁 shows the generated HTML (not the PDF), 📄 opens the source PDF, the raw row has no 👁, and switching the AI switch off dims the row, updates the count and excludes the document from the next generation.</li>
+    <li><strong>TP-13 - shadow plan.</strong> Two reference documents and four lessons produce a plan with no content writes. <em>PASS if:</em> the report lists every page, gap and estimated cost.</li>
+    <li><strong>TP-14 - low-confidence plan.</strong> A document without a clear table of contents stops at the plan gate. <em>PASS if:</em> a human can remap pages and resume.</li>
+    <li><strong>TP-15 - two-bubble picture.</strong> The bubble page produces two inside blocks and three option notes. <em>PASS if:</em> no line interleaving or body paragraph appears.</li>
+    <li><strong>TP-16 - media ownership.</strong> One picture generation fails. <em>PASS if:</em> the pack cannot freeze, no reference URL is used, and the inbox offers retry, replace and skip.</li>
+    <li><strong>TP-17 - high similarity.</strong> A rewrite above threshold retries once and then waits for review. <em>PASS if:</em> the diff and source spans are visible.</li>
+    <li><strong>TP-18 - scan and CSP.</strong> A scan page OCRs with no CSP error. <em>PASS if:</em> text reaches the pack; if the host blocks it, the run pauses with the exact host fix.</li>
+    <li><strong>TP-19 - browser close.</strong> Close the browser during Stage 1 and resume. <em>PASS if:</em> the run continues at the checkpoint and does not duplicate a part.</li>
+    <li><strong>TP-20 - rate limit and budget.</strong> Force the image rate limit and the cost threshold. <em>PASS if:</em> the run pauses, reports the wait and remaining budget, and resumes without losing work.</li>
+    <li><strong>TP-21 - Stage 2 outputs.</strong> Generate all five outputs from one blueprint. <em>PASS if:</em> none reads a PDF, none contains a reference URL, and the app runs in the sandbox.</li>
+    <li><strong>TP-22 - publish and report.</strong> Approve and publish a lesson. <em>PASS if:</em> lesson documents update once, badges change and the final report matches the counts.</li>
+    <li><strong>TP-23 - cancel.</strong> Cancel during Stage 2. <em>PASS if:</em> no partial publish occurs and completed artifacts remain resumable.</li>
+    <li><strong>TP-24 - modes.</strong> Run manual, assisted and auto policies on the same fixture. <em>PASS if:</em> only the configured gates stop the run.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -1351,6 +2081,222 @@ function autoSaveEditingLesson(reasonLabel) {
       </div>
     </details>
   </div>
+  <div class="risk-item" data-risk-id="R-08" data-group="G10-AUTOWRITE" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-08</span>
+        <span class="risk-title">A generated pack is still too close to the source</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-08 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-37, T-38, T-39</p>
+        <p><strong>What can go wrong:</strong> A rewrite can sound original while carrying the same structure, examples or long phrases. AI similarity is not legal clearance.</p>
+        <p><strong>Likelihood / impact:</strong> High / high (legal and reputation risk).</p>
+        <p><strong>Mitigation:</strong> Similarity and quoted-span QA, one automatic revision, mandatory human review above threshold, rights attestation and provenance. Do not call the output license-free.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, policy and threshold questions Q-06 and Q-10.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-09" data-group="G9-AUTOPACK" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-09</span>
+        <span class="risk-title">A reference image URL leaks into student content</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-09 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-35, T-36, T-37, T-40, T-44</p>
+        <p><strong>What can go wrong:</strong> The current image selector can fall back to the reference URL when no accepted version exists, and a future generator could bypass the pack.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high (ownership and licensing).</p>
+        <p><strong>Mitigation:</strong> A hard owned-media validator on every pack and every output, a reference-URL scan in QA, and a publish gate that fails closed.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, the current fallback is the reason this is mandatory.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-10" data-group="G12-AUTORUN" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-10</span>
+        <span class="risk-title">A long run is lost when the page closes</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-10 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-27, T-45, T-48</p>
+        <p><strong>What can go wrong:</strong> The host has no background job API. Without checkpoints a browser close loses hours of AI work or leaves a half-written lesson.</p>
+        <p><strong>Likelihood / impact:</strong> High / medium.</p>
+        <p><strong>Mitigation:</strong> Checkpoint after every stage, idempotency keys, lock heartbeat and a resume test in the fixture harness.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, in-page runner accepted.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-11" data-group="G12-AUTORUN" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-11</span>
+        <span class="risk-title">Image rate limits stall a large curriculum</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-11 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-35, T-47</p>
+        <p><strong>What can go wrong:</strong> The host allows a limited number of image calls per hour, so a picture-heavy curriculum must wait.</p>
+        <p><strong>Likelihood / impact:</strong> High / medium.</p>
+        <p><strong>Mitigation:</strong> Token bucket, visible wait state, resumable queue and a plan estimate that shows the expected image count.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, host limit documented in L-08.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-12" data-group="G9-AUTOPACK" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-12</span>
+        <span class="risk-title">The agent invents a label or a fact</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-12 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-34, T-37, T-38, T-40</p>
+        <p><strong>What can go wrong:</strong> A picture may be generated with the wrong number, unit or label, or a rewrite may add a fact that is not in the source.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high (student trust).</p>
+        <p><strong>Mitigation:</strong> Exact label QA, source traceability, similarity and coverage checks, and a human media/rewrite exception when fidelity is low.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, QA task T-38 is the control.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-13" data-group="G8-AUTOPLAN" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-13</span>
+        <span class="risk-title">The part plan maps the wrong pages to a lesson</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-13 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-29, T-30, T-31</p>
+        <p><strong>What can go wrong:</strong> A confident-looking alignment can teach the wrong section or miss a lesson entirely.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / medium.</p>
+        <p><strong>Mitigation:</strong> Confidence threshold, gap and duplicate report, mandatory remap UI and a frozen plan with a version.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, Q-09 threshold.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-14" data-group="G12-AUTORUN" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-14</span>
+        <span class="risk-title">Retries duplicate a part or a publish</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-14 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-45, T-46, T-48</p>
+        <p><strong>What can go wrong:</strong> A timeout after a successful write can trigger a second create or publish.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high.</p>
+        <p><strong>Mitigation:</strong> Idempotency keys, artifact lookup before write and a duplicate-write check in the fixture harness.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, idempotency is mandatory.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-15" data-group="G12-AUTORUN" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-15</span>
+        <span class="risk-title">A run exceeds its cost budget</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-15 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-47</p>
+        <p><strong>What can go wrong:</strong> A large curriculum with many pictures and retries can consume far more AI calls than expected.</p>
+        <p><strong>Likelihood / impact:</strong> High / medium.</p>
+        <p><strong>Mitigation:</strong> Pre-run estimate, per-run budget, warning at 80 percent and pause at 100 percent; no silent fallback.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, Q-11 budget default.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-16" data-group="G13-AUTOREVIEW" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-16</span>
+        <span class="risk-title">The exception queue overwhelms the reviewer</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-16 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-49, T-50, T-52</p>
+        <p><strong>What can go wrong:</strong> If too many low-value items reach the inbox, the human starts approving without reading.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high.</p>
+        <p><strong>Mitigation:</strong> Severity, grouping by reason, approval templates (I-04), intervention metrics and a rollout gate that measures queue size.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, assisted rollout is the control.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-17" data-group="G11-AUTOCOURSE" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-17</span>
+        <span class="risk-title">The output schemas drift between generators</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-17 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-40, T-41, T-42, T-43</p>
+        <p><strong>What can go wrong:</strong> Each generator can evolve its own answer shape and break the shared blueprint contract.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / medium.</p>
+        <p><strong>Mitigation:</strong> One blueprint schema, per-output validators and a fixture that generates all outputs from the same lesson.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, T-51 covers all outputs.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-18" data-group="G7-AUTOFOUND" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-18</span>
+        <span class="risk-title">Picture text and scan OCR stay unreliable</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-18 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-24, T-25</p>
+        <p><strong>What can go wrong:</strong> Every pack built on interleaved blocks or missing scan OCR is bad before Stage 2 starts.</p>
+        <p><strong>Likelihood / impact:</strong> High / high.</p>
+        <p><strong>Mitigation:</strong> P0 blockers, a real failing fixture, a layout evidence report and no automation rollout before the fixture passes.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, the current real page still fails.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-19" data-group="G9-AUTOPACK" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-19</span>
+        <span class="risk-title">The 1 MB curriculum record grows with run metadata</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-19 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-26, T-27, T-33</p>
+        <p><strong>What can go wrong:</strong> Run logs, pack HTML or review items stored in the curriculum record can exceed the Firestore document limit.</p>
+        <p><strong>Likelihood / impact:</strong> Medium / high.</p>
+        <p><strong>Mitigation:</strong> Separate run and pack objects, bounded event logs, storage URLs only and the existing payload report.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-12 - open, storage is Q-04.</p>
+      </div>
+    </details>
+  </div>
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally when G1-TRUTH ships
   together with T-18. Safe to publish when TP-01..TP-04 pass, R-01 and R-02
   are mitigated, and the help page (T-17) describes the new vocabulary.</p>
@@ -1366,9 +2312,73 @@ function autoSaveEditingLesson(reasonLabel) {
     </tbody>
   </table>
 
+  <h2 id="sec-automation">20. Automation program - planning baseline</h2>
+  <p>This section records the two-stage automation program approved for planning on
+  2026-12-12. The detailed work plan, agent roster, artifact descriptions, human
+  gates, reporting specification and rollout phases are in
+  <a href="automation-agent-plan.html"><code>docs/automation-agent-plan.html</code></a>.
+  No runtime code was changed by this planning update.</p>
+  <p class="note"><strong>Goal.</strong> Given a curriculum skeleton, reference
+  documents and a generation policy, the tool should produce an owned Course Pack
+  for every lesson, then generate Study Content, Presentation, Flashcards, Quiz
+  and an Interactive App from one Lesson Blueprint, with a resumable run, a
+  visible exception inbox and a complete report.</p>
+  <h3>20.1 Two-stage boundary</h3>
+  <table>
+    <tr><th>Stage</th><th>Input</th><th>Automated output</th><th>Human gate</th></tr>
+    <tr><td>Stage 1 - Own the material</td><td>Reference documents, curriculum skeleton, rights record.</td><td>DocumentMap, PartPlan, CoursePack with owned media, QA and provenance.</td><td>Rights attestation, low-confidence plan, media and rewrite exceptions.</td></tr>
+    <tr><td>Stage 2 - Build the courseware</td><td>Frozen Course Packs and Lesson Blueprints only.</td><td>Study Content, Presentation, Flashcards, Quiz, Interactive App, published lesson.</td><td>Configured publish approval; red QA always stops.</td></tr>
+  </table>
+  <h3>20.2 Run and reporting</h3>
+  <ul>
+    <li>One persistent AutomationRun per scope, with stage status, checkpoints, lock, budget, usage, event log and review items.</li>
+    <li>One Automation tab with a run list, stage board, item table, Needs me inbox, artifact viewer, cost meter and exportable report.</li>
+    <li>Every skipped, failed or waiting item is a ReviewItem; no step disappears from the report.</li>
+    <li>Course structure and reference rows show the same run state as the run detail, so the author never has to guess where a lesson is.</li>
+  </ul>
+  <h3>20.3 Phases and first work</h3>
+  <table>
+    <tr><th>Phase</th><th>Outcome</th><th>Tasks</th></tr>
+    <tr><td>P0 - Stabilize</td><td>Two-bubble picture text and scan OCR are trustworthy.</td><td>T-24, T-25</td></tr>
+    <tr><td>P1 - Foundation</td><td>Artifact schemas, persistent run, Automation shell.</td><td>T-26, T-27, T-28</td></tr>
+    <tr><td>P2 - Intake and plan</td><td>Document map, part plan, rights and approval.</td><td>T-29, T-30, T-31, T-32</td></tr>
+    <tr><td>P3 - Course Pack and media</td><td>Frozen packs with owned media only.</td><td>T-33, T-34, T-35, T-36</td></tr>
+    <tr><td>P4 - Rewrite and QA</td><td>Similarity, coverage and exception handling.</td><td>T-37, T-38, T-39</td></tr>
+    <tr><td>P5 - Courseware</td><td>Extend the four working bulk generators to the shared blueprint, add the app and connect publish.</td><td>T-40, T-41, T-42, T-43, T-44</td></tr>
+    <tr><td>P6 - Orchestrate and report</td><td>Resume, retries, rate limits, budget, inbox and report.</td><td>T-45, T-46, T-47, T-48, T-49, T-50, T-51, T-52</td></tr>
+  </table>
+  <h3>20.4 Readiness score</h3>
+  <p>Readiness has two separate measures. End-to-end capability is the average of
+  the ten pipeline-stage scores and includes the Stage 2 bulk generators that
+  already work. Unattended automation is the share of phase gates that can pass
+  without a human; it stays at 0% until a persistent run exists. Flow verified
+  and flow implemented count the 29 automation tasks.</p>
+  <table>
+    <tr><th>Measure</th><th>Current</th><th>What it means</th></tr>
+    <tr><td>End-to-end capability</td><td><strong>37%</strong></td><td>Average of the ten stage scores; includes the working Study Content, Presentation, Flashcards and Quiz bulk generators.</td></tr>
+    <tr><td>Stage 1 ownership</td><td><strong>35%</strong></td><td>Stages 1 to 6; the main gap is the owned Course Pack.</td></tr>
+    <tr><td>Stage 2 output generation</td><td><strong>80%</strong></td><td>Four of five outputs and all bulk scopes exist; the Interactive App is missing.</td></tr>
+    <tr><td>Unattended automation</td><td><strong>0%</strong></td><td>No persistent run or phase exit gate has passed.</td></tr>
+    <tr><td>Flow verified / implemented</td><td><strong>0 of 29 (0%) / 1 of 29 (3%)</strong></td><td>T-25 is implemented but unverified; no automation acceptance test has passed.</td></tr>
+  </table>
+  <p class="note"><strong>Stage scores:</strong> intake 40%, part plan 10%,
+  extract 55%, media 50%, rewrite 55%, freeze 0%, blueprint 10%, outputs 80%,
+  QA 30%, publish and report 40%. The average is 37%. The live dashboard and
+  OCR verification protocol are at the top of
+  <a href="automation-agent-plan.html">docs/automation-agent-plan.html</a>.</p>
+  <p class="risk"><strong>P0 is not optional.</strong> The current real page still
+  shows interleaved bubble text, and the scan OCR fix is implemented but not yet
+  verified. A Course Pack built on either failure would poison every downstream
+  output. The first action is the layout evidence fixture (T-24) and the OCR
+  verification (T-25), not the orchestrator.</p>
+  <p><strong>Definition of fully automated for this program:</strong> the normal
+  path needs only the mandatory rights attestation, the configured publish
+  approval and the exception inbox. Every stage, cost, retry, skip, failure and
+  human decision remains visible in the run report.</p>
+
   <div class="footer">
     Curriculum Builder - single source of truth for all decisions about this
-    tool. Version 3.25, 2026-12-12.
+    tool. Version 3.29, 2026-12-12.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

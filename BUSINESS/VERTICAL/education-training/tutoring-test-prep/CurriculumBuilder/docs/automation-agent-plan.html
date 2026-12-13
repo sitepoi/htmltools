@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Curriculum Automation Agent - Work Plan and Requirements</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --panel: #f8fafc;
+      --panel2: #f1f5f9;
+      --accent: #0f766e;
+      --accent-soft: #ecfdf5;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --violet: #6d28d9;
+      --violet-soft: #f5f3ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .page { max-width: 1180px; margin: 0 auto; padding: 28px 22px 80px; }
+    .hero { border: 1px solid var(--line); border-radius: 18px; padding: 30px 32px; background: linear-gradient(135deg, #ffffff, #f0fdfa); }
+    .eyebrow { margin: 0 0 8px; color: var(--accent); font-size: 12.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; letter-spacing: -.025em; }
+    .subtitle { margin: 0; max-width: 880px; color: #334155; font-size: 17px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    .pill { display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: #475569; font-size: 12.5px; font-weight: 600; }
+    .pill.green { border-color: #a7f3d0; background: var(--accent-soft); color: #065f46; }
+    .pill.blue { border-color: #bfdbfe; background: var(--blue-soft); color: #1e40af; }
+    .pill.amber { border-color: #fde68a; background: var(--amber-soft); color: #92400e; }
+    .pill.red { border-color: #fecaca; background: var(--red-soft); color: #991b1b; }
+    .summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 18px 0 0; }
+    .summary-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: #fff; }
+    .summary-big { font-size: 24px; font-weight: 800; line-height: 1.1; }
+    .summary-label { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+    .readiness { margin: 24px 0 0; border: 2px solid #fde68a; border-radius: 18px; background: #fff; padding: 24px; }
+    .readiness-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 22px; }
+    .readiness-head > div { min-width: 0; }
+    .readiness .eyebrow { color: #b45309; }
+    .readiness h2 { margin: 0 0 8px; padding: 0; border: 0; font-size: 30px; line-height: 1.15; }
+    .readiness-lead { max-width: 780px; margin: 0; color: #334155; font-size: 16px; }
+    .readiness-badge { flex: 0 0 220px; border: 1px solid #fde68a; border-radius: 16px; background: var(--amber-soft); padding: 16px; text-align: center; color: #92400e; }
+    .readiness-badge-value { display: block; font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
+    .readiness-badge-label { display: block; margin-top: 4px; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .readiness-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 20px 0 6px; }
+    .readiness-card { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 14px 16px; }
+    .readiness-number { font-size: 28px; font-weight: 800; line-height: 1.1; }
+    .readiness-title { margin-top: 2px; font-size: 14px; font-weight: 700; }
+    .readiness-note { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+    .readiness h3 { margin: 22px 0 8px; font-size: 18px; }
+    .readiness-table { min-width: 820px; }
+    .readiness-table td:first-child { font-weight: 700; white-space: nowrap; }
+    .gate { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .gate.open { background: var(--red-soft); color: #991b1b; border: 1px solid #fecaca; }
+    .gate.waiting { background: var(--amber-soft); color: #92400e; border: 1px solid #fde68a; }
+    .gate.not-started { background: var(--panel2); color: #475569; border: 1px solid var(--line); }
+    .gate.passed { background: var(--accent-soft); color: #065f46; border: 1px solid #a7f3d0; }
+    .readiness-bar { height: 8px; margin-top: 5px; border-radius: 999px; overflow: hidden; background: var(--line); }
+    .readiness-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+    .readiness-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 12px 0 4px; }
+    .readiness-method { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+    .readiness-method strong { display: block; font-size: 13.5px; }
+    .readiness-method span { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+    .test-steps { counter-reset: ocr-step; list-style: none; padding-left: 0; }
+    .test-steps li { position: relative; padding-left: 34px; margin: 9px 0; }
+    .test-steps li::before { counter-increment: ocr-step; content: counter(ocr-step); position: absolute; left: 0; top: 1px; width: 23px; height: 23px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .toc { margin: 26px 0 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 16px 20px; }
+    .toc strong { display: block; margin-bottom: 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+    .toc-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 18px; }
+    .toc-links a { color: #334155; font-size: 14px; }
+    h2 { margin: 42px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 25px; line-height: 1.25; letter-spacing: -.02em; }
+    h3 { margin: 24px 0 10px; font-size: 19px; line-height: 1.3; }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin: 4px 0; }
+    .lead { font-size: 17px; color: #334155; }
+    .callout { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--panel); padding: 14px 16px; margin: 14px 0; }
+    .callout.warn { border-left-color: #d97706; background: var(--amber-soft); }
+    .callout.risk { border-left-color: #dc2626; background: var(--red-soft); }
+    .callout.info { border-left-color: #2563eb; background: var(--blue-soft); }
+    .callout strong { display: block; margin-bottom: 4px; }
+    .flow { display: grid; grid-template-columns: 1fr 46px 1fr; gap: 10px; align-items: stretch; margin: 16px 0; }
+    .flow-side { border: 1px solid var(--line); border-radius: 16px; background: #fff; padding: 18px; }
+    .flow-side h3 { margin-top: 0; }
+    .flow-arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 24px; font-weight: 700; }
+    .flow-step { display: flex; gap: 10px; margin: 9px 0; }
+    .flow-num { flex: 0 0 26px; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; font-weight: 800; }
+    .flow-step strong { display: block; font-size: 14.5px; }
+    .flow-step span { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .card { border: 1px solid var(--line); border-radius: 14px; background: #fff; padding: 16px; }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .card p { margin: 0; color: #475569; font-size: 14px; }
+    .tag { display: inline-block; margin-top: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--panel2); color: #475569; }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; margin: 14px 0 18px; }
+    table { width: 100%; border-collapse: collapse; min-width: 720px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 14px; }
+    th { background: var(--panel2); color: #334155; font-size: 12.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
+    tr:last-child td { border-bottom: 0; }
+    td code, p code, li code { padding: 1px 5px; border-radius: 5px; background: var(--panel2); color: #334155; font-size: 13px; }
+    .status { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+    .status.human { background: var(--amber-soft); color: #92400e; border: 1px solid #fde68a; }
+    .status.auto { background: var(--accent-soft); color: #065f46; border: 1px solid #a7f3d0; }
+    .status.block { background: var(--red-soft); color: #991b1b; border: 1px solid #fecaca; }
+    .status.plan { background: var(--violet-soft); color: #5b21b6; border: 1px solid #ddd6fe; }
+    .task-group { margin: 18px 0; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .task-group-head { padding: 14px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+    .task-group-head h3 { margin: 0; font-size: 17px; }
+    .task-group-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .task-table { min-width: 860px; }
+    .task-table td:first-child { font-weight: 700; white-space: nowrap; }
+    .task-table tr.group td { background: var(--panel2); font-weight: 700; color: #334155; }
+    .stage-table td:first-child { white-space: nowrap; font-weight: 700; }
+    .muted { color: var(--muted); }
+    .footer { margin-top: 52px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    @media (max-width: 980px) {
+      .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .toc-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .readiness-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .readiness-methods { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .page { padding: 18px 14px 60px; }
+      .hero { padding: 22px 18px; }
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .toc-links { grid-template-columns: 1fr; }
+      .flow { grid-template-columns: 1fr; }
+      .flow-arrow { transform: rotate(90deg); min-height: 28px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .readiness { padding: 18px 16px; }
+      .readiness-head { flex-direction: column; }
+      .readiness-badge { flex-basis: auto; width: 100%; }
+      .readiness h2 { font-size: 24px; }
+      .readiness-grid { grid-template-columns: 1fr; }
+      h2 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <p class="eyebrow">Curriculum Builder - planning document</p>
+    <h1>Curriculum Automation Agent</h1>
+    <p class="subtitle">A two-stage, resumable AI workflow that turns reference documents into a fully owned Course Pack, then turns that Course Pack and a Lesson Blueprint into Study Content, presentations, flashcards, quizzes and interactive apps.</p>
+    <div class="meta">
+      <span class="pill green">Version 1.2</span>
+      <span class="pill">2026-12-12</span>
+      <span class="pill amber">OCR fix implemented - awaiting verification</span>
+      <span class="pill blue">SSOT v3.29</span>
+      <span class="pill red">Capability 37% - unattended 0%</span>
+      <span class="pill">Owner: Curriculum Builder</span>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-card"><div class="summary-big">2</div><div class="summary-label">Major stages: ownership, then courseware</div></div>
+      <div class="summary-card"><div class="summary-big">10</div><div class="summary-label">Pipeline stages with checkpoints</div></div>
+      <div class="summary-card"><div class="summary-big">5</div><div class="summary-label">Mandatory human decisions</div></div>
+      <div class="summary-card"><div class="summary-big">5</div><div class="summary-label">Student-facing output types</div></div>
+      <div class="summary-card"><div class="summary-big">1</div><div class="summary-label">Run report that shows every broken step</div></div>
+    </div>
+  </header>
+
+  <section class="readiness" id="readiness" aria-labelledby="readiness-title">
+    <div class="readiness-head">
+      <div>
+        <p class="eyebrow">Readiness report - 2026-12-12</p>
+        <h2 id="readiness-title">Full-flow readiness</h2>
+        <p class="readiness-lead"><strong>The previous 0% measured unattended automation, not the whole product.</strong> Stage 2 already works: Study Content, Presentation, Flashcards and Quiz can be generated one by one or in bulk for the whole curriculum, a section, a lesson or a single feature, with filled fields skipped and a material gate. The main gap is Stage 1: turning reference documents into an owned Course Pack. This report now separates end-to-end capability from unattended automation.</p>
+      </div>
+      <div class="readiness-badge">
+        <span class="readiness-badge-value">37%</span>
+        <span class="readiness-badge-label">end-to-end capability</span>
+      </div>
+    </div>
+
+    <div class="readiness-grid">
+      <div class="readiness-card"><div class="readiness-number">37%</div><div class="readiness-title">End-to-end capability</div><div class="readiness-note">What the tool can do today with a human clicking. Includes the working bulk generators.</div></div>
+      <div class="readiness-card"><div class="readiness-number">35%</div><div class="readiness-title">Stage 1 ownership</div><div class="readiness-note">Reference documents to owned material. This is the main gap.</div></div>
+      <div class="readiness-card"><div class="readiness-number">80%</div><div class="readiness-title">Stage 2 output generation</div><div class="readiness-note">4 of 5 outputs, all bulk scopes, skip-filled and material gate. Missing the app.</div></div>
+      <div class="readiness-card"><div class="readiness-number">0%</div><div class="readiness-title">Unattended automation</div><div class="readiness-note">No persistent run, checkpoint, inbox or report yet.</div></div>
+    </div>
+
+    <div class="callout">
+      <strong>Working today and counted in the 37%</strong>
+      Reference upload, page count, splitting, focus notes and send-parts-to-lessons; Studio rewrite; picture capture, generation and acceptance; Study Content, Presentation, Flashcards and Quiz through a single feature or bulk generation for the curriculum, a section or a lesson; skip already-filled fields; the material gate; and saving the generated lesson documents. These are real capabilities, not placeholders.
+    </div>
+
+    <h3>Readiness by pipeline stage</h3>
+    <div class="table-wrap">
+      <table class="readiness-table">
+        <tr><th>Stage</th><th>What exists today</th><th>Score</th><th>Main gap</th></tr>
+        <tr><td>1. Intake map</td><td>Upload, page count, page split and document roles.</td><td>40%<div class="readiness-bar"><span style="width:40%"></span></div></td><td>No AI document map, TOC or page-role detection.</td></tr>
+        <tr><td>2. Part plan</td><td>Manual splitting, focus notes and send to lessons.</td><td>10%<div class="readiness-bar"><span style="width:10%"></span></div></td><td>No page-to-lesson plan, gap detection or cost estimate.</td></tr>
+        <tr><td>3. Extract</td><td>Page text, picture capture and crop, OCR paths, notes and captions.</td><td>55%<div class="readiness-bar"><span style="width:55%"></span></div></td><td>The two-bubble case is open; OCR result is pending; no Course Pack.</td></tr>
+        <tr><td>4. Recreate media</td><td>Generate, regenerate, accept and upload pictures.</td><td>50%<div class="readiness-bar"><span style="width:50%"></span></div></td><td>No hard owned-media gate and no media provenance.</td></tr>
+        <tr><td>5. Rewrite and QA</td><td>Studio rewrite, rephrasing contract and per-document similarity report.</td><td>55%<div class="readiness-bar"><span style="width:55%"></span></div></td><td>No structured pack, coverage map or automatic retry.</td></tr>
+        <tr><td>6. Freeze Course Pack</td><td>Nothing yet.</td><td>0%<div class="readiness-bar"><span style="width:0%"></span></div></td><td>The owned, versioned Course Pack does not exist.</td></tr>
+        <tr><td>7. Lesson Blueprint</td><td>The generators read the lesson material.</td><td>10%<div class="readiness-bar"><span style="width:10%"></span></div></td><td>No shared blueprint across the five outputs.</td></tr>
+        <tr><td>8. Generate outputs</td><td>Study Content, Presentation, Flashcards and Quiz; all scopes; skip-filled; material gate.</td><td>80%<div class="readiness-bar"><span style="width:80%"></span></div></td><td>No Interactive App and no shared media catalog.</td></tr>
+        <tr><td>9. QA and gates</td><td>Material gate and per-document checks.</td><td>30%<div class="readiness-bar"><span style="width:30%"></span></div></td><td>No run-level QA, answer-key check or accessibility gate.</td></tr>
+        <tr><td>10. Publish and report</td><td>Generated lesson documents and status chips.</td><td>40%<div class="readiness-bar"><span style="width:40%"></span></div></td><td>No run report, exception inbox or cost report.</td></tr>
+        <tr><td><strong>Average</strong></td><td><strong>Ten pipeline stages</strong></td><td><strong>37%</strong></td><td><strong>Stage 1 ownership is the largest gap.</strong></td></tr>
+      </table>
+    </div>
+
+    <h3>How the percentages are calculated</h3>
+    <div class="readiness-methods">
+      <div class="readiness-method"><strong>End-to-end capability</strong><span>The average of the ten pipeline-stage scores. Each stage is judged on what exists and works today with a human clicking. This is the 37%, and it includes the working Stage 2 bulk generators.</span></div>
+      <div class="readiness-method"><strong>Unattended automation</strong><span>A phase gate counts only when a persistent run can pass it without a human. This is the 0%, because the run layer, Course Pack and exception inbox do not exist yet.</span></div>
+      <div class="readiness-method"><strong>Program tasks</strong><span>Flow verified is acceptance-tested tasks divided by 29. Flow implemented counts tasks with an implementation present, even unverified. Current: 0 verified and 1 implemented, which is 0% and 3%.</span></div>
+    </div>
+    <div class="callout info">
+      <strong>Why there are two numbers, not one</strong>
+      Stage 2 can already generate four outputs in bulk, but no component can start from reference documents and run the whole pipeline unattended. The 37% is what exists; the 0% is what can run without a human. The program raises the second number without losing the first.
+    </div>
+    <div class="callout info">
+      <strong>How the numbers move</strong>
+      The capability score is reviewed when a stage capability changes, not after every task. Passing T-25 adds evidence to the Extract stage; passing T-24 raises the same stage further. The unattended score stays 0% until the persistent run exists (P1) and Stage 1 can freeze a Course Pack (P2 and P3). It reaches 100% only when all seven phase gates pass. The largest capability gains come from the Course Pack, the owned-media gate, the shared blueprint and the run layer, because Stage 2 generation already provides most of the existing value.
+    </div>
+
+    <h3>Blocking report</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>ID</th><th>Blocker</th><th>Current state</th><th>Proof needed to clear it</th></tr>
+        <tr><td><strong>T-24</strong></td><td>Two speech bubbles merge into one text block</td><td><span class="gate open">OPEN</span> The real page still shows interleaved bubble text. No failing fixture has been captured.</td><td>Layout evidence report: two separate inside blocks, three option notes and no body text. Then TP-15 passes.</td></tr>
+        <tr><td><strong>T-25</strong></td><td>Scan OCR blocked by the iframe CSP</td><td><span class="gate waiting">CONFIG CONFIRMED - RESULT PENDING</span> The 2026-12-12 runtime log resolves <code>core</code> to the external <code>tesseract-core-simd.js</code>, so the host fix reached the frame. The WASM load and text result are not recorded yet.</td><td>Same-origin <code>tesseract-core-simd.wasm</code> returns 200, the language file returns 200, no <code>data:</code> CSP error, and recognized text is non-empty. Then TP-18 passes.</td></tr>
+        <tr><td><strong>P1 - P6</strong></td><td>No persistent run, Course Pack, shared blueprint, app generator, inbox or run report. The existing bulk generators are not a persistent run layer.</td><td><span class="gate not-started">NOT STARTED</span></td><td>Each phase exit gate in section 13 must pass in order.</td></tr>
+      </table>
+    </div>
+
+    <h3>OCR verification protocol</h3>
+    <p>Run this against the real CMS frame, not the local test harness. The harness does not inject Tesseract or PDF.js. The admin settings <code>allowOcr</code> and <code>allowPdfRender</code> must both be enabled for scan pages.</p>
+    <div class="callout info">
+      <strong>Current runtime evidence - 2026-12-12</strong>
+      The region OCR log resolved base, worker, core and language to the same CMS origin, and <code>core</code> ended in <code>tesseract-core-simd.js</code>. The AI vision request returned 11 regions, so the layout pass ran. The PDF.js "Unknown compression method" warning is a separate PDF stream issue, not an OCR result. Still needed: <code>tesseract-core-simd.wasm</code> returns 200, the language file returns 200, no <code>data:</code> CSP error, and non-empty text appears.
+    </div>
+    <ol class="test-steps">
+      <li>Open the tool in the CMS and hard reload with <code>Ctrl+Shift+R</code>. Open DevTools, then filter the Console for <code>TOOL:BOOT</code> and <code>STUDIO:OCR</code>, and the Network panel for <code>tesseract</code>.</li>
+      <li>Check the boot log. <code>ocrCorePath</code> must be same-origin and end exactly in <code>tesseract-core-simd.js</code>, with no query string. <code>ocrWorkerPath</code> must end in <code>worker.min.js</code>, and <code>ocrLanguagePath</code> must end in <code>tessdata</code>.</li>
+      <li>Open a known scanned page with no text layer in Document Studio and run the OCR path you normally use for a scan. The page OCR log tag is <code>[STUDIO:OCR]</code>.</li>
+      <li>In Network, confirm <code>tesseract-core-simd.js</code> returns 200, <code>tesseract-core-simd.wasm</code> returns 200 from the same origin, and the language <code>.traineddata.gz</code> returns 200. There must be no request to <code>data:application/octet-stream</code> and no CSP violation.</li>
+      <li>Confirm the OCR result is non-empty, in the expected language, and that page text or blocks are usable. An error banner or an empty result is a fail even when the network calls succeed.</li>
+      <li>Test picture text separately: select a picture crop and click <code>Read picture text</code>. The log tag is <code>[STUDIO:OCR:REGIONS]</code>. Confirm the same external core path and that separate bubbles and notes come back as separate blocks.</li>
+      <li>Reload once and repeat a short OCR run to confirm the browser cache does not bring back the embedded core. Record the build, console excerpt, Network statuses and the text result.</li>
+    </ol>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Symptom</th><th>What it means</th><th>Check first</th></tr>
+        <tr><td>Boot log core ends in <code>tesseract-core-simd.wasm.js</code></td><td>The embedded core is still in use.</td><td>The CMS <code>ocrCorePath</code> field and whether the parameter reaches the tool frame.</td></tr>
+        <tr><td><code>tesseract-core-simd.wasm</code> returns 404</td><td>The split <code>.js</code> loaded, but its binary is missing or has a different name.</td><td>The same version folder and the exact <code>.wasm</code> filename.</td></tr>
+        <tr><td><code>Refused to connect ... data:application/octet-stream</code></td><td>The embedded core is still executing, or a cached copy is being used.</td><td>Hard reload with cache disabled, then the resolved core path in the boot log.</td></tr>
+        <tr><td>WebAssembly compilation is blocked</td><td>The CSP does not allow WebAssembly compilation.</td><td><code>script-src 'wasm-unsafe-eval'</code> in the host CSP.</td></tr>
+        <tr><td>The tool says OCR is unavailable</td><td>Tesseract was not injected, or PDF rendering is off.</td><td><code>allowOcr = yes</code>, <code>allowPdfRender = yes</code>, and the boot log.</td></tr>
+      </table>
+    </div>
+    <div class="callout warn">
+      <strong>If the log still shows <code>tesseract-core-simd.wasm.js</code></strong>
+      The host <code>ocrCorePath</code> is still empty or still points at the embedded core. The external split core did not reach the frame. Check the boot log first, then the CMS field settings; do not widen the CSP to <code>data:</code> as a workaround.
+    </div>
+    <p class="muted">Passing T-25 adds evidence to the Extract stage and moves flow verified to 3%. It does not create unattended readiness while P0 is open and the run layer does not exist. Send the console excerpt and result so the stage score, task status, SSOT and this report can be updated together.</p>
+  </section>
+
+  <nav class="toc" aria-label="Table of contents">
+    <strong>Contents</strong>
+    <div class="toc-links">
+      <a href="#readiness">Readiness report</a>
+      <a href="#purpose">1. Purpose</a>
+      <a href="#outcome">2. Target outcome</a>
+      <a href="#baseline">3. Current baseline and gaps</a>
+      <a href="#flow">4. End-to-end flow</a>
+      <a href="#artifacts">5. Artifact contracts</a>
+      <a href="#agents">6. Agent roster</a>
+      <a href="#stages">7. Stage playbook</a>
+      <a href="#human">8. Human interaction</a>
+      <a href="#reporting">9. Reporting UI</a>
+      <a href="#reliability">10. Reliability and controls</a>
+      <a href="#rights">11. Rights and provenance</a>
+      <a href="#security">12. Security and data</a>
+      <a href="#roadmap">13. Phased roadmap</a>
+      <a href="#tasks">14. Step-by-step task list</a>
+      <a href="#tests">15. Acceptance scenarios</a>
+      <a href="#decisions">16. Decisions needed</a>
+      <a href="#done">17. Definition of done</a>
+      <a href="#glossary">18. Glossary</a>
+    </div>
+  </nav>
+
+  <section id="purpose">
+    <h2>1. Purpose</h2>
+    <p class="lead">The goal is not "one button that asks AI to make a course". The goal is a controlled production line: every step has an input, an output, a status and a recovery path, and a human only steps in where judgement or legal responsibility is required.</p>
+    <p>Today the Curriculum Builder already has the raw materials: a reference library, a page splitter, a Studio rewrite, a picture pipeline, four lesson generators and a bulk runner. What is missing is the layer that connects them into a single run: a structured Course Pack between the two major stages, a persistent run state, owned-media enforcement, a Lesson Blueprint shared by all generators, an exception inbox and a reporting surface.</p>
+    <div class="callout info">
+      <strong>The core promise</strong>
+      Stage 2 never reads a reference PDF, a reference image URL or an unverified rewrite. It reads only a frozen Course Pack whose HTML references our owned media, and a Lesson Blueprint derived from those Course Packs. This is the same material boundary that already exists for lesson generators, extended to the whole automation chain.
+    </div>
+  </section>
+
+  <section id="outcome">
+    <h2>2. Target outcome</h2>
+    <p>Given a curriculum skeleton (sections and lessons), a set of reference documents and a generation policy, the agent should produce:</p>
+    <p><strong>Stage 2 is not a greenfield build.</strong> The existing bulk generators already produce Study Content, Presentation, Flashcards and Quiz at curriculum, section, lesson and single-feature scope, with filled fields skipped and a material gate. P5 extends those generators to a shared Lesson Blueprint and adds the Interactive App; it does not replace them.</p>
+    <ol>
+      <li>One approved part plan that maps source pages to lessons and lists every expected picture, text block and missing section.</li>
+      <li>One Course Pack per reference part: sanitized HTML, section outline, exact plain text, media manifest with our owned images, captions, notes, inside text, alt text, QA scores and provenance.</li>
+      <li>One Lesson Blueprint per lesson: objectives, key concepts, outline, media catalog, examples, glossary, assessment plan and duration.</li>
+      <li>All selected lesson outputs: Study Content, Presentation, Flashcards, Quiz and Interactive App, each generated from the same blueprint and checked against the same source map.</li>
+      <li>A run report that shows what was generated, what was skipped, what needs a human, what it cost and how to resume or retry any failed step.</li>
+    </ol>
+    <p>The target operating mode is <strong>exception-based automation</strong>: the normal path runs without a human, and the interface brings a human only the items where confidence is low, the similarity score is high, an image cannot be recreated, a source right is unconfirmed or the final publish policy requires approval.</p>
+  </section>
+
+  <section id="baseline">
+    <h2>3. Current baseline and gaps</h2>
+    <p>This plan is based on the code and SSOT as of build 2026-12-12-7. It does not assume a feature that is not present.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Area</th><th>What exists today</th><th>Gap for full automation</th></tr>
+        <tr><td>Reference library and parts</td><td>Upload or link PDFs, read page count, split into parts, ignore pages, focus notes, send parts to lessons. <span class="muted">(C-01, C-14, C-23)</span></td><td>No AI-proposed part plan aligned to the curriculum structure. Splitting and lesson mapping are manual.</td></tr>
+        <tr><td>Studio rewrite</td><td>One document or part becomes stored generated HTML. The rephrasing contract lives in Settings. <span class="muted">(C-02, C-09)</span></td><td>No structured Course Pack. The HTML is stored, but sections, media manifest, QA and provenance are not.</td></tr>
+        <tr><td>Pictures</td><td>Capture, classify, crop, OCR inside text, captions, notes, placements, generate and accept our own version. <span class="muted">(C-03, C-15..C-22)</span></td><td>Reference image URLs can still be used in generated HTML when no accepted version exists. There is no hard owned-media gate.</td></tr>
+        <tr><td>Lesson generators</td><td>Study Content, Presentation, Flashcards and Quiz. They read Ready documents plus the rewritten reference text. <span class="muted">(C-06, C-10)</span></td><td>They do not read a structured Course Pack or reuse its images. There is no shared blueprint. No Interactive App generator.</td></tr>
+        <tr><td>Bulk run</td><td>Study Content, Presentation, Flashcards and Quiz can run one feature at a time or in bulk for the whole curriculum, a section, a lesson or a single feature. Filled fields are skipped and raw references are blocked by the material gate. <span class="muted">(C-06, T-05)</span></td><td>In-memory only. No persistent run, checkpoint, resume, cost budget, rate-limit handling, shared blueprint, app output or exception inbox.</td></tr>
+        <tr><td>Review</td><td>Per-document similarity report, editor chat and regeneration with feedback. <span class="muted">(C-07)</span></td><td>No run-level review queue. A broken picture, failed image generation or high-similarity section has no single inbox.</td></tr>
+        <tr><td>Reporting</td><td>Per-document completion cards, pipeline strip and status chips. <span class="muted">(C-11, C-14, C-16)</span></td><td>No stage board, item table, cost meter, human-intervention count or exportable run report.</td></tr>
+        <tr><td>Picture text layout</td><td>AI region detection, page-word mapping and several block heuristics. <span class="muted">(C-52..C-57)</span></td><td>The two-bubble case still fails on the real page. Repeated heuristics without a captured failing fixture are not acceptable as a base for automation.</td></tr>
+        <tr><td>Scan OCR</td><td>Tesseract is injected by the CMS and used for scans and image text. <span class="muted">(C-45, C-46)</span></td><td>The embedded Tesseract WASM data URL was blocked by the iframe CSP. The host is reported to use the external split core now; this is awaiting the OCR verification protocol in the readiness report.</td></tr>
+      </table>
+    </div>
+    <div class="callout warn">
+      <strong>Two blockers must be closed before automation is trusted</strong>
+      The two-bubble text layout bug is still open. The scan OCR fix is implemented but not verified. A Course Pack with wrong text blocks or missing OCR will pass every downstream step with bad content. P0 in the roadmap is therefore stabilization, not the orchestrator.
+    </div>
+    <div class="callout info">
+      <strong>P0 evidence to record before any heuristic change</strong>
+      <ul>
+        <li><strong>Two-bubble layout:</strong> save the real failing page, the page words with coordinates, the AI region result, the grouped candidate blocks and the final blocks. The acceptance is two separate inside-text blocks and three outside notes, with no body text in either block.</li>
+        <li><strong>Scan OCR:</strong> the host is reported to use the same-origin external <code>tesseract-core-simd.js</code> plus <code>tesseract-core-simd.wasm</code>, with <code>ocrCorePath</code> pointing at the <code>.js</code> file. This remains unverified. Run the protocol in the readiness report; if the boot log still shows the embedded <code>tesseract-core-simd.wasm.js</code>, the host parameter did not reach the frame.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="flow">
+    <h2>4. End-to-end flow</h2>
+    <div class="flow">
+      <div class="flow-side">
+        <h3>Stage 1 - Own the material</h3>
+        <div class="flow-step"><span class="flow-num">1</span><div><strong>Intake map</strong><span>Read the document, pages, text or scan, TOC, headings, language and page roles.</span></div></div>
+        <div class="flow-step"><span class="flow-num">2</span><div><strong>Part plan</strong><span>Match page ranges to planned lessons, detect gaps and duplicates, estimate cost.</span></div></div>
+        <div class="flow-step"><span class="flow-num">3</span><div><strong>Extract</strong><span>Split parts, capture text and pictures, OCR only what the page does not provide, build text blocks and notes.</span></div></div>
+        <div class="flow-step"><span class="flow-num">4</span><div><strong>Recreate media</strong><span>Generate our own version of every source picture, accept it, upload it and verify the labels.</span></div></div>
+        <div class="flow-step"><span class="flow-num">5</span><div><strong>Rewrite and QA</strong><span>Write our HTML from the source plus the picture map, check similarity, coverage and schema.</span></div></div>
+        <div class="flow-step"><span class="flow-num">6</span><div><strong>Freeze Course Pack</strong><span>Store versioned HTML, media manifest, outline, plain text, QA and provenance.</span></div></div>
+      </div>
+      <div class="flow-arrow" aria-hidden="true">-&gt;</div>
+      <div class="flow-side">
+        <h3>Stage 2 - Build the courseware</h3>
+        <div class="flow-step"><span class="flow-num">7</span><div><strong>Lesson Blueprint</strong><span>Combine the linked Course Packs into objectives, concepts, outline, media catalog and assessment plan.</span></div></div>
+        <div class="flow-step"><span class="flow-num">8</span><div><strong>Generate outputs</strong><span>Study Content, Presentation, Flashcards, Quiz and Interactive App from the same blueprint.</span></div></div>
+        <div class="flow-step"><span class="flow-num">9</span><div><strong>QA and gates</strong><span>Schema, completeness, link, answer key, accessibility and content checks. Exceptions go to the inbox.</span></div></div>
+        <div class="flow-step"><span class="flow-num">10</span><div><strong>Publish and report</strong><span>Write lesson documents and curriculum state, then produce the run report and readiness badges.</span></div></div>
+        <div class="flow-step"><span class="flow-num">+</span><div><strong>Run layer</strong><span>State, checkpoints, retries, rate limits, budget, lock, resume, cancel and event log around every step.</span></div></div>
+      </div>
+    </div>
+    <p class="muted">The arrow between stages is the material boundary. Stage 2 receives Course Pack ids and Lesson Blueprint ids, never a reference PDF URL or a reference image URL.</p>
+    <div class="callout">
+      <strong>Target user experience</strong>
+      After one-time setup (curriculum skeleton, reference documents, rights attestation and the first plan approval), the author clicks one Start button in the Automation tab. The run then works through every planned lesson and every selected output step by step, showing the stage board, item table, cost meter and exception inbox. It is an in-page orchestrator, not a server-side background job, so the browser tab must stay open; every step is checkpointed and a reload resumes from the last valid checkpoint. It pauses at human gates, rate limits and budget limits, and it reports every skipped or failed item instead of hiding it.
+    </div>
+  </section>
+
+  <section id="artifacts">
+    <h2>5. Artifact contracts</h2>
+    <p>Every step writes a named artifact. The next step reads the artifact, not the previous screen state.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Artifact</th><th>Purpose</th><th>Key fields</th><th>Storage direction</th></tr>
+        <tr><td><strong>AutomationRun</strong></td><td>The resumable state of one run.</td><td>runId, curriculumId, mode, scope, status, currentStage, startedAt, updatedAt, lock, budget, usage, itemCounts, lastError, artifactRefs.</td><td>Separate CMS object, small enough for 1 MB. Heavy artifacts are references.</td></tr>
+        <tr><td><strong>DocumentMap</strong></td><td>What the source document contains.</td><td>documentId, pageCount, textOrScan per page, TOC, headings, language, page roles, embedded picture regions, source hash.</td><td>Run artifact, cached by source hash.</td></tr>
+        <tr><td><strong>PartPlan</strong></td><td>The proposed page-to-lesson mapping.</td><td>partId, lessonId, pages, title, confidence, rationale, missing sections, duplicate coverage, estimated characters and images.</td><td>Frozen after approval; changes create a new version.</td></tr>
+        <tr><td><strong>CoursePack</strong></td><td>The owned source material for Stage 2.</td><td>coursePackId, partId, lessonIds, version, checksum, html, outline, plainText, media[], qa, provenance, status.</td><td>Separate object per part or a versioned record referenced by the reference part.</td></tr>
+        <tr><td><strong>MediaAsset</strong></td><td>One picture used in student content.</td><td>assetId, ownedUrl, origin (generated/uploaded/licensed), sourceFingerprint, prompt, provider, width, height, alt, caption, notes, insideText, qa, acceptedAt.</td><td>CMS storage URL plus metadata in the Course Pack.</td></tr>
+        <tr><td><strong>LessonBlueprint</strong></td><td>One shared teaching plan for every output.</td><td>blueprintId, lessonId, version, objectives, keyConcepts, outline, examples, mediaCatalog, glossary, assessmentPlan, duration, sourcePackIds.</td><td>Lesson document or separate object; all generators read it.</td></tr>
+        <tr><td><strong>LessonOutput</strong></td><td>One generated student-facing artifact.</td><td>outputId, lessonId, type, version, blueprintVersion, html/json, checksum, qa, status, publishedAt.</td><td>Lesson document field or separate object for heavy HTML.</td></tr>
+        <tr><td><strong>ReviewItem</strong></td><td>One decision a human must make.</td><td>reviewId, runId, itemId, stage, severity, reasonCode, artifactRef, options, confidence, assignee, status, resolution.</td><td>Run object or a review collection.</td></tr>
+        <tr><td><strong>EventLog</strong></td><td>The audit trail of the run.</td><td>timestamp, stage, item, status, attempt, duration, model, characters, images, requestId, errorClass, message.</td><td>Bounded list in the run; full log optional export.</td></tr>
+        <tr><td><strong>RunReport</strong></td><td>The human-readable completion report.</td><td>counts by stage, done/waiting/failed/skipped, interventions, cost, duration, blocked items, artifact links, export JSON/CSV.</td><td>Generated on demand; not a second source of truth.</td></tr>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>No implicit state</strong>
+      A screen may display an artifact, but it may never be the only place where a step status exists. This is why the run is persisted before the UI is built.
+    </div>
+  </section>
+
+  <section id="agents">
+    <h2>6. Agent roster</h2>
+    <p>"Agent" here means a bounded worker with a written input, output and permission boundary. The orchestrator is not allowed to write content. A content agent is not allowed to publish.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Agent</th><th>Input</th><th>Output</th><th>Must never</th></tr>
+        <tr><td><strong>Orchestrator</strong></td><td>Run policy, scope, artifact statuses.</td><td>Next step, lock, checkpoint, retry, pause, cancel.</td><td>Generate text, choose a picture, publish, or hide a failure.</td></tr>
+        <tr><td><strong>Intake Agent</strong></td><td>Reference PDF or file, page text layer, PDF metadata.</td><td>DocumentMap, page roles, TOC/heading map, scan flags.</td><td>Rewrite content or decide lesson ownership.</td></tr>
+        <tr><td><strong>Alignment Agent</strong></td><td>DocumentMap plus curriculum sections and lessons.</td><td>PartPlan with confidence, rationale, gaps and duplicates.</td><td>Silently change lesson order or drop a planned lesson.</td></tr>
+        <tr><td><strong>Extraction Agent</strong></td><td>Approved pages and picture regions.</td><td>Text blocks, picture crops, inside text, captions, notes, alt seeds.</td><td>Invent missing text or use an unverified OCR result as final.</td></tr>
+        <tr><td><strong>Media Agent</strong></td><td>Reference picture plus its text context and curriculum style.</td><td>Owned MediaAsset: generated image, accepted URL, label check, QA.</td><td>Put a reference image URL into student content.</td></tr>
+        <tr><td><strong>Rewrite Agent</strong></td><td>Course Pack draft, picture map, rephrasing contract, focus note.</td><td>Sanitized HTML, outline, coverage map.</td><td>Read a raw reference URL after the pack is built, or use unowned media.</td></tr>
+        <tr><td><strong>QA Agent</strong></td><td>Course Pack, blueprint, generated output, source fingerprints.</td><td>Scores and issues: similarity, coverage, schema, links, labels, answer key, accessibility.</td><td>Rewrite the artifact, approve itself, or lower a threshold.</td></tr>
+        <tr><td><strong>Courseware Agent</strong></td><td>Lesson Blueprint plus allowed Course Pack excerpts.</td><td>Study Content, Presentation, Flashcards, Quiz, Interactive App.</td><td>Read a PDF, read a reference image, or invent a source fact.</td></tr>
+        <tr><td><strong>Publisher</strong></td><td>Approved artifacts and publish policy.</td><td>Lesson document fields, curriculum status, published URLs, audit record.</td><td>Publish a blocked item or write twice without an idempotency key.</td></tr>
+        <tr><td><strong>Reporter</strong></td><td>Event log, artifacts, review items, usage.</td><td>RunReport, stage counts, intervention count, export.</td><td>Change content, statuses or approvals.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="stages">
+    <h2>7. Stage playbook</h2>
+    <div class="table-wrap">
+      <table class="stage-table">
+        <tr><th>Stage</th><th>Automated work</th><th>Output</th><th>Human gate</th><th>Failure route</th></tr>
+        <tr><td>0. Setup</td><td>Validate scope, policy, output types, budget and source list; create the run and lock.</td><td>AutomationRun</td><td>Rights attestation before any AI call.</td><td>Block the run and show the exact missing item.</td></tr>
+        <tr><td>1. Intake</td><td>Read page count, text/scan, TOC, headings, language and page roles; extract embedded picture regions.</td><td>DocumentMap</td><td>None if confidence is high; otherwise a document-map review.</td><td>Keep the document in the inbox; never guess the page count.</td></tr>
+        <tr><td>2. Plan</td><td>Propose parts, lesson mapping, section coverage, missing gaps and estimated cost.</td><td>PartPlan</td><td>Approve first-run plan; later only low-confidence or changed plans.</td><td>Manual mapping UI with the source page preview.</td></tr>
+        <tr><td>3. Extract</td><td>Split PDF, read text layer, OCR scans, crop pictures, classify, extract inside text, captions and notes.</td><td>CoursePack draft</td><td>Only low-confidence pictures or OCR pages.</td><td>Mark the exact picture/page; allow crop, text edit or OCR retry.</td></tr>
+        <tr><td>4. Media</td><td>Generate our own version of every source picture, verify labels, upload, accept and record provenance.</td><td>Owned MediaAssets</td><td>Media exception if generation fails, labels differ or the rate limit is reached.</td><td>Retry with style/prompt; do not fall back to the reference URL.</td></tr>
+        <tr><td>5. Rewrite</td><td>Write our HTML from the source text and picture map, inject owned URLs, run similarity and coverage checks.</td><td>CoursePack HTML</td><td>Rewrite exception if similarity or coverage is outside policy.</td><td>Automatic revision once; then human review with a diff.</td></tr>
+        <tr><td>6. Freeze</td><td>Validate schema, checksums and media ownership; freeze the Course Pack version.</td><td>Frozen CoursePack</td><td>None if all green.</td><td>Return to the failing step; never freeze a pack with a reference URL.</td></tr>
+        <tr><td>7. Blueprint</td><td>Combine linked packs into objectives, concepts, outline, media catalog, glossary and assessment plan.</td><td>LessonBlueprint</td><td>Optional blueprint review for the first lessons.</td><td>Human edits objectives or accepts a lower-confidence blueprint.</td></tr>
+        <tr><td>8. Courseware</td><td>Generate selected outputs from the blueprint, validate schemas, links, answer keys and accessibility.</td><td>LessonOutputs</td><td>Per-output policy; first release defaults to human review.</td><td>Regenerate one output without touching the others.</td></tr>
+        <tr><td>9. Publish</td><td>Write approved outputs to lesson documents and curriculum, update readiness and audit.</td><td>Published lesson</td><td>Publish approval by policy; always for red QA or rights flags.</td><td>No partial publish; failed writes remain staged and retryable.</td></tr>
+        <tr><td>10. Report</td><td>Summarize counts, cost, interventions, failures and artifact links.</td><td>RunReport</td><td>Human reads the report and closes the run.</td><td>Export JSON/CSV; keep the run resumable.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="human">
+    <h2>8. Human interaction</h2>
+    <p>Full automation does not mean zero responsibility. It means the human is asked only the questions that cannot be answered by evidence or policy.</p>
+    <div class="grid-3">
+      <div class="card"><h3>Manual mode</h3><p>Every stage waits for approval. Used for the first real curriculum and for new source types.</p><span class="tag">learning mode</span></div>
+      <div class="card"><h3>Assisted mode - default</h3><p>High-confidence steps pass automatically. The human approves the plan, media exceptions, rewrite exceptions and publishes.</p><span class="tag">recommended start</span></div>
+      <div class="card"><h3>Auto mode - target</h3><p>All QA-passing steps run automatically. Rights attestation, hard failures and the configured publish policy still stop the run.</p><span class="tag">exception inbox only</span></div>
+    </div>
+    <h3>8.1 Mandatory human decisions</h3>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Gate</th><th>When it is mandatory</th><th>What the human sees</th><th>Allowed decisions</th></tr>
+        <tr><td>Source rights</td><td>Always, per source document, before AI processing.</td><td>Source file, owner, licence or permission note, usage scope, expiry.</td><td>Confirm, reject, mark internal-only, attach evidence.</td></tr>
+        <tr><td>Part plan</td><td>First run per document, or any low-confidence/ambiguous mapping.</td><td>Page ranges, lesson targets, gaps, duplicates, estimated cost, confidence and rationale.</td><td>Approve, move a page range, merge/split parts, mark a lesson uncovered.</td></tr>
+        <tr><td>Media exception</td><td>Image generation failure, label mismatch, unsafe content, rate limit, or low confidence.</td><td>Reference picture beside generated picture, label diff, prompt, error.</td><td>Retry, edit prompt/style, upload an owned replacement, skip with a recorded gap.</td></tr>
+        <tr><td>Rewrite exception</td><td>Similarity above threshold, missing sections, broken picture map, schema failure after one automatic retry.</td><td>Source text, generated HTML, similarity report, coverage diff.</td><td>Approve, request a targeted revision, edit, regenerate, reject the part.</td></tr>
+        <tr><td>Publish</td><td>Policy default: every lesson in the first release; later only red QA, rights flags or a sample percentage.</td><td>Lesson outputs, QA summary, source pack version, publish diff.</td><td>Publish, publish selected outputs, hold, return to blueprint.</td></tr>
+      </table>
+    </div>
+    <div class="callout warn">
+      <strong>No silent skip</strong>
+      A skipped lesson, part, picture or output is never removed from the report. It becomes a ReviewItem with a reason code and a visible state. This is how a human can trust a long unattended run.
+    </div>
+    <h3>8.2 Exception inbox behavior</h3>
+    <ul>
+      <li>One queue across all stages, sorted by severity, then age, then source.</li>
+      <li>Every item names the exact artifact, page or picture; no generic "generation failed".</li>
+      <li>Actions are explicit: Approve, Retry, Edit, Replace, Skip with reason, Reject source.</li>
+      <li>An approval is written with user, timestamp, artifact version and note.</li>
+      <li>A resolved item does not disappear from the audit; it moves to the resolved tab.</li>
+    </ul>
+  </section>
+
+  <section id="reporting">
+    <h2>9. Reporting UI</h2>
+    <p>The reporting surface is part of the product, not a debug page. It must answer four questions at a glance: what is running, what is done, what needs me, and what will it cost.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Surface</th><th>What it shows</th><th>Primary actions</th></tr>
+        <tr><td>🤖 Automation tab</td><td>Run list with scope, mode, status, progress, elapsed time, cost, waiting-human count and last event.</td><td>New run, open, pause, resume, cancel, duplicate policy.</td></tr>
+        <tr><td>New run wizard</td><td>Scope, reference documents, curriculum sections, output types, automation mode, budget, similarity threshold, publish policy.</td><td>Estimate, start, save as draft.</td></tr>
+        <tr><td>Run detail - stage board</td><td>Every stage with counts: queued, running, done, needs human, failed, skipped. Current stage and elapsed time.</td><td>Pause, resume, retry failed, jump to stage.</td></tr>
+        <tr><td>Run detail - item table</td><td>One row per document, part, picture, rewrite, lesson or output. Status, attempts, last error, cost, artifact link.</td><td>Open, retry, skip, edit, filter "needs me".</td></tr>
+        <tr><td>Needs me</td><td>ReviewItems with severity, reason, confidence, artifact preview and a one-line decision request.</td><td>Approve, reject, retry, replace, skip.</td></tr>
+        <tr><td>Artifact viewer</td><td>HTML preview, source vs generated diff, picture reference vs owned, similarity report, coverage map, output schemas.</td><td>Download, copy, open in Studio, approve.</td></tr>
+        <tr><td>Cost and rate panel</td><td>AI characters/tokens, image calls, rate-limit state, budget used, projected remaining.</td><td>Pause, raise budget, switch policy.</td></tr>
+        <tr><td>Event log</td><td>Timestamped stage events, request ids, retries, errors and decisions.</td><td>Filter, copy, export.</td></tr>
+        <tr><td>Run report</td><td>Final counts, interventions, failed items, skipped items, output links and readiness.</td><td>Export JSON/CSV, close run.</td></tr>
+        <tr><td>Course structure</td><td>Lesson badges: not started, running, needs review, ready, failed. Reference rows show part, media, rewrite and publish state.</td><td>Open run, open exception, open lesson.</td></tr>
+      </table>
+    </div>
+    <div class="callout">
+      <strong>Human effort is a first-class metric</strong>
+      The report counts interventions per lesson, time waiting for a human, retries per stage and exceptions by reason. A run that is "fully automated" but needs 40 manual fixes is not a success.
+    </div>
+  </section>
+
+  <section id="reliability">
+    <h2>10. Reliability and controls</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Control</th><th>Rule</th></tr>
+        <tr><td>Persistent run</td><td>Every stage writes a checkpoint before the next stage starts. The run object is small; artifacts are references.</td></tr>
+        <tr><td>Idempotency</td><td>Key = runId + itemId + stage + input checksum + prompt version. A repeated request returns the existing artifact instead of creating a duplicate.</td></tr>
+        <tr><td>Lock and heartbeat</td><td>One active runner per run and per curriculum. A stale lock can be recovered after a timeout with an explicit audit event.</td></tr>
+        <tr><td>Retry</td><td>Transient failures retry with exponential backoff and jitter. Content, rights and permission failures do not retry blindly.</td></tr>
+        <tr><td>Timeout</td><td>Per step timeout, plus the existing stream watchdog. A timeout is a ReviewItem, never a silent skip.</td></tr>
+        <tr><td>Rate limits</td><td>One AI stream at a time per run by default. Image calls obey the host limit (currently 20 per hour per user) with a token bucket and a visible wait state.</td></tr>
+        <tr><td>Budget</td><td>Characters, AI calls and images have a per-run budget. At 80 percent the run warns; at 100 percent it pauses and asks for approval.</td></tr>
+        <tr><td>Cancel</td><td>Cancellation is checked between steps. In-flight work is allowed to finish or is abandoned; no partial publish occurs.</td></tr>
+        <tr><td>Resume</td><td>After a reload, browser close or host disconnect, the run restarts at the last valid checkpoint and revalidates artifact checksums.</td></tr>
+        <tr><td>Dead letter</td><td>Items that exhaust retries move to a dead-letter list with the exact error and a manual retry action.</td></tr>
+        <tr><td>Audit</td><td>Every stage transition, approval, retry, skip and publish is appended to the event log with a timestamp and actor.</td></tr>
+      </table>
+    </div>
+    <p class="muted">The current host exposes AI, vision, image generation, storage and object APIs, but no background job API. The first implementation is therefore an in-page orchestrator that persists after each step and can resume. A platform job queue is a later option, not an assumption.</p>
+  </section>
+
+  <section id="rights">
+    <h2>11. Rights and provenance</h2>
+    <p>AI rewriting and image recreation reduce textual and visual similarity, but they do not by themselves grant legal rights to the source. The agent must make ownership visible and reviewable, not claim a legal conclusion it cannot prove.</p>
+    <ul>
+      <li><strong>Rights attestation</strong> is required for every source document before processing, with an owner, licence or permission note, usage scope and expiry.</li>
+      <li><strong>Owned media only.</strong> Student content may reference only generated, uploaded or licensed media with an explicit ownership record. Reference URLs are forbidden in Course Pack HTML and Stage 2 outputs.</li>
+      <li><strong>Similarity threshold.</strong> Rewrite QA records text similarity, quoted spans and coverage. High similarity automatically retries once, then goes to a human review item.</li>
+      <li><strong>Label fidelity.</strong> Inside text, captions, units and labels are checked against the source. The media agent may not invent a label to make the picture look complete.</li>
+      <li><strong>Provenance.</strong> Every Course Pack and MediaAsset stores source fingerprint, prompt version, model/provider, run id, reviewer and accepted timestamp.</li>
+      <li><strong>No high-risk visual reuse.</strong> Logos, watermarks, celebrity likenesses, copyrighted characters and brand-specific artwork are blocked by the existing image rules and by a QA check.</li>
+      <li><strong>Legal review remains human.</strong> The tool can report risk and provenance; it cannot issue a legal clearance. High-risk sources require a human or legal reviewer before publish.</li>
+    </ul>
+    <div class="callout risk">
+      <strong>Do not call the output "license-free" inside the product</strong>
+      Use "owned course material", "our generated version" and "rights confirmed by the reviewer". A claim of "license-free" is a legal statement that the automation cannot verify.
+    </div>
+  </section>
+
+  <section id="security">
+    <h2>12. Security and data rules</h2>
+    <ul>
+      <li>All content, pictures and artifacts stay same-origin in CMS storage. No CDN and no third-party media origin.</li>
+      <li>The tool never writes directly to the database. It uses the CMS object API and the existing save contract.</li>
+      <li>Generated HTML is sanitized before storage; scripts, styles, event handlers, classes and raw div layout are not allowed.</li>
+      <li>Media URLs are normalized and checked against an allowlist of CMS storage origins before they enter student content.</li>
+      <li>Run logs redact tokens, cookies, signed URLs and provider secrets. Raw provider errors stay in the console or server log, never in a student-facing message.</li>
+      <li>Tenant names, other tenants' domains and cross-tenant references never appear in code, logs, UI or generated content.</li>
+      <li>Every run is scoped to one curriculum and one tenant; a run cannot read another curriculum's object ids.</li>
+      <li>Uploads keep the existing size, type and 1 MB payload guards; heavy artifacts live in separate objects.</li>
+    </ul>
+  </section>
+
+  <section id="roadmap">
+    <h2>13. Phased roadmap</h2>
+    <p>Each phase ends with a gate. Do not start the next phase while the previous gate is red.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Phase</th><th>Outcome</th><th>Tasks</th><th>Exit gate</th></tr>
+        <tr><td>P0 - Stabilize</td><td>Picture text blocks and scan OCR are reliable enough to feed a Course Pack.</td><td>T-24, T-25</td><td>Real failing page produces two separate bubbles and the correct notes; a scan page OCRs without a CSP error.</td></tr>
+        <tr><td>P1 - Foundation</td><td>Run state, artifact schemas, persistence and the Automation shell.</td><td>T-26, T-27, T-28</td><td>A dummy run can be created, paused, reloaded, resumed and cancelled without duplicate writes.</td></tr>
+        <tr><td>P2 - Intake and plan</td><td>Document map, part plan, rights attestation and approval gate in shadow mode.</td><td>T-29, T-30, T-31, T-32</td><td>Two documents and four lessons produce an approved plan with gaps and cost, with no content writes.</td></tr>
+        <tr><td>P3 - Course Pack and media</td><td>Frozen packs with owned media only.</td><td>T-33, T-34, T-35, T-36</td><td>Every picture in the pack is owned; zero reference image URLs; the two-bubble fixture passes.</td></tr>
+        <tr><td>P4 - Rewrite and QA</td><td>Rewritten packs with similarity, coverage and exception handling.</td><td>T-37, T-38, T-39</td><td>A high-similarity pack retries once, then reaches the inbox with a readable diff.</td></tr>
+        <tr><td>P5 - Courseware</td><td>Extend the existing four bulk generators to read the shared blueprint, add the Interactive App, and connect publish.</td><td>T-40, T-41, T-42, T-43, T-44</td><td>All selected outputs come from one blueprint; no reference URL; the app runs in the sandbox.</td></tr>
+        <tr><td>P6 - Orchestrate and report</td><td>Full resumable run with retries, rate limits, budget, review inbox and report.</td><td>T-45, T-46, T-47, T-48, T-49, T-50, T-51, T-52</td><td>End-to-end fixture passes including browser close, rate limit, budget pause, cancel and final report.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="tasks">
+    <h2>14. Step-by-step task list</h2>
+    <p>The SSOT section 15 is the tracker. This table is the readable plan; each task has the same id in both documents.</p>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G7 - Automation foundation and blockers</h3><p>Do not automate on top of a broken text layout or a blocked OCR path.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-24</td><td>Capture a failing picture-text fixture and lock the two-bubble acceptance.</td><td>Layout evidence report: page lines, AI regions, candidate blocks, final blocks.</td><td>Two bubbles become two blocks; options become three notes; no body text. No heuristic change before evidence.</td></tr>
+        <tr><td>T-25</td><td>Unblock scan OCR by fixing the Tesseract CSP or serving the external WASM core.</td><td>Working scan OCR in the iframe.</td><td>No data: CSP error; scan page text reaches the pack.</td></tr>
+        <tr><td>T-26</td><td>Define the artifact schemas and validators: Run, DocumentMap, PartPlan, CoursePack, MediaAsset, LessonBlueprint, LessonOutput, ReviewItem, EventLog.</td><td>Pure JS contracts and fixtures.</td><td>Every artifact validates; bad reference media or missing fields fail closed.</td></tr>
+        <tr><td>T-27</td><td>Add the persistent run store, lock, heartbeat and checkpoint.</td><td>Resumable run record in a separate CMS object.</td><td>Create, reload, resume and cancel a dummy run without duplicate writes.</td></tr>
+        <tr><td>T-28</td><td>Build the Automation tab shell and run controls.</td><td>Run list, new-run wizard, stage board, item table, pause/resume/cancel.</td><td>The shell reads only the run model; no status is recomputed in the render layer.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G8 - Intake and plan</h3><p>Understand the source and agree on what each lesson owns before any rewrite.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-29</td><td>Build the document intake map: page count, text/scan, TOC, headings, language and page roles.</td><td>DocumentMap cached by source hash.</td><td>A text PDF and a scan PDF both produce a correct map; low confidence is marked.</td></tr>
+        <tr><td>T-30</td><td>Propose part ranges and lesson alignment with confidence and rationale; detect gaps and duplicates.</td><td>PartPlan draft.</td><td>Two documents and four lessons produce a readable plan with every uncovered lesson listed.</td></tr>
+        <tr><td>T-31</td><td>Add source rights attestation and the plan approval gate.</td><td>Approved, frozen PartPlan plus rights record.</td><td>No AI call before attestation; low-confidence plans cannot auto-start.</td></tr>
+        <tr><td>T-32</td><td>Add the plan report and cost estimate.</td><td>Coverage, gaps, duplicate pages, expected characters and images.</td><td>The estimate is visible before start; a changed plan creates a new version.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G9 - Course Pack and owned media</h3><p>The boundary between reference material and student-facing material.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-33</td><td>Build the Course Pack: sections, outline, plain text, sanitized HTML, version and checksum.</td><td>CoursePack draft.</td><td>Every section is mapped; HTML has no scripts, styles or raw reference URLs.</td></tr>
+        <tr><td>T-34</td><td>Add picture text QA: separate bubbles, notes, captions, inside text, alt text and label fidelity.</td><td>Picture QA result and ReviewItems.</td><td>Two-bubble fixture and comparison fixture pass; low confidence is visible.</td></tr>
+        <tr><td>T-35</td><td>Queue owned-image generation, upload, accept and provenance; enforce the owned-media gate.</td><td>MediaAssets and a pack that references only owned URLs.</td><td>No reference URL can reach the pack HTML; image rate limit pauses instead of failing silently.</td></tr>
+        <tr><td>T-36</td><td>Freeze the Course Pack and show its status in the reference library.</td><td>Frozen version with QA and provenance.</td><td>A pack cannot freeze with an open red QA or a reference media URL.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G10 - Rewrite and QA</h3><p>Our own HTML, checked against the source before Stage 2 sees it.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-37</td><td>Rewrite the Course Pack with the picture map and rephrasing contract.</td><td>Generated HTML plus section coverage map.</td><td>The prompt contains no raw reference URL or unowned image; all sections are covered.</td></tr>
+        <tr><td>T-38</td><td>Run similarity, coverage, schema and media-link QA; retry once with a revision brief.</td><td>QA scores and a revised pack.</td><td>High similarity or missing coverage produces a readable exception, not a silent pass.</td></tr>
+        <tr><td>T-39</td><td>Add the rewrite exception inbox, acceptance and freeze.</td><td>Approved Course Pack version.</td><td>Approve, revise, edit or reject; the decision is audited with the artifact version.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G11 - Lesson Blueprint and outputs</h3><p>All student-facing outputs share one teaching plan.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-40</td><td>Build the Lesson Blueprint from linked Course Packs: objectives, concepts, outline, media catalog, glossary, assessment plan and duration.</td><td>LessonBlueprint.</td><td>Every output can trace its facts and media to a pack; no PDF is read.</td></tr>
+        <tr><td>T-41</td><td>Generate Study Content and Presentation from the blueprint; validate HTML structure and media.</td><td>Two LessonOutputs.</td><td>Both use the same blueprint version and owned media only.</td></tr>
+        <tr><td>T-42</td><td>Generate Flashcards and Quiz from the blueprint; validate schema and answer keys.</td><td>Two LessonOutputs.</td><td>Answer keys and explanations pass schema checks; no source-only fact is added.</td></tr>
+        <tr><td>T-43</td><td>Add the Interactive App generator: spec, sandboxed HTML, accessibility and QA.</td><td>App LessonOutput.</td><td>The app runs in the sandbox with no external origin and no reference URL.</td></tr>
+        <tr><td>T-44</td><td>Publish approved outputs to lesson documents and curriculum readiness; idempotent writes.</td><td>Published lesson and audit record.</td><td>No partial publish; a failed write is retryable; the lesson badge updates.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G12 - Orchestrator and controls</h3><p>The engine that makes a long run safe.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-45</td><td>Implement the stage state machine and idempotency keys.</td><td>Deterministic stage transitions.</td><td>Repeating a step returns the existing artifact and writes nothing twice.</td></tr>
+        <tr><td>T-46</td><td>Add retry, backoff, timeout, dead-letter and error classification.</td><td>Failure taxonomy and retry policy.</td><td>Transient, content, rights, budget and host failures route differently.</td></tr>
+        <tr><td>T-47</td><td>Add rate limiting, concurrency and budget controls for AI and image calls.</td><td>Token bucket, cost meter and pause threshold.</td><td>The 20/hour image limit pauses cleanly; one AI stream runs at a time.</td></tr>
+        <tr><td>T-48</td><td>Add resume, lock recovery, pause and cancellation.</td><td>Recoverable run.</td><td>Close the browser mid-run, reopen, resume at the checkpoint with no duplicate publish.</td></tr>
+      </table></div>
+    </div>
+
+    <div class="task-group">
+      <div class="task-group-head"><h3>G13 - Review, reporting and rollout</h3><p>Make the human effort visible and prove the run before scaling.</p></div>
+      <div class="table-wrap"><table class="task-table">
+        <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
+        <tr><td>T-49</td><td>Build the Review Inbox with artifact previews, diffs and decisions.</td><td>Needs-me queue with approve/retry/edit/replace/skip.</td><td>Every exception has an action and an audit record.</td></tr>
+        <tr><td>T-50</td><td>Build the run reporting dashboard and export.</td><td>Stage board, item table, cost, interventions, broken steps, JSON/CSV.</td><td>The report answers what is done, waiting, failed and skipped.</td></tr>
+        <tr><td>T-51</td><td>Build the end-to-end fixture harness: text PDF, scan, two bubbles, comparison figure, high similarity, rate limit, browser close, cancel.</td><td>Automated acceptance suite.</td><td>Every fixture passes; every failure is explainable.</td></tr>
+        <tr><td>T-52</td><td>Run shadow, assisted and auto modes on a real curriculum; tune thresholds and document the rollout.</td><td>Rollout report and updated SSOT.</td><td>No reference media or raw text reaches students; interventions are below the agreed target.</td></tr>
+      </table></div>
+    </div>
+  </section>
+
+  <section id="tests">
+    <h2>15. Acceptance scenarios</h2>
+    <ol>
+      <li><strong>TP-13 - Shadow plan.</strong> Two reference documents and four lessons produce a plan with no content writes. PASS if the report lists every page, gap and estimated cost.</li>
+      <li><strong>TP-14 - Low-confidence plan.</strong> A document without a clear TOC stops at the plan gate. PASS if the human can remap pages and resume.</li>
+      <li><strong>TP-15 - Two-bubble picture.</strong> The bubble page produces two inside blocks and three option notes. PASS if no line interleaving or body paragraph appears.</li>
+      <li><strong>TP-16 - Media ownership.</strong> One picture generation fails. PASS if the pack cannot freeze, the reference URL is not used and the inbox offers retry/replace/skip.</li>
+      <li><strong>TP-17 - High similarity.</strong> A rewrite above threshold retries once and then waits for review. PASS if the diff and source spans are visible.</li>
+      <li><strong>TP-18 - Scan and CSP.</strong> A scan page OCRs with no CSP error. PASS if text reaches the pack; if the host blocks it, the run pauses with the exact host fix.</li>
+      <li><strong>TP-19 - Browser close.</strong> Close the browser during Stage 1. Reopen and resume. PASS if the run continues at the checkpoint and does not duplicate a part.</li>
+      <li><strong>TP-20 - Rate limit and budget.</strong> Force the image rate limit and the cost threshold. PASS if the run pauses, reports the wait/remaining budget and resumes without losing work.</li>
+      <li><strong>TP-21 - Stage 2 outputs.</strong> Generate all five outputs from one blueprint. PASS if none reads a PDF, none contains a reference URL, and the app runs in the sandbox.</li>
+      <li><strong>TP-22 - Publish and report.</strong> Approve and publish a lesson. PASS if the lesson documents update once, the badges change and the final report matches the counts.</li>
+      <li><strong>TP-23 - Cancel.</strong> Cancel during Stage 2. PASS if no partial publish occurs and completed artifacts remain resumable.</li>
+      <li><strong>TP-24 - Modes.</strong> Run manual, assisted and auto policies on the same fixture. PASS if only the configured gates stop the run.</li>
+    </ol>
+  </section>
+
+  <section id="decisions">
+    <h2>16. Decisions needed</h2>
+    <ol>
+      <li><strong>Q-04 - Run storage.</strong> A separate CMS object type for runs and packs, or fields on the reference/lesson objects? Proposed default: separate objects, because the 1 MB curriculum limit is not negotiable.</li>
+      <li><strong>Q-05 - Default mode.</strong> Assisted or auto for the first real curriculum? Proposed default: assisted, with a measured path to auto.</li>
+      <li><strong>Q-06 - Rights evidence.</strong> Who signs the source rights attestation, and what evidence is enough? Proposed default: curriculum owner, with a licence/permission note and scope.</li>
+      <li><strong>Q-07 - Publish gate.</strong> Always human, first N lessons, or only red QA? Proposed default: human for the first curriculum, then red-QA-only.</li>
+      <li><strong>Q-08 - App scope.</strong> Is the Interactive App a first-release output or a later output? Proposed default: first-release contract, later visual polish.</li>
+      <li><strong>Q-09 - Alignment threshold.</strong> What confidence allows an automatic part plan? Proposed default: 0.85 plus no missing lesson.</li>
+      <li><strong>Q-10 - Similarity threshold.</strong> What score forces a human? Proposed default: configure per curriculum; no silent pass above the threshold.</li>
+      <li><strong>Q-11 - Budget.</strong> What is the default per-run character and image budget? Proposed default: estimate first, cap at the curriculum policy, pause at 100 percent.</li>
+      <li><strong>Q-12 - Source types.</strong> PDF only, or DOCX/HTML/URL later? Proposed default: PDF first; the artifact model stays source-agnostic.</li>
+      <li><strong>Q-13 - Blueprint storage.</strong> Separate object or a lesson-document field? Proposed default: separate object if it grows; otherwise a typed lesson field.</li>
+      <li><strong>Q-14 - Multi-language.</strong> One language per run, or per lesson overrides? Proposed default: one curriculum language, per-lesson override later.</li>
+    </ol>
+  </section>
+
+  <section id="done">
+    <h2>17. Definition of done</h2>
+    <div class="grid-2">
+      <div class="card"><h3>Stage 1 is done when</h3><p>Every linked part has a frozen Course Pack with owned media only, a passing similarity/coverage QA, no reference URL anywhere in its HTML, and a provenance record. A lesson with no pack is visibly uncovered, not silently empty.</p></div>
+      <div class="card"><h3>Stage 2 is done when</h3><p>Every selected output is generated from the Lesson Blueprint, passes its schema and link checks, uses only owned media and has a published version or a visible ReviewItem.</p></div>
+      <div class="card"><h3>The run is done when</h3><p>The report shows total, done, waiting-human, failed, skipped, retries and cost. The run can be closed only after every item is done or has an explicit resolution.</p></div>
+      <div class="card"><h3>Automation is trusted when</h3><p>A real curriculum completes in assisted mode with no raw reference in student content, no silent skip, a resumable run, and a human intervention count at or below the agreed target.</p></div>
+    </div>
+    <div class="callout">
+      <strong>"Fully automated" in this plan means</strong>
+      The normal path requires only the mandatory rights attestation, the configured publish approval and the exception inbox. It never means "no human can see what happened".
+    </div>
+  </section>
+
+  <section id="glossary">
+    <h2>18. Glossary</h2>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Term</th><th>Meaning</th></tr>
+        <tr><td>Automation run</td><td>One persisted execution of the two-stage pipeline for a curriculum, section, lesson or document scope.</td></tr>
+        <tr><td>Course Pack</td><td>The owned, frozen output of Stage 1: sanitized HTML, outline, plain text, media manifest, QA and provenance.</td></tr>
+        <tr><td>Lesson Blueprint</td><td>The shared teaching plan for one lesson, built from its Course Packs; every Stage 2 generator reads it.</td></tr>
+        <tr><td>Media asset</td><td>One picture used in student content, with an owned URL, origin, prompt, alt, caption, notes and QA.</td></tr>
+        <tr><td>Review item</td><td>One exception or approval that needs a human, with an artifact, reason, severity and allowed actions.</td></tr>
+        <tr><td>Checkpoint</td><td>The persisted state after one stage, used to resume without repeating completed writes.</td></tr>
+        <tr><td>Shadow mode</td><td>A run that analyzes and plans but writes no student content.</td></tr>
+        <tr><td>Owned media</td><td>A generated, uploaded or licensed picture with a recorded ownership and provenance.</td></tr>
+        <tr><td>Provenance</td><td>The recorded origin, prompt, model, reviewer, version and timestamp of an artifact.</td></tr>
+        <tr><td>Exception inbox</td><td>The single queue of items that need a human decision.</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer">
+    <p>Planning document for the Curriculum Builder automation program. The decision register, task tracker, risks and open questions live in <a href="ssot.html">docs/ssot.html</a>. No runtime code was changed by this plan.</p>
+    <p>Version 1.2 - 2026-12-12 - SSOT v3.29.</p>
+  </div>
+
+</div>
+</body>
+</html>

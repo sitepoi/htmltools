@@ -1,4 +1,4 @@
-/* js build 2026-12-12-5 */
+/* js build 2026-12-12-7 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-12-12-5';
+var TOOL_BUILD = '2026-12-12-7';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -15138,6 +15138,15 @@ function runStudioCropAiLayoutRead(settings) {
   if (!studioCropHasPageTextSource(state) && !ocrEngineAvailable()) return false;
   var cropRect = studioCropSelectionPixels();
   if (!cropRect) return false;
+  // For a PDF text layer the page words are the source of truth for the text
+  // around the picture. The AI boxes are reliable for the blocks INSIDE the
+  // picture, but an outside model box is often one line fragment or a body
+  // paragraph. The geometric pass keeps only the heading/option rows that
+  // actually sit against the picture.
+  var geometricNoteResult = null;
+  if (Array.isArray(state.pageWords) && state.pageWords.length) {
+    geometricNoteResult = collectStudioPictureOutsideNotes(cropRect, state.pageWords, state.pageLines, state.pageCanvas.height);
+  }
   var selectionKey = studioCropSelectionRectKey(state, cropRect);
   if (state.aiLayoutKey === selectionKey && !options.force) return false;
   var requestToken = (state.aiLayoutToken || 0) + 1;
@@ -15222,10 +15231,34 @@ function runStudioCropAiLayoutRead(settings) {
         if (ocrResult && typeof ocrResult.index === 'number') ocrByRegion[ocrResult.index] = ocrResult;
       }
       var insideBlocks = [];
-      var outsideNotes = [];
+      var modelOutsideNotes = [];
       var detectedCaption = '';
       var captionPlacement = 'bottom-center';
       var failedRegionCount = 0;
+      // One AI box per printed line must not become one text block per line.
+      // The page words carry the real geometry, so collect every inside word
+      // and rebuild the blocks once for the whole picture.
+      var insidePageWords = [];
+      var pageWordsForInside = Array.isArray(state.pageWords) ? state.pageWords : [];
+      for (var insidePageWordIndex = 0; insidePageWordIndex < pageWordsForInside.length; insidePageWordIndex++) {
+        var insidePageWord = pageWordsForInside[insidePageWordIndex];
+        if (!insidePageWord || !insidePageWord.text) continue;
+        var insideWordLeft = Number(insidePageWord.left) || 0;
+        var insideWordTop = Number(insidePageWord.top) || 0;
+        var insideWordRect = {
+          left: insideWordLeft,
+          top: insideWordTop,
+          width: Math.max(1, (Number(insidePageWord.right) || 0) - insideWordLeft),
+          height: Math.max(1, (Number(insidePageWord.bottom) || 0) - insideWordTop)
+        };
+        var insideWordArea = Math.max(1, insideWordRect.width * insideWordRect.height);
+        var insideWordOverlap = pictureRegionOverlapArea(insideWordRect, cropRect) / insideWordArea;
+        if (insideWordOverlap < 0.5 && !studioRectCenterInside(insideWordRect, cropRect)) continue;
+        insidePageWords.push(insidePageWord);
+      }
+      var groupedInsideBlocks = insidePageWords.length
+        ? studioCropLayoutBlocksFromWords(insidePageWords)
+        : [];
       for (var entryIndex = 0; entryIndex < regionEntries.length; entryIndex++) {
         var regionEntry = regionEntries[entryIndex];
         var blockTexts = regionEntry.blocks.slice();
@@ -15240,6 +15273,8 @@ function runStudioCropAiLayoutRead(settings) {
         }
         if (!blockTexts.length) { failedRegionCount++; continue; }
         if (regionEntry.inside) {
+          var insideRegionHasPageWords = Array.isArray(assignedWords[entryIndex]) && assignedWords[entryIndex].length > 0;
+          if (insideRegionHasPageWords) continue;
           for (var insideIndex = 0; insideIndex < blockTexts.length; insideIndex++) insideBlocks.push(blockTexts[insideIndex]);
           continue;
         }
@@ -15252,7 +15287,43 @@ function runStudioCropAiLayoutRead(settings) {
             captionPlacement = 'bottom-center';
             continue;
           }
-          outsideNotes.push({ text: noteText, placement: notePlacements[noteIndex] });
+          modelOutsideNotes.push({ text: noteText, placement: notePlacements[noteIndex] });
+        }
+      }
+      insideBlocks = groupedInsideBlocks.concat(insideBlocks);
+      var outsideNotes = modelOutsideNotes;
+      var geometricSourceTexts = [];
+      if (geometricNoteResult) {
+        outsideNotes = geometricNoteResult.notes.slice();
+        geometricSourceTexts = geometricNoteResult.sourceTexts.slice();
+        // Keep only model-only SIDE notes. Top/bottom model boxes are the
+        // body paragraphs and line fragments that the geometric pass already
+        // rejected, so they must not come back through the side door.
+        for (var modelNoteIndex = 0; modelNoteIndex < modelOutsideNotes.length; modelNoteIndex++) {
+          var modelNote = modelOutsideNotes[modelNoteIndex];
+          var modelPlacement = normalizeStudioPictureTextPlacement(modelNote.placement);
+          if (modelPlacement.indexOf('left-') !== 0 && modelPlacement.indexOf('right-') !== 0) continue;
+          var modelNoteKey = normalizeStudioAiCompareText(modelNote.text);
+          if (!modelNoteKey) continue;
+          var modelNoteCovered = false;
+          for (var geometricNoteIndex = 0; geometricNoteIndex < outsideNotes.length; geometricNoteIndex++) {
+            var geometricNoteKey = normalizeStudioAiCompareText(outsideNotes[geometricNoteIndex].text);
+            if (!geometricNoteKey) continue;
+            if (geometricNoteKey === modelNoteKey ||
+                (geometricNoteKey.length >= 12 && modelNoteKey.indexOf(geometricNoteKey) !== -1) ||
+                (modelNoteKey.length >= 12 && geometricNoteKey.indexOf(modelNoteKey) !== -1)) {
+              modelNoteCovered = true;
+              break;
+            }
+          }
+          if (!modelNoteCovered) outsideNotes.push(modelNote);
+        }
+      }
+      if (!detectedCaption && geometricNoteResult && Array.isArray(state.pageLines) && state.pageLines.length) {
+        var pageAnchorForCaption = pictureAnchorFromPageLines(state.pageLines, cropRect, state.pageCanvas.height);
+        if (pageAnchorForCaption && pageAnchorForCaption.caption) {
+          detectedCaption = pageAnchorForCaption.caption;
+          captionPlacement = 'bottom-center';
         }
       }
       if (!insideBlocks.length && !outsideNotes.length && !detectedCaption) {
@@ -15261,6 +15332,7 @@ function runStudioCropAiLayoutRead(settings) {
       }
       applyStudioCropReadResult(insideBlocks, {
         notes: outsideNotes,
+        sourceTexts: geometricSourceTexts,
         caption: detectedCaption,
         captionPlacement: captionPlacement,
         regionCount: regionEntries.length,
@@ -21299,7 +21371,7 @@ function collectStudioPictureOutsideNotes(cropRect, pageWords, pageLines, pageHe
     // narrow side margin for the BELOW band so a narrow body column is not
     // mistaken for an option note.
     if (side === 'below') {
-      var belowSideMargin = cropWidth * 0.06;
+      var belowSideMargin = cropWidth * 0.12;
       if (segment.left < cropLeft - belowSideMargin || segment.right > cropRight + belowSideMargin) return;
     }
     var center = (segment.left + segment.right) / 2;
@@ -21646,35 +21718,23 @@ function useStudioCropDetectedPicture(detectedIndex) {
     detectedAreaMessage += ' Removed ' + appliedDetectedTexts.insideRemoved + ' surrounding line(s) from the inside text.';
   }
   setStudioCropStatus(detectedAreaMessage, 'ok');
-  // The same AI layout pass that runs after a manual selection separates the
-  // bubbles inside the picture from the options below it. It uses the exact
-  // page text when the PDF has a text layer and per-region OCR otherwise.
+  // The AI detection answer already carries the inside text and the notes.
+  // Do not start a second AI vision pass here; that costs time and money.
+  // The author can click 🔍 Read picture text if the answer was incomplete.
   var insideFieldAfterApply = el('sd-crop-edit-inside');
   var insideIsEmpty = !insideFieldAfterApply || !String(insideFieldAfterApply.value || '').trim();
   var pageHasTextLayerForOcr = !!(state.pageHasTextLayer || (state.pageLines && state.pageLines.length));
   var autoOcrKindAllowed = detectedPicture.kind !== 'logo' && detectedPicture.kind !== 'signature';
-  var autoLayoutStarted = false;
-  if (autoOcrKindAllowed) {
-    autoLayoutStarted = runStudioCropAiLayoutRead({
-      auto: true,
-      force: true,
-      replaceNotes: true,
-      focusInside: false,
-      fallbackOcr: true
-    });
-  }
-  if (!autoLayoutStarted) {
-    if (insideIsEmpty && !pageHasTextLayerForOcr && ocrEngineAvailable() && autoOcrKindAllowed) {
-      // A true scan (no text layer) is the only page type that is OCRed
-      // automatically. Text-based PDFs use the PDF text layer.
-      readStudioCropSelectionText(true);
-    } else if (insideIsEmpty && pageHasTextLayerForOcr && autoOcrKindAllowed) {
-      var readStatusTextLayerHint = el('sd-crop-read-status');
-      if (readStatusTextLayerHint) readStatusTextLayerHint.textContent = 'The inside text is not in the PDF text layer (it is part of the image). Use 🔍 Read picture text if you need OCR for the image text.';
-    } else if (insideIsEmpty && !pageHasTextLayerForOcr && !ocrEngineAvailable() && autoOcrKindAllowed) {
-      var readStatusHint = el('sd-crop-read-status');
-      if (readStatusHint) readStatusHint.textContent = 'Text inside the picture was not read: OCR is not enabled for this tool (allowOcr). Type it in Inside or ask the CMS to enable OCR.';
-    }
+  if (insideIsEmpty && !pageHasTextLayerForOcr && ocrEngineAvailable() && autoOcrKindAllowed) {
+    // A true scan is the only page type that is OCRed automatically. This is
+    // local Tesseract, not an AI vision request.
+    readStudioCropSelectionText(true);
+  } else if (insideIsEmpty && pageHasTextLayerForOcr && autoOcrKindAllowed) {
+    var readStatusTextLayerHint = el('sd-crop-read-status');
+    if (readStatusTextLayerHint) readStatusTextLayerHint.textContent = 'The inside text was not part of the AI answer. Use 🔍 Read picture text if you need a separate text layout.';
+  } else if (insideIsEmpty && !pageHasTextLayerForOcr && !ocrEngineAvailable() && autoOcrKindAllowed) {
+    var readStatusHint = el('sd-crop-read-status');
+    if (readStatusHint) readStatusHint.textContent = 'Text inside the picture was not read: OCR is not enabled for this tool (allowOcr). Type it in Inside or ask the CMS to enable OCR.';
   }
 }
 
@@ -22014,7 +22074,7 @@ function buildStudioCropToolHtml() {
           '<li><strong>1. Picture area:</strong> drag on the page to draw it. Drag inside to move it, or a corner to resize it. Page size and zoom are under ⚙ View.</li>' +
           '<li><strong>2. Page text:</strong> switch to 📝 Page text and select text on the page exactly like a PDF (drag across lines, double-click a word, Shift-click to extend). Edit the draft if needed, click the place around the picture (or ⬆ 💬 📝 ⬇), then click Add.</li>' +
           '<li><strong>3. Result preview:</strong> the right side reads like the finished document - above text, the picture with its caption and picture notes at their positions, below text. Click any block there to edit it, then click Save this area.</li>' +
-          '<li><strong>✨ AI texts:</strong> Suggest texts classifies the page lines already printed around the picture and never writes new text. Click the suggestions that belong to the picture, then Save. Auto does this right after you draw an area.</li>' +
+          '<li><strong>✨ AI texts:</strong> Suggest texts classifies the page text blocks already printed around the picture and never writes new text. Each bubble, option and paragraph is one block. Click the suggestions that belong to the picture, then Save. Nothing runs automatically: use 🔍 Read picture text or ✨ Suggest texts when you want AI.</li>' +
         '</ul>' +
       '</div>' +
       '<div class="sd-crop-main">' +
@@ -22095,9 +22155,8 @@ function buildStudioCropToolHtml() {
             '</div>' +
             '<div class="sd-crop-flow-actions">' +
               '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-add-note" title="Add a picture note beside the image, then type it in the preview">📌 + Note</button>' +
-              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-read-text" disabled>🔍 Read picture text</button>' +
-              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-ai-suggest" title="Classify the page lines that are already printed around this picture; AI never writes new text">✨ Suggest texts</button>' +
-              '<label class="sd-crop-ai-auto" title="After you draw an area, AI fills the empty text fields with high-confidence suggestions; you still press Save"><input type="checkbox" id="sd-crop-ai-auto"><span>Auto</span></label>' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-read-text" disabled title="Separate the text inside the picture and the notes around it with AI, then OCR the boxes that have no page text">🔍 Read picture text</button>' +
+              '<button type="button" class="btn btn-sm btn-outline" id="sd-crop-ai-suggest" title="Classify the page text blocks that are already printed around this picture; each bubble and option is one block, and AI never writes new text">✨ Suggest texts</button>' +
               '<button type="button" class="sd-crop-edit-reset" id="sd-crop-edit-reset">↩ Restore detected text</button>' +
             '</div>' +
             '<div class="sd-crop-related-status" id="sd-crop-read-status"></div>' +
@@ -22323,16 +22382,6 @@ function bindStudioCropTool() {
   if (combineDetectedButton) combineDetectedButton.addEventListener('click', combineStudioCropDetectedAreas);
   var aiSuggestButton = el('sd-crop-ai-suggest');
   if (aiSuggestButton) aiSuggestButton.addEventListener('click', function() { requestStudioCropAiSuggestions({ autoApply: false }); });
-  var aiAutoCheckbox = el('sd-crop-ai-auto');
-  if (aiAutoCheckbox) {
-    aiAutoCheckbox.checked = studioPictureAiAutoFillEnabled();
-    aiAutoCheckbox.addEventListener('change', function() {
-      setStudioPictureAiAutoFillEnabled(this.checked);
-      setStudioCropStatus(this.checked
-        ? 'AI will fill empty text fields after you draw an area. Review the preview, then Save.'
-        : 'AI suggestions stay suggestions - click ✨ Suggest texts when you want them.', '');
-    });
-  }
   var aiTray = el('sd-crop-ai-tray');
   if (aiTray) aiTray.addEventListener('click', function(event) {
     var trayTarget = event.target;
@@ -23587,7 +23636,7 @@ function studioCropTextLayerContent(cropRect) {
   var state = studioCropState;
   var cropContent = { insideBlocks: [], contextBefore: '', contextAfter: '', caption: '', relatedTexts: [] };
   if (!state || !state.pageCanvas || !state.pageLines || !cropRect) return cropContent;
-  var insideParts = [];
+  var insideLineCandidates = [];
   var cropRight = cropRect.left + cropRect.width;
   var cropBottom = cropRect.top + cropRect.height;
   for (var lineIndex = 0; lineIndex < state.pageLines.length; lineIndex++) {
@@ -23596,9 +23645,24 @@ function studioCropTextLayerContent(cropRect) {
     var hasHorizontalPosition = typeof pageLine.left === 'number' && typeof pageLine.right === 'number' && pageLine.right > pageLine.left;
     var overlapsHorizontally = !hasHorizontalPosition || (pageLine.right > cropRect.left && pageLine.left < cropRight);
     var overlapsVertically = pageLine.bottom > cropRect.top && pageLine.top < cropBottom;
-    if (overlapsHorizontally && overlapsVertically) insideParts.push(pageLine.text);
+    if (!overlapsHorizontally || !overlapsVertically) continue;
+    // Keep the page line object: the grouping needs its edges to separate two
+    // bubbles that share the same baseline.
+    insideLineCandidates.push({ pageLine: pageLine, zone: 'inside', placementHint: 'auto', distance: 0 });
   }
-  cropContent.insideBlocks = splitStudioTextBlocks(insideParts);
+  var insideLineBlocks = groupStudioCropAiCandidateBlocks(insideLineCandidates, cropRect);
+  var insideBlockTexts = [];
+  for (var insideBlockIndex = 0; insideBlockIndex < insideLineBlocks.length; insideBlockIndex++) {
+    var insideBlockLines = insideLineBlocks[insideBlockIndex].lines;
+    var insideBlockParts = [];
+    for (var insideBlockLineIndex = 0; insideBlockLineIndex < insideBlockLines.length; insideBlockLineIndex++) {
+      var insideBlockLineText = String(insideBlockLines[insideBlockLineIndex].pageLine.text || '').replace(/\s+/g, ' ').trim();
+      if (insideBlockLineText) insideBlockParts.push(insideBlockLineText);
+    }
+    var insideBlockText = insideBlockParts.join(' ').trim();
+    if (insideBlockText) insideBlockTexts.push(insideBlockText);
+  }
+  cropContent.insideBlocks = splitStudioTextBlocks(insideBlockTexts);
   var anchor = pictureAnchorFromPageLines(state.pageLines, cropRect, state.pageCanvas.height);
   cropContent.contextBefore = anchor.contextBefore || '';
   cropContent.contextAfter = anchor.contextAfter || '';
@@ -23844,6 +23908,14 @@ function applyStudioCropReadResult(readBlocks, readDetails, readContext) {
     state.selectionTextBlocks = keptReadBlocks;
     state.selectionEditedContent.blocks = keptReadBlocks;
     appliedBlockCount = keptReadBlocks.length;
+  }
+  // A page line that became a positioned note must leave the above/below
+  // prose fields as a WHOLE line. Removing only the note fragments leaves the
+  // rest of the option row and the body paragraph behind.
+  var geometricSourceTexts = Array.isArray(details.sourceTexts) ? details.sourceTexts : [];
+  for (var sourceTextIndex = 0; sourceTextIndex < geometricSourceTexts.length; sourceTextIndex++) {
+    state.selectionEditedContent.contextBefore = removeTextFromStudioContextString(state.selectionEditedContent.contextBefore, geometricSourceTexts[sourceTextIndex]);
+    state.selectionEditedContent.contextAfter = removeTextFromStudioContextString(state.selectionEditedContent.contextAfter, geometricSourceTexts[sourceTextIndex]);
   }
   if (details.replaceNotes && detectedNotes.length) {
     state.selectionEditedContent.relatedTexts = normalizeStudioPictureRelatedTexts(detectedNotes);
@@ -24546,18 +24618,11 @@ function endStudioCropDrag() {
   renderStudioCropSelection();
   if (state.selection) {
     fillStudioCropContentEditor();
-    var autoLayoutStarted = false;
     if (drewNewSelection) {
-      autoLayoutStarted = runStudioCropAiLayoutRead({
-        auto: true,
-        force: true,
-        replaceNotes: true,
-        focusInside: false,
-        fallbackOcr: true
-      });
-    }
-    if (!autoLayoutStarted && drewNewSelection && studioPictureAiAutoFillEnabled()) {
-      requestStudioCropAiSuggestions({ autoApply: true });
+      // AI vision costs time and money. A new selection only fills the local
+      // page-text preview; the author starts AI with the buttons below.
+      var selectionReadHint = el('sd-crop-read-status');
+      if (selectionReadHint) selectionReadHint.textContent = 'Area selected. Click 🔍 Read picture text to separate the text with AI and OCR, or edit the fields below.';
     }
   } else {
     resetStudioCropAiLayout(state);
@@ -31704,6 +31769,98 @@ function requestStudioAiJson(promptText, expectedType, onDone) {
   }
 }
 
+/** The zone of one page rectangle around the picture area. */
+function studioCropAiZoneForPageRect(pageRect, cropRect) {
+  if (!pageRect || !cropRect) return '';
+  var cropRight = cropRect.left + cropRect.width;
+  var cropBottom = cropRect.top + cropRect.height;
+  var pageRectWidth = Math.max(1, pageRect.right - pageRect.left);
+  var pageRectHeight = Math.max(1, pageRect.bottom - pageRect.top);
+  var pageRectArea = Math.max(1, pageRectWidth * pageRectHeight);
+  var overlapArea = studioLineRectOverlapArea(pageRect, cropRect);
+  if (overlapArea / pageRectArea >= 0.6) return 'inside';
+  if (pageRect.bottom <= cropRect.top + 6) return 'above';
+  if (pageRect.top >= cropBottom - 6) return 'below';
+  if (pageRect.right <= cropRect.left + 6) return 'left';
+  if (pageRect.left >= cropRight - 6) return 'right';
+  if (overlapArea / pageRectArea >= 0.15) return 'inside';
+  return '';
+}
+
+/** Group page lines into the text blocks the author sees. Lines of one
+ *  wrapped bubble or option stay together; two bubbles side by side do not
+ *  merge even when their first lines share the same baseline. */
+function groupStudioCropAiCandidateBlocks(collectedLines, cropRect) {
+  var blocks = [];
+  if (!Array.isArray(collectedLines) || !collectedLines.length) return blocks;
+  var lineHeights = [];
+  for (var heightIndex = 0; heightIndex < collectedLines.length; heightIndex++) {
+    var heightLine = collectedLines[heightIndex].pageLine;
+    var heightValue = (heightLine.bottom - heightLine.top) || 12;
+    lineHeights.push(heightValue);
+  }
+  lineHeights.sort(function (firstHeight, secondHeight) { return firstHeight - secondHeight; });
+  var medianLineHeight = lineHeights[Math.floor(lineHeights.length / 2)] || 12;
+  var verticalTolerance = Math.max(6, Math.round(medianLineHeight * 0.9));
+  var sortedLines = collectedLines.slice().sort(function (firstCandidate, secondCandidate) {
+    var firstLine = firstCandidate.pageLine;
+    var secondLine = secondCandidate.pageLine;
+    if (Math.abs(firstLine.top - secondLine.top) > 3) return firstLine.top - secondLine.top;
+    return firstLine.left - secondLine.left;
+  });
+  for (var lineIndex = 0; lineIndex < sortedLines.length; lineIndex++) {
+    var candidateLine = sortedLines[lineIndex];
+    var pageLine = candidateLine.pageLine;
+    var lineRect = {
+      left: Number(pageLine.left) || 0,
+      top: Number(pageLine.top) || 0,
+      right: (typeof pageLine.right === 'number') ? pageLine.right : (Number(pageLine.left) || 0) + 1,
+      bottom: (typeof pageLine.bottom === 'number') ? pageLine.bottom : (Number(pageLine.top) || 0) + 1
+    };
+    var lineWidth = Math.max(1, lineRect.right - lineRect.left);
+    var lineCenterX = lineRect.left + lineWidth / 2;
+    var bestBlock = null;
+    var bestScore = -1;
+    for (var blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+      var block = blocks[blockIndex];
+      var blockWidth = Math.max(1, block.rect.right - block.rect.left);
+      var blockCenterX = block.rect.left + blockWidth / 2;
+      var overlapWidth = Math.min(block.rect.right, lineRect.right) - Math.max(block.rect.left, lineRect.left);
+      var horizontalOverlap = overlapWidth > 0 ? overlapWidth / Math.max(1, Math.min(blockWidth, lineWidth)) : 0;
+      var sameColumn = horizontalOverlap >= 0.35 ||
+        Math.abs(lineCenterX - blockCenterX) <= Math.max(8, Math.min(blockWidth, lineWidth) * 0.35);
+      if (!sameColumn) continue;
+      var verticalGap = lineRect.top - block.rect.bottom;
+      if (verticalGap < -3 || verticalGap > verticalTolerance) continue;
+      var overlapScore = horizontalOverlap * 2 - Math.abs(verticalGap) / verticalTolerance;
+      if (overlapScore > bestScore) {
+        bestScore = overlapScore;
+        bestBlock = block;
+      }
+    }
+    if (bestBlock) {
+      bestBlock.lines.push(candidateLine);
+      bestBlock.rect.left = Math.min(bestBlock.rect.left, lineRect.left);
+      bestBlock.rect.top = Math.min(bestBlock.rect.top, lineRect.top);
+      bestBlock.rect.right = Math.max(bestBlock.rect.right, lineRect.right);
+      bestBlock.rect.bottom = Math.max(bestBlock.rect.bottom, lineRect.bottom);
+      bestBlock.distance = Math.min(bestBlock.distance, candidateLine.distance);
+      var updatedZone = studioCropAiZoneForPageRect(bestBlock.rect, cropRect);
+      if (updatedZone) bestBlock.zone = updatedZone;
+      bestBlock.placementHint = studioPlacementForLineRelativeToRect(bestBlock.rect, cropRect);
+    } else {
+      blocks.push({
+        lines: [candidateLine],
+        rect: lineRect,
+        zone: candidateLine.zone,
+        placementHint: candidateLine.placementHint,
+        distance: candidateLine.distance
+      });
+    }
+  }
+  return blocks;
+}
+
 function collectStudioCropAiCandidates(cropRect) {
   var state = studioCropState;
   var candidates = [];
@@ -31741,24 +31898,31 @@ function collectStudioCropAiCandidates(cropRect) {
       distance: Math.round(Math.sqrt(distanceX * distanceX + distanceY * distanceY))
     });
   }
-  collected.sort(function(firstCandidate, secondCandidate) {
-    if (firstCandidate.zone === 'inside' && secondCandidate.zone !== 'inside') return -1;
-    if (secondCandidate.zone === 'inside' && firstCandidate.zone !== 'inside') return 1;
-    return firstCandidate.distance - secondCandidate.distance;
+  var candidateBlocks = groupStudioCropAiCandidateBlocks(collected, cropRect);
+  candidateBlocks.sort(function(firstBlock, secondBlock) {
+    if (firstBlock.zone === 'inside' && secondBlock.zone !== 'inside') return -1;
+    if (secondBlock.zone === 'inside' && firstBlock.zone !== 'inside') return 1;
+    return firstBlock.distance - secondBlock.distance;
   });
   var totalCharacters = 0;
-  for (var candidateIndex = 0; candidateIndex < collected.length && candidates.length < STUDIO_CROP_AI_CANDIDATE_LIMIT; candidateIndex++) {
-    var candidateText = String(collected[candidateIndex].pageLine.text).replace(/\s+/g, ' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
+  for (var candidateIndex = 0; candidateIndex < candidateBlocks.length && candidates.length < STUDIO_CROP_AI_CANDIDATE_LIMIT; candidateIndex++) {
+    var candidateBlock = candidateBlocks[candidateIndex];
+    var candidateTextParts = [];
+    for (var blockLineIndex = 0; blockLineIndex < candidateBlock.lines.length; blockLineIndex++) {
+      var blockLineText = String(candidateBlock.lines[blockLineIndex].pageLine.text || '').replace(/\s+/g, ' ').trim();
+      if (blockLineText) candidateTextParts.push(blockLineText);
+    }
+    var candidateText = candidateTextParts.join(' ').trim().substring(0, STUDIO_PICTURE_RELATED_TEXT_EACH);
     if (!candidateText) continue;
     if (totalCharacters + candidateText.length > STUDIO_CROP_AI_CANDIDATE_TEXT_LIMIT) break;
     totalCharacters += candidateText.length;
     candidates.push({
       id: 'line-' + (candidates.length + 1),
       text: candidateText,
-      zone: collected[candidateIndex].zone,
-      placementHint: collected[candidateIndex].placementHint,
-      top: Number(collected[candidateIndex].pageLine.top) || 0,
-      left: Number(collected[candidateIndex].pageLine.left) || 0
+      zone: candidateBlock.zone,
+      placementHint: candidateBlock.placementHint,
+      top: Number(candidateBlock.rect.top) || 0,
+      left: Number(candidateBlock.rect.left) || 0
     });
   }
   return candidates;
@@ -31771,20 +31935,20 @@ function buildStudioCropAiPrompt(candidates, pageNumber) {
     candidateLines.push(candidate.id + ' [' + candidate.zone +
       (candidate.placementHint !== 'auto' ? ' | ' + candidate.placementHint : '') + '] "' + candidate.text + '"');
   }
-  return 'You are processing an EXISTING page of a document: the author has cropped ONE picture on page ' + pageNumber + ' and must attach the page lines that belong to it.\n' +
-    'Classify the page lines below. NEVER write, retype, translate, shorten or improve text: answer with line ids only.\n' +
+  return 'You are processing an EXISTING page of a document: the author has cropped ONE picture on page ' + pageNumber + ' and must attach the page text blocks that belong to it.\n' +
+    'Classify the page text blocks below. Each block is already ONE bubble, label, option, heading or paragraph; its printed lines must never be split again. NEVER write, retype, translate, shorten or improve text: answer with ids only.\n' +
     'Targets:\n' +
-    '- caption: the printed line that names or describes THIS picture (often starts with Figure or Table).\n' +
+    '- caption: the printed block that names or describes THIS picture (often starts with Figure or Table).\n' +
     '- note: a short printed label, connector (for example "or") or remark that sits BESIDE the picture, outside it.\n' +
     '- above: body prose that introduces the picture and stays in the flow before it.\n' +
     '- below: body prose that continues after the picture.\n' +
-    '- inside: words printed inside the picture pixels (chart labels, signs, speech bubbles).\n' +
-    'Rules: use ONLY the ids below. Never repeat an id. A caption is never also above, below, inside or a note. Leave a list empty when no line fits, and omit a line when you are unsure.\n' +
+    '- inside: text printed inside the picture pixels (chart labels, signs, speech bubbles). Two speech bubbles are TWO separate ids, never one.\n' +
+    'Rules: use ONLY the ids below. Never repeat an id. A caption is never also above, below, inside or a note. Leave a list empty when no block fits, and omit a block when you are unsure.\n' +
     'Positions: auto, top-left, top-center, top-right, left-top, left-center, left-bottom, right-top, right-center, right-bottom, bottom-left, bottom-center, bottom-right.\n' +
     'Answer with ONLY this JSON (no markdown, no explanation):\n' +
     '{"caption":"line-4","captionPlacement":"bottom-center","notes":[{"line":"line-7","placement":"left-center"}],"above":["line-1","line-2"],"below":["line-9"],"inside":[],"confidence":0.0}\n' +
     'confidence is 0..1 for the whole answer.\n\n' +
-    'PAGE ' + pageNumber + ' LINES (' + candidates.length + '):\n' + candidateLines.join('\n');
+    'PAGE ' + pageNumber + ' TEXT BLOCKS (' + candidates.length + '):\n' + candidateLines.join('\n');
 }
 
 function parseStudioCropAiSuggestion(rawPayload, candidates) {
@@ -31846,7 +32010,22 @@ function parseStudioCropAiSuggestion(rawPayload, candidates) {
   }
   var aboveText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.above), ' '));
   var belowText = normalizeStudioPictureContextText(joinLineTexts(resolveLineList(payload.below), ' '));
-  var insideText = splitStudioTextBlocks(joinLineTexts(resolveLineList(payload.inside), '\n')).join('\n\n');
+  var insideCandidates = resolveLineList(payload.inside);
+  // The geometry already knows which page blocks are inside the crop. Keep
+  // those even when the model forgets the inside list, so two speech bubbles
+  // can never collapse into one answer or disappear entirely.
+  for (var insideCandidateIndex = 0; insideCandidateIndex < candidates.length; insideCandidateIndex++) {
+    var insideCandidate = candidates[insideCandidateIndex];
+    if (insideCandidate.zone !== 'inside') continue;
+    if (usedLineIds[insideCandidate.id]) continue;
+    usedLineIds[insideCandidate.id] = true;
+    insideCandidates.push(insideCandidate);
+  }
+  insideCandidates.sort(function (firstInside, secondInside) {
+    if (Math.abs(firstInside.top - secondInside.top) > 3) return firstInside.top - secondInside.top;
+    return firstInside.left - secondInside.left;
+  });
+  var insideText = splitStudioTextBlocks(joinLineTexts(insideCandidates, '\n')).join('\n\n');
   var confidenceValue = Number(payload.confidence);
   if (!isFinite(confidenceValue) || confidenceValue < 0) confidenceValue = 0.5;
   if (confidenceValue > 1) confidenceValue = 1;
@@ -31960,7 +32139,7 @@ function renderStudioCropAiTray(suggestion) {
       '<button type="button" class="sd-mini-btn" id="sd-crop-ai-dismiss" title="Hide the suggestions">✕</button>' +
     '</div>' +
     '<div class="sd-ai-chips">' + chipsHtml + '</div>' +
-    '<div class="sd-ai-tray-hint">The AI only classifies lines that are already printed on the page; it never writes new text. Click a suggestion to add that exact text, then press Save.</div>';
+    '<div class="sd-ai-tray-hint">The AI only classifies text blocks that are already printed on the page; it never writes new text. Each bubble and option stays one block. Click a suggestion to add that exact text, then press Save.</div>';
   tray.hidden = false;
 }
 
@@ -32011,7 +32190,7 @@ function requestStudioCropAiSuggestions(options) {
   var requestToken = (state.aiRequestToken || 0) + 1;
   state.aiRequestToken = requestToken;
   if (suggestButton) suggestButton.disabled = true;
-  if (statusElement) statusElement.textContent = '⏳ Asking AI to classify ' + candidates.length + ' page line(s)…';
+  if (statusElement) statusElement.textContent = '⏳ Asking AI to classify ' + candidates.length + ' text block(s)…';
   requestStudioAiJson(buildStudioCropAiPrompt(candidates, state.pageNumber), 'object', function(errorCode, payload, errorInfo) {
     if (!studioCropState || studioCropState !== state || state.aiRequestToken !== requestToken) return;
     if (suggestButton) suggestButton.disabled = false;
@@ -32025,11 +32204,11 @@ function requestStudioCropAiSuggestions(options) {
     }
     var suggestion = parseStudioCropAiSuggestion(payload, candidates);
     if (!suggestion.chips.length) {
-      if (statusElement) statusElement.textContent = 'AI found no page line that belongs to this picture.';
+      if (statusElement) statusElement.textContent = 'AI found no text block that belongs to this picture.';
       return;
     }
     state.aiSuggestion = suggestion;
-    var shouldAutoApply = requestOptions.autoApply === true || studioPictureAiAutoFillEnabled();
+    var shouldAutoApply = requestOptions.autoApply === true;
     var appliedCount = 0;
     if (shouldAutoApply) appliedCount = applyStudioCropAiSuggestion(suggestion, { minConfidence: STUDIO_CROP_AI_AUTO_CONFIDENCE });
     renderStudioCropAiTray(suggestion);
