@@ -1,4 +1,4 @@
-<!-- html build 2026-12-12-7 -->
+<!-- html build 2026-12-14-6 -->
 <div id="app">
   <!-- HEADER -->
   <header class="app-header">
@@ -15,6 +15,7 @@
   <!-- MAIN TABS -->
   <nav class="main-tabs" role="tablist">
     <button type="button" class="main-tab main-tab-active" data-main-tab="structure" role="tab" aria-selected="true">📚 Course Structure</button>
+    <button type="button" class="main-tab" data-main-tab="readiness" role="tab" aria-selected="false">📊 Readiness</button>
     <button type="button" class="main-tab" data-main-tab="reference" role="tab" aria-selected="false">📄 Reference Docs</button>
     <button type="button" class="main-tab" data-main-tab="settings" role="tab" aria-selected="false">⚙️ Settings</button>
     <button type="button" class="main-tab" data-main-tab="actions" role="tab" aria-selected="false">🛠️ Actions</button>
@@ -36,18 +37,41 @@
     </div>
   </section>
 
+  <!-- TAB: READINESS DASHBOARD -->
+  <section class="main-tab-panel" data-main-panel="readiness">
+    <div class="readiness-page" id="readiness-dashboard" data-ui-id="PANEL-READINESS">
+      <div class="readiness-head">
+        <div>
+          <h2>📊 Curriculum readiness</h2>
+          <p class="readiness-sub">Live progress through the two completion steps: prepare Lesson Briefs, then prepare Real Training Content. The three scores show whether a student can start this curriculum in Self-Paced Education.</p>
+        </div>
+        <div class="readiness-head-side">
+          <span class="ui-surface-id" data-ui-id="PANEL-READINESS" data-kind="panel" title="UI surface ID: Curriculum readiness dashboard">PANEL-READINESS</span>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-readiness-refresh" title="Recalculate the three readiness scores from the current curriculum data">🔄 Refresh</button>
+        </div>
+      </div>
+      <div id="readiness-body">
+        <div class="readiness-empty">Open a curriculum to see its readiness.</div>
+      </div>
+    </div>
+  </section>
+
   <!-- TAB: REFERENCE DOCS -->
   <section class="main-tab-panel" data-main-panel="reference">
-    <div class="ref-docs-card" id="ref-docs-card">
+    <div class="ref-docs-card" id="ref-docs-card" data-ui-id="PANEL-REFDOCS">
       <div class="ref-docs-header">
         <div class="ref-docs-heading">
           <strong>📚 Reference documents</strong>
           <span class="form-hint">PDFs for building this curriculum. They are stored in CMS storage; any lesson can use a page range of one of them.</span>
         </div>
         <div class="ref-docs-head-actions">
+          <span class="ui-surface-id" data-ui-id="PANEL-REFDOCS" data-kind="panel" title="UI surface ID: Reference documents panel">PANEL-REFDOCS</span>
           <span class="ref-docs-count" id="ref-docs-count">0 document(s)</span>
           <button type="button" class="btn btn-sm btn-outline" id="btn-add-ref-url">+ Add URL</button>
           <button type="button" class="btn btn-sm btn-primary" id="btn-upload-ref-doc">⬆ Upload PDF</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-auto-split-all" title="Analyse every reference document that has no parts yet and propose page ranges for review">🤖 Auto-split all</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-create-lessons" title="Create chapter sections and lessons from the split parts of a reference document">🏗 Create lessons</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-audit-split-results" title="Read-only audit: checks proposed split ranges before approval, or stored part PDFs after creation">🩺 Audit splits</button>
         </div>
       </div>
       <div class="ref-pipeline" id="ref-pipeline-strip"></div>
@@ -56,20 +80,82 @@
         <div class="ref-docs-empty">No reference documents yet.</div>
       </div>
     </div>
+    <div class="auto-split-card" id="auto-split-card" data-ui-id="PANEL-AUTOSPLIT" hidden>
+      <div class="auto-split-head">
+        <div class="auto-split-heading">
+          <strong>🤖 Auto-split reference documents</strong>
+          <span class="form-hint" id="auto-split-status">Ready. Start reviews each document before any part is created.</span>
+        </div>
+        <div class="auto-split-actions">
+          <span class="ui-surface-id" data-ui-id="PANEL-AUTOSPLIT" data-kind="panel" title="UI surface ID: Auto-split all review panel">PANEL-AUTOSPLIT</span>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-auto-split-pause" hidden>⏸ Pause</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-auto-split-stop" hidden>⏹ Stop</button>
+        </div>
+      </div>
+      <div class="auto-split-review" id="auto-split-review"></div>
+      <details class="auto-split-log-wrap" open>
+        <summary>Decision log - AI evidence, weights and algorithm choices <button type="button" class="btn btn-sm btn-outline auto-split-copy" id="btn-auto-split-copy-log">Copy log</button></summary>
+        <pre class="auto-split-log" id="auto-split-log">No run yet.</pre>
+      </details>
+    </div>
+    <div class="split-audit-card" id="split-audit-card" data-ui-id="PANEL-AUDIT" hidden>
+      <div class="auto-split-head">
+        <div class="auto-split-heading">
+          <strong>🩺 Split results audit (read-only)</strong>
+          <span class="form-hint" id="split-audit-status">Run the audit before approval to check proposed ranges and coverage. On FAIL, use <strong>🛠 Repair with AI</strong> to send the findings to the next Auto-split pass. After parts are created, run it again to verify their actual PDF page counts. The audit itself never changes a file.</span>
+        </div>
+        <div class="auto-split-actions">
+          <span class="ui-surface-id" data-ui-id="PANEL-AUDIT" data-kind="panel" title="UI surface ID: Split results audit panel">PANEL-AUDIT</span>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-split-audit-run">▶ Run audit</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-split-audit-stop" hidden>⏹ Stop audit</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-split-audit-copy">Copy report</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-split-audit-close">Close</button>
+        </div>
+      </div>
+      <div id="split-audit-report"></div>
+      <details class="auto-split-log-wrap">
+        <summary>Audit log - checks, part PDF page counts and decisions</summary>
+        <pre class="auto-split-log" id="split-audit-log">No audit yet.</pre>
+      </details>
+    </div>
+    <div class="auto-split-card" id="create-lessons-card" data-ui-id="PANEL-CREATE" hidden>
+      <div class="auto-split-head">
+        <div class="auto-split-heading">
+          <strong>🏗 Create chapters and lessons from split files</strong>
+          <span class="form-hint" id="create-lessons-status">Choose a document, review the detected chapter and lesson structure, then create.</span>
+        </div>
+        <div class="auto-split-actions">
+          <span class="ui-surface-id" data-ui-id="PANEL-CREATE" data-kind="panel" title="UI surface ID: Create chapters and lessons panel">PANEL-CREATE</span>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-create-lessons-rename" title="Rewrite the chapter and lesson names again so they do not copy the reference document">✨ Regenerate owned names</button>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-create-lessons-run">🏗 Create chapters &amp; lessons</button>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-create-lessons-close">Close</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="create-lessons-document">Reference document</label>
+        <select class="form-input" id="create-lessons-document"></select>
+        <span class="form-hint">Titles come from the chapter/lesson labels saved with each split part. Existing sections and lessons with the same title are reused, so running this twice does not duplicate them.</span>
+      </div>
+      <div id="create-lessons-preview"></div>
+      <details class="auto-split-log-wrap">
+        <summary>Creation log</summary>
+        <pre class="auto-split-log" id="create-lessons-log">No run yet.</pre>
+      </details>
+    </div>
   </section>
 
   <!-- TAB: SETTINGS -->
   <section class="main-tab-panel" data-main-panel="settings">
     <div class="settings-card">
       <div class="settings-header">
-        <strong>✍️ AI rephrasing rules</strong>
-        <span class="form-hint">The complete editing contract of every AI rewrite: coverage, rewriting, originality, document shape and self-check. It is sent with every Reference document → ✨ Generate.</span>
+        <strong>✍️ AI authoring rules</strong>
+        <span class="form-hint">The complete authoring contract of every AI generation: material realities only, new structure and new examples, zero unsupported additions, fact coverage, originality, document shape and self-check. It is sent with every generation and regeneration.</span>
       </div>
       <div class="settings-body">
         <div class="form-group">
-          <label class="form-label" for="curriculum-rephrase-prompt">How the AI must rewrite a document</label>
-          <textarea class="form-input form-textarea" id="curriculum-rephrase-prompt" rows="22" spellcheck="false" style="min-height:380px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55" title="The full editing contract sent to the AI with every rewrite. It is saved with this curriculum; when nothing is saved the built-in contract is used."></textarea>
-          <span class="form-hint" id="curriculum-rephrase-state">Nothing saved yet - the built-in contract is shown.</span>
+          <label class="form-label" for="curriculum-rephrase-prompt">How the AI must author a new document from a source</label>
+          <textarea class="form-input form-textarea" id="curriculum-rephrase-prompt" rows="22" spellcheck="false" style="min-height:380px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55" title="The full authoring contract sent to the AI with every generation and regeneration. It is saved with this curriculum; when nothing is saved the built-in contract is used."></textarea>
+          <span class="form-hint" id="curriculum-rephrase-state">Nothing saved yet - the built-in authoring contract is shown.</span>
           <span class="form-hint">The technical output rules (HTML fragment only, allowed tags, no styles or scripts) are always added by the tool; up to 20,000 characters are stored.</span>
           <div class="ref-split-actions">
             <button type="button" class="btn btn-primary btn-sm" id="btn-save-rephrase-prompt" title="Save these rules with this curriculum">💾 Save these rules</button>
@@ -92,6 +178,25 @@
           <div class="ref-split-actions">
             <button type="button" class="btn btn-primary btn-sm" id="btn-save-image-prompt" title="Save these rules with this curriculum">💾 Save these rules</button>
             <button type="button" class="btn btn-outline btn-sm" id="btn-reset-image-prompt" title="Delete the saved rules and use the built-in ones again">↩ Restore the built-in rules</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-header">
+        <strong>✂️ PDF auto-split rules</strong>
+        <span class="form-hint">The page-role patterns, boundary weights and review thresholds used by the one-click splitter. The AI extracts page evidence; these deterministic weights make the decision.</span>
+      </div>
+      <div class="settings-body">
+        <div class="form-group">
+          <label class="form-label" for="curriculum-split-rules">Split rules (JSON)</label>
+          <textarea class="form-input form-textarea" id="curriculum-split-rules" rows="18" spellcheck="false" style="min-height:320px;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.55" title="Policy used by Auto-split all. Saved with this curriculum; when nothing is saved the built-in rules are used."></textarea>
+          <span class="form-hint" id="curriculum-split-rules-state">Nothing saved yet - the built-in rules are shown.</span>
+          <span class="form-hint">recommendedMinPagesPerPart (default 6) and recommendedMaxPagesPerPart (default 12) define the target block. A longer part is split only at a safe sub-topic boundary and only when both pieces keep the minimum; for example 16 pages can become 8+8, but 13 pages will not become 8+5. A non-breakable subject stays whole and is marked for review.</span>
+          <span class="form-hint">Every change is validated before saving. The built-in rules remain the fallback when a saved JSON is invalid.</span>
+          <div class="ref-split-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-save-split-rules" title="Validate and save these rules with this curriculum">💾 Save split rules</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-split-rules" title="Delete the saved rules and use the built-in ones again">↩ Restore built-in split rules</button>
           </div>
         </div>
       </div>
@@ -234,10 +339,11 @@
   </section>
 
   <!-- LIBRARY PART PICKER MODAL (opens above the lesson drawer) -->
-  <div class="modal-overlay" id="library-ref-overlay" style="display:none">
+  <div class="modal-overlay" id="library-ref-overlay" data-ui-id="POP-REFPICK" style="display:none">
     <div class="modal" style="max-width:640px">
       <div class="modal-header">
         <h3>📎 Add a reference part to this lesson</h3>
+        <span class="ui-surface-id" data-ui-id="POP-REFPICK" data-kind="popup" title="UI surface ID: Add reference part popup">POP-REFPICK</span>
         <button class="btn-icon modal-close" id="btn-library-ref-close">✕</button>
       </div>
       <div class="modal-body">
@@ -260,12 +366,13 @@
   </div>
 
   <!-- REFERENCE DOCUMENT SPLITTER DRAWER -->
-  <div class="sd-drawer" id="ref-split-drawer" data-step="split" aria-label="Reference document splitter">
+  <div class="sd-drawer" id="ref-split-drawer" data-ui-id="DRW-SPLIT" data-step="split" aria-label="Reference document splitter">
     <div class="sd-drawer-header">
       <div class="ref-split-heading">
         <div class="sd-drawer-title" id="ref-split-title">Reference document</div>
         <div class="ref-split-sub">Split once → ✨ generate the content of a part here → 📤 send the ready parts to lessons.</div>
       </div>
+      <span class="ui-surface-id" data-ui-id="DRW-SPLIT" data-kind="drawer" title="UI surface ID: Reference document splitter drawer">DRW-SPLIT</span>
       <button type="button" class="sd-drawer-close" id="btn-ref-split-close" title="Close">✕</button>
     </div>
     <div class="sd-drawer-body">
@@ -362,6 +469,25 @@
 
           <div class="form-hint">Each part becomes its own small PDF in CMS storage. Nothing is written to a lesson until you send the parts in step 3.</div>
         </div>
+        <div class="auto-split-card ref-split-auto-card" id="ref-split-auto-card" data-ui-id="PANEL-AUTOSPLIT-ONE">
+          <div class="auto-split-head">
+            <div class="auto-split-heading">
+              <strong>🤖 Auto-split this document</strong>
+              <span class="form-hint" id="ref-split-auto-status">Analyze this one document, review the proposed parts, then split.</span>
+            </div>
+            <div class="auto-split-actions">
+              <span class="ui-surface-id" data-ui-id="PANEL-AUTOSPLIT-ONE" data-kind="panel" title="UI surface ID: Single-document auto-split panel">PANEL-AUTOSPLIT-ONE</span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-ref-split-auto" title="Analyze only this document and propose parts for review">🤖 Analyze this document</button>
+              <button type="button" class="btn btn-sm btn-outline" id="btn-ref-split-reset" hidden title="Delete the saved split review, old part records and ignored-page decisions so this document can be split again">♻️ Reset split</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btn-ref-split-auto-stop" hidden>⏹ Stop</button>
+            </div>
+          </div>
+          <div class="auto-split-review" id="ref-split-auto-review"></div>
+          <details class="auto-split-log-wrap">
+            <summary>Decision log - AI evidence, weights and algorithm choices <button type="button" class="btn btn-sm btn-outline auto-split-copy" id="btn-ref-split-auto-copy-log">Copy log</button></summary>
+            <pre class="auto-split-log" id="ref-split-auto-log">No run yet.</pre>
+          </details>
+        </div>
       </div>
 
       <div class="ref-split-step-panel" id="ref-split-step-panel-parts">
@@ -369,11 +495,28 @@
           <div class="ref-split-parts-head">
             <strong>📦 Ready parts</strong>
             <span class="ref-split-parts-tools">
+              <span class="ref-part-source-readiness" id="ref-part-source-readiness" hidden>Source readiness 0%</span>
               <span id="ref-split-parts-count">0 part(s)</span>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-ref-part-generate-all" data-ui-id="BTN-REF-PART-GENERATE-ALL" title="Generate our own source document for every part that does not have one yet: pictures first, then the content.">✨ Generate all parts</button>
               <button type="button" class="btn btn-sm btn-outline" id="btn-ref-split-select-all" title="Tick / untick every part">✓ Select all</button>
             </span>
           </div>
-          <div class="form-hint">Parts are numbered <strong>by page order</strong> (the same # is shown on their pages). Tick the parts you want to give to lessons. ✨ Generate prepares the content of a part here, once - every lesson then uses it as reference material. The 📚 chip shows how many lessons already hold a part; 👁 opens the PDF, 🎯 records which part of a shared page this part must use, 🗑 deletes the part.</div>
+          <div class="form-hint">Parts are numbered <strong>by page order</strong> (the same # is shown on their pages). Tick the parts you want to give to lessons. <strong>✨ Generate source</strong> finds the pictures with the best available detector, reads the page text and writes our own source document once; every lesson then uses it as reference material. <strong>✨ Generate all parts</strong> runs the same steps one part after another. The 📚 chip shows how many lessons already hold a part; 👁 opens the PDF, ⚙ opens the manual Studio, 🎯 records which part of a shared page this part must use, 🗑 deletes the part.</div>
+          <div class="ref-part-generation-panel" id="ref-part-generation-panel" data-ui-id="PANEL-REF-PART-GENERATE" hidden>
+            <div class="ref-part-generation-head">
+              <span class="ref-part-generation-spinner" aria-hidden="true"></span>
+              <div class="ref-part-generation-copy">
+                <strong id="ref-part-generation-title">Preparing source documents…</strong>
+                <span id="ref-part-generation-detail"></span>
+              </div>
+              <span class="ref-part-generation-percent" id="ref-part-generation-percent">0%</span>
+              <span class="ui-surface-id" data-ui-id="PANEL-REF-PART-GENERATE" data-kind="panel" title="UI surface ID: Part source-document batch panel">PANEL-REF-PART-GENERATE</span>
+              <button type="button" class="btn btn-sm btn-outline" id="btn-ref-part-generation-stop" data-ui-id="BTN-REF-PART-GENERATION-STOP" hidden>⏹ Stop after this part</button>
+            </div>
+            <div class="ref-part-generation-bar" id="ref-part-generation-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span id="ref-part-generation-progress-fill"></span>
+            </div>
+          </div>
           <div class="ref-split-parts" id="ref-split-parts-list"></div>
           <div class="ref-split-empty" id="ref-split-empty">No parts yet. Use step 1 to split the document.</div>
           <div class="ref-split-actions">
@@ -418,10 +561,11 @@
   <div class="sd-drawer-backdrop" id="ref-split-backdrop"></div>
 
   <!-- LESSON DOCUMENTS BACKUP MODAL -->
-  <div class="modal-overlay" id="lesson-backup-overlay" style="display:none">
+  <div class="modal-overlay" id="lesson-backup-overlay" data-ui-id="POP-BACKUP" style="display:none">
     <div class="modal" style="max-width:860px">
       <div class="modal-header">
         <h3>💾 Lesson documents backup</h3>
+        <span class="ui-surface-id" data-ui-id="POP-BACKUP" data-kind="popup" title="UI surface ID: Lesson documents backup popup">POP-BACKUP</span>
         <button class="btn-icon modal-close" id="btn-lesson-backup-close">✕</button>
       </div>
       <div class="modal-body">
@@ -437,10 +581,11 @@
   </div>
 
   <!-- SECTION EDITOR MODAL -->
-  <div class="modal-overlay" id="modal-overlay" style="display:none">
+  <div class="modal-overlay" id="modal-overlay" data-ui-id="POP-SECTION" style="display:none">
     <div class="modal">
       <div class="modal-header">
         <h3 id="modal-title">Add New Section</h3>
+        <span class="ui-surface-id" data-ui-id="POP-SECTION" data-kind="popup" title="UI surface ID: Section editor popup">POP-SECTION</span>
         <button class="btn-icon modal-close" id="btn-modal-close">✕</button>
       </div>
       <div class="modal-body">
@@ -470,9 +615,10 @@
   </div>
 
   <!-- LESSON EDITOR PANEL -->
-  <div class="lesson-editor-panel" id="lesson-editor-panel" style="display:none">
+  <div class="lesson-editor-panel" id="lesson-editor-panel" data-ui-id="DRW-LESSON" style="display:none">
     <div class="lesson-drawer-header">
       <h4 class="lesson-editor-heading" id="lesson-editor-heading">Add Lesson</h4>
+      <span class="ui-surface-id" data-ui-id="DRW-LESSON" data-kind="drawer" title="UI surface ID: Lesson editor drawer">DRW-LESSON</span>
       <button type="button" class="lesson-drawer-close" id="btn-lesson-drawer-close" title="Close (Esc)">✕</button>
     </div>
     <div class="lesson-tabs lesson-main-tabs">
@@ -658,7 +804,7 @@
   <div class="lesson-editor-backdrop" id="sub-modal-backdrop"></div>
 
   <!-- DOCUMENT STUDIO DRAWER - full-height workspace for one document -->
-  <div class="sd-drawer" id="sd-studio-drawer">
+  <div class="sd-drawer" id="sd-studio-drawer" data-ui-id="DRW-STUDIO">
     <div class="sd-app-header">
       <div class="sd-app-heading">
         <div class="sd-app-icon">📄</div>
@@ -668,6 +814,7 @@
         </div>
       </div>
       <div class="sd-app-header-actions">
+        <span class="ui-surface-id" data-ui-id="DRW-STUDIO" data-kind="drawer" title="UI surface ID: Document Studio process drawer">DRW-STUDIO</span>
         <button type="button" class="sd-role-chip" id="btn-sd-make-role" title="Switch this document between Ready and Sample">🔄 To Sample</button>
         <button type="button" class="sd-drawer-close" id="btn-sd-drawer-close" title="Close (Esc)">✕</button>
       </div>
@@ -697,7 +844,7 @@
             </button>
             <button type="button" class="sd-tab" id="btn-sd-tab-pictures" role="tab" aria-selected="false">
               <span class="sd-tab-icon" aria-hidden="true">🖼</span>
-              <span class="sd-tab-text"><strong>Pictures</strong><em>Real and Source pictures</em></span>
+              <span class="sd-tab-text"><strong>Pictures</strong><em>REF and OURS pictures</em></span>
               <span class="sd-tab-count" id="sd-pictures-tab-count">0</span>
             </button>
           </div>
@@ -713,6 +860,7 @@
               <button type="button" class="sd-icon-btn" id="btn-sd-check-placement" title="Check picture placement: every extracted picture must appear exactly once, in page order, next to the text it belongs to. Fixes missing, duplicated and misplaced pictures." aria-label="Check picture placement">🖼</button>
               <button type="button" class="sd-icon-btn" id="btn-sd-publish" title="Add to Study Content: append this generated content to the lesson Study Content (student-facing)" aria-label="Add to Study Content">⬆</button>
               <button type="button" class="sd-icon-btn" id="btn-sd-replace-study" title="Replace: overwrite the lesson Study Content with this generated content" aria-label="Replace Study Content">⇄</button>
+              <button type="button" class="sd-icon-btn" id="btn-sd-clean-source" title="Clean up this source: remove generated content, found images, generated OURS images or all generated data" aria-label="Clean up this source">🧹</button>
             </span>
             <span class="sd-toolbar-spacer" aria-hidden="true"></span>
             <span class="sd-language sd-ocr-control">
@@ -754,7 +902,8 @@
               <button type="button" class="sd-icon-btn" id="btn-sd-download-pdf" title="Download File: save the source document to your device (any size, any type)" aria-label="Download File">⬇</button>
             </span>
             <span class="sd-tab-actions" data-tab-group="review">
-              <button type="button" class="sd-btn sd-btn-primary" id="btn-sd-review-check" title="Compare the source text with the generated content and list every passage that is still too close to the original">🔍 Check similarity</button>
+              <button type="button" class="sd-btn sd-btn-primary" id="btn-sd-review-check" title="Run the full AI similarity check (near-copies, structure, coverage) plus the local structural test">🔍 Check similarity</button>
+              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-review-local-check" title="Run the local similarity test only: copied runs, near-verbatim sentences and structural sentence-order mapping. No AI call.">🧪 Local similarity</button>
               <span class="sd-toolbar-divider" aria-hidden="true"></span>
               <span class="sd-review-badge" title="Temporary: the report and the chat belong to this document while the drawer is open">🧪 temporary</span>
             </span>
@@ -788,7 +937,7 @@
                 </div>
               </details>
               <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-add-image" title="Upload your own image from this device">⬆ Upload</button>
-              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-generate-image" title="Define a picture and let AI generate our own version. Select at least one picture first.">🎨 Generate</button>
+              <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-generate-image" title="Generate OURS for the selected pictures, or for every REF picture that still needs our own version">🎨 Generate OURS</button>
               <span class="sd-toolbar-divider" aria-hidden="true"></span>
               <button type="button" class="sd-btn sd-btn-quiet" id="btn-sd-read-picture-texts" title="OCR every picture that has no text yet: reads speech bubbles, labels and captions inside the pictures and stores them with the picture">📝 Read text</button>
             </span>
@@ -805,19 +954,22 @@
             <div class="sd-gen-view" id="sd-gen-view" style="display:none">
               <button type="button" class="sd-mini-btn sd-view-active" data-sd-gen-view="preview">👁 Preview</button>
               <button type="button" class="sd-mini-btn" data-sd-gen-view="html">📝 HTML</button>
+              <button type="button" class="sd-mini-btn" id="btn-sd-copy-html" hidden title="Copy the generated HTML to the clipboard">📋 Copy</button>
+              <button type="button" class="sd-mini-btn" id="btn-sd-apply-html" hidden title="Save the edited HTML as the generated content">💾 Apply HTML</button>
               <span class="sd-muted" id="sd-gen-html-stats"></span>
             </div>
             <iframe class="study-html-preview-iframe sd-preview" id="sd-gen-preview" sandbox="allow-scripts allow-same-origin allow-modals" title="Generated Study Content Preview"></iframe>
-            <pre class="sd-gen-html" id="sd-gen-html-view" style="display:none" title="Raw generated HTML - developer only"></pre>
+            <textarea class="sd-gen-html sd-gen-html-editor" id="sd-gen-html-view" style="display:none" spellcheck="false" aria-label="Generated HTML editor" placeholder="Generated HTML appears here. Edit it, then press Apply HTML."></textarea>
           </section>
           <section class="sd-pane" id="sd-pane-pictures">
             <div class="sd-panel-head">
               <span class="sd-panel-title">🖼 Pictures <span class="sd-muted" id="sd-images-count">0 image(s)</span></span>
               <span class="sd-panel-tools">
                 <button type="button" class="sd-mini-btn" id="btn-sd-toggle-picture-meta" data-sd-picture-meta-toggle aria-pressed="true" title="Hide the picture details (size, storage state, status chips) to see more pictures at once">🏷 Details on</button>
+                <button type="button" class="sd-mini-btn" id="btn-sd-clean-pictures" title="Clean up this source: remove generated content, found images, generated OURS images or all generated data">🧹 Clean</button>
                 <button type="button" class="sd-mini-btn" id="btn-sd-select-all-images" title="Select every picture in this list (press again to clear)" disabled>☑ Select all</button>
                 <span class="sd-muted" id="sd-selected-count" hidden>0 selected</span>
-                <button type="button" class="sd-mini-btn" id="btn-sd-bulk-generate" title="Create (or refresh) the generated version of the selected Real pictures" disabled hidden>🎨 Generate selected</button>
+                <button type="button" class="sd-mini-btn" id="btn-sd-bulk-generate" title="Generate OURS for the selected pictures" disabled hidden>🎨 Generate OURS</button>
                 <button type="button" class="sd-mini-btn sd-mini-btn-danger" id="btn-sd-bulk-delete" title="Delete the selected pictures from this document" disabled hidden>🗑 Delete selected</button>
               </span>
             </div>
@@ -859,8 +1011,8 @@
   <div class="sd-drawer-backdrop" id="sd-studio-backdrop"></div>
 
   <!-- MANAGED EDITOR PANELS -->
-  <div class="managed-editor-panel" id="youtube-editor-panel" style="display:none">
-    <h4 class="managed-editor-heading" id="youtube-editor-heading">Add YouTube Video</h4>
+  <div class="managed-editor-panel" id="youtube-editor-panel" data-ui-id="POP-VIDEO" style="display:none">
+    <h4 class="managed-editor-heading" id="youtube-editor-heading">Add YouTube Video <span class="ui-surface-id" data-ui-id="POP-VIDEO" data-kind="popup" title="UI surface ID: YouTube video editor popup">POP-VIDEO</span></h4>
     <div class="form-group">
       <label class="form-label">YouTube URL <span class="required">*</span></label>
       <input class="form-input" id="edit-youtube-item-url" placeholder="https://www.youtube.com/watch?v=...">
@@ -872,8 +1024,8 @@
       <button type="button" class="btn btn-primary" id="btn-youtube-editor-save">Save Video</button>
     </div>
   </div>
-  <div class="managed-editor-panel" id="pdf-editor-panel" style="display:none">
-    <h4 class="managed-editor-heading" id="pdf-editor-heading">Add Document</h4>
+  <div class="managed-editor-panel" id="pdf-editor-panel" data-ui-id="POP-PDF" style="display:none">
+    <h4 class="managed-editor-heading" id="pdf-editor-heading">Add Document <span class="ui-surface-id" data-ui-id="POP-PDF" data-kind="popup" title="UI surface ID: Lesson document editor popup">POP-PDF</span></h4>
     <div class="form-group" id="pdf-editor-type-group">
       <label class="form-label">Document Type <span class="required">*</span></label>
       <select class="form-input" id="edit-pdf-item-type">
@@ -927,8 +1079,8 @@
       <button type="button" class="btn btn-primary" id="btn-pdf-editor-save">Save Document</button>
     </div>
   </div>
-  <div class="managed-editor-panel" id="source-link-editor-panel" style="display:none">
-    <h4 class="managed-editor-heading" id="source-link-editor-heading">Add Source Link</h4>
+  <div class="managed-editor-panel" id="source-link-editor-panel" data-ui-id="POP-LINK" style="display:none">
+    <h4 class="managed-editor-heading" id="source-link-editor-heading">Add Source Link <span class="ui-surface-id" data-ui-id="POP-LINK" data-kind="popup" title="UI surface ID: Source link editor popup">POP-LINK</span></h4>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Label <span class="required">*</span></label>
@@ -944,8 +1096,8 @@
       <button type="button" class="btn btn-primary" id="btn-source-link-editor-save">Save Link</button>
     </div>
   </div>
-  <div class="managed-editor-panel" id="quiz-question-editor-panel" style="display:none">
-    <h4 class="managed-editor-heading" id="quiz-editor-heading">Add Question</h4>
+  <div class="managed-editor-panel" id="quiz-question-editor-panel" data-ui-id="POP-QUIZ" style="display:none">
+    <h4 class="managed-editor-heading" id="quiz-editor-heading">Add Question <span class="ui-surface-id" data-ui-id="POP-QUIZ" data-kind="popup" title="UI surface ID: Quiz question editor popup">POP-QUIZ</span></h4>
     <div class="form-group">
       <label class="form-label">Question Text <span class="required">*</span></label>
       <input class="form-input" id="edit-quiz-question-text" placeholder="e.g. What is 1/2 + 1/4?">
@@ -966,8 +1118,9 @@
     </div>
   </div>
 
-  <div class="confirm-overlay" id="confirm-overlay" style="display:none">
+  <div class="confirm-overlay" id="confirm-overlay" data-ui-id="POP-CONFIRM" style="display:none">
     <div class="confirm-box">
+      <div class="confirm-head"><span class="ui-surface-id" data-ui-id="POP-CONFIRM" data-kind="popup" title="UI surface ID: Confirmation popup">POP-CONFIRM</span></div>
       <div class="confirm-message" id="confirm-message"></div>
       <div class="confirm-actions">
         <button class="btn btn-outline" id="btn-confirm-no">Cancel</button>

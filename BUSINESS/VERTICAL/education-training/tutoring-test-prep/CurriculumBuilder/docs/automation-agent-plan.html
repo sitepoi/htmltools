@@ -161,20 +161,20 @@
   <header class="hero">
     <p class="eyebrow">Curriculum Builder - planning document</p>
     <h1>Curriculum Automation Agent</h1>
-    <p class="subtitle">A two-stage, resumable AI workflow that turns reference documents into a fully owned Course Pack, then turns that Course Pack and a Lesson Blueprint into Study Content, presentations, flashcards, quizzes and interactive apps.</p>
+    <p class="subtitle">A two-stage, resumable AI workflow that turns reference documents into a fully owned Course Pack, then turns that Course Pack and a Lesson Blueprint into Study Content, presentations, flashcards and quizzes. Optional output types, such as interactive apps, are added later without lowering the current readiness score.</p>
     <div class="meta">
-      <span class="pill green">Version 1.2</span>
-      <span class="pill">2026-12-12</span>
-      <span class="pill amber">OCR fix implemented - awaiting verification</span>
-      <span class="pill blue">SSOT v3.29</span>
-      <span class="pill red">Capability 37% - unattended 0%</span>
+      <span class="pill green">Version 1.37</span>
+      <span class="pill">2026-12-14</span>
+      <span class="pill amber">Auto-split MVP implemented - review required</span>
+      <span class="pill blue">SSOT v3.63</span>
+      <span class="pill red">Content 82% - unattended 0%</span>
       <span class="pill">Owner: Curriculum Builder</span>
     </div>
     <div class="summary-grid">
       <div class="summary-card"><div class="summary-big">2</div><div class="summary-label">Major stages: ownership, then courseware</div></div>
       <div class="summary-card"><div class="summary-big">10</div><div class="summary-label">Pipeline stages with checkpoints</div></div>
       <div class="summary-card"><div class="summary-big">5</div><div class="summary-label">Mandatory human decisions</div></div>
-      <div class="summary-card"><div class="summary-big">5</div><div class="summary-label">Student-facing output types</div></div>
+      <div class="summary-card"><div class="summary-big">4</div><div class="summary-label">Current output types; optional extensions tracked separately</div></div>
       <div class="summary-card"><div class="summary-big">1</div><div class="summary-label">Run report that shows every broken step</div></div>
     </div>
   </header>
@@ -182,59 +182,101 @@
   <section class="readiness" id="readiness" aria-labelledby="readiness-title">
     <div class="readiness-head">
       <div>
-        <p class="eyebrow">Readiness report - 2026-12-12</p>
+        <p class="eyebrow">Readiness report - 2026-12-14</p>
         <h2 id="readiness-title">Full-flow readiness</h2>
-        <p class="readiness-lead"><strong>The previous 0% measured unattended automation, not the whole product.</strong> Stage 2 already works: Study Content, Presentation, Flashcards and Quiz can be generated one by one or in bulk for the whole curriculum, a section, a lesson or a single feature, with filled fields skipped and a material gate. The main gap is Stage 1: turning reference documents into an owned Course Pack. This report now separates end-to-end capability from unattended automation.</p>
+        <p class="readiness-lead"><strong>This score measures content creation with the features that exist today.</strong> Stage 2 already works: Study Content, Presentation, Flashcards and Quiz can be generated one by one or in bulk for the whole curriculum, a section, a lesson or a single feature, with filled fields skipped and a material gate. The part-source batch now turns every split part into our own generated document with pictures, text extraction and a visible readiness score. Optional output types, including the Interactive App, are not requirements and do not lower this score. Stage 1 still lacks the frozen Course Pack and persistent run, so unattended automation remains 0%.</p>
       </div>
       <div class="readiness-badge">
-        <span class="readiness-badge-value">37%</span>
-        <span class="readiness-badge-label">end-to-end capability</span>
+        <span class="readiness-badge-value">82%</span>
+        <span class="readiness-badge-label">content creation readiness</span>
       </div>
     </div>
 
     <div class="readiness-grid">
-      <div class="readiness-card"><div class="readiness-number">37%</div><div class="readiness-title">End-to-end capability</div><div class="readiness-note">What the tool can do today with a human clicking. Includes the working bulk generators.</div></div>
-      <div class="readiness-card"><div class="readiness-number">35%</div><div class="readiness-title">Stage 1 ownership</div><div class="readiness-note">Reference documents to owned material. This is the main gap.</div></div>
-      <div class="readiness-card"><div class="readiness-number">80%</div><div class="readiness-title">Stage 2 output generation</div><div class="readiness-note">4 of 5 outputs, all bulk scopes, skip-filled and material gate. Missing the app.</div></div>
-      <div class="readiness-card"><div class="readiness-number">0%</div><div class="readiness-title">Unattended automation</div><div class="readiness-note">No persistent run, checkpoint, inbox or report yet.</div></div>
+      <div class="readiness-card"><div class="readiness-number">82%</div><div class="readiness-title">Content creation readiness</div><div class="readiness-note">Existing features only. Manual, bulk and part-source batch paths are counted.</div></div>
+      <div class="readiness-card"><div class="readiness-number">79%</div><div class="readiness-title">Stage 1 ownership</div><div class="readiness-note">Reference documents to owned material. The sequential source batch is the latest gain.</div></div>
+      <div class="readiness-card"><div class="readiness-number">100%</div><div class="readiness-title">Existing output generation</div><div class="readiness-note">Study Content, Presentation, Flashcards and Quiz at every scope.</div></div>
+      <div class="readiness-card"><div class="readiness-number">0%</div><div class="readiness-title">Unattended automation</div><div class="readiness-note">The bulk run is manual-triggered and in-memory, not a persistent run.</div></div>
+    </div>
+
+    <div class="callout info">
+      <strong>Live curriculum readiness in the tool</strong>
+      The Curriculum Builder application now has a <strong>📊 Readiness</strong> main tab for one curriculum. It computes three 0-100 scores from the current record: Lesson Brief preparation (reference split, Lesson Briefs created, attachment to lessons and ready-material coverage), Real Training Content preparation (course setup, Study Content, Presentation, Flashcards and Quiz) and Overall readiness (50/50 average). It also shows the remaining blockers, a per-lesson matrix, the full Self-Paced Education handoff contract and the Terms glossary at the bottom. This is a different question from the 82% product capability score above: it tells the author whether the selected curriculum itself is ready for a student to start (D-CB-97, C-73, C-74).
+    </div>
+
+    <div class="callout info">
+      <strong>Terms and the planned from-scratch Lesson Brief path</strong>
+      The generated starting HTML document is now called a <strong>Lesson Brief</strong> (formerly source document, generated HTML source or Our Document); Reference Document, Reference Part, Real Training Content and Optional Extras complete the vocabulary (D-CB-98, C-74). A planned feature will create a Lesson Brief from scratch with AI from a lesson title, Table of Contents or topic notes when no Reference Document exists; it is T-83 (D-CB-99) and is not implemented yet, so it is not counted in the 82% score above.
     </div>
 
     <div class="callout">
-      <strong>Working today and counted in the 37%</strong>
-      Reference upload, page count, splitting, focus notes and send-parts-to-lessons; Studio rewrite; picture capture, generation and acceptance; Study Content, Presentation, Flashcards and Quiz through a single feature or bulk generation for the curriculum, a section or a lesson; skip already-filled fields; the material gate; and saving the generated lesson documents. These are real capabilities, not placeholders.
+      <strong>Working today and counted in the 82%</strong>
+      Reference upload, page count, one-at-a-time splitting with live progress, focus notes and send-parts-to-lessons; Studio rewrite; picture capture, generation and acceptance; the part-source batch that turns one part or every part into our own generated document with the label <em>Generated from this source</em>; Study Content, Presentation, Flashcards and Quiz through a single feature or bulk generation for the curriculum, a section or a lesson; skip already-filled fields; the material gate; and saving the generated lesson documents. These are real capabilities, not placeholders.
+    </div>
+    <div class="callout info">
+      <strong>Implemented in build 2026-12-13-11: Auto-split MVP, separate create-lessons process, split reset and owned names</strong>
+      The reference tab has one-click Auto-split for every document with no parts. The single-document splitter also has <strong>Auto-split this document</strong> with its own review panel and decision log, so one document can be tested without running the whole library. Both entry points read the text layer only, skip scans without full-page OCR, send page evidence to the AI, apply the weighted deterministic plan, and require manual approval before creating any part. The review states when analysis is complete and that no file exists yet, previews each proposed page range, and gives every part an Include checkbox; Skip whole document always means the whole PDF. Parts longer than <code>recommendedMaxPagesPerPart</code> (default 12) are split only when both pieces keep <code>recommendedMinPagesPerPart</code> (default 6): 16 pages may become 8+8, while 13 pages will not become 8+5. The split uses a safe AI sub-topic boundary; a strong heading/topic break is only a fallback when the AI did not evaluate the page, and an AI <code>subtopicStart=false</code> is a veto. The review is one grouped list: chapter, then lesson, then part rows with inline green page squares; skipped pages are grouped by reason and filters switch between All, Used parts and Skipped pages. Every split preview, including the Parts list 👁, opens the same wide two-pane viewer with a fixed thumbnail rail on the left, a large page area on the right and a loading state while the document bytes arrive. Split pieces keep a shared marker. The whole review state (ranges, include ticks, approvals, labels and log) is saved as <code>pendingSplitPlan</code> on the reference object, so a reload restores the review without re-analysis and without creating pending files; Auto-split all leaves a saved review untouched. One part, selected parts or all pending parts can be approved; a partial approval keeps the rest in review, and Finish document closes without creating them. Printed chapter/unit titles are recorded around the lessons, and adjacent parts below <code>minPagesPerPart</code> are merged before review. The reviewer can tick adjacent pending parts and use <strong>Merge selected</strong> to make one lesson. Approved parts carry their chapter, lesson and heading labels. Chapter/lesson creation is a separate process: <strong>🏗 Create lessons</strong> in the Reference header (or the per-document <strong>🏗 Lessons</strong> shortcut) opens its own panel, previews the detected chapters/lessons/parts, and on one explicit action creates or reuses sections and lessons and links every stored part PDF. Existing titles and URLs are reused, so a retry cannot duplicate the curriculum. Every document with a saved split review or parts also has <strong>♻️ Reset</strong>: it clears the saved review, part records and ignored-page decisions, deletes unused part files, keeps part files already used by lessons, and leaves the original PDF and curriculum tree untouched, so Auto-split can run again from a clean state. Stop run stops the remaining documents but keeps already created parts. A non-breakable subject stays whole and is marked for review. Text extraction reports page progress and yields between pages so a large book does not freeze the UI. The log records AI evidence, signal values, scores and final decisions. The rules are editable as JSON in Settings and saved per curriculum. Real-document tuning is still required; this is an MVP, not a fully unattended splitter.
+    </div>
+    <div class="callout info">
+      <strong>Owned chapter and lesson names (build 2026-12-13-11)</strong>
+      The separate create-lessons process no longer copies the reference chapter and lesson labels. It asks the AI for a fresh focus for every chapter and lesson, rejects a title that equals any source chapter or lesson title (or a long shared fragment), and uses neutral fallback names that also avoid the source wording when the AI is offline or its answer is invalid. The source and owned labels are stored separately on each part, so later runs reuse the owned names without another AI call. Chapters and lessons left with a source title by an earlier run are renamed in place when Create runs, not duplicated. Created sections and lessons carry the source document id, so identical generic names from two documents get separate suffixed sections instead of being merged. <strong>✨ Regenerate owned names</strong> reruns only the naming step; the creation action remains a separate explicit step.
+    </div>
+    <div class="callout info">
+      <strong>UI surface IDs (build 2026-12-13-12)</strong>
+      Every drawer, popup and process panel now shows a short stable ID in its top-right header. Drawers use <code>DRW-</code>, popups <code>POP-</code>, and inline panels <code>PANEL-</code>. Examples: <code>DRW-STUDIO</code> is the Document Studio process drawer, <code>DRW-SPLIT</code> is the reference splitter, <code>POP-PAGERANGE</code> is the split range preview, <code>PANEL-CREATE</code> is the create chapters/lessons panel, and <code>PANEL-AUDIT</code> is the split audit. The full catalog is in SSOT section 4.1.
+    </div>
+    <div class="callout info">
+      <strong>Pre-approval split audit (build 2026-12-13-13)</strong>
+      <code>🩺 Audit splits</code> now runs while the Auto-split review is open. It audits the proposed ranges, coverage, overlaps, ignored pages, part length and split groups before any part file exists, so the reviewer can decide whether to approve, fix or reject the plan. Proposed parts are marked <code>pending</code> rather than failed for a missing file. After approval/creation, the same audit verifies the stored PDF page counts. It is blocked only while Auto-split is actively busy creating or uploading parts.
+    </div>
+    <div class="callout info">
+      <strong>Audit-guided repair and Not a lesson (build 2026-12-13-14)</strong>
+      A FAIL report now offers one <strong>🛠 Repair with AI</strong> control: <em>Failed ranges only</em> keeps good parts and rebuilds failed proposed parts, whole failed split groups and uncovered pages; <em>Whole document</em> reruns Auto-split with the audit findings in the AI prompt. The report findings travel automatically, so the reviewer never copies them. A failed split group is rebuilt as a whole, AI replacement ranges are validated, and missing AI gaps get safe fallback ranges. Created parts are never removed by targeted repair. In the ordinary review, every proposed part has a quiet <strong>🚫 Not a lesson</strong> action that moves its pages to skipped ranges. The audit also expands saved <code>{first,last}</code> ignored ranges, so front/back matter no longer appears as false uncovered pages.
+    </div>
+    <div class="callout info">
+      <strong>Bulk approval and quieter console (build 2026-12-13-15)</strong>
+      The Auto-split review action bar now sits above the chapter/lesson list, so <strong>✅ Approve all</strong> is visible without scrolling. It approves only pending parts whose Include checkbox is still ticked; an unchecked proposal is never created by the bulk action, and the count follows the ticks. Auto-split and Create-lessons decision lines stay in their on-screen logs instead of being mirrored line-by-line into the browser console. Boot/OCR path details and value-guardian progress are developer-only; actionable warnings and errors still reach the console. <strong>Stop remaining (N)</strong> appears only when Auto-split has unprocessed documents after the current one; a single-document review has no redundant Stop run.
+    </div>
+    <div class="callout info">
+      <strong>Responsive bulk approval and truthful page counts (build 2026-12-13-17)</strong>
+      Bulk approval now cuts, uploads and attributes one page range at a time, yielding between operations so the page keeps painting. A live <strong>Part X of N</strong> panel shows the current page range, the stage and a progress bar; a failed range is collected and the remaining ranges still run. Every uploaded part is added to the document immediately, so the <strong>Used</strong> chip follows the real files. <strong>Available</strong> now means pages that are neither used nor ignored; a used page can still be selected from <strong>All</strong> or <strong>Used</strong> when it deliberately belongs to two lessons.
+    </div>
+    <div class="callout info">
+      <strong>One part or all parts: generate our own source document (build 2026-12-13-17)</strong>
+      Each part now has <strong>✨ Generate source</strong> (or <strong>✨ Regenerate</strong>) and the parts header has <strong>✨ Generate all parts</strong>. The automation reuses the existing picture detector (AI vision when available, local PDF.js as the fallback), reads the part text and runs the existing HTML generator. The batch skips parts that already have a generated document, shows a per-part progress panel, offers <strong>⏹ Stop after this part</strong>, and ends with a <strong>Source readiness</strong> percentage equal to generated parts divided by all parts. The stored document carries the label <strong>Generated from this source</strong>; ⚙ still opens the manual Studio. One failed part never stops the rest of the batch.
+    </div>
+    <div class="callout info">
+      <strong>Implemented in build 2026-12-13-7: read-only split audit</strong>
+      A separate <strong>🩺 Audit splits</strong> process checks the stored parts after splitting and never writes, cuts, deletes or re-uploads. It reports SUCCESS/FAIL per part, per document and overall, plus a <code>CONTINUE</code> / <code>STOP_AND_RE_SPLIT</code> decision for automation. Checks: page-range validity, coverage and gaps, overlaps, ignored pages, actual part PDF page count, split-group completeness and recommended min/max warnings. Split-group markers are stored with the parts so the audit survives a reload. Full automation can call <code>window.curriculumBuilderSplitAudit(onDone)</code> silently and use <code>report.overallDecision</code>; the audit itself remains read-only.
     </div>
 
-    <h3>Readiness by pipeline stage</h3>
+    <h3>Content creation readiness by capability</h3>
     <div class="table-wrap">
       <table class="readiness-table">
-        <tr><th>Stage</th><th>What exists today</th><th>Score</th><th>Main gap</th></tr>
-        <tr><td>1. Intake map</td><td>Upload, page count, page split and document roles.</td><td>40%<div class="readiness-bar"><span style="width:40%"></span></div></td><td>No AI document map, TOC or page-role detection.</td></tr>
-        <tr><td>2. Part plan</td><td>Manual splitting, focus notes and send to lessons.</td><td>10%<div class="readiness-bar"><span style="width:10%"></span></div></td><td>No page-to-lesson plan, gap detection or cost estimate.</td></tr>
-        <tr><td>3. Extract</td><td>Page text, picture capture and crop, OCR paths, notes and captions.</td><td>55%<div class="readiness-bar"><span style="width:55%"></span></div></td><td>The two-bubble case is open; OCR result is pending; no Course Pack.</td></tr>
-        <tr><td>4. Recreate media</td><td>Generate, regenerate, accept and upload pictures.</td><td>50%<div class="readiness-bar"><span style="width:50%"></span></div></td><td>No hard owned-media gate and no media provenance.</td></tr>
-        <tr><td>5. Rewrite and QA</td><td>Studio rewrite, rephrasing contract and per-document similarity report.</td><td>55%<div class="readiness-bar"><span style="width:55%"></span></div></td><td>No structured pack, coverage map or automatic retry.</td></tr>
-        <tr><td>6. Freeze Course Pack</td><td>Nothing yet.</td><td>0%<div class="readiness-bar"><span style="width:0%"></span></div></td><td>The owned, versioned Course Pack does not exist.</td></tr>
-        <tr><td>7. Lesson Blueprint</td><td>The generators read the lesson material.</td><td>10%<div class="readiness-bar"><span style="width:10%"></span></div></td><td>No shared blueprint across the five outputs.</td></tr>
-        <tr><td>8. Generate outputs</td><td>Study Content, Presentation, Flashcards and Quiz; all scopes; skip-filled; material gate.</td><td>80%<div class="readiness-bar"><span style="width:80%"></span></div></td><td>No Interactive App and no shared media catalog.</td></tr>
-        <tr><td>9. QA and gates</td><td>Material gate and per-document checks.</td><td>30%<div class="readiness-bar"><span style="width:30%"></span></div></td><td>No run-level QA, answer-key check or accessibility gate.</td></tr>
-        <tr><td>10. Publish and report</td><td>Generated lesson documents and status chips.</td><td>40%<div class="readiness-bar"><span style="width:40%"></span></div></td><td>No run report, exception inbox or cost report.</td></tr>
-        <tr><td><strong>Average</strong></td><td><strong>Ten pipeline stages</strong></td><td><strong>37%</strong></td><td><strong>Stage 1 ownership is the largest gap.</strong></td></tr>
+        <tr><th>Capability area</th><th>What exists today</th><th>Score</th><th>Main gap</th></tr>
+        <tr><td>1. Reference intake and manual mapping</td><td>Upload, page count, split, focus notes, send parts to lessons, document roles.</td><td>80%<div class="readiness-bar"><span style="width:80%"></span></div></td><td>No AI page-to-lesson plan, gap detection or cost estimate.</td></tr>
+        <tr><td>2. Extraction and picture text</td><td>Page text, picture capture and crop, notes, captions, the external OCR core, and the part-source batch that runs picture detection, text reading and generation in one visible pass.</td><td>70%<div class="readiness-bar"><span style="width:70%"></span></div></td><td>The two-bubble case is open and the OCR result is still pending.</td></tr>
+        <tr><td>3. Owned media creation</td><td>Generate, regenerate, accept and upload pictures.</td><td>80%<div class="readiness-bar"><span style="width:80%"></span></div></td><td>No hard owned-media gate and no media provenance record.</td></tr>
+        <tr><td>4. Rewrite and QA</td><td>Studio rewrite, rephrasing contract and per-document similarity report.</td><td>85%<div class="readiness-bar"><span style="width:85%"></span></div></td><td>No structured pack, coverage map or automatic retry.</td></tr>
+        <tr><td>5. Existing four outputs</td><td>Study Content, Presentation, Flashcards and Quiz; all bulk scopes; skip-filled; material gate.</td><td>100%<div class="readiness-bar"><span style="width:100%"></span></div></td><td>None for the current feature set. The optional app is excluded.</td></tr>
+        <tr><td>6. Save, publish and reporting</td><td>Generated lesson documents, save flow and status chips; each uploaded part is attributed immediately and a source-readiness score closes the batch.</td><td>75%<div class="readiness-bar"><span style="width:75%"></span></div></td><td>No run report, exception inbox or cost report.</td></tr>
+        <tr><td><strong>Average</strong></td><td><strong>Six existing capability areas</strong></td><td><strong>82%</strong></td><td><strong>Stage 1 extraction and ownership are the main gaps.</strong></td></tr>
       </table>
     </div>
 
     <h3>How the percentages are calculated</h3>
     <div class="readiness-methods">
-      <div class="readiness-method"><strong>End-to-end capability</strong><span>The average of the ten pipeline-stage scores. Each stage is judged on what exists and works today with a human clicking. This is the 37%, and it includes the working Stage 2 bulk generators.</span></div>
-      <div class="readiness-method"><strong>Unattended automation</strong><span>A phase gate counts only when a persistent run can pass it without a human. This is the 0%, because the run layer, Course Pack and exception inbox do not exist yet.</span></div>
+      <div class="readiness-method"><strong>Content creation readiness</strong><span>The average of the six capability areas above. Each area is judged on what exists and works today with a human clicking. Existing four outputs score 100%. Optional output types are outside this score.</span></div>
+      <div class="readiness-method"><strong>Unattended automation</strong><span>Counts only phases that a persistent run can pass without a human. This is 0% because the run layer, Course Pack and exception inbox do not exist yet. The current bulk loop is not a persistent run.</span></div>
       <div class="readiness-method"><strong>Program tasks</strong><span>Flow verified is acceptance-tested tasks divided by 29. Flow implemented counts tasks with an implementation present, even unverified. Current: 0 verified and 1 implemented, which is 0% and 3%.</span></div>
     </div>
     <div class="callout info">
-      <strong>Why there are two numbers, not one</strong>
-      Stage 2 can already generate four outputs in bulk, but no component can start from reference documents and run the whole pipeline unattended. The 37% is what exists; the 0% is what can run without a human. The program raises the second number without losing the first.
+      <strong>What is not counted</strong>
+      The Interactive App and any future output type are extensions, not requirements for the current score. They will be added to the scorecard only when they are approved as part of a release. Adding one later creates a new baseline for that feature; it does not retroactively lower today's 82%.
     </div>
     <div class="callout info">
       <strong>How the numbers move</strong>
-      The capability score is reviewed when a stage capability changes, not after every task. Passing T-25 adds evidence to the Extract stage; passing T-24 raises the same stage further. The unattended score stays 0% until the persistent run exists (P1) and Stage 1 can freeze a Course Pack (P2 and P3). It reaches 100% only when all seven phase gates pass. The largest capability gains come from the Course Pack, the owned-media gate, the shared blueprint and the run layer, because Stage 2 generation already provides most of the existing value.
+      The content score changes when a capability area changes. Passing T-25 improves extraction; passing T-24 improves extraction further. The unattended score stays 0% until the persistent run exists (P1) and Stage 1 can freeze a Course Pack (P2 and P3). It reaches 100% only when all seven phase gates pass.
     </div>
 
     <h3>Blocking report</h3>
@@ -243,7 +285,7 @@
         <tr><th>ID</th><th>Blocker</th><th>Current state</th><th>Proof needed to clear it</th></tr>
         <tr><td><strong>T-24</strong></td><td>Two speech bubbles merge into one text block</td><td><span class="gate open">OPEN</span> The real page still shows interleaved bubble text. No failing fixture has been captured.</td><td>Layout evidence report: two separate inside blocks, three option notes and no body text. Then TP-15 passes.</td></tr>
         <tr><td><strong>T-25</strong></td><td>Scan OCR blocked by the iframe CSP</td><td><span class="gate waiting">CONFIG CONFIRMED - RESULT PENDING</span> The 2026-12-12 runtime log resolves <code>core</code> to the external <code>tesseract-core-simd.js</code>, so the host fix reached the frame. The WASM load and text result are not recorded yet.</td><td>Same-origin <code>tesseract-core-simd.wasm</code> returns 200, the language file returns 200, no <code>data:</code> CSP error, and recognized text is non-empty. Then TP-18 passes.</td></tr>
-        <tr><td><strong>P1 - P6</strong></td><td>No persistent run, Course Pack, shared blueprint, app generator, inbox or run report. The existing bulk generators are not a persistent run layer.</td><td><span class="gate not-started">NOT STARTED</span></td><td>Each phase exit gate in section 13 must pass in order.</td></tr>
+        <tr><td><strong>P1 - P6</strong></td><td>No persistent run, Course Pack, shared blueprint, exception inbox or run report. The existing bulk generators are not a persistent run layer. Optional output types are outside this score.</td><td><span class="gate not-started">NOT STARTED</span></td><td>Each phase exit gate in section 13 must pass in order.</td></tr>
       </table>
     </div>
 
@@ -276,7 +318,7 @@
       <strong>If the log still shows <code>tesseract-core-simd.wasm.js</code></strong>
       The host <code>ocrCorePath</code> is still empty or still points at the embedded core. The external split core did not reach the frame. Check the boot log first, then the CMS field settings; do not widen the CSP to <code>data:</code> as a workaround.
     </div>
-    <p class="muted">Passing T-25 adds evidence to the Extract stage and moves flow verified to 3%. It does not create unattended readiness while P0 is open and the run layer does not exist. Send the console excerpt and result so the stage score, task status, SSOT and this report can be updated together.</p>
+    <p class="muted">Passing T-25 adds evidence to the extraction capability area and moves flow verified to 3%. It does not create unattended readiness while P0 is open and the run layer does not exist. Send the console excerpt and result so the capability score, task status, SSOT and this report can be updated together.</p>
   </section>
 
   <nav class="toc" aria-label="Table of contents">
@@ -322,7 +364,7 @@
       <li>One approved part plan that maps source pages to lessons and lists every expected picture, text block and missing section.</li>
       <li>One Course Pack per reference part: sanitized HTML, section outline, exact plain text, media manifest with our owned images, captions, notes, inside text, alt text, QA scores and provenance.</li>
       <li>One Lesson Blueprint per lesson: objectives, key concepts, outline, media catalog, examples, glossary, assessment plan and duration.</li>
-      <li>All selected lesson outputs: Study Content, Presentation, Flashcards, Quiz and Interactive App, each generated from the same blueprint and checked against the same source map.</li>
+      <li>All approved lesson outputs. The current approved set is Study Content, Presentation, Flashcards and Quiz. The Interactive App and other output types are optional extensions; each is added to the scorecard when it is approved for a release.</li>
       <li>A run report that shows what was generated, what was skipped, what needs a human, what it cost and how to resume or retry any failed step.</li>
     </ol>
     <p>The target operating mode is <strong>exception-based automation</strong>: the normal path runs without a human, and the interface brings a human only the items where confidence is low, the similarity score is high, an image cannot be recreated, a source right is unconfirmed or the final publish policy requires approval.</p>
@@ -374,7 +416,7 @@
       <div class="flow-side">
         <h3>Stage 2 - Build the courseware</h3>
         <div class="flow-step"><span class="flow-num">7</span><div><strong>Lesson Blueprint</strong><span>Combine the linked Course Packs into objectives, concepts, outline, media catalog and assessment plan.</span></div></div>
-        <div class="flow-step"><span class="flow-num">8</span><div><strong>Generate outputs</strong><span>Study Content, Presentation, Flashcards, Quiz and Interactive App from the same blueprint.</span></div></div>
+        <div class="flow-step"><span class="flow-num">8</span><div><strong>Generate outputs</strong><span>Study Content, Presentation, Flashcards and Quiz from the same blueprint. Optional extensions such as the Interactive App are added later.</span></div></div>
         <div class="flow-step"><span class="flow-num">9</span><div><strong>QA and gates</strong><span>Schema, completeness, link, answer key, accessibility and content checks. Exceptions go to the inbox.</span></div></div>
         <div class="flow-step"><span class="flow-num">10</span><div><strong>Publish and report</strong><span>Write lesson documents and curriculum state, then produce the run report and readiness badges.</span></div></div>
         <div class="flow-step"><span class="flow-num">+</span><div><strong>Run layer</strong><span>State, checkpoints, retries, rate limits, budget, lock, resume, cancel and event log around every step.</span></div></div>
@@ -448,6 +490,53 @@
         <tr><td>9. Publish</td><td>Write approved outputs to lesson documents and curriculum, update readiness and audit.</td><td>Published lesson</td><td>Publish approval by policy; always for red QA or rights flags.</td><td>No partial publish; failed writes remain staged and retryable.</td></tr>
         <tr><td>10. Report</td><td>Summarize counts, cost, interventions, failures and artifact links.</td><td>RunReport</td><td>Human reads the report and closes the run.</td><td>Export JSON/CSV; keep the run resumable.</td></tr>
       </table>
+    </div>
+    <h3>7.1 One operation, two entry points</h3>
+    <p>Every content operation is a named function with one input contract and one result contract. The manual button and the run orchestrator both call that function. The orchestrator adds checkpoint, retry, progress and reporting around it; it must never call a second implementation.</p>
+    <ul>
+      <li>Same input and same operation version produce the same artifact or the same typed error code.</li>
+      <li>No source-specific branch inside the operation: it must not know whether the caller is manual or automatic.</li>
+      <li>The manual UI and the automation report read the same result object, so a failure has the same code and message in both places.</li>
+      <li><strong>Stage 2 already follows this pattern.</strong> The four feature buttons call the same generator functions as the bulk run. Bulk adds lesson selection, skip-filled, sequencing and progress; it does not duplicate the generation.</li>
+      <li><strong>Stage 1 must follow the same rule.</strong> Intake, split, plan, extract, media, rewrite and freeze are shared operations. Do not create <code>...ForAutomation</code> duplicates.</li>
+      <li><strong>T-51 is the parity gate.</strong> Run each fixture through the manual entry point and the orchestrator, then compare the artifact checksum or the typed error.</li>
+    </ul>
+    <h3>7.2 Intentional differences around the operation</h3>
+    <ul>
+      <li>Bulk generation skips a feature that already has content; manual generation replaces it after confirmation. This is a selection policy, not a second generator.</li>
+      <li>The orchestrator records attempts, cost and checkpoints. The manual button shows a toast and leaves the editor state. The operation itself is the same.</li>
+      <li>A failure is stored as the same error code whether it came from the button or the run; only the presentation differs.</li>
+      <li><strong>Known duplication to remove:</strong> both entry points evaluate the material gate before the generator calls <code>beginLessonGeneration</code>, which evaluates it again. They use the same status functions, so results agree today, but the preflight should return one shared result object. This belongs to T-26 and the T-51 parity gate, and it is not a second generator.</li>
+    </ul>
+    <h3>7.3 How the automation scores a part and its page range</h3>
+    <p>Good splitting is not a single AI guess. The automation builds a page map first, proposes candidate boundaries, scores every candidate part on three separate axes, then chooses the best complete sequence with deterministic rules. The model may propose a boundary, but code decides whether the plan is valid.</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>Score</th><th>What it answers</th><th>Main signals</th><th>Initial weight</th></tr>
+        <tr><td><strong>Boundary score</strong></td><td>Is this the right start and end page?</td><td>TOC entry matches the printed page, heading or numbering at the top of the page, lesson-title match, topic shift from the previous page, clean page break, no cut inside a figure, table or exercise block.</td><td>45%</td></tr>
+        <tr><td><strong>Part quality score</strong></td><td>Is the part coherent and usable?</td><td>Page-to-page cohesion, size inside the allowed range, complete objective and body, exercise set not orphaned, media density manageable, no blank or repeated pages.</td><td>25%</td></tr>
+        <tr><td><strong>Lesson alignment score</strong></td><td>Does this part belong to this lesson?</td><td>Lesson title and keyword overlap, objective match, position in the curriculum order, prerequisite consistency, one lesson not duplicated across unrelated parts.</td><td>30%</td></tr>
+      </table>
+    </div>
+    <p>The combined confidence is a weighted average of the three scores. Initial weights are examples and must be tuned on real documents. Thresholds:</p>
+    <ul>
+      <li><strong>High confidence, 0.85 or more:</strong> can auto-approve in auto mode only when page coverage is complete, no page is duplicated and every lesson is covered or explicitly marked uncovered.</li>
+      <li><strong>Medium confidence, 0.65 to 0.85:</strong> proposed in assisted mode; the human approves or adjusts the range.</li>
+      <li><strong>Low confidence, below 0.65:</strong> mandatory review. Show the candidate alternatives and the exact reason.</li>
+      <li><strong>Hard review triggers:</strong> a page is unassigned, two parts overlap, a lesson is uncovered, a cut falls inside a figure or exercise block, or the source is a scan with weak OCR. These force review even when the numeric score is high.</li>
+      <li><strong>First document run:</strong> always review the plan, even when every part is high confidence.</li>
+    </ul>
+    <p><strong>Sequence selection, not one part at a time.</strong> The plan is chosen as a whole. Candidate boundaries are page starts; a deterministic search maximizes the total part score with penalties for gaps, overlaps, tiny parts, oversized parts, broken exercise sets, lesson-order conflicts and duplicate coverage. Every page must end up assigned to exactly one part or explicitly ignored with a reason. A lesson may own several consecutive subparts; a part may not silently cover two lessons without a review item.</p>
+    <p><strong>What the model may and may not do.</strong> The model can read page summaries and propose semantic boundaries, titles and lesson matches. Code maps every proposal to real page indices, validates the printed page offset, checks coverage and rejects impossible ranges. The model never writes a page number that the map cannot verify.</p>
+    <p><strong>What the human sees.</strong> The plan table shows the lesson, start page, end page, proposed title, confidence, rationale bullets and gaps. Page thumbnails show the proposed ranges with drag handles. The human can split, merge, move a boundary, reassign a lesson, mark pages ignored with a reason, or accept the plan. A manual edit creates a new plan version and becomes a correction record.</p>
+    <p><strong>How corrections improve the next plan.</strong> Approved plans and human edits are stored with the source fingerprint. Boundary shifts, merges, splits, ignored pages and lesson reassignments become examples for the same document family or publisher style. The system tracks boundary precision, coverage, human edit rate and confidence calibration. It does not learn globally from one document.</p>
+    <div class="callout info">
+      <strong>Example</strong>
+      A 120-page PDF has TOC entries at pages 12, 28 and 44 for three lessons. The plan proposes 12-27 with 0.93 confidence, 28-43 with 0.88 and 44-60 with 0.71 because the end of the last lesson has no clear heading. Pages 1-11 are front matter and are marked ignored; page 61 onward is an answer key and is attached or ignored with a reason. The human reviews only the last range, confirms page 60 and approves. No page is missing and no page is duplicated.
+    </div>
+    <div class="callout warn">
+      <strong>Equal chunks are a fallback, not a plan</strong>
+      The existing "Every N pages" splitter remains a manual fallback. Automation may use it only when no TOC, heading or lesson signal exists, and that plan always requires review. Equal page counts are not evidence of a good lesson boundary.
     </div>
   </section>
 
@@ -572,7 +661,7 @@
         <tr><td>P2 - Intake and plan</td><td>Document map, part plan, rights attestation and approval gate in shadow mode.</td><td>T-29, T-30, T-31, T-32</td><td>Two documents and four lessons produce an approved plan with gaps and cost, with no content writes.</td></tr>
         <tr><td>P3 - Course Pack and media</td><td>Frozen packs with owned media only.</td><td>T-33, T-34, T-35, T-36</td><td>Every picture in the pack is owned; zero reference image URLs; the two-bubble fixture passes.</td></tr>
         <tr><td>P4 - Rewrite and QA</td><td>Rewritten packs with similarity, coverage and exception handling.</td><td>T-37, T-38, T-39</td><td>A high-similarity pack retries once, then reaches the inbox with a readable diff.</td></tr>
-        <tr><td>P5 - Courseware</td><td>Extend the existing four bulk generators to read the shared blueprint, add the Interactive App, and connect publish.</td><td>T-40, T-41, T-42, T-43, T-44</td><td>All selected outputs come from one blueprint; no reference URL; the app runs in the sandbox.</td></tr>
+        <tr><td>P5 - Courseware</td><td>Extend the existing four bulk generators to read the shared blueprint and connect publish. T-43 adds the Interactive App only when it is approved as an extension.</td><td>T-40, T-41, T-42, T-44; T-43 optional</td><td>The four current outputs come from one blueprint; no reference URL; publish is connected. The optional app is not a gate.</td></tr>
         <tr><td>P6 - Orchestrate and report</td><td>Full resumable run with retries, rate limits, budget, review inbox and report.</td><td>T-45, T-46, T-47, T-48, T-49, T-50, T-51, T-52</td><td>End-to-end fixture passes including browser close, rate limit, budget pause, cancel and final report.</td></tr>
       </table>
     </div>
@@ -599,7 +688,7 @@
       <div class="table-wrap"><table class="task-table">
         <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
         <tr><td>T-29</td><td>Build the document intake map: page count, text/scan, TOC, headings, language and page roles.</td><td>DocumentMap cached by source hash.</td><td>A text PDF and a scan PDF both produce a correct map; low confidence is marked.</td></tr>
-        <tr><td>T-30</td><td>Propose part ranges and lesson alignment with confidence and rationale; detect gaps and duplicates.</td><td>PartPlan draft.</td><td>Two documents and four lessons produce a readable plan with every uncovered lesson listed.</td></tr>
+        <tr><td>T-30</td><td>Propose part ranges and lesson alignment with boundary, part-quality and alignment scores; detect gaps, duplicates and hard review triggers.</td><td>PartPlan draft with confidence, rationale, alternatives and coverage.</td><td>Two documents and four lessons produce a readable plan with every uncovered lesson listed and every page assigned or explicitly ignored.</td></tr>
         <tr><td>T-31</td><td>Add source rights attestation and the plan approval gate.</td><td>Approved, frozen PartPlan plus rights record.</td><td>No AI call before attestation; low-confidence plans cannot auto-start.</td></tr>
         <tr><td>T-32</td><td>Add the plan report and cost estimate.</td><td>Coverage, gaps, duplicate pages, expected characters and images.</td><td>The estimate is visible before start; a changed plan creates a new version.</td></tr>
       </table></div>
@@ -633,7 +722,7 @@
         <tr><td>T-40</td><td>Build the Lesson Blueprint from linked Course Packs: objectives, concepts, outline, media catalog, glossary, assessment plan and duration.</td><td>LessonBlueprint.</td><td>Every output can trace its facts and media to a pack; no PDF is read.</td></tr>
         <tr><td>T-41</td><td>Generate Study Content and Presentation from the blueprint; validate HTML structure and media.</td><td>Two LessonOutputs.</td><td>Both use the same blueprint version and owned media only.</td></tr>
         <tr><td>T-42</td><td>Generate Flashcards and Quiz from the blueprint; validate schema and answer keys.</td><td>Two LessonOutputs.</td><td>Answer keys and explanations pass schema checks; no source-only fact is added.</td></tr>
-        <tr><td>T-43</td><td>Add the Interactive App generator: spec, sandboxed HTML, accessibility and QA.</td><td>App LessonOutput.</td><td>The app runs in the sandbox with no external origin and no reference URL.</td></tr>
+        <tr><td>T-43</td><td>Optional extension: add the Interactive App generator with spec, sandboxed HTML, accessibility and QA. Not part of the current release gate.</td><td>App LessonOutput when approved.</td><td>When approved: the app runs in the sandbox with no external origin and no reference URL.</td></tr>
         <tr><td>T-44</td><td>Publish approved outputs to lesson documents and curriculum readiness; idempotent writes.</td><td>Published lesson and audit record.</td><td>No partial publish; a failed write is retryable; the lesson badge updates.</td></tr>
       </table></div>
     </div>
@@ -655,7 +744,7 @@
         <tr><th>ID</th><th>Task</th><th>Output</th><th>Human gate / acceptance</th></tr>
         <tr><td>T-49</td><td>Build the Review Inbox with artifact previews, diffs and decisions.</td><td>Needs-me queue with approve/retry/edit/replace/skip.</td><td>Every exception has an action and an audit record.</td></tr>
         <tr><td>T-50</td><td>Build the run reporting dashboard and export.</td><td>Stage board, item table, cost, interventions, broken steps, JSON/CSV.</td><td>The report answers what is done, waiting, failed and skipped.</td></tr>
-        <tr><td>T-51</td><td>Build the end-to-end fixture harness: text PDF, scan, two bubbles, comparison figure, high similarity, rate limit, browser close, cancel.</td><td>Automated acceptance suite.</td><td>Every fixture passes; every failure is explainable.</td></tr>
+        <tr><td>T-51</td><td>Build the end-to-end fixture harness: text PDF, scan, two bubbles, comparison figure, high similarity, rate limit, browser close, cancel, and manual-versus-automated parity.</td><td>Automated acceptance suite.</td><td>Every fixture passes or fails with the same artifact checksum or typed error through both entry points; no duplicate operation.</td></tr>
         <tr><td>T-52</td><td>Run shadow, assisted and auto modes on a real curriculum; tune thresholds and document the rollout.</td><td>Rollout report and updated SSOT.</td><td>No reference media or raw text reaches students; interventions are below the agreed target.</td></tr>
       </table></div>
     </div>
@@ -672,7 +761,7 @@
       <li><strong>TP-18 - Scan and CSP.</strong> A scan page OCRs with no CSP error. PASS if text reaches the pack; if the host blocks it, the run pauses with the exact host fix.</li>
       <li><strong>TP-19 - Browser close.</strong> Close the browser during Stage 1. Reopen and resume. PASS if the run continues at the checkpoint and does not duplicate a part.</li>
       <li><strong>TP-20 - Rate limit and budget.</strong> Force the image rate limit and the cost threshold. PASS if the run pauses, reports the wait/remaining budget and resumes without losing work.</li>
-      <li><strong>TP-21 - Stage 2 outputs.</strong> Generate all five outputs from one blueprint. PASS if none reads a PDF, none contains a reference URL, and the app runs in the sandbox.</li>
+      <li><strong>TP-21 - Stage 2 outputs.</strong> Generate the four current outputs from one blueprint. PASS if none reads a PDF and none contains a reference URL. The optional app is tested separately when approved.</li>
       <li><strong>TP-22 - Publish and report.</strong> Approve and publish a lesson. PASS if the lesson documents update once, the badges change and the final report matches the counts.</li>
       <li><strong>TP-23 - Cancel.</strong> Cancel during Stage 2. PASS if no partial publish occurs and completed artifacts remain resumable.</li>
       <li><strong>TP-24 - Modes.</strong> Run manual, assisted and auto policies on the same fixture. PASS if only the configured gates stop the run.</li>
@@ -686,7 +775,7 @@
       <li><strong>Q-05 - Default mode.</strong> Assisted or auto for the first real curriculum? Proposed default: assisted, with a measured path to auto.</li>
       <li><strong>Q-06 - Rights evidence.</strong> Who signs the source rights attestation, and what evidence is enough? Proposed default: curriculum owner, with a licence/permission note and scope.</li>
       <li><strong>Q-07 - Publish gate.</strong> Always human, first N lessons, or only red QA? Proposed default: human for the first curriculum, then red-QA-only.</li>
-      <li><strong>Q-08 - App scope.</strong> Is the Interactive App a first-release output or a later output? Proposed default: first-release contract, later visual polish.</li>
+      <li><strong>Q-08 - App scope. Resolved 2026-12-13.</strong> The Interactive App is a later optional extension, not a current release requirement, and it does not lower the 82% content readiness score. A new scorecard baseline is created when the app is approved.</li>
       <li><strong>Q-09 - Alignment threshold.</strong> What confidence allows an automatic part plan? Proposed default: 0.85 plus no missing lesson.</li>
       <li><strong>Q-10 - Similarity threshold.</strong> What score forces a human? Proposed default: configure per curriculum; no silent pass above the threshold.</li>
       <li><strong>Q-11 - Budget.</strong> What is the default per-run character and image budget? Proposed default: estimate first, cap at the curriculum policy, pause at 100 percent.</li>
@@ -731,7 +820,7 @@
 
   <div class="footer">
     <p>Planning document for the Curriculum Builder automation program. The decision register, task tracker, risks and open questions live in <a href="ssot.html">docs/ssot.html</a>. No runtime code was changed by this plan.</p>
-    <p>Version 1.2 - 2026-12-12 - SSOT v3.29.</p>
+    <p>Version 1.37 - 2026-12-14 - SSOT v3.63. Canonical terminology now calls the generated starting document a Lesson Brief (D-CB-98, C-74), the Readiness tab ends with the Terms glossary, and from-scratch Lesson Brief generation without a Reference Document is planned as T-83 (D-CB-99). The feature set counted in the capability scores is unchanged.</p>
   </div>
 
 </div>

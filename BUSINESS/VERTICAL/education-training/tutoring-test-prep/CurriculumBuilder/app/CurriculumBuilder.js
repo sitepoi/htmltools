@@ -1,4 +1,4 @@
-/* js build 2026-12-12-7 */
+/* js build 2026-12-14-10 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,10 +6,10 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-12-12-7';
+var TOOL_BUILD = '2026-12-14-10';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
-  console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
+  developerLog('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
   try {
     var channelPresent = (typeof tool !== 'undefined') && typeof tool.requestFileBinary === 'function';
     var bootBadge = document.getElementById('tool-build-badge');
@@ -101,8 +101,9 @@ var orphanedStorageFiles = [];   // files the host refused to delete: { url, lab
 var curriculumLanguage = '';     // language saved with the curriculum (default OCR language)
 var curriculumPictureDetection = '';   // '' = tool parameter | 'auto' | 'local' | 'vision'
 var curriculumVisionPageMaxSide = 0;   // 0 = tool parameter, else 600..4096 px
-var curriculumRephrasePrompt = '';     // '' = built-in default, else the author's own rephrasing rules
+var curriculumRephrasePrompt = '';     // '' = built-in default, else the author's own authoring rules (field name kept for CMS compatibility)
 var curriculumImagePrompt = '';        // '' = built-in default, else the author's own picture redraw rules
+var curriculumSplitRules = '';         // '' = built-in default, else the author's own PDF split rules
 var studioOcrLanguageOverride = ''; // per-document OCR language chosen in the Process drawer
 var editingSectionIdx = null;    // Index being edited in editingSectionParent
 var editingSectionParent = null; // Array that holds the section being edited (sections or a parent's children)
@@ -262,6 +263,27 @@ function byOrder(a, b) { return (a.order || 9999) - (b.order || 9999); }
 /** Check if lesson doc CRUD is available */
 function canUseLessonDocs() {
   return typeof tool.requestObjects === 'function';
+}
+
+/** The generated reference document is read inside the tool, not published.
+ *  Remove its table-of-contents navigation and every remaining anchor, keeping
+ *  the visible text. Returns { html, removedNavs, removedLinks }. */
+function stripGeneratedDocumentLinks(htmlText) {
+  var sourceText = String(htmlText || '');
+  if (!/<(nav|a)\b/i.test(sourceText)) {
+    return { html: sourceText, removedNavs: 0, removedLinks: 0 };
+  }
+  var removedNavs = 0;
+  var removedLinks = 0;
+  var withoutNavs = sourceText.replace(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, function() {
+    removedNavs++;
+    return '';
+  });
+  var withoutLinks = withoutNavs.replace(/<a\b[^>]*>([\s\S]*?)<\/a>/gi, function(matchText, innerHtml) {
+    removedLinks++;
+    return innerHtml;
+  });
+  return { html: withoutLinks, removedNavs: removedNavs, removedLinks: removedLinks };
 }
 
 /** Remove every inline data: image from HTML. Base64 blobs are NEVER saved.
@@ -3323,13 +3345,13 @@ function stopCurriculumValueGuardian() {
 function startCurriculumValueGuardian(reasonLabel) {
   if (curriculumGuardianTimer) return;
   curriculumGuardianStartedAt = Date.now();
-  console.warn('[CURRICULUM:GUARD] watching for the real CMS value · ' + reasonLabel);
+  developerLog('[CURRICULUM:GUARD] watching for the real CMS value · ' + reasonLabel);
   curriculumGuardianTimer = setInterval(function() {
     var waitedMs = Date.now() - curriculumGuardianStartedAt;
     var polledValue = readCurriculumValueFromCms();
     if (polledValue.hasSections) {
       stopCurriculumValueGuardian();
-      console.warn('[CURRICULUM:GUARD] the real value arrived after ' + waitedMs + ' ms - rendering it');
+      developerLog('[CURRICULUM:GUARD] the real value arrived after ' + waitedMs + ' ms - rendering it');
       loadCurriculum(polledValue.value);
       return;
     }
@@ -3385,7 +3407,7 @@ function loadCurriculum(val) {
   if (curriculumValue && curriculumValue.visionPageMaxSide !== undefined) {
     curriculumVisionPageMaxSide = normalizeVisionPageMaxSide(curriculumValue.visionPageMaxSide);
   }
-  // The rephrasing rules live with the curriculum: the code ships a default,
+  // The authoring rules live with the curriculum: the code ships a default,
   // the author can replace it in Settings.
   if (curriculumValue && typeof curriculumValue.rephrasePrompt === 'string') {
     curriculumRephrasePrompt = normalizeRephrasePrompt(curriculumValue.rephrasePrompt);
@@ -3393,8 +3415,12 @@ function loadCurriculum(val) {
   if (curriculumValue && typeof curriculumValue.imagePrompt === 'string') {
     curriculumImagePrompt = normalizeImageRegenPrompt(curriculumValue.imagePrompt);
   }
+  if (curriculumValue && typeof curriculumValue.splitRules === 'string') {
+    curriculumSplitRules = normalizeAutoSplitRulesText(curriculumValue.splitRules);
+  }
   syncRephrasePromptSettings();
   syncImagePromptSettings();
+  syncAutoSplitRulesSettings();
   syncStudioPictureDetectionControls();
   // GUARD: an empty value must NEVER wipe a curriculum that is already on
   // screen. Keep the screen and keep reading tool.getValue() instead.
@@ -3604,6 +3630,7 @@ function buildCurriculumValueForCms() {
   if (curriculumVisionPageMaxSide) curriculumValue.visionPageMaxSide = curriculumVisionPageMaxSide;
   if (curriculumRephrasePrompt) curriculumValue.rephrasePrompt = curriculumRephrasePrompt;
   if (curriculumImagePrompt) curriculumValue.imagePrompt = curriculumImagePrompt;
+  if (curriculumSplitRules) curriculumValue.splitRules = curriculumSplitRules;
   // Reference documents live in their OWN CMS objects when the store is ready,
   // so the curriculum record carries no library metadata at all. The legacy
   // list is only written back when object CRUD is unavailable.
@@ -4724,6 +4751,7 @@ function renderSections() {
     bindSectionTreeEvents(container);
   }
   tool.resize();
+  renderReadinessDashboard();
 }
 
 /** Recursive section-tree HTML. Children are indented per depth level. */
@@ -5054,6 +5082,7 @@ function saveSection() {
   if (editingSectionIdx !== null && editingSectionParent && editingSectionParent[editingSectionIdx]) {
     var existing = editingSectionParent[editingSectionIdx];
     sectionData.id = existing.id;
+    if (existing.sourceDocumentId) sectionData.sourceDocumentId = existing.sourceDocumentId;
     if (existing.children && existing.children.length) sectionData.children = existing.children; // preserve subsections
     editingSectionParent[editingSectionIdx] = sectionData;
   } else if (editingSectionParent) {
@@ -5532,6 +5561,13 @@ function saveLessonFromEditor() {
   // student tool can display it (it renders htmlCode, not studyHtmlData).
   normalizeStudyContentInput(true);
 
+  var previousLessonForMetadata = null;
+  if (editingDirectSection && editingLessonIdx !== null && editingDirectSection.lessons) {
+    previousLessonForMetadata = editingDirectSection.lessons[editingLessonIdx] || null;
+  } else if (editingLessonIdx !== null) {
+    previousLessonForMetadata = editingLessons[editingLessonIdx] || null;
+  }
+
   var lessonData = {
     id: genId(),
     title: title,
@@ -5559,6 +5595,9 @@ function saveLessonFromEditor() {
     quiz: editingQuizQuestions.length > 0 ? JSON.parse(JSON.stringify(editingQuizQuestions)) : null,
     lessonDocId: null  // populated by saveLessonDoc below
   };
+  if (previousLessonForMetadata && previousLessonForMetadata.sourceDocumentId) {
+    lessonData.sourceDocumentId = previousLessonForMetadata.sourceDocumentId;
+  }
 
   // Direct mode: save into the section chosen in Main Info, at the chosen order
   if (editingDirectSection) {
@@ -5997,6 +6036,530 @@ function generatedContentPlainText(generatedHtml) {
     .replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/* ── LOCAL COPY GATE ──
+   The prompt contract asks for a complete rewrite, but a model can still
+   return source sentences. This deterministic check finds shared word runs
+   in the produced HTML and drives an automatic repair pass. It is not a
+   legal opinion and not a paraphrase detector; it is the hard guarantee that
+   no long verbatim run is stored without the author seeing it. */
+function normalizeStudioCopyWordText(textValue) {
+  return String(textValue || '')
+    .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>\s*(?:<table\b[^>]*>[\s\S]*?<\/table>)?/gi, ' ')
+    .replace(/<blockquote\b[^>]*>[\s\S]*?<\/blockquote>/gi, ' ')
+    .replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, ' ')
+    .replace(/---\s*page\s*\d+\s*---/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/<[^>]*>/g, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00c0-\u017f\u0180-\u024f\u1e00-\u1eff\u0370-\u03ff\u0400-\u04ff\u0600-\u06ff\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function studioCopyWordList(textValue) {
+  var normalizedText = normalizeStudioCopyWordText(textValue);
+  return normalizedText ? normalizedText.split(' ') : [];
+}
+
+/** Find maximal runs of N+ shared words between two texts.
+ *  Each run reports the generated passage, its length and where it started. */
+function findStudioCopiedRuns(sourceText, generatedText, minimumRunWords) {
+  var minimumWords = Math.max(4, parseInt(minimumRunWords, 10) || STUDIO_COPY_RUN_WORD_LIMIT);
+  var sourceWords = studioCopyWordList(sourceText);
+  var generatedWords = studioCopyWordList(generatedText);
+  if (sourceWords.length < minimumWords || generatedWords.length < minimumWords) return [];
+  var sourceIndexByPrefix = {};
+  for (var sourceIndex = 0; sourceIndex <= sourceWords.length - 3; sourceIndex++) {
+    var sourcePrefix = sourceWords[sourceIndex] + ' ' + sourceWords[sourceIndex + 1] + ' ' + sourceWords[sourceIndex + 2];
+    if (!sourceIndexByPrefix[sourcePrefix]) sourceIndexByPrefix[sourcePrefix] = [];
+    sourceIndexByPrefix[sourcePrefix].push(sourceIndex);
+  }
+  var copiedRuns = [];
+  var generatedIndex = 0;
+  while (generatedIndex <= generatedWords.length - minimumWords) {
+    var generatedPrefix = generatedWords[generatedIndex] + ' ' + generatedWords[generatedIndex + 1] + ' ' + generatedWords[generatedIndex + 2];
+    var candidateStarts = sourceIndexByPrefix[generatedPrefix] || [];
+    var bestSourceStart = -1;
+    var bestRunLength = 0;
+    for (var candidateIndex = 0; candidateIndex < candidateStarts.length; candidateIndex++) {
+      var candidateSourceStart = candidateStarts[candidateIndex];
+      // The loop stops at either end, so a short source tail is safe.
+      var commonLength = 0;
+      while (generatedIndex + commonLength < generatedWords.length &&
+             candidateSourceStart + commonLength < sourceWords.length &&
+             generatedWords[generatedIndex + commonLength] === sourceWords[candidateSourceStart + commonLength]) {
+        commonLength++;
+      }
+      if (commonLength > bestRunLength) {
+        bestRunLength = commonLength;
+        bestSourceStart = candidateSourceStart;
+      }
+    }
+    if (bestRunLength >= minimumWords) {
+      var reportedWordCount = Math.min(bestRunLength, 80);
+      var runWords = generatedWords.slice(generatedIndex, generatedIndex + reportedWordCount);
+      var runContentWordCount = 0;
+      for (var runWordIndex = 0; runWordIndex < runWords.length; runWordIndex++) {
+        if (studioSimilarityStem(runWords[runWordIndex])) runContentWordCount++;
+      }
+      var runIsFunctionalPhrase = runContentWordCount < STUDIO_RUN_SUBSTANTIVE_CONTENT_WORDS &&
+        bestRunLength < STUDIO_RUN_SUBSTANTIVE_MIN_WORDS;
+      copiedRuns.push({
+        text: runWords.join(' '),
+        wordCount: bestRunLength,
+        contentWordCount: runContentWordCount,
+        isFunctionalPhrase: runIsFunctionalPhrase,
+        generatedWordIndex: generatedIndex,
+        sourceWordIndex: bestSourceStart,
+        truncated: bestRunLength > reportedWordCount
+      });
+      generatedIndex += bestRunLength;
+      continue;
+    }
+    generatedIndex++;
+  }
+  return copiedRuns;
+}
+
+/** Normalize one word for the structural similarity test. */
+function studioSimilarityStem(wordValue) {
+  var word = String(wordValue || '').toLowerCase();
+  if (!word) return '';
+  if (/^\d+$/.test(word)) return word;
+  if (STUDIO_SIMILARITY_STOP_WORDS[word]) return '';
+  if (word.length <= 2 && !STUDIO_SIMILARITY_SHORT_UNIT_WORDS[word]) return '';
+  if (word.length > 4 && /s$/.test(word) && !/ss$/.test(word)) word = word.slice(0, -1);
+  if (word.length > 6 && /ment$/.test(word)) word = word.slice(0, -4);
+  else if (word.length > 5 && /ing$/.test(word)) word = word.slice(0, -3);
+  else if (word.length > 5 && /er$/.test(word)) word = word.slice(0, -2);
+  else if (word.length > 4 && /ed$/.test(word)) word = word.slice(0, -2);
+  if (word.length > 5 && /ly$/.test(word)) word = word.slice(0, -2);
+  return word;
+}
+
+/** Content-word set of a normalized word list (stop words removed). */
+function studioSimilarityContentSet(wordList) {
+  var contentSet = { map: {}, size: 0 };
+  for (var wordIndex = 0; wordIndex < wordList.length; wordIndex++) {
+    var wordKey = studioSimilarityStem(wordList[wordIndex]);
+    if (!wordKey || contentSet.map[wordKey]) continue;
+    contentSet.map[wordKey] = true;
+    contentSet.size++;
+  }
+  return contentSet;
+}
+
+/** Dice coefficient of two word sets: 2 * intersection / total size. */
+function studioSimilarityDice(firstSet, secondSet) {
+  if (!firstSet || !secondSet || !firstSet.size || !secondSet.size) return 0;
+  var smallerSet = firstSet.size <= secondSet.size ? firstSet : secondSet;
+  var largerSet = smallerSet === firstSet ? secondSet : firstSet;
+  var intersectionCount = 0;
+  for (var wordKey in smallerSet.map) {
+    if (Object.prototype.hasOwnProperty.call(smallerSet.map, wordKey) && largerSet.map[wordKey]) intersectionCount++;
+  }
+  return (2 * intersectionCount) / (firstSet.size + secondSet.size);
+}
+
+/** Set of consecutive word shingles used to detect sentence-level copying. */
+function studioSimilarityShingleSet(wordList, shingleSize) {
+  var size = shingleSize || 3;
+  var shingleSet = { map: {}, size: 0 };
+  if (!wordList || wordList.length < size) return shingleSet;
+  for (var wordIndex = 0; wordIndex <= wordList.length - size; wordIndex++) {
+    var shingleKey = wordList.slice(wordIndex, wordIndex + size).join(' ');
+    if (shingleSet.map[shingleKey]) continue;
+    shingleSet.map[shingleKey] = true;
+    shingleSet.size++;
+  }
+  return shingleSet;
+}
+
+/** Split a plain text (or stripped source text) into sentences. */
+function studioSimilaritySentenceList(textValue) {
+  var text = String(textValue || '')
+    .replace(/---\s*page\s*\d+\s*---/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text) return [];
+  var protectedDot = '\u0001';
+  text = text
+    .replace(/\b(a)\.(m)\./gi, '$1' + protectedDot + '$2' + protectedDot)
+    .replace(/\b(p)\.(m)\./gi, '$1' + protectedDot + '$2' + protectedDot)
+    .replace(/\b(e)\.(g)\./gi, '$1' + protectedDot + '$2' + protectedDot)
+    .replace(/\b(i)\.(e)\./gi, '$1' + protectedDot + '$2' + protectedDot)
+    .replace(/\b(U)\.(S)\./gi, '$1' + protectedDot + '$2' + protectedDot)
+    .replace(/(\d)\.(\d)/g, '$1' + protectedDot + '$2');
+  var sentenceParts = [];
+  var startIndex = 0;
+  for (var charIndex = 0; charIndex < text.length; charIndex++) {
+    var charValue = text.charAt(charIndex);
+    if ((charValue === '.' || charValue === '!' || charValue === '?') &&
+        (charIndex + 1 === text.length || /\s/.test(text.charAt(charIndex + 1)))) {
+      sentenceParts.push(text.slice(startIndex, charIndex + 1));
+      startIndex = charIndex + 1;
+    }
+  }
+  if (startIndex < text.length) sentenceParts.push(text.slice(startIndex));
+  var sentences = [];
+  for (var partIndex = 0; partIndex < sentenceParts.length; partIndex++) {
+    var sentence = sentenceParts[partIndex].replace(/\u0001/g, '.').replace(/^[•\-\s]+/, '').trim();
+    if (!sentence) continue;
+    if (studioCopyWordList(sentence).length < 3) continue;
+    sentences.push(sentence);
+  }
+  return sentences;
+}
+
+/** Longest common subsequence length - how much of the word order survives. */
+function studioSimilarityLcsLength(firstWords, secondWords) {
+  if (!firstWords || !secondWords || !firstWords.length || !secondWords.length) return 0;
+  var previousRow = new Array(secondWords.length + 1);
+  var currentRow = new Array(secondWords.length + 1);
+  var columnIndex;
+  for (columnIndex = 0; columnIndex <= secondWords.length; columnIndex++) previousRow[columnIndex] = 0;
+  for (var rowIndex = 0; rowIndex < firstWords.length; rowIndex++) {
+    currentRow[0] = 0;
+    for (columnIndex = 1; columnIndex <= secondWords.length; columnIndex++) {
+      if (firstWords[rowIndex] === secondWords[columnIndex - 1]) {
+        currentRow[columnIndex] = previousRow[columnIndex - 1] + 1;
+      } else {
+        currentRow[columnIndex] = Math.max(previousRow[columnIndex], currentRow[columnIndex - 1]);
+      }
+    }
+    var swapRow = previousRow;
+    previousRow = currentRow;
+    currentRow = swapRow;
+  }
+  return previousRow[secondWords.length];
+}
+
+/** Longest strictly increasing subsequence - used to measure source order. */
+function studioSimilarityLisLength(sequence) {
+  if (!sequence || !sequence.length) return 0;
+  var tails = [];
+  for (var index = 0; index < sequence.length; index++) {
+    var value = sequence[index];
+    var low = 0;
+    var high = tails.length;
+    while (low < high) {
+      var mid = Math.floor((low + high) / 2);
+      if (tails[mid] < value) low = mid + 1;
+      else high = mid;
+    }
+    tails[low] = value;
+  }
+  return tails.length;
+}
+
+/** Sentence-level similarity and source-order mapping between source and output. */
+function buildStudioSentenceSimilarity(sourceText, generatedText) {
+  var sourceSentences = studioSimilaritySentenceList(sourceText);
+  var generatedSentences = studioSimilaritySentenceList(generatedText);
+  var sourceEntries = [];
+  for (var sourceIndex = 0; sourceIndex < sourceSentences.length; sourceIndex++) {
+    var sourceWords = studioCopyWordList(sourceSentences[sourceIndex]);
+    sourceEntries.push({
+      index: sourceIndex,
+      text: sourceSentences[sourceIndex],
+      words: sourceWords,
+      contentSet: studioSimilarityContentSet(sourceWords),
+      shingleSet: studioSimilarityShingleSet(sourceWords, 3)
+    });
+  }
+  var nearVerbatimPairs = [];
+  var structureMatches = [];
+  for (var generatedIndex = 0; generatedIndex < generatedSentences.length; generatedIndex++) {
+    var generatedSentence = generatedSentences[generatedIndex];
+    var generatedWords = studioCopyWordList(generatedSentence);
+    var generatedContentSet = studioSimilarityContentSet(generatedWords);
+    var generatedShingleSet = studioSimilarityShingleSet(generatedWords, 3);
+    var bestMatch = null;
+    for (var sourceEntryIndex = 0; sourceEntryIndex < sourceEntries.length; sourceEntryIndex++) {
+      var sourceEntry = sourceEntries[sourceEntryIndex];
+      var contentDice = studioSimilarityDice(generatedContentSet, sourceEntry.contentSet);
+      var shingleDice = studioSimilarityDice(generatedShingleSet, sourceEntry.shingleSet);
+      if (contentDice < 0.08 && shingleDice < 0.05) continue;
+      var sequenceRatio = studioSimilarityLcsLength(generatedWords, sourceEntry.words) /
+        Math.max(1, Math.max(generatedWords.length, sourceEntry.words.length));
+      var combinedScore = contentDice * 0.55 + shingleDice * 0.30 + sequenceRatio * 0.15;
+      if (!bestMatch || combinedScore > bestMatch.combinedScore) {
+        bestMatch = {
+          sourceIndex: sourceEntry.index,
+          sourceText: sourceEntry.text,
+          generatedText: generatedSentence,
+          contentDice: contentDice,
+          shingleDice: shingleDice,
+          sequenceRatio: sequenceRatio,
+          combinedScore: combinedScore
+        };
+      }
+    }
+    if (!bestMatch) continue;
+    var isNearVerbatim = bestMatch.shingleDice >= STUDIO_NEAR_VERBATIM_SHINGLE_DICE ||
+      (bestMatch.contentDice >= STUDIO_NEAR_VERBATIM_CONTENT_DICE &&
+        (bestMatch.sequenceRatio >= 0.45 || bestMatch.shingleDice >= 0.20)) ||
+      (bestMatch.contentDice >= 0.75 &&
+        (bestMatch.sequenceRatio >= 0.30 || bestMatch.shingleDice >= 0.20));
+    if (isNearVerbatim) {
+      nearVerbatimPairs.push({
+        sourceIndex: bestMatch.sourceIndex,
+        generatedIndex: generatedIndex,
+        sourceText: bestMatch.sourceText,
+        generatedText: bestMatch.generatedText,
+        score: bestMatch.combinedScore,
+        note: 'content overlap ' + Math.round(bestMatch.contentDice * 100) + '% · ' +
+          Math.round(bestMatch.shingleDice * 100) + '% shingles · ' +
+          Math.round(bestMatch.sequenceRatio * 100) + '% word order'
+      });
+    }
+    if (bestMatch.contentDice >= STUDIO_STRUCTURAL_MAP_CONTENT_DICE || bestMatch.shingleDice >= 0.15) {
+      structureMatches.push({
+        sourceIndex: bestMatch.sourceIndex,
+        generatedIndex: generatedIndex,
+        sourceText: bestMatch.sourceText,
+        generatedText: bestMatch.generatedText,
+        score: bestMatch.combinedScore,
+        note: 'source sentence ' + (bestMatch.sourceIndex + 1) + ' · match ' + Math.round(bestMatch.combinedScore * 100) + '%'
+      });
+    }
+  }
+  nearVerbatimPairs.sort(function(firstPair, secondPair) { return secondPair.score - firstPair.score; });
+  var sourceIndexSequence = [];
+  for (var matchIndex = 0; matchIndex < structureMatches.length; matchIndex++) sourceIndexSequence.push(structureMatches[matchIndex].sourceIndex);
+  var mappedCount = structureMatches.length;
+  var sameOrderCount = studioSimilarityLisLength(sourceIndexSequence);
+  var shorterSentenceCount = Math.max(1, Math.min(sourceSentences.length, generatedSentences.length));
+  var orderPercent = mappedCount ? Math.round((sameOrderCount / mappedCount) * 100) : 0;
+  var coveragePercent = mappedCount ? Math.round((mappedCount / shorterSentenceCount) * 100) : 0;
+  var structuralScore = Math.round((orderPercent * coveragePercent) / 100);
+  var structureDisplayMatches = structureMatches.slice(0);
+  structureDisplayMatches.sort(function(firstMatch, secondMatch) { return secondMatch.score - firstMatch.score; });
+  return {
+    nearVerbatim: nearVerbatimPairs.slice(0, 20),
+    nearVerbatimCount: nearVerbatimPairs.length,
+    structure: {
+      score: structuralScore,
+      orderPercent: orderPercent,
+      coveragePercent: coveragePercent,
+      mappedSentences: mappedCount,
+      sameOrderCount: sameOrderCount,
+      sourceSentenceCount: sourceSentences.length,
+      generatedSentenceCount: generatedSentences.length,
+      followsSourceOrder: mappedCount > 0 && structuralScore >= STUDIO_STRUCTURAL_WARNING_SCORE,
+      matches: structureMatches.slice(0, 20),
+      topMatches: structureDisplayMatches.slice(0, 8)
+    }
+  };
+}
+
+/** Build the local similarity report used by the gate and the Review pane. */
+function buildStudioCopyReport(sourceText, generatedHtml, minimumRunWords) {
+  var minimumWords = Math.max(4, parseInt(minimumRunWords, 10) || STUDIO_COPY_RUN_WORD_LIMIT);
+  // Protected picture text and quotations stay exact by design, so remove
+  // them BEFORE tags are stripped - otherwise captions, picture notes and
+  // blockquotes would look copied and trigger an unnecessary rewrite.
+  var checkableHtml = String(generatedHtml || '')
+    .replace(/<figure\b[^>]*>[\s\S]*?<\/figure>\s*(?:<table\b[^>]*>[\s\S]*?<\/table>)?/gi, ' ')
+    .replace(/<blockquote\b[^>]*>[\s\S]*?<\/blockquote>/gi, ' ')
+    .replace(/<code\b[^>]*>[\s\S]*?<\/code>/gi, ' ');
+  var generatedText = generatedContentPlainText(checkableHtml);
+  var copiedRuns = findStudioCopiedRuns(sourceText, generatedText, minimumWords);
+  var sentenceSimilarity = buildStudioSentenceSimilarity(sourceText, generatedText);
+  var copiedWordCount = 0;
+  var copiedContentWordCount = 0;
+  var longestRun = 0;
+  var longestSubstantiveRun = 0;
+  var substantiveRunCount = 0;
+  var functionalRunCount = 0;
+  var functionalContentWordCount = 0;
+  for (var runIndex = 0; runIndex < copiedRuns.length; runIndex++) {
+    var runEntry = copiedRuns[runIndex];
+    copiedWordCount += runEntry.wordCount;
+    copiedContentWordCount += runEntry.contentWordCount || 0;
+    longestRun = Math.max(longestRun, runEntry.wordCount);
+    if (runEntry.isFunctionalPhrase) {
+      functionalRunCount++;
+      functionalContentWordCount += runEntry.contentWordCount || 0;
+    } else {
+      substantiveRunCount++;
+      longestSubstantiveRun = Math.max(longestSubstantiveRun, runEntry.wordCount);
+    }
+  }
+  var generatedWordCount = studioCopyWordList(generatedText).length;
+  var riskScore = 0;
+  if (substantiveRunCount) {
+    riskScore = Math.max(riskScore, 70 + Math.min(30, longestSubstantiveRun * 2));
+  } else if (functionalRunCount) {
+    riskScore = Math.max(riskScore, Math.min(45, 30 + functionalRunCount * 5 + functionalContentWordCount));
+  }
+  if (sentenceSimilarity.nearVerbatimCount) {
+    riskScore = Math.max(riskScore, 55 + Math.min(35, sentenceSimilarity.nearVerbatimCount * 5));
+  }
+  riskScore = Math.max(riskScore, Math.round(sentenceSimilarity.structure.score * 0.9));
+  var riskLevel = (substantiveRunCount || sentenceSimilarity.nearVerbatimCount || sentenceSimilarity.structure.score >= 65)
+    ? 'high'
+    : ((sentenceSimilarity.structure.score >= STUDIO_STRUCTURAL_WARNING_SCORE || functionalRunCount) ? 'medium' : 'low');
+  var structuralProblem = sentenceSimilarity.structure.score >= STUDIO_STRUCTURAL_WARNING_SCORE ? 1 : 0;
+  return {
+    checkedAt: Date.now(),
+    wordLimit: minimumWords,
+    runs: copiedRuns,
+    runCount: copiedRuns.length,
+    substantiveRunCount: substantiveRunCount,
+    functionalRunCount: functionalRunCount,
+    copiedWords: copiedWordCount,
+    copiedContentWords: copiedContentWordCount,
+    generatedWords: generatedWordCount,
+    coveragePercent: generatedWordCount ? Math.round((copiedWordCount / generatedWordCount) * 1000) / 10 : 0,
+    longestRun: longestRun,
+    longestSubstantiveRun: longestSubstantiveRun,
+    nearVerbatim: sentenceSimilarity.nearVerbatim,
+    nearVerbatimCount: sentenceSimilarity.nearVerbatimCount,
+    structure: sentenceSimilarity.structure,
+    issueCount: substantiveRunCount + sentenceSimilarity.nearVerbatimCount + structuralProblem + (functionalRunCount >= 2 ? 1 : 0),
+    riskScore: Math.max(0, Math.min(100, Math.round(riskScore))),
+    riskLevel: riskLevel
+  };
+}
+
+/** Compact text for status lines and repair notifications. */
+function studioLocalSimilaritySummaryText(copyReport) {
+  if (!copyReport) return '';
+  var summaryParts = [];
+  var substantiveRunCount = copyReport.substantiveRunCount;
+  if (substantiveRunCount === undefined) substantiveRunCount = copyReport.runCount || 0;
+  var functionalRunCount = copyReport.functionalRunCount || 0;
+  if (substantiveRunCount) summaryParts.push(substantiveRunCount + ' substantive copied run(s)');
+  if (functionalRunCount) summaryParts.push(functionalRunCount + ' functional phrase overlap(s)');
+  if (copyReport.nearVerbatimCount) summaryParts.push(copyReport.nearVerbatimCount + ' near-verbatim sentence(s)');
+  if (copyReport.structure && copyReport.structure.score >= STUDIO_STRUCTURAL_WARNING_SCORE) {
+    summaryParts.push('structural similarity ' + copyReport.structure.score + '/100');
+  }
+  return summaryParts.join(', ');
+}
+
+/** The brief sent into the automatic originality repair pass. */
+function buildStudioOriginalityRepairBrief(copyReport) {
+  var report = copyReport || { runs: [] };
+  var repairLines = [
+    'AUTOMATIC ORIGINALITY REPAIR - the previous draft is still too close to the source document.',
+    'HARD BANS: no sentence-by-sentence rewrite, one-to-one sentence mapping or same subject-verb-object clause skeleton; no one-fact-card-to-one-sentence expansion; no short source sentence reworded alone; no source list of 3+ items in the same item order unless that order is official or legal; no source scenario, vignette, running example, question wording, narrative number or example story detail; no source question paraphrased with a new lead-in; no source list kept in the same item order; no source label-colon definition; no source heading, subheading, running title, page header, page number or coined label; no mirroring of source chapter order, paragraph order, subsection hierarchy, bullet order, quick-reference outline or example sequence; no repeated sentence, question, definition, list, statistic or citation; no added interpretation, reason, consequence, prediction, advice, warning, generalization, intensifier or extra example; no lost qualifier, explicit question, two-option alternative, cross-reference or example teaching point.',
+    'HIGH-RISK SENTENCES - definitions, key takeaways, number/limit/time-window rules, statistics, procedures, two-option alternatives and short scenario rules: rebuild each one with a new subject and clause order instead of swapping words. Never reuse a distinctive phrase or content-word order, and never drop or blur a number, ratio or unit (no "the proportion is shown below").',
+    'Stage 1: extract ONLY the material realities from the source - facts, rules, rule numbers, factual statistics, names, conditions, exceptions, warnings, cause-and-effect chains, definitions, explicit questions, two-option alternatives, cross-references and the teaching point of every example (never its story details) - without source wording, headings, order or scenario details.',
+    'Stage 2: close the source and design a completely NEW document architecture: change section boundaries, section count, section order, subsection hierarchy and paragraph grouping. Reordering sentences inside the same source outline is still structural copying. Every paragraph must combine or regroup facts across different source paragraphs. Replace every illustrative scenario or question with a NEW original example or statement and break any running example thread.',
+    'Stage 3: write the whole document from the material-realities sheet in your own words. Never map one output sentence to one source sentence and never turn one fact card into one sentence; merge short source sentences with other facts; change every sentence subject and clause order; combine or split source paragraphs; reorder every 3+ item list unless the order is official or legal; never repeat a sentence or citation. This is original authoring, not a synonym swap or a light edit.',
+    'After the rewrite, never output 5 or more consecutive words from the source, except a proper name, official term, law, formula or number; aim for no 4-word overlap at all.',
+    'Keep every fact, rule, number, name, formula, technical term, qualifier, explicit question, two-option alternative, cross-reference and example teaching point. Keep every picture and the picture text contract exactly as instructed above.'
+  ];
+  var runs = report.runs || [];
+  var shownRuns = Math.min(runs.length, 14);
+  for (var runIndex = 0; runIndex < shownRuns; runIndex++) {
+    repairLines.push('COPIED RUN ' + (runIndex + 1) + ' ("' + runs[runIndex].wordCount + ' words, ' +
+      (runs[runIndex].contentWordCount || 0) + ' content words' +
+      (runs[runIndex].isFunctionalPhrase ? ', functional phrase overlap' : ', substantive copy') + '): "' +
+      runs[runIndex].text + '"');
+  }
+  if (runs.length > shownRuns) repairLines.push('...and ' + (runs.length - shownRuns) + ' more copied runs. Scan the whole draft for them.');
+  var nearPairs = report.nearVerbatim || [];
+  var shownNear = Math.min(nearPairs.length, 20);
+  for (var nearIndex = 0; nearIndex < shownNear; nearIndex++) {
+    repairLines.push('NEAR-VERBATIM SENTENCE ' + (nearIndex + 1) + ': source "' +
+      String(nearPairs[nearIndex].sourceText || '').slice(0, 400) + '"; previous draft "' +
+      String(nearPairs[nearIndex].generatedText || '').slice(0, 400) + '".');
+  }
+  if (nearPairs.length > shownNear) repairLines.push('...and ' + (nearPairs.length - shownNear) + ' more near-verbatim sentences. Scan the whole draft for them.');
+  var structure = report.structure;
+  if (structure && structure.score >= STUDIO_STRUCTURAL_WARNING_SCORE) {
+    repairLines.push('STRUCTURAL COPY: ' + structure.mappedSentences + ' generated sentence(s) map to source sentences; ' +
+      structure.orderPercent + '% of those matches stay in the same order (structural similarity ' + structure.score + '/100). ' +
+      'Change the section architecture, paragraph grouping and sentence sequence - do not rewrite the same outline.');
+  }
+  repairLines.push('Rebuild every passage that echoes the source. Do not return the previous wording or the previous paragraph sequence with small changes.');
+  return repairLines.join('\n');
+}
+
+/** Local similarity result shown at the top of the Review pane. */
+function buildStudioOriginalityReportHtml(copyReport) {
+  if (!copyReport) {
+    return '<div class="sd-review-section"><h4>🧪 Local similarity test</h4>' +
+      '<div class="sd-review-empty">No local similarity check yet. Generate the content - the test runs automatically - or press <strong>🧪 Local similarity</strong> in the Review toolbar.</div></div>';
+  }
+  var wordLimit = copyReport.wordLimit || STUDIO_COPY_RUN_WORD_LIMIT;
+  var riskLevel = copyReport.riskLevel || 'low';
+  var riskScore = Math.max(0, Math.min(100, Math.round(Number(copyReport.riskScore) || 0)));
+  var structure = copyReport.structure || { score: 0, orderPercent: 0, coveragePercent: 0, mappedSentences: 0, sameOrderCount: 0, sourceSentenceCount: 0, generatedSentenceCount: 0, matches: [], topMatches: [] };
+  var verdictText = riskLevel === 'high'
+    ? 'Local similarity: HIGH - rebuild structure and wording'
+    : (riskLevel === 'medium' ? 'Local similarity: MEDIUM - check near-copies, phrase overlap and order' : 'Local similarity: LOW - no close copy found');
+  var substantiveRunCount = copyReport.substantiveRunCount;
+  if (substantiveRunCount === undefined) substantiveRunCount = copyReport.runCount || 0;
+  var functionalRunCount = copyReport.functionalRunCount || 0;
+  var summaryParts = [];
+  if (substantiveRunCount) summaryParts.push(substantiveRunCount + ' substantive copied run(s)');
+  if (functionalRunCount) summaryParts.push(functionalRunCount + ' functional phrase overlap(s)');
+  if (!substantiveRunCount && !functionalRunCount && copyReport.runCount) summaryParts.push(copyReport.runCount + ' word-for-word run(s)');
+  if (copyReport.nearVerbatimCount) summaryParts.push(copyReport.nearVerbatimCount + ' near-verbatim sentence(s)');
+  summaryParts.push('structural similarity ' + structure.score + '/100');
+  if (copyReport.repairedAttempts) summaryParts.push('rewritten automatically ' + copyReport.repairedAttempts + ' time(s)');
+  var reportHtml = '<div class="sd-review-section"><h4>🧪 Local similarity test <span class="sd-review-count">' +
+      copyReport.issueCount + '</span></h4>' +
+      '<div class="sd-review-verdict ' + studioRiskLevelClass(riskLevel) + '">' +
+        '<div class="sd-review-verdict-score">' + riskScore + '<span>/100</span></div>' +
+        '<div class="sd-review-verdict-text"><strong>' + esc(verdictText) + '</strong>' +
+        '<p>' + esc(summaryParts.join(' · ')) + '.</p></div>' +
+      '</div>' +
+      '<div class="sd-review-meter"><span style="width:' + riskScore + '%"></span></div>';
+  if (copyReport.runCount) {
+    reportHtml += '<div class="sd-review-section"><h4>Word-for-word runs <span class="sd-review-count">' + copyReport.runCount + '</span></h4>';
+    if (functionalRunCount) {
+      reportHtml += '<p class="sd-review-footnote">' + functionalRunCount + ' functional phrase overlap(s) use mostly connector words; ' +
+        substantiveRunCount + ' substantive copied run(s).</p>';
+    }
+    reportHtml += '<ul>';
+    var runsToShow = Math.min(copyReport.runs.length, 8);
+    for (var runIndex = 0; runIndex < runsToShow; runIndex++) {
+      var displayedRun = copyReport.runs[runIndex];
+      var runDetail = displayedRun.wordCount + ' words' +
+        (displayedRun.contentWordCount !== undefined ? ', ' + displayedRun.contentWordCount + ' content words' : '') +
+        (displayedRun.isFunctionalPhrase ? ' - functional phrase overlap' : (displayedRun.contentWordCount !== undefined ? ' - substantive copy' : ''));
+      reportHtml += '<li>"' + esc(displayedRun.text) + '" (' + runDetail + ')</li>';
+    }
+    reportHtml += '</ul>';
+    if (copyReport.runCount > runsToShow) reportHtml += '<p class="sd-review-footnote">' + (copyReport.runCount - runsToShow) + ' more run(s) are hidden.</p>';
+    reportHtml += '</div>';
+  }
+  if (copyReport.nearVerbatimCount) {
+    reportHtml += studioReviewQuotePairs('Near-verbatim sentences - rebuild from facts', copyReport.nearVerbatim || []);
+  }
+  if (structure.mappedSentences) {
+    reportHtml += '<div class="sd-review-section"><h4>Structure and order <span class="sd-review-count">' + structure.score + '/100</span></h4>' +
+      '<div class="sd-review-verdict ' + (structure.followsSourceOrder ? 'is-high' : (structure.score >= 40 ? 'is-medium' : 'is-low')) + '">' +
+        '<div class="sd-review-verdict-text"><strong>' +
+          (structure.followsSourceOrder ? 'The generated structure follows the source' : 'The generated structure has moved away from the source') +
+        '</strong><p>' + structure.mappedSentences + ' generated sentence(s) map to source sentences; ' +
+        structure.sameOrderCount + ' stay in the source order (' + structure.orderPercent + '% order match). Coverage of the shorter side: ' +
+        structure.coveragePercent + '%.</p></div>' +
+      '</div>';
+    if (structure.topMatches && structure.topMatches.length) {
+      reportHtml += studioReviewQuotePairs('Sentences that still map to the source', structure.topMatches);
+    }
+    reportHtml += '</div>';
+  } else {
+    reportHtml += '<div class="sd-review-section"><h4>Structure and order</h4>' +
+      '<div class="sd-review-empty">No generated sentence maps to a source sentence strongly enough to measure order.</div></div>';
+  }
+  if (copyReport.issueCount === 0) {
+    reportHtml += '<div class="sd-review-empty">' + (functionalRunCount
+      ? 'No substantive copied run, no near-verbatim sentence and no structural order match was found - only functional phrase overlap.'
+      : 'No run of ' + wordLimit + '+ words, no near-verbatim sentence and no structural order match was found.') + '</div>';
+  }
+  reportHtml += '<div class="sd-review-footnote">🧪 Local heuristic test: 8+ word runs weighted by content words, 3-word sentence shingles, content-word overlap and source-order mapping. Functional phrase overlap is reported separately from substantive copying. It is not a legal opinion; the AI check below adds paraphrase and coverage findings.</div>';
+  reportHtml += '</div>';
+  return reportHtml;
 }
 
 /** 'rewritten' when the entry holds a usable generated document, else 'raw' */
@@ -6452,7 +7015,7 @@ function runBulkGeneration(refs, scopeLabel) {
       }
       tool.notify('⏭️ Skipped: ' + skippedPreview.join('; ') +
         (skippedLessons.length > 5 ? ' and ' + (skippedLessons.length - 5) + ' more' : '') + '.', 'info');
-      if (typeof console.table === 'function') console.table(skippedLessons);
+      if (isDeveloper() && typeof console.table === 'function') console.table(skippedLessons);
     }
   }
 
@@ -6626,6 +7189,7 @@ function renderGeneratedDocumentsList() {
     var generatedContent = findReferenceGeneratedContent(referenceEntry);
     var generatedHtml = generatedContent ? generatedContent.html : '';
     var rewriteState = referencePartRewriteState({ generatedHtml: generatedHtml });
+    var generatedFromSource = referencePartIsGeneratedFromSource(referenceEntry);
     var partUrl = referenceEntryStudioUrl(referenceEntry);
     var usedForGeneration = referenceEntry.useInGeneration !== false;
     // The row title is OUR document. Where it came from (library + part +
@@ -6637,8 +7201,9 @@ function renderGeneratedDocumentsList() {
     if (sourceLabel) metaPieces.push('from ' + sourceLabel);
     if (pageLabel) metaPieces.push(pageLabel);
     var stateChip = rewriteState === 'rewritten'
-      ? '<span class="ref-part-state is-ready">✓ Our document</span>'
-      : '<span class="ref-part-state is-raw">Raw - rewrite first</span>';
+      ? '<span class="ref-part-state is-ready">' +
+          (generatedFromSource ? '✓ ' + PART_SOURCE_GENERATION_LABEL : '✓ Our document') + '</span>'
+      : '<span class="ref-part-state is-raw">Raw - generate first</span>';
     var viewButton = rewriteState === 'rewritten'
       ? '<button type="button" class="btn btn-sm btn-outline doc-icon-btn" data-generated-view="' + entryIndex + '" title="View our document - the rewritten HTML the content generators read">👁</button>'
       : '';
@@ -6697,7 +7262,7 @@ function renderGeneratedDocumentsList() {
 
 /** The preview document of one generated document inside an iframe */
 function buildGeneratedDocumentPreviewDocument(generatedHtml) {
-  var generatedText = String(generatedHtml || '');
+  var generatedText = stripGeneratedDocumentLinks(generatedHtml).html;
   if (/<html[\s>]/i.test(generatedText)) return generatedText;
   return '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -6720,6 +7285,7 @@ function openGeneratedDocumentPreview(referenceEntry) {
   var sourceLabel = referenceEntrySourceLabel(referenceEntry);
   var pageLabel = referenceEntry.fromPage ? ('pages ' + referenceEntry.fromPage + '-' + referenceEntry.toPage) : '';
   var metaPieces = [];
+  if (referencePartIsGeneratedFromSource(referenceEntry)) metaPieces.push(PART_SOURCE_GENERATION_LABEL);
   if (sourceLabel) metaPieces.push('from ' + sourceLabel);
   if (pageLabel) metaPieces.push(pageLabel);
   metaPieces.push('read by the content generators');
@@ -7458,14 +8024,36 @@ function imageContentSrc(image) {
      accepted  = acceptedUrl/DataUrl    OUR approved generated version (used in content)
      candidate = candidateUrl/DataUrl   a generated draft waiting for accept/discard
    generatedUrl/generatedDataUrl are the legacy accepted fields and are still read.
-   role: 'source' = reference that is not ours yet, 'real' = our own picture. */
+   role: 'source' = REF (reference material, not ours), 'real' = OURS (our own picture). */
 function studioImageRole(image) {
   return (image && image.role === 'source') ? 'source' : 'real';
 }
 
-/** New pictures inherit the role of the document they belong to */
+/** New pictures inherit the role of the document they belong to. Pictures
+ *  captured or cropped from a reference document are REF material until we
+ *  generate and accept our own version. */
 function defaultStudioImageRole() {
+  if (isReferenceLibraryUrl(studioCurrentDocUrl)) return 'source';
   return studioDocRole(studioCurrentDocUrl) === 'source' ? 'source' : 'real';
+}
+
+/** Older reference galleries may still say 'real' for a cropped reference
+ *  picture. A picture with no accepted generated version is REF material. */
+function normalizeReferenceImageRoles() {
+  var isReferenceMaterial = isReferenceLibraryUrl(studioCurrentDocUrl) ||
+    studioDocRole(studioCurrentDocUrl) === 'source';
+  if (!isReferenceMaterial) return 0;
+  var changedCount = 0;
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    var image = editingStudyDocImages[imageIndex];
+    if (!image) continue;
+    if (studioImageHasAccepted(image)) continue;
+    if (studioImageRole(image) !== 'source') {
+      image.role = 'source';
+      changedCount++;
+    }
+  }
+  return changedCount;
 }
 
 /** Hosted or inline source of the ACCEPTED generated version */
@@ -7512,7 +8100,7 @@ function studioImageNeedsGeneratedVersion(image) {
   return studioImageRole(image) === 'source' && !studioImageHasAccepted(image);
 }
 
-/** How many Source pictures of the open document still wait for a generated version */
+/** How many REF pictures of the open document still wait for an OURS version */
 function countStudioImagesWaitingForGenerated() {
   var waitingCount = 0;
   for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
@@ -7591,7 +8179,7 @@ function uploadUnhostedStudioImages(onDone) {
       renderPdfEditorList();
       if (uploadedCount > 0) {
         setStudioStatus('✅ Uploaded ' + uploadedCount + ' image(s) to CMS storage - the gallery and the generated content now use hosted URLs.', 'ok');
-        autoSaveCurrentLesson();
+        if (!studioPartAutomationActive()) autoSaveCurrentLesson();
       }
       if (failedCount > 0) tool.notify(failedCount + ' image(s) could not be stored in CMS storage - they stay in this session only, because picture bytes are never written into the curriculum record.', 'warning');
       if (onDone) onDone(uploadedCount);
@@ -7654,7 +8242,7 @@ function startStudioGenerateNewContent() {
     return;
   }
   var pictureStepText = existingImages.length
-    ? 'It uses the ' + existingImages.length + ' picture(s) already in this document\'s gallery (no new extraction)'
+    ? 'It uses the ' + existingImages.length + ' picture(s) already in this document\'s gallery (no new extraction) and generates OURS for any REF picture that still needs our own version'
     : 'It does not need a picture capture for this document type';
   sandboxConfirm('✨ Generate a new version of "' + readableFileName(docUrl) + '"? ' + pictureStepText +
     ', then the AI rewrites the document into a Generated version with its picture links. Nothing student-facing changes - this can take several minutes.', function() {
@@ -7680,7 +8268,7 @@ function openStudioGenerateOptionsDialog(docUrl) {
       '<label class="sd-choice-row"><input type="radio" name="sd-gen-detection" value="vision"' + (currentDetectionMode === 'local' ? '' : ' checked') + '>' +
         '<span><strong>AI vision</strong> - finds drawings and complex multi-image layouts. One AI call per page.</span></label>' +
       '<label class="sd-choice-row"><input type="radio" name="sd-gen-detection" value="none">' +
-        '<span><strong>No pictures</strong> - skip the picture step entirely: no extraction and no AI vision calls. The content is generated from the document text only.</span></label>' +
+        '<span><strong>No pictures</strong> - skip the picture step entirely: no extraction, no AI vision calls and no OURS generation. The content is generated from the document text only.</span></label>' +
     '</div>' +
     '<div class="sd-modal-section" id="sd-gen-size-section">' +
       '<div class="sd-modal-label">Page image size (long side)</div>' +
@@ -7753,9 +8341,15 @@ function runStudioContentGenerationPipeline() {
   var skipPicturesThisRun = skipPicturesForNextGeneration;
   skipPicturesForNextGeneration = false;
 
-  function uploadPicturesThenGenerate(statusText) {
+  function uploadPicturesThenGenerate(statusText, skipPictureGeneration) {
     setStudioStatus(statusText, 'busy');
-    uploadUnhostedStudioImages(function() { generateStudyGuideFromStudioDoc(); });
+    uploadUnhostedStudioImages(function() {
+      if (skipPictureGeneration) {
+        generateStudyGuideFromStudioDoc();
+        return;
+      }
+      generateAutomatedStudioImageVersions(null, function() { generateStudyGuideFromStudioDoc(); });
+    });
   }
 
   if (isHtmlDocument) {
@@ -7763,7 +8357,7 @@ function runStudioContentGenerationPipeline() {
     return;
   }
   if (skipPicturesThisRun) {
-    uploadPicturesThenGenerate('⏳ Generating the new content from the document text (no picture capture)…');
+    uploadPicturesThenGenerate('⏳ Generating the new content from the document text (no picture capture or picture generation)…', true);
     return;
   }
   if (!hasImages) {
@@ -7786,8 +8380,18 @@ function openGenerateImageForSelection() {
   }
   var selectedIndexes = studioSelectedImageIndexes();
   if (!selectedIndexes.length) {
-    setStudioStatus('⚠️ Select one or more pictures in the grid first (press ☑ All to select every picture), then press 🎨 Generate Image.', 'warn');
-    tool.notify('Select at least one picture to generate a version of (☑ All selects every picture).', 'warning');
+    // The toolbar button works without a selection: use every REF picture
+    // that still needs an OURS version.
+    for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+      if (studioImageNeedsGeneratedVersion(editingStudyDocImages[imageIndex])) selectedIndexes.push(imageIndex);
+    }
+    if (selectedIndexes.length) {
+      setStudioStatus('No picture selected - using the ' + selectedIndexes.length + ' REF picture(s) that still need OURS.', 'busy');
+    }
+  }
+  if (!selectedIndexes.length) {
+    setStudioStatus('⚠️ No REF picture needs our version right now. Select a picture to regenerate it, or mark one REF first.', 'warn');
+    tool.notify('No REF picture needs our version right now.', 'info');
     return;
   }
   openStudioRegenerateDialog(selectedIndexes);
@@ -8712,7 +9316,7 @@ function onHtmlCodeInput() {
 /* ═══════════════════════════════════════════
    STUDY DOCUMENT STUDIO
    Upload or link a source document (Study Documents), extract its images
-   client-side, AI-rephrase the document from scratch into study-guide HTML
+   client-side, AI-author a new study document from the whole source into HTML
    with the images embedded, and optionally AI-regenerate images with a
    side-by-side picker. Extracted images are stored as compressed JPEG data
    URLs inside studyHtmlData.docImages (the CMS has no binary re-upload
@@ -8723,16 +9327,50 @@ function onHtmlCodeInput() {
 var editingStudyDocImages = []; // working copy: images of the document open in the studio drawer
 var editingStudyDocGeneratedHtmlMap = {}; // { docUrl: { html, generatedAt, sourceLabel } } - generated equivalents, never student-facing
 var studioGeneratedHtml = '';    // generated HTML of the document open in the drawer
+var studioHtmlEditorDirty = false; // true while the author has unsaved edits in the HTML tab
 var lastStudioTextSourceLabel = ''; // how the last generation read its text (diagnostics + generated entry)
+var studioGeneratedSourceLabelOverride = ''; // set by the part-source batch; '' means use the text-source label
 var editingStudyDocSources = []; // [{url, name}] - processing inputs, never shown to students
 var editingStudyDocImagesMap = {}; // { docUrl: [images] } - persisted per document
 var editingStudyDocOriginMap = {}; // { storageUrl: original outside URL } - imported documents only
 var studioCurrentDocUrl = ''; // the document currently open in the studio drawer
+var studioReturnToSplitterState = null; // splitter view to restore when Studio was opened from DRW-SPLIT
 var studioLocalPdfUrl = '';    // document URL that the local PDF bytes belong to
 var studioLocalPdfBytes = null; // Uint8Array of the PDF read from the user's disk (browser only)
 var studioLocalPdfName = '';   // original file name of the local PDF
 var studioLocalPdfBlobUrl = ''; // blob: URL of the local PDF, used for the preview
 var studioPreviewBlobUrl = ''; // blob: URL built from the CMS relay preview
+var PART_SOURCE_GENERATION_LABEL = 'Generated from this source';
+// One sequential run that turns split parts into our own source documents.
+// { active, documentId, partIds, index, total, stopRequested, results, ... }
+var partSourceGenerationRun = null;
+
+/** True while the batch source-document automation owns the Studio context. */
+function studioPartAutomationActive() {
+  return !!(partSourceGenerationRun && partSourceGenerationRun.active);
+}
+
+/** True when a part already carries a generated source document. A lesson
+ *  reference can be a light link, so its library part is used as the source
+ *  of truth when it does not carry generatedHtml itself. */
+function referencePartIsGeneratedFromSource(partEntry) {
+  var candidatePart = partEntry;
+  if (candidatePart && candidatePart.partId && !candidatePart.generatedHtml) {
+    for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+      var entryParts = (mainDocuments[documentIndex] && mainDocuments[documentIndex].parts) || [];
+      for (var partIndex = 0; partIndex < entryParts.length; partIndex++) {
+        if (entryParts[partIndex] && entryParts[partIndex].partId === candidatePart.partId) {
+          candidatePart = entryParts[partIndex];
+          break;
+        }
+      }
+      if (candidatePart && candidatePart.generatedHtml) break;
+    }
+  }
+  return !!candidatePart &&
+    referencePartRewriteState(candidatePart) === 'rewritten' &&
+    String(candidatePart.generatedSourceLabel || '').indexOf(PART_SOURCE_GENERATION_LABEL) !== -1;
+}
 
 /* ── Review workspace: copyright similarity check + editor chat + regeneration ──
    Everything below belongs to ONE document and lives in memory only. The
@@ -8753,6 +9391,31 @@ var studioReviewStash = {};          // { docUrl: review state } - survives swit
 var studioReviewBusy = false;        // similarity check running
 var studioReviewChatBusy = false;    // chat answer running
 var studioGeneratedHistory = {};     // { docUrl: [previous generated versions] }
+var STUDIO_COPY_RUN_WORD_LIMIT = 8;  // 8+ shared words in a row = a copied run
+var STUDIO_RUN_SUBSTANTIVE_CONTENT_WORDS = 4; // a run needs this many content words to be a substantive copy
+var STUDIO_RUN_SUBSTANTIVE_MIN_WORDS = 12; // a 12+ word run is substantive even when most words are short
+var STUDIO_ORIGINALITY_REPAIR_LIMIT = 2; // automatic rewrites before the author is warned
+var STUDIO_NEAR_VERBATIM_SHINGLE_DICE = 0.35; // 3-word shingle overlap that marks a sentence too close
+var STUDIO_NEAR_VERBATIM_CONTENT_DICE = 0.62; // content-word overlap for a synonymous sentence copy
+var STUDIO_STRUCTURAL_MAP_CONTENT_DICE = 0.20; // minimum content overlap to map one sentence to a source sentence
+var STUDIO_STRUCTURAL_WARNING_SCORE = 55; // structural score that counts as a similarity problem
+var studioOriginalityReports = {};   // { docUrl: local copy + structural similarity report }
+var studioMaterialRealitiesByDoc = {}; // { docUrl: { fingerprint, sheet, createdAt } } session cache of extracted facts
+var STUDIO_MATERIAL_REALITIES_MIN_CHARS = 200;
+var STUDIO_MATERIAL_REALITIES_TIMEOUT_MS = 10 * 60 * 1000;
+var STUDIO_SIMILARITY_SHORT_UNIT_WORDS = { km: true, kg: true, cm: true, mm: true, kw: true, hp: true, mph: true, kph: true, kmh: true, lbs: true, sec: true, hrs: true };
+var STUDIO_SIMILARITY_STOP_WORDS = (function() {
+  var stopWordMap = {};
+  var stopWordList = ('the a an and or but to of in on for with you your is are was were be been being it its ' +
+    'this that these those as at by from has have had do does did so if then than when while where which who ' +
+    'whom what how why can could should would may might will about into over under after before between during ' +
+    'without within also just very more most some any all each every other another such only own same too both ' +
+    'either neither there here out up down off again further once i we they he she them us our their his her my me').split(' ');
+  for (var stopWordIndex = 0; stopWordIndex < stopWordList.length; stopWordIndex++) {
+    if (stopWordList[stopWordIndex]) stopWordMap[stopWordList[stopWordIndex]] = true;
+  }
+  return stopWordMap;
+})();
 
 /* ── Large-file download channel (tool.requestFileBinary) ──
    html-tool-rules v3.1: the parent CMS downloads the whole file in the
@@ -11961,13 +12624,16 @@ function buildStudioPictureMapLines(galleryImages) {
       for (var blockIndex = 0; blockIndex < pictureTextBlocks.length; blockIndex++) {
         quotedTextBlocks.push('"' + String(pictureTextBlocks[blockIndex]).substring(0, 220) + '"');
       }
-      mapParts.push('text inside the picture (PRINTED IN THE PIXELS, reading order - reproduce exactly): ' + quotedTextBlocks.join(' || '));
+      mapParts.push('text inside the picture (PRINTED IN THE PIXELS, reading order - NEVER output as visible document text; use only for alt and, when no caption exists, a short factual figcaption): ' + quotedTextBlocks.join(' || '));
     } else {
       mapParts.push('text inside the picture: none recorded - do not invent labels, words or numbers');
     }
     if (galleryImage.relatedHtml) {
-      mapParts.push('rich HTML layout (the author grouping of the related text, recreated with allowed tags - never rendered into the picture): ' +
+      mapParts.push('rich HTML layout (LAYOUT HINT ONLY - it repeats the caption and picture notes in an arrangement, not extra content; never output its table headers or generic labels): ' +
         String(galleryImage.relatedHtml).replace(/\s+/g, ' ').substring(0, 900));
+      if (relatedTexts.length) {
+        mapParts.push('the rich HTML layout above and the picture notes describe the same text - output the picture notes once and use the layout only to arrange them');
+      }
     }
     if (galleryImage.altText) mapParts.push('preferred alt text: "' + String(galleryImage.altText).substring(0, 160) + '"');
     if (!galleryImage.sourcePage && !galleryImage.caption && !relatedTexts.length && !galleryImage.anchorBefore && !galleryImage.contextBefore && !galleryImage.contextAfter) {
@@ -12522,10 +13188,11 @@ function runStudioPlacementCheck() {
     return;
   }
   rememberStudioGeneratedVersion(documentUrl);
-  generatedEntry.html = replaceStudioImageTokens(placementResult.html);
+  generatedEntry.html = stripGeneratedDocumentLinks(replaceStudioImageTokens(placementResult.html)).html;
   generatedEntry.generatedAt = Date.now();
   editingStudyDocGeneratedHtmlMap[documentUrl] = generatedEntry;
   studioGeneratedHtml = generatedEntry.html;
+  studioHtmlEditorDirty = false;
   renderStudioGeneratedPreview();
   renderStudioPlacementReportPanel();
   autoSaveCurrentLesson();
@@ -13244,7 +13911,7 @@ function addPastedStudioScreenshot(screenshotDataUrl, screenshotWidth, screensho
     height: screenshotHeight || 0,
     dataUrl: screenshotDataUrl,
     sizeKb: Math.max(1, Math.round(screenshotDataUrl.length * 0.75 / 1024)),
-    role: 'real',
+    role: defaultStudioImageRole(),
     detectedBy: 'pasted'
   });
   var newImageIndex = editingStudyDocImages.length - 1;
@@ -13487,6 +14154,10 @@ function adoptMirroredStudioDocumentUrl(originalDocumentUrl, fileMeta) {
   if (editingStudyDocGeneratedHtmlMap[originalDocumentUrl] && !editingStudyDocGeneratedHtmlMap[storageUrl]) {
     editingStudyDocGeneratedHtmlMap[storageUrl] = editingStudyDocGeneratedHtmlMap[originalDocumentUrl];
     delete editingStudyDocGeneratedHtmlMap[originalDocumentUrl];
+  }
+  if (studioMaterialRealitiesByDoc[originalDocumentUrl] && !studioMaterialRealitiesByDoc[storageUrl]) {
+    studioMaterialRealitiesByDoc[storageUrl] = studioMaterialRealitiesByDoc[originalDocumentUrl];
+    delete studioMaterialRealitiesByDoc[originalDocumentUrl];
   }
   editingStudyDocOriginMap[storageUrl] = originUrl;
 
@@ -16520,7 +17191,7 @@ function importPdfIllustrations(pdfBytes, onDone) {
     if (renderedCount < totalPages) status += ' First ' + renderedCount + ' of ' + totalPages + ' pages only (page limit).';
     status += ' [' + scanSummary + ']';
     setStudioStatus(status, 'ok');
-    tool.notify(status, 'success');
+    if (!studioPartAutomationActive()) tool.notify(status, 'success');
     uploadUnhostedStudioImages(function(uploadedCount) {
       if (uploadedCount > 0) { persistStudioImages(); renderStudyDocImageGallery(); }
     });
@@ -17493,7 +18164,7 @@ function runOcrOnCanvas(pageCanvas, onDone) {
     if (!workerPath && ocrPathBase) workerPath = studioOcrAbsolutePath('worker.min.js', ocrPathBase);
     if (!corePath && ocrPathBase) corePath = studioOcrAbsolutePath('tesseract-core-simd.wasm.js', ocrPathBase);
     if (!languagePath && ocrPathBase) languagePath = studioOcrAbsolutePath('tessdata/', ocrPathBase);
-    console.log('[STUDIO:OCR] base=' + ocrPathBase + ' worker=' + workerPath + ' core=' + corePath + ' lang=' + languagePath);
+    developerLog('[STUDIO:OCR] base=' + ocrPathBase + ' worker=' + workerPath + ' core=' + corePath + ' lang=' + languagePath);
     if ((workerPath && !studioOcrIsAbsoluteUrl(workerPath)) ||
         (corePath && !studioOcrIsAbsoluteUrl(corePath)) ||
         (languagePath && !studioOcrIsAbsoluteUrl(languagePath))) {
@@ -17586,7 +18257,7 @@ function studioRegionOcrRuntime() {
     runtime.workerPath = workerPath;
     runtime.corePath = corePath;
     runtime.languagePath = languagePath;
-    console.log('[STUDIO:OCR:REGIONS] base=' + ocrPathBase + ' worker=' + workerPath + ' core=' + corePath + ' lang=' + languagePath);
+    developerLog('[STUDIO:OCR:REGIONS] base=' + ocrPathBase + ' worker=' + workerPath + ' core=' + corePath + ' lang=' + languagePath);
     if ((workerPath && !studioOcrIsAbsoluteUrl(workerPath)) ||
         (corePath && !studioOcrIsAbsoluteUrl(corePath)) ||
         (languagePath && !studioOcrIsAbsoluteUrl(languagePath))) {
@@ -18073,6 +18744,7 @@ function openStudioDrawerForDoc(docUrl) {
   }
   persistStudioImages();
   studioCurrentDocUrl = docUrl;
+  studioHtmlEditorDirty = false;
   // A reference document/part keeps its pictures in its own CMS object; a
   // lesson document keeps them in the lesson document map. Reading the wrong
   // store is why a reloaded drawer used to look empty.
@@ -18091,6 +18763,9 @@ function openStudioDrawerForDoc(docUrl) {
   // picture several times in this list - collapse those copies when opening.
   var removedDuplicateImages = collapseDuplicateStudioImages();
   if (removedDuplicateImages) persistStudioImages();
+  // A reference picture without an accepted generated version is REF, even
+  // when an older record stored the default role as 'real'.
+  if (normalizeReferenceImageRoles()) persistStudioImages();
   var role = studioDocRole(docUrl);
   var isReferenceDocument = isReferenceLibraryUrl(docUrl);
   var roleButton = el('btn-sd-make-role');
@@ -18202,7 +18877,7 @@ function loadStudioGeneratedForDoc(docUrl) {
     if (!generatedSource) continue;
     if (!editingStudyDocGeneratedHtmlMap[docUrl]) {
       editingStudyDocGeneratedHtmlMap[docUrl] = {
-        html: generatedSource.generatedHtml,
+        html: stripGeneratedDocumentLinks(generatedSource.generatedHtml).html,
         generatedAt: generatedSource.generatedAt ? Date.parse(generatedSource.generatedAt) : 0,
         sourceLabel: generatedSource.generatedSourceLabel || '',
         docName: generatedSource.name || ''
@@ -18211,23 +18886,20 @@ function loadStudioGeneratedForDoc(docUrl) {
     break;
   }
   var generatedEntry = editingStudyDocGeneratedHtmlMap[docUrl];
-  studioGeneratedHtml = (generatedEntry && typeof generatedEntry.html === 'string') ? generatedEntry.html : '';
+  studioGeneratedHtml = (generatedEntry && typeof generatedEntry.html === 'string') ? stripGeneratedDocumentLinks(generatedEntry.html).html : '';
   renderStudioGeneratedPreview();
 }
 
-/** Developer-only: refresh the raw generated HTML and its inline-image audit */
+/** Refresh the editable generated HTML and its inline-image audit */
 function updateStudioDevHtmlView() {
   var devViewBar = el('sd-gen-view');
   var htmlView = el('sd-gen-html-view');
   if (!devViewBar || !htmlView) return;
-  var developerMode = isDeveloper();
-  devViewBar.style.display = developerMode ? 'flex' : 'none';
-  if (!developerMode) {
-    htmlView.style.display = 'none';
-    return;
-  }
-  var generatedText = String(studioGeneratedHtml || '');
-  htmlView.textContent = generatedText || '(nothing generated for this document yet)';
+  devViewBar.style.display = 'flex';
+  var generatedText = studioHtmlEditorDirty
+    ? String(htmlView.value || '')
+    : String(studioGeneratedHtml || '');
+  if (!studioHtmlEditorDirty) htmlView.value = generatedText;
   var inlineImages = generatedText.match(/data:image\/[^"')\s]+/g) || [];
   var inlineBytes = 0;
   for (var inlineIndex = 0; inlineIndex < inlineImages.length; inlineIndex++) inlineBytes += utf8ByteLength(inlineImages[inlineIndex]);
@@ -18241,15 +18913,101 @@ function updateStudioDevHtmlView() {
   }
 }
 
+/** One-click copy of the current HTML draft (or the saved generated HTML). */
+function copyStudioGeneratedHtml() {
+  var htmlView = el('sd-gen-html-view');
+  var htmlText = (studioHtmlEditorDirty && htmlView)
+    ? String(htmlView.value || '')
+    : String(studioGeneratedHtml || '');
+  if (!htmlText.trim()) {
+    tool.notify('There is no generated HTML to copy yet.', 'warning');
+    return;
+  }
+  function showCopyResult(copied) {
+    tool.notify(copied ? 'Generated HTML copied to the clipboard.' : 'Could not copy the HTML - select it and press Ctrl+C.', copied ? 'success' : 'warning');
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      var copyPromise = navigator.clipboard.writeText(htmlText);
+      if (copyPromise && typeof copyPromise.then === 'function') {
+        copyPromise.then(function() { showCopyResult(true); }).catch(function() { showCopyResult(copyTextWithFallback(htmlText)); });
+        return;
+      }
+    } catch (copyError) {
+      /* Fall through to the textarea fallback. */
+    }
+  }
+  showCopyResult(copyTextWithFallback(htmlText));
+}
+
+/** Save the manually edited HTML as the generated content of this document. */
+function applyStudioHtmlEdit() {
+  var htmlView = el('sd-gen-html-view');
+  var documentUrl = studioCurrentDocUrl;
+  if (!htmlView || !documentUrl) {
+    tool.notify('Open a document in the Studio drawer first.', 'warning');
+    return;
+  }
+  var editedHtml = String(htmlView.value || '').trim();
+  if (!editedHtml) {
+    tool.notify('The HTML editor is empty. Nothing was saved.', 'warning');
+    return;
+  }
+  if (/<script\b/i.test(editedHtml)) {
+    tool.notify('Remove <script> tags before applying the HTML. Scripts are not allowed in generated content.', 'warning');
+    return;
+  }
+  if (/data:image\//i.test(editedHtml)) {
+    tool.notify('Inline base64 images are not saved. Use hosted image URLs, or the picture will be missing after save.', 'warning');
+  }
+  var cleanedResult = stripGeneratedDocumentLinks(editedHtml);
+  var cleanedHtml = cleanedResult.html;
+  if (cleanedHtml !== editedHtml) {
+    htmlView.value = cleanedHtml;
+    tool.notify('Contents navigation and links were removed from the edited HTML.', 'info');
+  }
+  // The manual edit changes the text, so an old local copy report no longer
+  // describes it. It will be rebuilt on the next generation or review.
+  delete studioOriginalityReports[documentUrl];
+  rememberStudioGeneratedVersion(documentUrl);
+  var generatedEntry = editingStudyDocGeneratedHtmlMap[documentUrl] || {};
+  generatedEntry.html = cleanedHtml;
+  generatedEntry.generatedAt = Date.now();
+  generatedEntry.docName = generatedEntry.docName || readableFileName(documentUrl);
+  generatedEntry.sourceLabel = generatedEntry.sourceLabel || lastStudioTextSourceLabel || '';
+  editingStudyDocGeneratedHtmlMap[documentUrl] = generatedEntry;
+  studioGeneratedHtml = cleanedHtml;
+  studioHtmlEditorDirty = false;
+  renderStudioGeneratedPreview();
+  renderStudioReviewPane();
+  if (isReferenceLibraryUrl(documentUrl)) {
+    saveGeneratedContentForReferenceDocument(documentUrl, cleanedHtml, generatedEntry.sourceLabel || '', function(savedOk) {
+      tool.notify(savedOk
+        ? 'Edited HTML saved to this reference document.'
+        : 'Edited HTML is in this session, but the reference document save failed.', savedOk ? 'success' : 'warning');
+    });
+  } else {
+    autoSaveCurrentLesson(function(saveError) {
+      tool.notify(saveError
+        ? 'Edited HTML is in this session, but the lesson save failed: ' + saveError
+        : 'Edited HTML applied and saved to this lesson.', saveError ? 'warning' : 'success');
+    });
+  }
+}
+
 /** Switch the Generated pane between the rendered preview and the raw HTML */
 function showStudioGeneratedView(viewName) {
   var previewFrame = el('sd-gen-preview');
   var htmlView = el('sd-gen-html-view');
   if (!previewFrame || !htmlView) return;
-  updateStudioDevHtmlView(); // hides the developer bar for every other role
-  var showHtml = viewName === 'html' && isDeveloper();
+  updateStudioDevHtmlView();
+  var showHtml = viewName === 'html';
   previewFrame.style.display = showHtml ? 'none' : '';
   htmlView.style.display = showHtml ? 'block' : 'none';
+  var copyHtmlButton = el('btn-sd-copy-html');
+  if (copyHtmlButton) copyHtmlButton.hidden = !showHtml;
+  var applyHtmlButton = el('btn-sd-apply-html');
+  if (applyHtmlButton) applyHtmlButton.hidden = !showHtml;
   var viewButtons = document.querySelectorAll('#sd-gen-view [data-sd-gen-view]');
   for (var buttonIndex = 0; buttonIndex < viewButtons.length; buttonIndex++) {
     var buttonView = viewButtons[buttonIndex].getAttribute('data-sd-gen-view');
@@ -18296,8 +19054,8 @@ function publishGeneratedToStudyContent(mode) {
   autoSaveCurrentLesson();
   var waitingForGeneratedCount = countStudioImagesWaitingForGenerated();
   if (waitingForGeneratedCount > 0) {
-    tool.notify('Study Content updated, but ' + waitingForGeneratedCount + ' Source picture(s) still need a 🎨 generated version.', 'warning');
-    setStudioStatus('⚠️ Study Content updated (student-facing). ' + waitingForGeneratedCount + ' Source picture(s) still wait for a generated version - open the Pictures tab and press 🎨 Generate Image.', 'warn');
+    tool.notify('Study Content updated, but ' + waitingForGeneratedCount + ' REF picture(s) still need an OURS version.', 'warning');
+    setStudioStatus('⚠️ Study Content updated (student-facing). ' + waitingForGeneratedCount + ' REF picture(s) still wait for an OURS version - open the Pictures tab and press 🎨 Generate OURS.', 'warn');
     return;
   }
   tool.notify(mode === 'replace'
@@ -18322,11 +19080,17 @@ function buildCopyrightSimilarityPrompt(sourceText, generatedHtml) {
     '- similarityScore is the estimated percentage of generated sentences that still follow the source too closely. 0 = fully independent rewrite, 100 = copied.\n' +
     '- riskLevel follows the score: low < 20, medium 20-45, high > 45.\n' +
     '- verbatimMatches: word-for-word runs (8+ words). Copy the shortest overlapping run, at most 25 words per side.\n' +
-    '- nearVerbatimMatches: the same sentence with a few synonyms swapped, or the same clause order with a changed subject. Show source and generated side by side.\n' +
-    '- distinctiveReuse: unusual phrases, metaphors, coined labels, example wording or invented scenario details that were reused. Name where each one sits.\n' +
-    '- structuralMatches: places where the section order, the example sequence or the bullet structure is still a copy of the source.\n' +
+    '- nearVerbatimMatches: the same sentence with a few synonyms swapped, the same main clause skeleton (subject-verb-object) with synonyms, or the same clause order with a changed subject. Show source and generated side by side.\n' +
+    '- A definition, key takeaway, number/limit/time-window rule, statistic, procedure, option question or short scenario rule that keeps most content words of the source sentence in nearly the same order is also a nearVerbatimMatch, even with synonyms, new function words and no 5-word run.\n' +
+    '- A generated paragraph that keeps the source sentence count and sentence sequence with only word swaps is BOTH a nearVerbatimMatch and a structuralMatch, even when no 8-word run exists. A short source sentence reworded alone is also a nearVerbatimMatch.\n' +
+    '- A source question kept with a new lead-in or synonym swaps is a nearVerbatimMatch. A source list of 3+ items kept in the same item order or wording is a nearVerbatimMatch and a structuralMatch even when punctuation or conjunctions change. A source label-colon definition kept with small changes is a nearVerbatimMatch.\n' +
+    '- Repeated generated content is a problem even when it does not echo the source: any sentence, question, definition, list, statistic or citation repeated in the document or quick reference belongs in structuralMatches with a fixPlan instruction to remove the duplicate.\n' +
+    '- The required model is MATERIAL REALITIES ONLY: extract facts, rules, rule numbers, factual statistics, names, conditions, exceptions, warnings, explicit questions, two-option alternatives, cross-references and example teaching points, then author a complete new document in a new structure and order. A generated document that follows the source chapter order, subsection hierarchy, paragraph order, sentence order, bullet order, quick-reference outline or example sequence is a structuralMatch even when every sentence is reworded.\n' +
+    '- A generated document that reuses source scenario or vignette details (actors, times, distances, personal story, remarks, questions, two-option wording) or only swaps pronouns and synonyms is a distinctiveReuse and a structuralMatch, even if the section order changed.\n' +
+    '- distinctiveReuse: source-coined labels, slogans, metaphors, source headings, running titles, running example threads, invented scenario details, example wording and source question wording that were reused. Name where each one sits.\n' +
+    '- structuralMatches: places where the source chapter order, subsection hierarchy, paragraph order, sentence sequence, example/vignette sequence, bullet structure or quick-reference outline is still a copy; also duplicate generated sentences, questions, definitions, lists, statistics or citations.\n' +
     '- Not a problem, never list these: standard technical terms, official definitions, laws, formulas, numbers, proper names and short functional phrases such as "in this case" or "for example".\n' +
-    '- coverageGaps: what the generated document lost or changed. addedOrUnsupported: what it added without support in the source.\n' +
+    '- coverageGaps: what the generated document lost or changed, including rule qualifiers, explicit questions, two-option alternatives, cross-references (chapter/section number and topic), labels inside a figure and example teaching points. A statistic replaced by a vague pointer such as "the proportion is shown below" or missing its number, ratio or unit is also a coverage gap. addedOrUnsupported: what it added without support in the source, including interpretations, reasons, consequences, predictions, advice, warnings, generalizations, judgments, intensifiers and extra examples.\n' +
     '- fixPlan: at most 8 concrete rewrite instructions, each naming the section or the passage it applies to.\n' +
     '- Only report real overlaps you can quote. Never invent a passage and never claim the source says something it does not. If nothing overlaps, return empty arrays and a low score.\n\n' +
     'SOURCE DOCUMENT TEXT:\n"""\n' + sourceText + '\n"""\n\n' +
@@ -18406,21 +19170,22 @@ function studioReviewPhraseList(titleText, items) {
 function renderStudioReviewReport() {
   var reportElement = el('sd-review-report');
   if (!reportElement) return;
+  var localCopyHtml = buildStudioOriginalityReportHtml(studioOriginalityReports[studioCurrentDocUrl]);
   if (!studioGeneratedHtml) {
     reportElement.innerHTML = '<div class="sd-review-empty">Generate the content first (✨ in the Generated tab), then check it here.</div>';
     return;
   }
   if (studioReviewBusy) {
-    reportElement.innerHTML = '<div class="sd-review-empty">🔍 Reading the source and comparing it with the generated text…</div>';
+    reportElement.innerHTML = localCopyHtml + '<div class="sd-review-empty">🔍 Reading the source and comparing it with the generated text…</div>';
     return;
   }
   if (!studioReviewReport && !studioReviewReportRaw) {
-    reportElement.innerHTML = '<div class="sd-review-empty"><strong>No similarity check yet.</strong><br>' +
-      'Press <strong>🔍 Check similarity</strong> to find the passages that still read like the original.</div>';
+    reportElement.innerHTML = localCopyHtml + '<div class="sd-review-empty"><strong>No AI similarity check yet.</strong><br>' +
+      'Press <strong>🔍 Check similarity</strong> to find paraphrased passages, missing content and structural copies.</div>';
     return;
   }
   if (!studioReviewReport) {
-    reportElement.innerHTML = '<div class="sd-review-section"><h4>The check answered, but not as JSON</h4>' +
+    reportElement.innerHTML = localCopyHtml + '<div class="sd-review-section"><h4>The check answered, but not as JSON</h4>' +
       '<pre class="sd-review-raw">' + esc(String(studioReviewReportRaw || '').slice(0, 8000)) + '</pre></div>';
     return;
   }
@@ -18450,7 +19215,7 @@ function renderStudioReviewReport() {
       ' You can still ask for improvements in the chat and regenerate.</div>';
   }
   reportHtml += '<div class="sd-review-footnote">🧪 AI estimate, not a legal opinion. The report and the chat stay in this drawer - the document keeps only its generated content.</div>';
-  reportElement.innerHTML = reportHtml;
+  reportElement.innerHTML = localCopyHtml + reportHtml;
 }
 
 function renderStudioReviewChat() {
@@ -18484,6 +19249,8 @@ function renderStudioReviewPane() {
   var generatedAvailable = !!studioGeneratedHtml;
   var checkButton = el('btn-sd-review-check');
   if (checkButton) checkButton.disabled = studioReviewBusy || !generatedAvailable;
+  var localCheckButton = el('btn-sd-review-local-check');
+  if (localCheckButton) localCheckButton.disabled = studioReviewBusy || !generatedAvailable;
   var sendButton = el('btn-sd-review-send');
   if (sendButton) {
     sendButton.disabled = studioReviewBusy || studioReviewChatBusy || !generatedAvailable;
@@ -18507,10 +19274,17 @@ function renderStudioReviewPane() {
   }
   var tabCountElement = el('sd-review-tab-count');
   if (tabCountElement) {
-    var tabRiskLevel = studioReviewReport ? String(studioReviewReport.riskLevel || '').toLowerCase() : '';
-    tabCountElement.style.display = studioReviewReport ? 'inline-block' : 'none';
+    var localReport = studioOriginalityReports[studioCurrentDocUrl];
+    var aiReportRiskLevel = studioReviewReport ? String(studioReviewReport.riskLevel || '').toLowerCase() : '';
+    var localReportRiskLevel = (localReport && localReport.riskLevel && localReport.riskLevel !== 'low')
+      ? String(localReport.riskLevel).toLowerCase() : '';
+    var tabRiskLevel = aiReportRiskLevel === 'high' || localReportRiskLevel === 'high'
+      ? 'high'
+      : ((aiReportRiskLevel === 'medium' || localReportRiskLevel === 'medium') ? 'medium' : (aiReportRiskLevel || localReportRiskLevel));
+    var showTabRisk = !!(aiReportRiskLevel || localReportRiskLevel);
+    tabCountElement.style.display = showTabRisk ? 'inline-block' : 'none';
     tabCountElement.textContent = tabRiskLevel === 'high' ? '!' : (tabRiskLevel === 'medium' ? '·' : '✓');
-    tabCountElement.className = 'sd-tab-count sd-review-tab-risk ' + (studioReviewReport ? studioRiskLevelClass(tabRiskLevel) : '');
+    tabCountElement.className = 'sd-tab-count sd-review-tab-risk ' + (showTabRisk ? studioRiskLevelClass(tabRiskLevel) : '');
   }
 }
 
@@ -18563,6 +19337,38 @@ function clampReviewText(textValue, maxCharacters) {
   };
 }
 
+/** Local-only similarity test: copied runs, near-verbatim sentences and
+ *  structural sentence-order mapping. No AI call, so it is free and instant. */
+function runStudioLocalSimilarityCheck() {
+  if (!studioCurrentDocUrl) { tool.notify('Open a document first.', 'warning'); return; }
+  if (!studioGeneratedHtml) { tool.notify('Generate the content first (✨ Generate New Content).', 'warning'); return; }
+  if (studioReviewBusy) return;
+  var checkingDocUrl = studioCurrentDocUrl;
+  switchStudioTab('review');
+  setStudioStatus('🧪 Running the local similarity test…', 'busy');
+  ensureStudioReviewSourceText(function(readError, sourceText) {
+    if (readError || !sourceText) {
+      setStudioStatus('❌ ' + (readError || 'The source text could not be read.'), 'warn');
+      return;
+    }
+    if (studioCurrentDocUrl !== checkingDocUrl) return;
+    var localCopyReport = buildStudioCopyReport(sourceText, studioGeneratedHtml);
+    localCopyReport.repairedAttempts = 0;
+    studioOriginalityReports[checkingDocUrl] = localCopyReport;
+    studioReviewComparedInfo = {
+      sourceCharacters: sourceText.length,
+      generatedCharacters: studioGeneratedHtml.length,
+      truncated: false
+    };
+    renderStudioReviewPane();
+    var summaryText = studioLocalSimilaritySummaryText(localCopyReport) ||
+      ('structure ' + localCopyReport.structure.score + '/100');
+    setStudioStatus('🧪 Local similarity: ' + summaryText + ' · risk ' +
+      String(localCopyReport.riskLevel || 'low').toUpperCase() + '.',
+      localCopyReport.riskLevel !== 'low' ? 'warn' : 'ok');
+  });
+}
+
 /** Run the copyright similarity check for the document open in the drawer */
 function startStudioReviewCheck() {
   if (typeof tool.requestAI !== 'function') {
@@ -18584,6 +19390,12 @@ function startStudioReviewCheck() {
       setStudioStatus('❌ ' + (readError || 'The source text could not be read.'), 'warn');
       return;
     }
+    if (studioCurrentDocUrl !== checkingDocUrl) return;
+    // Run the deterministic gate first: it names exact copied runs immediately,
+    // before the slower AI review adds near-copies and coverage findings.
+    var localCopyReport = buildStudioCopyReport(sourceText, studioGeneratedHtml);
+    localCopyReport.repairedAttempts = 0;
+    studioOriginalityReports[checkingDocUrl] = localCopyReport;
     var sourceSlice = clampReviewText(sourceText, STUDIO_REVIEW_SOURCE_LIMIT);
     var generatedSlice = clampReviewText(studioGeneratedHtml, STUDIO_REVIEW_GENERATED_LIMIT);
     studioReviewComparedInfo = {
@@ -18616,10 +19428,13 @@ function startStudioReviewCheck() {
       var riskText = String(parsedReport.riskLevel || 'unknown').toUpperCase();
       var scoreValue = Math.round(Number(parsedReport.similarityScore) || 0);
       var problemCount = (parsedReport.verbatimMatches || []).length + (parsedReport.nearVerbatimMatches || []).length;
-      var checkSummary = '🔍 Similarity ' + scoreValue + '/100 (' + riskText + ')' +
-        (problemCount ? ' · ' + problemCount + ' passage(s) too close' : ' · no copied passage reported');
+      var localSummaryText = studioLocalSimilaritySummaryText(localCopyReport) ||
+        ('structure ' + localCopyReport.structure.score + '/100');
+      var checkSummary = '🔍 AI similarity ' + scoreValue + '/100 (' + riskText + ')' +
+        (problemCount ? ' · ' + problemCount + ' passage(s) too close' : ' · no copied passage reported') +
+        ' · local similarity: ' + localSummaryText;
       setStudioStatus(checkSummary + '. Chat about it below, then ⚡ Regenerate with this feedback.',
-        riskText === 'HIGH' ? 'warn' : 'ok');
+        riskText === 'HIGH' || localCopyReport.riskLevel !== 'low' ? 'warn' : 'ok');
     });
   });
 }
@@ -18634,8 +19449,28 @@ function openStudioReviewAndCheck() {
 function buildStudioReviewChatPrompt(questionText) {
   var sourceSlice = clampReviewText(studioReviewSourceText, STUDIO_REVIEW_CHAT_SOURCE_LIMIT);
   var generatedSlice = clampReviewText(studioGeneratedHtml, STUDIO_REVIEW_CHAT_GENERATED_LIMIT);
-  var reportText = studioReviewReport ? JSON.stringify(studioReviewReport) : '(no similarity check has been run yet)';
+  var reportText = studioReviewReport ? JSON.stringify(studioReviewReport) : '(no AI similarity check has been run yet)';
   if (reportText.length > 6000) reportText = reportText.slice(0, 6000);
+  var localReport = studioOriginalityReports[studioCurrentDocUrl];
+  var localReportText = '(no local similarity test yet)';
+  if (localReport) {
+    localReportText = JSON.stringify({
+      wordLimit: localReport.wordLimit,
+      runCount: localReport.runCount,
+      nearVerbatimCount: localReport.nearVerbatimCount,
+      issueCount: localReport.issueCount,
+      riskScore: localReport.riskScore,
+      riskLevel: localReport.riskLevel,
+      structure: localReport.structure ? {
+        score: localReport.structure.score,
+        orderPercent: localReport.structure.orderPercent,
+        coveragePercent: localReport.structure.coveragePercent,
+        mappedSentences: localReport.structure.mappedSentences,
+        sameOrderCount: localReport.structure.sameOrderCount,
+        followsSourceOrder: localReport.structure.followsSourceOrder
+      } : null
+    });
+  }
   var transcriptText = '';
   var recentTurns = studioReviewChat.slice(-STUDIO_REVIEW_CHAT_TURN_LIMIT);
   for (var turnIndex = 0; turnIndex < recentTurns.length; turnIndex++) {
@@ -18644,14 +19479,16 @@ function buildStudioReviewChatPrompt(questionText) {
     transcriptText += (turnMessage.role === 'user' ? 'AUTHOR: ' : 'EDITOR: ') + String(turnMessage.text).slice(0, 1200) + '\n\n';
   }
   return 'You are the editor of ONE generated study document. The author asks you about it.\n' +
-    'You receive the SOURCE text it was rewritten from, the GENERATED html and the last similarity report.\n\n' +
+    'You receive the SOURCE text it was authored from, the GENERATED html and the last similarity reports.\n\n' +
     'ANSWER RULES:\n' +
     '- Plain text only: short paragraphs and "- " bullets. No markdown headings, no code fences, no HTML unless the author explicitly asks for it.\n' +
     '- Be concrete: name the section, quote at most 20 words, and say exactly what to change.\n' +
     '- Never invent facts, numbers, names or passages that are not in the source or the generated document. When the source does not support something, say so.\n' +
-    '- Every rewrite you suggest must follow the curriculum rephrasing rules: rebuild each sentence completely, keep facts and terms exact, add nothing.\n' +
+    '- Every rewrite you suggest must follow the material-realities-only contract: Stage 1 extract only facts, rules, rule numbers, factual statistics, names, conditions, exceptions, warnings, cause-and-effect chains, definitions, explicit questions, two-option alternatives, cross-references and example teaching points without source wording, headings, paragraph boundaries, sentence structure, section sequence or scenario details; Stage 2 design a completely new document structure and order and replace every illustrative scenario, question or example with a new original example or statement; Stage 3 write complete new content in fresh words. Never map one sentence to one source sentence or keep the same subject-verb-object clause skeleton; merge short source sentences with other facts; never turn one fact card into one sentence; never keep source question wording, a 3+ item source list in the same order unless official or legal, or label-colon definitions; never repeat a sentence or citation. Do not mirror the source chapter order, subsection hierarchy, paragraph order, sentence order, bullet order, quick-reference outline or example sequence. Never reuse a source-coined label, slogan, metaphor, heading or scenario detail. Keep facts and terms exact and add no interpretation, reason, consequence, prediction, advice, warning, generalization, judgment, intensifier or extra example.\n' +
+    '- Rebuild high-risk sentences - definitions and key takeaways, number/limit/time-window rules, statistics, procedures, option questions and short scenario rules - with a new subject and clause order. Never keep a content-word skeleton or distinctive phrase, and never drop a number, ratio or unit or replace a statistic with "shown below".\n' +
     '- Stay under 250 words unless the author asks for a full rewrite of one section.\n\n' +
-    'LAST SIMILARITY REPORT (JSON):\n' + reportText + '\n\n' +
+    'LAST AI SIMILARITY REPORT (JSON):\n' + reportText + '\n\n' +
+    'LAST LOCAL SIMILARITY TEST (JSON):\n' + localReportText + '\n\n' +
     (transcriptText ? 'CONVERSATION SO FAR:\n' + transcriptText : '') +
     'SOURCE TEXT' + (sourceSlice.truncated ? ' (first ' + formatCount(sourceSlice.text.length) + ' of ' + formatCount(sourceSlice.fullLength) + ' characters)' : '') + ':\n"""\n' + sourceSlice.text + '\n"""\n\n' +
     'GENERATED HTML' + (generatedSlice.truncated ? ' (first ' + formatCount(generatedSlice.text.length) + ' of ' + formatCount(generatedSlice.fullLength) + ' characters)' : '') + ':\n"""\n' + generatedSlice.text + '\n"""\n\n' +
@@ -18756,6 +19593,29 @@ function buildStudioRevisionBrief() {
       briefPieces.push('APPLY THESE EDITS:\n- ' + planItems.join('\n- '));
     }
   }
+  var localCopyReport = studioOriginalityReports[studioCurrentDocUrl];
+  if (localCopyReport && (localCopyReport.issueCount > 0 || localCopyReport.riskLevel !== 'low')) {
+    briefPieces.push('LOCAL SIMILARITY TEST - ' + (studioLocalSimilaritySummaryText(localCopyReport) || ('structure ' + localCopyReport.structure.score + '/100')) +
+      '. Rebuild the document from a material-realities sheet in a new structure:');
+    var localRuns = localCopyReport.runs || [];
+    var localRunsToShow = Math.min(localRuns.length, 14);
+    for (var localRunIndex = 0; localRunIndex < localRunsToShow; localRunIndex++) {
+      briefPieces.push('COPIED RUN (' + localRuns[localRunIndex].wordCount + ' words): "' +
+        String(localRuns[localRunIndex].text || '').slice(0, 500) + '"');
+    }
+    var localNear = localCopyReport.nearVerbatim || [];
+    var localNearToShow = Math.min(localNear.length, 10);
+    for (var localNearIndex = 0; localNearIndex < localNearToShow; localNearIndex++) {
+      briefPieces.push('NEAR-VERBATIM SENTENCE: source "' + String(localNear[localNearIndex].sourceText || '').slice(0, 400) +
+        '"; previous draft "' + String(localNear[localNearIndex].generatedText || '').slice(0, 400) + '".');
+    }
+    if (localCopyReport.structure && localCopyReport.structure.score >= STUDIO_STRUCTURAL_WARNING_SCORE) {
+      briefPieces.push('STRUCTURAL COPY: ' + localCopyReport.structure.mappedSentences + ' generated sentence(s) map to source sentences; ' +
+        localCopyReport.structure.orderPercent + '% stay in the same order (score ' + localCopyReport.structure.score +
+        '/100). Change the section architecture, paragraph grouping and sentence sequence.');
+    }
+    briefPieces.push('ALSO FIX: replace every source scenario/vignette and invented detail with a NEW original example; replace every source-coined label and heading; turn every source question into a statement or new original question; reorder every 3+ item source or sheet list unless the order is official or legal; never keep the same subject-verb-object clause skeleton; never turn one fact card into one sentence; break every label-colon definition; merge every short source sentence with another fact; rebuild every definition, key takeaway, number/limit/time-window rule, statistic, procedure, option question and short scenario rule with a new subject and clause order while keeping every exact number, ratio and unit in the body; remove every repeated sentence, question or citation; remove every unsupported addition; restore every qualifier, explicit question, two-option alternative, cross-reference and example teaching point.');
+  }
   var conversationLines = [];
   for (var chatIndex = 0; chatIndex < studioReviewChat.length; chatIndex++) {
     var chatMessage = studioReviewChat[chatIndex] || {};
@@ -18785,10 +19645,14 @@ function regenerateStudioFromReview() {
     }
     var regeneratingDocUrl = studioCurrentDocUrl;
     var hadReport = !!studioReviewReport;
+    var promptSourceText = studioGenerationSourceText(sourceText, regeneratingDocUrl);
     setStudioStatus('⚡ Rewriting the document with the review feedback…', 'busy');
-    runStudioGenerationStream(
-      buildStudioHtmlPrompt(sourceText, editingStudyDocImages, revisionBrief, referencePartFocusNoteFor(studioCurrentDocUrl)),
+    generateStudioHtmlWithMaterialRealities(
+      promptSourceText,
+      referencePartFocusNoteFor(regeneratingDocUrl),
+      revisionBrief,
       '⚡ Rewriting the document with the review feedback',
+      '🧠 Extracting material realities for the review rewrite…',
       function(resultCode) {
         if (resultCode) return; // the stream itself reported the failure
         if (studioCurrentDocUrl !== regeneratingDocUrl) return;
@@ -18825,22 +19689,79 @@ function undoStudioGeneratedVersion() {
   }
   var previousVersion = versionHistory.pop();
   editingStudyDocGeneratedHtmlMap[documentUrl] = previousVersion;
-  studioGeneratedHtml = previousVersion.html || '';
+  studioGeneratedHtml = stripGeneratedDocumentLinks(previousVersion.html || '').html;
+  studioHtmlEditorDirty = false;
   studioReviewReport = null;
   studioReviewReportRaw = '';
   studioReviewComparedInfo = null;
-  saveGeneratedContentForReferenceDocument(documentUrl, studioGeneratedHtml, previousVersion.sourceLabel || '');
+  delete studioOriginalityReports[documentUrl];
+  if (isReferenceLibraryUrl(documentUrl)) {
+    saveGeneratedContentForReferenceDocument(documentUrl, studioGeneratedHtml, previousVersion.sourceLabel || '');
+  } else {
+    autoSaveCurrentLesson();
+  }
   renderStudioGeneratedPreview();
   renderStudioReviewPane();
   tool.notify('Restored the previous generated version.', 'success');
   setStudioStatus('↩ Previous generated version restored. Run 🔍 Check similarity to review it.', 'ok');
 }
 
+/** Snapshot DRW-SPLIT before DRW-STUDIO replaces it. The splitter's step,
+ *  method, page filter, ticks and scroll position are part of the author's
+ *  working context, so closing Studio must return to the same view. */
+function captureReferenceSplitterReturnState(documentId) {
+  var selectedPartIds = {};
+  for (var partId in referenceSplitterSelectedPartIds) {
+    if (Object.prototype.hasOwnProperty.call(referenceSplitterSelectedPartIds, partId) && referenceSplitterSelectedPartIds[partId]) {
+      selectedPartIds[partId] = true;
+    }
+  }
+  var splitterBody = document.querySelector('#ref-split-drawer .sd-drawer-body');
+  return {
+    documentId: documentId,
+    step: referenceSplitStep,
+    method: referenceSplitMethod,
+    methodUserChosen: referenceSplitMethodUserChosen,
+    pageFilter: referencePageFilter,
+    selectedPartIds: selectedPartIds,
+    scrollTop: splitterBody ? splitterBody.scrollTop : 0
+  };
+}
+
+/** Reopen DRW-SPLIT in the view the author left when Studio closed. */
+function restoreReferenceSplitterAfterStudio(returnState) {
+  if (!returnState || !returnState.documentId) return;
+  var documentEntry = findMainDocumentById(returnState.documentId);
+  if (!documentEntry) return;
+  openReferenceSplitter(returnState.documentId);
+  referenceSplitterSelectedPartIds = {};
+  var selectedPartIds = returnState.selectedPartIds || {};
+  for (var partId in selectedPartIds) {
+    if (Object.prototype.hasOwnProperty.call(selectedPartIds, partId) && selectedPartIds[partId]) {
+      referenceSplitterSelectedPartIds[partId] = true;
+    }
+  }
+  setReferenceSplitMethod(returnState.method || 'pick', !!returnState.methodUserChosen);
+  setReferencePageFilter(returnState.pageFilter || 'all');
+  renderReferenceSplitterParts(documentEntry);
+  setReferenceSplitStep(returnState.step || 'parts');
+  var savedScrollTop = returnState.scrollTop || 0;
+  if (savedScrollTop) {
+    setTimeout(function() {
+      var splitterBody = document.querySelector('#ref-split-drawer .sd-drawer-body');
+      if (splitterBody) splitterBody.scrollTop = savedScrollTop;
+    }, 0);
+  }
+}
+
 function closeStudioDrawer() {
+  var returnToSplitterState = studioReturnToSplitterState;
+  studioReturnToSplitterState = null;
   renderLessonGenerationState();
   flushPendingReferenceImagesSave();
   persistStudioImages();
   studioCurrentDocUrl = '';
+  studioHtmlEditorDirty = false;
   editingStudyDocImages = [];
   studioOcrLanguageOverride = '';
   syncStudioOcrLanguageSelect();
@@ -18862,6 +19783,7 @@ function closeStudioDrawer() {
   if (previewFrame) previewFrame.src = 'about:blank';
   renderPdfEditorList();
   tool.resize();
+  if (returnToSplitterState) restoreReferenceSplitterAfterStudio(returnToSplitterState);
 }
 
 /** Switch the open document between Final and Source (any type) */
@@ -19243,8 +20165,8 @@ function buildStudioPictureLayoutPreview(image, imageIndex, previewSrc, imageCar
     '<label class="sd-image-check" title="Select this picture">' +
       '<input type="checkbox" data-sd-select="' + imageIndex + '" aria-label="Select ' + esc(image.name || 'picture') + '"' + selectedAttribute + '>' +
     '</label>' +
-    '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + imageIndex + '" title="Click to switch: Ours = our own picture used directly, Reference = a picture that still needs a generated version">' +
-      (imageRole === 'source' ? '◐ Reference' : '● Ours') + '</button>' +
+    '<button type="button" class="sd-image-role ' + (imageRole === 'source' ? 'is-source' : 'is-real') + '" data-sd-role="' + imageIndex + '" title="Click to switch: OURS = our own picture used directly, REF = a reference picture that still needs our own generated version">' +
+      (imageRole === 'source' ? '◐ REF' : '● OURS') + '</button>' +
     insideBadgeHtml;
   var flowHtml = buildStudioPictureFlowLayoutHtml({
     caption: image.caption,
@@ -20045,7 +20967,7 @@ function renderStudyDocImageGallery() {
   var pendingImageCount = countStudioImagesWaitingForGenerated();
   if (countEl) {
     countEl.textContent = editingStudyDocImages.length + ' picture(s) · ' + totalStudioImageKb() + ' KB' +
-      (sourceImageCount ? ' · ' + sourceImageCount + ' reference' + (pendingImageCount ? ' (' + pendingImageCount + ' still need our version)' : '') : '');
+      (sourceImageCount ? ' · ' + sourceImageCount + ' REF' + (pendingImageCount ? ' (' + pendingImageCount + ' still need OURS)' : '') : '');
   }
   if (tabCountEl) tabCountEl.textContent = String(editingStudyDocImages.length);
   if (!editingStudyDocImages.length) {
@@ -20067,12 +20989,12 @@ function renderStudyDocImageGallery() {
     var previewSrc = previewMode === 'candidate' ? studioImageCandidateSrc(image)
       : (previewMode === 'accepted' ? studioImageAcceptedSrc(image) : imageContentSrc(image));
     var badgeHtml = '';
-    if (hasAccepted) badgeHtml += '<span class="sd-image-badge ok">✅ our version</span>';
-    if (hasCandidate) badgeHtml += '<span class="sd-image-badge cand">🧪 candidate</span>';
+    if (hasAccepted) badgeHtml += '<span class="sd-image-badge ok">✅ OURS</span>';
+    if (hasCandidate) badgeHtml += '<span class="sd-image-badge cand">🧪 OURS draft</span>';
     if (!hasAccepted) {
       badgeHtml += imageRole === 'source'
-        ? '<span class="sd-image-badge needs">📌 reference only</span>'
-        : '<span class="sd-image-badge real">● our picture</span>';
+        ? '<span class="sd-image-badge needs">📌 REF only</span>'
+        : '<span class="sd-image-badge real">● OURS</span>';
     }
     if (!isImageHosted(image)) {
       var hasInlinePictureBytes = typeof image.dataUrl === 'string' && image.dataUrl.indexOf('data:') === 0;
@@ -20081,12 +21003,12 @@ function renderStudyDocImageGallery() {
         : '<span class="sd-image-badge danger" title="Only the picture metadata was saved and the bytes are gone - crop or add the picture again">❌ picture data missing</span>';
     }
     var versionButtons =
-      '<button type="button" class="sd-version-btn' + (previewMode === 'reference' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="reference" title="The picture exactly as it came from the source - always kept">📌 Ref</button>';
+      '<button type="button" class="sd-version-btn' + (previewMode === 'reference' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="reference" title="The picture exactly as it came from the source - always kept">📌 REF</button>';
     if (hasAccepted) {
-      versionButtons += '<button type="button" class="sd-version-btn' + (previewMode === 'accepted' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="accepted" title="Our accepted version - generated content uses this one">✅ Ours</button>';
+      versionButtons += '<button type="button" class="sd-version-btn' + (previewMode === 'accepted' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="accepted" title="Our accepted version - generated content uses this one">✅ OURS</button>';
     }
     if (hasCandidate) {
-      versionButtons += '<button type="button" class="sd-version-btn' + (previewMode === 'candidate' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="candidate" title="A new draft that is not used in content until you accept it">🧪 Draft</button>';
+      versionButtons += '<button type="button" class="sd-version-btn' + (previewMode === 'candidate' ? ' active' : '') + '" data-sd-version="' + idx + '" data-version="candidate" title="A new OURS draft that is not used in content until you accept it">🧪 Draft</button>';
     }
     var versionToggle = (hasAccepted || hasCandidate)
       ? '<div class="sd-image-version">' + versionButtons + '</div>'
@@ -20125,7 +21047,7 @@ function renderStudyDocImageGallery() {
     var moreMenuHtml = '<button type="button" class="sd-image-more-btn" data-sd-more="' + idx + '"' +
       ' title="More actions for this picture" aria-label="More actions for this picture" aria-haspopup="menu">⋯</button>';
     var textActionLabel = hasRelatedContent ? '✏️ Edit texts' : '✏️ Add texts';
-    var generateActionLabel = hasCandidate ? '🎨 Redo' : (hasAccepted ? '🎨 Regenerate' : '🎨 Generate');
+    var generateActionLabel = hasCandidate ? '🎨 Redo OURS' : (hasAccepted ? '🎨 Regenerate OURS' : '🎨 Generate OURS');
     return '<article class="sd-image-row' + (imageRole === 'source' && !hasAccepted ? ' is-source' : '') + '">' +
       '<div class="sd-image-row-head">' +
         '<div class="sd-image-row-title-block">' +
@@ -20414,7 +21336,7 @@ function openStudioTextActionMenu(anchorButton) {
 }
 
 
-/** Switch a picture between Real (use directly) and Source (needs a generated version) */
+/** Switch a picture between REF (reference material) and OURS (our own version) */
 function toggleStudioImageRole(imageIndex) {
   var image = editingStudyDocImages[imageIndex];
   if (!image) return;
@@ -20423,9 +21345,9 @@ function toggleStudioImageRole(imageIndex) {
   autoSaveCurrentLesson();
   renderStudyDocImageGallery();
   if (image.role === 'source' && !studioImageHasGenerated(image)) {
-    tool.notify('Marked as Reference - press 🎨 Generate Image to create our own version of it.', 'info');
+    tool.notify('Marked as REF - press 🎨 Generate OURS to create our own version of it.', 'info');
   } else if (image.role === 'real') {
-    tool.notify('Marked as Ours - generated content uses this picture directly.', 'info');
+    tool.notify('Marked as OURS - generated content uses this picture directly.', 'info');
   }
 }
 
@@ -20514,7 +21436,7 @@ function acceptStudioImageCandidate(imageIndex) {
   renderStudyDocImageGallery();
   renderPdfEditorList();
   autoSaveCurrentLesson();
-  tool.notify('✅ Accepted: generated content now uses this version. The reference picture is kept for another try.', 'success');
+  tool.notify('✅ Accepted as OURS: generated content now uses this version. The REF picture is kept for another try.', 'success');
 }
 
 /** Throw the candidate away (the reference and the accepted version stay) */
@@ -20567,15 +21489,160 @@ function uploadStudioVersionToStorage(imageIndex, version, onDone) {
   });
 }
 
+var CURRICULUM_STUDIO_MODAL_UI_IDS = {
+  'sd-write-modal': 'POP-STUDYWRITE',
+  'sd-generated-preview-modal': 'POP-GENDOC',
+  'sd-picture-editor-modal': 'POP-PICEDIT',
+  'sd-crop-modal': 'POP-CROP',
+  'sd-image-chat-modal': 'POP-IMGCHAT',
+  'sd-modal-preview-wide': 'POP-PAGERANGE',
+  'sd-modal-wide': 'POP-PAGE'
+};
+
+/* ── UI surface ID: click or press Enter/Space to copy the stable ID ── */
+var uiSurfaceIdCopyBound = false;
+
+/** Make every current UI surface badge focusable and explain what a click does. */
+function enhanceUiSurfaceIdLabels(rootElement) {
+  var root = (rootElement && rootElement.querySelectorAll) ? rootElement : document;
+  var labels = root.querySelectorAll('.ui-surface-id[data-ui-id]');
+  for (var labelIndex = 0; labelIndex < labels.length; labelIndex++) {
+    var label = labels[labelIndex];
+    var surfaceId = label.getAttribute('data-ui-id') || '';
+    if (!surfaceId) continue;
+    label.setAttribute('role', 'button');
+    label.setAttribute('tabindex', '0');
+    label.setAttribute('aria-label', 'Copy UI surface ID ' + surfaceId);
+    if (!label.getAttribute('data-ui-copy-title')) {
+      label.setAttribute('data-ui-copy-title', label.getAttribute('title') || ('UI surface ID: ' + surfaceId));
+    }
+    label.setAttribute('title', label.getAttribute('data-ui-copy-title') + ' - click to copy');
+  }
+}
+
+/** Clipboard fallback for iframe hosts that do not expose navigator.clipboard. */
+function copyTextWithFallback(textToCopy) {
+  var textArea = document.createElement('textarea');
+  textArea.value = textToCopy;
+  textArea.setAttribute('readonly', 'readonly');
+  textArea.style.position = 'fixed';
+  textArea.style.top = '-1000px';
+  textArea.style.left = '-1000px';
+  textArea.style.opacity = '0';
+  document.body.appendChild(textArea);
+  var copied = false;
+  try {
+    textArea.focus();
+    textArea.select();
+    copied = document.execCommand('copy');
+  } catch (copyError) {
+    copied = false;
+  }
+  textArea.remove();
+  return copied;
+}
+
+/** Copy the exact data-ui-id value (never the visible 'UI ' prefix). */
+function copyUiSurfaceId(label) {
+  if (!label) return;
+  var surfaceId = label.getAttribute('data-ui-id') || '';
+  if (!surfaceId) return;
+
+  function showCopiedFeedback(copied) {
+    if (!copied) {
+      tool.notify('Could not copy ' + surfaceId + ' - select the badge and press Ctrl+C.', 'warning');
+      return;
+    }
+    label.classList.add('is-copied');
+    label.setAttribute('title', 'Copied ' + surfaceId);
+    tool.notify('Copied ' + surfaceId, 'success');
+    if (label.uiSurfaceCopyTimer) clearTimeout(label.uiSurfaceCopyTimer);
+    label.uiSurfaceCopyTimer = setTimeout(function() {
+      label.classList.remove('is-copied');
+      var originalTitle = label.getAttribute('data-ui-copy-title') || ('UI surface ID: ' + surfaceId);
+      label.setAttribute('title', originalTitle + ' - click to copy');
+      label.uiSurfaceCopyTimer = null;
+    }, 1400);
+  }
+
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      var copyPromise = navigator.clipboard.writeText(surfaceId);
+      if (copyPromise && typeof copyPromise.then === 'function') {
+        copyPromise.then(function() {
+          showCopiedFeedback(true);
+        }).catch(function() {
+          showCopiedFeedback(copyTextWithFallback(surfaceId));
+        });
+        return;
+      }
+    } catch (clipboardError) {
+      /* Fall through to the textarea fallback. */
+    }
+  }
+  showCopiedFeedback(copyTextWithFallback(surfaceId));
+}
+
+/** Bind once: delegated handlers also cover popups created after startup. */
+function bindUiSurfaceIdCopy() {
+  enhanceUiSurfaceIdLabels(document);
+  if (uiSurfaceIdCopyBound) return;
+  uiSurfaceIdCopyBound = true;
+  document.addEventListener('click', function(event) {
+    var label = event.target && event.target.closest ? event.target.closest('.ui-surface-id[data-ui-id]') : null;
+    if (!label) return;
+    event.preventDefault();
+    event.stopPropagation();
+    copyUiSurfaceId(label);
+  });
+  document.addEventListener('keydown', function(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var label = event.target && event.target.closest ? event.target.closest('.ui-surface-id[data-ui-id]') : null;
+    if (!label) return;
+    event.preventDefault();
+    event.stopPropagation();
+    copyUiSurfaceId(label);
+  });
+}
+
+/** One stable short ID for every Studio popup, so the author can quote it in
+ *  chat instead of describing the popup by its current title. */
+function curriculumStudioModalSurfaceId(title, extraModalClass) {
+  var classNames = String(extraModalClass || '').split(/\s+/);
+  for (var classIndex = 0; classIndex < classNames.length; classIndex++) {
+    var classId = CURRICULUM_STUDIO_MODAL_UI_IDS[classNames[classIndex]];
+    if (classId) return classId;
+  }
+  var titleText = String(title || '');
+  if (titleText.indexOf('Preview pages ') === 0) return 'POP-PAGERANGE';
+  if (/^Page [0-9]+ preview$/.test(titleText)) return 'POP-PAGE';
+  if (titleText.indexOf('🎯 Focus of part ') === 0) return 'POP-PARTFOCUS';
+  if (titleText.indexOf('🎨 Generate our own version') === 0) return 'POP-IMGGEN';
+  if (titleText.indexOf('🔍 Compare: ') === 0) return 'POP-COMPARE';
+  if (titleText.indexOf('📌 Place "') === 0) return 'POP-PLACE';
+  if (titleText.indexOf('🖼 ') === 0) return 'POP-IMAGEVIEW';
+  if (titleText.indexOf('⬆ Upload Document') === 0) return 'POP-UPLOAD';
+  if (titleText.indexOf('📋 Before this document is added') === 0) return 'POP-PREADD';
+  if (titleText.indexOf('⏳ Checking the reference library') === 0) return 'POP-CHECK';
+  if (titleText.indexOf('⚠️ Rewrite the reference material first') === 0) return 'POP-REWRITE';
+  if (titleText.indexOf('✨ Generate new content') === 0) return 'POP-GEN';
+  if (titleText.indexOf('🧹 Clean up this source') === 0) return 'POP-CLEAN';
+  return 'POP-STUDIO';
+}
+
 function openStudioModal(title, bodyHtml, extraModalClass) {
   closeStudioModal();
   var overlay = document.createElement('div');
   overlay.className = 'sd-modal-overlay';
   overlay.id = 'sd-modal-overlay';
+  var modalUiId = curriculumStudioModalSurfaceId(title, extraModalClass);
+  overlay.setAttribute('data-ui-id', modalUiId);
   var modalClassName = 'sd-modal' + (extraModalClass ? ' ' + extraModalClass : '');
   overlay.innerHTML = '<div class="' + modalClassName + '"><div class="sd-modal-header"><span class="sd-modal-title" id="sd-modal-title">' + esc(title) +
-    '</span><button type="button" class="sd-modal-close" data-sd-close>✕</button></div><div class="sd-modal-body" id="sd-modal-body">' + bodyHtml + '</div></div>';
+    '</span><span class="ui-surface-id" role="button" tabindex="0" data-ui-id="' + esc(modalUiId) + '" data-kind="popup" title="UI surface ID: ' + esc(modalUiId) +
+    '">' + esc(modalUiId) + '</span><button type="button" class="sd-modal-close" data-sd-close>✕</button></div><div class="sd-modal-body" id="sd-modal-body">' + bodyHtml + '</div></div>';
   document.body.appendChild(overlay);
+  enhanceUiSurfaceIdLabels(overlay);
   overlay.addEventListener('click', function(event) {
     if (event.target === overlay) { closeStudioModal(); return; }
     if (event.target && event.target.getAttribute && event.target.getAttribute('data-sd-close') !== null) closeStudioModal();
@@ -20785,7 +21852,7 @@ function openUploadDocumentDialog() {
 function addStudyDocImageDirectly() {
   if (!studioCurrentDocUrl) { tool.notify('Open a document in the Studio drawer first (⚙️ button).', 'warning'); return; }
   function storeUploadedImage(uploadedName, uploadedUrl, uploadedSizeKb) {
-    editingStudyDocImages.push({ id: genId(), name: uploadedName, width: 0, height: 0, url: uploadedUrl, sizeKb: uploadedSizeKb || 0, role: 'real', detectedBy: 'uploaded' });
+    editingStudyDocImages.push({ id: genId(), name: uploadedName, width: 0, height: 0, url: uploadedUrl, sizeKb: uploadedSizeKb || 0, role: defaultStudioImageRole(), detectedBy: 'uploaded' });
     persistStudioImages();
     renderStudyDocImageGallery();
     renderPdfEditorList();
@@ -24769,8 +25836,8 @@ function saveStudioCropSelection() {
       imageTextSource: cropImageTextSource,
       anchorSource: textAnchor.source !== 'none' ? 'text-layer' : 'none'
     });
-    // A cropped picture is somebody else's material: it starts as a Source
-    // reference and only becomes Real when the author decides so.
+    // A cropped picture is somebody else's material: it starts as REF
+    // material and only becomes OURS when the author generates or marks it.
     pictureImage.role = 'source';
     pictureImage.manualCrop = true;
     pictureImage.pageRenderMaxSide = croppedRenderSize;
@@ -24797,8 +25864,8 @@ function saveStudioCropSelection() {
       if (!studioCropState || studioCropState !== state) return;
       renderStudioCropSavedStrip();
       if (uploaded) {
-        setStudioCropStatus('✅ ' + pictureName + ' saved as Source and uploaded to CMS storage. Give it a 🎨 generated version when you want it in the content.', 'ok');
-        tool.notify(pictureName + ' saved as Source ✅', 'success');
+        setStudioCropStatus('✅ ' + pictureName + ' saved as REF and uploaded to CMS storage. Press 🎨 Generate OURS when you want our own version in the content.', 'ok');
+        tool.notify(pictureName + ' saved as REF ✅', 'success');
       } else {
         setStudioCropStatus('⚠️ ' + pictureName + ' is in the gallery but could not be uploaded (picture upload needs allowBinaryUpload: yes). Drag another area or close this window.', 'warn');
       }
@@ -24980,7 +26047,7 @@ function decodeAndStorePdfImages(candidates, onDone) {
     }
     if (lastPdfScanInfo.masksSkipped) status += ' Ignored ' + lastPdfScanInfo.masksSkipped + ' soft mask(s).';
     setStudioStatus(status, 'ok');
-    tool.notify(status, 'success');
+    if (!studioPartAutomationActive()) tool.notify(status, 'success');
     // Upload the extracted images one by one so the document stores hosted URLs.
     uploadUnhostedStudioImages(function(uploadedCount) {
       if (uploadedCount > 0) {
@@ -25041,6 +26108,7 @@ function normalizeMainDocumentList(rawList) {
       // parts and the ignored pages must survive that round trip too.
       parts: normalizeReferenceParts(listEntry.parts),
       ignoredPages: normalizeIgnoredPageNumbers(listEntry.ignoredPages),
+      pendingSplitPlan: listEntry.pendingSplitPlan || null,
       documentImages: normalizeReferenceDocumentImages(listEntry.documentImages)
     });
   }
@@ -25085,8 +26153,15 @@ function isReferenceLibraryUrl(documentUrl) {
 /** Drop inline base64 pictures from generated HTML that is about to be stored.
  *  Nothing is kept: a saved record must never contain a data: image. */
 function sanitizeGeneratedHtmlForSave(htmlText) {
-  var strippedHtml = stripInlineImageDataFromHtml(htmlText);
-  return { html: strippedHtml.html, droppedImages: strippedHtml.removedCount, inlineBytes: strippedHtml.removedBytes };
+  var strippedLinks = stripGeneratedDocumentLinks(htmlText);
+  var strippedHtml = stripInlineImageDataFromHtml(strippedLinks.html);
+  return {
+    html: strippedHtml.html,
+    droppedImages: strippedHtml.removedCount,
+    inlineBytes: strippedHtml.removedBytes,
+    removedNavs: strippedLinks.removedNavs,
+    removedLinks: strippedLinks.removedLinks
+  };
 }
 
 /** One stored part of a reference document: a smaller PDF cut from the big one.
@@ -25101,11 +26176,25 @@ function normalizeReferencePart(rawPart) {
     sizeKb: rawPart.sizeKb || 0,
     fromPage: parseInt(rawPart.fromPage, 10) || 0,
     toPage: parseInt(rawPart.toPage, 10) || 0,
+    chapterTitle: String(rawPart.chapterTitle || '').slice(0, 300),
+    lessonTitle: String(rawPart.lessonTitle || '').slice(0, 300),
+    lessonHeading: String(rawPart.lessonHeading || '').slice(0, 300),
+    sourceChapterTitle: String(rawPart.sourceChapterTitle || '').slice(0, 300),
+    sourceLessonTitle: String(rawPart.sourceLessonTitle || '').slice(0, 300),
+    ownedChapterTitle: String(rawPart.ownedChapterTitle || '').slice(0, 300),
+    ownedLessonTitle: String(rawPart.ownedLessonTitle || '').slice(0, 300),
+    ownedNamesSource: String(rawPart.ownedNamesSource || '').slice(0, 20),
     addedAt: rawPart.addedAt || '',
     generatedHtml: rawPart.generatedHtml || '',
     generatedAt: rawPart.generatedAt || '',
-    generatedSourceLabel: rawPart.generatedSourceLabel || ''
-,
+    generatedSourceLabel: rawPart.generatedSourceLabel || '',
+    splitGroupId: String(rawPart.splitGroupId || ''),
+    splitGroupFirst: parseInt(rawPart.splitGroupFirst, 10) || 0,
+    splitGroupLast: parseInt(rawPart.splitGroupLast, 10) || 0,
+    splitGroupPageCount: parseInt(rawPart.splitGroupPageCount, 10) || 0,
+    splitGroupSplitPage: parseInt(rawPart.splitGroupSplitPage, 10) || 0,
+    splitGroupIndex: parseInt(rawPart.splitGroupIndex, 10) || 0,
+    splitGroupCount: parseInt(rawPart.splitGroupCount, 10) || 0,
     focusNote: String(rawPart.focusNote || '').slice(0, 600)
   };
 }
@@ -25121,7 +26210,8 @@ function normalizeReferenceParts(rawParts) {
   return normalizedParts;
 }
 
-/** Pages the author skipped (table of contents, cover...): sorted numbers */
+/** Pages the author skipped (table of contents, cover...): sorted numbers.
+ *  Stored document entries hold plain numbers; split plans hold ranges. */
 function normalizeIgnoredPageNumbers(rawPages) {
   var ignoredPageNumbers = [];
   if (!Array.isArray(rawPages)) return ignoredPageNumbers;
@@ -25136,6 +26226,26 @@ function normalizeIgnoredPageNumbers(rawPages) {
   return ignoredPageNumbers;
 }
 
+/** Expand ignored pages that may be stored as numbers or as
+ *  { first, last } ranges into one sorted number list. */
+function expandIgnoredPageEntriesToNumbers(rawEntries) {
+  var pageNumbers = [];
+  if (!Array.isArray(rawEntries)) return pageNumbers;
+  for (var entryIndex = 0; entryIndex < rawEntries.length; entryIndex++) {
+    var entry = rawEntries[entryIndex];
+    if (entry && typeof entry === 'object') {
+      var firstPage = parseInt(entry.first !== undefined ? entry.first : entry.fromPage, 10) || 0;
+      var lastPage = parseInt(entry.last !== undefined ? entry.last : entry.toPage, 10) || firstPage;
+      if (!firstPage || lastPage < firstPage) continue;
+      for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++) pageNumbers.push(pageNumber);
+      continue;
+    }
+    var singlePage = parseInt(entry, 10) || 0;
+    if (singlePage > 0) pageNumbers.push(singlePage);
+  }
+  return normalizeIgnoredPageNumbers(pageNumbers);
+}
+
 /** Parts exactly as they are stored in the CMS object (inline pictures stripped) */
 function serializeReferencePartsForStore(referenceParts) {
   var storedParts = [];
@@ -25143,8 +26253,8 @@ function serializeReferencePartsForStore(referenceParts) {
   for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
     var partEntry = normalizeReferencePart(referenceParts[partIndex]);
     if (!partEntry) continue;
-    if (partEntry.generatedHtml.indexOf('data:') !== -1) {
-      var sanitizedPartHtml = sanitizeGeneratedHtmlForSave(partEntry.generatedHtml);
+    var sanitizedPartHtml = sanitizeGeneratedHtmlForSave(partEntry.generatedHtml);
+    if (sanitizedPartHtml.html !== partEntry.generatedHtml) {
       partEntry.generatedHtml = sanitizedPartHtml.html;
     }
     storedParts.push({
@@ -25154,11 +26264,25 @@ function serializeReferencePartsForStore(referenceParts) {
       sizeKb: partEntry.sizeKb,
       fromPage: partEntry.fromPage,
       toPage: partEntry.toPage,
+      chapterTitle: partEntry.chapterTitle,
+      lessonTitle: partEntry.lessonTitle,
+      lessonHeading: partEntry.lessonHeading,
+      sourceChapterTitle: partEntry.sourceChapterTitle,
+      sourceLessonTitle: partEntry.sourceLessonTitle,
+      ownedChapterTitle: partEntry.ownedChapterTitle,
+      ownedLessonTitle: partEntry.ownedLessonTitle,
+      ownedNamesSource: partEntry.ownedNamesSource,
       addedAt: partEntry.addedAt,
       generatedHtml: partEntry.generatedHtml,
       generatedAt: partEntry.generatedAt,
-      generatedSourceLabel: partEntry.generatedSourceLabel
-,
+      generatedSourceLabel: partEntry.generatedSourceLabel,
+      splitGroupId: partEntry.splitGroupId,
+      splitGroupFirst: partEntry.splitGroupFirst,
+      splitGroupLast: partEntry.splitGroupLast,
+      splitGroupPageCount: partEntry.splitGroupPageCount,
+      splitGroupSplitPage: partEntry.splitGroupSplitPage,
+      splitGroupIndex: partEntry.splitGroupIndex,
+      splitGroupCount: partEntry.splitGroupCount,
       focusNote: partEntry.focusNote
     });
   }
@@ -25190,6 +26314,7 @@ function referenceEntryFromObject(referenceObject) {
     generatedDroppedImages: storedEntry.generatedDroppedImages || 0,
     parts: normalizeReferenceParts(storedEntry.parts),
     ignoredPages: normalizeIgnoredPageNumbers(storedEntry.ignoredPages),
+    pendingSplitPlan: storedEntry.pendingSplitPlan || null,
     documentImages: normalizeReferenceDocumentImages(storedEntry.documentImages)
   };
 }
@@ -25275,6 +26400,7 @@ function saveReferenceDocumentToCms(referenceEntry, onDone) {
     generatedSourceLabel: referenceEntry.generatedSourceLabel || '',
     parts: serializeReferencePartsForStore(referenceEntry.parts),
     ignoredPages: normalizeIgnoredPageNumbers(referenceEntry.ignoredPages),
+    pendingSplitPlan: referenceEntry.pendingSplitPlan || null,
     documentImages: cleanReferenceDocumentImagesForSave(referenceEntry)
   });
   if (referenceEntry.objectId) {
@@ -25305,9 +26431,14 @@ function saveReferenceDocumentToCms(referenceEntry, onDone) {
 }
 
 /** Store the content generated from one reference document (never the curriculum).
- *  Matches the document URL or one of its split parts. */
-function saveGeneratedContentForReferenceDocument(documentUrl, generatedHtml, sourceLabel) {
-  if (!documentUrl || !generatedHtml) return false;
+ *  Matches the document URL or one of its split parts. The optional callback
+ *  receives true once the CMS object write finished, so a batch can wait for
+ *  one part before it starts the next write to the same object. */
+function saveGeneratedContentForReferenceDocument(documentUrl, generatedHtml, sourceLabel, onDone) {
+  if (!documentUrl || !generatedHtml) {
+    if (typeof onDone === 'function') onDone(false);
+    return false;
+  }
   for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
     var referenceEntry = mainDocuments[documentIndex];
     if (!referenceEntry) continue;
@@ -25331,7 +26462,15 @@ function saveGeneratedContentForReferenceDocument(documentUrl, generatedHtml, so
       referenceEntry.generatedSourceLabel = sourceLabel || '';
       referenceEntry.generatedDroppedImages = sanitized.droppedImages;
     }
-    if (referenceLibraryStoreReady) saveReferenceDocumentToCms(referenceEntry);
+    if (referenceLibraryStoreReady) {
+      saveReferenceDocumentToCms(referenceEntry, function(savedEntry) {
+        if (typeof onDone === 'function') onDone(!!savedEntry);
+      });
+    } else {
+      saveCurriculum(function(saveError) {
+        if (typeof onDone === 'function') onDone(!saveError);
+      });
+    }
     renderMainDocumentsList();
     renderReferenceSplitterParts(referenceEntry);
     if (sanitized.droppedImages) {
@@ -25340,6 +26479,7 @@ function saveGeneratedContentForReferenceDocument(documentUrl, generatedHtml, so
     }
     return true;
   }
+  if (typeof onDone === 'function') onDone(false);
   return false;
 }
 
@@ -25519,6 +26659,400 @@ function referencePartPictureCount(documentEntry, partEntry) {
   return Array.isArray(partPictures) ? partPictures.length : 0;
 }
 
+/** How much of one reference document has our own source document and pictures.
+ *  The score is the share of split parts that carry generated content. The
+ *  picture and page counts are shown next to it, never hidden inside it. */
+function referencePartSourceReadiness(documentEntry) {
+  var orderedParts = referenceOrderedParts(documentEntry);
+  var generatedCount = 0;
+  var picturePartCount = 0;
+  var pictureCount = 0;
+  var coveredPageCount = 0;
+  for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+    var partEntry = orderedParts[partIndex];
+    if (!partEntry) continue;
+    if (referencePartRewriteState(partEntry) === 'rewritten') generatedCount++;
+    var partPictureCount = referencePartPictureCount(documentEntry, partEntry);
+    if (partPictureCount > 0) {
+      picturePartCount++;
+      pictureCount += partPictureCount;
+    }
+    var firstPartPage = parseInt(partEntry.fromPage, 10) || 0;
+    var lastPartPage = parseInt(partEntry.toPage, 10) || firstPartPage;
+    if (lastPartPage >= firstPartPage && firstPartPage > 0) coveredPageCount += (lastPartPage - firstPartPage + 1);
+  }
+  var partCount = orderedParts.length;
+  return {
+    partCount: partCount,
+    generatedCount: generatedCount,
+    pendingCount: Math.max(0, partCount - generatedCount),
+    picturePartCount: picturePartCount,
+    pictureCount: pictureCount,
+    coveredPageCount: coveredPageCount,
+    totalPageCount: parseInt(documentEntry && documentEntry.pageCount, 10) || 0,
+    percent: partCount ? Math.round((generatedCount / partCount) * 100) : 0
+  };
+}
+
+/** Parts that still need our own source document. A generated part is skipped
+ *  by the batch action so one click never pays for the same AI work twice. */
+function referencePartSourceGenerationCandidates(documentEntry, includeGenerated) {
+  var orderedParts = referenceOrderedParts(documentEntry);
+  var candidates = [];
+  for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
+    var partEntry = orderedParts[partIndex];
+    if (!partEntry || !partEntry.url) continue;
+    if (!includeGenerated && referencePartRewriteState(partEntry) === 'rewritten') continue;
+    candidates.push(partEntry);
+  }
+  return candidates;
+}
+
+/** Paint the one batch-progress panel under the parts header. */
+function partSourceGenerationUpdatePanel() {
+  var run = partSourceGenerationRun;
+  var panelElement = el('ref-part-generation-panel');
+  if (!panelElement) return;
+  if (!run || (!run.active && !run.finished)) {
+    panelElement.hidden = true;
+    return;
+  }
+  var titleElement = el('ref-part-generation-title');
+  var detailElement = el('ref-part-generation-detail');
+  var percentElement = el('ref-part-generation-percent');
+  var fillElement = el('ref-part-generation-progress-fill');
+  var barElement = el('ref-part-generation-progress');
+  var stopButton = el('btn-ref-part-generation-stop');
+  var percent = Math.max(0, Math.min(100, Math.round(Number(run.progressPercent) || 0)));
+  panelElement.hidden = false;
+  panelElement.classList.toggle('is-done', !run.active);
+  panelElement.classList.toggle('is-stopping', !!run.stopRequested && run.active);
+  if (titleElement) {
+    if (run.active) {
+      titleElement.textContent = run.stopRequested
+        ? 'Stopping after the current part…'
+        : 'Generating source document ' + Math.max(1, Math.min(run.index, run.total)) + ' of ' + run.total;
+    } else {
+      titleElement.textContent = run.stopped ? 'Source generation stopped' : 'Source generation finished';
+    }
+  }
+  if (detailElement) {
+    if (run.summaryText) detailElement.textContent = run.summaryText;
+    else if (run.active) {
+      var stageText = run.stage === 'pictures'
+        ? 'finding the pictures and reading the content'
+        : (run.stage === 'image-generation'
+          ? 'generating OURS from the REF pictures'
+          : (run.stage === 'content'
+            ? 'AI is writing the generated source document'
+            : (run.stage === 'saving' ? 'saving the generated source document' : 'preparing the part')));
+      detailElement.textContent = (run.currentPartName ? run.currentPartName + ' · ' : '') + stageText +
+        (run.stopRequested ? '' : ' · stop keeps every completed part');
+    } else {
+      detailElement.textContent = '';
+    }
+  }
+  if (percentElement) percentElement.textContent = percent + '%';
+  if (fillElement) fillElement.style.width = percent + '%';
+  if (barElement) barElement.setAttribute('aria-valuenow', String(percent));
+  if (stopButton) {
+    stopButton.hidden = !run.active;
+    stopButton.disabled = !!run.stopRequested;
+    stopButton.textContent = run.stopRequested ? '⏹ Stopping…' : '⏹ Stop after this part';
+  }
+}
+
+/** Move the batch panel to one stage of one part. */
+function partSourceGenerationSetStage(stageName, sourceGenerationRun, partEntry) {
+  if (!sourceGenerationRun) return;
+  var stageFractions = { starting: 0.05, pictures: 0.3, 'image-generation': 0.48, content: 0.65, saving: 0.9 };
+  var partFraction = stageFractions[stageName] || 0.05;
+  var completedParts = Math.max(0, (sourceGenerationRun.index || 1) - 1);
+  sourceGenerationRun.stage = stageName;
+  sourceGenerationRun.currentPartName = partEntry ? (partEntry.name || '') : '';
+  sourceGenerationRun.progressPercent = Math.min(99,
+    Math.round(((completedParts + partFraction) / Math.max(1, sourceGenerationRun.total)) * 100));
+  partSourceGenerationUpdatePanel();
+}
+
+/** Start the one-part or all-parts source-document batch. */
+function startReferencePartSourceGeneration(documentEntry, partEntries) {
+  if (!documentEntry || !partEntries || !partEntries.length) {
+    tool.notify('Choose at least one split part first.', 'info');
+    return;
+  }
+  if (studioPartAutomationActive()) {
+    tool.notify('Source generation is already running for this document.', 'warning');
+    return;
+  }
+  if (tool.isReadOnly && tool.isReadOnly()) {
+    tool.notify('Cannot generate content - the form is in read-only mode.', 'warning');
+    return;
+  }
+  if (typeof tool.requestAIStream !== 'function') {
+    tool.notify('The AI channel is not available, so a source document cannot be generated.', 'warning');
+    return;
+  }
+  var partIds = [];
+  for (var partIndex = 0; partIndex < partEntries.length; partIndex++) {
+    var partEntry = partEntries[partIndex];
+    if (!partEntry || !partEntry.url || !partEntry.partId) continue;
+    partIds.push(partEntry.partId);
+  }
+  if (!partIds.length) {
+    tool.notify('The selected parts have no stored PDF file yet.', 'warning');
+    return;
+  }
+  closeStudioDrawer();
+  partSourceGenerationRun = {
+    active: true,
+    finished: false,
+    stopped: false,
+    stopRequested: false,
+    documentId: documentEntry.id,
+    partIds: partIds,
+    index: 0,
+    total: partIds.length,
+    stage: 'starting',
+    progressPercent: 0,
+    currentPartName: '',
+    results: { generated: 0, failed: 0, imagesGenerated: 0, imageFailures: 0 },
+    failures: [],
+    startedAt: Date.now(),
+    summaryText: ''
+  };
+  renderReferenceSplitterParts(documentEntry);
+  partSourceGenerationUpdatePanel();
+  var panelElement = el('ref-part-generation-panel');
+  if (panelElement) {
+    try { panelElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (scrollError) { /* ignore */ }
+  }
+  partSourceGenerationUpdatePanel();
+  tool.notify('Generating ' + partIds.length + ' source document(s). Pictures are captured first, then OURS is generated for the REF pictures, then the content is written.', 'info');
+  setTimeout(processNextPartSourceGeneration, 0);
+}
+
+/** Run the next part in the batch. Every part is isolated: one failure never
+ *  stops the remaining parts. */
+function processNextPartSourceGeneration() {
+  var sourceGenerationRun = partSourceGenerationRun;
+  if (!sourceGenerationRun || !sourceGenerationRun.active) return;
+  if (sourceGenerationRun.stopRequested) {
+    finishPartSourceGeneration('stopped');
+    return;
+  }
+  if (sourceGenerationRun.index >= sourceGenerationRun.total) {
+    finishPartSourceGeneration('completed');
+    return;
+  }
+  var documentEntry = findMainDocumentById(sourceGenerationRun.documentId);
+  if (!documentEntry) {
+    finishPartSourceGeneration('missing-document');
+    return;
+  }
+  var partId = sourceGenerationRun.partIds[sourceGenerationRun.index];
+  sourceGenerationRun.index++;
+  var partEntry = findReferenceSplitPart(documentEntry, partId);
+  if (!partEntry || !partEntry.url) {
+    sourceGenerationRun.results.failed++;
+    sourceGenerationRun.failures.push((partEntry && partEntry.name ? partEntry.name : 'A part') + ': the stored PDF file is missing.');
+    setTimeout(processNextPartSourceGeneration, 0);
+    return;
+  }
+  partSourceGenerationSetStage('starting', sourceGenerationRun, partEntry);
+  runSinglePartSourceGeneration(documentEntry, partEntry, function(generationError) {
+    if (generationError === 'stopped') {
+      finishPartSourceGeneration('stopped');
+      return;
+    }
+    if (generationError) {
+      sourceGenerationRun.results.failed++;
+      sourceGenerationRun.failures.push(partEntry.name + ': ' + generationError);
+      console.warn('[REF:SOURCE] ' + partEntry.name + ' failed: ' + generationError);
+    } else {
+      sourceGenerationRun.results.generated++;
+    }
+    renderReferenceSplitterParts(documentEntry);
+    setTimeout(processNextPartSourceGeneration, 0);
+  });
+}
+
+/** Generate our own source document for exactly one split part. The existing
+ *  picture pipeline runs first (AI vision when available, local detection as
+ *  the fallback), then the existing HTML generator writes from the part text. */
+function runSinglePartSourceGeneration(documentEntry, partEntry, onDone) {
+  if (!partEntry || !partEntry.url) { onDone('the stored PDF file is missing'); return; }
+  if (partSourceGenerationRun && partSourceGenerationRun.stopRequested) { onDone('stopped'); return; }
+  studioCurrentDocUrl = partEntry.url;
+  editingStudyDocImages = [];
+  var storedPartImages = referenceLibraryStoredImages(partEntry.url);
+  if (storedPartImages && storedPartImages.length) {
+    editingStudyDocImages = JSON.parse(JSON.stringify(storedPartImages));
+  }
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    normalizeStudioPictureRecord(editingStudyDocImages[imageIndex]);
+  }
+  collapseDuplicateStudioImages();
+  if (normalizeReferenceImageRoles()) persistStudioImages();
+  loadStudioGeneratedForDoc(partEntry.url);
+  skipPicturesForNextGeneration = false;
+  // The generated-content save reads this label, so one save writes both the
+  // HTML and the "Generated from this source" provenance.
+  studioGeneratedSourceLabelOverride = PART_SOURCE_GENERATION_LABEL;
+
+  function writeGeneratedContent() {
+    if (partSourceGenerationRun && partSourceGenerationRun.stopRequested) {
+      studioGeneratedSourceLabelOverride = '';
+      onDone('stopped');
+      return;
+    }
+    // Finish the picture-gallery write before the generated-content write so
+    // both updates hit the same reference object in order.
+    flushPendingReferenceImagesSave();
+    partSourceGenerationSetStage('content', partSourceGenerationRun, partEntry);
+    generateStudyGuideFromStudioDoc(function(generationError) {
+      studioGeneratedSourceLabelOverride = '';
+      if (generationError) { onDone(generationError); return; }
+      partSourceGenerationSetStage('saving', partSourceGenerationRun, partEntry);
+      onDone(null);
+    });
+  }
+
+  function captureThenWrite() {
+    if (partSourceGenerationRun && partSourceGenerationRun.stopRequested) {
+      studioGeneratedSourceLabelOverride = '';
+      onDone('stopped');
+      return;
+    }
+    partSourceGenerationSetStage('pictures', partSourceGenerationRun, partEntry);
+    captureDocumentPictures(function() {
+      if (partSourceGenerationRun && partSourceGenerationRun.stopRequested) {
+        studioGeneratedSourceLabelOverride = '';
+        onDone('stopped');
+        return;
+      }
+      generateAutomatedStudioImageVersions(partEntry, writeGeneratedContent);
+    });
+  }
+
+  if (editingStudyDocImages.length) {
+    // Pictures saved from an earlier run may still be inline data URLs. Store
+    // them first so the generated HTML keeps hosted links.
+    partSourceGenerationSetStage('pictures', partSourceGenerationRun, partEntry);
+    uploadUnhostedStudioImages(function() {
+      generateAutomatedStudioImageVersions(partEntry, writeGeneratedContent);
+    });
+    return;
+  }
+  captureThenWrite();
+}
+
+/** Close a batch and leave a readiness summary on screen. */
+function finishPartSourceGeneration(reason) {
+  var sourceGenerationRun = partSourceGenerationRun;
+  if (!sourceGenerationRun) return;
+  var stoppedRun = reason === 'stopped' || reason === 'missing-document';
+  sourceGenerationRun.active = false;
+  sourceGenerationRun.finished = true;
+  sourceGenerationRun.stopped = stoppedRun;
+  sourceGenerationRun.stopRequested = stoppedRun;
+  sourceGenerationRun.finishedAt = Date.now();
+  if (reason === 'completed') sourceGenerationRun.progressPercent = 100;
+  closeStudioDrawer();
+  var documentEntry = findMainDocumentById(sourceGenerationRun.documentId);
+  var readiness = referencePartSourceReadiness(documentEntry);
+  var result = sourceGenerationRun.results;
+  var failureText = sourceGenerationRun.failures.length
+    ? ' · ' + sourceGenerationRun.failures.length + ' failed: ' + sourceGenerationRun.failures[0]
+    : '';
+  sourceGenerationRun.summaryText = result.generated + ' generated · ' + result.failed + ' failed · ' +
+    'source readiness ' + readiness.percent + '% (' + readiness.generatedCount + ' of ' + readiness.partCount +
+    ' part(s) ready)' + (readiness.pictureCount ? ' · 🖼 ' + readiness.pictureCount + ' picture(s)' : '') +
+    (result.imagesGenerated ? ' · ✅ ' + result.imagesGenerated + ' OURS generated' : '') +
+    (result.imageFailures ? ' · ' + result.imageFailures + ' REF picture(s) kept' : '') + failureText;
+  partSourceGenerationUpdatePanel();
+  if (documentEntry) {
+    renderReferenceSplitterParts(documentEntry);
+    renderMainDocumentsList();
+    if (el('generated-docs-list')) renderGeneratedDocumentsList();
+  }
+  tool.notify(reason === 'completed'
+    ? 'Source generation finished. ' + sourceGenerationRun.summaryText
+    : 'Source generation stopped. Completed parts are kept. ' + sourceGenerationRun.summaryText,
+    reason === 'completed' ? 'success' : 'info');
+}
+
+/** Stop after the part that is currently running. */
+function stopPartSourceGeneration() {
+  var sourceGenerationRun = partSourceGenerationRun;
+  if (!sourceGenerationRun || !sourceGenerationRun.active) return;
+  sourceGenerationRun.stopRequested = true;
+  partSourceGenerationUpdatePanel();
+  tool.notify('Stopping after the current part. Completed source documents are kept.', 'info');
+}
+
+/** Header controls: readiness, Generate all and Stop. */
+function updateReferencePartGenerationControls(documentEntry) {
+  var orderedParts = referenceOrderedParts(documentEntry);
+  var readiness = referencePartSourceReadiness(documentEntry);
+  var generationPanel = el('ref-part-generation-panel');
+  if (generationPanel && (!partSourceGenerationRun || partSourceGenerationRun.documentId !== documentEntry.id)) {
+    generationPanel.hidden = true;
+  }
+  var readinessElement = el('ref-part-source-readiness');
+  if (readinessElement) {
+    readinessElement.hidden = !orderedParts.length;
+    readinessElement.textContent = 'Source readiness ' + readiness.percent + '%';
+    readinessElement.classList.toggle('is-complete', readiness.percent === 100);
+    readinessElement.title = readiness.generatedCount + ' of ' + readiness.partCount +
+      ' part(s) have a generated source document' +
+      (readiness.pictureCount ? ' · ' + readiness.pictureCount + ' picture(s) in ' + readiness.picturePartCount + ' part(s)' : '') +
+      (readiness.coveredPageCount ? ' · ' + readiness.coveredPageCount + ' page(s) covered' : '');
+  }
+  var generateAllButton = el('btn-ref-part-generate-all');
+  if (generateAllButton) {
+    var pendingParts = referencePartSourceGenerationCandidates(documentEntry, false);
+    var run = partSourceGenerationRun;
+    var busyForThisDocument = !!(run && run.active && run.documentId === documentEntry.id);
+    if (busyForThisDocument) {
+      generateAllButton.disabled = true;
+      generateAllButton.textContent = '⏳ Generating ' + Math.min(run.index, run.total) + ' of ' + run.total;
+    } else if (run && run.active) {
+      generateAllButton.disabled = true;
+      generateAllButton.textContent = '⏳ Another document is generating';
+    } else if (pendingParts.length) {
+      generateAllButton.disabled = false;
+      generateAllButton.textContent = '✨ Generate all parts (' + pendingParts.length + ')';
+      generateAllButton.title = 'Generate our own source document for every part that does not have one yet: pictures first, then the content.';
+    } else if (orderedParts.length) {
+      generateAllButton.disabled = true;
+      generateAllButton.textContent = '✓ All parts generated';
+    } else {
+      generateAllButton.disabled = true;
+      generateAllButton.textContent = '✨ Generate all parts';
+    }
+  }
+  var stopButton = el('btn-ref-part-generation-stop');
+  if (stopButton) {
+    var activeRun = partSourceGenerationRun;
+    stopButton.hidden = !(activeRun && activeRun.active);
+    stopButton.disabled = !!(activeRun && activeRun.stopRequested);
+    stopButton.textContent = (activeRun && activeRun.stopRequested) ? '⏹ Stopping…' : '⏹ Stop after this part';
+  }
+  var partGenerationActive = !!(partSourceGenerationRun && partSourceGenerationRun.active);
+  var selectAllButton = el('btn-ref-split-select-all');
+  if (selectAllButton) selectAllButton.disabled = partGenerationActive;
+  var splitMoreButton = el('btn-ref-split-more');
+  if (splitMoreButton) splitMoreButton.disabled = partGenerationActive;
+  var autoSplitButton = el('btn-ref-split-auto');
+  if (autoSplitButton) autoSplitButton.disabled = partGenerationActive || !!(autoSplitRun && autoSplitRun.active);
+  var resetButton = el('btn-ref-split-reset');
+  if (resetButton) resetButton.disabled = partGenerationActive;
+  if (partSourceGenerationRun && partSourceGenerationRun.documentId === documentEntry.id) {
+    partSourceGenerationUpdatePanel();
+  }
+}
+
 /** Document name short enough for a toolbar button */
 function shortReferenceDocumentName(documentEntry) {
   var documentName = (documentEntry && documentEntry.name) ? String(documentEntry.name) : 'the document';
@@ -25588,6 +27122,7 @@ function renderReferenceGuidance() {
 function refreshReferencePipeline() {
   renderReferencePipelineStrip();
   renderReferenceGuidance();
+  renderReadinessDashboard();
 }
 
 /** Run one strip / start-card action */
@@ -26146,6 +27681,7 @@ function renderMainDocumentsList() {
     var documentDisplayName = referenceDocumentDisplayName(documentEntry);
     var sizeLabel = documentEntry.sizeKb ? (Math.max(1, Math.round(documentEntry.sizeKb)) + ' KB') : 'PDF';
     var stats = buildReferenceDocumentStats(documentEntry);
+    var pendingSplitPartCount = autoSplitPendingPlanPartCount(documentEntry);
     var isExpanded = !!referenceExpandedDocumentIds[documentEntry.id];
     var referencePictureCount = 0;
     var referenceImageMap = documentEntry.documentImages || {};
@@ -26169,6 +27705,9 @@ function renderMainDocumentsList() {
     if (documentEntry.generatedHtml) {
       fileChips.push('<span class="ref-doc-file-chip">🤖 ' + esc(formatFileSize(utf8ByteLength(documentEntry.generatedHtml))) + ' rewritten</span>');
     }
+    var pendingSplitChip = pendingSplitPartCount
+      ? '<span class="ref-doc-pending-chip" title="A saved split review is waiting. Pending parts have not been turned into files.">🤖 Split review saved · ' + pendingSplitPartCount + '</span>'
+      : '';
 
     var primaryActionHtml = '';
     if (stats.nextStage === 'split') {
@@ -26181,9 +27720,19 @@ function renderMainDocumentsList() {
     } else {
       primaryActionHtml = '<span class="ref-doc-complete">✓ Complete</span>';
     }
+    if (pendingSplitPartCount) {
+      primaryActionHtml = '<button type="button" class="btn btn-sm btn-primary" data-ref-doc-cta="split" data-ref-doc-id="' + documentId + '" title="Reopen the saved split review; no pending file has been created yet">▶ Continue split review</button>';
+    }
     var processButtonHtml = stats.nextStage === 'split'
       ? ''
       : '<button type="button" class="btn btn-sm btn-outline" data-ref-process="' + documentId + '" title="Split this document into smaller PDFs, then send the parts to lessons or generate content from a part">⚙️ Process</button>';
+    var createLessonsButtonHtml = stats.partCount
+      ? '<button type="button" class="btn btn-sm btn-outline" data-ref-create-lessons="' + documentId + '" title="Create chapter sections and lessons from this document\'s split parts">🏗 Lessons</button>'
+      : '';
+    var resetSplitButtonHtml = (stats.partCount || documentEntry.pendingSplitPlan ||
+      (documentEntry.ignoredPages && documentEntry.ignoredPages.length))
+      ? '<button type="button" class="btn btn-sm btn-outline" data-ref-reset-split="' + documentId + '" title="Delete the saved split review, old part records and ignored-page decisions so this document can be split again">♻️ Reset</button>'
+      : '';
 
     listHtml += '<div class="ref-doc-row' + (isExpanded ? ' is-expanded' : '') + '">' +
       '<div class="ref-doc-line">' +
@@ -26192,13 +27741,15 @@ function renderMainDocumentsList() {
         '<div class="ref-doc-main">' +
           '<div class="ref-doc-name-line"><strong title="' + esc(documentDisplayName) + '">' + esc(documentDisplayName) + '</strong>' +
             '<button type="button" class="ref-doc-name-edit" data-ref-rename="' + documentId + '" title="Rename this reference document" aria-label="Rename ' + esc(documentDisplayName) + '">✏️</button>' +
-            referenceDocumentStatusChip(stats) + '</div>' +
+            referenceDocumentStatusChip(stats) + pendingSplitChip + '</div>' +
           '<div class="ref-doc-meta"><span class="ref-doc-coverage ' + coverage.className + '" title="' + esc(coverage.title) + '">' +
             esc(coverage.text) + '</span>' + fileChips.join('') + '</div>' +
           '<div class="ref-doc-steps">' + renderReferenceDocumentStepsHtml(stats) + stepLegendHtml + '</div>' +
         '</div>' +
         '<div class="ref-doc-actions">' +
           primaryActionHtml +
+          createLessonsButtonHtml +
+          resetSplitButtonHtml +
           '<button class="btn btn-sm btn-outline" data-ref-open="' + documentId + '">👁 Open</button>' +
           processButtonHtml +
           '<button class="btn btn-sm btn-danger" data-ref-del="' + documentId + '" title="Remove this reference document">🗑</button>' +
@@ -26424,6 +27975,100 @@ function addMainDocumentByUrl() {
   addMainDocumentEntry(referenceDocumentNameFromFile(typedUrl, 'Reference document'), typedUrl, 0);
 }
 
+/** Delete the old split state of ONE document so Auto-split can run from a
+ *  clean page list. Unused part PDFs are deleted; part PDFs already used by a
+ *  lesson are kept so existing lesson references never break. */
+function resetReferenceSplitState(documentId) {
+  var documentEntry = findMainDocumentById(documentId);
+  if (!documentEntry) return;
+  var oldParts = documentEntry.parts || [];
+  var ignoredPageCount = (documentEntry.ignoredPages || []).length;
+  if (!oldParts.length && !documentEntry.pendingSplitPlan && !ignoredPageCount) {
+    tool.notify('This document has no saved split data to reset.', 'info');
+    return;
+  }
+  var unusedPartFiles = [];
+  var usedPartFileCount = 0;
+  for (var partIndex = 0; partIndex < oldParts.length; partIndex++) {
+    var partEntry = oldParts[partIndex];
+    if (!partEntry) continue;
+    var partUsage = referencePartUsage(partEntry.partId);
+    if (partUsage.lessonCount > 0) {
+      usedPartFileCount++;
+      continue;
+    }
+    if (partEntry.url && !isExternalDocumentHost(partEntry.url)) {
+      unusedPartFiles.push({ url: partEntry.url, label: partEntry.name || 'reference part' });
+    }
+  }
+  var confirmText = 'Reset the split for "' + referenceDocumentDisplayName(documentEntry) + '"? ' +
+    'This deletes the saved split review, ' + oldParts.length + ' part record(s) and every ignored-page decision. ' +
+    'The original PDF stays. Chapter sections and lessons already created in the curriculum are not deleted.';
+  if (unusedPartFiles.length) {
+    confirmText += ' ' + unusedPartFiles.length + ' unused part PDF(s) will be deleted from CMS storage.';
+  }
+  if (usedPartFileCount) {
+    confirmText += ' ' + usedPartFileCount + ' part PDF(s) already used by lessons are kept so those lessons still work.';
+  }
+  sandboxConfirm(confirmText, function() {
+    if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument &&
+        autoSplitRun.currentDocument.id === documentEntry.id) {
+      autoSplitFinishRun('stopped');
+    }
+    for (var clearIndex = 0; clearIndex < oldParts.length; clearIndex++) {
+      if (oldParts[clearIndex] && oldParts[clearIndex].partId) delete referenceSplitterSelectedPartIds[oldParts[clearIndex].partId];
+    }
+    delete createLessonsOwnedNamePlans[documentEntry.id];
+    if (createLessonsPanelDocumentId === documentEntry.id) {
+      createLessonsNamingToken++;
+      createLessonsNamingBusy = false;
+    }
+    var previousParts = documentEntry.parts;
+    var previousPendingPlan = documentEntry.pendingSplitPlan;
+    var previousIgnoredPages = documentEntry.ignoredPages;
+    var splitterWasOpenForDocument = referenceSplitterDocumentId === documentEntry.id;
+    var previousSplitterIgnoredPages = splitterWasOpenForDocument ? referenceIgnoredPages : null;
+    documentEntry.parts = [];
+    documentEntry.pendingSplitPlan = null;
+    documentEntry.ignoredPages = [];
+    if (splitterWasOpenForDocument) referenceIgnoredPages = {};
+    saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
+      if (!savedEntry) {
+        documentEntry.parts = previousParts;
+        documentEntry.pendingSplitPlan = previousPendingPlan;
+        documentEntry.ignoredPages = previousIgnoredPages;
+        if (splitterWasOpenForDocument) referenceIgnoredPages = previousSplitterIgnoredPages;
+        renderMainDocumentsList();
+        if (splitterWasOpenForDocument) {
+          renderReferenceSplitterParts(documentEntry);
+          renderReferencePageGrid(documentEntry);
+        }
+        tool.notify('The split reset could not be saved. The old split data is kept.', 'warning');
+        return;
+      }
+      renderMainDocumentsList();
+      if (!autoSplitRun || !autoSplitRun.active) {
+        autoSplitClearReviewPanels();
+        autoSplitReviewFilter = 'all';
+        var singleDocumentLog = el('ref-split-auto-log');
+        if (singleDocumentLog) singleDocumentLog.textContent = 'No run yet.';
+      }
+      if (referenceSplitterDocumentId === documentEntry.id) openReferenceSplitter(documentEntry.id);
+      if (!unusedPartFiles.length) {
+        tool.notify('Split data reset. Run Auto-split or Process to split this document again.', 'success');
+        return;
+      }
+      deleteStorageFiles(unusedPartFiles, 'split results reset', function(deleteSummary) {
+        if (deleteSummary.queued) {
+          tool.notify('Split data reset. Some old part files could not be deleted and were queued for cleanup.', 'warning');
+          return;
+        }
+        tool.notify('Split data reset and old unused part files deleted. Run Auto-split or Process again.', 'success');
+      });
+    });
+  }, 'Yes, Reset');
+}
+
 function deleteMainDocument(documentId) {
   var foundDocument = null;
   for (var searchIndex = 0; searchIndex < mainDocuments.length; searchIndex++) {
@@ -26490,6 +28135,52 @@ function bindReferenceDocumentEvents() {
   if (uploadButton) uploadButton.addEventListener('click', uploadMainDocument);
   var addUrlButton = el('btn-add-ref-url');
   if (addUrlButton) addUrlButton.addEventListener('click', addMainDocumentByUrl);
+  var autoSplitAllButton = el('btn-auto-split-all');
+  if (autoSplitAllButton) autoSplitAllButton.addEventListener('click', autoSplitStartAll);
+  var autoSplitOneButton = el('btn-ref-split-auto');
+  if (autoSplitOneButton) autoSplitOneButton.addEventListener('click', function() {
+    autoSplitStartForDocument(findMainDocumentById(referenceSplitterDocumentId));
+  });
+  var autoSplitOneStopButton = el('btn-ref-split-auto-stop');
+  if (autoSplitOneStopButton) autoSplitOneStopButton.addEventListener('click', autoSplitStopRun);
+  var autoSplitResetButton = el('btn-ref-split-reset');
+  if (autoSplitResetButton) autoSplitResetButton.addEventListener('click', function() {
+    resetReferenceSplitState(referenceSplitterDocumentId);
+  });
+  var autoSplitOneCopyButton = el('btn-ref-split-auto-copy-log');
+  if (autoSplitOneCopyButton) autoSplitOneCopyButton.addEventListener('click', autoSplitCopyLog);
+  var autoSplitPauseButton = el('btn-auto-split-pause');
+  if (autoSplitPauseButton) autoSplitPauseButton.addEventListener('click', autoSplitTogglePause);
+  var autoSplitStopButton = el('btn-auto-split-stop');
+  if (autoSplitStopButton) autoSplitStopButton.addEventListener('click', autoSplitStopRun);
+  var autoSplitCopyButton = el('btn-auto-split-copy-log');
+  if (autoSplitCopyButton) autoSplitCopyButton.addEventListener('click', autoSplitCopyLog);
+  var splitAuditButton = el('btn-audit-split-results');
+  if (splitAuditButton) splitAuditButton.addEventListener('click', function() { splitAuditStartAll(); });
+  var createLessonsButton = el('btn-create-lessons');
+  if (createLessonsButton) createLessonsButton.addEventListener('click', function() { openCreateLessonsPanel(); });
+  var createLessonsRunButton = el('btn-create-lessons-run');
+  if (createLessonsRunButton) createLessonsRunButton.addEventListener('click', runCreateLessonsFromReferenceDocument);
+  var createLessonsRenameButton = el('btn-create-lessons-rename');
+  if (createLessonsRenameButton) createLessonsRenameButton.addEventListener('click', regenerateCreateLessonsOwnedNames);
+  var createLessonsCloseButton = el('btn-create-lessons-close');
+  if (createLessonsCloseButton) createLessonsCloseButton.addEventListener('click', closeCreateLessonsPanel);
+  var createLessonsDocumentSelect = el('create-lessons-document');
+  if (createLessonsDocumentSelect) createLessonsDocumentSelect.addEventListener('change', function() {
+    if (createLessonsProcessBusy) return;
+    createLessonsPanelDocumentId = createLessonsDocumentSelect.value;
+    renderCreateLessonsPanel();
+    var selectedNameDocument = findMainDocumentById(createLessonsPanelDocumentId);
+    if (selectedNameDocument) ensureCreateLessonsOwnedNames(selectedNameDocument, function() { renderCreateLessonsPanel(); });
+  });
+  var splitAuditRunButton = el('btn-split-audit-run');
+  if (splitAuditRunButton) splitAuditRunButton.addEventListener('click', function() { splitAuditStartAll(); });
+  var splitAuditStopButton = el('btn-split-audit-stop');
+  if (splitAuditStopButton) splitAuditStopButton.addEventListener('click', splitAuditStop);
+  var splitAuditCopyButton = el('btn-split-audit-copy');
+  if (splitAuditCopyButton) splitAuditCopyButton.addEventListener('click', splitAuditCopyReport);
+  var splitAuditCloseButton = el('btn-split-audit-close');
+  if (splitAuditCloseButton) splitAuditCloseButton.addEventListener('click', splitAuditClosePanel);
   var splitNameSaveButton = el('btn-ref-split-save-name');
   if (splitNameSaveButton) splitNameSaveButton.addEventListener('click', saveReferenceDocumentNameFromSplitter);
   var splitNameInput = el('ref-split-name-input');
@@ -26543,6 +28234,16 @@ function bindReferenceDocumentEvents() {
       var processButton = clickTarget.closest('[data-ref-process]');
       if (processButton) {
         openReferenceSplitter(processButton.getAttribute('data-ref-process'));
+        return;
+      }
+      var createLessonsRowButton = clickTarget.closest('[data-ref-create-lessons]');
+      if (createLessonsRowButton) {
+        openCreateLessonsPanel(createLessonsRowButton.getAttribute('data-ref-create-lessons'));
+        return;
+      }
+      var resetSplitButton = clickTarget.closest('[data-ref-reset-split]');
+      if (resetSplitButton) {
+        resetReferenceSplitState(resetSplitButton.getAttribute('data-ref-reset-split'));
         return;
       }
       var removeButton = clickTarget.closest('[data-ref-del]');
@@ -26734,6 +28435,7 @@ function setReferenceSplitterStatus(messageText, statusKind) {
 }
 
 function closeReferenceSplitter() {
+  studioReturnToSplitterState = null;
   var drawer = el('ref-split-drawer');
   var backdrop = el('ref-split-backdrop');
   if (drawer) drawer.classList.remove('sd-drawer-open');
@@ -26849,6 +28551,7 @@ function updateReferenceChunkSummary() {
 function openReferenceSplitter(documentId) {
   var documentEntry = findMainDocumentById(documentId);
   if (!documentEntry) { tool.notify('Reference document not found.', 'warning'); return; }
+  studioReturnToSplitterState = null;
   referenceSplitterDocumentId = documentEntry.id;
   referenceSplitterPageCount = 0;
   referenceSplitterBusy = false;
@@ -26862,6 +28565,11 @@ function openReferenceSplitter(documentId) {
   syncReferencePageFilterButtons();
   updateReferenceSplitterHeading(documentEntry);
   var metaElement = el('ref-split-meta');
+  var splitResetButton = el('btn-ref-split-reset');
+  if (splitResetButton) {
+    splitResetButton.hidden = !(documentEntry.parts && documentEntry.parts.length) &&
+      !documentEntry.pendingSplitPlan && !(documentEntry.ignoredPages && documentEntry.ignoredPages.length);
+  }
   // A page count stored with the document (read once on the main list) shows
   // immediately; the bytes are still loaded below so splitting stays instant.
   var storedPageCount = parseInt(documentEntry.pageCount, 10) || 0;
@@ -26881,6 +28589,7 @@ function openReferenceSplitter(documentId) {
   if (backdrop) backdrop.classList.add('sd-drawer-backdrop-open');
   syncDrawerScrollLock();
   tool.resize();
+  autoSplitRestorePendingPlanForDocument(documentEntry);
   loadReferenceDocumentPageCount(documentEntry, function(pageCount, readFailureText) {
     if (referenceSplitterDocumentId !== documentEntry.id) return;
     if (pageCount > 0) referenceSplitterPageCount = pageCount;
@@ -26970,6 +28679,23 @@ function describeReferenceReadFailure(errorCode, fetchResult, documentUrl) {
 /** Cut the reference document into the requested page ranges.
  *  Bytes delivered by the parent CMS first; the toolkit URL form is only the
  *  fallback for hosts whose frame policy allows it. */
+/** Copy the review-time split-group marker (left/right pieces) onto the
+ *  uploaded part, so a later audit can verify that both pieces still exist. */
+function copySplitGroupMetadata(sourceRange, targetEntry) {
+  if (!sourceRange || !targetEntry) return targetEntry;
+  targetEntry.chapterTitle = sourceRange.chapterTitle || '';
+  targetEntry.lessonTitle = sourceRange.lessonTitle || '';
+  targetEntry.lessonHeading = sourceRange.lessonHeading || '';
+  targetEntry.splitGroupId = sourceRange.splitGroupId || '';
+  targetEntry.splitGroupFirst = parseInt(sourceRange.splitGroupFirst, 10) || 0;
+  targetEntry.splitGroupLast = parseInt(sourceRange.splitGroupLast, 10) || 0;
+  targetEntry.splitGroupPageCount = parseInt(sourceRange.splitGroupPageCount, 10) || 0;
+  targetEntry.splitGroupSplitPage = parseInt(sourceRange.splitGroupSplitPage, 10) || 0;
+  targetEntry.splitGroupIndex = parseInt(sourceRange.splitGroupIndex, 10) || 0;
+  targetEntry.splitGroupCount = parseInt(sourceRange.splitGroupCount, 10) || 0;
+  return targetEntry;
+}
+
 function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
   function splitWithDocumentBytes(documentBytes) {
     var splitResults = [];
@@ -26986,7 +28712,9 @@ function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
             (rangeError || 'Unknown error.'), null);
           return;
         }
-        splitResults.push({ first: splitResult.firstPage, last: splitResult.lastPage, bytes: splitResult.bytes });
+        var splitResultEntry = { first: splitResult.firstPage, last: splitResult.lastPage, bytes: splitResult.bytes };
+        copySplitGroupMetadata(pageRange, splitResultEntry);
+        splitResults.push(splitResultEntry);
         splitNextRange();
       });
     }
@@ -27001,7 +28729,17 @@ function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
           for (var partIndex = 0; partIndex < splitParts.length; partIndex++) {
             var toolkitPart = splitParts[partIndex];
             if (toolkitPart && toolkitPart.bytes && toolkitPart.bytes.length) {
-              toolkitResults.push({ first: toolkitPart.first, last: toolkitPart.last, bytes: toolkitPart.bytes });
+              var sourceRange = null;
+              for (var sourceRangeIndex = 0; sourceRangeIndex < pageRanges.length; sourceRangeIndex++) {
+                if (pageRanges[sourceRangeIndex].first === toolkitPart.first &&
+                    pageRanges[sourceRangeIndex].last === toolkitPart.last) {
+                  sourceRange = pageRanges[sourceRangeIndex];
+                  break;
+                }
+              }
+              var toolkitResult = { first: toolkitPart.first, last: toolkitPart.last, bytes: toolkitPart.bytes };
+              copySplitGroupMetadata(sourceRange, toolkitResult);
+              toolkitResults.push(toolkitResult);
             }
           }
           if (toolkitResults.length) { onDone(null, toolkitResults); return; }
@@ -27045,10 +28783,42 @@ function uploadSplitReferencePart(referenceEntry, splitResult, onDone) {
       sizeKb: uploadResult.sizeKb || Math.max(1, Math.round(splitResult.bytes.length / 1024)),
       fromPage: splitResult.first,
       toPage: splitResult.last,
-      addedAt: new Date().toISOString()
+      chapterTitle: splitResult.chapterTitle || '',
+      lessonTitle: splitResult.lessonTitle || '',
+      lessonHeading: splitResult.lessonHeading || '',
+      addedAt: new Date().toISOString(),
+      splitGroupId: splitResult.splitGroupId || '',
+      splitGroupFirst: splitResult.splitGroupFirst || 0,
+      splitGroupLast: splitResult.splitGroupLast || 0,
+      splitGroupPageCount: splitResult.splitGroupPageCount || 0,
+      splitGroupSplitPage: splitResult.splitGroupSplitPage || 0,
+      splitGroupIndex: splitResult.splitGroupIndex || 0,
+      splitGroupCount: splitResult.splitGroupCount || 0
     });
     onDone(null, newPart);
   });
+}
+
+/** Add uploaded parts to a reference entry once. Used by the manual splitter
+ *  and by Auto-split, including its per-part attribution callback. */
+function appendUploadedPartsToReferenceEntry(documentEntry, uploadedParts) {
+  if (!documentEntry) return 0;
+  if (!documentEntry.parts) documentEntry.parts = [];
+  var knownPartIds = {};
+  for (var existingIndex = 0; existingIndex < documentEntry.parts.length; existingIndex++) {
+    var existingPart = documentEntry.parts[existingIndex];
+    if (existingPart && existingPart.partId) knownPartIds[existingPart.partId] = true;
+  }
+  var addedCount = 0;
+  for (var uploadIndex = 0; uploadIndex < (uploadedParts || []).length; uploadIndex++) {
+    var uploadedPart = uploadedParts[uploadIndex];
+    if (!uploadedPart) continue;
+    if (uploadedPart.partId && knownPartIds[uploadedPart.partId]) continue;
+    documentEntry.parts.push(uploadedPart);
+    if (uploadedPart.partId) knownPartIds[uploadedPart.partId] = true;
+    addedCount++;
+  }
+  return addedCount;
 }
 
 /** Persist the reference entry: its own CMS object when available, otherwise
@@ -27061,6 +28831,76 @@ function saveReferenceEntryAfterChange(referenceEntry, onDone) {
   saveCurriculum(function(saveError) { if (onDone) onDone(saveError ? null : referenceEntry); });
 }
 
+/** Shared split + upload operation used by the manual splitter and Auto-split.
+ *  Each range is cut, uploaded and reported before the next range starts, so
+ *  the browser can paint between the heavy PDF operations. The optional
+ *  onPartUploaded callback lets Auto-split attribute a part immediately.
+ *  callback(error, uploadedParts, uploadProblems) */
+function splitAndUploadReferenceParts(documentEntry, pageRanges, onProgress, onDone, onPartUploaded) {
+  var progress = (typeof onProgress === 'function') ? onProgress : function() {};
+  var uploadedParts = [];
+  var uploadProblems = [];
+  var rangeIndex = 0;
+
+  function finishAllRanges() {
+    if (!uploadedParts.length && uploadProblems.length) {
+      onDone(uploadProblems[0], [], uploadProblems);
+      return;
+    }
+    onDone(null, uploadedParts, uploadProblems);
+  }
+
+  function processNextRange() {
+    if (rangeIndex >= pageRanges.length) { finishAllRanges(); return; }
+    var pageRange = pageRanges[rangeIndex];
+    var rangeNumber = rangeIndex + 1;
+    rangeIndex++;
+    progress({
+      phase: 'split',
+      index: rangeNumber,
+      total: pageRanges.length,
+      first: pageRange.first,
+      last: pageRange.last
+    });
+    // Yield before the PDF split: a bulk approval must never lock the page
+    // from the first range through the last upload.
+    setTimeout(function() {
+      splitReferenceDocumentRanges(documentEntry, [pageRange], function(splitError, splitResults) {
+        if (splitError || !splitResults || !splitResults.length) {
+          uploadProblems.push(splitError || ('Pages ' + pageRange.first + '-' + pageRange.last + ' could not be copied.'));
+          setTimeout(processNextRange, 0);
+          return;
+        }
+        var splitResult = splitResults[0];
+        progress({
+          phase: 'upload',
+          index: rangeNumber,
+          total: pageRanges.length,
+          first: splitResult.first,
+          last: splitResult.last
+        });
+        uploadSplitReferencePart(documentEntry, splitResult, function(uploadError, uploadedPart) {
+          if (uploadError || !uploadedPart) {
+            uploadProblems.push(uploadError || 'upload failed');
+          } else {
+            uploadedParts.push(uploadedPart);
+            if (typeof onPartUploaded === 'function') {
+              try { onPartUploaded(uploadedPart); } catch (partCallbackError) {
+                console.warn('[REF:SPLIT] the per-part callback failed:', partCallbackError);
+              }
+            }
+          }
+          // Yield again so the next progress state is visible before the next
+          // split starts.
+          setTimeout(processNextRange, 0);
+        });
+      });
+    }, 0);
+  }
+
+  processNextRange();
+}
+
 /** Split + upload the ranges, then store all new parts on the entry.
  *  onUploaded(parts) runs after the parts are stored (used by the visual page picker). */
 function startReferenceSplit(documentEntry, pageRanges, onUploaded) {
@@ -27071,49 +28911,5208 @@ function startReferenceSplit(documentEntry, pageRanges, onUploaded) {
   }
   referenceSplitterBusy = true;
   setReferenceSplitterStatus('✂️ Reading the document and cutting ' + pageRanges.length + ' part(s)…', 'busy');
-  splitReferenceDocumentRanges(documentEntry, pageRanges, function(splitError, splitResults) {
-    if (splitError || !splitResults || !splitResults.length) {
-      referenceSplitterBusy = false;
-      setReferenceSplitterStatus('❌ ' + (splitError || 'No part could be created.'), 'error');
+  splitAndUploadReferenceParts(documentEntry, pageRanges, function(progress) {
+    var actionText = progress.phase === 'split' ? '✂️ Cutting' : '⬆ Uploading';
+    setReferenceSplitterStatus(actionText + ' part ' + progress.index + ' of ' + progress.total +
+      ' (pages ' + progress.first + '-' + progress.last + ')…', 'busy');
+  }, function(splitError, uploadedParts, uploadProblems) {
+    referenceSplitterBusy = false;
+    if (splitError || !uploadedParts.length) {
+      setReferenceSplitterStatus('❌ ' + (splitError || uploadProblems[0] || 'The parts could not be uploaded.'), 'error');
       return;
     }
-    var uploadedParts = [];
-    var uploadProblems = [];
-    var uploadIndex = 0;
-    function finishSplit() {
-      referenceSplitterBusy = false;
-      if (!uploadedParts.length) {
-        setReferenceSplitterStatus('❌ ' + (uploadProblems[0] || 'The parts could not be uploaded.'), 'error');
+    appendUploadedPartsToReferenceEntry(documentEntry, uploadedParts);
+    saveReferenceEntryAfterChange(documentEntry, function() {
+      renderReferenceSplitterParts(documentEntry);
+      renderReferencePageGrid(documentEntry);
+      renderMainDocumentsList();
+      syncReferenceSplitterRangeInputs(documentEntry);
+      var doneText = '✅ ' + uploadedParts.length + ' part(s) uploaded to CMS storage.';
+      if (uploadProblems.length) doneText += ' ' + uploadProblems.length + ' part(s) failed: ' + uploadProblems[0];
+      setReferenceSplitterStatus(doneText, uploadProblems.length ? 'warn' : 'ok');
+      tool.notify(uploadedParts.length + ' reference part(s) ready. Tick them and send them to lessons.', 'success');
+      setReferenceSplitStep('parts');
+      if (onUploaded) onUploaded(uploadedParts);
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════
+   AUTO-SPLIT ALL REFERENCE DOCUMENTS (MVP)
+   One click -> page evidence -> deterministic scores -> human review -> split.
+   Full-page OCR is deliberately NOT used here. Scanned documents are skipped.
+   ═══════════════════════════════════════════ */
+
+function autoSplitClamp(value, minValue, maxValue) {
+  var numericValue = Number(value);
+  if (isNaN(numericValue)) numericValue = minValue;
+  return Math.min(maxValue, Math.max(minValue, numericValue));
+}
+
+function autoSplitNormalizeText(rawText) {
+  return String(rawText || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function autoSplitPageLines(pageText) {
+  return String(pageText || '').split(/\r?\n/).map(function(lineText) {
+    return String(lineText || '').replace(/\s+/g, ' ').trim();
+  }).filter(function(lineText) { return !!lineText; });
+}
+
+function autoSplitTokenSet(rawText) {
+  var tokenSet = {};
+  var tokens = autoSplitNormalizeText(rawText).split(' ').filter(function(tokenText) {
+    return tokenText.length >= 3;
+  });
+  for (var tokenIndex = 0; tokenIndex < tokens.length; tokenIndex++) tokenSet[tokens[tokenIndex]] = true;
+  return tokenSet;
+}
+
+function autoSplitJaccard(firstSet, secondSet) {
+  var firstKeys = Object.keys(firstSet || {});
+  var secondKeys = Object.keys(secondSet || {});
+  if (!firstKeys.length || !secondKeys.length) return 0;
+  var intersectionCount = 0;
+  for (var keyIndex = 0; keyIndex < firstKeys.length; keyIndex++) {
+    if (secondSet[firstKeys[keyIndex]]) intersectionCount++;
+  }
+  var unionCount = firstKeys.length + secondKeys.length - intersectionCount;
+  return unionCount > 0 ? intersectionCount / unionCount : 0;
+}
+
+function autoSplitHeadingCandidate(pageText) {
+  var lines = autoSplitPageLines(pageText);
+  for (var lineIndex = 0; lineIndex < Math.min(5, lines.length); lineIndex++) {
+    var lineText = lines[lineIndex];
+    if (lineText.length < 3 || lineText.length > 140) continue;
+    if (/[.;,]$/.test(lineText)) continue;
+    return lineText;
+  }
+  return '';
+}
+
+/** Printed chapter/unit heading of a page, or '' when the page is not a
+ *  chapter/unit opener. Kept separate from the lesson heading: a chapter is
+ *  the larger division around one or more lessons. */
+function autoSplitChapterHeading(pageText, headingText) {
+  var pageLines = autoSplitPageLines(pageText).slice(0, 3);
+  var chapterHeading = '';
+  var chapterMatch = null;
+  for (var lineIndex = 0; lineIndex < pageLines.length; lineIndex++) {
+    var lineMatch = pageLines[lineIndex].match(/^(chapter|unit|module|part|section)\s+([0-9]+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\b[\s:.-]*(.*)$/i);
+    if (lineMatch) {
+      chapterHeading = pageLines[lineIndex];
+      chapterMatch = lineMatch;
+      break;
+    }
+  }
+  if (!chapterHeading) return '';
+  var chapterTitle = chapterHeading;
+  var nextLine = pageLines[pageLines.indexOf(chapterHeading) + 1] || '';
+  if (!chapterMatch[3] && nextLine && nextLine.length >= 3 && nextLine.length <= 120 &&
+      !/^[0-9]+$/.test(nextLine) && !/[.;,]$/.test(nextLine)) {
+    chapterTitle = chapterHeading + ' - ' + nextLine;
+  }
+  return chapterTitle;
+}
+
+function autoSplitCollectLessonIndex() {
+  var lessonEntries = collectAllLessons();
+  var lessonIndex = [];
+  for (var entryIndex = 0; entryIndex < lessonEntries.length; entryIndex++) {
+    var lessonEntry = lessonEntries[entryIndex];
+    var lessonTitle = String((lessonEntry.lesson && lessonEntry.lesson.title) || '').trim();
+    if (!lessonTitle) continue;
+    lessonIndex.push({
+      id: (lessonEntry.lesson && lessonEntry.lesson.id) || '',
+      title: lessonTitle,
+      sectionTitle: (lessonEntry.section && lessonEntry.section.title) || '',
+      orderIndex: lessonIndex.length
+    });
+  }
+  return lessonIndex;
+}
+
+function autoSplitBestLessonMatch(pageText, headingText, lessonIndex) {
+  var normalizedPage = autoSplitNormalizeText(pageText);
+  var normalizedHeading = autoSplitNormalizeText(headingText);
+  var pageTokens = autoSplitTokenSet(pageText);
+  var bestMatch = { score: 0, lesson: null };
+  for (var lessonPos = 0; lessonPos < lessonIndex.length; lessonPos++) {
+    var lessonEntry = lessonIndex[lessonPos];
+    var normalizedTitle = autoSplitNormalizeText(lessonEntry.title);
+    if (!normalizedTitle) continue;
+    var titleTokens = Object.keys(autoSplitTokenSet(lessonEntry.title));
+    var headingExact = normalizedHeading && normalizedHeading.indexOf(normalizedTitle) !== -1;
+    var pageExact = normalizedPage.indexOf(normalizedTitle) !== -1;
+    var matchedTokens = 0;
+    for (var tokenIndex = 0; tokenIndex < titleTokens.length; tokenIndex++) {
+      if (pageTokens[titleTokens[tokenIndex]]) matchedTokens++;
+    }
+    var tokenScore = titleTokens.length ? matchedTokens / titleTokens.length : 0;
+    var score = 0;
+    if (headingExact) score = 1;
+    else if (pageExact) score = 0.88;
+    else if (titleTokens.length >= 2) score = tokenScore * 0.72;
+    else if (titleTokens.length === 1) score = pageExact ? 0.88 : 0;
+    if (score > bestMatch.score) bestMatch = { score: score, lesson: lessonEntry, headingExact: !!headingExact, pageExact: !!pageExact };
+  }
+  return bestMatch;
+}
+
+function autoSplitNormalizeRole(rawRole) {
+  var roleText = autoSplitNormalizeText(rawRole).replace(/ /g, '-');
+  if (roleText === 'front-matter' || roleText === 'front-matter-page') roleText = 'preface';
+  if (roleText === 'table-of-contents' || roleText === 'contents') roleText = 'toc';
+  if (roleText === 'lesson-start-page' || roleText === 'chapter-start' || roleText === 'unit-start') roleText = 'lesson-start';
+  if (roleText === 'lesson' || roleText === 'body' || roleText === 'lesson-content') roleText = 'lesson-body';
+  if (roleText === 'answer-key-page' || roleText === 'answers') roleText = 'answer-key';
+  if (roleText === 'how-to-read-this-book' || roleText === 'how-to-use-this-book') roleText = 'how-to-read';
+  if (roleText === 'unit-divider' || roleText === 'chapter-opener') roleText = 'unit-opener';
+  if (AUTO_SPLIT_ALLOWED_ROLES.indexOf(roleText) === -1) return 'unknown';
+  return roleText;
+}
+
+function autoSplitRoleIsIgnored(roleText) {
+  return roleText === 'cover' || roleText === 'copyright' || roleText === 'toc' ||
+    roleText === 'preface' || roleText === 'how-to-read' || roleText === 'blank' ||
+    roleText === 'answer-key' || roleText === 'glossary' || roleText === 'index' ||
+    roleText === 'appendix';
+}
+
+function autoSplitRoleIsLesson(roleText) {
+  return roleText === 'lesson-start' || roleText === 'unit-opener' || roleText === 'lesson-body' ||
+    roleText === 'exercise';
+}
+
+function autoSplitPageSummary(pageText, maxChars) {
+  var normalizedPageText = String(pageText || '').replace(/\s+/g, ' ').trim();
+  if (!normalizedPageText) return '[no text layer on this page]';
+  if (normalizedPageText.length <= maxChars) return normalizedPageText;
+  return normalizedPageText.substring(0, maxChars) + ' [cut]';
+}
+
+function autoSplitDetectPageRole(pageText, headingText, lessonMatch, rules) {
+  var normalizedPage = String(pageText || '').toLowerCase();
+  var headingLower = String(headingText || '').toLowerCase();
+  if (!normalizedPage.trim()) return 'blank';
+  var firstLines = autoSplitPageLines(pageText).slice(0, 6).join(' ').toLowerCase();
+  var patternIndex = 0;
+  if (/table of contents|^contents\b/.test(firstLines) && (firstLines.match(/\d+/g) || []).length >= 2) return 'toc';
+  for (patternIndex = 0; patternIndex < rules.frontMatterPatterns.length; patternIndex++) {
+    var frontPattern = String(rules.frontMatterPatterns[patternIndex] || '').toLowerCase();
+    if (frontPattern && (headingLower.indexOf(frontPattern) !== -1 || firstLines.indexOf(frontPattern) !== -1)) {
+      if (frontPattern.indexOf('copyright') !== -1) return 'copyright';
+      if (frontPattern.indexOf('how to') !== -1) return 'how-to-read';
+      return 'preface';
+    }
+  }
+  for (patternIndex = 0; patternIndex < rules.backMatterPatterns.length; patternIndex++) {
+    var backPattern = String(rules.backMatterPatterns[patternIndex] || '').toLowerCase();
+    if (backPattern && headingLower.indexOf(backPattern) !== -1) {
+      if (backPattern.indexOf('answer') !== -1) return 'answer-key';
+      if (backPattern.indexOf('glossary') !== -1) return 'glossary';
+      if (backPattern.indexOf('index') !== -1) return 'index';
+      if (backPattern.indexOf('appendix') !== -1) return 'appendix';
+      return 'appendix';
+    }
+  }
+  if (normalizedPage.length < 20 && !headingText) return 'blank';
+  if (lessonMatch.score >= 0.65 && lessonMatch.headingExact) return 'lesson-start';
+  return 'lesson-body';
+}
+
+function autoSplitBuildPageInfos(pageTexts, lessonIndex, aiPageMap, rules) {
+  var pageInfos = [];
+  var previousTokens = null;
+  var previousHeading = '';
+  var previousChapterHeading = '';
+  var currentChapterTitle = '';
+  var previousLessonId = '';
+  for (var pageIndex = 0; pageIndex < pageTexts.length; pageIndex++) {
+    var pageEntry = pageTexts[pageIndex] || {};
+    var pageNumber = parseInt(pageEntry.pageNumber, 10) || (pageIndex + 1);
+    var pageText = String(pageEntry.text || '');
+    var headingText = autoSplitHeadingCandidate(pageText);
+    var normalizedHeading = autoSplitNormalizeText(headingText);
+    var tokens = autoSplitTokenSet(pageText);
+    var lessonMatch = autoSplitBestLessonMatch(pageText, headingText, lessonIndex);
+    var currentLessonId = lessonMatch.lesson ? lessonMatch.lesson.id : '';
+    var continuesSameLesson = !!(currentLessonId && currentLessonId === previousLessonId &&
+      normalizedHeading && normalizedHeading === previousHeading);
+    var deterministicRole = autoSplitDetectPageRole(pageText, headingText, lessonMatch, rules);
+    if (deterministicRole === 'lesson-start' && continuesSameLesson) deterministicRole = 'lesson-body';
+    var aiEntry = aiPageMap[pageNumber] || null;
+    var deterministicChapterTitle = autoSplitChapterHeading(pageText, headingText);
+    var aiChapterTitle = aiEntry && aiEntry.chapter ? String(aiEntry.chapter).trim() : '';
+    var chapterTitleCandidate = aiChapterTitle || deterministicChapterTitle;
+    var aiChapterStart = !!(aiEntry && aiEntry.chapterStart && aiEntry.confidence >= 0.60);
+    var deterministicChapterStart = !!deterministicChapterTitle &&
+      autoSplitNormalizeText(deterministicChapterTitle) !== previousChapterHeading;
+    var chapterStart = aiChapterStart || deterministicChapterStart;
+    if (chapterStart && chapterTitleCandidate) currentChapterTitle = chapterTitleCandidate;
+    else if (!currentChapterTitle && chapterTitleCandidate) currentChapterTitle = chapterTitleCandidate;
+    var effectiveRole = deterministicRole;
+    if (aiEntry && aiEntry.role && aiEntry.role !== 'unknown' && aiEntry.confidence >= 0.45) {
+      effectiveRole = aiEntry.role;
+    }
+    if (effectiveRole === 'lesson-start' && continuesSameLesson && !(aiEntry && aiEntry.start)) {
+      effectiveRole = 'lesson-body';
+    }
+    var topicShift = previousTokens ? (1 - autoSplitJaccard(previousTokens, tokens)) : 0;
+    var info = {
+      pageNumber: pageNumber,
+      text: pageText,
+      tokens: tokens,
+      heading: headingText,
+      deterministicRole: deterministicRole,
+      effectiveRole: effectiveRole,
+      role: effectiveRole,
+      lessonMatch: lessonMatch,
+      continuedLesson: continuesSameLesson,
+      chapterTitle: currentChapterTitle,
+      chapterStart: chapterStart,
+      chapterStartTitle: chapterStart ? currentChapterTitle : '',
+      ai: aiEntry,
+      topicShift: topicShift,
+      boundaryScore: 0,
+      signals: null
+    };
+    info.boundaryScore = autoSplitScorePageBoundary(info, rules);
+    pageInfos.push(info);
+    previousTokens = tokens;
+    previousHeading = normalizedHeading;
+    if (deterministicChapterTitle) previousChapterHeading = autoSplitNormalizeText(deterministicChapterTitle);
+    previousLessonId = currentLessonId;
+  }
+  return pageInfos;
+}
+
+function autoSplitScorePageBoundary(pageInfo, rules) {
+  var ignoredRole = autoSplitRoleIsIgnored(pageInfo.effectiveRole);
+  var aiStart = (pageInfo.ai && pageInfo.ai.start) ? autoSplitClamp(pageInfo.ai.confidence, 0, 1) : 0;
+  var lessonHeading = (pageInfo.lessonMatch && pageInfo.lessonMatch.headingExact && !pageInfo.continuedLesson) ? autoSplitClamp(pageInfo.lessonMatch.score, 0, 1) : 0;
+  var lessonRole = (pageInfo.effectiveRole === 'lesson-start' || pageInfo.effectiveRole === 'unit-opener') ? 1 : 0;
+  var topicShift = autoSplitClamp(pageInfo.topicShift, 0, 1);
+  var cleanBreak = pageInfo.heading ? 1 : 0.3;
+  if (ignoredRole) {
+    lessonRole = 0;
+    cleanBreak = 0;
+  }
+  var boundaryWeights = rules.weights.boundary;
+  var boundaryScore =
+    (aiStart * boundaryWeights.aiStart) +
+    (lessonHeading * boundaryWeights.lessonHeading) +
+    (lessonRole * boundaryWeights.lessonRole) +
+    (topicShift * boundaryWeights.topicShift) +
+    (cleanBreak * boundaryWeights.cleanBreak);
+  pageInfo.signals = {
+    ignoredRole: ignoredRole,
+    aiStart: aiStart,
+    lessonHeading: lessonHeading,
+    lessonRole: lessonRole,
+    topicShift: topicShift,
+    cleanBreak: cleanBreak,
+    boundaryScore: ignoredRole ? 0 : autoSplitClamp(boundaryScore, 0, 1)
+  };
+  return pageInfo.signals.boundaryScore;
+}
+
+/** Clear every split-group marker from one part. A merged part is no longer
+ *  the left/right half of an older recommended sub-split. */
+function autoSplitClearSplitGroupFields(part) {
+  if (!part) return;
+  part.splitGroupId = '';
+  part.splitGroupFirst = 0;
+  part.splitGroupLast = 0;
+  part.splitGroupPageCount = 0;
+  part.splitGroupSplitPage = 0;
+  part.splitGroupIndex = 0;
+  part.splitGroupCount = 0;
+}
+
+/** Two proposed parts can become one lesson only when their page ranges touch,
+ *  they belong to the same printed chapter, and the result stays under the
+ *  hard page maximum. Parts below minPagesPerPart are treated as a false start
+ *  and absorbed by a neighbour; the recommended 6-12 page target is left to
+ *  the reviewer's Merge selected action. */
+function autoSplitCanMergeParts(firstPart, secondPart, rules) {
+  if (!firstPart || !secondPart) return false;
+  if (firstPart.approved || secondPart.approved) return false;
+  if (secondPart.first !== firstPart.last + 1) return false;
+  var combinedPageCount = (firstPart.pageCount || 0) + (secondPart.pageCount || 0);
+  var maximumPageCount = parseInt(rules && rules.maxPagesPerPart, 10) || 0;
+  if (maximumPageCount && combinedPageCount > maximumPageCount) return false;
+  var firstChapterTitle = autoSplitNormalizeText(firstPart.chapterTitle || '');
+  var secondChapterTitle = autoSplitNormalizeText(secondPart.chapterTitle || '');
+  if (firstChapterTitle || secondChapterTitle) {
+    if (!firstChapterTitle || !secondChapterTitle) return false;
+    if (firstChapterTitle !== secondChapterTitle) return false;
+  }
+  return true;
+}
+
+/** Merge two touching proposed parts into one review row. */
+function autoSplitMergePartPair(firstPart, secondPart, rules, mergeReason) {
+  var mergedPart = autoSplitCopyPartRange(firstPart, firstPart.first, secondPart.last, '');
+  var firstPageCount = firstPart.pageCount || 1;
+  var secondPageCount = secondPart.pageCount || 1;
+  var totalPageCount = firstPageCount + secondPageCount;
+  var firstWeight = firstPageCount / totalPageCount;
+  var secondWeight = secondPageCount / totalPageCount;
+  var titleSource = firstPart.lessonTitle ? firstPart :
+    (secondPart.lessonTitle ? secondPart : (firstPageCount >= secondPageCount ? firstPart : secondPart));
+  mergedPart.title = titleSource.title || ('Pages ' + mergedPart.first + '-' + mergedPart.last);
+  mergedPart.lessonId = firstPart.lessonId || secondPart.lessonId || '';
+  mergedPart.lessonTitle = firstPart.lessonTitle || secondPart.lessonTitle || '';
+  mergedPart.lessonHeading = firstPart.lessonHeading || secondPart.lessonHeading || '';
+  mergedPart.chapterTitle = firstPart.chapterTitle || secondPart.chapterTitle || '';
+  mergedPart.chapterStart = !!firstPart.chapterStart;
+  mergedPart.chapterStartTitle = firstPart.chapterStartTitle || '';
+  var chapterTitles = [];
+  var sourceChapterTitles = (firstPart.chapterTitles || []).concat(secondPart.chapterTitles || []);
+  for (var chapterTitleIndex = 0; chapterTitleIndex < sourceChapterTitles.length; chapterTitleIndex++) {
+    if (chapterTitles.indexOf(sourceChapterTitles[chapterTitleIndex]) === -1) chapterTitles.push(sourceChapterTitles[chapterTitleIndex]);
+  }
+  mergedPart.chapterTitles = chapterTitles;
+  mergedPart.boundaryScore = Math.max(Number(firstPart.boundaryScore) || 0, Number(secondPart.boundaryScore) || 0);
+  mergedPart.partQualityScore = ((Number(firstPart.partQualityScore) || 0) * firstWeight) +
+    ((Number(secondPart.partQualityScore) || 0) * secondWeight);
+  mergedPart.alignmentScore = ((Number(firstPart.alignmentScore) || 0) * firstWeight) +
+    ((Number(secondPart.alignmentScore) || 0) * secondWeight);
+  mergedPart.confidenceScore = ((Number(firstPart.confidenceScore) || 0) * firstWeight) +
+    ((Number(secondPart.confidenceScore) || 0) * secondWeight);
+  mergedPart.cohesionScore = ((Number(firstPart.cohesionScore) || 0) * firstWeight) +
+    ((Number(secondPart.cohesionScore) || 0) * secondWeight);
+  mergedPart.aiLessonScore = Math.max(Number(firstPart.aiLessonScore) || 0, Number(secondPart.aiLessonScore) || 0);
+  mergedPart.lessonOrderScore = Math.max(Number(firstPart.lessonOrderScore) || 0, Number(secondPart.lessonOrderScore) || 0);
+  var minimumPageCount = parseInt(rules && rules.minPagesPerPart, 10) || 1;
+  var maximumPageCount = parseInt(rules && rules.maxPagesPerPart, 10) || 999;
+  mergedPart.sizeScore = (mergedPart.pageCount >= minimumPageCount && mergedPart.pageCount <= maximumPageCount) ? 1 : 0.5;
+  mergedPart.reviewRequired = true;
+  mergedPart.include = true;
+  mergedPart.approved = false;
+  mergedPart.createdPartId = '';
+  mergedPart.createdPartName = '';
+  autoSplitClearSplitGroupFields(mergedPart);
+  var mergedReasons = [];
+  var sourceReasons = (firstPart.reviewReasons || []).concat(secondPart.reviewReasons || []);
+  for (var reasonIndex = 0; reasonIndex < sourceReasons.length; reasonIndex++) {
+    var reasonText = sourceReasons[reasonIndex];
+    if (!reasonText || reasonText.indexOf('part is smaller than minPagesPerPart') === 0) continue;
+    if (mergedReasons.indexOf(reasonText) === -1) mergedReasons.push(reasonText);
+  }
+  if (firstPart.lessonTitle && secondPart.lessonTitle &&
+      autoSplitNormalizeText(firstPart.lessonTitle) !== autoSplitNormalizeText(secondPart.lessonTitle)) {
+    var differentLabelsReason = 'merged parts had different lesson labels: "' + firstPart.lessonTitle + '" / "' + secondPart.lessonTitle + '"';
+    if (mergedReasons.indexOf(differentLabelsReason) === -1) mergedReasons.push(differentLabelsReason);
+  }
+  if (mergedReasons.indexOf(mergeReason) === -1) mergedReasons.push(mergeReason);
+  mergedPart.reviewReasons = mergedReasons;
+  mergedPart.recommendation = 'Merged pages ' + firstPart.first + '-' + firstPart.last + ' (' + firstPageCount +
+    'p) with pages ' + secondPart.first + '-' + secondPart.last + ' (' + secondPageCount +
+    'p) into pages ' + mergedPart.first + '-' + mergedPart.last + ' (' + mergedPart.pageCount + 'p). ' + mergeReason;
+  return mergedPart;
+}
+
+/** Collapse runs of too-short proposed parts before the recommended sub-split
+ *  pass. A short part is absorbed into the neighbour that keeps the new part
+ *  smallest, so a chain of 1-page AI starts becomes a normal-size lesson. */
+function autoSplitMergeShortParts(plan, rules) {
+  // Absorb parts below the hard minimum. The recommended 6-12 page target is
+  // handled by the manual Merge selected action, not by silently combining
+  // real lessons that happen to be short.
+  var minimumPageCount = parseInt(rules && rules.minPagesPerPart, 10) || 2;
+  if (minimumPageCount < 2 || !plan || !Array.isArray(plan.parts) || plan.parts.length < 2) return;
+  var mergedParts = [];
+  var partIndex = 0;
+  while (partIndex < plan.parts.length) {
+    var currentPart = plan.parts[partIndex];
+    if ((currentPart.pageCount || 0) >= minimumPageCount) {
+      mergedParts.push(currentPart);
+      partIndex++;
+      continue;
+    }
+    var previousPart = mergedParts.length ? mergedParts[mergedParts.length - 1] : null;
+    var previousPartCanMerge = previousPart && autoSplitCanMergeParts(previousPart, currentPart, rules);
+    var nextPart = plan.parts[partIndex + 1] || null;
+    var nextPartCanMerge = nextPart && autoSplitCanMergeParts(currentPart, nextPart, rules);
+    var previousCombinedCount = previousPartCanMerge ? (previousPart.pageCount || 0) + (currentPart.pageCount || 0) : Infinity;
+    var nextCombinedCount = nextPartCanMerge ? (currentPart.pageCount || 0) + (nextPart.pageCount || 0) : Infinity;
+    if (previousPartCanMerge && previousCombinedCount <= nextCombinedCount) {
+      var mergedWithPrevious = autoSplitMergePartPair(previousPart, currentPart, rules,
+        'one part was smaller than minPagesPerPart (' + minimumPageCount + ' pages).');
+      if ((mergedWithPrevious.pageCount || 0) < minimumPageCount) {
+        if (!mergedWithPrevious.reviewReasons) mergedWithPrevious.reviewReasons = [];
+        mergedWithPrevious.reviewReasons.push('merged run is still smaller than minPagesPerPart (' +
+          minimumPageCount + ' pages); review or merge it with another part');
+        mergedWithPrevious.reviewRequired = true;
+      }
+      mergedParts[mergedParts.length - 1] = mergedWithPrevious;
+      plan.logLines.push('[MERGE] pages ' + previousPart.first + '-' + previousPart.last + ' (' +
+        previousPart.pageCount + 'p) + pages ' + currentPart.first + '-' + currentPart.last + ' (' +
+        currentPart.pageCount + 'p) -> ' + mergedWithPrevious.first + '-' + mergedWithPrevious.last +
+        ' (' + mergedWithPrevious.pageCount + 'p) to remove a too-short part.');
+      partIndex++;
+      continue;
+    }
+    if (nextPartCanMerge) {
+      var mergedWithNext = currentPart;
+      var nextPartIndex = partIndex;
+      while (nextPartIndex + 1 < plan.parts.length &&
+             (mergedWithNext.pageCount || 0) < minimumPageCount &&
+             autoSplitCanMergeParts(mergedWithNext, plan.parts[nextPartIndex + 1], rules)) {
+        var followingPart = plan.parts[nextPartIndex + 1];
+        mergedWithNext = autoSplitMergePartPair(mergedWithNext, followingPart, rules,
+          'one part was smaller than minPagesPerPart (' + minimumPageCount + ' pages).');
+        nextPartIndex++;
+      }
+      if ((mergedWithNext.pageCount || 0) < minimumPageCount) {
+        if (!mergedWithNext.reviewReasons) mergedWithNext.reviewReasons = [];
+        mergedWithNext.reviewReasons.push('merged run is still smaller than minPagesPerPart (' +
+          minimumPageCount + ' pages); review or merge it with another part');
+        mergedWithNext.reviewRequired = true;
+      }
+      mergedParts.push(mergedWithNext);
+      plan.logLines.push('[MERGE] pages ' + currentPart.first + '-' + currentPart.last + ' and adjacent short page run -> ' +
+        mergedWithNext.first + '-' + mergedWithNext.last + ' (' + mergedWithNext.pageCount + 'p) to remove too-short parts.');
+      partIndex = nextPartIndex + 1;
+      continue;
+    }
+    currentPart.reviewRequired = true;
+    if (!currentPart.reviewReasons) currentPart.reviewReasons = [];
+    if (currentPart.reviewReasons.join(' ').indexOf('could not be merged') === -1) {
+      currentPart.reviewReasons.push('part is smaller than minPagesPerPart (' + minimumPageCount +
+        ' pages) and no adjacent same-chapter part could absorb it');
+    }
+    mergedParts.push(currentPart);
+    plan.logLines.push('[MERGE] pages ' + currentPart.first + '-' + currentPart.last + ' (' + currentPart.pageCount +
+      'p) kept short: no adjacent same-chapter part can be merged without crossing a chapter or the hard page maximum.');
+    partIndex++;
+  }
+  plan.parts = mergedParts;
+  for (var renumberIndex = 0; renumberIndex < plan.parts.length; renumberIndex++) {
+    plan.parts[renumberIndex].partNumber = renumberIndex + 1;
+  }
+}
+
+/** A part longer than recommendedMaxPagesPerPart is split at the strongest
+ *  safe sub-topic page when one exists, but only if both pieces keep the
+ *  recommended minimum. No safe page means the subject stays whole - the
+ *  reviewer sees the recommendation instead of a forced cut. */
+function autoSplitApplyRecommendedSplits(plan, rules) {
+  var recommendedMax = rules.recommendedMaxPagesPerPart || 0;
+  if (!recommendedMax || !plan.parts.length) return;
+  var expandedParts = [];
+  for (var originalIndex = 0; originalIndex < plan.parts.length; originalIndex++) {
+    var pendingParts = [plan.parts[originalIndex]];
+    var pendingGuard = 0;
+    while (pendingParts.length && pendingGuard < 40) {
+      pendingGuard++;
+      var currentPart = pendingParts.shift();
+      if (currentPart.pageCount <= recommendedMax) {
+        expandedParts.push(currentPart);
+        continue;
+      }
+      var recommendationText = 'Part is ' + currentPart.pageCount + ' page(s); recommended max is ' +
+        recommendedMax + ' page(s) for a ~30-minute lesson.';
+      if (rules.allowRecommendedSubSplit === false) {
+        currentPart.recommendation = recommendationText + ' Automatic sub-splitting is off.';
+        currentPart.reviewReasons.push('longer than recommendedMaxPagesPerPart');
+        currentPart.reviewRequired = true;
+        expandedParts.push(currentPart);
+        plan.logLines.push('[RECOMMEND] Part pages ' + currentPart.first + '-' + currentPart.last +
+          ': ' + recommendationText + ' kept whole because allowRecommendedSubSplit=false.');
+        continue;
+      }
+      var splitPage = autoSplitChooseRecommendedSplitPage(currentPart, plan.pageInfos, rules);
+      if (!splitPage) {
+        currentPart.recommendation = recommendationText + ' No safe sub-topic boundary leaves both pieces at least ' +
+          (rules.recommendedMinPagesPerPart || rules.minPagesPerPart) + ' pages, so it stays one part.';
+        currentPart.reviewReasons.push('longer than recommendedMaxPagesPerPart; no safe boundary above recommended min');
+        currentPart.reviewRequired = true;
+        expandedParts.push(currentPart);
+        plan.logLines.push('[RECOMMEND] Part pages ' + currentPart.first + '-' + currentPart.last +
+          ': ' + recommendationText + ' no safe boundary above recommendedMinPagesPerPart found - kept whole.');
+        continue;
+      }
+      var leftPart = autoSplitCopyPartRange(currentPart, currentPart.first, splitPage - 1, '');
+      var rightPart = autoSplitCopyPartRange(currentPart, splitPage, currentPart.last, ' (continued)');
+      var splitGroupId = 'split-' + currentPart.first + '-' + currentPart.last + '-' + splitPage;
+      leftPart.splitGroupId = splitGroupId;
+      rightPart.splitGroupId = splitGroupId;
+      leftPart.splitGroupFirst = currentPart.first;
+      rightPart.splitGroupFirst = currentPart.first;
+      leftPart.splitGroupLast = currentPart.last;
+      rightPart.splitGroupLast = currentPart.last;
+      leftPart.splitGroupPageCount = currentPart.pageCount;
+      rightPart.splitGroupPageCount = currentPart.pageCount;
+      leftPart.splitGroupSplitPage = splitPage;
+      rightPart.splitGroupSplitPage = splitPage;
+      leftPart.splitGroupIndex = 1;
+      rightPart.splitGroupIndex = 2;
+      leftPart.splitGroupCount = 2;
+      rightPart.splitGroupCount = 2;
+      var splitRecommendation = 'Split from pages ' + currentPart.first + '-' + currentPart.last +
+        ' (' + currentPart.pageCount + ' pages) at page ' + splitPage +
+        ' → ' + leftPart.first + '-' + leftPart.last + ' (' + leftPart.pageCount + ' pages) + ' +
+        rightPart.first + '-' + rightPart.last + ' (' + rightPart.pageCount + ' pages).';
+      leftPart.recommendation = splitRecommendation;
+      rightPart.recommendation = splitRecommendation;
+      leftPart.reviewReasons.push('split at recommended sub-topic page ' + splitPage);
+      rightPart.reviewReasons.push('split at recommended sub-topic page ' + splitPage);
+      leftPart.reviewRequired = true;
+      rightPart.reviewRequired = true;
+      plan.logLines.push('[RECOMMEND] Part pages ' + currentPart.first + '-' + currentPart.last +
+        ': ' + recommendationText + ' split at p' + splitPage +
+        ' -> ' + leftPart.first + '-' + leftPart.last + ' and ' + rightPart.first + '-' + rightPart.last +
+        (splitPage > 0 ? autoSplitRecommendedSplitEvidence(plan.pageInfos[splitPage - 1]) : ''));
+      // The left half is checked again in case it is still too long.
+      pendingParts.unshift(leftPart, rightPart);
+    }
+    if (pendingGuard >= 40) {
+      plan.warnings.push('Recommended sub-split stopped after 40 cuts; review the ranges on pages ' +
+        plan.parts[originalIndex].first + '-' + plan.parts[originalIndex].last + '.');
+    }
+  }
+  plan.parts = expandedParts;
+  for (var renumberIndex = 0; renumberIndex < plan.parts.length; renumberIndex++) {
+    plan.parts[renumberIndex].partNumber = renumberIndex + 1;
+  }
+}
+
+function autoSplitCopyPartRange(sourcePart, firstPage, lastPage, titleSuffix) {
+  var copiedPart = {};
+  var sourceKeys = Object.keys(sourcePart);
+  for (var keyIndex = 0; keyIndex < sourceKeys.length; keyIndex++) {
+    var keyName = sourceKeys[keyIndex];
+    copiedPart[keyName] = sourcePart[keyName];
+  }
+  copiedPart.first = firstPage;
+  copiedPart.last = lastPage;
+  copiedPart.pageCount = lastPage - firstPage + 1;
+  copiedPart.title = (sourcePart.title || ('Pages ' + firstPage + '-' + lastPage)) + titleSuffix;
+  copiedPart.reviewReasons = (sourcePart.reviewReasons || []).slice();
+  copiedPart.include = sourcePart.include !== false;
+  return copiedPart;
+}
+
+function autoSplitChooseRecommendedSplitPage(part, pageInfos, rules) {
+  // A recommended split must leave BOTH pieces at least this many pages.
+  // Example: 13 pages cannot become 8 + 5 when the recommended minimum is 6.
+  var minimumPages = Math.max(1, rules.recommendedMinPagesPerPart || rules.minPagesPerPart || 1);
+  var firstCandidatePage = part.first + minimumPages;
+  var lastCandidatePage = part.last - minimumPages + 1;
+  if (lastCandidatePage < firstCandidatePage) return 0;
+  var middlePage = part.first + Math.floor(part.pageCount / 2);
+  var bestPage = 0;
+  var bestScore = 0;
+  for (var pageNumber = firstCandidatePage; pageNumber <= lastCandidatePage; pageNumber++) {
+    var pageInfo = pageInfos[pageNumber - 1];
+    if (!pageInfo || pageInfo.signals.ignoredRole) continue;
+    if (pageInfo.effectiveRole === 'exercise' && !pageInfo.heading) continue;
+    if (pageInfo.effectiveRole === 'answer-key' || pageInfo.effectiveRole === 'glossary' ||
+        pageInfo.effectiveRole === 'index' || pageInfo.effectiveRole === 'appendix') continue;
+    var aiEvaluatedSubtopic = !!(pageInfo.ai && pageInfo.ai.subtopicKnown && pageInfo.ai.confidence >= 0.60);
+    var aiSubtopicStart = aiEvaluatedSubtopic && !!pageInfo.ai.subtopicStart;
+    // When the AI evaluated this page, its subtopicStart=false is a veto:
+    // a subject it marks as non-breakable stays whole.
+    var headingTopicBreak = !aiEvaluatedSubtopic && !!pageInfo.heading && pageInfo.topicShift >= 0.35;
+    var strongBoundary = !aiEvaluatedSubtopic &&
+      pageInfo.boundaryScore >= Math.max(0.55, (rules.recommendedSubSplitThreshold || 0.32) + 0.15);
+    if (!aiSubtopicStart && !headingTopicBreak && !strongBoundary) continue;
+    var candidateScore = (aiSubtopicStart ? 0.55 : 0) +
+      (headingTopicBreak ? 0.25 : 0) +
+      (pageInfo.boundaryScore * 0.20) -
+      (Math.abs(pageNumber - middlePage) / Math.max(1, part.pageCount)) * 0.10;
+    if (candidateScore > bestScore) {
+      bestScore = candidateScore;
+      bestPage = pageNumber;
+    }
+  }
+  return bestPage;
+}
+
+function autoSplitRecommendedSplitEvidence(pageInfo) {
+  if (!pageInfo) return '';
+  var evidenceParts = [];
+  if (pageInfo.ai && pageInfo.ai.subtopicStart) evidenceParts.push('AI subtopic="' + (pageInfo.ai.subtopicTitle || 'yes') + '"');
+  if (pageInfo.heading) evidenceParts.push('heading="' + pageInfo.heading.substring(0, 60) + '"');
+  evidenceParts.push('topicShift=' + pageInfo.topicShift.toFixed(2));
+  return ' (' + evidenceParts.join(', ') + ')';
+}
+
+function autoSplitGroupPageRanges(pageItems) {
+  var sortedItems = (pageItems || []).slice().sort(function(firstItem, secondItem) {
+    return firstItem.page - secondItem.page;
+  });
+  var groupedRanges = [];
+  var currentRange = null;
+  for (var itemIndex = 0; itemIndex < sortedItems.length; itemIndex++) {
+    var item = sortedItems[itemIndex];
+    if (currentRange && item.page === currentRange.last + 1 && item.reason === currentRange.reason) {
+      currentRange.last = item.page;
+      currentRange.count++;
+      continue;
+    }
+    currentRange = { first: item.page, last: item.page, reason: item.reason, count: 1 };
+    groupedRanges.push(currentRange);
+  }
+  return groupedRanges;
+}
+
+/** Page items from numbers or { first, last, reason } ranges. */
+function autoSplitPageItemsFromRanges(rawRanges, defaultReason) {
+  var pageItems = [];
+  if (!Array.isArray(rawRanges)) return pageItems;
+  for (var rangeIndex = 0; rangeIndex < rawRanges.length; rangeIndex++) {
+    var rangeEntry = rawRanges[rangeIndex];
+    if (rangeEntry && typeof rangeEntry === 'object') {
+      var firstPage = parseInt(rangeEntry.first !== undefined ? rangeEntry.first : rangeEntry.fromPage, 10) || 0;
+      var lastPage = parseInt(rangeEntry.last !== undefined ? rangeEntry.last : rangeEntry.toPage, 10) || firstPage;
+      if (!firstPage || lastPage < firstPage) continue;
+      var rangeReason = String(rangeEntry.reason || defaultReason || 'ignored page');
+      for (var rangePage = firstPage; rangePage <= lastPage; rangePage++) {
+        pageItems.push({ page: rangePage, reason: rangeReason });
+      }
+      continue;
+    }
+    var pageNumber = parseInt(rangeEntry, 10) || 0;
+    if (pageNumber > 0) pageItems.push({ page: pageNumber, reason: String(defaultReason || 'ignored page') });
+  }
+  return pageItems;
+}
+
+/** Keep one reason per page, then group consecutive pages with that reason. */
+function autoSplitGroupedPageItems(pageItems) {
+  var reasonByPage = {};
+  var sortedPages = [];
+  for (var itemIndex = 0; itemIndex < (pageItems || []).length; itemIndex++) {
+    var item = pageItems[itemIndex];
+    if (!item || !item.page) continue;
+    if (reasonByPage[item.page] === undefined) sortedPages.push(item.page);
+    if (reasonByPage[item.page] === undefined) reasonByPage[item.page] = String(item.reason || 'ignored page');
+  }
+  sortedPages.sort(function(firstPage, secondPage) { return firstPage - secondPage; });
+  var groupedItems = [];
+  for (var pageIndex = 0; pageIndex < sortedPages.length; pageIndex++) {
+    groupedItems.push({ page: sortedPages[pageIndex], reason: reasonByPage[sortedPages[pageIndex]] });
+  }
+  return autoSplitGroupPageRanges(groupedItems);
+}
+
+function autoSplitMergeIgnoredRanges(plan, extraRanges) {
+  if (!plan) return;
+  var pageItems = autoSplitPageItemsFromRanges(plan.ignoredPages, 'ignored page');
+  var extraItems = autoSplitPageItemsFromRanges(extraRanges, 'ignored page');
+  plan.ignoredPages = autoSplitGroupedPageItems(pageItems.concat(extraItems));
+}
+
+/** Save the review-time split plan without creating any PDF files.
+ *  Page text and token sets are intentionally NOT stored: the review only
+ *  needs the ranges, decisions, chapter/lesson labels and the decision log. */
+function autoSplitSerializePendingPlan(plan, rules) {
+  var savedParts = [];
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    savedParts.push({
+      partNumber: part.partNumber || (partIndex + 1),
+      first: part.first || 0,
+      last: part.last || 0,
+      pageCount: part.pageCount || ((part.last || 0) - (part.first || 0) + 1),
+      title: part.title || '',
+      lessonId: part.lessonId || '',
+      lessonTitle: part.lessonTitle || '',
+      lessonHeading: part.lessonHeading || '',
+      chapterTitle: part.chapterTitle || '',
+      boundaryScore: part.boundaryScore || 0,
+      partQualityScore: part.partQualityScore || 0,
+      alignmentScore: part.alignmentScore || 0,
+      confidenceScore: part.confidenceScore || 0,
+      reviewRequired: !!part.reviewRequired,
+      reviewReasons: (part.reviewReasons || []).slice(),
+      include: part.include !== false,
+      recommendation: part.recommendation || '',
+      approved: !!part.approved,
+      createdPartId: part.createdPartId || '',
+      createdPartName: part.createdPartName || '',
+      splitGroupId: part.splitGroupId || '',
+      splitGroupFirst: part.splitGroupFirst || 0,
+      splitGroupLast: part.splitGroupLast || 0,
+      splitGroupPageCount: part.splitGroupPageCount || 0,
+      splitGroupSplitPage: part.splitGroupSplitPage || 0,
+      splitGroupIndex: part.splitGroupIndex || 0,
+      splitGroupCount: part.splitGroupCount || 0,
+      repairProposal: !!part.repairProposal,
+      repairReason: String(part.repairReason || '')
+    });
+  }
+  return {
+    version: 1,
+    documentId: plan.documentId || '',
+    documentName: plan.documentName || '',
+    pageCount: plan.pageCount || 0,
+    savedAt: new Date().toISOString(),
+    rulesSnapshot: JSON.parse(JSON.stringify(rules || {})),
+    parts: savedParts,
+    ignoredPages: plan.ignoredPages || [],
+    warnings: plan.warnings || [],
+    chapters: plan.chapters || [],
+    reviewRequired: plan.reviewRequired !== false,
+    repairSummary: String(plan.repairSummary || ''),
+    repairMode: String(plan.repairMode || ''),
+    logLines: (plan.logLines || []).slice(-400)
+  };
+}
+
+/** Rebuild a reviewable plan from the saved CMS object. */
+function autoSplitRestorePlanFromStore(storedPlan, documentEntry) {
+  if (!storedPlan || !Array.isArray(storedPlan.parts) || !storedPlan.parts.length) return null;
+  var existingPartIds = {};
+  var entryParts = documentEntry.parts || [];
+  for (var existingIndex = 0; existingIndex < entryParts.length; existingIndex++) {
+    if (entryParts[existingIndex] && entryParts[existingIndex].partId) {
+      existingPartIds[entryParts[existingIndex].partId] = true;
+    }
+  }
+  var restoredParts = [];
+  for (var partIndex = 0; partIndex < storedPlan.parts.length; partIndex++) {
+    var rawPart = storedPlan.parts[partIndex] || {};
+    var firstPage = parseInt(rawPart.first, 10) || 0;
+    var lastPage = parseInt(rawPart.last, 10) || 0;
+    var part = {
+      partNumber: parseInt(rawPart.partNumber, 10) || (partIndex + 1),
+      first: firstPage,
+      last: lastPage,
+      pageCount: parseInt(rawPart.pageCount, 10) || (lastPage >= firstPage ? lastPage - firstPage + 1 : 0),
+      title: String(rawPart.title || ''),
+      lessonId: String(rawPart.lessonId || ''),
+      lessonTitle: String(rawPart.lessonTitle || ''),
+      lessonHeading: String(rawPart.lessonHeading || ''),
+      chapterTitle: String(rawPart.chapterTitle || ''),
+      boundaryScore: parseFloat(rawPart.boundaryScore) || 0,
+      partQualityScore: parseFloat(rawPart.partQualityScore) || 0,
+      alignmentScore: parseFloat(rawPart.alignmentScore) || 0,
+      confidenceScore: parseFloat(rawPart.confidenceScore) || 0,
+      reviewRequired: rawPart.reviewRequired !== false,
+      reviewReasons: Array.isArray(rawPart.reviewReasons) ? rawPart.reviewReasons.slice() : [],
+      include: rawPart.include !== false,
+      recommendation: String(rawPart.recommendation || ''),
+      approved: !!rawPart.approved,
+      createdPartId: String(rawPart.createdPartId || ''),
+      createdPartName: String(rawPart.createdPartName || ''),
+      splitGroupId: String(rawPart.splitGroupId || ''),
+      splitGroupFirst: parseInt(rawPart.splitGroupFirst, 10) || 0,
+      splitGroupLast: parseInt(rawPart.splitGroupLast, 10) || 0,
+      splitGroupPageCount: parseInt(rawPart.splitGroupPageCount, 10) || 0,
+      splitGroupSplitPage: parseInt(rawPart.splitGroupSplitPage, 10) || 0,
+      splitGroupIndex: parseInt(rawPart.splitGroupIndex, 10) || 0,
+      splitGroupCount: parseInt(rawPart.splitGroupCount, 10) || 0,
+      repairProposal: !!rawPart.repairProposal,
+      repairReason: String(rawPart.repairReason || '')
+    };
+    if (part.approved) part.include = false;
+    // If the created file was deleted later, put the part back into review.
+    if (part.approved && part.createdPartId && !existingPartIds[part.createdPartId]) {
+      part.approved = false;
+      part.include = true;
+      part.createdPartId = '';
+      part.createdPartName = '';
+    }
+    restoredParts.push(part);
+  }
+  return {
+    documentId: documentEntry.id,
+    documentName: storedPlan.documentName || referenceDocumentDisplayName(documentEntry),
+    pageCount: parseInt(storedPlan.pageCount, 10) || parseInt(documentEntry.pageCount, 10) || 0,
+    parts: restoredParts,
+    ignoredPages: Array.isArray(storedPlan.ignoredPages) ? storedPlan.ignoredPages : [],
+    warnings: Array.isArray(storedPlan.warnings) ? storedPlan.warnings.slice() : [],
+    chapters: Array.isArray(storedPlan.chapters) ? storedPlan.chapters.slice() : [],
+    reviewRequired: storedPlan.reviewRequired !== false,
+    repairSummary: String(storedPlan.repairSummary || ''),
+    repairMode: String(storedPlan.repairMode || ''),
+    logLines: Array.isArray(storedPlan.logLines) ? storedPlan.logLines.slice(-400) : [],
+    pageInfos: [],
+    splitError: ''
+  };
+}
+
+function autoSplitPendingPlanPartCount(documentEntry) {
+  var storedPlan = documentEntry && documentEntry.pendingSplitPlan;
+  if (!storedPlan || !Array.isArray(storedPlan.parts)) return 0;
+  var pendingCount = 0;
+  for (var partIndex = 0; partIndex < storedPlan.parts.length; partIndex++) {
+    if (!storedPlan.parts[partIndex].approved || !storedPlan.parts[partIndex].createdPartId) pendingCount++;
+  }
+  return pendingCount;
+}
+
+var autoSplitPendingPlanSaveTimer = 0;
+
+function autoSplitPersistCurrentPlan(documentEntry, plan, onDone) {
+  if (!documentEntry || !plan || !plan.parts || !plan.parts.length) {
+    autoSplitClearPendingPlan(documentEntry, onDone);
+    return;
+  }
+  var planRules = (autoSplitRun && autoSplitRun.rules) ? autoSplitRun.rules : resolveAutoSplitRules();
+  documentEntry.pendingSplitPlan = autoSplitSerializePendingPlan(plan, planRules);
+  saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
+    if (!savedEntry) autoSplitAppendRunLog('[SAVE] the pending split plan could not be saved; it remains in this tab.');
+    else autoSplitAppendRunLog('[SAVE] pending split plan saved; approval can continue after a reload.');
+    renderMainDocumentsList();
+    if (typeof onDone === 'function') onDone(!!savedEntry);
+  });
+}
+
+function autoSplitPersistPlanDebounced(documentEntry, plan) {
+  if (!documentEntry || !plan) return;
+  if (autoSplitPendingPlanSaveTimer) clearTimeout(autoSplitPendingPlanSaveTimer);
+  autoSplitPendingPlanSaveTimer = setTimeout(function() {
+    autoSplitPendingPlanSaveTimer = 0;
+    autoSplitPersistCurrentPlan(documentEntry, plan);
+  }, 300);
+}
+
+function autoSplitClearPendingPlan(documentEntry, onDone) {
+  if (!documentEntry) { if (typeof onDone === 'function') onDone(false); return; }
+  documentEntry.pendingSplitPlan = null;
+  saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
+    if (!savedEntry) autoSplitAppendRunLog('[SAVE] the saved split plan could not be cleared.');
+    renderMainDocumentsList();
+    if (typeof onDone === 'function') onDone(!!savedEntry);
+  });
+}
+
+/** Reopen a saved split plan without re-reading or re-splitting the document. */
+function autoSplitRestorePendingPlanForDocument(documentEntry) {
+  if (!documentEntry) return;
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.scope === 'all') return;
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument &&
+      autoSplitRun.currentDocument.id === documentEntry.id && autoSplitRun.currentPlan) return;
+  var storedPlan = documentEntry.pendingSplitPlan;
+  if (!storedPlan) {
+    if (autoSplitRun && autoSplitRun.active && autoSplitRun.scope === 'single' && !autoSplitRun.busy) {
+      autoSplitRun = null;
+      var staleReview = el('ref-split-auto-review');
+      if (staleReview) staleReview.innerHTML = '';
+      var staleLog = el('ref-split-auto-log');
+      if (staleLog) staleLog.textContent = 'No run yet.';
+      autoSplitUpdateControls();
+    }
+    return;
+  }
+  var restoredPlan = autoSplitRestorePlanFromStore(storedPlan, documentEntry);
+  if (!restoredPlan) return;
+  autoSplitRun = {
+    active: true,
+    paused: false,
+    stopRequested: false,
+    scope: 'single',
+    queue: [documentEntry],
+    index: 1,
+    currentDocument: documentEntry,
+    currentPlan: restoredPlan,
+    awaitingReview: true,
+    retryCurrent: false,
+    busy: false,
+    progress: null,
+    logs: restoredPlan.logLines.slice(),
+    completed: [],
+    skipped: [],
+    lastError: '',
+    rules: storedPlan.rulesSnapshot ? normalizeAutoSplitRules(storedPlan.rulesSnapshot) : resolveAutoSplitRules(),
+    logTargetId: 'ref-split-auto-log',
+    reviewTargetId: 'ref-split-auto-review',
+    statusTargetId: 'ref-split-auto-status'
+  };
+  autoSplitShowPanel();
+  var logElement = el('ref-split-auto-log');
+  if (logElement) logElement.textContent = autoSplitRun.logs.join('\n');
+  autoSplitRenderReview(restoredPlan);
+  var pendingCount = autoSplitPendingReviewParts(restoredPlan).length;
+  autoSplitSetStatus('Saved split review restored for ' + referenceDocumentDisplayName(documentEntry) + '. ' +
+    pendingCount + ' part(s) still proposed; no file was created for them.');
+  autoSplitAppendRunLog('[RESTORE] saved split plan from ' + (storedPlan.savedAt || 'an earlier session') +
+    '; pending parts were not turned into files.');
+  autoSplitUpdateControls();
+}
+
+function autoSplitBuildPlan(documentEntry, pageTexts, aiPageMap, lessonIndex, rules) {
+  var plan = {
+    documentId: documentEntry.id,
+    documentName: referenceDocumentDisplayName(documentEntry),
+    pageCount: pageTexts.length,
+    parts: [],
+    ignoredPages: [],
+    pageInfos: [],
+    warnings: [],
+    logLines: [],
+    reviewRequired: true
+  };
+  plan.pageInfos = autoSplitBuildPageInfos(pageTexts, lessonIndex, aiPageMap, rules);
+  var pageInfos = plan.pageInfos;
+  if (!pageInfos.length) {
+    plan.warnings.push('The document has no pages.');
+    return plan;
+  }
+  var candidateStarts = [];
+  for (var pageIndex = 0; pageIndex < pageInfos.length; pageIndex++) {
+    var pageInfo = pageInfos[pageIndex];
+    if (pageInfo.signals.ignoredRole) continue;
+    if (pageInfo.boundaryScore >= rules.boundaryThreshold ||
+        (pageInfo.ai && pageInfo.ai.start && pageInfo.ai.confidence >= 0.80)) {
+      candidateStarts.push(pageInfo);
+    }
+  }
+  candidateStarts.sort(function(firstPage, secondPage) { return firstPage.pageNumber - secondPage.pageNumber; });
+  // A repeated lesson start on adjacent pages is one start; keep the stronger page.
+  var filteredStarts = [];
+  for (var startIndex = 0; startIndex < candidateStarts.length; startIndex++) {
+    var startPage = candidateStarts[startIndex];
+    var previousStart = filteredStarts[filteredStarts.length - 1];
+    if (previousStart && startPage.pageNumber === previousStart.pageNumber + 1 &&
+        startPage.lessonMatch.lesson && previousStart.lessonMatch.lesson &&
+        startPage.lessonMatch.lesson.id === previousStart.lessonMatch.lesson.id) {
+      if (startPage.boundaryScore > previousStart.boundaryScore) filteredStarts[filteredStarts.length - 1] = startPage;
+      continue;
+    }
+    filteredStarts.push(startPage);
+  }
+  candidateStarts = filteredStarts;
+  if (!candidateStarts.length) {
+    var fallbackPage = null;
+    for (var fallbackIndex = 0; fallbackIndex < pageInfos.length; fallbackIndex++) {
+      if (pageInfos[fallbackIndex].text.trim() && !pageInfos[fallbackIndex].signals.ignoredRole) {
+        fallbackPage = pageInfos[fallbackIndex];
+        break;
+      }
+    }
+    if (!fallbackPage) {
+      plan.warnings.push('No text page was found. The document may be a scan; full-page OCR is not part of Auto-split.');
+      return plan;
+    }
+    fallbackPage.boundaryScore = Math.max(fallbackPage.boundaryScore, 0.20);
+    candidateStarts.push(fallbackPage);
+    plan.warnings.push('No strong lesson boundary was found. One fallback part is proposed and must be reviewed.');
+  }
+  var firstStartPage = candidateStarts[0].pageNumber;
+  var contentEndPage = pageInfos.length;
+  for (var backIndex = 0; backIndex < pageInfos.length; backIndex++) {
+    var backInfo = pageInfos[backIndex];
+    if (backInfo.pageNumber <= firstStartPage) continue;
+    if (backInfo.pageNumber < Math.ceil(pageInfos.length * 0.55)) continue;
+    if (backInfo.effectiveRole === 'answer-key' || backInfo.effectiveRole === 'glossary' ||
+        backInfo.effectiveRole === 'index' || backInfo.effectiveRole === 'appendix') {
+      contentEndPage = backInfo.pageNumber - 1;
+      break;
+    }
+  }
+  candidateStarts = candidateStarts.filter(function(startPage) { return startPage.pageNumber <= contentEndPage; });
+  if (!candidateStarts.length) {
+    plan.warnings.push('All candidate starts fell after the detected back matter.');
+    return plan;
+  }
+  var previousLessonOrder = -1;
+  for (var partIndex = 0; partIndex < candidateStarts.length; partIndex++) {
+    var partStart = candidateStarts[partIndex];
+    var partEnd = (partIndex + 1 < candidateStarts.length) ? candidateStarts[partIndex + 1].pageNumber - 1 : contentEndPage;
+    if (partEnd < partStart.pageNumber) continue;
+    var partPages = pageInfos.slice(partStart.pageNumber - 1, partEnd);
+    var pageCount = partPages.length;
+    var totalTextLength = 0;
+    var maxLessonScore = 0;
+    var chosenLesson = null;
+    var aiLessonScore = 0;
+    var aiLessonTitle = '';
+    var cohesionSamples = 0;
+    var cohesionTotal = 0;
+    for (var partPageIndex = 0; partPageIndex < partPages.length; partPageIndex++) {
+      var partPage = partPages[partPageIndex];
+      totalTextLength += partPage.text.length;
+      if (partPage.lessonMatch && partPage.lessonMatch.score > maxLessonScore) {
+        maxLessonScore = partPage.lessonMatch.score;
+        chosenLesson = partPage.lessonMatch.lesson;
+      }
+      if (partPage.ai && partPage.ai.lesson && !aiLessonTitle) {
+        aiLessonTitle = String(partPage.ai.lesson).trim();
+      }
+      if (partPage.ai && partPage.ai.lesson && chosenLesson &&
+          autoSplitNormalizeText(partPage.ai.lesson) === autoSplitNormalizeText(chosenLesson.title)) {
+        aiLessonScore = Math.max(aiLessonScore, partPage.ai.confidence);
+      }
+      if (partPageIndex > 0) {
+        cohesionTotal += autoSplitJaccard(partPages[partPageIndex - 1].tokens, partPage.tokens);
+        cohesionSamples++;
+      }
+    }
+    var cohesionScore = cohesionSamples ? (cohesionTotal / cohesionSamples) : 0.5;
+    var sizeScore = (pageCount >= rules.minPagesPerPart && pageCount <= rules.maxPagesPerPart) ? 1 :
+      (pageCount <= rules.maxPagesPerPart + 5 ? 0.5 : 0.1);
+    var completenessScore = totalTextLength >= 800 ? 1 : (totalTextLength >= 300 ? 0.7 : 0.3);
+    var cleanBreakScore = (partIndex + 1 < candidateStarts.length) ? 1 : 0.7;
+    var partWeights = rules.weights.part;
+    var partQualityScore =
+      (cohesionScore * partWeights.cohesion) +
+      (sizeScore * partWeights.size) +
+      (completenessScore * partWeights.completeness) +
+      (cleanBreakScore * partWeights.cleanBreak);
+    var lessonOrder = chosenLesson ? chosenLesson.orderIndex : -1;
+    var orderScore = (lessonOrder >= previousLessonOrder) ? 1 : 0.4;
+    if (lessonOrder >= 0) previousLessonOrder = lessonOrder;
+    var alignmentWeights = rules.weights.alignment;
+    var alignmentScore =
+      (maxLessonScore * alignmentWeights.heading) +
+      (aiLessonScore * alignmentWeights.aiLesson) +
+      (orderScore * alignmentWeights.order);
+    var totalWeights = rules.weights.total;
+    var confidenceScore =
+      (partStart.boundaryScore * totalWeights.boundary) +
+      (partQualityScore * totalWeights.part) +
+      (alignmentScore * totalWeights.alignment);
+    var resolvedLessonTitle = chosenLesson ? chosenLesson.title : (aiLessonTitle || partStart.heading || '');
+    var resolvedLessonHeading = aiLessonTitle || partStart.heading || '';
+    var reviewReasons = [];
+    if (confidenceScore < rules.autoApproveThreshold) reviewReasons.push('confidence below auto-approve threshold');
+    if (pageCount < rules.minPagesPerPart) reviewReasons.push('part is smaller than minPagesPerPart');
+    if (pageCount > rules.maxPagesPerPart) reviewReasons.push('part is larger than maxPagesPerPart');
+    if (!chosenLesson) reviewReasons.push('no curriculum lesson match');
+    plan.parts.push({
+      partNumber: plan.parts.length + 1,
+      first: partStart.pageNumber,
+      last: partEnd,
+      pageCount: pageCount,
+      title: resolvedLessonTitle || ('Pages ' + partStart.pageNumber + '-' + partEnd),
+      lessonId: chosenLesson ? chosenLesson.id : '',
+      lessonTitle: resolvedLessonTitle,
+      lessonHeading: resolvedLessonHeading,
+      boundaryScore: partStart.boundaryScore,
+      partQualityScore: partQualityScore,
+      alignmentScore: alignmentScore,
+      confidenceScore: confidenceScore,
+      reviewRequired: reviewReasons.length > 0,
+      reviewReasons: reviewReasons,
+      include: true,
+      recommendation: '',
+      chapterTitle: partStart.chapterTitle || '',
+      chapterStart: !!partStart.chapterStart,
+      chapterStartTitle: partStart.chapterStartTitle || '',
+      cohesionScore: cohesionScore,
+      sizeScore: sizeScore,
+      completenessScore: completenessScore,
+      cleanBreakScore: cleanBreakScore,
+      aiLessonScore: aiLessonScore,
+      lessonOrderScore: orderScore
+    });
+  }
+  if (!plan.parts.length) {
+    plan.warnings.push('No valid part range was produced.');
+    return plan;
+  }
+  autoSplitMergeShortParts(plan, rules);
+  autoSplitApplyRecommendedSplits(plan, rules);
+  autoSplitBuildChapterSummary(plan);
+  var coveredPages = {};
+  for (var partCoverIndex = 0; partCoverIndex < plan.parts.length; partCoverIndex++) {
+    for (var coveredPage = plan.parts[partCoverIndex].first; coveredPage <= plan.parts[partCoverIndex].last; coveredPage++) {
+      coveredPages[coveredPage] = true;
+    }
+  }
+  var ignoredItems = [];
+  for (var ignoredIndex = 0; ignoredIndex < pageInfos.length; ignoredIndex++) {
+    var ignoredInfo = pageInfos[ignoredIndex];
+    if (coveredPages[ignoredInfo.pageNumber]) continue;
+    var ignoredReason = 'outside every proposed part';
+    if (ignoredInfo.pageNumber < plan.parts[0].first) ignoredReason = 'front matter before the first part';
+    else if (ignoredInfo.pageNumber > plan.parts[plan.parts.length - 1].last) ignoredReason = 'back matter after the last part';
+    if (ignoredInfo.effectiveRole === 'blank') ignoredReason += ' (blank page)';
+    if (ignoredInfo.effectiveRole === 'toc') ignoredReason += ' (table of contents)';
+    ignoredItems.push({ page: ignoredInfo.pageNumber, reason: ignoredReason });
+  }
+  plan.ignoredPages = autoSplitGroupPageRanges(ignoredItems);
+  plan.reviewRequired = plan.parts.some(function(part) { return part.reviewRequired; }) || plan.warnings.length > 0;
+  autoSplitAppendPlanLog(plan, rules);
+  return plan;
+}
+
+/** Group the proposed parts under the printed chapters/units around them. */
+function autoSplitBuildChapterSummary(plan) {
+  var chapters = [];
+  var currentChapter = null;
+  for (var pageIndex = 0; pageIndex < plan.pageInfos.length; pageIndex++) {
+    var pageInfo = plan.pageInfos[pageIndex];
+    if (pageInfo.chapterStart) {
+      currentChapter = {
+        title: pageInfo.chapterStartTitle || pageInfo.chapterTitle || ('Chapter at page ' + pageInfo.pageNumber),
+        firstPage: pageInfo.pageNumber,
+        lastPage: pageInfo.pageNumber,
+        partNumbers: [],
+        lessonTitles: []
+      };
+      chapters.push(currentChapter);
+    }
+    if (currentChapter && !pageInfo.signals.ignoredRole) currentChapter.lastPage = pageInfo.pageNumber;
+  }
+  for (var chapterIndex = 0; chapterIndex < chapters.length; chapterIndex++) {
+    var chapter = chapters[chapterIndex];
+    for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+      var part = plan.parts[partIndex];
+      if (part.first > chapter.lastPage || part.last < chapter.firstPage) continue;
+      chapter.partNumbers.push(part.partNumber);
+      if (part.lessonTitle && chapter.lessonTitles.indexOf(part.lessonTitle) === -1) {
+        chapter.lessonTitles.push(part.lessonTitle);
+      }
+    }
+  }
+  for (var partPos = 0; partPos < plan.parts.length; partPos++) {
+    var currentPart = plan.parts[partPos];
+    var overlappingChapters = [];
+    for (var overlapIndex = 0; overlapIndex < chapters.length; overlapIndex++) {
+      var overlapChapter = chapters[overlapIndex];
+      if (currentPart.first <= overlapChapter.lastPage && currentPart.last >= overlapChapter.firstPage) {
+        overlappingChapters.push(overlapChapter);
+      }
+    }
+    currentPart.chapterTitles = [];
+    for (var titleIndex = 0; titleIndex < overlappingChapters.length; titleIndex++) {
+      currentPart.chapterTitles.push(overlappingChapters[titleIndex].title);
+    }
+    if (currentPart.chapterTitles.length) currentPart.chapterTitle = currentPart.chapterTitles[0];
+    if (currentPart.chapterTitles.length > 1) {
+      currentPart.reviewRequired = true;
+      if (!currentPart.reviewReasons) currentPart.reviewReasons = [];
+      var chapterCrossReason = 'part overlaps more than one printed chapter: ' + currentPart.chapterTitles.join(' / ');
+      if (currentPart.reviewReasons.indexOf(chapterCrossReason) === -1) currentPart.reviewReasons.push(chapterCrossReason);
+    }
+    var firstPageInfo = plan.pageInfos[currentPart.first - 1];
+    currentPart.chapterStart = !!(firstPageInfo && firstPageInfo.chapterStart);
+  }
+  plan.chapters = chapters;
+}
+
+function autoSplitAppendPlanLog(plan, rules) {
+  var boundaryWeights = rules.weights.boundary;
+  var totalWeights = rules.weights.total;
+  plan.logLines.push('[RULES] v' + rules.version + ' boundary: aiStart=' + boundaryWeights.aiStart +
+    ' lessonHeading=' + boundaryWeights.lessonHeading + ' lessonRole=' + boundaryWeights.lessonRole +
+    ' topicShift=' + boundaryWeights.topicShift + ' cleanBreak=' + boundaryWeights.cleanBreak +
+    ' | total: boundary=' + totalWeights.boundary + ' part=' + totalWeights.part + ' alignment=' + totalWeights.alignment +
+    ' | recommendedMin=' + rules.recommendedMinPagesPerPart + ' recommendedMax=' + rules.recommendedMaxPagesPerPart +
+    ' subSplit=' + (rules.allowRecommendedSubSplit !== false ? 'on' : 'off'));
+  for (var pageIndex = 0; pageIndex < plan.pageInfos.length; pageIndex++) {
+    var pageInfo = plan.pageInfos[pageIndex];
+    var aiText = pageInfo.ai ? ('aiRole=' + pageInfo.ai.role + ' aiConf=' + pageInfo.ai.confidence.toFixed(2) + ' aiStart=' + (pageInfo.ai.start ? 'yes' : 'no') +
+      ' aiSubtopic=' + (pageInfo.ai.subtopicStart ? 'yes' : 'no') +
+      (pageInfo.ai.chapter ? ' aiChapter="' + pageInfo.ai.chapter + '"' : '') +
+      ' aiChapterStart=' + (pageInfo.ai.chapterStart ? 'yes' : 'no')) : 'ai=none';
+    plan.logLines.push('[ALGO] p' + pageInfo.pageNumber + ' role=' + pageInfo.effectiveRole + ' ' + aiText +
+      ' heading=' + (pageInfo.heading ? '"' + pageInfo.heading.substring(0, 80) + '"' : '-') +
+      ' lesson=' + (pageInfo.lessonMatch.lesson ? pageInfo.lessonMatch.lesson.title : '-') +
+      ' lessonScore=' + pageInfo.lessonMatch.score.toFixed(2) +
+      ' topicShift=' + pageInfo.topicShift.toFixed(2) +
+      ' signals(aiStart=' + pageInfo.signals.aiStart.toFixed(2) + ', lessonHeading=' + pageInfo.signals.lessonHeading.toFixed(2) +
+      ', lessonRole=' + pageInfo.signals.lessonRole.toFixed(2) + ', topicShift=' + pageInfo.signals.topicShift.toFixed(2) +
+      ', cleanBreak=' + pageInfo.signals.cleanBreak.toFixed(2) + ')' +
+      ' -> boundary=' + pageInfo.boundaryScore.toFixed(3));
+  }
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    plan.logLines.push('[PLAN] Part ' + part.partNumber + ' pages ' + part.first + '-' + part.last +
+      ' title="' + part.title + '" lesson="' + (part.lessonTitle || '-') + '"' +
+      ' chapter="' + (part.chapterTitle || '-') + '"' +
+      (part.chapterStart ? ' chapterStart=yes' : '') +
+      ' boundary=' + part.boundaryScore.toFixed(3) +
+      ' quality=' + part.partQualityScore.toFixed(3) +
+      ' alignment=' + part.alignmentScore.toFixed(3) +
+      ' total=' + part.confidenceScore.toFixed(3) +
+      ' decision=' + (part.reviewRequired ? 'REVIEW' : 'READY') +
+      (part.reviewReasons.length ? ' reasons=' + part.reviewReasons.join('; ') : ''));
+  }
+  for (var chapterIndex = 0; chapterIndex < (plan.chapters || []).length; chapterIndex++) {
+    var chapter = plan.chapters[chapterIndex];
+    plan.logLines.push('[CHAPTER] "' + chapter.title + '" pages ' + chapter.firstPage + '-' + chapter.lastPage +
+      ' parts=' + (chapter.partNumbers.join(',') || '-') +
+      ' lessons="' + (chapter.lessonTitles.join(' | ') || '-') + '"');
+  }
+  for (var ignoredIndex = 0; ignoredIndex < plan.ignoredPages.length; ignoredIndex++) {
+    var ignoredRange = plan.ignoredPages[ignoredIndex];
+    plan.logLines.push('[PLAN] Ignore pages ' + ignoredRange.first + '-' + ignoredRange.last + ' reason="' + ignoredRange.reason + '"');
+  }
+  for (var warningIndex = 0; warningIndex < plan.warnings.length; warningIndex++) {
+    plan.logLines.push('[WARN] ' + plan.warnings[warningIndex]);
+  }
+}
+
+function autoSplitAiChunks(pageTexts, rules) {
+  var chunks = [];
+  var currentChunk = [];
+  var currentChars = 0;
+  for (var pageIndex = 0; pageIndex < pageTexts.length; pageIndex++) {
+    var pageEntry = pageTexts[pageIndex] || {};
+    var pageText = String(pageEntry.text || '');
+    if (!pageText.trim()) continue;
+    var pageSummary = autoSplitPageSummary(pageText, rules.maxPageSummaryChars);
+    var pageCost = pageSummary.length + 40;
+    if (currentChunk.length && (currentChunk.length >= rules.maxAiPagesPerRequest || currentChars + pageCost > 15000)) {
+      chunks.push(currentChunk);
+      currentChunk = [];
+      currentChars = 0;
+    }
+    currentChunk.push({ pageNumber: parseInt(pageEntry.pageNumber, 10) || (pageIndex + 1), summary: pageSummary });
+    currentChars += pageCost;
+  }
+  if (currentChunk.length) chunks.push(currentChunk);
+  return chunks;
+}
+
+function autoSplitBuildAiPrompt(chunkPages, lessonIndex, rules, repairContext) {
+  var lessonLines = [];
+  for (var lessonPos = 0; lessonPos < lessonIndex.length; lessonPos++) {
+    lessonLines.push((lessonPos + 1) + '. ' + lessonIndex[lessonPos].title);
+  }
+  var pageLines = [];
+  for (var pagePos = 0; pagePos < chunkPages.length; pagePos++) {
+    pageLines.push('--- PAGE ' + chunkPages[pagePos].pageNumber + ' ---\n' + chunkPages[pagePos].summary);
+  }
+  var repairSection = '';
+  if (repairContext && repairContext.summaryText) {
+    repairSection = 'PREVIOUS AUDIT FINDINGS (fix these in this run; do not repeat the same mistakes):\n' +
+      String(repairContext.summaryText).slice(0, 4000) + '\n\n';
+  }
+  return 'You classify pages of a school textbook so a deterministic splitter can propose lesson parts.\n\n' +
+    'CURRICULUM LESSONS (use these exact titles when a page starts one):\n' +
+    (lessonLines.length ? lessonLines.join('\n') : '(no lesson titles available)') + '\n\n' +
+    'PAGE ROLES: cover, copyright, toc, preface, how-to-read, unit-opener, lesson-start, lesson-body, exercise, answer-key, glossary, index, appendix, blank, unknown.\n' +
+    'FRONT-MATTER PATTERNS TO IGNORE: ' + rules.frontMatterPatterns.join(', ') + '.\n' +
+    'BACK-MATTER PATTERNS TO IGNORE: ' + rules.backMatterPatterns.join(', ') + '.\n\n' +
+    repairSection +
+    'RULES:\n' +
+    '- A page is lesson-start only when its heading clearly starts a new lesson or chapter, or the TOC says so.\n' +
+    '- A chapter/unit is the larger printed division around lessons. Put its exact printed title in chapter on every page of that chapter (empty when none), and chapterStart=true only on the first page of a new chapter/unit.\n' +
+    '- Exercise pages are not lesson starts; answer keys, glossary, index and appendix are never lesson starts.\n' +
+    '- Front matter, TOC, copyright, preface and how-to-read pages are ignored from parts.\n' +
+    '- Set subtopicStart=true only when a printed sub-heading starts a NEW topic inside the same lesson and that page is a safe place to cut the PDF.\n' +
+    '- Set subtopicStart=false on exercise continuation, a mid-table or mid-figure page, and when the subject must stay in one piece.\n' +
+    '- Do not invent page numbers. Only return pages shown below.\n' +
+    '- Confidence is 0..1. Evidence is one short printed clue.\n\n' +
+    'Return ONLY a JSON array, no markdown:\n' +
+    '[{"page":12,"role":"lesson-start","lesson":"Exact lesson title or empty","start":true,"chapter":"Chapter 3 - You and Your Vehicle","chapterStart":true,"subtopicStart":false,"subtopicTitle":"","confidence":0.9,"evidence":"heading at top"}]\n\n' +
+    'PAGES:\n' + pageLines.join('\n\n');
+}
+
+function autoSplitParseAiResponse(rawResponse) {
+  var responseText = String(rawResponse || '').trim();
+  responseText = responseText.replace(/^```(?:json)?\s*\n?/i, '').replace(/\n?```\s*$/i, '');
+  var arrayMatch = responseText.match(/\[[\s\S]*\]/);
+  if (!arrayMatch) return { pageMap: {}, error: 'AI response did not contain a JSON array.' };
+  var parsedList = null;
+  try { parsedList = JSON.parse(arrayMatch[0]); } catch (parseError) {
+    return { pageMap: {}, error: 'AI JSON could not be parsed: ' + (parseError && parseError.message ? parseError.message : parseError) };
+  }
+  if (parsedList && !Array.isArray(parsedList) && Array.isArray(parsedList.pages)) parsedList = parsedList.pages;
+  if (!Array.isArray(parsedList)) return { pageMap: {}, error: 'AI response was not an array of pages.' };
+  var pageMap = {};
+  for (var entryIndex = 0; entryIndex < parsedList.length; entryIndex++) {
+    var entry = parsedList[entryIndex] || {};
+    var pageNumber = parseInt(entry.page || entry.pageNumber, 10);
+    if (!pageNumber || pageNumber < 1) continue;
+    var role = autoSplitNormalizeRole(entry.role);
+    var confidence = autoSplitClamp(entry.confidence, 0, 1);
+    pageMap[pageNumber] = {
+      pageNumber: pageNumber,
+      role: role,
+      subtopicStart: entry.subtopicStart === true || entry.isSubtopicStart === true,
+      subtopicKnown: entry.subtopicStart === true || entry.subtopicStart === false ||
+        entry.isSubtopicStart === true || entry.isSubtopicStart === false,
+      subtopicTitle: String(entry.subtopicTitle || entry.subtopic || '').trim(),
+      chapter: String(entry.chapter || entry.chapterTitle || '').trim(),
+      chapterStart: entry.chapterStart === true || entry.isChapterStart === true,
+      lesson: String(entry.lesson || entry.lessonTitle || '').trim(),
+      start: entry.start === true || entry.isStart === true || role === 'lesson-start' || role === 'unit-opener',
+      confidence: confidence,
+      evidence: String(entry.evidence || entry.reason || '').slice(0, 300)
+    };
+  }
+  return { pageMap: pageMap, error: '' };
+}
+
+function autoSplitRequestAiChunk(chunkPages, lessonIndex, rules, onDone, repairContext) {
+  if (!tool || typeof tool.requestAIStream !== 'function') {
+    onDone({}, 'AI streaming is not available.');
+    return;
+  }
+  var firstPage = chunkPages[0] ? chunkPages[0].pageNumber : 0;
+  var lastPage = chunkPages[chunkPages.length - 1] ? chunkPages[chunkPages.length - 1].pageNumber : 0;
+  autoSplitAppendRunLog('[AI] request pages ' + firstPage + '-' + lastPage + ' (' + chunkPages.length + ' page summaries)');
+  var promptText = autoSplitBuildAiPrompt(chunkPages, lessonIndex, rules, repairContext);
+  var fullResponse = '';
+  var finished = false;
+  function finish(result, errorText) {
+    if (finished) return;
+    finished = true;
+    onDone(result, errorText || '');
+  }
+  try {
+    tool.requestAIStream(promptText, null, {
+      onToken: function(tokenText) { fullResponse += tokenText; },
+      onComplete: function() {
+        var parseResult = autoSplitParseAiResponse(fullResponse);
+        if (parseResult.error) {
+          autoSplitAppendRunLog('[AI] parse failed pages ' + firstPage + '-' + lastPage + ': ' + parseResult.error);
+          autoSplitAppendRunLog('[AI] raw response: ' + fullResponse.substring(0, 2000));
+          finish({}, parseResult.error);
+          return;
+        }
+        var pageNumbers = Object.keys(parseResult.pageMap);
+        if (!pageNumbers.length) autoSplitAppendRunLog('[AI] pages ' + firstPage + '-' + lastPage + ' returned no page classifications.');
+        var allowedPages = {};
+        for (var allowedIndex = 0; allowedIndex < chunkPages.length; allowedIndex++) {
+          allowedPages[chunkPages[allowedIndex].pageNumber] = true;
+        }
+        for (var pageIndex = 0; pageIndex < pageNumbers.length; pageIndex++) {
+          var aiPage = parseResult.pageMap[pageNumbers[pageIndex]];
+          if (!allowedPages[aiPage.pageNumber]) continue;
+          autoSplitAppendRunLog('[AI] p' + aiPage.pageNumber + ' role=' + aiPage.role +
+            ' start=' + (aiPage.start ? 'yes' : 'no') + ' confidence=' + aiPage.confidence.toFixed(2) +
+            ' subtopicStart=' + (aiPage.subtopicStart ? 'yes' : 'no') +
+            (aiPage.subtopicTitle ? ' subtopic="' + aiPage.subtopicTitle + '"' : '') +
+            (aiPage.chapter ? ' chapter="' + aiPage.chapter + '"' : '') +
+            ' chapterStart=' + (aiPage.chapterStart ? 'yes' : 'no') +
+            ' lesson="' + (aiPage.lesson || '-') + '" evidence="' + (aiPage.evidence || '-') + '"');
+        }
+        finish(parseResult.pageMap, '');
+      },
+      onError: function(errorText) {
+        var friendlyError = describeAiChannelFailure ? describeAiChannelFailure(errorText) : String(errorText || 'AI request failed');
+        autoSplitAppendRunLog('[AI] pages ' + firstPage + '-' + lastPage + ' failed: ' + friendlyError);
+        finish({}, friendlyError);
+      }
+    });
+  } catch (aiThrow) {
+    autoSplitAppendRunLog('[AI] request threw: ' + (aiThrow && aiThrow.message ? aiThrow.message : aiThrow));
+    finish({}, String(aiThrow && aiThrow.message ? aiThrow.message : aiThrow));
+  }
+}
+
+function autoSplitRequestAiPageMap(pageTexts, lessonIndex, rules, onDone, repairContext) {
+  if (!tool || typeof tool.requestAIStream !== 'function') {
+    autoSplitAppendRunLog('[AI] AI streaming is not available - using deterministic evidence only.');
+    onDone({});
+    return;
+  }
+  var chunks = autoSplitAiChunks(pageTexts, rules);
+  if (!chunks.length) { onDone({}); return; }
+  var mergedMap = {};
+  function analyzeChunk(chunkIndex) {
+    if (chunkIndex >= chunks.length) { onDone(mergedMap); return; }
+    autoSplitRequestAiChunk(chunks[chunkIndex], lessonIndex, rules, function(pageMap, errorText) {
+      if (pageMap) {
+        var pageNumbers = Object.keys(pageMap);
+        for (var pageIndex = 0; pageIndex < pageNumbers.length; pageIndex++) {
+          mergedMap[pageNumbers[pageIndex]] = pageMap[pageNumbers[pageIndex]];
+        }
+      }
+      if (errorText) autoSplitAppendRunLog('[AI] chunk ' + (chunkIndex + 1) + '/' + chunks.length + ' continued without AI: ' + errorText);
+      analyzeChunk(chunkIndex + 1);
+    }, repairContext);
+  }
+  analyzeChunk(0);
+}
+
+function autoSplitReadDocumentPages(documentEntry, onDone) {
+  if (typeof pdfJsLibraryAvailable === 'function' && !pdfJsLibraryAvailable()) {
+    onDone('The PDF renderer (PDF.js) is not enabled. Auto-split needs page text, not full-page OCR.');
+    return;
+  }
+  var lastDownloadPercent = -1;
+  loadReferenceDocumentBytes(documentEntry, function(loadedBytes, totalBytes) {
+    if (!totalBytes || !loadedBytes) return;
+    var downloadPercent = Math.round((loadedBytes / totalBytes) * 100);
+    if (downloadPercent === lastDownloadPercent) return;
+    if (downloadPercent % 10 !== 0 && downloadPercent !== 100) return;
+    lastDownloadPercent = downloadPercent;
+    autoSplitSetStatus('Downloading the document: ' + downloadPercent + '% ...');
+  }, function(fetchError, documentBytes, documentMeta) {
+    if (fetchError || !documentBytes || !documentBytes.length) {
+      onDone(describeReferenceReadFailure(fetchError, documentMeta, documentEntry.url));
+      return;
+    }
+    readDocumentTextWithPages(documentBytes, function(markedText, pageTexts, sourceLabel) {
+      onDone(null, pageTexts || [], sourceLabel, markedText || '');
+    }, function(readPageNumber, totalPageCount) {
+      if (readPageNumber === 1 || readPageNumber % 10 === 0 || readPageNumber === totalPageCount) {
+        autoSplitSetStatus('Reading the text layer: page ' + readPageNumber + ' of ' + totalPageCount + ' ...');
+      }
+    });
+  });
+}
+
+function autoSplitAnalyzeDocument(documentEntry, onDone) {
+  var rules = (autoSplitRun && autoSplitRun.rules) ? autoSplitRun.rules : resolveAutoSplitRules();
+  var singleDocumentMode = !!(autoSplitRun && autoSplitRun.scope === 'single');
+  if (documentEntry.parts && documentEntry.parts.length && !singleDocumentMode) {
+    onDone({ skipped: true, reason: 'already has ' + documentEntry.parts.length + ' part(s)' });
+    return;
+  }
+  if (documentEntry.parts && documentEntry.parts.length && singleDocumentMode) {
+    autoSplitAppendRunLog('[WARN] This document already has ' + documentEntry.parts.length + ' part(s); approving the new plan will add more parts.');
+  }
+  autoSplitSetStatus('Reading ' + referenceDocumentDisplayName(documentEntry) + ' ...');
+  autoSplitAppendRunLog('[DOC] ' + referenceDocumentDisplayName(documentEntry) + ' - reading text layer (no full-page OCR).');
+  autoSplitReadDocumentPages(documentEntry, function(readError, pageTexts, sourceLabel, markedText) {
+    if (readError) { onDone({ error: readError }); return; }
+    var textPageCount = 0;
+    var totalTextLength = 0;
+    for (var pageIndex = 0; pageIndex < pageTexts.length; pageIndex++) {
+      var pageText = String((pageTexts[pageIndex] && pageTexts[pageIndex].text) || '');
+      if (pageText.trim()) textPageCount++;
+      totalTextLength += pageText.length;
+    }
+    autoSplitAppendRunLog('[DOC] ' + pageTexts.length + ' page(s), ' + textPageCount + ' page(s) with text, source=' + sourceLabel);
+    if (!pageTexts.length || !textPageCount || totalTextLength < 200) {
+      onDone({ skipped: true, reason: 'no text layer; full-page OCR is not part of Auto-split' });
+      return;
+    }
+    autoSplitSetStatus('Extracting page evidence for ' + referenceDocumentDisplayName(documentEntry) + ' ...');
+    var lessonIndex = autoSplitCollectLessonIndex();
+    var repairContext = (autoSplitRun && autoSplitRun.repairContext &&
+      autoSplitRun.repairContext.documentId === documentEntry.id) ? autoSplitRun.repairContext : null;
+    if (repairContext) {
+      autoSplitAppendRunLog('[REPAIR] audit findings will guide this run: ' + repairContext.failedPartCount +
+        ' failed part(s), ' + (repairContext.targetRanges || []).length + ' target range(s).');
+    }
+    autoSplitAppendRunLog('[ALGO] curriculum lessons available for alignment: ' + lessonIndex.length);
+    autoSplitRequestAiPageMap(pageTexts, lessonIndex, rules, function(aiPageMap) {
+      if (autoSplitRun && autoSplitRun.stopRequested) { onDone({ stopped: true }); return; }
+      autoSplitSetStatus('Scoring page boundaries and building the part plan ...');
+      var plan = autoSplitBuildPlan(documentEntry, pageTexts, aiPageMap || {}, lessonIndex, rules);
+      if (repairContext) {
+        plan.repairSummary = repairContext.summaryText;
+        plan.repairMode = repairContext.mode;
+        plan.logLines.push('[REPAIR] ' + repairContext.summaryText.replace(/\n/g, ' | '));
+      }
+      if (singleDocumentMode && documentEntry.parts && documentEntry.parts.length) {
+        plan.warnings.push('This document already has ' + documentEntry.parts.length + ' part(s); approving adds new parts.');
+        plan.reviewRequired = true;
+      }
+      for (var logIndex = 0; logIndex < plan.logLines.length; logIndex++) {
+        autoSplitAppendRunLog(plan.logLines[logIndex]);
+      }
+      onDone({ plan: plan });
+    }, repairContext);
+  });
+}
+
+function autoSplitAppendRunLog(lineText) {
+  if (!autoSplitRun) return;
+  var timeStamp = new Date().toLocaleTimeString();
+  autoSplitRun.logs.push('[' + timeStamp + '] ' + lineText);
+  if (autoSplitRun.logs.length > 12000) autoSplitRun.logs.splice(0, autoSplitRun.logs.length - 12000);
+  var logElement = el(autoSplitRun.logTargetId || 'auto-split-log');
+  if (logElement) {
+    logElement.textContent = autoSplitRun.logs.join('\n');
+    logElement.scrollTop = logElement.scrollHeight;
+  }
+  // The decision log is shown in #auto-split-log / #ref-split-auto-log.
+  // Do not mirror every line into the browser console.
+}
+
+function autoSplitSetStatus(messageText) {
+  var statusElement = el((autoSplitRun && autoSplitRun.statusTargetId) || 'auto-split-status');
+  if (statusElement) statusElement.textContent = messageText;
+}
+
+/** "Part 2 of 6 - pages 13-24: uploading" for the bulk progress panel. */
+function autoSplitProgressText(progress) {
+  if (!progress) return 'Preparing the selected parts...';
+  var stageText = progress.phase === 'split' ? 'cutting the PDF'
+    : (progress.phase === 'upload' ? 'uploading the part'
+      : (progress.phase === 'saving' ? 'saving the new parts' : 'preparing'));
+  var pageText = progress.first && progress.last ? ' - pages ' + progress.first + '-' + progress.last : '';
+  return 'Part ' + Math.max(1, progress.index || 1) + ' of ' + (progress.total || 1) +
+    pageText + ': ' + stageText;
+}
+
+/** Progress within one part: split 15%, upload 50%, save 90%. */
+function autoSplitProgressPercent(progress) {
+  if (!progress || !progress.total) return 0;
+  var partFraction = 0.05;
+  if (progress.phase === 'split') partFraction = 0.15;
+  else if (progress.phase === 'upload') partFraction = 0.5;
+  else if (progress.phase === 'saving') partFraction = 0.9;
+  var completedParts = Math.max(0, (progress.index || 1) - 1);
+  return Math.max(1, Math.min(99, Math.round(((completedParts + partFraction) / progress.total) * 100)));
+}
+
+/** Update the visible bulk-progress panel without repainting the review. */
+function autoSplitSetProgress(progress) {
+  if (!autoSplitRun) return;
+  autoSplitRun.progress = progress || null;
+  var panelElement = el('auto-split-processing');
+  if (!panelElement) return;
+  if (!progress) {
+    panelElement.hidden = true;
+    return;
+  }
+  var percent = autoSplitProgressPercent(progress);
+  var fillElement = el('auto-split-progress-fill');
+  var percentElement = el('auto-split-processing-percent');
+  var titleElement = el('auto-split-processing-title');
+  var detailElement = el('auto-split-processing-detail');
+  var barElement = el('auto-split-processing-bar');
+  panelElement.hidden = false;
+  if (fillElement) fillElement.style.width = percent + '%';
+  if (percentElement) percentElement.textContent = percent + '%';
+  if (titleElement) titleElement.textContent = autoSplitProgressText(progress);
+  if (detailElement) {
+    detailElement.textContent = 'The part list is locked until this batch finishes. ' +
+      'Every created part is kept if another part fails.';
+  }
+  if (barElement) barElement.setAttribute('aria-valuenow', String(percent));
+}
+
+function autoSplitShowPanel() {
+  var singleDocument = autoSplitRun && autoSplitRun.scope === 'single';
+  var panelElement = el(singleDocument ? 'ref-split-auto-card' : 'auto-split-card');
+  if (panelElement) {
+    panelElement.hidden = false;
+    try { panelElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (scrollError) { /* ignore */ }
+  }
+}
+
+function autoSplitUpdateControls() {
+  var startAllButton = el('btn-auto-split-all');
+  var startOneButton = el('btn-ref-split-auto');
+  var pauseButton = el('btn-auto-split-pause');
+  var stopAllButton = el('btn-auto-split-stop');
+  var stopOneButton = el('btn-ref-split-auto-stop');
+  var activeRun = autoSplitRun && autoSplitRun.active;
+  var singleDocument = activeRun && autoSplitRun.scope === 'single';
+  if (startAllButton) startAllButton.disabled = !!activeRun;
+  if (startOneButton) startOneButton.disabled = !!activeRun;
+  if (pauseButton) {
+    pauseButton.hidden = !activeRun || singleDocument || !!(autoSplitRun && autoSplitRun.awaitingReview);
+    pauseButton.textContent = (autoSplitRun && autoSplitRun.paused) ? '▶ Resume' : '⏸ Pause';
+  }
+  var awaitingReview = !!(activeRun && autoSplitRun.awaitingReview);
+  if (stopAllButton) stopAllButton.hidden = !activeRun || singleDocument || awaitingReview;
+  if (stopOneButton) stopOneButton.hidden = !activeRun || !singleDocument || awaitingReview;
+}
+
+/** Clear both review panels so a previous run can never leave a stale
+ *  Approve / Stop button in the other Auto-split entry point. */
+function autoSplitClearReviewPanels() {
+  var reviewPanelIds = ['auto-split-review', 'ref-split-auto-review'];
+  for (var panelIndex = 0; panelIndex < reviewPanelIds.length; panelIndex++) {
+    var reviewPanel = el(reviewPanelIds[panelIndex]);
+    if (reviewPanel) reviewPanel.innerHTML = '';
+  }
+}
+
+function autoSplitStartRun(queue, scope, options) {
+  if (autoSplitRun && autoSplitRun.active) { tool.notify('Auto-split is already running.', 'warning'); return; }
+  if (tool.isReadOnly && tool.isReadOnly()) { tool.notify('Cannot split - the form is in read-only mode.', 'warning'); return; }
+  if (typeof tool.requestUploadBinary !== 'function') { tool.notify('Uploading is not enabled for this tool (allowBinaryUpload).', 'warning'); return; }
+  if (!queue || !queue.length) { tool.notify('No reference document to analyze.', 'info'); return; }
+  var runOptions = options || {};
+  var rules = resolveAutoSplitRules();
+  var singleDocument = scope === 'single';
+  autoSplitReviewFilter = 'all';
+  autoSplitRun = {
+    active: true,
+    paused: false,
+    stopRequested: false,
+    scope: singleDocument ? 'single' : 'all',
+    queue: queue.slice(),
+    index: 0,
+    currentDocument: null,
+    currentPlan: null,
+    awaitingReview: false,
+    retryCurrent: false,
+    busy: false,
+    progress: null,
+    logs: [],
+    completed: [],
+    skipped: [],
+    lastError: '',
+    repairContext: runOptions.repairContext || null,
+    repairMode: runOptions.repairMode || '',
+    rules: rules,
+    logTargetId: singleDocument ? 'ref-split-auto-log' : 'auto-split-log',
+    reviewTargetId: singleDocument ? 'ref-split-auto-review' : 'auto-split-review',
+    statusTargetId: singleDocument ? 'ref-split-auto-status' : 'auto-split-status'
+  };
+  autoSplitShowPanel();
+  autoSplitUpdateControls();
+  var logElement = el(autoSplitRun.logTargetId);
+  if (logElement) logElement.textContent = '';
+  autoSplitClearReviewPanels();
+  autoSplitAppendRunLog('[RUN] Auto-split started for ' + autoSplitRun.queue.length + ' document(s)' +
+    (singleDocument ? ' in single-document mode.' : ' (all documents).') + ' Manual review is required before any split.');
+  autoSplitAppendRunLog('[RULES] version=' + rules.version + ' minPages=' + rules.minPagesPerPart + ' maxPages=' + rules.maxPagesPerPart +
+    ' recommendedMin=' + rules.recommendedMinPagesPerPart + ' recommendedMax=' + rules.recommendedMaxPagesPerPart +
+    ' boundaryThreshold=' + rules.boundaryThreshold + ' autoApprove=' + rules.autoApproveThreshold);
+  autoSplitSetStatus('Starting. Reading the document...');
+  autoSplitProcessNextDocument();
+}
+
+function autoSplitStartAll() {
+  if (!mainDocuments.length) { tool.notify('Add reference documents first.', 'info'); return; }
+  var queue = [];
+  var pendingReviewNames = [];
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var documentEntry = mainDocuments[documentIndex];
+    if (!documentEntry) continue;
+    if (documentEntry.pendingSplitPlan) {
+      pendingReviewNames.push(referenceDocumentDisplayName(documentEntry));
+      continue;
+    }
+    queue.push(documentEntry);
+  }
+  if (!queue.length) {
+    tool.notify(pendingReviewNames.length
+      ? 'Every document already has a saved split review. Continue it, or use ♻️ Reset on a document to delete the old split data and run it again.'
+      : 'Add reference documents first.', 'info');
+    return;
+  }
+  if (pendingReviewNames.length) {
+    tool.notify(pendingReviewNames.length + ' document(s) with a saved split review were left untouched: ' +
+      pendingReviewNames.join(', ') + '. Use Continue split review to finish them.', 'info');
+  }
+  autoSplitStartRun(queue, 'all');
+}
+
+function autoSplitStartForDocument(documentEntry) {
+  if (!documentEntry) { tool.notify('Open a reference document first.', 'info'); return; }
+  if (documentEntry.pendingSplitPlan) {
+    sandboxConfirm('A saved split review exists for "' + referenceDocumentDisplayName(documentEntry) +
+      '". Re-analyzing replaces its current part decisions. To delete the old parts too, use ♻️ Reset first. Continue?', function() {
+      autoSplitStartRun([documentEntry], 'single');
+    }, 'Re-analyze');
+    return;
+  }
+  autoSplitStartRun([documentEntry], 'single');
+}
+
+function autoSplitProcessNextDocument() {
+  if (!autoSplitRun || !autoSplitRun.active) return;
+  if (autoSplitRun.stopRequested) { autoSplitFinishRun('stopped'); return; }
+  if (autoSplitRun.paused) { autoSplitSetStatus('Paused. Press Resume to continue.'); return; }
+  if (autoSplitRun.retryCurrent) {
+    autoSplitRun.retryCurrent = false;
+    autoSplitRun.index = Math.max(0, autoSplitRun.index - 1);
+  }
+  if (autoSplitRun.index >= autoSplitRun.queue.length) { autoSplitFinishRun('completed'); return; }
+  var documentEntry = autoSplitRun.queue[autoSplitRun.index];
+  autoSplitRun.index++;
+  autoSplitRun.currentDocument = documentEntry;
+  autoSplitRun.currentPlan = null;
+  autoSplitRun.awaitingReview = false;
+  autoSplitRun.busy = true;
+  autoSplitSetStatus('Analyzing ' + referenceDocumentDisplayName(documentEntry) + ' (' + autoSplitRun.index + ' of ' + autoSplitRun.queue.length + ') ...');
+  autoSplitAppendRunLog('[RUN] Document ' + autoSplitRun.index + '/' + autoSplitRun.queue.length + ': ' + referenceDocumentDisplayName(documentEntry));
+  var analyzeCallback = function(result) {
+    if (!autoSplitRun || !autoSplitRun.active) return;
+    autoSplitRun.busy = false;
+    if (autoSplitRun.stopRequested || (result && result.stopped)) { autoSplitFinishRun('stopped'); return; }
+    if (result && result.error) {
+      autoSplitRun.lastError = result.error;
+      autoSplitRun.paused = true;
+      autoSplitRun.retryCurrent = true;
+      autoSplitAppendRunLog('[ERROR] ' + result.error);
+      autoSplitSetStatus('Stopped on an error. Fix it, then Resume, Skip or Stop.');
+      autoSplitRenderRunError(result.error);
+      autoSplitUpdateControls();
+      return;
+    }
+    if (result && result.skipped) {
+      autoSplitRun.skipped.push({ name: referenceDocumentDisplayName(documentEntry), reason: result.reason });
+      autoSplitAppendRunLog('[SKIP] ' + referenceDocumentDisplayName(documentEntry) + ': ' + result.reason);
+      autoSplitSetStatus('Skipped ' + referenceDocumentDisplayName(documentEntry) + ': ' + result.reason);
+      setTimeout(function() { autoSplitProcessNextDocument(); }, 0);
+      return;
+    }
+    autoSplitRun.currentPlan = result.plan;
+    autoSplitRun.awaitingReview = result.plan && result.plan.parts && result.plan.parts.length > 0;
+    autoSplitRenderReview(result.plan);
+    if (autoSplitRun.awaitingReview) {
+      autoSplitAppendRunLog('[PLAN] Analysis complete for ' + referenceDocumentDisplayName(documentEntry) + ': ' +
+        result.plan.parts.length + ' part(s) proposed. Nothing has been created yet - waiting for review.');
+      autoSplitSetStatus('Analysis complete: ' + result.plan.parts.length +
+        ' part(s) proposed for ' + referenceDocumentDisplayName(documentEntry) +
+        '. Preview the ranges, then Approve & split or Stop run.');
+    } else {
+      autoSplitSetStatus('No part was proposed for ' + referenceDocumentDisplayName(documentEntry) + '. Review the reason or skip this document.');
+    }
+    if (autoSplitRun.paused && autoSplitRun.awaitingReview) autoSplitSetStatus('Analysis complete; review is open. The run is paused after this document.');
+    if (autoSplitRun.awaitingReview) autoSplitPersistCurrentPlan(documentEntry, result.plan);
+    else autoSplitClearPendingPlan(documentEntry);
+    autoSplitUpdateControls();
+  };
+  try {
+    autoSplitAnalyzeDocument(documentEntry, analyzeCallback);
+  } catch (analysisThrow) {
+    analyzeCallback({ error: String(analysisThrow && analysisThrow.message ? analysisThrow.message : analysisThrow) });
+  }
+}
+
+function autoSplitReviewActionId(actionName) {
+  var singleDocument = autoSplitRun && autoSplitRun.scope === 'single';
+  return (singleDocument ? 'ref-split-auto-' : 'auto-split-') + actionName;
+}
+
+/** Every page gets one outcome: used by one or more parts, or skipped with a reason. */
+function autoSplitBuildPageMapSegments(plan) {
+  var pageOutcomes = [];
+  for (var pageNumber = 1; pageNumber <= plan.pageCount; pageNumber++) pageOutcomes[pageNumber] = null;
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    for (var usedPage = part.first; usedPage <= part.last; usedPage++) {
+      var usedOutcome = pageOutcomes[usedPage];
+      if (!usedOutcome) {
+        usedOutcome = { status: 'used', partNumbers: [], partTitles: [] };
+        pageOutcomes[usedPage] = usedOutcome;
+      }
+      if (usedOutcome.partNumbers.indexOf(part.partNumber) === -1) usedOutcome.partNumbers.push(part.partNumber);
+      if (part.title && usedOutcome.partTitles.indexOf(part.title) === -1) usedOutcome.partTitles.push(part.title);
+    }
+  }
+  for (var ignoredIndex = 0; ignoredIndex < plan.ignoredPages.length; ignoredIndex++) {
+    var ignoredRange = plan.ignoredPages[ignoredIndex];
+    for (var skippedPage = ignoredRange.first; skippedPage <= ignoredRange.last; skippedPage++) {
+      if (!pageOutcomes[skippedPage]) {
+        pageOutcomes[skippedPage] = { status: 'skipped', reason: ignoredRange.reason };
+      }
+    }
+  }
+  var segments = [];
+  var currentSegment = null;
+  for (var segmentPage = 1; segmentPage <= plan.pageCount; segmentPage++) {
+    var outcome = pageOutcomes[segmentPage] || { status: 'skipped', reason: 'not assigned to a part' };
+    var segmentKey;
+    var segmentLabel;
+    var segmentTitle;
+    var partNumbers;
+    if (outcome.status === 'used') {
+      partNumbers = outcome.partNumbers.slice().sort(function(firstNumber, secondNumber) { return firstNumber - secondNumber; });
+      segmentKey = 'used:' + partNumbers.join(',');
+      segmentLabel = 'Part ' + partNumbers.join(', ');
+      segmentTitle = outcome.partTitles[0] || '';
+    } else {
+      partNumbers = [];
+      segmentKey = 'skipped:' + outcome.reason;
+      segmentLabel = 'Skipped';
+      segmentTitle = outcome.reason;
+    }
+    if (currentSegment && currentSegment.key === segmentKey && segmentPage === currentSegment.last + 1) {
+      currentSegment.last = segmentPage;
+      currentSegment.count++;
+      continue;
+    }
+    currentSegment = {
+      key: segmentKey,
+      status: outcome.status,
+      label: segmentLabel,
+      title: segmentTitle,
+      partNumbers: partNumbers,
+      first: segmentPage,
+      last: segmentPage,
+      count: 1
+    };
+    segments.push(currentSegment);
+  }
+  return segments;
+}
+
+/** Pending parts in plan order. */
+function autoSplitPendingReviewParts(plan) {
+  var pendingParts = [];
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    if (!plan.parts[partIndex].approved) pendingParts.push(plan.parts[partIndex]);
+  }
+  return pendingParts;
+}
+
+/** Pending parts the reviewer left ticked. Approve all uses this list so an
+ *  unchecked proposal is never created by a bulk action. */
+function autoSplitIncludedPendingParts(plan) {
+  var includedParts = [];
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    if (part && !part.approved && part.include !== false) includedParts.push(part);
+  }
+  return includedParts;
+}
+
+/** Group parts by printed chapter, then by lesson inside that chapter. */
+function autoSplitReviewChapterGroups(plan) {
+  var groups = [];
+  var groupByTitle = {};
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    var chapterTitle = part.chapterTitle || 'No chapter detected';
+    var chapterGroup = groupByTitle[chapterTitle];
+    if (!chapterGroup) {
+      chapterGroup = {
+        title: chapterTitle,
+        firstPage: part.first,
+        lastPage: part.last,
+        lessonGroups: [],
+        lessonByTitle: {}
+      };
+      groupByTitle[chapterTitle] = chapterGroup;
+      groups.push(chapterGroup);
+    }
+    if (part.first < chapterGroup.firstPage) chapterGroup.firstPage = part.first;
+    if (part.last > chapterGroup.lastPage) chapterGroup.lastPage = part.last;
+    var lessonTitle = part.lessonTitle || 'No lesson match';
+    var lessonGroup = chapterGroup.lessonByTitle[lessonTitle];
+    if (!lessonGroup) {
+      lessonGroup = { title: lessonTitle, parts: [] };
+      chapterGroup.lessonByTitle[lessonTitle] = lessonGroup;
+      chapterGroup.lessonGroups.push(lessonGroup);
+    }
+    lessonGroup.parts.push(part);
+  }
+  for (var chapterIndex = 0; chapterIndex < groups.length; chapterIndex++) {
+    var chapter = groups[chapterIndex];
+    for (var planChapterIndex = 0; planChapterIndex < (plan.chapters || []).length; planChapterIndex++) {
+      var planChapter = plan.chapters[planChapterIndex];
+      if (planChapter.title === chapter.title) {
+        chapter.firstPage = planChapter.firstPage;
+        chapter.lastPage = planChapter.lastPage;
+        break;
+      }
+    }
+  }
+  return groups;
+}
+
+/** One coloured square per page, with a hover label. */
+function autoSplitReviewPageCells(firstPage, lastPage, status, label, title) {
+  var cells = '';
+  for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++) {
+    var cellLabel = status === 'skipped'
+      ? 'Page ' + pageNumber + ' · skipped · ' + title
+      : 'Page ' + pageNumber + ' · ' + label + (title ? ' · ' + title : '');
+    cells += '<span class="review-page-cell is-' + status + '" title="' + esc(cellLabel) + '" aria-label="' + esc(cellLabel) + '"></span>';
+  }
+  return cells;
+}
+
+/** One row of the unified review list. */
+function autoSplitReviewPartRow(plan, part, partIndex, reviewBusy) {
+  var approved = !!part.approved;
+  var included = part.include !== false;
+  var pageCount = part.pageCount || (part.last - part.first + 1);
+  var cellStatus = approved ? 'created' : 'used';
+  var cells = autoSplitReviewPageCells(part.first, part.last, cellStatus, 'Part ' + part.partNumber, part.title || '');
+  var splitBadge = part.splitGroupId
+    ? '<span class="review-split-badge">↳ ' + part.splitGroupIndex + '/' + part.splitGroupCount + '</span>'
+    : '';
+  var repairBadge = part.repairProposal
+    ? '<span class="review-repair-badge">🛠 audit repair</span>'
+    : '';
+  var partTitle = part.title && part.title !== part.lessonTitle ? part.title : '';
+  var titleHtml = partTitle ? '<span class="review-part-title">' + esc(partTitle) + '</span>' : '';
+  var recommendation = part.recommendation && (!part.splitGroupId || part.splitGroupIndex === 1)
+    ? '<div class="review-part-note">💡 ' + esc(part.recommendation) + '</div>'
+    : '';
+  var meaningfulReasons = [];
+  for (var reasonIndex = 0; reasonIndex < (part.reviewReasons || []).length; reasonIndex++) {
+    var reasonText = part.reviewReasons[reasonIndex];
+    if (reasonText.indexOf('confidence below') !== -1) continue;
+    if (reasonText.indexOf('no curriculum lesson match') !== -1) continue;
+    meaningfulReasons.push(reasonText);
+  }
+  var reasons = meaningfulReasons.length
+    ? '<div class="review-part-reasons">' + esc(meaningfulReasons.join('; ')) + '</div>'
+    : '';
+  var actionsHtml = '<button type="button" class="btn btn-sm btn-outline" data-auto-split-preview="' + partIndex +
+    '" title="Preview pages ' + part.first + '-' + part.last + '">👁 Preview</button>';
+  if (!approved) {
+    actionsHtml += '<button type="button" class="btn btn-sm btn-primary" data-auto-split-approve-one="' + partIndex + '"' +
+      (reviewBusy ? ' disabled' : '') + ' title="Create only this part now">✅ Approve this part</button>' +
+      '<button type="button" class="review-part-not-lesson" data-auto-split-not-lesson="' + partIndex + '"' +
+      (reviewBusy ? ' disabled' : '') + ' title="These pages are not lesson content. Move them to skipped pages and remove this proposed part.">🚫 Not a lesson</button>';
+  }
+  var checkboxHtml = '<input type="checkbox" class="review-part-checkbox" data-auto-split-include="' + partIndex + '"' +
+    ((approved || included) ? ' checked' : '') + (approved || reviewBusy ? ' disabled' : '') +
+    ' title="' + (approved ? 'This part is already created' : 'Select this part for Approve selected or Merge selected') + '">';
+  var rowClasses = 'review-part-row' + (approved ? ' is-created' : '') + (!included && !approved ? ' is-excluded' : '');
+  return '<div class="' + rowClasses + '">' +
+    '<div class="review-part-top">' +
+      '<label class="review-part-check">' + checkboxHtml + '</label>' +
+      '<span class="review-part-number">Part ' + part.partNumber + '</span>' +
+      '<span class="review-part-pages">pages ' + part.first + '-' + part.last + ' · ' + pageCount + 'p</span>' +
+      titleHtml + splitBadge + repairBadge +
+      (approved ? '<span class="review-created-badge">✓ Created</span>' : '') +
+      '<span class="review-part-confidence ' + (part.reviewRequired ? 'is-review' : 'is-ready') + '">' +
+        Math.round(part.confidenceScore * 100) + '% ' + (part.reviewRequired ? 'review' : 'ready') + '</span>' +
+      '<span class="review-part-actions">' + actionsHtml + '</span>' +
+    '</div>' +
+    '<div class="review-part-cells">' + cells + '</div>' +
+    recommendation + reasons +
+    '</div>';
+}
+
+function autoSplitRenderReview(plan) {
+  var reviewElement = el((autoSplitRun && autoSplitRun.reviewTargetId) || 'auto-split-review');
+  if (!reviewElement || !plan) return;
+  if (!autoSplitRun || autoSplitRun.active === false) return;
+  var documentEntry = autoSplitRun ? autoSplitRun.currentDocument : null;
+  var documentName = documentEntry ? referenceDocumentDisplayName(documentEntry) : plan.documentName;
+  var queueTotal = autoSplitRun ? autoSplitRun.queue.length : 0;
+  var documentNumber = autoSplitRun ? autoSplitRun.index : 0;
+  var remainingDocuments = Math.max(0, queueTotal - documentNumber);
+  var reviewBusy = !!(autoSplitRun && autoSplitRun.busy);
+  var reviewFilter = autoSplitReviewFilter || 'all';
+  var pendingParts = autoSplitPendingReviewParts(plan);
+  var approvedParts = [];
+  for (var approvedIndex = 0; approvedIndex < plan.parts.length; approvedIndex++) {
+    if (plan.parts[approvedIndex].approved) approvedParts.push(plan.parts[approvedIndex]);
+  }
+  var selectedPendingCount = 0;
+  for (var selectedIndex = 0; selectedIndex < pendingParts.length; selectedIndex++) {
+    if (pendingParts[selectedIndex].include !== false) selectedPendingCount++;
+  }
+  var pageMapSegments = autoSplitBuildPageMapSegments(plan);
+  var usedPageCount = 0;
+  var skippedPageCount = 0;
+  var skippedSegments = [];
+  for (var segmentIndex = 0; segmentIndex < pageMapSegments.length; segmentIndex++) {
+    if (pageMapSegments[segmentIndex].status === 'used') usedPageCount += pageMapSegments[segmentIndex].count;
+    else {
+      skippedPageCount += pageMapSegments[segmentIndex].count;
+      skippedSegments.push(pageMapSegments[segmentIndex]);
+    }
+  }
+
+  var filterButtonsHtml = '';
+  var filterOptions = [
+    { key: 'all', label: 'All' },
+    { key: 'used', label: 'Used parts (' + plan.parts.length + ')' },
+    { key: 'skipped', label: 'Skipped pages (' + skippedPageCount + ')' }
+  ];
+  for (var filterIndex = 0; filterIndex < filterOptions.length; filterIndex++) {
+    filterButtonsHtml += '<button type="button" class="review-filter-chip' +
+      (reviewFilter === filterOptions[filterIndex].key ? ' is-active' : '') +
+      '" data-auto-split-filter="' + filterOptions[filterIndex].key + '">' +
+      esc(filterOptions[filterIndex].label) + '</button>';
+  }
+  var filterHtml = '<div class="review-filter-bar">' +
+    '<div class="review-filter-chips">' + filterButtonsHtml + '</div>' +
+    '<span class="review-filter-summary">' + usedPageCount + ' used · ' + skippedPageCount + ' skipped</span>' +
+    '</div>';
+
+  var chapterHtml = '';
+  if (reviewFilter !== 'skipped') {
+    var chapterGroups = autoSplitReviewChapterGroups(plan);
+    for (var chapterIndex = 0; chapterIndex < chapterGroups.length; chapterIndex++) {
+      var chapterGroup = chapterGroups[chapterIndex];
+      var chapterPartCount = 0;
+      for (var chapterLessonIndex = 0; chapterLessonIndex < chapterGroup.lessonGroups.length; chapterLessonIndex++) {
+        chapterPartCount += chapterGroup.lessonGroups[chapterLessonIndex].parts.length;
+      }
+      chapterHtml += '<section class="review-chapter-block">' +
+        '<header class="review-chapter-head"><strong>📖 ' + esc(chapterGroup.title) + '</strong>' +
+        '<span>pages ' + chapterGroup.firstPage + '-' + chapterGroup.lastPage + ' · ' + chapterPartCount + ' part(s)</span></header>';
+      for (var lessonIndex = 0; lessonIndex < chapterGroup.lessonGroups.length; lessonIndex++) {
+        var lessonGroup = chapterGroup.lessonGroups[lessonIndex];
+        chapterHtml += '<div class="review-lesson-block">' +
+          '<div class="review-lesson-head"><strong>📚 ' + esc(lessonGroup.title) + '</strong>' +
+          '<span>' + lessonGroup.parts.length + ' part(s)</span></div>';
+        for (var lessonPartIndex = 0; lessonPartIndex < lessonGroup.parts.length; lessonPartIndex++) {
+          var lessonPart = lessonGroup.parts[lessonPartIndex];
+          var lessonPartIndexInPlan = plan.parts.indexOf(lessonPart);
+          chapterHtml += autoSplitReviewPartRow(plan, lessonPart, lessonPartIndexInPlan, reviewBusy);
+        }
+        chapterHtml += '</div>';
+      }
+      chapterHtml += '</section>';
+    }
+    if (!chapterHtml) chapterHtml = '<div class="review-empty">No proposed parts in this filter.</div>';
+  }
+
+  var skippedHtml = '';
+  if (reviewFilter !== 'used') {
+    if (!skippedSegments.length) {
+      skippedHtml = '<div class="review-empty">No skipped pages.</div>';
+    } else {
+      skippedHtml = '<section class="review-skipped-block">' +
+        '<header class="review-skipped-head"><strong>⏭ Skipped pages</strong><span>' + skippedPageCount + ' page(s)</span></header>';
+      for (var skippedIndex = 0; skippedIndex < skippedSegments.length; skippedIndex++) {
+        var skippedSegment = skippedSegments[skippedIndex];
+        skippedHtml += '<div class="review-skip-row">' +
+          '<div class="review-skip-head"><strong>' + esc(skippedSegment.title) + '</strong>' +
+          '<span>pages ' + skippedSegment.first + '-' + skippedSegment.last + ' · ' + skippedSegment.count + ' page(s)</span></div>' +
+          '<div class="review-part-cells">' +
+          autoSplitReviewPageCells(skippedSegment.first, skippedSegment.last, 'skipped', 'Skipped', skippedSegment.title) +
+          '</div></div>';
+      }
+      skippedHtml += '</section>';
+    }
+  }
+
+  var warningHtml = '';
+  if (plan.warnings && plan.warnings.length) {
+    warningHtml = '<div class="callout warn" style="margin:10px 0">' + plan.warnings.map(function(warningText) { return esc(warningText); }).join('<br>') + '</div>';
+  }
+  var splitErrorHtml = plan.splitError ? '<div class="callout warn" style="margin:10px 0">' + esc(plan.splitError) + '</div>' : '';
+  var completeNoteHtml = '';
+  if (pendingParts.length) {
+    completeNoteHtml = '<div class="auto-split-complete-note">✅ <strong>Analysis complete.</strong> ' +
+      (approvedParts.length ? approvedParts.length + ' part(s) already created. ' : 'No file has been created yet. ') +
+      pendingParts.length + ' part(s) still proposed. Tick adjacent parts and use <strong>Merge selected</strong> to make one lesson, approve them, or use <strong>🚫 Not a lesson</strong> for pages that are not lesson content.</div>';
+  } else if (approvedParts.length) {
+    completeNoteHtml = '<div class="auto-split-complete-note">✅ <strong>All proposed parts are created.</strong> ' +
+      'Use <strong>🏗 Create lessons</strong> in the Reference header to build chapters and lessons from these files.</div>';
+  }
+  var progressState = autoSplitRun ? autoSplitRun.progress : null;
+  var progressPercent = autoSplitProgressPercent(progressState);
+  var uploadingNoteHtml = reviewBusy
+    ? '<div class="auto-split-processing" id="auto-split-processing">' +
+        '<div class="auto-split-processing-head">' +
+          '<span class="auto-split-spinner" aria-hidden="true"></span>' +
+          '<strong id="auto-split-processing-title">' + esc(autoSplitProgressText(progressState)) + '</strong>' +
+          '<span class="auto-split-processing-percent" id="auto-split-processing-percent">' + progressPercent + '%</span>' +
+        '</div>' +
+        '<div class="auto-split-processing-bar" id="auto-split-processing-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + progressPercent + '">' +
+          '<span id="auto-split-progress-fill" style="width:' + progressPercent + '%"></span>' +
+        '</div>' +
+        '<div class="auto-split-processing-detail" id="auto-split-processing-detail">The part list is locked until this batch finishes. Every created part is kept if another part fails.</div>' +
+      '</div>'
+    : '';
+  var repairNoteHtml = plan.repairSummary
+    ? '<div class="auto-split-repair-note">' +
+        '<strong>🛠 Audit-guided repair</strong>' +
+        '<span>The audit findings were passed to the repair prompt for this run. New and replaced ranges are marked <em>audit repair</em>.</span>' +
+        '<details><summary>Findings sent to AI</summary><pre>' + esc(plan.repairSummary) + '</pre></details>' +
+      '</div>'
+    : '';
+  var continueNoteHtml = remainingDocuments > 0
+    ? '<div class="auto-split-continue-note">This batch has ' + remainingDocuments + ' more document(s). Finishing this document continues to the next; <strong>Stop remaining</strong> keeps created parts and skips the rest.</div>'
+    : '';
+
+  var approveSelectedId = autoSplitReviewActionId('approve-selected');
+  var approveAllId = autoSplitReviewActionId('approve-all');
+  var mergeSelectedId = autoSplitReviewActionId('merge-selected');
+  var skipActionId = autoSplitReviewActionId('skip');
+  var stopActionId = autoSplitReviewActionId('stop');
+  var skipLabel = approvedParts.length
+    ? '⏭ Finish document (skip remaining ' + pendingParts.length + ')'
+    : '⏭ Skip whole document';
+  var actionHtml = '<div class="auto-split-review-actions">';
+  if (pendingParts.length) {
+    actionHtml += '<button type="button" class="btn btn-sm btn-primary" id="' + approveSelectedId + '"' +
+      ((!selectedPendingCount || reviewBusy) ? ' disabled' : '') + '>✅ Approve selected (' + selectedPendingCount + ')</button>' +
+      '<button type="button" class="btn btn-sm btn-primary" id="' + approveAllId + '"' +
+      ((reviewBusy || !selectedPendingCount) ? ' disabled' : '') + '>✅ Approve all (' + selectedPendingCount + ')</button>' +
+      '<button type="button" class="btn btn-sm btn-outline" id="' + mergeSelectedId + '"' +
+      ((selectedPendingCount < 2 || reviewBusy) ? ' disabled' : '') +
+      ' title="Merge the ticked adjacent parts into one proposed lesson before approving">🔗 Merge selected (' + selectedPendingCount + ')</button>';
+  }
+  actionHtml += '<button type="button" class="btn btn-sm btn-outline" id="' + skipActionId +
+    '" title="' + (approvedParts.length ? 'Finish this document. Already created parts are kept; the remaining parts are not created.' : 'Skip the WHOLE current reference document; no parts are created.') + '">' +
+    skipLabel + '</button>';
+  // Stop run is a batch control. A single-document review (or the last
+  // document in the queue) has nothing left to stop.
+  if (remainingDocuments > 0) {
+    actionHtml += '<button type="button" class="btn btn-sm btn-danger" id="' + stopActionId +
+      '" title="Stop the Auto-split batch. Already created parts are kept; the remaining ' +
+      remainingDocuments + ' document(s) are not processed.">⏹ Stop remaining (' + remainingDocuments + ')</button>';
+  }
+  actionHtml += '</div>';
+
+  reviewElement.innerHTML =
+    '<div class="auto-split-summary">' +
+      '<span class="auto-split-chip">' + esc(documentName) + '</span>' +
+      (queueTotal > 1 ? '<span class="auto-split-chip">Document ' + documentNumber + ' of ' + queueTotal + '</span>' : '') +
+      '<span class="auto-split-chip">' + plan.pageCount + ' page(s)</span>' +
+      '<span class="auto-split-chip ' + (pendingParts.length ? 'review' : 'ready') + '">' + pendingParts.length + ' proposed</span>' +
+      (approvedParts.length ? '<span class="auto-split-chip ready">' + approvedParts.length + ' created</span>' : '') +
+      (plan.chapters && plan.chapters.length ? '<span class="auto-split-chip">📖 ' + plan.chapters.length + ' chapter(s)</span>' : '') +
+      (autoSplitRun && autoSplitRun.rules ? '<span class="auto-split-chip">recommended ' + autoSplitRun.rules.recommendedMinPagesPerPart + '-' + autoSplitRun.rules.recommendedMaxPagesPerPart + ' pages/part</span>' : '') +
+    '</div>' +
+    completeNoteHtml + uploadingNoteHtml + repairNoteHtml + continueNoteHtml + warningHtml + splitErrorHtml +
+    actionHtml + filterHtml + chapterHtml + skippedHtml;
+
+  var filterButtons = reviewElement.querySelectorAll('[data-auto-split-filter]');
+  for (var filterButtonIndex = 0; filterButtonIndex < filterButtons.length; filterButtonIndex++) {
+    filterButtons[filterButtonIndex].addEventListener('click', function(filterEvent) {
+      var filterButton = filterEvent.currentTarget || filterEvent.target;
+      autoSplitReviewFilter = filterButton.getAttribute('data-auto-split-filter') || 'all';
+      autoSplitRenderReview(plan);
+    });
+  }
+  var approveSelectedButton = reviewElement.querySelector('#' + approveSelectedId);
+  if (approveSelectedButton) approveSelectedButton.addEventListener('click', autoSplitApprovePlan);
+  var approveAllButton = reviewElement.querySelector('#' + approveAllId);
+  if (approveAllButton) approveAllButton.addEventListener('click', autoSplitApproveAllParts);
+  var mergeSelectedButton = reviewElement.querySelector('#' + mergeSelectedId);
+  if (mergeSelectedButton) mergeSelectedButton.addEventListener('click', autoSplitMergeSelectedParts);
+  var skipButton = reviewElement.querySelector('#' + skipActionId);
+  if (skipButton) skipButton.addEventListener('click', autoSplitSkipCurrentDocument);
+  var stopButton = reviewElement.querySelector('#' + stopActionId);
+  if (stopButton) stopButton.addEventListener('click', autoSplitStopRun);
+
+  function refreshSelectedButton() {
+    var currentSelectedCount = 0;
+    for (var countIndex = 0; countIndex < pendingParts.length; countIndex++) {
+      if (pendingParts[countIndex].include !== false) currentSelectedCount++;
+    }
+    var currentButton = reviewElement.querySelector('#' + approveSelectedId);
+    if (currentButton) {
+      currentButton.disabled = currentSelectedCount === 0 || reviewBusy;
+      currentButton.textContent = '✅ Approve selected (' + currentSelectedCount + ')';
+    }
+    var currentApproveAllButton = reviewElement.querySelector('#' + approveAllId);
+    if (currentApproveAllButton) {
+      currentApproveAllButton.disabled = currentSelectedCount === 0 || reviewBusy;
+      currentApproveAllButton.textContent = '✅ Approve all (' + currentSelectedCount + ')';
+    }
+    var currentMergeButton = reviewElement.querySelector('#' + mergeSelectedId);
+    if (currentMergeButton) {
+      currentMergeButton.disabled = currentSelectedCount < 2 || reviewBusy;
+      currentMergeButton.textContent = '🔗 Merge selected (' + currentSelectedCount + ')';
+    }
+  }
+  var includeCheckboxes = reviewElement.querySelectorAll('[data-auto-split-include]');
+  for (var includeIndex = 0; includeIndex < includeCheckboxes.length; includeIndex++) {
+    includeCheckboxes[includeIndex].addEventListener('change', function(changeEvent) {
+      var checkbox = changeEvent.currentTarget || changeEvent.target;
+      var includedPartIndex = parseInt(checkbox.getAttribute('data-auto-split-include'), 10);
+      var includedPart = plan.parts[includedPartIndex];
+      if (!includedPart) return;
+      includedPart.include = !!checkbox.checked;
+      var partRow = checkbox.closest ? checkbox.closest('.review-part-row') : null;
+      if (!partRow) {
+        partRow = checkbox.parentNode;
+        while (partRow && partRow.classList && !partRow.classList.contains('review-part-row')) partRow = partRow.parentNode;
+      }
+      if (partRow && partRow.classList) {
+        if (includedPart.include) partRow.classList.remove('is-excluded');
+        else partRow.classList.add('is-excluded');
+      }
+      refreshSelectedButton();
+      autoSplitPersistPlanDebounced(documentEntry, plan);
+    });
+  }
+  var previewButtons = reviewElement.querySelectorAll('[data-auto-split-preview]');
+  for (var previewIndex = 0; previewIndex < previewButtons.length; previewIndex++) {
+    previewButtons[previewIndex].addEventListener('click', function(previewEvent) {
+      var previewButton = previewEvent.currentTarget || previewEvent.target;
+      var previewPartIndex = parseInt(previewButton.getAttribute('data-auto-split-preview'), 10);
+      var previewPart = plan.parts[previewPartIndex];
+      if (previewPart) openAutoSplitPartPreview(documentEntry, previewPart);
+    });
+  }
+  var approveOneButtons = reviewElement.querySelectorAll('[data-auto-split-approve-one]');
+  for (var approveOneIndex = 0; approveOneIndex < approveOneButtons.length; approveOneIndex++) {
+    approveOneButtons[approveOneIndex].addEventListener('click', function(approveOneEvent) {
+      var approveOneButton = approveOneEvent.currentTarget || approveOneEvent.target;
+      var approvePartIndex = parseInt(approveOneButton.getAttribute('data-auto-split-approve-one'), 10);
+      autoSplitApprovePart(approvePartIndex);
+    });
+  }
+  var notLessonButtons = reviewElement.querySelectorAll('[data-auto-split-not-lesson]');
+  for (var notLessonIndex = 0; notLessonIndex < notLessonButtons.length; notLessonIndex++) {
+    notLessonButtons[notLessonIndex].addEventListener('click', function(notLessonEvent) {
+      var notLessonButton = notLessonEvent.currentTarget || notLessonEvent.target;
+      var notLessonPartIndex = parseInt(notLessonButton.getAttribute('data-auto-split-not-lesson'), 10);
+      autoSplitMarkPartAsNotLesson(notLessonPartIndex);
+    });
+  }
+}
+
+var pageRangePreviewToken = 0;
+
+/** Two-pane in-app page viewer: thumbnail rail on the left, large page on the right. */
+function openDocumentRangePreview(documentEntry, firstPage, lastPage, previewTitle, sourcePdfUrl) {
+  var first = parseInt(firstPage, 10);
+  var last = parseInt(lastPage, 10);
+  if (!documentEntry || !first || !last || last < first) return;
+  var previewPdfUrl = sourcePdfUrl || documentEntry.url || '';
+  pageRangePreviewToken++;
+  var previewToken = pageRangePreviewToken;
+  var pageNumbers = [];
+  for (var pageNumber = first; pageNumber <= last; pageNumber++) pageNumbers.push(pageNumber);
+  var viewerState = {
+    token: previewToken,
+    documentEntry: documentEntry,
+    pageNumbers: pageNumbers,
+    selectedPage: first,
+    cachedEntry: null,
+    documentBytes: null,
+    largeCache: {},
+    thumbCache: {}
+  };
+  var title = previewTitle ? String(previewTitle) : referenceDocumentDisplayName(documentEntry);
+  var railHtml = '';
+  for (var railIndex = 0; railIndex < pageNumbers.length; railIndex++) {
+    railHtml += '<button type="button" class="ref-page-rail-item" data-page-range-thumb="' + pageNumbers[railIndex] + '">' +
+      '<span class="ref-page-rail-num">' + pageNumbers[railIndex] + '</span>' +
+      '<span class="ref-page-rail-img" id="page-range-thumb-' + pageNumbers[railIndex] + '">' +
+        '<span class="ref-page-rail-loading">…</span></span>' +
+      '</button>';
+  }
+  openStudioModal('Preview pages ' + first + '-' + last,
+    '<div class="ref-page-viewer">' +
+      '<aside class="ref-page-rail" id="page-range-rail" aria-label="Page thumbnails">' + railHtml + '</aside>' +
+      '<section class="ref-page-main">' +
+        '<div class="ref-page-toolbar">' +
+          '<button type="button" class="btn btn-sm btn-outline" id="btn-page-range-prev" title="Previous page">‹ Previous</button>' +
+          '<span class="ref-page-position" id="page-range-position">Page ' + first + ' · 1 of ' + pageNumbers.length + '</span>' +
+          '<button type="button" class="btn btn-sm btn-outline" id="btn-page-range-next" title="Next page">Next ›</button>' +
+          (previewPdfUrl ? '<button type="button" class="btn btn-sm btn-outline" id="btn-page-range-open-pdf" title="Open the saved PDF in a new tab">📄 Open PDF</button>' : '') +
+          '<span class="ref-page-status" id="page-range-status">Loading document…</span>' +
+        '</div>' +
+        '<div class="ref-page-subtitle">' + esc(title) + ' · ' + pageNumbers.length + ' page(s)</div>' +
+        '<div class="ref-page-stage" id="page-range-stage">' +
+          '<div class="ref-page-message">Reading the document bytes…</div>' +
+        '</div>' +
+        '<div class="ref-page-hint">Select a thumbnail on the left to show that page here.</div>' +
+      '</section>' +
+    '</div>',
+    'sd-modal-preview-wide');
+
+  function updateViewerStatus(messageText) {
+    var statusElement = el('page-range-status');
+    if (statusElement) statusElement.textContent = messageText;
+  }
+
+  function setActiveThumb(pageNumber) {
+    var railElement = el('page-range-rail');
+    if (!railElement) return;
+    var railButtons = railElement.querySelectorAll('[data-page-range-thumb]');
+    for (var buttonIndex = 0; buttonIndex < railButtons.length; buttonIndex++) {
+      var button = railButtons[buttonIndex];
+      var isActive = parseInt(button.getAttribute('data-page-range-thumb'), 10) === pageNumber;
+      if (isActive) button.classList.add('is-active');
+      else button.classList.remove('is-active');
+    }
+  }
+
+  function renderLargePage(pageNumber) {
+    if (previewToken !== pageRangePreviewToken) return;
+    var stageElement = el('page-range-stage');
+    if (!stageElement) return;
+    if (!pdfToolkitAvailable() || !tool.pdf || typeof tool.pdf.renderPage !== 'function') {
+      stageElement.innerHTML = '<div class="ref-page-message">Loading the page tools…</div>';
+      return;
+    }
+    if (viewerState.largeCache[pageNumber]) {
+      stageElement.innerHTML = '<img class="ref-page-large-img" src="' + esc(viewerState.largeCache[pageNumber]) +
+        '" alt="Page ' + pageNumber + '">';
+      updateViewerStatus('Page ' + pageNumber + ' ready.');
+      return;
+    }
+    stageElement.innerHTML = '<div class="ref-page-message">Rendering page ' + pageNumber + '…</div>';
+    updateViewerStatus('Rendering page ' + pageNumber + '…');
+    var previewScales = [2.2, 1.6, 1.0];
+    function renderWithScale(scaleIndex) {
+      var renderScale = previewScales[scaleIndex];
+      var pageBytes = referenceBytesCopyForToolkit(viewerState.cachedEntry) || copyPdfBytesForToolkit(viewerState.documentBytes);
+      if (!pageBytes) {
+        stageElement.innerHTML = '<div class="ref-page-message">Loading the document bytes for the large page...</div>';
         return;
       }
-      documentEntry.parts = (documentEntry.parts || []).concat(uploadedParts);
-      saveReferenceEntryAfterChange(documentEntry, function() {
+      try {
+        tool.pdf.renderPage({ binary: pageBytes }, pageNumber, { scale: renderScale, format: 'jpeg', quality: 0.92 }, function(renderError, pageResult) {
+          if (previewToken !== pageRangePreviewToken || viewerState.selectedPage !== pageNumber) return;
+          var currentStage = el('page-range-stage');
+          if (!currentStage) return;
+          if (!renderError && pageResult && pageResult.dataUrl) {
+            viewerState.largeCache[pageNumber] = pageResult.dataUrl;
+            currentStage.innerHTML = '<img class="ref-page-large-img" src="' + esc(pageResult.dataUrl) +
+              '" alt="Page ' + pageNumber + '">';
+            updateViewerStatus('Page ' + pageNumber + ' ready.');
+            return;
+          }
+          if (renderError === 'invalid_input') delete referenceDocumentBytesCache[documentEntry.id];
+          var nextScale = previewScales[scaleIndex + 1];
+          if (nextScale && renderError !== 'invalid_input' && renderError !== 'unsupported') {
+            renderWithScale(scaleIndex + 1);
+            return;
+          }
+          currentStage.innerHTML = '<div class="ref-page-message">Page ' + pageNumber +
+            ' could not be rendered (' + esc(renderError || 'no image returned') + ').</div>';
+          updateViewerStatus('Page ' + pageNumber + ' could not be rendered.');
+        });
+      } catch (renderThrow) {
+        stageElement.innerHTML = '<div class="ref-page-message">Page ' + pageNumber + ' could not be rendered.</div>';
+        updateViewerStatus('Page ' + pageNumber + ' could not be rendered.');
+      }
+    }
+    renderWithScale(0);
+  }
+
+  function selectPage(pageNumber) {
+    if (previewToken !== pageRangePreviewToken) return;
+    viewerState.selectedPage = pageNumber;
+    var positionElement = el('page-range-position');
+    if (positionElement) positionElement.textContent = 'Page ' + pageNumber + ' · ' + (pageNumber - first + 1) + ' of ' + pageNumbers.length;
+    var previousButton = el('btn-page-range-prev');
+    if (previousButton) previousButton.disabled = pageNumber <= first;
+    var nextButton = el('btn-page-range-next');
+    if (nextButton) nextButton.disabled = pageNumber >= last;
+    setActiveThumb(pageNumber);
+    renderLargePage(pageNumber);
+  }
+
+  function renderNextThumb(thumbIndex) {
+    if (previewToken !== pageRangePreviewToken) return;
+    if (thumbIndex >= pageNumbers.length) return;
+    var railElement = el('page-range-rail');
+    if (!railElement) return;
+    var thumbPage = pageNumbers[thumbIndex];
+    var holder = el('page-range-thumb-' + thumbPage);
+    if (!holder) return;
+    if (viewerState.thumbCache[thumbPage]) {
+      holder.innerHTML = '<img src="' + esc(viewerState.thumbCache[thumbPage]) + '" alt="Page ' + thumbPage + '">';
+      setTimeout(function() { renderNextThumb(thumbIndex + 1); }, 0);
+      return;
+    }
+    var thumbBytes = referenceBytesCopyForToolkit(viewerState.cachedEntry) || copyPdfBytesForToolkit(viewerState.documentBytes);
+    if (!thumbBytes) {
+      holder.innerHTML = '<span class="ref-page-rail-error">—</span>';
+      setTimeout(function() { renderNextThumb(thumbIndex + 1); }, 0);
+      return;
+    }
+    try {
+      tool.pdf.renderPage({ binary: thumbBytes }, thumbPage, { scale: 0.32, format: 'jpeg', quality: 0.75 }, function(thumbError, thumbResult) {
+        if (previewToken !== pageRangePreviewToken) return;
+        var currentHolder = el('page-range-thumb-' + thumbPage);
+        if (!currentHolder) return;
+        if (!thumbError && thumbResult && thumbResult.dataUrl) {
+          viewerState.thumbCache[thumbPage] = thumbResult.dataUrl;
+          currentHolder.innerHTML = '<img src="' + esc(thumbResult.dataUrl) + '" alt="Page ' + thumbPage + '">';
+        } else {
+          currentHolder.innerHTML = '<span class="ref-page-rail-error">—</span>';
+        }
+        setTimeout(function() { renderNextThumb(thumbIndex + 1); }, 0);
+      });
+    } catch (thumbThrow) {
+      holder.innerHTML = '<span class="ref-page-rail-error">—</span>';
+      setTimeout(function() { renderNextThumb(thumbIndex + 1); }, 0);
+    }
+  }
+
+  var previousButton = el('btn-page-range-prev');
+  if (previousButton) previousButton.addEventListener('click', function() { selectPage(viewerState.selectedPage - 1); });
+  var nextButton = el('btn-page-range-next');
+  if (nextButton) nextButton.addEventListener('click', function() { selectPage(viewerState.selectedPage + 1); });
+  var openPdfButton = el('btn-page-range-open-pdf');
+  if (openPdfButton && previewPdfUrl) openPdfButton.addEventListener('click', function() { tool.openUrl(previewPdfUrl); });
+  var rail = el('page-range-rail');
+  if (rail) {
+    rail.addEventListener('click', function(railEvent) {
+      var thumbButton = railEvent.target && railEvent.target.closest ? railEvent.target.closest('[data-page-range-thumb]') : null;
+      if (!thumbButton) return;
+      var selectedPage = parseInt(thumbButton.getAttribute('data-page-range-thumb'), 10);
+      if (selectedPage) selectPage(selectedPage);
+    });
+  }
+  selectPage(first);
+
+  loadReferenceDocumentBytes(documentEntry, function(loadedBytes, totalBytes) {
+    if (previewToken !== pageRangePreviewToken) return;
+    if (!totalBytes) return;
+    var percent = Math.round((loadedBytes / totalBytes) * 100);
+    if (percent === 100 || percent % 10 === 0) updateViewerStatus('Downloading document: ' + percent + '%…');
+  }, function(fetchError, documentBytes) {
+    if (previewToken !== pageRangePreviewToken) return;
+    if (!el('page-range-stage')) return;
+    if (fetchError || !documentBytes || !documentBytes.length) {
+      var stageElement = el('page-range-stage');
+      if (stageElement) stageElement.innerHTML = '<div class="ref-page-message">The document could not be read (' +
+        esc(fetchError || 'no bytes') + ').</div>';
+      updateViewerStatus('Document could not be read.');
+      return;
+    }
+    if (!pdfToolkitAvailable() || !tool.pdf || typeof tool.pdf.renderPage !== 'function') {
+      var stageElement = el('page-range-stage');
+      if (stageElement) stageElement.innerHTML = '<div class="ref-page-message">Page previews need the CMS PDF tools ("PDF tools (browser-side)" in the field settings).</div>';
+      updateViewerStatus('PDF tools are not available.');
+      return;
+    }
+    viewerState.documentBytes = documentBytes;
+    viewerState.cachedEntry = cachedReferenceDocumentBytes(documentEntry);
+    updateViewerStatus('Document loaded.');
+    renderLargePage(first);
+    renderNextThumb(0);
+  });
+}
+
+/** Auto-split review preview: one proposed range in the shared two-pane viewer. */
+function openAutoSplitPartPreview(documentEntry, part) {
+  if (!documentEntry || !part) return;
+  openDocumentRangePreview(documentEntry, part.first, part.last, part.title || ('Pages ' + part.first + '-' + part.last));
+}
+
+function autoSplitRenderRunError(errorText) {
+  var reviewElement = el((autoSplitRun && autoSplitRun.reviewTargetId) || 'auto-split-review');
+  if (!reviewElement) return;
+  if (!autoSplitRun || autoSplitRun.active === false) return;
+  var skipActionId = autoSplitReviewActionId('skip');
+  var stopActionId = autoSplitReviewActionId('stop');
+  var remainingDocuments = Math.max(0, autoSplitRun.queue.length - autoSplitRun.index);
+  var errorActionsHtml = '<div class="auto-split-review-actions">' +
+    '<button type="button" class="btn btn-sm btn-outline" id="' + skipActionId + '">⏭ Skip whole document</button>';
+  if (remainingDocuments > 0) {
+    errorActionsHtml += '<button type="button" class="btn btn-sm btn-danger" id="' + stopActionId +
+      '" title="Stop the Auto-split batch. Already created parts are kept; the remaining ' +
+      remainingDocuments + ' document(s) are not processed.">⏹ Stop remaining (' + remainingDocuments + ')</button>';
+  }
+  errorActionsHtml += '</div>';
+  reviewElement.innerHTML = '<div class="callout warn">Auto-split stopped: ' + esc(errorText) + '</div>' + errorActionsHtml;
+  var skipButton = reviewElement.querySelector('#' + skipActionId);
+  if (skipButton) skipButton.addEventListener('click', autoSplitSkipCurrentDocument);
+  var stopReviewButton = reviewElement.querySelector('#' + stopActionId);
+  if (stopReviewButton) stopReviewButton.addEventListener('click', autoSplitStopRun);
+}
+
+function autoSplitFindUploadedPart(uploadedParts, proposedPart) {
+  for (var uploadIndex = 0; uploadIndex < uploadedParts.length; uploadIndex++) {
+    var uploadedPart = uploadedParts[uploadIndex];
+    if (Number(uploadedPart.fromPage) === proposedPart.first && Number(uploadedPart.toPage) === proposedPart.last) {
+      return uploadedPart;
+    }
+  }
+  return null;
+}
+
+/** One stored part for an approved proposal: the created id is authoritative,
+ *  the page range is the fallback for older saved reviews. */
+function curriculumFindStoredPartForProposal(documentEntry, proposedPart) {
+  var entryParts = (documentEntry && documentEntry.parts) || [];
+  if (proposedPart && proposedPart.createdPartId) {
+    for (var idIndex = 0; idIndex < entryParts.length; idIndex++) {
+      if (entryParts[idIndex] && entryParts[idIndex].partId === proposedPart.createdPartId) return entryParts[idIndex];
+    }
+  }
+  return autoSplitFindUploadedPart(entryParts, proposedPart);
+}
+
+/** Reviewer action: merge adjacent selected pending parts into one lesson. */
+function autoSplitMergeSelectedParts() {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var plan = autoSplitRun.currentPlan;
+  var selectedParts = [];
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    if (!part.approved && part.include !== false) selectedParts.push(part);
+  }
+  if (selectedParts.length < 2) {
+    tool.notify('Select at least two pending parts to merge them into one lesson.', 'warning');
+    return;
+  }
+  selectedParts.sort(function(firstPart, secondPart) { return firstPart.first - secondPart.first; });
+  var selectedPageCount = 0;
+  var selectedChapterTitle = '';
+  for (var adjacentIndex = 0; adjacentIndex < selectedParts.length; adjacentIndex++) {
+    selectedPageCount += selectedParts[adjacentIndex].pageCount ||
+      (selectedParts[adjacentIndex].last - selectedParts[adjacentIndex].first + 1) || 0;
+    if (adjacentIndex > 0 && selectedParts[adjacentIndex].first !== selectedParts[adjacentIndex - 1].last + 1) {
+      tool.notify('Only adjacent parts can be merged. Select every part between pages ' +
+        selectedParts[0].first + ' and ' + selectedParts[selectedParts.length - 1].last + '.', 'warning');
+      return;
+    }
+    var currentChapterTitle = autoSplitNormalizeText(selectedParts[adjacentIndex].chapterTitle || '');
+    if (!selectedChapterTitle) selectedChapterTitle = currentChapterTitle;
+    else if (currentChapterTitle && selectedChapterTitle !== currentChapterTitle) {
+      tool.notify('Those parts belong to different chapters. Merge only parts inside one chapter.', 'warning');
+      return;
+    }
+  }
+  var mergeRules = (autoSplitRun && autoSplitRun.rules) ? autoSplitRun.rules : resolveAutoSplitRules();
+  var maximumPageCount = parseInt(mergeRules.maxPagesPerPart, 10) || 0;
+  if (maximumPageCount && selectedPageCount > maximumPageCount) {
+    tool.notify('That merge would create ' + selectedPageCount + ' pages; the hard maximum is ' +
+      maximumPageCount + ' pages per part.', 'warning');
+    return;
+  }
+  var selectedIndexes = {};
+  var touchedSplitGroupIds = {};
+  for (var selectedIndex = 0; selectedIndex < selectedParts.length; selectedIndex++) {
+    selectedIndexes[plan.parts.indexOf(selectedParts[selectedIndex])] = true;
+    if (selectedParts[selectedIndex].splitGroupId) touchedSplitGroupIds[selectedParts[selectedIndex].splitGroupId] = true;
+  }
+  var mergedPart = selectedParts[0];
+  for (var mergeIndex = 1; mergeIndex < selectedParts.length; mergeIndex++) {
+    mergedPart = autoSplitMergePartPair(mergedPart, selectedParts[mergeIndex], mergeRules,
+      'reviewer selected adjacent parts to become one lesson.');
+  }
+  mergedPart.recommendation = 'Merged ' + selectedParts.length + ' selected parts: pages ' +
+    selectedParts[0].first + '-' + selectedParts[selectedParts.length - 1].last + ' (' + mergedPart.pageCount + 'p).';
+  var firstSelectedIndex = plan.parts.indexOf(selectedParts[0]);
+  var rebuiltParts = [];
+  for (var rebuildIndex = 0; rebuildIndex < plan.parts.length; rebuildIndex++) {
+    if (selectedIndexes[rebuildIndex]) {
+      if (rebuildIndex === firstSelectedIndex) rebuiltParts.push(mergedPart);
+      continue;
+    }
+    var remainingPart = plan.parts[rebuildIndex];
+    if (remainingPart.splitGroupId && touchedSplitGroupIds[remainingPart.splitGroupId]) {
+      autoSplitClearSplitGroupFields(remainingPart);
+    }
+    rebuiltParts.push(remainingPart);
+  }
+  plan.parts = rebuiltParts;
+  for (var renumberIndex = 0; renumberIndex < plan.parts.length; renumberIndex++) {
+    plan.parts[renumberIndex].partNumber = renumberIndex + 1;
+  }
+  plan.reviewRequired = true;
+  if (!plan.logLines) plan.logLines = [];
+  plan.logLines.push('[MERGE] reviewer merged ' + selectedParts.length + ' part(s) on pages ' +
+    selectedParts[0].first + '-' + selectedParts[selectedParts.length - 1].last + ' into one lesson.');
+  autoSplitAppendRunLog('[MERGE] reviewer merged ' + selectedParts.length + ' part(s) on pages ' +
+    selectedParts[0].first + '-' + selectedParts[selectedParts.length - 1].last + ' into one lesson.');
+  autoSplitRenderReview(plan);
+  autoSplitPersistCurrentPlan(autoSplitRun.currentDocument, plan);
+  autoSplitSetStatus('Merged ' + selectedParts.length + ' parts into one lesson. Review the new range, then approve it.');
+  autoSplitUpdateControls();
+  tool.notify('Parts merged into one lesson. Approve it when the page range looks correct.', 'success');
+}
+
+/** Reviewer action: these pages are not lesson content. Remove the proposed
+ *  part and move its pages into the skipped/ignored set, so the audit does not
+ *  report them as uncovered. Created parts are never changed. */
+function autoSplitMarkPartAsNotLesson(partIndex) {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var plan = autoSplitRun.currentPlan;
+  var documentEntry = autoSplitRun.currentDocument;
+  var part = plan.parts[partIndex];
+  if (!part) return;
+  if (part.approved || part.createdPartId) {
+    tool.notify('This part already has a file. Reset the split if its pages should not be a lesson.', 'warning');
+    return;
+  }
+  var removedFirstPage = part.first;
+  var removedLastPage = part.last;
+  var removedSplitGroupId = part.splitGroupId || '';
+  var ignoredPageItems = autoSplitPageItemsFromRanges(plan.ignoredPages, 'ignored page');
+  for (var pageNumber = removedFirstPage; pageNumber <= removedLastPage; pageNumber++) {
+    ignoredPageItems.push({ page: pageNumber, reason: 'Not a lesson' });
+  }
+  plan.parts.splice(partIndex, 1);
+  for (var remainingIndex = 0; remainingIndex < plan.parts.length; remainingIndex++) {
+    var remainingPart = plan.parts[remainingIndex];
+    if (removedSplitGroupId && remainingPart.splitGroupId === removedSplitGroupId) {
+      autoSplitClearSplitGroupFields(remainingPart);
+    }
+    remainingPart.partNumber = remainingIndex + 1;
+  }
+  plan.ignoredPages = autoSplitGroupedPageItems(ignoredPageItems);
+  plan.reviewRequired = true;
+  if (!plan.logLines) plan.logLines = [];
+  var notLessonMessage = 'pages ' + removedFirstPage + '-' + removedLastPage + ' marked "Not a lesson" and moved to skipped pages.';
+  plan.logLines.push('[SKIP] reviewer ' + notLessonMessage);
+  autoSplitAppendRunLog('[SKIP] reviewer ' + notLessonMessage);
+  autoSplitRenderReview(plan);
+  autoSplitPersistCurrentPlan(documentEntry, plan);
+  autoSplitSetStatus('Skipped pages ' + removedFirstPage + '-' + removedLastPage +
+    ' as not lesson content. The rest of the plan is unchanged.');
+  autoSplitUpdateControls();
+  if (splitAuditRun && splitAuditRun.report) {
+    splitAuditSetStatus('Plan changed. Run the audit again to check the updated plan.');
+  }
+  tool.notify('Pages ' + removedFirstPage + '-' + removedLastPage +
+    ' are now skipped as not lesson content.', 'success');
+}
+
+/** Root section with this title, or null. Chapters are created at the root so
+ *  the generated course opens as Section > Lesson. */
+function curriculumFindRootSectionByTitle(sectionTitle) {
+  var normalizedTitle = autoSplitNormalizeText(sectionTitle);
+  if (!normalizedTitle) return null;
+  for (var sectionIndex = 0; sectionIndex < sections.length; sectionIndex++) {
+    if (autoSplitNormalizeText(sections[sectionIndex].title || '') === normalizedTitle) return sections[sectionIndex];
+  }
+  return null;
+}
+
+function curriculumFindLessonByTitle(sectionObject, lessonTitle) {
+  var normalizedTitle = autoSplitNormalizeText(lessonTitle);
+  if (!sectionObject || !normalizedTitle) return null;
+  var sectionLessons = sectionObject.lessons || [];
+  for (var lessonIndex = 0; lessonIndex < sectionLessons.length; lessonIndex++) {
+    if (autoSplitNormalizeText(sectionLessons[lessonIndex].title || '') === normalizedTitle) return sectionLessons[lessonIndex];
+  }
+  return null;
+}
+
+/** A section/lesson created from a reference document keeps that document id.
+ *  Titles alone are not unique across documents: two documents can both
+ *  produce "Unit 1: Foundations" after the owned-name step. */
+function curriculumTitlesDiffer(firstTitle, secondTitle) {
+  return autoSplitNormalizeText(firstTitle || '') !== autoSplitNormalizeText(secondTitle || '');
+}
+
+function curriculumNodeCanBeAdoptedByDocument(nodeObject, documentEntry) {
+  if (!nodeObject || !documentEntry) return false;
+  return !nodeObject.sourceDocumentId || nodeObject.sourceDocumentId === documentEntry.id;
+}
+
+function curriculumResolveDocumentSectionTitle(baseTitle, documentEntry) {
+  if (!baseTitle || !documentEntry) return baseTitle;
+  var existingSection = curriculumFindRootSectionByTitle(baseTitle);
+  if (!existingSection || !existingSection.sourceDocumentId ||
+      existingSection.sourceDocumentId === documentEntry.id) return baseTitle;
+  var suffixNumber = 2;
+  while (suffixNumber < 100) {
+    var candidateTitle = baseTitle + ' (' + suffixNumber + ')';
+    var candidateSection = curriculumFindRootSectionByTitle(candidateTitle);
+    if (!candidateSection || !candidateSection.sourceDocumentId ||
+        candidateSection.sourceDocumentId === documentEntry.id) return candidateTitle;
+    suffixNumber++;
+  }
+  return baseTitle + ' (' + genId() + ')';
+}
+
+function curriculumResolveDocumentLessonTitle(sectionObject, baseTitle, documentEntry) {
+  if (!sectionObject || !baseTitle || !documentEntry) return baseTitle;
+  var existingLesson = curriculumFindLessonByTitle(sectionObject, baseTitle);
+  if (!existingLesson || !existingLesson.sourceDocumentId ||
+      existingLesson.sourceDocumentId === documentEntry.id) return baseTitle;
+  var suffixNumber = 2;
+  while (suffixNumber < 100) {
+    var candidateTitle = baseTitle + ' (' + suffixNumber + ')';
+    var candidateLesson = curriculumFindLessonByTitle(sectionObject, candidateTitle);
+    if (!candidateLesson || !candidateLesson.sourceDocumentId ||
+        candidateLesson.sourceDocumentId === documentEntry.id) return candidateTitle;
+    suffixNumber++;
+  }
+  return baseTitle + ' (' + genId() + ')';
+}
+
+function curriculumCreateEmptyLessonRecord(lessonTitle, lessonOrder, sourceDocumentId) {
+  return {
+    id: genId(),
+    title: lessonTitle,
+    order: lessonOrder,
+    sourceDocumentId: sourceDocumentId || '',
+    estimatedMinutes: 0,
+    content: null,
+    youtubeUrls: null,
+    presentationPdfUrls: null,
+    studyDocPdfUrls: null,
+    referenceDocs: null,
+    worksheetPdfUrls: null,
+    answerKeyPdfUrls: null,
+    htmlDocUrls: null,
+    hiddenDocUrls: null,
+    htmlCode: null,
+    studyHtmlData: null,
+    studyDocSources: null,
+    studyDocImages: null,
+    studyDocGenerated: null,
+    studyDocOrigins: null,
+    presentationHtml: null,
+    hiddenSections: null,
+    flashcards: null,
+    sourceUrls: null,
+    quiz: null,
+    lessonDocId: null
+  };
+}
+
+/** Chapter > lesson groups taken from the printed/AI labels on approved parts.
+ *  The document name is the fallback chapter when no chapter heading exists. */
+function curriculumBuildChapterGroupsFromParts(documentEntry, approvedParts, useSourceTitles) {
+  var fallbackChapterTitle = String(referenceDocumentDisplayName(documentEntry) || 'Imported curriculum')
+    .replace(/\.pdf$/i, '').trim() || 'Imported curriculum';
+  var chapterGroups = [];
+  var chapterByKey = {};
+  for (var partIndex = 0; partIndex < approvedParts.length; partIndex++) {
+    var part = approvedParts[partIndex];
+    var storedPart = curriculumFindStoredPartForProposal(documentEntry, part);
+    var sourceChapterTitle = String(part.sourceChapterTitle || (storedPart && storedPart.sourceChapterTitle) ||
+      part.chapterTitle || (storedPart && storedPart.chapterTitle) || '').replace(/\s+/g, ' ').trim();
+    var sourceLessonTitle = String(part.sourceLessonTitle || (storedPart && storedPart.sourceLessonTitle) ||
+      part.lessonTitle || (storedPart && storedPart.lessonTitle) || '').replace(/\s+/g, ' ').trim();
+    var chapterTitle = useSourceTitles
+      ? (sourceChapterTitle || fallbackChapterTitle)
+      : String(part.chapterTitle || (storedPart && storedPart.chapterTitle) || '').replace(/\s+/g, ' ').trim() || fallbackChapterTitle;
+    var chapterKey = autoSplitNormalizeText(chapterTitle) || ('page-' + part.first);
+    var chapterGroup = chapterByKey[chapterKey];
+    if (!chapterGroup) {
+      chapterGroup = { title: chapterTitle, sourceTitle: sourceChapterTitle || chapterTitle, lessonGroups: [], lessonByKey: {} };
+      chapterByKey[chapterKey] = chapterGroup;
+      chapterGroups.push(chapterGroup);
+    }
+    var lessonTitle = useSourceTitles
+      ? (sourceLessonTitle || part.lessonHeading || part.title || '').replace(/\s+/g, ' ').trim()
+      : String(part.lessonTitle || (storedPart && storedPart.lessonTitle) ||
+        part.lessonHeading || part.title || '').replace(/\s+/g, ' ').trim();
+    lessonTitle = lessonTitle || ('Pages ' + part.first + '-' + part.last);
+    var lessonKey = autoSplitNormalizeText(lessonTitle) || ('page-' + part.first);
+    var lessonGroup = chapterGroup.lessonByKey[lessonKey];
+    if (!lessonGroup) {
+      lessonGroup = { title: lessonTitle, sourceTitle: sourceLessonTitle || lessonTitle, parts: [] };
+      chapterGroup.lessonByKey[lessonKey] = lessonGroup;
+      chapterGroup.lessonGroups.push(lessonGroup);
+    }
+    lessonGroup.parts.push(part);
+  }
+  return chapterGroups;
+}
+
+/** Create root chapter sections and lessons from stored part proposals, then
+ *  link every part PDF to its lesson as a reference document. */
+function createCurriculumFromPartProposals(documentEntry, partProposals, chapterGroups, onDone) {
+  function finish(result) { if (typeof onDone === 'function') onDone(result || {}); }
+  if (!documentEntry) { finish({ error: 'Choose a reference document first.' }); return; }
+  if (createLessonsProcessBusy) { finish({ error: 'Chapters and lessons are already being created.' }); return; }
+  if (tool.isReadOnly && tool.isReadOnly()) {
+    finish({ error: 'Cannot create lessons - the form is in read-only mode.' });
+    return;
+  }
+  if (!partProposals || !partProposals.length) {
+    finish({ error: 'Split this document first so it has part files to link.' });
+    return;
+  }
+  if (!chapterGroups || !chapterGroups.length) {
+    chapterGroups = curriculumBuildChapterGroupsFromParts(documentEntry, partProposals, false);
+  }
+  createLessonsProcessBusy = true;
+  setCreateLessonsBusy(true);
+  var createdChapterCount = 0;
+  var createdLessonCount = 0;
+  var renamedChapterCount = 0;
+  var renamedLessonCount = 0;
+  var linkedPartCount = 0;
+  var mappedPartCount = 0;
+  var problemCount = 0;
+  var chapterIndex = 0;
+
+  function finishCreation() {
+    saveCurriculum(function(saveError) {
+      if (saveError) problemCount++;
+      var creationSucceeded = problemCount === 0 && mappedPartCount > 0;
+      var alreadyUpToDate = creationSucceeded && !createdChapterCount && !createdLessonCount && !renamedChapterCount && !renamedLessonCount && !linkedPartCount;
+      var resultSummary = createdChapterCount + ' chapter(s), ' + createdLessonCount + ' new lesson(s), ' +
+        linkedPartCount + ' part(s) linked' +
+        (renamedChapterCount || renamedLessonCount
+          ? ', ' + renamedChapterCount + ' chapter(s) and ' + renamedLessonCount + ' lesson(s) renamed'
+          : '');
+      appendCreateLessonsLog('[LESSONS] ' + (creationSucceeded ? (alreadyUpToDate ? 'Already up to date: ' : 'Created ') : 'Could not finish ') +
+        resultSummary + (problemCount ? '; ' + problemCount + ' problem(s)' : ''));
+      setCreateLessonsStatus(creationSucceeded
+        ? (alreadyUpToDate ? 'Already up to date: every part is already linked to its lesson.' : 'Chapters and lessons created: ' + resultSummary + '.')
+        : 'Curriculum creation finished with ' + problemCount + ' problem(s). Review the log.');
+      createLessonsProcessBusy = false;
+      setCreateLessonsBusy(false);
+      renderCreateLessonsPanel();
+      finish({
+        created: creationSucceeded,
+        chapters: createdChapterCount,
+        lessons: createdLessonCount,
+        renamedChapters: renamedChapterCount,
+        renamedLessons: renamedLessonCount,
+        linkedParts: linkedPartCount,
+        error: problemCount ? problemCount + ' part/lesson could not be linked.' : ''
+      });
+    });
+  }
+
+  function processNextChapter() {
+    if (chapterIndex >= chapterGroups.length) { finishCreation(); return; }
+    var chapterGroup = chapterGroups[chapterIndex++];
+    var chapterHasStoredPart = false;
+    for (var chapterLessonIndex = 0; chapterLessonIndex < chapterGroup.lessonGroups.length && !chapterHasStoredPart; chapterLessonIndex++) {
+      var chapterLessonGroup = chapterGroup.lessonGroups[chapterLessonIndex];
+      for (var chapterPartIndex = 0; chapterPartIndex < chapterLessonGroup.parts.length; chapterPartIndex++) {
+        if (curriculumFindStoredPartForProposal(documentEntry, chapterLessonGroup.parts[chapterPartIndex])) {
+          chapterHasStoredPart = true;
+          break;
+        }
+      }
+    }
+    if (!chapterHasStoredPart) {
+      problemCount++;
+      appendCreateLessonsLog('[LESSONS] chapter "' + chapterGroup.title + '" has no uploaded part PDF and was skipped.');
+      processNextChapter();
+      return;
+    }
+    var section = null;
+    if (chapterGroup.sourceTitle && curriculumTitlesDiffer(chapterGroup.sourceTitle, chapterGroup.title)) {
+      var sourceSection = curriculumFindRootSectionByTitle(chapterGroup.sourceTitle);
+      if (sourceSection && curriculumNodeCanBeAdoptedByDocument(sourceSection, documentEntry) &&
+          !curriculumFindRootSectionByTitle(chapterGroup.title)) {
+        sourceSection.title = chapterGroup.title;
+        sourceSection.sourceDocumentId = documentEntry.id;
+        section = sourceSection;
+        renamedChapterCount++;
+        appendCreateLessonsLog('[NAMES] renamed chapter "' + chapterGroup.sourceTitle + '" to "' + chapterGroup.title + '".');
+      }
+    }
+    var chapterTitleForCreate = curriculumResolveDocumentSectionTitle(chapterGroup.title, documentEntry);
+    if (!section) section = curriculumFindRootSectionByTitle(chapterTitleForCreate);
+    if (!section) {
+      section = {
+        id: genId(),
+        title: chapterTitleForCreate,
+        order: sections.length + 1,
+        sourceDocumentId: documentEntry.id,
+        lessons: []
+      };
+      sections.push(section);
+      createdChapterCount++;
+      appendCreateLessonsLog('[LESSONS] created chapter "' + chapterTitleForCreate + '".');
+    } else if (!section.sourceDocumentId) {
+      section.sourceDocumentId = documentEntry.id;
+    }
+    var lessonGroups = chapterGroup.lessonGroups;
+    var lessonIndex = 0;
+
+    function processNextLesson() {
+      if (lessonIndex >= lessonGroups.length) { processNextChapter(); return; }
+      var lessonGroup = lessonGroups[lessonIndex++];
+      var lessonTitleForCreate = curriculumResolveDocumentLessonTitle(section, lessonGroup.title, documentEntry);
+      var lessonObject = curriculumFindLessonByTitle(section, lessonTitleForCreate);
+      var sourceLessonToRename = null;
+      if (!lessonObject && lessonGroup.sourceTitle && curriculumTitlesDiffer(lessonGroup.sourceTitle, lessonTitleForCreate)) {
+        var sourceLesson = curriculumFindLessonByTitle(section, lessonGroup.sourceTitle);
+        if (sourceLesson && curriculumNodeCanBeAdoptedByDocument(sourceLesson, documentEntry)) {
+          sourceLessonToRename = sourceLesson;
+        }
+      }
+      var isNewLesson = false;
+      if (!lessonObject && !sourceLessonToRename) {
+        lessonObject = curriculumCreateEmptyLessonRecord(lessonTitleForCreate, (section.lessons || []).length + 1, documentEntry.id);
+        if (!section.lessons) section.lessons = [];
+        section.lessons.push(lessonObject);
+        isNewLesson = true;
+      } else if (lessonObject && !lessonObject.sourceDocumentId) {
+        lessonObject.sourceDocumentId = documentEntry.id;
+      }
+      var partEntries = [];
+      var mappedInThisLesson = 0;
+      for (var lessonPartIndex = 0; lessonPartIndex < lessonGroup.parts.length; lessonPartIndex++) {
+        var storedPart = curriculumFindStoredPartForProposal(documentEntry, lessonGroup.parts[lessonPartIndex]);
+        if (storedPart) {
+          partEntries.push(storedPart);
+          mappedInThisLesson++;
+        } else {
+          problemCount++;
+          appendCreateLessonsLog('[LESSONS] part pages ' + lessonGroup.parts[lessonPartIndex].first + '-' +
+            lessonGroup.parts[lessonPartIndex].last + ' has no uploaded PDF and cannot be linked.');
+        }
+      }
+      if (!partEntries.length) {
+        if (isNewLesson) {
+          var emptyLessonIndex = section.lessons.indexOf(lessonObject);
+          if (emptyLessonIndex !== -1) section.lessons.splice(emptyLessonIndex, 1);
+        }
+        processNextLesson();
+        return;
+      }
+      if (sourceLessonToRename) {
+        sourceLessonToRename.title = lessonTitleForCreate;
+        sourceLessonToRename.sourceDocumentId = documentEntry.id;
+        lessonObject = sourceLessonToRename;
+        renamedLessonCount++;
+        appendCreateLessonsLog('[NAMES] renamed lesson "' + lessonGroup.sourceTitle + '" to "' + lessonTitleForCreate + '".');
+      }
+      mappedPartCount += mappedInThisLesson;
+      addReferencePartsToLesson(lessonObject, documentEntry, partEntries, function(referenceResult) {
+        if (referenceResult && referenceResult.error) problemCount++;
+        // When lesson docs are available, addReferencePartsToLesson already
+        // wrote the summary and stripped referenceDocs. Recomputing here would
+        // reset referenceDocCount to 0 because the heavy field is gone.
+        if (Array.isArray(lessonObject.referenceDocs)) writeLessonSummaryFields(lessonObject);
+        renumberSectionLessons(section);
+        if (isNewLesson) createdLessonCount++;
+        linkedPartCount += (referenceResult && referenceResult.added) || 0;
+        appendCreateLessonsLog('[LESSONS] ' + (isNewLesson ? 'created lesson ' : 'linked into lesson ') +
+          '"' + lessonTitleForCreate + '" in chapter "' + chapterTitleForCreate + '": ' + partEntries.length + ' part(s).');
+        processNextLesson();
+      });
+    }
+    processNextLesson();
+  }
+  processNextChapter();
+}
+
+var createLessonsPanelDocumentId = '';
+var createLessonsProcessBusy = false;
+var createLessonsLogs = [];
+
+/** Reference documents that already have uploaded split parts. */
+function referenceDocumentsWithParts() {
+  var documentsWithParts = [];
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var documentEntry = mainDocuments[documentIndex];
+    if (documentEntry && documentEntry.parts && documentEntry.parts.length) documentsWithParts.push(documentEntry);
+  }
+  return documentsWithParts;
+}
+
+/** Stored parts as proposal objects for the chapter/lesson creator. Older
+ *  parts without labels can still take the labels from a saved split review. */
+function curriculumPartsFromReferenceDocument(documentEntry) {
+  if (!documentEntry) return [];
+  var pendingPlan = documentEntry.pendingSplitPlan;
+  var planParts = (pendingPlan && Array.isArray(pendingPlan.parts)) ? pendingPlan.parts : [];
+  var planPartByCreatedId = {};
+  var planPartByPageRange = {};
+  for (var planPartIndex = 0; planPartIndex < planParts.length; planPartIndex++) {
+    var planPart = planParts[planPartIndex];
+    if (!planPart) continue;
+    if (planPart.createdPartId) planPartByCreatedId[planPart.createdPartId] = planPart;
+    planPartByPageRange[(parseInt(planPart.first, 10) || 0) + '-' + (parseInt(planPart.last, 10) || 0)] = planPart;
+  }
+  var storedParts = documentEntry.parts || [];
+  var partProposals = [];
+  for (var partIndex = 0; partIndex < storedParts.length; partIndex++) {
+    var storedPart = storedParts[partIndex];
+    if (!storedPart || !storedPart.url) continue;
+    var firstPage = parseInt(storedPart.fromPage, 10) || 0;
+    var lastPage = parseInt(storedPart.toPage, 10) || firstPage;
+    var plannedPart = planPartByCreatedId[storedPart.partId || ''] ||
+      planPartByPageRange[firstPage + '-' + lastPage] || null;
+    var sourceChapterTitle = String(storedPart.sourceChapterTitle || storedPart.chapterTitle ||
+      (plannedPart && plannedPart.chapterTitle) || '').replace(/\s+/g, ' ').trim();
+    var sourceLessonTitle = String(storedPart.sourceLessonTitle || storedPart.lessonTitle ||
+      (plannedPart && plannedPart.lessonTitle) || '').replace(/\s+/g, ' ').trim();
+    var ownedChapterTitle = String(storedPart.ownedChapterTitle || '').replace(/\s+/g, ' ').trim();
+    var ownedLessonTitle = String(storedPart.ownedLessonTitle || '').replace(/\s+/g, ' ').trim();
+    var chapterTitle = ownedChapterTitle || sourceChapterTitle;
+    var lessonTitle = ownedLessonTitle || sourceLessonTitle;
+    var lessonHeading = String(storedPart.lessonHeading || (plannedPart && plannedPart.lessonHeading) || '')
+      .replace(/\s+/g, ' ').trim();
+    partProposals.push({
+      partNumber: partIndex + 1,
+      first: firstPage,
+      last: lastPage,
+      pageCount: lastPage >= firstPage ? lastPage - firstPage + 1 : 0,
+      title: lessonTitle || lessonHeading || storedPart.name || ('Pages ' + firstPage + '-' + lastPage),
+      lessonTitle: lessonTitle,
+      lessonHeading: lessonHeading,
+      chapterTitle: chapterTitle,
+      sourceChapterTitle: sourceChapterTitle,
+      sourceLessonTitle: sourceLessonTitle,
+      ownedChapterTitle: ownedChapterTitle,
+      ownedLessonTitle: ownedLessonTitle,
+      ownedNamesSource: String(storedPart.ownedNamesSource || ''),
+      approved: true,
+      createdPartId: storedPart.partId || ''
+    });
+  }
+  return partProposals;
+}
+
+var CURRICULUM_OWNED_CHAPTER_FOCI = [
+  'Foundations', 'Core Skills', 'Applied Practice', 'Review and Extension',
+  'Real-World Connections', 'Assessment Readiness'
+];
+var CURRICULUM_OWNED_LESSON_FOCI = [
+  'Building Understanding', 'Guided Practice', 'Independent Practice',
+  'Checkpoint', 'Extension Challenge'
+];
+var createLessonsOwnedNamePlans = {};
+var createLessonsNamingBusy = false;
+var createLessonsNamingToken = 0;
+
+/** Stable identity of the source structure. It uses only fields that the
+ *  owned-name save never changes, so saving owned/source labels cannot
+ *  invalidate the naming plan that produced them. */
+function createLessonsNamePlanSignature(documentEntry) {
+  var storedParts = (documentEntry && documentEntry.parts) || [];
+  var signatureParts = [documentEntry ? documentEntry.id : ''];
+  for (var partIndex = 0; partIndex < storedParts.length; partIndex++) {
+    var part = storedParts[partIndex] || {};
+    signatureParts.push([
+      part.partId || '',
+      part.fromPage || '',
+      part.toPage || '',
+      part.chapterTitle || '',
+      part.lessonTitle || '',
+      part.lessonHeading || ''
+    ].join('~'));
+  }
+  return signatureParts.join('|');
+}
+
+function getCreateLessonsOwnedPlan(documentEntry) {
+  if (!documentEntry) return null;
+  var cachedPlan = createLessonsOwnedNamePlans[documentEntry.id];
+  if (!cachedPlan) return null;
+  return cachedPlan.signature === createLessonsNamePlanSignature(documentEntry) ? cachedPlan : null;
+}
+
+function curriculumOwnedTitlesReady(partProposals) {
+  if (!partProposals || !partProposals.length) return false;
+  for (var partIndex = 0; partIndex < partProposals.length; partIndex++) {
+    if (!partProposals[partIndex].ownedChapterTitle || !partProposals[partIndex].ownedLessonTitle) return false;
+  }
+  return true;
+}
+
+function curriculumOwnedNamesUseFallback(partProposals) {
+  if (!partProposals || !partProposals.length) return false;
+  for (var partIndex = 0; partIndex < partProposals.length; partIndex++) {
+    if (partProposals[partIndex].ownedNamesSource === 'fallback') return true;
+  }
+  return false;
+}
+
+function curriculumCleanOwnedTitle(rawTitle) {
+  return String(rawTitle || '').replace(/\s+/g, ' ').trim()
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/g, '')
+    .replace(/[.;:]+$/g, '')
+    .trim();
+}
+
+function curriculumStripTitlePrefix(rawTitle) {
+  return String(rawTitle || '')
+    .replace(/^\s*(chapter|unit|module|part|section|lesson)\s+[0-9ivxlcdm]+(?:\.[0-9]+)?\s*[:.\-–—]?\s*/i, '')
+    .replace(/\s+/g, ' ').trim();
+}
+
+/** True when the rewritten focus does not match any source chapter/lesson
+ *  label or a long fragment of one. A high shared-word ratio is rejected too.
+ *  Source titles may be one string or an array of strings. */
+function curriculumOwnedFocusIsDistinct(sourceTitles, candidateFocus) {
+  var cleanedCandidate = curriculumStripTitlePrefix(candidateFocus);
+  if (!cleanedCandidate) return false;
+  var sourceTitleList = Array.isArray(sourceTitles) ? sourceTitles : [sourceTitles];
+  var candidateNorm = autoSplitNormalizeText(cleanedCandidate);
+  if (!candidateNorm) return false;
+  for (var sourceIndex = 0; sourceIndex < sourceTitleList.length; sourceIndex++) {
+    var sourceFocus = curriculumStripTitlePrefix(sourceTitleList[sourceIndex]);
+    if (!sourceFocus) continue;
+    var sourceNorm = autoSplitNormalizeText(sourceFocus);
+    if (!sourceNorm) continue;
+    if (candidateNorm === sourceNorm) return false;
+    if (sourceNorm.length >= 4 &&
+        (candidateNorm.indexOf(sourceNorm) !== -1 || sourceNorm.indexOf(candidateNorm) !== -1)) return false;
+    if (autoSplitJaccard(autoSplitTokenSet(sourceFocus), autoSplitTokenSet(cleanedCandidate)) >= 0.6) return false;
+  }
+  return true;
+}
+
+function curriculumPickDistinctFocus(sourceTitles, focusList, startIndex, fallbackPrefix) {
+  for (var offset = 0; offset < focusList.length; offset++) {
+    var candidateFocus = focusList[(startIndex + offset) % focusList.length];
+    if (curriculumOwnedFocusIsDistinct(sourceTitles, candidateFocus)) return candidateFocus;
+  }
+  var suffixNumber = startIndex + 1;
+  var generatedFocus = fallbackPrefix + ' Focus ' + suffixNumber;
+  while (!curriculumOwnedFocusIsDistinct(sourceTitles, generatedFocus) && suffixNumber < 100) {
+    suffixNumber++;
+    generatedFocus = fallbackPrefix + ' Focus ' + suffixNumber;
+  }
+  return generatedFocus;
+}
+
+function curriculumBuildOwnedChapterTitle(candidateTitle, chapterIndex, sourceTitles) {
+  var candidateFocus = curriculumStripTitlePrefix(curriculumCleanOwnedTitle(candidateTitle));
+  if (!candidateFocus || !curriculumOwnedFocusIsDistinct(sourceTitles, candidateFocus)) {
+    candidateFocus = curriculumPickDistinctFocus(sourceTitles, CURRICULUM_OWNED_CHAPTER_FOCI, chapterIndex, 'Chapter');
+  }
+  return 'Unit ' + (chapterIndex + 1) + ': ' + candidateFocus;
+}
+
+function curriculumBuildOwnedLessonTitle(candidateTitle, chapterIndex, lessonIndex, sourceTitles) {
+  var candidateFocus = curriculumStripTitlePrefix(curriculumCleanOwnedTitle(candidateTitle));
+  if (!candidateFocus || !curriculumOwnedFocusIsDistinct(sourceTitles, candidateFocus)) {
+    candidateFocus = curriculumPickDistinctFocus(sourceTitles, CURRICULUM_OWNED_LESSON_FOCI, lessonIndex, 'Lesson');
+  }
+  return 'Lesson ' + (chapterIndex + 1) + '.' + (lessonIndex + 1) + ': ' + candidateFocus;
+}
+
+function curriculumCollectSourceTitles(sourceGroups) {
+  var sourceTitles = [];
+  for (var chapterIndex = 0; chapterIndex < sourceGroups.length; chapterIndex++) {
+    var sourceChapter = sourceGroups[chapterIndex];
+    sourceTitles.push(sourceChapter.sourceTitle || sourceChapter.title);
+    for (var lessonIndex = 0; lessonIndex < sourceChapter.lessonGroups.length; lessonIndex++) {
+      var sourceLesson = sourceChapter.lessonGroups[lessonIndex];
+      sourceTitles.push(sourceLesson.sourceTitle || sourceLesson.title);
+    }
+  }
+  return sourceTitles;
+}
+
+function curriculumFallbackOwnedGroups(sourceGroups) {
+  var fallbackGroups = [];
+  var allSourceTitles = curriculumCollectSourceTitles(sourceGroups);
+  for (var chapterIndex = 0; chapterIndex < sourceGroups.length; chapterIndex++) {
+    var sourceChapter = sourceGroups[chapterIndex];
+    var fallbackLessons = [];
+    for (var lessonIndex = 0; lessonIndex < sourceChapter.lessonGroups.length; lessonIndex++) {
+      var sourceLesson = sourceChapter.lessonGroups[lessonIndex];
+      fallbackLessons.push({
+        title: curriculumBuildOwnedLessonTitle('', chapterIndex, lessonIndex, allSourceTitles),
+        sourceTitle: sourceLesson.sourceTitle || sourceLesson.title,
+        parts: sourceLesson.parts
+      });
+    }
+    fallbackGroups.push({
+      title: curriculumBuildOwnedChapterTitle('', chapterIndex, allSourceTitles),
+      sourceTitle: sourceChapter.sourceTitle || sourceChapter.title,
+      lessonGroups: fallbackLessons
+    });
+  }
+  return fallbackGroups;
+}
+
+function curriculumFindAiNamingEntry(entries, wantedIndex) {
+  if (!Array.isArray(entries)) return null;
+  for (var entryIndex = 0; entryIndex < entries.length; entryIndex++) {
+    var entry = entries[entryIndex];
+    if (!entry) continue;
+    var declaredIndex = Number(entry.index);
+    if (declaredIndex === wantedIndex || declaredIndex === wantedIndex + 1) return entry;
+  }
+  return entries[wantedIndex] || null;
+}
+
+function curriculumApplyOwnedNames(sourceGroups, parsedChapters) {
+  if (!Array.isArray(parsedChapters)) return null;
+  var ownedGroups = [];
+  var allSourceTitles = curriculumCollectSourceTitles(sourceGroups);
+  for (var chapterIndex = 0; chapterIndex < sourceGroups.length; chapterIndex++) {
+    var sourceChapter = sourceGroups[chapterIndex];
+    var aiChapter = curriculumFindAiNamingEntry(parsedChapters, chapterIndex);
+    var ownedLessons = [];
+    for (var lessonIndex = 0; lessonIndex < sourceChapter.lessonGroups.length; lessonIndex++) {
+      var sourceLesson = sourceChapter.lessonGroups[lessonIndex];
+      var aiLesson = curriculumFindAiNamingEntry(aiChapter && aiChapter.lessons, lessonIndex);
+      ownedLessons.push({
+        title: curriculumBuildOwnedLessonTitle(aiLesson && aiLesson.title, chapterIndex, lessonIndex, allSourceTitles),
+        sourceTitle: sourceLesson.sourceTitle || sourceLesson.title,
+        parts: sourceLesson.parts
+      });
+    }
+    ownedGroups.push({
+      title: curriculumBuildOwnedChapterTitle(aiChapter && aiChapter.title, chapterIndex, allSourceTitles),
+      sourceTitle: sourceChapter.sourceTitle || sourceChapter.title,
+      lessonGroups: ownedLessons
+    });
+  }
+  return ownedGroups;
+}
+
+function curriculumParseOwnedNames(rawResponse) {
+  var responseText = String(rawResponse || '').trim()
+    .replace(/^```(?:json)?\s*\n?/i, '')
+    .replace(/\n?```\s*$/i, '');
+  var objectMatch = responseText.match(/\{[\s\S]*\}/);
+  if (!objectMatch) return null;
+  var parsed = null;
+  try { parsed = JSON.parse(objectMatch[0]); } catch (parseError) { return null; }
+  var chapters = parsed && (parsed.chapters || parsed.units || parsed);
+  return Array.isArray(chapters) ? chapters : null;
+}
+
+function curriculumOwnedNamesPrompt(sourceGroups) {
+  var structure = [];
+  for (var chapterIndex = 0; chapterIndex < sourceGroups.length; chapterIndex++) {
+    var sourceChapter = sourceGroups[chapterIndex];
+    var sourceLessons = [];
+    for (var lessonIndex = 0; lessonIndex < sourceChapter.lessonGroups.length; lessonIndex++) {
+      sourceLessons.push(sourceChapter.lessonGroups[lessonIndex].sourceTitle || sourceChapter.lessonGroups[lessonIndex].title);
+    }
+    structure.push({
+      chapter: sourceChapter.sourceTitle || sourceChapter.title,
+      lessons: sourceLessons
+    });
+  }
+  return 'You are writing the original chapter and lesson names for a new curriculum.\n' +
+    'The labels below come from a reference document. Rewrite them so the course owns its structure and does not repeat the source wording.\n\n' +
+    'RULES:\n' +
+    '- Keep the same teaching focus and order.\n' +
+    '- Do not copy a source chapter or lesson title verbatim.\n' +
+    '- Do not reuse a long phrase from a source title; change the wording and sentence structure.\n' +
+    '- Chapter format: "Unit N: <2-8 word original focus>".\n' +
+    '- Lesson format: "Lesson N.M: <2-8 word original focus>".\n' +
+    '- The chapter and lesson numbers must follow the source order shown below.\n' +
+    '- Never mention the reference document name.\n\n' +
+    'SOURCE STRUCTURE (context only):\n' + JSON.stringify(structure, null, 2) + '\n\n' +
+    'Return ONLY this JSON, no markdown:\n' +
+    '{"chapters":[{"index":0,"title":"Unit 1: ...","lessons":[{"index":0,"title":"Lesson 1.1: ..."}]}]}';
+}
+
+function curriculumRequestOwnedNames(documentEntry, sourceGroups, onDone) {
+  var fallbackGroups = curriculumFallbackOwnedGroups(sourceGroups);
+  if (!tool || typeof tool.requestAI !== 'function') {
+    onDone(fallbackGroups, true, 'The AI naming channel is not available.');
+    return;
+  }
+  var promptText = curriculumOwnedNamesPrompt(sourceGroups);
+  try {
+    tool.requestAI(promptText, null, function(aiError, aiResult) {
+      var rawText = (typeof studioAiResultText === 'function') ? studioAiResultText(aiResult) : '';
+      if (aiError && !rawText) {
+        onDone(fallbackGroups, true, describeAiChannelFailure(aiError));
+        return;
+      }
+      var parsedNames = curriculumParseOwnedNames(rawText);
+      if (!parsedNames) {
+        onDone(fallbackGroups, true, 'The AI answer did not contain usable naming JSON.');
+        return;
+      }
+      var namedGroups = curriculumApplyOwnedNames(sourceGroups, parsedNames);
+      if (!namedGroups || !namedGroups.length) {
+        onDone(fallbackGroups, true, 'The AI names could not be validated.');
+        return;
+      }
+      onDone(namedGroups, false, '');
+    });
+  } catch (requestError) {
+    onDone(fallbackGroups, true, String(requestError && requestError.message ? requestError.message : requestError));
+  }
+}
+
+/** Save the owned names on the stored parts. Future runs reuse them instead
+ *  of asking the AI again, and the source labels stay available for audit. */
+function curriculumApplyOwnedNamesToStoredParts(documentEntry, namedGroups, usedFallback) {
+  if (!documentEntry || !namedGroups) return;
+  var partsById = {};
+  var partsByRange = {};
+  var storedParts = documentEntry.parts || [];
+  for (var partIndex = 0; partIndex < storedParts.length; partIndex++) {
+    var storedPart = storedParts[partIndex];
+    if (!storedPart) continue;
+    if (storedPart.partId) partsById[storedPart.partId] = storedPart;
+    partsByRange[(parseInt(storedPart.fromPage, 10) || 0) + '-' + (parseInt(storedPart.toPage, 10) || 0)] = storedPart;
+  }
+  for (var chapterIndex = 0; chapterIndex < namedGroups.length; chapterIndex++) {
+    var chapterGroup = namedGroups[chapterIndex];
+    for (var lessonIndex = 0; lessonIndex < chapterGroup.lessonGroups.length; lessonIndex++) {
+      var lessonGroup = chapterGroup.lessonGroups[lessonIndex];
+      for (var lessonPartIndex = 0; lessonPartIndex < lessonGroup.parts.length; lessonPartIndex++) {
+        var proposalPart = lessonGroup.parts[lessonPartIndex];
+        var targetPart = partsById[proposalPart.createdPartId] ||
+          partsByRange[proposalPart.first + '-' + proposalPart.last] || null;
+        if (!targetPart) continue;
+        targetPart.sourceChapterTitle = targetPart.sourceChapterTitle || chapterGroup.sourceTitle || targetPart.chapterTitle || '';
+        targetPart.sourceLessonTitle = targetPart.sourceLessonTitle || lessonGroup.sourceTitle || targetPart.lessonTitle || '';
+        targetPart.ownedChapterTitle = chapterGroup.title || '';
+        targetPart.ownedLessonTitle = lessonGroup.title || '';
+        targetPart.ownedNamesSource = usedFallback ? 'fallback' : 'ai';
+      }
+    }
+  }
+  saveReferenceEntryAfterChange(documentEntry, function() { renderMainDocumentsList(); });
+}
+
+function ensureCreateLessonsOwnedNames(documentEntry, onReady, forceAiNaming) {
+  if (!documentEntry) {
+    if (typeof onReady === 'function') onReady(null, false, 'Choose a reference document first.');
+    return;
+  }
+  if (!forceAiNaming) {
+    var existingPlan = getCreateLessonsOwnedPlan(documentEntry);
+    if (existingPlan) {
+      setCreateLessonsStatus(existingPlan.usedFallback
+        ? 'Neutral course-owned names are ready. Review them, then create.'
+        : 'Original course-owned names are ready. Review them, then create.');
+      if (typeof onReady === 'function') onReady(existingPlan.groups, existingPlan.usedFallback, '');
+      return;
+    }
+  }
+  var partProposals = curriculumPartsFromReferenceDocument(documentEntry);
+  if (!partProposals.length) {
+    if (typeof onReady === 'function') onReady(null, false, 'This document has no split part files yet.');
+    return;
+  }
+  var planSignature = createLessonsNamePlanSignature(documentEntry);
+  if (!forceAiNaming && curriculumOwnedTitlesReady(partProposals)) {
+    var ownedGroups = curriculumBuildChapterGroupsFromParts(documentEntry, partProposals, false);
+    var storedOwnedNamesUseFallback = curriculumOwnedNamesUseFallback(partProposals);
+    createLessonsOwnedNamePlans[documentEntry.id] = {
+      signature: planSignature,
+      groups: ownedGroups,
+      usedFallback: storedOwnedNamesUseFallback
+    };
+    setCreateLessonsStatus(storedOwnedNamesUseFallback
+      ? 'Neutral course-owned names are ready. Review them, then create.'
+      : 'Original course-owned names are ready. Review them, then create.');
+    if (typeof onReady === 'function') onReady(ownedGroups, storedOwnedNamesUseFallback, '');
+    else renderCreateLessonsPanel();
+    return;
+  }
+  var sourceGroups = curriculumBuildChapterGroupsFromParts(documentEntry, partProposals, true);
+  var requestToken = ++createLessonsNamingToken;
+  createLessonsNamingBusy = true;
+  setCreateLessonsStatus('Writing original course-owned chapter and lesson names...');
+  renderCreateLessonsPanel();
+  function finishNaming(namedGroups, usedFallback, errorText) {
+    if (requestToken !== createLessonsNamingToken) return;
+    createLessonsNamingBusy = false;
+    if (namedGroups && namedGroups.length) {
+      createLessonsOwnedNamePlans[documentEntry.id] = {
+        signature: planSignature,
+        groups: namedGroups,
+        usedFallback: !!usedFallback
+      };
+      curriculumApplyOwnedNamesToStoredParts(documentEntry, namedGroups, !!usedFallback);
+    }
+    setCreateLessonsStatus(usedFallback
+      ? 'AI naming was not available. Neutral course-owned names are shown; rename them after creation if needed.'
+      : 'Original course-owned names are ready. Review them, then create.');
+    if (typeof onReady === 'function') onReady(namedGroups, !!usedFallback, errorText || '');
+    else renderCreateLessonsPanel();
+  }
+  curriculumRequestOwnedNames(documentEntry, sourceGroups, finishNaming);
+}
+
+function appendCreateLessonsLog(lineText) {
+  if (!lineText) return;
+  createLessonsLogs.push('[' + new Date().toLocaleTimeString() + '] ' + lineText);
+  if (createLessonsLogs.length > 1000) createLessonsLogs.splice(0, createLessonsLogs.length - 1000);
+  var logElement = el('create-lessons-log');
+  if (logElement) {
+    logElement.textContent = createLessonsLogs.join('\n');
+    logElement.scrollTop = logElement.scrollHeight;
+  }
+  // The creation log is shown in #create-lessons-log.
+  // Do not mirror every line into the browser console.
+}
+
+function setCreateLessonsStatus(messageText) {
+  var statusElement = el('create-lessons-status');
+  if (statusElement) statusElement.textContent = messageText;
+}
+
+function setCreateLessonsBusy(isBusy) {
+  createLessonsProcessBusy = !!isBusy;
+  var headerButton = el('btn-create-lessons');
+  var runButton = el('btn-create-lessons-run');
+  var renameButton = el('btn-create-lessons-rename');
+  var closeButton = el('btn-create-lessons-close');
+  var documentSelect = el('create-lessons-document');
+  if (headerButton) headerButton.disabled = !!isBusy;
+  if (runButton) {
+    runButton.disabled = !!isBusy;
+    runButton.textContent = isBusy ? '🏗 Creating...' : '🏗 Create chapters & lessons';
+  }
+  if (renameButton) renameButton.disabled = !!isBusy;
+  if (closeButton) closeButton.disabled = !!isBusy;
+  if (documentSelect) documentSelect.disabled = !!isBusy;
+}
+
+function openCreateLessonsPanel(documentId) {
+  if (createLessonsProcessBusy) return;
+  var documentsWithParts = referenceDocumentsWithParts();
+  if (!documentsWithParts.length) {
+    tool.notify('Split at least one reference document first, then create its chapters and lessons.', 'info');
+    return;
+  }
+  var selectedDocument = null;
+  for (var documentIndex = 0; documentIndex < documentsWithParts.length; documentIndex++) {
+    if (documentsWithParts[documentIndex].id === documentId) { selectedDocument = documentsWithParts[documentIndex]; break; }
+  }
+  if (!selectedDocument) selectedDocument = documentsWithParts[0];
+  createLessonsPanelDocumentId = selectedDocument.id;
+  createLessonsLogs = [];
+  var logElement = el('create-lessons-log');
+  if (logElement) logElement.textContent = 'No run yet.';
+  renderCreateLessonsPanel();
+  ensureCreateLessonsOwnedNames(selectedDocument, function() { renderCreateLessonsPanel(); });
+  var cardElement = el('create-lessons-card');
+  if (cardElement) {
+    cardElement.hidden = false;
+    try { cardElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (scrollError) { /* ignore */ }
+  }
+}
+
+function closeCreateLessonsPanel() {
+  if (createLessonsProcessBusy) return;
+  var cardElement = el('create-lessons-card');
+  if (cardElement) cardElement.hidden = true;
+}
+
+/** Paint the dedicated create-lessons process: document picker + structure preview. */
+function renderCreateLessonsPanel() {
+  var documentSelect = el('create-lessons-document');
+  var previewElement = el('create-lessons-preview');
+  var runButton = el('btn-create-lessons-run');
+  if (!documentSelect || !previewElement) return;
+  var documentsWithParts = referenceDocumentsWithParts();
+  var selectHtml = '';
+  for (var documentIndex = 0; documentIndex < documentsWithParts.length; documentIndex++) {
+    var selectDocument = documentsWithParts[documentIndex];
+    selectHtml += '<option value="' + esc(selectDocument.id) + '">' +
+      esc(referenceDocumentDisplayName(selectDocument)) + ' · ' + (selectDocument.parts || []).length + ' part(s)</option>';
+  }
+  documentSelect.innerHTML = selectHtml;
+  var documentEntry = findMainDocumentById(createLessonsPanelDocumentId);
+  if (!documentEntry && documentsWithParts.length) {
+    documentEntry = documentsWithParts[0];
+    createLessonsPanelDocumentId = documentEntry.id;
+  }
+  if (documentEntry) documentSelect.value = documentEntry.id;
+  if (!documentEntry) {
+    previewElement.innerHTML = '<div class="callout">No document with split parts yet. Split a document first.</div>';
+    if (runButton) runButton.disabled = true;
+    return;
+  }
+  var partProposals = curriculumPartsFromReferenceDocument(documentEntry);
+  var ownedPlan = getCreateLessonsOwnedPlan(documentEntry);
+  var chapterGroups = ownedPlan
+    ? ownedPlan.groups
+    : curriculumBuildChapterGroupsFromParts(documentEntry, partProposals, false);
+  var namesReady = !!ownedPlan;
+  var lessonCount = 0;
+  var missingLabelCount = 0;
+  for (var proposalIndex = 0; proposalIndex < partProposals.length; proposalIndex++) {
+    if (!partProposals[proposalIndex].chapterTitle || !partProposals[proposalIndex].lessonTitle) missingLabelCount++;
+  }
+  for (var chapterIndex = 0; chapterIndex < chapterGroups.length; chapterIndex++) {
+    lessonCount += chapterGroups[chapterIndex].lessonGroups.length;
+  }
+  var summaryHtml = '<div class="create-lessons-summary">' +
+    '<span class="auto-split-chip">' + partProposals.length + ' part(s)</span>' +
+    '<span class="auto-split-chip">📖 ' + chapterGroups.length + ' chapter(s)</span>' +
+    '<span class="auto-split-chip">📚 ' + lessonCount + ' lesson(s)</span>' +
+    (namesReady ? '<span class="auto-split-chip ready">✨ owned names ready</span>' : '') +
+    '</div>';
+  var nameNoteHtml = '';
+  if (createLessonsNamingBusy) {
+    nameNoteHtml = '<div class="create-lessons-name-note">✨ Writing original course-owned chapter and lesson names...</div>';
+  } else if (ownedPlan && ownedPlan.usedFallback) {
+    nameNoteHtml = '<div class="create-lessons-name-note is-warning">The AI naming channel was not available. Neutral course-owned names are shown; you can rename them after creation or press ✨ Regenerate owned names.</div>';
+  } else if (ownedPlan) {
+    nameNoteHtml = '<div class="create-lessons-name-note is-ready">✨ Chapter and lesson names are rewritten for this curriculum; they do not copy the reference labels.</div>';
+  } else {
+    nameNoteHtml = '<div class="create-lessons-name-note">Preparing original course-owned names...</div>';
+  }
+  var warningHtml = missingLabelCount
+    ? '<div class="callout warn create-lessons-warning">' + missingLabelCount +
+      ' part(s) have no saved source chapter/lesson label. Their owned names use the fallback labels. Re-run Auto-split to capture printed chapter/lesson titles for new parts.</div>'
+    : '';
+  var previewHtml = '<div class="create-lessons-preview">';
+  for (var groupIndex = 0; groupIndex < chapterGroups.length; groupIndex++) {
+    var chapterGroup = chapterGroups[groupIndex];
+    var previewChapterTitle = curriculumResolveDocumentSectionTitle(chapterGroup.title, documentEntry);
+    var existingSection = curriculumFindRootSectionByTitle(previewChapterTitle);
+    var previewSourceSection = (!existingSection && chapterGroup.sourceTitle &&
+      curriculumTitlesDiffer(chapterGroup.sourceTitle, chapterGroup.title))
+      ? curriculumFindRootSectionByTitle(chapterGroup.sourceTitle) : null;
+    var previewWillRenameSection = !!previewSourceSection &&
+      curriculumNodeCanBeAdoptedByDocument(previewSourceSection, documentEntry);
+    previewHtml += '<section class="create-lessons-chapter">' +
+      '<header title="Reference label: ' + esc(chapterGroup.sourceTitle || '') + '">' +
+      '<strong>📖 ' + esc(previewChapterTitle) + '</strong>' +
+      '<span>' + (existingSection ? 'section exists' : previewWillRenameSection ? 'source chapter exists - will be renamed' : 'new section') + '</span></header>';
+    for (var lessonIndex = 0; lessonIndex < chapterGroup.lessonGroups.length; lessonIndex++) {
+      var lessonGroup = chapterGroup.lessonGroups[lessonIndex];
+      var previewLessonTitle = existingSection
+        ? curriculumResolveDocumentLessonTitle(existingSection, lessonGroup.title, documentEntry)
+        : lessonGroup.title;
+      var previewLessonLookupSection = existingSection || previewSourceSection;
+      var existingLesson = existingSection ? curriculumFindLessonByTitle(existingSection, previewLessonTitle) : null;
+      var previewSourceLesson = (!existingLesson && previewLessonLookupSection && lessonGroup.sourceTitle &&
+        curriculumTitlesDiffer(lessonGroup.sourceTitle, previewLessonTitle))
+        ? curriculumFindLessonByTitle(previewLessonLookupSection, lessonGroup.sourceTitle) : null;
+      var previewWillRenameLesson = !!previewSourceLesson &&
+        curriculumNodeCanBeAdoptedByDocument(previewSourceLesson, documentEntry);
+      previewHtml += '<div class="create-lessons-lesson">' +
+        '<div class="create-lessons-lesson-head" title="Reference label: ' + esc(lessonGroup.sourceTitle || '') + '">' +
+        '<strong>📚 ' + esc(previewLessonTitle) + '</strong>' +
+        '<span>' + (existingLesson ? 'lesson exists - files will be added' : previewWillRenameLesson ? 'source lesson exists - will be renamed' : 'new lesson') + '</span></div>' +
+        '<ul class="create-lessons-part-list">';
+      for (var partIndex = 0; partIndex < lessonGroup.parts.length; partIndex++) {
+        var part = lessonGroup.parts[partIndex];
+        previewHtml += '<li>pages ' + part.first + '-' + part.last + ' · ' + esc(part.title || '') + '</li>';
+      }
+      previewHtml += '</ul></div>';
+    }
+    previewHtml += '</section>';
+  }
+  if (!chapterGroups.length) previewHtml += '<div class="create-lessons-name-note">No part can be mapped to a lesson.</div>';
+  previewHtml += '</div>';
+  previewElement.innerHTML = summaryHtml + nameNoteHtml + warningHtml + previewHtml;
+  if (runButton) runButton.disabled = createLessonsProcessBusy || createLessonsNamingBusy || !partProposals.length || !namesReady;
+  var renameButton = el('btn-create-lessons-rename');
+  if (renameButton) renameButton.disabled = createLessonsProcessBusy || createLessonsNamingBusy || !partProposals.length;
+}
+
+function runCreateLessonsFromReferenceDocument() {
+  if (createLessonsProcessBusy || createLessonsNamingBusy) return;
+  var documentEntry = findMainDocumentById(createLessonsPanelDocumentId);
+  if (!documentEntry) { tool.notify('Choose a reference document first.', 'warning'); return; }
+  var partProposals = curriculumPartsFromReferenceDocument(documentEntry);
+  if (!partProposals.length) { tool.notify('This document has no split part files yet.', 'warning'); return; }
+  var ownedPlan = getCreateLessonsOwnedPlan(documentEntry);
+  if (!ownedPlan) {
+    setCreateLessonsStatus('Preparing original course-owned names before creating...');
+    ensureCreateLessonsOwnedNames(documentEntry, function(namedGroups) {
+      if (namedGroups && namedGroups.length) runCreateLessonsFromReferenceDocument();
+      else tool.notify('The original chapter and lesson names could not be prepared.', 'warning');
+    });
+    return;
+  }
+  createLessonsLogs = [];
+  appendCreateLessonsLog('[RUN] create chapters and lessons for "' + referenceDocumentDisplayName(documentEntry) + '"');
+  appendCreateLessonsLog('[NAMES] ' + ownedPlan.groups.length + ' owned chapter name(s) and ' +
+    ownedPlan.groups.reduce(function(total, group) { return total + group.lessonGroups.length; }, 0) + ' owned lesson name(s).');
+  setCreateLessonsStatus('Creating chapters and lessons from the stored part files...');
+  createCurriculumFromPartProposals(documentEntry, partProposals, ownedPlan.groups, function(createResult) {
+    if (createResult && createResult.error) {
+      tool.notify(createResult.error, 'warning');
+      return;
+    }
+    if (createResult && createResult.created) {
+      tool.notify('Chapters and lessons created; the split part files are linked to their lessons.', 'success');
+      return;
+    }
+    tool.notify('The chapter/lesson structure could not be completed. Review the creation log.', 'warning');
+  });
+}
+
+function regenerateCreateLessonsOwnedNames() {
+  if (createLessonsProcessBusy || createLessonsNamingBusy) return;
+  var documentEntry = findMainDocumentById(createLessonsPanelDocumentId);
+  if (!documentEntry) return;
+  delete createLessonsOwnedNamePlans[documentEntry.id];
+  createLessonsNamingToken++;
+  createLessonsNamingBusy = false;
+  renderCreateLessonsPanel();
+  setCreateLessonsStatus('Writing fresh original course-owned chapter and lesson names...');
+  ensureCreateLessonsOwnedNames(documentEntry, function() { renderCreateLessonsPanel(); }, true);
+}
+
+function autoSplitApprovePlan() {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var selectedParts = autoSplitIncludedPendingParts(autoSplitRun.currentPlan);
+  if (!selectedParts.length) {
+    tool.notify('Select at least one part, or use Approve all.', 'warning');
+    return;
+  }
+  autoSplitApproveParts(selectedParts);
+}
+
+function autoSplitApproveAllParts() {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var includedPendingParts = autoSplitIncludedPendingParts(autoSplitRun.currentPlan);
+  if (!includedPendingParts.length) {
+    tool.notify('No pending part is ticked. Tick at least one part, or use Not a lesson for pages that are not lessons.', 'warning');
+    return;
+  }
+  autoSplitApproveParts(includedPendingParts);
+}
+
+function autoSplitApprovePart(partIndex) {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var part = autoSplitRun.currentPlan.parts[partIndex];
+  if (!part || part.approved) return;
+  autoSplitApproveParts([part]);
+}
+
+function autoSplitApproveParts(partsToApprove) {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var plan = autoSplitRun.currentPlan;
+  var documentEntry = autoSplitRun.currentDocument;
+  if (!documentEntry || !partsToApprove || !partsToApprove.length) return;
+  var pageRanges = [];
+  for (var rangeIndex = 0; rangeIndex < partsToApprove.length; rangeIndex++) {
+    var proposedRangePart = partsToApprove[rangeIndex];
+    var pageRange = {
+      first: proposedRangePart.first,
+      last: proposedRangePart.last,
+      chapterTitle: proposedRangePart.chapterTitle || '',
+      lessonTitle: proposedRangePart.lessonTitle || '',
+      lessonHeading: proposedRangePart.lessonHeading || ''
+    };
+    copySplitGroupMetadata(proposedRangePart, pageRange);
+    pageRanges.push(pageRange);
+  }
+  plan.splitError = '';
+  plan.uploading = true;
+  autoSplitRun.busy = true;
+  autoSplitRun.awaitingReview = true;
+  autoSplitRun.progress = { phase: 'preparing', index: 0, total: pageRanges.length, first: 0, last: 0 };
+  autoSplitRenderReview(plan);
+  autoSplitUpdateControls();
+  autoSplitSetStatus('Creating ' + pageRanges.length + ' selected part(s) for ' + referenceDocumentDisplayName(documentEntry) + ' ...');
+  autoSplitAppendRunLog('[SPLIT] user approved ' + pageRanges.length + ' part(s) for ' + referenceDocumentDisplayName(documentEntry) + ': ' +
+    pageRanges.map(function(range) { return range.first + '-' + range.last; }).join(', '));
+  splitAndUploadReferenceParts(documentEntry, pageRanges, function(progress) {
+    autoSplitSetProgress(progress);
+    autoSplitSetStatus(autoSplitProgressText(progress) + ' ...');
+    autoSplitAppendRunLog('[' + (progress.phase === 'split' ? 'SPLIT' : 'UPLOAD') + '] part ' +
+      progress.index + '/' + progress.total + ' pages ' + progress.first + '-' + progress.last);
+  }, function(uploadedPart) {
+    // Attribute each uploaded part immediately: the Used/Available counts must
+    // follow the real files, not the end of the whole batch.
+    appendUploadedPartsToReferenceEntry(documentEntry, [uploadedPart]);
+    refreshReferencePartCounts(documentEntry);
+  }, function(splitError, uploadedParts, uploadProblems) {
+    autoSplitRun.busy = false;
+    plan.uploading = false;
+    autoSplitRun.progress = null;
+    if (splitError || !uploadedParts.length) {
+      plan.splitError = splitError || uploadProblems[0] || 'No part was uploaded.';
+      autoSplitRun.awaitingReview = true;
+      autoSplitAppendRunLog('[ERROR] split failed: ' + plan.splitError);
+      if (autoSplitRun.stopRequested) { autoSplitFinishRun('stopped'); return; }
+      autoSplitSetStatus('Split failed. Review the error, then retry or finish the document.');
+      autoSplitRenderReview(plan);
+      autoSplitUpdateControls();
+      return;
+    }
+    appendUploadedPartsToReferenceEntry(documentEntry, uploadedParts);
+    var createdCount = 0;
+    for (var approvedIndex = 0; approvedIndex < partsToApprove.length; approvedIndex++) {
+      var proposedPart = partsToApprove[approvedIndex];
+      var uploadedPart = autoSplitFindUploadedPart(uploadedParts, proposedPart);
+      if (!uploadedPart) continue;
+      proposedPart.approved = true;
+      proposedPart.include = false;
+      proposedPart.createdPartId = uploadedPart.partId || '';
+      proposedPart.createdPartName = uploadedPart.name || '';
+      createdCount++;
+    }
+    var remainingPartsAfterApproval = autoSplitPendingReviewParts(plan);
+    documentEntry.pendingSplitPlan = remainingPartsAfterApproval.length
+      ? autoSplitSerializePendingPlan(plan, autoSplitRun.rules)
+      : null;
+    saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
+      renderMainDocumentsList();
+      // The splitter drawer keeps showing its own parts list and page grid:
+      // refresh them immediately so a created part is visible in Parts at once.
+      if (referenceSplitterDocumentId === documentEntry.id) {
         renderReferenceSplitterParts(documentEntry);
         renderReferencePageGrid(documentEntry);
-        renderMainDocumentsList();
         syncReferenceSplitterRangeInputs(documentEntry);
-        var doneText = '✅ ' + uploadedParts.length + ' part(s) uploaded to CMS storage.';
-        if (uploadProblems.length) doneText += ' ' + uploadProblems.length + ' part(s) failed: ' + uploadProblems[0];
-        setReferenceSplitterStatus(doneText, uploadProblems.length ? 'warn' : 'ok');
-        tool.notify(uploadedParts.length + ' reference part(s) ready. Tick them and send them to lessons.', 'success');
-        setReferenceSplitStep('parts');
-        if (onUploaded) onUploaded(uploadedParts);
-      });
-    }
-    function uploadNextPart() {
-      if (uploadIndex >= splitResults.length) { finishSplit(); return; }
-      var splitResult = splitResults[uploadIndex];
-      uploadIndex++;
-      setReferenceSplitterStatus('⬆ Uploading part ' + uploadIndex + ' of ' + splitResults.length +
-        ' (pages ' + splitResult.first + '-' + splitResult.last + ')…', 'busy');
-      uploadSplitReferencePart(documentEntry, splitResult, function(uploadError, uploadedPart) {
-        if (uploadError || !uploadedPart) uploadProblems.push(uploadError || 'upload failed');
-        else uploadedParts.push(uploadedPart);
-        uploadNextPart();
-      });
-    }
-    uploadNextPart();
+        var splitterMetaElement = el('ref-split-meta');
+        if (splitterMetaElement) {
+          splitterMetaElement.textContent = (referenceSplitterPageCount ? '📄 ' + referenceSplitterPageCount + ' page(s)' : '📄 page count not available') +
+            ' · ✂️ ' + (documentEntry.parts || []).length + ' part(s)';
+        }
+      }
+      plan.splitError = uploadProblems.length ? 'Some parts could not be created: ' + uploadProblems[0] : '';
+      autoSplitAppendRunLog('[DONE] ' + referenceDocumentDisplayName(documentEntry) + ': ' + createdCount + ' part(s) created' +
+        (uploadProblems.length ? '; ' + uploadProblems.length + ' upload problem(s): ' + uploadProblems[0] : '') +
+        (savedEntry ? '' : '; the reference entry will retry on the next save'));
+      if (autoSplitRun.stopRequested) { autoSplitFinishRun('stopped'); return; }
+      var remainingParts = remainingPartsAfterApproval;
+      if (!remainingParts.length) {
+        autoSplitRun.completed.push({
+          name: referenceDocumentDisplayName(documentEntry),
+          parts: plan.parts.length,
+          problems: uploadProblems.length
+        });
+        autoSplitRun.currentPlan = null;
+        autoSplitRun.awaitingReview = false;
+        autoSplitSetStatus('All ' + plan.parts.length + ' part(s) created for ' +
+          referenceDocumentDisplayName(documentEntry) + '. Use 🏗 Create lessons to build the chapter and lesson structure.');
+        if (autoSplitRun.stopRequested) { autoSplitFinishRun('stopped'); return; }
+        if (autoSplitRun.paused) {
+          autoSplitSetStatus('Paused after ' + referenceDocumentDisplayName(documentEntry) + '. Press Resume to continue.');
+          autoSplitUpdateControls();
+          return;
+        }
+        autoSplitProcessNextDocument();
+        return;
+      }
+      autoSplitRun.awaitingReview = true;
+      autoSplitSetStatus('Created ' + createdCount + ' part(s); ' + remainingParts.length +
+        ' still proposed. Approve more or finish the document.');
+      autoSplitRenderReview(plan);
+      autoSplitUpdateControls();
+    });
   });
+}
+
+function autoSplitSkipCurrentDocument() {
+  if (!autoSplitRun || !autoSplitRun.active) return;
+  if (autoSplitRun.busy) {
+    tool.notify('Wait for the current part upload to finish before finishing the document.', 'warning');
+    return;
+  }
+  var documentEntry = autoSplitRun.currentDocument;
+  var currentPlan = autoSplitRun.currentPlan;
+  var approvedCount = 0;
+  var remainingCount = 0;
+  if (currentPlan) {
+    for (var partIndex = 0; partIndex < currentPlan.parts.length; partIndex++) {
+      if (currentPlan.parts[partIndex].approved) approvedCount++;
+      else remainingCount++;
+    }
+  }
+  var skipReason = approvedCount
+    ? 'finished after creating ' + approvedCount + ' part(s); ' + remainingCount + ' remaining part(s) not created'
+    : 'skipped by the reviewer';
+  if (documentEntry) {
+    autoSplitRun.skipped.push({ name: referenceDocumentDisplayName(documentEntry), reason: skipReason });
+    autoSplitAppendRunLog('[SKIP] reviewer ' + referenceDocumentDisplayName(documentEntry) + ': ' + skipReason);
+    documentEntry.pendingSplitPlan = null;
+    saveReferenceEntryAfterChange(documentEntry, function() { renderMainDocumentsList(); });
+  }
+  autoSplitRun.awaitingReview = false;
+  autoSplitRun.currentPlan = null;
+  autoSplitRun.retryCurrent = false;
+  autoSplitSetStatus(approvedCount ? 'Document finished. Created parts are kept; the remaining parts were not created.' : 'Document skipped. Continuing...');
+  autoSplitProcessNextDocument();
+}
+
+function autoSplitTogglePause() {
+  if (!autoSplitRun || !autoSplitRun.active) return;
+  autoSplitRun.paused = !autoSplitRun.paused;
+  autoSplitAppendRunLog(autoSplitRun.paused ? '[RUN] pause requested' : '[RUN] resume requested');
+  autoSplitSetStatus(autoSplitRun.paused ? 'Paused after the current step. Press Resume to continue.' : 'Resuming...');
+  autoSplitUpdateControls();
+  if (!autoSplitRun.paused && !autoSplitRun.awaitingReview && !autoSplitRun.busy) autoSplitProcessNextDocument();
+}
+
+function autoSplitStopRun() {
+  if (!autoSplitRun || !autoSplitRun.active) return;
+  autoSplitRun.stopRequested = true;
+  autoSplitRun.awaitingReview = false;
+  autoSplitRun.currentPlan = null;
+  autoSplitAppendRunLog('[RUN] stop requested');
+  if (!autoSplitRun.busy) { autoSplitFinishRun('stopped'); return; }
+  autoSplitSetStatus('Stopping after the current step...');
+}
+
+function autoSplitFinishRun(reason) {
+  if (!autoSplitRun) return;
+  autoSplitRun.active = false;
+  autoSplitRun.paused = false;
+  autoSplitRun.awaitingReview = false;
+  autoSplitRun.currentPlan = null;
+  autoSplitRun.busy = false;
+  autoSplitRun.progress = null;
+  var messageText = reason === 'completed' ? 'Auto-split finished.' : 'Auto-split stopped.';
+  var detailText = reason === 'completed'
+    ? 'All documents in this run were processed.'
+    : 'Already created parts are kept; the remaining documents were not processed.';
+  autoSplitAppendRunLog('[RUN] ' + messageText + ' ' + detailText + ' Completed: ' + autoSplitRun.completed.length +
+    ', skipped: ' + autoSplitRun.skipped.length + '.');
+  autoSplitSetStatus(messageText + ' ' + detailText + ' Completed ' + autoSplitRun.completed.length +
+    ', skipped ' + autoSplitRun.skipped.length + '.');
+  autoSplitClearReviewPanels();
+  var reviewElement = el(autoSplitRun.reviewTargetId || 'auto-split-review');
+  if (reviewElement) {
+    reviewElement.innerHTML = '<div class="callout ' + (reason === 'completed' ? '' : 'warn') + '">' +
+      '<strong>' + esc(messageText) + '</strong><div>' + esc(detailText) + '</div>' +
+      '<div>Completed ' + autoSplitRun.completed.length + ' document(s), skipped ' + autoSplitRun.skipped.length + '.</div></div>';
+  }
+  autoSplitUpdateControls();
+}
+
+function autoSplitCopyLog() {
+  if (!autoSplitRun || !autoSplitRun.logs.length) { tool.notify('No Auto-split log yet.', 'info'); return; }
+  var logText = autoSplitRun.logs.join('\n');
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(logText).then(function() {
+      tool.notify('Auto-split log copied.', 'success');
+    }).catch(function() {
+      tool.notify('Could not copy the log. Select the log text and copy it manually.', 'warning');
+    });
+    return;
+  }
+  tool.notify('Clipboard is not available. Select the log text and copy it manually.', 'warning');
+}
+
+/* ═══════════════════════════════════════════
+   READ-ONLY SPLIT RESULTS AUDIT
+   A separate process after splitting. It never cuts, saves or deletes:
+   it only reads the stored parts and decides SUCCESS / FAIL per part,
+   per document and for the whole run. The result is a short report and a
+   CONTINUE / STOP_AND_RE_SPLIT decision that later automation can consume.
+   ═══════════════════════════════════════════ */
+
+var splitAuditRun = null;
+
+function splitAuditPlanForDocument(documentEntry) {
+  if (!documentEntry) return null;
+  // While the review is open, the live plan is newer than the debounced saved
+  // copy: a checkbox or Not a lesson change must be visible to the next audit.
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument &&
+      autoSplitRun.currentDocument.id === documentEntry.id && autoSplitRun.currentPlan) {
+    return autoSplitRun.currentPlan;
+  }
+  if (documentEntry.pendingSplitPlan) return documentEntry.pendingSplitPlan;
+  return null;
+}
+
+/** Proposed parts that are still waiting for approval. Approved parts that
+ *  already have a file are audited through documentEntry.parts instead. */
+function splitAuditProposedPlanParts(documentEntry) {
+  if (!documentEntry) return [];
+  var plan = splitAuditPlanForDocument(documentEntry);
+  var planParts = (plan && Array.isArray(plan.parts)) ? plan.parts : null;
+  if (!planParts || !planParts.length) return [];
+  var proposedParts = [];
+  for (var partIndex = 0; partIndex < planParts.length; partIndex++) {
+    var planPart = planParts[partIndex];
+    if (!planPart || planPart.include === false) continue;
+    if (planPart.approved && planPart.createdPartId) continue;
+    proposedParts.push(splitAuditBuildProposedPart(planPart, documentEntry, proposedParts.length));
+  }
+  return proposedParts;
+}
+
+function splitAuditBuildProposedPart(planPart, documentEntry, partIndex) {
+  var firstPage = parseInt(planPart.first !== undefined ? planPart.first : planPart.fromPage, 10) || 0;
+  var lastPage = parseInt(planPart.last !== undefined ? planPart.last : planPart.toPage, 10) || 0;
+  var proposedPart = {
+    partId: planPart.createdPartId || ('plan-' + documentEntry.id + '-' + (partIndex + 1)),
+    name: 'Proposed part ' + (planPart.partNumber || (partIndex + 1)) +
+      (planPart.lessonTitle ? ' · ' + planPart.lessonTitle : ''),
+    url: '',
+    sizeKb: 0,
+    fromPage: firstPage,
+    toPage: lastPage,
+    expectedPageCount: firstPage && lastPage && lastPage >= firstPage ? lastPage - firstPage + 1 : 0,
+    actualPageCount: 0,
+    status: 'SUCCESS',
+    decision: 'CONTINUE',
+    issues: [],
+    pendingApproval: true,
+    chapterTitle: planPart.chapterTitle || '',
+    lessonTitle: planPart.lessonTitle || '',
+    splitGroupId: String(planPart.splitGroupId || ''),
+    splitGroupFirst: parseInt(planPart.splitGroupFirst, 10) || 0,
+    splitGroupLast: parseInt(planPart.splitGroupLast, 10) || 0,
+    splitGroupPageCount: parseInt(planPart.splitGroupPageCount, 10) || 0,
+    splitGroupSplitPage: parseInt(planPart.splitGroupSplitPage, 10) || 0,
+    splitGroupIndex: parseInt(planPart.splitGroupIndex, 10) || 0,
+    splitGroupCount: parseInt(planPart.splitGroupCount, 10) || 0
+  };
+  return proposedPart;
+}
+
+function splitAuditIgnoredPagesForDocument(documentEntry) {
+  var plan = splitAuditPlanForDocument(documentEntry);
+  if (plan && Array.isArray(plan.ignoredPages)) return expandIgnoredPageEntriesToNumbers(plan.ignoredPages);
+  return normalizeIgnoredPageNumbers(documentEntry && documentEntry.ignoredPages);
+}
+
+/** Page ranges that a repair run must rebuild: failed proposed parts, a whole
+ *  incomplete split group, and pages no part covers. */
+function splitAuditRepairTargetsForDocument(documentReport) {
+  var targetPageSet = {};
+  var targetItems = [];
+  var splitGroupIds = {};
+  var failedParts = [];
+  var createdFailureCount = 0;
+  function addTargetPage(pageNumber, reasonText) {
+    if (!pageNumber || pageNumber < 1 || pageNumber > documentReport.pageCount) return;
+    if (targetPageSet[pageNumber]) return;
+    targetPageSet[pageNumber] = true;
+    targetItems.push({ page: pageNumber, reason: reasonText });
+  }
+  for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+    var part = documentReport.parts[partIndex];
+    if (!part || part.status !== 'FAIL') continue;
+    var issueText = splitAuditIssueText(part.issues);
+    failedParts.push({
+      name: part.name,
+      firstPage: part.fromPage,
+      lastPage: part.toPage,
+      pendingApproval: !!part.pendingApproval,
+      issues: issueText
+    });
+    if (!part.pendingApproval) {
+      createdFailureCount++;
+      continue;
+    }
+    var firstPage = part.fromPage;
+    var lastPage = part.toPage;
+    var reasonText = 'Failed part: ' + issueText;
+    if (part.splitGroupId && part.splitGroupFirst && part.splitGroupLast) {
+      firstPage = part.splitGroupFirst;
+      lastPage = part.splitGroupLast;
+      splitGroupIds[part.splitGroupId] = true;
+      reasonText = 'Failed split group: ' + issueText;
+    }
+    for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++) {
+      addTargetPage(pageNumber, reasonText);
+    }
+  }
+  for (var rangeIndex = 0; rangeIndex < documentReport.coverage.uncoveredRanges.length; rangeIndex++) {
+    var uncoveredRange = documentReport.coverage.uncoveredRanges[rangeIndex];
+    for (var uncoveredPage = uncoveredRange.first; uncoveredPage <= uncoveredRange.last; uncoveredPage++) {
+      addTargetPage(uncoveredPage, 'Page was not covered by any part.');
+    }
+  }
+  return {
+    pageSet: targetPageSet,
+    ranges: autoSplitGroupPageRanges(targetItems),
+    splitGroupIds: splitGroupIds,
+    failedParts: failedParts,
+    createdFailureCount: createdFailureCount
+  };
+}
+
+/** A compact, AI-ready record of what the audit found. The repair run receives
+ *  this automatically; the reviewer never has to copy the report. */
+function splitAuditBuildRepairContext(report, documentReport, repairMode, targets) {
+  var lines = [];
+  lines.push('Audit decision: ' + report.overallStatus + ' / ' + report.overallDecision);
+  lines.push('Document: ' + documentReport.documentName + ' (' + documentReport.pageCount + ' pages)');
+  for (var documentIssueIndex = 0; documentIssueIndex < documentReport.issues.length; documentIssueIndex++) {
+    var documentIssue = documentReport.issues[documentIssueIndex];
+    lines.push((documentIssue.severity === 'fail' ? 'FAIL: ' : 'WARN: ') + documentIssue.message);
+  }
+  for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+    var part = documentReport.parts[partIndex];
+    if (!part) continue;
+    if (part.status === 'FAIL') {
+      lines.push('FAIL part "' + part.name + '" pages ' + part.fromPage + '-' + part.toPage + ': ' +
+        splitAuditIssueText(part.issues));
+      continue;
+    }
+    var partWarnings = [];
+    for (var partIssueIndex = 0; partIssueIndex < part.issues.length; partIssueIndex++) {
+      if (part.issues[partIssueIndex].severity !== 'fail') partWarnings.push(part.issues[partIssueIndex].message);
+    }
+    if (partWarnings.length) {
+      lines.push('WARN part "' + part.name + '" pages ' + part.fromPage + '-' + part.toPage + ': ' +
+        partWarnings.join(' '));
+    }
+  }
+  if (documentReport.coverage.uncoveredRanges.length) {
+    lines.push('Uncovered pages: ' + splitAuditFormatRanges(documentReport.coverage.uncoveredRanges));
+  }
+  if (documentReport.coverage.ignoredPageCount) {
+    lines.push('Pages already ignored: ' + documentReport.coverage.ignoredPageCount);
+  }
+  if (repairMode === 'targeted' && targets) {
+    lines.push('Repair ranges: ' + splitAuditFormatRanges(targets.ranges));
+  }
+  return {
+    version: 1,
+    source: 'split-audit',
+    mode: repairMode === 'full' ? 'full' : 'targeted',
+    createdAt: new Date().toISOString(),
+    documentId: documentReport.documentId,
+    documentName: documentReport.documentName,
+    pageCount: documentReport.pageCount,
+    failedPartCount: targets ? targets.failedParts.length : 0,
+    createdFailureCount: targets ? targets.createdFailureCount : 0,
+    targetRanges: targets ? targets.ranges : [],
+    splitGroupIds: targets ? Object.keys(targets.splitGroupIds) : [],
+    summaryText: lines.join('\n').slice(0, 6000)
+  };
+}
+
+/** The single repair entry point in the audit report. One select chooses the
+ *  scope, one button starts it, and the findings travel with the run. */
+function splitAuditRepairFromReport(repairMode) {
+  var report = splitAuditRun ? splitAuditRun.report : null;
+  if (!report) { tool.notify('Run the audit first.', 'info'); return; }
+  if (splitAuditRun && splitAuditRun.running) { tool.notify('Wait for the audit to finish.', 'warning'); return; }
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.busy) {
+    tool.notify('Wait for the current Auto-split operation to finish before repairing.', 'warning');
+    return;
+  }
+  var documentReport = null;
+  for (var documentIndex = 0; documentIndex < report.documents.length; documentIndex++) {
+    if (report.documents[documentIndex].status === 'FAIL') {
+      documentReport = report.documents[documentIndex];
+      break;
+    }
+  }
+  if (!documentReport) { tool.notify('This report has no failing document to repair.', 'info'); return; }
+  var documentEntry = findMainDocumentById(documentReport.documentId);
+  if (!documentEntry) { tool.notify('The failing document is no longer available.', 'warning'); return; }
+  var targets = splitAuditRepairTargetsForDocument(documentReport);
+  var repairModeValue = repairMode === 'full' ? 'full' : 'targeted';
+  if (repairModeValue === 'targeted') {
+    if (targets.createdFailureCount) {
+      tool.notify('Targeted repair cannot change parts that already have files. Choose Whole document, or reset/repair those parts first.', 'warning');
+      return;
+    }
+    if (!targets.ranges.length) {
+      tool.notify('No failed or uncovered page range needs targeted repair.', 'info');
+      return;
+    }
+  }
+  var repairContext = splitAuditBuildRepairContext(report, documentReport, repairModeValue, targets);
+  var createdPartNote = targets.createdFailureCount
+    ? ' Parts that already have files are kept; use Reset first if they must be replaced.'
+    : '';
+  var confirmationText = repairModeValue === 'full'
+    ? 'Re-run Auto-split for the whole document with these audit findings sent to the AI? The new plan replaces the current proposed plan; parts that already have files are kept.' + createdPartNote
+    : 'Repair only the failed and uncovered ranges with these audit findings sent to the AI? Only proposed parts in those ranges are replaced; the rest of the plan is kept.';
+  sandboxConfirm(confirmationText, function() {
+    splitAuditClosePanel();
+    openReferenceSplitter(documentEntry.id);
+    if (repairModeValue === 'full') {
+      if (autoSplitRun && autoSplitRun.active) autoSplitFinishRun('stopped');
+      autoSplitStartRun([documentEntry], 'single', { repairContext: repairContext, repairMode: 'full' });
+      return;
+    }
+    autoSplitStartTargetedRepair(documentEntry, repairContext, targets);
+  }, repairModeValue === 'full' ? 'Re-run document' : 'Repair ranges');
+}
+
+function autoSplitRepairBasePlan(documentEntry) {
+  if (!documentEntry) return null;
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument &&
+      autoSplitRun.currentDocument.id === documentEntry.id && autoSplitRun.currentPlan) {
+    return autoSplitRun.currentPlan;
+  }
+  if (!documentEntry.pendingSplitPlan) return null;
+  return autoSplitRestorePlanFromStore(documentEntry.pendingSplitPlan, documentEntry);
+}
+
+function autoSplitRepairRangesFromPageSet(pageSet, reasonText) {
+  var pageItems = [];
+  var pageNumbers = Object.keys(pageSet || {}).map(function(pageKey) { return parseInt(pageKey, 10); })
+    .filter(function(pageNumber) { return pageNumber > 0; })
+    .sort(function(firstPage, secondPage) { return firstPage - secondPage; });
+  for (var pageIndex = 0; pageIndex < pageNumbers.length; pageIndex++) {
+    pageItems.push({ page: pageNumbers[pageIndex], reason: reasonText || 'repair page' });
+  }
+  return autoSplitGroupPageRanges(pageItems);
+}
+
+function autoSplitRepairPartCoversPage(part, pageNumber) {
+  return !!(part && part.first <= pageNumber && part.last >= pageNumber);
+}
+
+/** Split the plan into kept parts and pages that targeted repair must rebuild.
+ *  A failed split group is rebuilt as a whole; a single failed part is rebuilt
+ *  on its own. Created parts are never removed. */
+function autoSplitBuildRepairWork(plan, targets) {
+  var targetPageSet = {};
+  var targetPageNumbers = Object.keys(targets.pageSet || {});
+  for (var targetIndex = 0; targetIndex < targetPageNumbers.length; targetIndex++) {
+    targetPageSet[parseInt(targetPageNumbers[targetIndex], 10)] = true;
+  }
+  var keptParts = [];
+  var removedParts = [];
+  var unsafeCreatedParts = [];
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    if (!part) continue;
+    var inFailedGroup = !!(part.splitGroupId && targets.splitGroupIds[part.splitGroupId]);
+    var overlapsTarget = false;
+    for (var pageNumber = part.first; pageNumber <= part.last; pageNumber++) {
+      if (targetPageSet[pageNumber]) { overlapsTarget = true; break; }
+    }
+    if (part.approved || part.createdPartId) {
+      if (inFailedGroup || overlapsTarget) unsafeCreatedParts.push(part);
+      keptParts.push(part);
+      continue;
+    }
+    if (inFailedGroup || overlapsTarget) removedParts.push(part);
+    else keptParts.push(part);
+  }
+  var keptPageSet = {};
+  for (var keptIndex = 0; keptIndex < keptParts.length; keptIndex++) {
+    for (var keptPage = keptParts[keptIndex].first; keptPage <= keptParts[keptIndex].last; keptPage++) {
+      keptPageSet[keptPage] = true;
+    }
+  }
+  var repairPageSet = {};
+  for (var targetPageIndex = 0; targetPageIndex < targetPageNumbers.length; targetPageIndex++) {
+    var targetPage = parseInt(targetPageNumbers[targetPageIndex], 10);
+    if (!keptPageSet[targetPage]) repairPageSet[targetPage] = true;
+  }
+  return {
+    keptParts: keptParts,
+    removedParts: removedParts,
+    unsafeCreatedParts: unsafeCreatedParts,
+    keptPageSet: keptPageSet,
+    repairPageSet: repairPageSet
+  };
+}
+
+function autoSplitStartRepairRun(documentEntry, plan, repairContext) {
+  var rules = resolveAutoSplitRules();
+  var reuseCurrentRun = !!(autoSplitRun && autoSplitRun.active && autoSplitRun.scope === 'single' &&
+    autoSplitRun.currentDocument && autoSplitRun.currentDocument.id === documentEntry.id);
+  if (!reuseCurrentRun) {
+    if (autoSplitRun && autoSplitRun.active) autoSplitFinishRun('stopped');
+    autoSplitRun = {
+      active: true,
+      paused: false,
+      stopRequested: false,
+      scope: 'single',
+      queue: [documentEntry],
+      index: 1,
+      currentDocument: documentEntry,
+      currentPlan: plan,
+      awaitingReview: true,
+      retryCurrent: false,
+      busy: true,
+      logs: (plan.logLines || []).slice(),
+      completed: [],
+      skipped: [],
+      lastError: '',
+      repairContext: repairContext,
+      repairMode: 'targeted',
+      rules: rules,
+      logTargetId: 'ref-split-auto-log',
+      reviewTargetId: 'ref-split-auto-review',
+      statusTargetId: 'ref-split-auto-status'
+    };
+  } else {
+    autoSplitRun.currentPlan = plan;
+    autoSplitRun.awaitingReview = true;
+    autoSplitRun.busy = true;
+    autoSplitRun.stopRequested = false;
+    autoSplitRun.repairContext = repairContext;
+    autoSplitRun.repairMode = 'targeted';
+  }
+  autoSplitShowPanel();
+  autoSplitRenderReview(plan);
+  autoSplitUpdateControls();
+  autoSplitAppendRunLog('[REPAIR] targeted repair started with ' + repairContext.targetRanges.length +
+    ' range(s) from the audit.');
+}
+
+function autoSplitRepairFallbackRanges(pageSet, rules) {
+  var pageNumbers = Object.keys(pageSet || {}).map(function(pageKey) { return parseInt(pageKey, 10); })
+    .filter(function(pageNumber) { return pageNumber > 0; })
+    .sort(function(firstPage, secondPage) { return firstPage - secondPage; });
+  var grouped = [];
+  var currentRange = null;
+  for (var pageIndex = 0; pageIndex < pageNumbers.length; pageIndex++) {
+    var pageNumber = pageNumbers[pageIndex];
+    if (currentRange && pageNumber === currentRange.last + 1) { currentRange.last = pageNumber; continue; }
+    currentRange = { first: pageNumber, last: pageNumber };
+    grouped.push(currentRange);
+  }
+  var maximumPages = parseInt(rules.recommendedMaxPagesPerPart, 10) || parseInt(rules.maxPagesPerPart, 10) || 12;
+  var minimumPages = parseInt(rules.recommendedMinPagesPerPart, 10) || parseInt(rules.minPagesPerPart, 10) || 1;
+  var repairRanges = [];
+  for (var groupIndex = 0; groupIndex < grouped.length; groupIndex++) {
+    var groupRange = grouped[groupIndex];
+    var pageCount = groupRange.last - groupRange.first + 1;
+    var pieceCount = Math.max(1, Math.ceil(pageCount / maximumPages));
+    var pieceSize = Math.max(minimumPages, Math.ceil(pageCount / pieceCount));
+    for (var firstPage = groupRange.first; firstPage <= groupRange.last; firstPage += pieceSize) {
+      repairRanges.push({ first: firstPage, last: Math.min(groupRange.last, firstPage + pieceSize - 1) });
+    }
+  }
+  return repairRanges;
+}
+
+function autoSplitBuildRepairProposalPart(firstPage, lastPage, pageTextsByPage, rules, reasonText) {
+  var firstPageText = pageTextsByPage[firstPage] || '';
+  var headingText = autoSplitHeadingCandidate(firstPageText) || '';
+  var fallbackTitle = headingText || ('Repair pages ' + firstPage + '-' + lastPage);
+  return {
+    partNumber: 0,
+    first: firstPage,
+    last: lastPage,
+    pageCount: lastPage - firstPage + 1,
+    title: fallbackTitle,
+    lessonId: '',
+    lessonTitle: headingText,
+    lessonHeading: headingText,
+    chapterTitle: '',
+    chapterStart: false,
+    chapterStartTitle: '',
+    chapterTitles: [],
+    boundaryScore: 0.5,
+    partQualityScore: 0.5,
+    alignmentScore: 0.5,
+    confidenceScore: 0.5,
+    reviewRequired: true,
+    reviewReasons: ['created by audit repair'],
+    include: true,
+    recommendation: String(reasonText || 'Audit repair proposal: review the page range and lesson title.'),
+    splitGroupId: '',
+    splitGroupFirst: 0,
+    splitGroupLast: 0,
+    splitGroupPageCount: 0,
+    splitGroupSplitPage: 0,
+    splitGroupIndex: 0,
+    splitGroupCount: 0,
+    repairProposal: true,
+    repairReason: String(reasonText || '')
+  };
+}
+
+function autoSplitRangeIsInsidePageSet(firstPage, lastPage, pageSet) {
+  if (!firstPage || !lastPage || lastPage < firstPage) return false;
+  for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++) {
+    if (!pageSet[pageNumber]) return false;
+  }
+  return true;
+}
+
+function autoSplitTargetedRepairPrompt(documentEntry, plan, repairContext, repairRanges, pageTextsByPage, rules) {
+  var planLines = [];
+  for (var partIndex = 0; partIndex < plan.parts.length; partIndex++) {
+    var part = plan.parts[partIndex];
+    planLines.push('- pages ' + part.first + '-' + part.last + ' | ' + (part.lessonTitle || part.title || 'untitled'));
+  }
+  var rangeLines = [];
+  for (var rangeIndex = 0; rangeIndex < repairRanges.length; rangeIndex++) {
+    rangeLines.push('- pages ' + repairRanges[rangeIndex].first + '-' + repairRanges[rangeIndex].last);
+  }
+  var pageLines = [];
+  var pageNumbers = Object.keys(pageTextsByPage).map(function(pageKey) { return parseInt(pageKey, 10); })
+    .filter(function(pageNumber) { return !!pageNumber; })
+    .sort(function(firstPage, secondPage) { return firstPage - secondPage; });
+  for (var pageIndex = 0; pageIndex < pageNumbers.length; pageIndex++) {
+    var pageNumber = pageNumbers[pageIndex];
+    pageLines.push('--- PAGE ' + pageNumber + ' ---\n' + autoSplitPageSummary(pageTextsByPage[pageNumber] || '', 900));
+  }
+  return 'You are repairing only the failed page ranges of a school textbook split plan.\n\n' +
+    'AUDIT FINDINGS (the previous plan failed these checks):\n' +
+    String(repairContext.summaryText || '').slice(0, 5000) + '\n\n' +
+    'CURRENT PLAN (for context; do not return these pages unless they are inside a repair range):\n' +
+    (planLines.length ? planLines.join('\n') : '(no parts)') + '\n\n' +
+    'REPAIR RANGES (only these pages may be returned):\n' + rangeLines.join('\n') + '\n\n' +
+    'RULES:\n' +
+    '- Return only replacement parts inside the repair ranges; never return a page outside them.\n' +
+    '- Cover every repair page exactly once, either in one part or in ignoredPages.\n' +
+    '- Front matter, cover, copyright, TOC, preface, how-to-read, blank, answer key, glossary, index and appendix pages are not lessons: put them in ignoredPages with a short reason.\n' +
+    '- Split at a safe printed heading. Keep a table, figure or exercise block whole when breaking it would damage it.\n' +
+    '- Parts should be ' + (rules.recommendedMinPagesPerPart || rules.minPagesPerPart) + '-' +
+      (rules.recommendedMaxPagesPerPart || rules.maxPagesPerPart) + ' pages when the range allows it.\n' +
+    '- Use the printed chapter and lesson heading when visible. Do not invent a title.\n' +
+    '- Do not return split-group metadata; this repair does not create sub-split groups.\n\n' +
+    'Return ONLY this JSON, no markdown:\n' +
+    '{"parts":[{"first":1,"last":8,"title":"...","lessonTitle":"...","chapterTitle":"...","reason":"..."}],"ignoredPages":[{"first":1,"last":2,"reason":"cover and contents"}]}\n\n' +
+    'PAGES TO REPAIR:\n' + pageLines.join('\n\n');
+}
+
+function autoSplitParseTargetedRepairResponse(rawResponse) {
+  var responseText = String(rawResponse || '').trim()
+    .replace(/^```(?:json)?\s*\n?/i, '')
+    .replace(/\n?```\s*$/i, '');
+  var objectMatch = responseText.match(/\{[\s\S]*\}/);
+  if (!objectMatch) return { parts: [], ignoredPages: [], error: 'AI response did not contain a JSON object.' };
+  var parsed = null;
+  try { parsed = JSON.parse(objectMatch[0]); } catch (parseError) {
+    return { parts: [], ignoredPages: [], error: 'AI JSON could not be parsed: ' + (parseError && parseError.message ? parseError.message : parseError) };
+  }
+  var parsedParts = Array.isArray(parsed.parts) ? parsed.parts : (Array.isArray(parsed.ranges) ? parsed.ranges : []);
+  var parsedIgnored = Array.isArray(parsed.ignoredPages) ? parsed.ignoredPages : (Array.isArray(parsed.ignored) ? parsed.ignored : []);
+  return { parts: parsedParts, ignoredPages: parsedIgnored, error: '' };
+}
+
+function autoSplitRequestTargetedRepair(promptText, onDone) {
+  if (!tool || typeof tool.requestAI !== 'function') {
+    onDone(null, 'The AI channel is not available.');
+    return;
+  }
+  try {
+    tool.requestAI(promptText, null, function(aiError, aiResult) {
+      var rawText = (typeof studioAiResultText === 'function') ? studioAiResultText(aiResult) : '';
+      if (aiError && !rawText) {
+        onDone(null, describeAiChannelFailure ? describeAiChannelFailure(aiError) : String(aiError || 'AI request failed'));
+        return;
+      }
+      var parsed = autoSplitParseTargetedRepairResponse(rawText);
+      if (parsed.error) { onDone(null, parsed.error); return; }
+      onDone(parsed, '');
+    });
+  } catch (requestError) {
+    onDone(null, String(requestError && requestError.message ? requestError.message : requestError));
+  }
+}
+
+function autoSplitBuildTargetedRepairPlan(documentEntry, plan, work, repairContext, repairPageSet, parsed, pageTextsByPage, rules, aiError) {
+  var repairRanges = autoSplitRepairRangesFromPageSet(repairPageSet, 'repair page');
+  var newParts = [];
+  var coveredByNewParts = {};
+  var parsedParts = (parsed && Array.isArray(parsed.parts)) ? parsed.parts : [];
+  for (var parsedIndex = 0; parsedIndex < parsedParts.length; parsedIndex++) {
+    var rawPart = parsedParts[parsedIndex] || {};
+    var firstPage = parseInt(rawPart.first !== undefined ? rawPart.first : rawPart.fromPage, 10) || 0;
+    var lastPage = parseInt(rawPart.last !== undefined ? rawPart.last : rawPart.toPage, 10) || 0;
+    if (!autoSplitRangeIsInsidePageSet(firstPage, lastPage, repairPageSet)) continue;
+    var overlapsAccepted = false;
+    for (var pageNumber = firstPage; pageNumber <= lastPage; pageNumber++) {
+      if (coveredByNewParts[pageNumber]) { overlapsAccepted = true; break; }
+    }
+    if (overlapsAccepted) continue;
+    var proposedPart = autoSplitBuildRepairProposalPart(firstPage, lastPage, pageTextsByPage, rules,
+      rawPart.reason || 'Audit repair proposal from AI.');
+    var proposedTitle = String(rawPart.title || rawPart.lessonTitle || '').trim();
+    if (proposedTitle) {
+      proposedPart.title = proposedTitle;
+      proposedPart.lessonTitle = String(rawPart.lessonTitle || proposedTitle).trim();
+      proposedPart.lessonHeading = proposedPart.lessonTitle;
+    }
+    proposedPart.chapterTitle = String(rawPart.chapterTitle || '').trim();
+    newParts.push(proposedPart);
+    for (var coveredPage = firstPage; coveredPage <= lastPage; coveredPage++) coveredByNewParts[coveredPage] = true;
+  }
+  var ignoredPageItems = autoSplitPageItemsFromRanges(plan.ignoredPages, 'ignored page');
+  var parsedIgnored = (parsed && Array.isArray(parsed.ignoredPages)) ? parsed.ignoredPages : [];
+  for (var ignoredIndex = 0; ignoredIndex < parsedIgnored.length; ignoredIndex++) {
+    var ignoredEntry = parsedIgnored[ignoredIndex] || {};
+    var ignoredFirst = parseInt(ignoredEntry.first !== undefined ? ignoredEntry.first : ignoredEntry.fromPage, 10) || 0;
+    var ignoredLast = parseInt(ignoredEntry.last !== undefined ? ignoredEntry.last : ignoredEntry.toPage, 10) || ignoredFirst;
+    if (!ignoredFirst || ignoredLast < ignoredFirst) continue;
+    if (!autoSplitRangeIsInsidePageSet(ignoredFirst, ignoredLast, repairPageSet)) continue;
+    for (var ignoredPage = ignoredFirst; ignoredPage <= ignoredLast; ignoredPage++) {
+      if (!coveredByNewParts[ignoredPage]) {
+        ignoredPageItems.push({ page: ignoredPage, reason: String(ignoredEntry.reason || 'Not lesson content') });
+      }
+    }
+  }
+  var ignoredPageSet = {};
+  for (var ignoredItemIndex = 0; ignoredItemIndex < ignoredPageItems.length; ignoredItemIndex++) {
+    ignoredPageSet[ignoredPageItems[ignoredItemIndex].page] = true;
+  }
+  var missingPageSet = {};
+  var repairPageNumbers = Object.keys(repairPageSet).map(function(pageKey) { return parseInt(pageKey, 10); });
+  for (var repairIndex = 0; repairIndex < repairPageNumbers.length; repairIndex++) {
+    var repairPageNumber = repairPageNumbers[repairIndex];
+    if (!coveredByNewParts[repairPageNumber] && !ignoredPageSet[repairPageNumber]) missingPageSet[repairPageNumber] = true;
+  }
+  var fallbackRanges = autoSplitRepairFallbackRanges(missingPageSet, rules);
+  var fallbackUsed = fallbackRanges.length > 0;
+  for (var fallbackIndex = 0; fallbackIndex < fallbackRanges.length; fallbackIndex++) {
+    var fallbackRange = fallbackRanges[fallbackIndex];
+    newParts.push(autoSplitBuildRepairProposalPart(fallbackRange.first, fallbackRange.last, pageTextsByPage, rules,
+      'Safe fallback for a page range the AI did not cover.'));
+    for (var fallbackPage = fallbackRange.first; fallbackPage <= fallbackRange.last; fallbackPage++) {
+      coveredByNewParts[fallbackPage] = true;
+    }
+  }
+  var mergedParts = work.keptParts.concat(newParts);
+  mergedParts.sort(function(firstPart, secondPart) {
+    return firstPart.first - secondPart.first || firstPart.last - secondPart.last;
+  });
+  for (var renumberIndex = 0; renumberIndex < mergedParts.length; renumberIndex++) {
+    mergedParts[renumberIndex].partNumber = renumberIndex + 1;
+  }
+  var coveredByAllParts = {};
+  for (var mergedIndex = 0; mergedIndex < mergedParts.length; mergedIndex++) {
+    for (var mergedPage = mergedParts[mergedIndex].first; mergedPage <= mergedParts[mergedIndex].last; mergedPage++) {
+      coveredByAllParts[mergedPage] = true;
+    }
+  }
+  var finalIgnoredItems = [];
+  for (var finalIndex = 0; finalIndex < ignoredPageItems.length; finalIndex++) {
+    var finalItem = ignoredPageItems[finalIndex];
+    if (!coveredByAllParts[finalItem.page]) finalIgnoredItems.push(finalItem);
+  }
+  plan.parts = mergedParts;
+  plan.ignoredPages = autoSplitGroupedPageItems(finalIgnoredItems);
+  plan.reviewRequired = true;
+  plan.repairSummary = repairContext.summaryText;
+  plan.repairMode = 'targeted';
+  if (!plan.logLines) plan.logLines = [];
+  plan.logLines.push('[REPAIR] targeted repair rebuilt pages ' + splitAuditFormatRanges(repairRanges) +
+    ': ' + (newParts.length) + ' new part(s), ' + (work.removedParts.length) + ' old part(s) replaced' +
+    (fallbackUsed ? ', fallback ranges were used for gaps' : '') + '.');
+  if (aiError) plan.logLines.push('[REPAIR] AI repair was not usable: ' + aiError);
+  if (fallbackUsed) plan.warnings.push('The AI repair did not cover every repair page; safe fallback ranges were added. Review them before approval.');
+  return {
+    plan: plan,
+    newPartCount: newParts.length,
+    removedPartCount: work.removedParts.length,
+    ignoredPageCount: finalIgnoredItems.length,
+    fallbackUsed: fallbackUsed,
+    aiError: aiError || ''
+  };
+}
+
+function autoSplitFinishTargetedRepair(documentEntry, plan, repairResult, repairContext) {
+  if (!autoSplitRun || !autoSplitRun.active) return;
+  autoSplitRun.currentPlan = plan;
+  autoSplitRun.awaitingReview = true;
+  autoSplitRun.busy = false;
+  autoSplitRenderReview(plan);
+  autoSplitPersistCurrentPlan(documentEntry, plan);
+  autoSplitUpdateControls();
+  var resultText = 'Repair proposals ready: ' + repairResult.newPartCount + ' new part(s), ' +
+    repairResult.removedPartCount + ' old proposed part(s) replaced.' +
+    (repairResult.fallbackUsed ? ' Fallback ranges filled AI gaps.' : '');
+  autoSplitSetStatus(resultText + ' Review the new ranges, then approve them.');
+  autoSplitAppendRunLog('[REPAIR] ' + resultText);
+  tool.notify(resultText, repairResult.fallbackUsed ? 'warning' : 'success');
+}
+
+function autoSplitFailTargetedRepair(plan, errorText) {
+  if (!autoSplitRun || !autoSplitRun.active) return;
+  autoSplitRun.busy = false;
+  autoSplitRun.awaitingReview = true;
+  autoSplitRenderReview(plan);
+  autoSplitUpdateControls();
+  autoSplitSetStatus('Repair stopped: ' + errorText + ' The proposed plan was not changed.');
+  autoSplitAppendRunLog('[REPAIR] stopped: ' + errorText + ' - the proposed plan was not changed.');
+  tool.notify('Repair stopped: ' + errorText, 'warning');
+}
+
+function autoSplitStartTargetedRepair(documentEntry, repairContext, targets) {
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.busy) {
+    tool.notify('Wait for the current Auto-split operation to finish.', 'warning');
+    return;
+  }
+  var plan = autoSplitRepairBasePlan(documentEntry);
+  if (!plan || !plan.parts || !plan.parts.length) {
+    tool.notify('Targeted repair needs a saved proposed split plan. Use Whole document instead.', 'warning');
+    return;
+  }
+  var work = autoSplitBuildRepairWork(plan, targets);
+  if (work.unsafeCreatedParts.length) {
+    tool.notify('Targeted repair cannot change parts that already have files. Use Whole document, or reset those parts first.', 'warning');
+    return;
+  }
+  var repairPageCount = Object.keys(work.repairPageSet).length;
+  if (!repairPageCount) {
+    tool.notify('The selected repair ranges are already covered by kept parts.', 'info');
+    return;
+  }
+  if (repairPageCount > 120) {
+    tool.notify('Targeted repair is limited to 120 pages. Use Whole document for this repair.', 'warning');
+    return;
+  }
+  autoSplitStartRepairRun(documentEntry, plan, repairContext);
+  autoSplitSetStatus('Reading pages for a targeted repair of ' + repairPageCount + ' page(s)...');
+  autoSplitReadDocumentPages(documentEntry, function(readError, pageTexts) {
+    if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.currentDocument.id !== documentEntry.id) return;
+    if (autoSplitRun.stopRequested) { autoSplitFailTargetedRepair(plan, 'the run was stopped.'); return; }
+    if (readError) { autoSplitFailTargetedRepair(plan, readError); return; }
+    var pageTextsByPage = {};
+    for (var pageIndex = 0; pageIndex < pageTexts.length; pageIndex++) {
+      var pageEntry = pageTexts[pageIndex] || {};
+      var pageNumber = parseInt(pageEntry.pageNumber, 10) || (pageIndex + 1);
+      if (work.repairPageSet[pageNumber]) pageTextsByPage[pageNumber] = String(pageEntry.text || '');
+    }
+    var repairRanges = autoSplitRepairRangesFromPageSet(work.repairPageSet, 'repair page');
+    var repairPrompt = autoSplitTargetedRepairPrompt(documentEntry, plan, repairContext, repairRanges, pageTextsByPage, autoSplitRun.rules);
+    autoSplitSetStatus('Asking AI to repair ' + repairPageCount + ' page(s) using the audit findings...');
+    autoSplitAppendRunLog('[REPAIR] requesting AI replacement for pages ' + splitAuditFormatRanges(repairRanges) + '.');
+    autoSplitRequestTargetedRepair(repairPrompt, function(parsed, aiError) {
+      if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.currentDocument.id !== documentEntry.id) return;
+      if (aiError) autoSplitAppendRunLog('[REPAIR] AI error: ' + aiError + ' - fallback ranges will be used.');
+      var repairResult = autoSplitBuildTargetedRepairPlan(documentEntry, plan, work, repairContext,
+        work.repairPageSet, parsed || { parts: [], ignoredPages: [] }, pageTextsByPage, autoSplitRun.rules, aiError);
+      autoSplitFinishTargetedRepair(documentEntry, repairResult.plan, repairResult, repairContext);
+    });
+  });
+}
+
+function splitAuditCollectDocuments() {
+  var documents = [];
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var documentEntry = mainDocuments[documentIndex];
+    var hasStoredParts = !!(documentEntry && documentEntry.parts && documentEntry.parts.length);
+    var hasProposedParts = splitAuditProposedPlanParts(documentEntry).length > 0;
+    if (documentEntry && (hasStoredParts || hasProposedParts)) documents.push(documentEntry);
+  }
+  return documents;
+}
+
+function splitAuditBuildPart(rawPart, documentEntry, partIndex) {
+  var part = {
+    partId: rawPart.partId || ('audit-' + documentEntry.id + '-' + (partIndex + 1)),
+    name: rawPart.name || ('Part ' + (partIndex + 1)),
+    url: rawPart.url || '',
+    sizeKb: parseInt(rawPart.sizeKb, 10) || 0,
+    fromPage: parseInt(rawPart.fromPage, 10) || 0,
+    toPage: parseInt(rawPart.toPage, 10) || 0,
+    expectedPageCount: 0,
+    actualPageCount: 0,
+    status: 'SUCCESS',
+    decision: 'CONTINUE',
+    issues: [],
+    splitGroupId: String(rawPart.splitGroupId || ''),
+    splitGroupFirst: parseInt(rawPart.splitGroupFirst, 10) || 0,
+    splitGroupLast: parseInt(rawPart.splitGroupLast, 10) || 0,
+    splitGroupPageCount: parseInt(rawPart.splitGroupPageCount, 10) || 0,
+    splitGroupSplitPage: parseInt(rawPart.splitGroupSplitPage, 10) || 0,
+    splitGroupIndex: parseInt(rawPart.splitGroupIndex, 10) || 0,
+    splitGroupCount: parseInt(rawPart.splitGroupCount, 10) || 0
+  };
+  if (part.fromPage && part.toPage && part.toPage >= part.fromPage) {
+    part.expectedPageCount = part.toPage - part.fromPage + 1;
+  }
+  return part;
+}
+
+function splitAuditAddIssue(target, severity, code, message) {
+  if (!target || !target.issues) return;
+  target.issues.push({ severity: severity, code: code, message: message });
+  if (severity === 'fail') target.status = 'FAIL';
+}
+
+function splitAuditGroupPageNumbers(pageNumbers) {
+  var sortedPages = (pageNumbers || []).slice().sort(function(firstPage, secondPage) { return firstPage - secondPage; });
+  var ranges = [];
+  var currentRange = null;
+  for (var pageIndex = 0; pageIndex < sortedPages.length; pageIndex++) {
+    var pageNumber = sortedPages[pageIndex];
+    if (currentRange && pageNumber === currentRange.last + 1) {
+      currentRange.last = pageNumber;
+      continue;
+    }
+    currentRange = { first: pageNumber, last: pageNumber };
+    ranges.push(currentRange);
+  }
+  return ranges;
+}
+
+function splitAuditFormatRanges(ranges) {
+  var labels = [];
+  for (var rangeIndex = 0; rangeIndex < (ranges || []).length; rangeIndex++) {
+    var range = ranges[rangeIndex];
+    labels.push(range.first === range.last ? String(range.first) : range.first + '-' + range.last);
+  }
+  return labels.join(', ');
+}
+
+function splitAuditFormatPageNumbers(pageNumbers) {
+  return splitAuditFormatRanges(splitAuditGroupPageNumbers(pageNumbers));
+}
+
+function splitAuditValidateSplitGroups(documentReport) {
+  var groups = {};
+  var groupOrder = [];
+  for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+    var part = documentReport.parts[partIndex];
+    if (!part.splitGroupId) continue;
+    if (!groups[part.splitGroupId]) {
+      groups[part.splitGroupId] = [];
+      groupOrder.push(part.splitGroupId);
+    }
+    groups[part.splitGroupId].push(part);
+  }
+  for (var groupIndex = 0; groupIndex < groupOrder.length; groupIndex++) {
+    var groupParts = groups[groupOrder[groupIndex]].slice().sort(function(firstPart, secondPart) {
+      return firstPart.fromPage - secondPart.fromPage;
+    });
+    var expectedCount = parseInt(groupParts[0].splitGroupCount, 10) || groupParts.length;
+    if (groupParts.length !== expectedCount) {
+      for (var countIndex = 0; countIndex < groupParts.length; countIndex++) {
+        splitAuditAddIssue(groupParts[countIndex], 'fail', 'split_group_incomplete',
+          'Split group has ' + groupParts.length + ' of ' + expectedCount + ' piece(s); a piece is missing or duplicated.');
+      }
+    }
+    if (groupParts.length < 2) {
+      for (var singleIndex = 0; singleIndex < groupParts.length; singleIndex++) {
+        splitAuditAddIssue(groupParts[singleIndex], 'fail', 'split_group_single',
+          'Split group has only one piece; the other piece is missing.');
+      }
+    }
+    var groupFirst = parseInt(groupParts[0].splitGroupFirst, 10) || groupParts[0].fromPage;
+    var groupLast = parseInt(groupParts[0].splitGroupLast, 10) || groupParts[groupParts.length - 1].toPage;
+    var groupTotalPages = parseInt(groupParts[0].splitGroupPageCount, 10) || 0;
+    var groupSplitPage = parseInt(groupParts[0].splitGroupSplitPage, 10) || 0;
+    var combinedPageCount = 0;
+    for (var memberIndex = 0; memberIndex < groupParts.length; memberIndex++) {
+      var memberPart = groupParts[memberIndex];
+      combinedPageCount += memberPart.expectedPageCount || 0;
+      if (memberPart.splitGroupSplitPage && groupSplitPage && memberPart.splitGroupSplitPage !== groupSplitPage) {
+        splitAuditAddIssue(memberPart, 'fail', 'split_group_split_page',
+          'Split-group split page is ' + memberPart.splitGroupSplitPage + ' here but ' + groupSplitPage + ' on the other piece.');
+      }
+      if (memberPart.splitGroupFirst && groupFirst && memberPart.splitGroupFirst !== groupFirst) {
+        splitAuditAddIssue(memberPart, 'fail', 'split_group_first',
+          'Split-group start page is ' + memberPart.splitGroupFirst + ' here but ' + groupFirst + ' on the other piece.');
+      }
+      if (memberPart.splitGroupLast && groupLast && memberPart.splitGroupLast !== groupLast) {
+        splitAuditAddIssue(memberPart, 'fail', 'split_group_last',
+          'Split-group end page is ' + memberPart.splitGroupLast + ' here but ' + groupLast + ' on the other piece.');
+      }
+      if (memberIndex > 0 && groupParts[memberIndex - 1].toPage + 1 !== memberPart.fromPage) {
+        splitAuditAddIssue(memberPart, 'fail', 'split_group_gap',
+          'Split-group pieces are not contiguous: the previous piece ends on page ' +
+          groupParts[memberIndex - 1].toPage + ' and this piece starts on page ' + memberPart.fromPage + '.');
+      }
+    }
+    if (groupTotalPages && combinedPageCount !== groupTotalPages) {
+      for (var totalIndex = 0; totalIndex < groupParts.length; totalIndex++) {
+        splitAuditAddIssue(groupParts[totalIndex], 'fail', 'split_group_page_count',
+          'Split-group pieces cover ' + combinedPageCount + ' page(s), but the group says ' + groupTotalPages + '.');
+      }
+    }
+    if (groupTotalPages && groupFirst && groupLast && (groupLast - groupFirst + 1) !== groupTotalPages) {
+      for (var rangeIndex = 0; rangeIndex < groupParts.length; rangeIndex++) {
+        splitAuditAddIssue(groupParts[rangeIndex], 'fail', 'split_group_range',
+          'Split-group range ' + groupFirst + '-' + groupLast + ' is not ' + groupTotalPages + ' page(s) long.');
+      }
+    }
+    if (groupSplitPage) {
+      var hasSplitPage = false;
+      for (var splitIndex = 0; splitIndex < groupParts.length; splitIndex++) {
+        if (groupParts[splitIndex].fromPage === groupSplitPage) hasSplitPage = true;
+      }
+      if (!hasSplitPage) {
+        for (var missingSplitIndex = 0; missingSplitIndex < groupParts.length; missingSplitIndex++) {
+          splitAuditAddIssue(groupParts[missingSplitIndex], 'fail', 'split_group_split_missing',
+            'No piece starts on the recorded split page ' + groupSplitPage + '.');
+        }
+      }
+    }
+  }
+}
+
+function splitAuditBuildReport(documentEntries) {
+  var report = {
+    mode: 'read-only',
+    startedAt: new Date().toISOString(),
+    finishedAt: '',
+    stopped: false,
+    overallStatus: 'SUCCESS',
+    overallDecision: 'CONTINUE',
+    summary: '',
+    proposedPartCount: 0,
+    createdPartCount: 0,
+    fileVerificationStatus: 'complete',
+    documents: [],
+    totals: { documents: 0, parts: 0, passedParts: 0, failedParts: 0, warnings: 0, fails: 0 }
+  };
+  var recommendedMinPages = 0;
+  var recommendedMaxPages = 0;
+  try {
+    var splitRules = resolveAutoSplitRules();
+    recommendedMinPages = parseInt(splitRules.recommendedMinPagesPerPart, 10) || 0;
+    recommendedMaxPages = parseInt(splitRules.recommendedMaxPagesPerPart, 10) || 0;
+  } catch (splitRulesError) {
+    recommendedMinPages = 0;
+    recommendedMaxPages = 0;
+  }
+  for (var documentIndex = 0; documentIndex < documentEntries.length; documentIndex++) {
+    var documentEntry = documentEntries[documentIndex];
+    var documentPlan = splitAuditPlanForDocument(documentEntry);
+    var rawParts = documentEntry.parts || [];
+    var proposedParts = splitAuditProposedPlanParts(documentEntry);
+    var documentPageCount = parseInt(documentPlan && documentPlan.pageCount, 10) ||
+      parseInt(documentEntry.pageCount, 10) || 0;
+    var documentReport = {
+      documentId: documentEntry.id,
+      documentName: referenceDocumentDisplayName(documentEntry),
+      pageCount: documentPageCount,
+      ignoredPages: splitAuditIgnoredPagesForDocument(documentEntry),
+      createdPartCount: rawParts.length,
+      proposedPartCount: proposedParts.length,
+      auditScope: rawParts.length && proposedParts.length ? 'mixed' : proposedParts.length ? 'plan' : 'parts',
+      parts: [],
+      status: 'SUCCESS',
+      decision: 'CONTINUE',
+      issues: [],
+      coverage: { coveredPageCount: 0, ignoredPageCount: 0, uncoveredRanges: [], overlapCount: 0 }
+    };
+    if (!rawParts.length && !proposedParts.length) {
+      splitAuditAddIssue(documentReport, 'fail', 'no_parts', 'No split parts or proposed split plan found.');
+    }
+    if (proposedParts.length) {
+      splitAuditAddIssue(documentReport, 'warn', 'proposed_parts_pending',
+        proposedParts.length + ' proposed part(s) have no file yet. Range, coverage and split-group checks cover them; PDF page counts will be verified after approval.');
+    }
+    if (!documentReport.pageCount) {
+      splitAuditAddIssue(documentReport, 'fail', 'document_page_count_unknown',
+        'The document page count is unknown, so coverage cannot be verified. Open the document once to load its page count.');
+    }
+    var ignoredMap = {};
+    for (var ignoredIndex = 0; ignoredIndex < documentReport.ignoredPages.length; ignoredIndex++) {
+      ignoredMap[documentReport.ignoredPages[ignoredIndex]] = true;
+    }
+    var coveredByPage = {};
+    var seenOverlapPairs = {};
+    var auditPartCount = rawParts.length + proposedParts.length;
+    for (var partIndex = 0; partIndex < auditPartCount; partIndex++) {
+      var part = partIndex < rawParts.length
+        ? splitAuditBuildPart(rawParts[partIndex] || {}, documentEntry, partIndex)
+        : proposedParts[partIndex - rawParts.length];
+      if (!part.pendingApproval && !part.url) {
+        splitAuditAddIssue(part, 'fail', 'part_url_missing', 'The part has no stored file URL.');
+      }
+      if (!part.fromPage || !part.toPage || part.toPage < part.fromPage) {
+        splitAuditAddIssue(part, 'fail', 'part_range_invalid',
+          'The part range is invalid (fromPage=' + part.fromPage + ', toPage=' + part.toPage + ').');
+      } else {
+        if (documentReport.pageCount && (part.fromPage < 1 || part.toPage > documentReport.pageCount)) {
+          splitAuditAddIssue(part, 'fail', 'part_outside_document',
+            'Pages ' + part.fromPage + '-' + part.toPage + ' are outside the document (1-' + documentReport.pageCount + ').');
+        }
+        if (recommendedMaxPages && part.expectedPageCount > recommendedMaxPages) {
+          splitAuditAddIssue(part, 'warn', 'part_longer_than_recommended',
+            'The part is ' + part.expectedPageCount + ' pages; the recommended maximum is ' + recommendedMaxPages + '.');
+        }
+        if (recommendedMinPages && part.expectedPageCount < recommendedMinPages) {
+          splitAuditAddIssue(part, 'warn', 'part_shorter_than_recommended',
+            'The part is ' + part.expectedPageCount + ' pages; the recommended minimum is ' + recommendedMinPages + '.');
+        }
+        var ignoredHits = [];
+        for (var pageNumber = part.fromPage; pageNumber <= part.toPage; pageNumber++) {
+          if (ignoredMap[pageNumber]) ignoredHits.push(pageNumber);
+          if (coveredByPage[pageNumber] !== undefined) {
+            var otherPart = documentReport.parts[coveredByPage[pageNumber]];
+            if (otherPart) {
+              var pairKey = String(Math.min(partIndex, coveredByPage[pageNumber])) + '-' +
+                String(Math.max(partIndex, coveredByPage[pageNumber]));
+              if (!seenOverlapPairs[pairKey]) {
+                seenOverlapPairs[pairKey] = true;
+                documentReport.coverage.overlapCount++;
+                splitAuditAddIssue(part, 'fail', 'range_overlap',
+                  'Overlaps "' + otherPart.name + '" starting at page ' + pageNumber + '.');
+                splitAuditAddIssue(otherPart, 'fail', 'range_overlap',
+                  'Overlaps "' + part.name + '" starting at page ' + pageNumber + '.');
+              }
+            }
+          } else {
+            coveredByPage[pageNumber] = partIndex;
+          }
+        }
+        if (ignoredHits.length) {
+          splitAuditAddIssue(part, 'fail', 'part_includes_ignored_page',
+            'Includes ignored page(s): ' + splitAuditFormatPageNumbers(ignoredHits) + '.');
+        }
+      }
+      if (!part.pendingApproval && part.sizeKb <= 0) {
+        splitAuditAddIssue(part, 'warn', 'part_size_missing',
+          'The stored part size is missing; the file URL exists, but the upload metadata looks incomplete.');
+      }
+      documentReport.parts.push(part);
+    }
+    splitAuditValidateSplitGroups(documentReport);
+    documentReport.coverage.ignoredPageCount = documentReport.ignoredPages.length;
+    if (documentReport.pageCount) {
+      var uncoveredPages = [];
+      for (var coveragePage = 1; coveragePage <= documentReport.pageCount; coveragePage++) {
+        if (coveredByPage[coveragePage] === undefined && !ignoredMap[coveragePage]) uncoveredPages.push(coveragePage);
+      }
+      documentReport.coverage.coveredPageCount = Object.keys(coveredByPage).length;
+      documentReport.coverage.uncoveredRanges = splitAuditGroupPageNumbers(uncoveredPages);
+      if (uncoveredPages.length) {
+        splitAuditAddIssue(documentReport, 'fail', 'uncovered_pages',
+          'Page(s) not covered by any part and not ignored: ' + splitAuditFormatPageNumbers(uncoveredPages) + '.');
+      }
+    }
+    report.documents.push(documentReport);
+    report.createdPartCount += documentReport.createdPartCount;
+    report.proposedPartCount += documentReport.proposedPartCount;
+  }
+  report.fileVerificationStatus = report.proposedPartCount
+    ? (report.createdPartCount ? 'partial' : 'pending')
+    : 'complete';
+  splitAuditRecompute(report);
+  return report;
+}
+
+function splitAuditRecompute(report) {
+  var totals = { documents: 0, parts: 0, passedParts: 0, failedParts: 0, warnings: 0, fails: 0 };
+  var overallFail = report.stopped || !report.documents.length;
+  for (var documentIndex = 0; documentIndex < report.documents.length; documentIndex++) {
+    var documentReport = report.documents[documentIndex];
+    totals.documents++;
+    var documentFail = false;
+    for (var documentIssueIndex = 0; documentIssueIndex < documentReport.issues.length; documentIssueIndex++) {
+      var documentIssue = documentReport.issues[documentIssueIndex];
+      if (documentIssue.severity === 'fail') { totals.fails++; documentFail = true; }
+      else totals.warnings++;
+    }
+    for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+      var part = documentReport.parts[partIndex];
+      totals.parts++;
+      if (part.status === 'FAIL') { totals.failedParts++; documentFail = true; }
+      else totals.passedParts++;
+      for (var partIssueIndex = 0; partIssueIndex < part.issues.length; partIssueIndex++) {
+        if (part.issues[partIssueIndex].severity === 'fail') totals.fails++;
+        else totals.warnings++;
+      }
+      part.decision = part.status === 'SUCCESS' ? 'CONTINUE' : 'RE_SPLIT';
+    }
+    documentReport.status = documentFail ? 'FAIL' : 'SUCCESS';
+    documentReport.decision = documentFail ? 'RE_SPLIT' : 'CONTINUE';
+    if (documentFail) overallFail = true;
+  }
+  report.totals = totals;
+  report.overallStatus = overallFail ? 'FAIL' : 'SUCCESS';
+  report.overallDecision = overallFail ? 'STOP_AND_RE_SPLIT' : 'CONTINUE';
+  var proposedNote = report.proposedPartCount
+    ? ' ' + report.proposedPartCount + ' proposed part(s) have no file yet; approve/create them, then audit again for PDF page-count verification.'
+    : '';
+  if (report.stopped) {
+    report.summary = 'Audit stopped before completion. Review the partial results before continuing.' + proposedNote;
+  } else if (!report.documents.length) {
+    report.summary = 'No split parts or proposed split plans found. Split at least one document first.';
+  } else if (overallFail) {
+    report.summary = totals.failedParts + ' of ' + totals.parts + ' part(s) failed; ' +
+      totals.fails + ' blocking issue(s). Decision: STOP_AND_RE_SPLIT.' + proposedNote;
+  } else {
+    report.summary = 'All ' + totals.parts + ' part(s) passed the read-only audit. Decision: CONTINUE.' + proposedNote;
+  }
+  // Automation gets the same next-step findings as the Repair with AI button.
+  for (var repairDocumentIndex = 0; repairDocumentIndex < report.documents.length; repairDocumentIndex++) {
+    var repairDocument = report.documents[repairDocumentIndex];
+    if (repairDocument.status !== 'FAIL') { repairDocument.repair = null; continue; }
+    var repairTargets = splitAuditRepairTargetsForDocument(repairDocument);
+    repairDocument.repair = splitAuditBuildRepairContext(report, repairDocument, 'targeted', repairTargets);
+  }
+}
+
+function splitAuditBuildPartQueue(report) {
+  var queue = [];
+  for (var documentIndex = 0; documentIndex < report.documents.length; documentIndex++) {
+    var documentReport = report.documents[documentIndex];
+    for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+      var part = documentReport.parts[partIndex];
+      if (part.url && part.fromPage && part.toPage && part.toPage >= part.fromPage) {
+        queue.push({ documentReport: documentReport, part: part });
+      }
+    }
+  }
+  return queue;
+}
+
+function splitAuditVerifyPartPageCounts(report, queue, queueIndex, onDone) {
+  if (splitAuditRun && splitAuditRun.stopRequested) {
+    report.stopped = true;
+    splitAuditAppendLog('[AUDIT] stop requested; the current part is the last one verified.');
+    onDone();
+    return;
+  }
+  if (queueIndex >= queue.length) {
+    onDone();
+    return;
+  }
+  var item = queue[queueIndex];
+  var part = item.part;
+  var partEntry = { id: part.partId, url: part.url, name: part.name };
+  splitAuditSetStatus('Verifying part ' + (queueIndex + 1) + ' of ' + queue.length + ': ' + part.name + ' ...');
+  splitAuditAppendLog('[AUDIT] verifying "' + part.name + '" pages ' + part.fromPage + '-' + part.toPage + ' ...');
+  loadReferenceDocumentPageCount(partEntry, function(actualPages, pageCountError) {
+    part.actualPageCount = parseInt(actualPages, 10) || 0;
+    if (!part.actualPageCount) {
+      splitAuditAddIssue(part, 'fail', 'part_pdf_unreadable',
+        'The part PDF page count could not be read: ' + (pageCountError || 'unknown error'));
+      splitAuditAppendLog('[AUDIT] FAIL "' + part.name + '": ' + (pageCountError || 'unreadable'));
+    } else if (part.expectedPageCount && part.actualPageCount !== part.expectedPageCount) {
+      splitAuditAddIssue(part, 'fail', 'part_page_count_mismatch',
+        'The part PDF has ' + part.actualPageCount + ' page(s), but the range needs ' + part.expectedPageCount + '.');
+      splitAuditAppendLog('[AUDIT] FAIL "' + part.name + '": PDF pages ' + part.actualPageCount + '/' + part.expectedPageCount);
+    } else {
+      splitAuditAppendLog('[AUDIT] OK "' + part.name + '": ' + part.actualPageCount + '/' + part.expectedPageCount + ' page(s).');
+    }
+    delete referenceDocumentBytesCache[part.partId];
+    setTimeout(function() { splitAuditVerifyPartPageCounts(report, queue, queueIndex + 1, onDone); }, 0);
+  }, function(loadedBytes, totalBytes) {
+    if (!totalBytes) return;
+    var percent = Math.round((loadedBytes / totalBytes) * 100);
+    if (percent === 100 || percent % 10 === 0) {
+      splitAuditSetStatus('Verifying part ' + (queueIndex + 1) + ' of ' + queue.length + ': download ' + percent + '% ...');
+    }
+  });
+}
+
+function splitAuditFinish(report) {
+  report.finishedAt = new Date().toISOString();
+  splitAuditRecompute(report);
+  report.summaryText = splitAuditReportAsText(report);
+  if (splitAuditRun) {
+    splitAuditRun.running = false;
+    splitAuditRun.report = report;
+  }
+  splitAuditRenderReport(report);
+  splitAuditSetStatus(report.overallStatus + ' - ' + report.summary);
+  splitAuditAppendLog('[AUDIT] overall ' + report.overallStatus + ' (' + report.overallDecision + '): ' + report.summary);
+  splitAuditUpdateControls();
+  var callback = splitAuditRun ? splitAuditRun.onDone : null;
+  if (typeof callback === 'function') {
+    try { callback(report); }
+    catch (callbackError) { console.warn('[SPLIT:AUDIT] callback failed:', callbackError); }
+  }
+}
+
+function splitAuditBlockedReport(messageText) {
+  var blockedReport = {
+    mode: 'read-only',
+    startedAt: new Date().toISOString(),
+    finishedAt: new Date().toISOString(),
+    stopped: false,
+    overallStatus: 'FAIL',
+    overallDecision: 'STOP_AND_RE_SPLIT',
+    summary: messageText,
+    proposedPartCount: 0,
+    createdPartCount: 0,
+    fileVerificationStatus: 'not-run',
+    documents: [],
+    totals: { documents: 0, parts: 0, passedParts: 0, failedParts: 0, warnings: 0, fails: 0 }
+  };
+  blockedReport.summaryText = splitAuditReportAsText(blockedReport);
+  return blockedReport;
+}
+
+function splitAuditStartAll(onDone, options) {
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.busy) {
+    tool.notify('Wait for the current Auto-split operation to finish before auditing.', 'warning');
+    if (typeof onDone === 'function') onDone(splitAuditBlockedReport('Auto-split is busy creating or uploading parts. Wait for the current operation, then run the audit.'));
+    return;
+  }
+  if (splitAuditRun && splitAuditRun.running) {
+    if (typeof onDone === 'function') onDone(splitAuditRun.report);
+    return;
+  }
+  var auditOptions = options || {};
+  var silent = auditOptions.silent === true;
+  splitAuditRun = {
+    running: true,
+    stopRequested: false,
+    silent: silent,
+    logs: [],
+    report: null,
+    onDone: onDone
+  };
+  if (!silent) {
+    splitAuditShowPanel();
+    var logElement = el('split-audit-log');
+    if (logElement) logElement.textContent = '';
+    var reportElement = el('split-audit-report');
+    if (reportElement) reportElement.innerHTML = '';
+  }
+  splitAuditUpdateControls();
+  var documentEntries = splitAuditCollectDocuments();
+  var report = splitAuditBuildReport(documentEntries);
+  splitAuditRun.report = report;
+  splitAuditAppendLog('[AUDIT] read-only audit started: ' + documentEntries.length +
+    ' document(s), ' + report.totals.parts + ' part(s), ' + report.proposedPartCount + ' proposed part(s).');
+  if (!documentEntries.length) {
+    report.overallStatus = 'FAIL';
+    report.overallDecision = 'STOP_AND_RE_SPLIT';
+    report.summary = 'No split parts or proposed split plans found. Split at least one document first.';
+    splitAuditFinish(report);
+    return;
+  }
+  splitAuditRenderReport(report);
+  splitAuditSetStatus(report.proposedPartCount
+    ? 'Auditing ' + report.totals.parts + ' proposed/created part(s) - file checks run only for created parts ...'
+    : 'Auditing ' + report.totals.parts + ' split part(s) ...');
+  var queue = splitAuditBuildPartQueue(report);
+  splitAuditVerifyPartPageCounts(report, queue, 0, function() { splitAuditFinish(report); });
+}
+
+function splitAuditStop() {
+  if (!splitAuditRun || !splitAuditRun.running) return;
+  splitAuditRun.stopRequested = true;
+  splitAuditAppendLog('[AUDIT] stop requested; finishing after the current part.');
+  splitAuditSetStatus('Stopping audit after the current part...');
+  splitAuditUpdateControls();
+}
+
+function splitAuditShowPanel() {
+  var card = el('split-audit-card');
+  if (!card) return;
+  card.hidden = false;
+  try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (scrollError) { /* ignore */ }
+}
+
+function splitAuditClosePanel() {
+  var card = el('split-audit-card');
+  if (card) card.hidden = true;
+}
+
+function splitAuditSetStatus(messageText) {
+  if (splitAuditRun && splitAuditRun.silent) return;
+  var statusElement = el('split-audit-status');
+  if (statusElement) statusElement.textContent = messageText || '';
+}
+
+function splitAuditAppendLog(lineText) {
+  if (!splitAuditRun) return;
+  var timeStamp = new Date().toLocaleTimeString();
+  splitAuditRun.logs.push('[' + timeStamp + '] ' + lineText);
+  if (splitAuditRun.silent) return;
+  var logElement = el('split-audit-log');
+  if (logElement) {
+    logElement.textContent = splitAuditRun.logs.join('\n');
+    logElement.scrollTop = logElement.scrollHeight;
+  }
+}
+
+function splitAuditUpdateControls() {
+  var headerButton = el('btn-audit-split-results');
+  var runButton = el('btn-split-audit-run');
+  var stopButton = el('btn-split-audit-stop');
+  var copyButton = el('btn-split-audit-copy');
+  var running = !!(splitAuditRun && splitAuditRun.running);
+  if (headerButton) headerButton.disabled = running;
+  if (runButton) runButton.disabled = running;
+  if (stopButton) stopButton.hidden = !running;
+  if (copyButton) copyButton.disabled = !(splitAuditRun && splitAuditRun.report);
+}
+
+function splitAuditStatusBadge(status) {
+  var failed = status === 'FAIL';
+  return '<span class="split-audit-badge ' + (failed ? 'is-fail' : 'is-success') + '">' +
+    (failed ? 'FAIL' : 'SUCCESS') + '</span>';
+}
+
+function splitAuditIssueText(issues) {
+  var issueParts = [];
+  for (var issueIndex = 0; issueIndex < (issues || []).length; issueIndex++) {
+    var issue = issues[issueIndex];
+    issueParts.push((issue.severity === 'fail' ? 'FAIL: ' : 'WARN: ') + issue.message);
+  }
+  return issueParts.length ? issueParts.join(' ') : '—';
+}
+
+function splitAuditIssueList(issues) {
+  if (!issues || !issues.length) return '';
+  var items = [];
+  for (var issueIndex = 0; issueIndex < issues.length; issueIndex++) {
+    var issue = issues[issueIndex];
+    items.push('<li class="' + (issue.severity === 'fail' ? 'is-fail' : 'is-warn') + '">' +
+      esc((issue.severity === 'fail' ? 'FAIL: ' : 'WARN: ') + issue.message) + '</li>');
+  }
+  return '<ul class="split-audit-issues">' + items.join('') + '</ul>';
+}
+
+function splitAuditRenderReport(report) {
+  var reportElement = el('split-audit-report');
+  if (!reportElement || (splitAuditRun && splitAuditRun.silent)) return;
+  var overallClass = report.overallStatus === 'SUCCESS' ? 'is-success' : 'is-fail';
+  var html = '<div class="split-audit-overall ' + overallClass + '">' +
+    '<div class="split-audit-overall-title">' +
+      (report.overallStatus === 'SUCCESS' ? '✅ SUCCESS' : '❌ FAIL') +
+    '</div>' +
+    '<div class="split-audit-overall-summary">' + esc(report.summary) + '</div>' +
+    '<div class="split-audit-overall-decision">Decision: <strong>' + esc(report.overallDecision) +
+      '</strong> · Read-only: no part, page range or file was changed.</div>' +
+    (report.proposedPartCount
+      ? '<div class="auto-split-reason">Plan audit: ' + report.proposedPartCount +
+        ' proposed part(s) are not created yet. Approve or adjust the plan, then run the audit again to verify the actual PDF page counts.</div>'
+      : '') +
+    '</div>';
+  if (report.overallStatus === 'FAIL') {
+    html += '<div class="split-audit-repair">' +
+      '<div class="split-audit-repair-copy">' +
+        '<strong>Next step</strong>' +
+        '<span>Send these findings to the next Auto-split pass. No file is changed by the audit itself.</span>' +
+      '</div>' +
+      '<label class="split-audit-repair-mode"><span>Repair scope</span>' +
+        '<select id="split-audit-repair-mode">' +
+          '<option value="targeted">Failed ranges only</option>' +
+          '<option value="full">Whole document</option>' +
+        '</select>' +
+      '</label>' +
+      '<button type="button" class="btn btn-sm btn-primary" id="btn-split-audit-repair">🛠 Repair with AI</button>' +
+    '</div>';
+  }
+  html += '<div class="split-audit-summary">' +
+    '<span class="split-audit-chip">' + report.totals.documents + ' document(s)</span>' +
+    '<span class="split-audit-chip">' + report.totals.parts + ' part(s)</span>' +
+    (report.proposedPartCount ? '<span class="split-audit-chip is-review">' + report.proposedPartCount + ' proposed</span>' : '') +
+    '<span class="split-audit-chip is-success">' + report.totals.passedParts + ' passed</span>' +
+    '<span class="split-audit-chip is-fail">' + report.totals.failedParts + ' failed</span>' +
+    '<span class="split-audit-chip">' + report.totals.warnings + ' warning(s)</span>' +
+    '</div>';
+  for (var documentIndex = 0; documentIndex < report.documents.length; documentIndex++) {
+    var documentReport = report.documents[documentIndex];
+    html += '<div class="split-audit-doc ' + (documentReport.status === 'FAIL' ? 'is-fail' : '') + '">' +
+      '<div class="split-audit-doc-head">' +
+        '<div><strong>' + esc(documentReport.documentName) + '</strong>' +
+          '<div class="auto-split-reason">' + documentReport.pageCount + ' page(s) · ' +
+            documentReport.parts.length + ' part(s) · ' + documentReport.coverage.coveredPageCount +
+            ' covered page(s) · ' + documentReport.coverage.ignoredPageCount + ' ignored page(s)' +
+            (documentReport.coverage.overlapCount ? ' · ' + documentReport.coverage.overlapCount + ' overlap pair(s)' : '') +
+          '</div></div>' +
+        splitAuditStatusBadge(documentReport.status) +
+      '</div>';
+    html += splitAuditIssueList(documentReport.issues);
+    if (documentReport.coverage.uncoveredRanges.length) {
+      html += '<div class="split-audit-coverage">Uncovered pages: ' +
+        esc(splitAuditFormatRanges(documentReport.coverage.uncoveredRanges)) + '</div>';
+    }
+    html += '<div class="auto-split-table-wrap"><table class="auto-split-table split-audit-table">' +
+      '<tr><th>Part</th><th>Pages</th><th>PDF pages</th><th>Size</th><th>Status</th><th>Issues</th></tr>';
+    for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+      var part = documentReport.parts[partIndex];
+      var actualPages = part.pendingApproval ? 'pending' : (part.actualPageCount ? String(part.actualPageCount) : '—');
+      var expectedPages = part.expectedPageCount ? '/' + part.expectedPageCount : '';
+      html += '<tr class="' + (part.status === 'FAIL' ? 'is-fail' : '') + '">' +
+        '<td>' + esc(part.name) + '</td>' +
+        '<td class="auto-split-pages">' + part.fromPage + '-' + part.toPage + '</td>' +
+        '<td>' + actualPages + expectedPages + '</td>' +
+        '<td>' + (part.sizeKb ? esc(formatFileSize(part.sizeKb * 1024)) : '—') + '</td>' +
+        '<td>' + splitAuditStatusBadge(part.status) + '</td>' +
+        '<td class="auto-split-reason">' + esc(splitAuditIssueText(part.issues)) + '</td>' +
+        '</tr>';
+    }
+    html += '</table></div></div>';
+  }
+  reportElement.innerHTML = html;
+  var repairButton = reportElement.querySelector('#btn-split-audit-repair');
+  if (repairButton) {
+    repairButton.addEventListener('click', function() {
+      var repairModeSelect = el('split-audit-repair-mode');
+      splitAuditRepairFromReport(repairModeSelect ? repairModeSelect.value : 'targeted');
+    });
+  }
+}
+
+function splitAuditReportAsText(report) {
+  var lines = [];
+  lines.push('SPLIT RESULTS AUDIT (READ-ONLY)');
+  lines.push('Started: ' + (report.startedAt || ''));
+  lines.push('Finished: ' + (report.finishedAt || 'not finished'));
+  lines.push('Overall: ' + report.overallStatus + ' / ' + report.overallDecision);
+  lines.push('Summary: ' + report.summary);
+  lines.push('Scope: ' + (report.proposedPartCount
+    ? report.proposedPartCount + ' proposed part(s) + ' + report.createdPartCount + ' created part(s); file verification=' + (report.fileVerificationStatus || 'pending')
+    : 'stored parts only; file verification=' + (report.fileVerificationStatus || 'complete')));
+  if (report.overallStatus === 'FAIL') {
+    lines.push('Next step: use "Repair with AI" in the audit report. Choose "Failed ranges only" to rebuild just the failed and uncovered ranges, or "Whole document" to rerun Auto-split with these findings.');
+  }
+  lines.push('Totals: documents=' + report.totals.documents + ', parts=' + report.totals.parts +
+    ', passed=' + report.totals.passedParts + ', failed=' + report.totals.failedParts +
+    ', warnings=' + report.totals.warnings + ', blockingIssues=' + report.totals.fails);
+  for (var documentIndex = 0; documentIndex < report.documents.length; documentIndex++) {
+    var documentReport = report.documents[documentIndex];
+    lines.push('');
+    lines.push('DOCUMENT: ' + documentReport.documentName);
+    lines.push('  Status: ' + documentReport.status + ' / ' + documentReport.decision +
+      ' | pages=' + documentReport.pageCount + ' | parts=' + documentReport.parts.length +
+      ' | covered=' + documentReport.coverage.coveredPageCount +
+      ' | ignored=' + documentReport.coverage.ignoredPageCount);
+    for (var documentIssueIndex = 0; documentIssueIndex < documentReport.issues.length; documentIssueIndex++) {
+      var documentIssue = documentReport.issues[documentIssueIndex];
+      lines.push('  ' + (documentIssue.severity === 'fail' ? 'FAIL' : 'WARN') + ': ' + documentIssue.message);
+    }
+    if (documentReport.coverage.uncoveredRanges.length) {
+      lines.push('  Uncovered pages: ' + splitAuditFormatRanges(documentReport.coverage.uncoveredRanges));
+    }
+    for (var partIndex = 0; partIndex < documentReport.parts.length; partIndex++) {
+      var part = documentReport.parts[partIndex];
+      lines.push('  - ' + part.name + ' | pages ' + part.fromPage + '-' + part.toPage +
+        ' | PDF ' + (part.pendingApproval ? 'pending' : (part.actualPageCount || '?')) + '/' + (part.expectedPageCount || '?') +
+        ' | size ' + (part.pendingApproval ? 'pending' : (part.sizeKb ? formatFileSize(part.sizeKb * 1024) : '?')) +
+        ' | ' + part.status + ' / ' + part.decision);
+      for (var partIssueIndex = 0; partIssueIndex < part.issues.length; partIssueIndex++) {
+        var partIssue = part.issues[partIssueIndex];
+        lines.push('      ' + (partIssue.severity === 'fail' ? 'FAIL' : 'WARN') + ': ' + partIssue.message);
+      }
+    }
+  }
+  lines.push('');
+  if (report.proposedPartCount) {
+    lines.push('Plan audit: proposed ranges were checked, but proposed parts have no file yet.');
+    lines.push('Approve/create them, then run the audit again for PDF page-count verification.');
+  }
+  lines.push('No part, page range or file was changed by this audit.');
+  return lines.join('\n');
+}
+
+function splitAuditCopyReport() {
+  var report = splitAuditRun ? splitAuditRun.report : null;
+  if (!report) { tool.notify('Run the split audit first.', 'info'); return; }
+  var reportText = splitAuditReportAsText(report);
+  report.summaryText = reportText;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(reportText).then(function() {
+      tool.notify('Split audit report copied.', 'success');
+    }).catch(function() {
+      tool.notify('Could not copy the audit report. Select the report text and copy it manually.', 'warning');
+    });
+    return;
+  }
+  tool.notify('Clipboard is not available. Select the report text and copy it manually.', 'warning');
+}
+
+if (typeof window !== 'undefined') {
+  try {
+    window.curriculumBuilderSplitAudit = function(onDone) {
+      splitAuditStartAll(onDone, { silent: true });
+    };
+  } catch (splitAuditExportError) {
+    console.warn('[SPLIT:AUDIT] could not expose the automation hook:', splitAuditExportError);
+  }
 }
 
 /** "Split range & upload" button */
@@ -27290,12 +34289,13 @@ function persistReferenceIgnoredPages(documentEntry) {
 }
 
 /** Does this page belong to the filter the author picked?
- *  "Available" means "not ignored": a used page can be split again because a
- *  page often carries the content of two different lessons. */
+ *  "Available" is the page budget that is still free: not used by any part
+ *  and not ignored. A used page can still be split again from the All or Used
+ *  filter because one page often carries the content of two lessons. */
 function referencePageMatchesFilter(pageNumber, ignoredMap, partNumberMap) {
   var isIgnoredPage = !!ignoredMap[pageNumber];
   var isUsedPage = !!partNumberMap[pageNumber];
-  if (referencePageFilter === 'available') return !isIgnoredPage;
+  if (referencePageFilter === 'available') return !isIgnoredPage && !isUsedPage;
   if (referencePageFilter === 'ignored') return isIgnoredPage;
   if (referencePageFilter === 'used') return isUsedPage;
   return true;
@@ -27330,7 +34330,7 @@ function updateReferencePageFilterCounts(totalPages, ignoredMap, partNumberMap) 
     var isIgnoredPage = !!ignoredMap[pageNumber];
     if (isUsedPage) usedPageCount++;
     if (isIgnoredPage) ignoredPageCount++;
-    if (!isIgnoredPage) availablePageCount++;
+    if (!isIgnoredPage && !isUsedPage) availablePageCount++;
   }
   var countTargets = {
     all: totalPages,
@@ -27345,9 +34345,20 @@ function updateReferencePageFilterCounts(totalPages, ignoredMap, partNumberMap) 
   }
 }
 
+/** Refresh only the filter counts after one part is attributed. The full tile
+ *  grid is repainted when the batch ends, so a 180-page document does not
+ *  repaint hundreds of thumbnails for every uploaded part. */
+function refreshReferencePartCounts(documentEntry) {
+  if (!documentEntry || referenceSplitterDocumentId !== documentEntry.id) return;
+  var totalPages = referenceSplitterPageCount || parseInt(documentEntry.pageCount, 10) || 0;
+  if (!totalPages) return;
+  updateReferencePageFilterCounts(totalPages, currentReferenceIgnoredPages(documentEntry),
+    referencePagePartNumberMap(documentEntry));
+}
+
 /** Explanation shown in the grid when the active filter has no page */
 function referenceEmptyFilterText() {
-  if (referencePageFilter === 'available') return 'Every page is ignored. Click ↩ on a page to make it available again.';
+  if (referencePageFilter === 'available') return 'Every page is used or ignored. Open All or Used to select a used page again, or click ↩ to make an ignored page available.';
   if (referencePageFilter === 'ignored') return 'No page is ignored yet. Click 🚫 on a page you do not want to split (a table of contents, a cover, an index) and it will be listed here.';
   if (referencePageFilter === 'used') return 'No page has been split yet. Select pages and click “✂️ Split … & upload”.';
   return 'No page to show for this document.';
@@ -27754,6 +34765,7 @@ function setReferencePagePreviewZoom(zoomed) {
 function openReferencePagePreview(pageNumber) {
   var documentEntry = findMainDocumentById(referenceSplitterDocumentId);
   if (!documentEntry || !pageNumber) return;
+  var previewPdfUrl = documentEntry.url || '';
   referencePagePreviewZoomed = false;
   openStudioModal('Page ' + pageNumber + ' preview',
     '<div class="ref-preview-toolbar">' +
@@ -27764,6 +34776,7 @@ function openReferencePagePreview(pageNumber) {
       '</div>' +
       '<div class="ref-preview-tools">' +
         '<span class="ref-preview-status" id="ref-preview-status"></span>' +
+        (previewPdfUrl ? '<button type="button" class="btn btn-sm btn-outline" id="btn-ref-preview-open-pdf" title="Open the saved PDF in a new tab">📄 Open PDF</button>' : '') +
         '<button type="button" class="btn btn-sm btn-ghost" id="btn-ref-preview-ignore">🚫 Ignore this page</button>' +
         '<button type="button" class="btn btn-sm btn-primary" id="btn-ref-preview-select">✓ Select for split</button>' +
         '<button type="button" class="btn btn-sm btn-outline" id="btn-ref-preview-zoom" style="display:none">🔍 Full size</button>' +
@@ -27788,6 +34801,11 @@ function bindReferencePagePreviewControls() {
   if (nextButton) nextButton.addEventListener('click', function() { goToReferencePreviewPage(1); });
   var zoomButton = el('btn-ref-preview-zoom');
   if (zoomButton) zoomButton.addEventListener('click', function() { setReferencePagePreviewZoom(!referencePagePreviewZoomed); });
+  var openPdfButton = el('btn-ref-preview-open-pdf');
+  var documentEntry = findMainDocumentById(referenceSplitterDocumentId);
+  if (openPdfButton && documentEntry && documentEntry.url) {
+    openPdfButton.addEventListener('click', function() { tool.openUrl(documentEntry.url); });
+  }
   var ignoreButton = el('btn-ref-preview-ignore');
   if (ignoreButton) ignoreButton.addEventListener('click', toggleReferencePreviewIgnore);
   var selectButton = el('btn-ref-preview-select');
@@ -28004,7 +35022,11 @@ function updateReferenceSendButtonState(documentEntry) {
     if (entryParts[partIndex] && referenceSplitterSelectedPartIds[entryParts[partIndex].partId]) selectedPartCount++;
   }
   if (sendButton) {
-    if (selectedPartCount) {
+    if (partSourceGenerationRun && partSourceGenerationRun.active) {
+      sendButton.textContent = '⏳ Source generation is running';
+      sendButton.disabled = true;
+      sendButton.style.opacity = '0.55';
+    } else if (selectedPartCount) {
       sendButton.textContent = '📤 Send ' + selectedPartCount + ' selected part(s) to lessons →';
       sendButton.disabled = false;
       sendButton.style.opacity = '';
@@ -28032,6 +35054,7 @@ function renderReferenceSplitterParts(documentEntry) {
   if (!listElement) return;
   var orderedParts = referenceOrderedParts(documentEntry);
   var numberByPartId = referencePartNumberMap(documentEntry);
+  var partGenerationBusy = !!(partSourceGenerationRun && partSourceGenerationRun.active);
   var rowsHtml = '';
   for (var partIndex = 0; partIndex < orderedParts.length; partIndex++) {
     var partEntry = orderedParts[partIndex];
@@ -28040,9 +35063,11 @@ function renderReferenceSplitterParts(documentEntry) {
     var isSelected = !!referenceSplitterSelectedPartIds[partEntry.partId];
     var partUsage = referencePartUsage(partEntry.partId);
     var partRewriteState = referencePartRewriteState(partEntry);
+    var partIsGeneratedFromSource = referencePartIsGeneratedFromSource(partEntry);
     var partStateHtml = partRewriteState === 'rewritten'
-      ? '<span class="ref-part-state is-ready" title="A rewritten document is stored with this part - this is what the lessons read">✓ Our document</span>'
-      : '<span class="ref-part-state is-raw" title="Raw PDF - rewrite this part once before a lesson can generate from it">Raw - rewrite first</span>';
+      ? '<span class="ref-part-state is-ready" title="A generated document is stored with this part - this is what the lessons read">' +
+        (partIsGeneratedFromSource ? '✓ ' + PART_SOURCE_GENERATION_LABEL : '✓ Our document') + '</span>'
+      : '<span class="ref-part-state is-raw" title="Raw PDF - generate our source document once before a lesson can generate from it">Raw - generate first</span>';
     var partPictureCount = referencePartPictureCount(documentEntry, partEntry);
     var partPictureHtml = partPictureCount
       ? '<span class="ref-part-pics" title="Pictures kept with this part">🖼 ' + partPictureCount + '</span>'
@@ -28053,7 +35078,7 @@ function renderReferenceSplitterParts(documentEntry) {
       : '<span class="ref-split-part-unused" title="This part is not attached to any lesson yet - tick it and use 📤 Send … to lessons">not sent yet</span>';
     rowsHtml += '<div class="ref-split-part-row">' +
       '<input type="checkbox" class="ref-split-part-check" data-ref-part-check="' + esc(partEntry.partId) + '"' +
-        (isSelected ? ' checked' : '') + ' title="Tick to send this part to lessons">' +
+        (isSelected ? ' checked' : '') + (partGenerationBusy ? ' disabled' : '') + ' title="Tick to send this part to lessons">' +
       '<span class="ref-split-part-index" title="Part ' + partNumber + ' of ' + orderedParts.length + ' - numbered by page order, the pages of this part show #' + partNumber + '">' +
         '<b>' + partNumber + '</b><em>part</em></span>' +
       '<div class="ref-split-part-main">' +
@@ -28064,15 +35089,26 @@ function renderReferenceSplitterParts(documentEntry) {
       '</div>' +
       usageHtml +
       '<div class="ref-split-part-actions">' +
-        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-open="' + esc(partEntry.partId) + '" title="Open the part file">👁</button>' +
-        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-generate="' + esc(partEntry.partId) + '" title="Open this part in the Document Studio and generate content from it - the content is stored here, once, and used as reference context everywhere">' +
-          (partRewriteState === 'rewritten' ? '✨ Open rewrite' : '✨ Rewrite') + '</button>' +
-        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-focus="' + esc(partEntry.partId) + '" title="' + (partEntry.focusNote ? 'Edit the focus note' : 'Use only one half/part of this page - describe it here') + '">🎯' + (partEntry.focusNote ? '' : ' Focus') + '</button>' +
-        '<button type="button" class="btn btn-xs btn-danger" data-ref-part-delete="' + esc(partEntry.partId) + '" title="Delete this part">🗑</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-open="' + esc(partEntry.partId) + '" title="Preview this part in the app">👁</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-generate="' + esc(partEntry.partId) + '"' +
+          (partGenerationBusy ? ' disabled' : '') +
+          ' title="' + (partRewriteState === 'rewritten'
+            ? 'Regenerate our own source document from this part: find the pictures, read the content, then write the document'
+            : 'Generate our own source document from this part: find the pictures, read the content, then write the document') + '">' +
+          (partRewriteState === 'rewritten' ? '✨ Regenerate' : '✨ Generate source') + '</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-studio="' + esc(partEntry.partId) + '"' +
+          (partGenerationBusy ? ' disabled' : '') +
+          ' title="Open this part in the Document Studio for manual review and editing">⚙</button>' +
+        '<button type="button" class="btn btn-xs btn-outline" data-ref-part-focus="' + esc(partEntry.partId) + '"' +
+          (partGenerationBusy ? ' disabled' : '') +
+          ' title="' + (partEntry.focusNote ? 'Edit the focus note' : 'Use only one half/part of this page - describe it here') + '">🎯' + (partEntry.focusNote ? '' : ' Focus') + '</button>' +
+        '<button type="button" class="btn btn-xs btn-danger" data-ref-part-delete="' + esc(partEntry.partId) + '"' +
+          (partGenerationBusy ? ' disabled' : '') + ' title="Delete this part">🗑</button>' +
       '</div>' +
     '</div>';
   }
   listElement.innerHTML = rowsHtml;
+  updateReferencePartGenerationControls(documentEntry);
   refreshReferencePipeline();
 }
 
@@ -28297,6 +35333,21 @@ function bindReferenceSplitterEvents() {
   }
   var sendButton = el('btn-ref-split-send');
   if (sendButton) sendButton.addEventListener('click', openReferenceSendDialog);
+  var generateAllButton = el('btn-ref-part-generate-all');
+  if (generateAllButton) {
+    generateAllButton.addEventListener('click', function() {
+      var documentEntry = findMainDocumentById(referenceSplitterDocumentId);
+      if (!documentEntry) return;
+      var pendingParts = referencePartSourceGenerationCandidates(documentEntry, false);
+      if (!pendingParts.length) {
+        tool.notify('Every part already has a generated source document.', 'info');
+        return;
+      }
+      startReferencePartSourceGeneration(documentEntry, pendingParts);
+    });
+  }
+  var stopPartGenerationButton = el('btn-ref-part-generation-stop');
+  if (stopPartGenerationButton) stopPartGenerationButton.addEventListener('click', stopPartSourceGeneration);
   var partsList = el('ref-split-parts-list');
   if (partsList) {
     partsList.addEventListener('change', function(event) {
@@ -28311,16 +35362,31 @@ function bindReferenceSplitterEvents() {
       if (!event.target || !event.target.closest) return;
       var openButton = event.target.closest('[data-ref-part-open]');
       if (openButton) {
-        var openPart = findReferenceSplitPart(findMainDocumentById(referenceSplitterDocumentId), openButton.getAttribute('data-ref-part-open'));
-        if (openPart && openPart.url) tool.openUrl(openPart.url);
+        var partDocument = findMainDocumentById(referenceSplitterDocumentId);
+        var openPart = findReferenceSplitPart(partDocument, openButton.getAttribute('data-ref-part-open'));
+        if (openPart && partDocument && openPart.fromPage && openPart.toPage) {
+          openDocumentRangePreview(partDocument, openPart.fromPage, openPart.toPage, openPart.name || 'Split part', openPart.url);
+        } else if (openPart && openPart.url) {
+          tool.openUrl(openPart.url);
+        }
         return;
       }
       var generateButton = event.target.closest('[data-ref-part-generate]');
       if (generateButton) {
-        var generatePart = findReferenceSplitPart(findMainDocumentById(referenceSplitterDocumentId), generateButton.getAttribute('data-ref-part-generate'));
+        var generateDocument = findMainDocumentById(referenceSplitterDocumentId);
+        var generatePart = findReferenceSplitPart(generateDocument, generateButton.getAttribute('data-ref-part-generate'));
         if (!generatePart) return;
+        startReferencePartSourceGeneration(generateDocument, [generatePart]);
+        return;
+      }
+      var studioButton = event.target.closest('[data-ref-part-studio]');
+      if (studioButton) {
+        var studioPart = findReferenceSplitPart(findMainDocumentById(referenceSplitterDocumentId), studioButton.getAttribute('data-ref-part-studio'));
+        if (!studioPart) return;
+        var splitterReturnState = captureReferenceSplitterReturnState(referenceSplitterDocumentId);
         closeReferenceSplitter();
-        openStudioDrawerForDoc(generatePart.url);
+        openStudioDrawerForDoc(studioPart.url);
+        studioReturnToSplitterState = splitterReturnState;
         return;
       }
       var focusButton = event.target.closest('[data-ref-part-focus]');
@@ -28533,6 +35599,8 @@ function referencePartAsLessonEntry(documentEntry, partEntry) {
     name: partEntry.name,
     fromPage: partEntry.fromPage,
     toPage: partEntry.toPage,
+    chapterTitle: partEntry.chapterTitle || '',
+    lessonTitle: partEntry.lessonTitle || '',
     url: partEntry.url,
     sizeKb: partEntry.sizeKb,
     addedAt: new Date().toISOString(),
@@ -29463,20 +36531,85 @@ function moveLessonToSlot(fromSectionId, fromLessonIndex, toSectionId, targetLes
 }
 
 
-/* ── Studio generation: AI rewrites the document into raw HTML ──
-   The editorial contract lives in Settings (✍️ AI rephrasing rules, default
-   DEFAULT_REPHRASE_RULES): coverage, rewriting, originality, document shape
-   and the silent self-check. This function only wraps it in the technical
-   rules the tool itself needs. `revisionBrief` carries the review findings
-   and the review chat into a REGENERATION of the same document. */
-function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBrief) {
+/** Pass 1 of generation: extract a source-independent material-realities sheet.
+ *  The sheet becomes the only input of the writing pass, so the writer never
+ *  sees the source prose, headings or sentence order. */
+function buildStudioMaterialRealitiesPrompt(sourceText, focusBrief) {
   var prompt =
-    'Write ONE study document from the DOCUMENT TEXT at the end of this prompt, following the editing contract below completely.\n\n' +
-    resolveRephraseRules() + '\n\n' +
+    'You are a factual extractor for a curriculum writer. Read the SOURCE DOCUMENT at the end of this prompt and return ONE MATERIAL REALITIES SHEET. A separate writer will receive ONLY this sheet, never the source document.\n\n' +
+    'EXTRACTION RULES (highest priority: complete, faithful, no source wording):\n' +
+    '- Return plain text only: no HTML, no markdown fences, no JSON, no commentary, no source sentences.\n' +
+    '- Use your own neutral wording. Never copy a source sentence, source heading, source question wording, source option wording, source list order, source example story details or source page header/footer.\n' +
+    '- Every line is a compact fact card, not prose. Record every separate rule, prohibition, permission, obligation, exception, warning, hazard, cause-and-effect chain, condition, qualifier, limit, number, name, symbol, marking, sign, label, unit, definition, acronym, comparison, list item, official term and formula. Never drop or merge distinct rules.\n' +
+    '- FACT LINES ARE TELEGRAPHIC FRAGMENTS, NOT SENTENCES: use a compressed note such as "subject/action | condition | result | qualifier". Never copy a source sentence. Break one source sentence into separate fact cards when it contains several clauses or rules, and change the subject-verb-object order so no fact card keeps the source clause skeleton.\n' +
+    '- NEVER STORE A SOURCE PHRASE: FACT, EXAMPLE and QUESTION/ALTERNATIVE lines carry only compressed meaning. Never keep a distinctive source phrase, memorable takeaway, definition sentence, statistic sentence, option wording or clause skeleton, even when it is the key teaching point. Split every definition, statistic, limit, time window or procedure into separate subject/condition/value/result fragments and reorder them. TERMS lines are ONLY for genuinely exact official names, laws, formulas, numbers, units and technical labels - never put ordinary descriptive phrases or teaching-point wording there.\n' +
+    '- LISTS: put list items on a LIST line separated by " | ". When order is not an official or legal sequence, put the items in a DIFFERENT order from the source and mark the line "LIST (unordered):"; when order matters, keep the order but write every item as a short fragment, not source wording. Never keep a source list as a quoted sequence.\n' +
+    '- Keep rule numbers, official terms, names, laws, formulas, limits and factual statistics exact (put them on TERMS lines when they must not change). Narrative numbers inside an invented scenario (times, durations, ages, story details) are NOT facts to keep: record only the scenario teaching point.\n' +
+    '- EXAMPLE: for every scenario, vignette, example or story, record only the rule, decision or warning it teaches. Never copy its people, setting, objects, times, narrative numbers, remarks, questions, sequence or outcome.\n' +
+    '- QUESTION/ALTERNATIVE: if the source asks a question or gives two options, record the teaching point in fresh words; never copy the question or option wording.\n' +
+    '- CROSS-REFERENCE: record each chapter or section number and topic exactly once.\n' +
+    '- SOURCE FURNITURE: ignore page numbers, running headers, chapter labels repeated on pages and footer text.\n' +
+    '- NO ADDITIONS: record only what the source states. Never add a fact, interpretation, reason, consequence, prediction, advice, warning, generalization, judgment, example or outside knowledge. If the source is ambiguous, keep the ambiguity.\n' +
+    '- The sheet must let the writer cover every source rule and example teaching point without inventing anything.\n\n' +
+    'OUTPUT FORMAT (plain text):\n' +
+    'TOPIC: <neutral topic name in your own words>\n' +
+    'FACT: <telegraphic fact card: subject/action | condition | result | qualifier - not a full sentence>\n' +
+    'TERMS: <exact official terms, numbers, names, formulas or labels that must stay exact>\n' +
+    'LIST (unordered): <item 1> | <item 2> | <item 3>\n' +
+    'QUESTION/ALTERNATIVE: <teaching point in fresh words>\n' +
+    'EXAMPLE: <teaching point only, no story details>\n' +
+    'CROSS-REFERENCE: <chapter/section number and topic>\n' +
+    'Start a new TOPIC block when the subject changes and repeat FACT lines for every separate rule. Never write a full grammatical sentence on a FACT line.\n\n';
+  if (focusBrief) {
+    prompt += 'SOURCE FOCUS - this page is shared between lessons. Extract ONLY the material realities inside this focus; everything outside is context only and must not be listed:\n"""\n' + focusBrief + '\n"""\n\n';
+  }
+  prompt += 'SOURCE DOCUMENT TEXT:\n"""\n' + sourceText + '\n"""\n\nRETURN THE MATERIAL REALITIES SHEET NOW:';
+  return prompt;
+}
+
+/** Clean the Pass 1 answer and confirm it looks like a material-realities sheet. */
+function cleanStudioMaterialRealitiesSheet(rawText) {
+  var sheetText = String(rawText || '').trim()
+    .replace(/^```(?:text|markdown)?\s*\n?/i, '')
+    .replace(/\n?```\s*$/i, '')
+    .trim();
+  var firstCardIndex = sheetText.search(/(?:^|\n)\s*(?:TOPIC|FACT|TERMS|LIST|QUESTION\/ALTERNATIVE|EXAMPLE|CROSS-REFERENCE)\s*:/i);
+  if (firstCardIndex > 0) sheetText = sheetText.slice(firstCardIndex).trim();
+  return sheetText;
+}
+
+function isValidStudioMaterialRealitiesSheet(sheetText) {
+  if (!sheetText || sheetText.length < STUDIO_MATERIAL_REALITIES_MIN_CHARS) return false;
+  return /(?:^|\n)\s*(?:TOPIC|FACT|TERMS|LIST|QUESTION\/ALTERNATIVE|EXAMPLE|CROSS-REFERENCE)\s*:/i.test(sheetText);
+}
+
+/* ── Studio generation: AI authors a new document into raw HTML ──
+   The authoring contract lives in Settings (✍️ AI authoring rules, default
+   DEFAULT_REPHRASE_RULES): fact coverage, original authoring, a new teaching
+   order, originality, document shape and the silent self-check. This function
+   only wraps it in the technical rules the tool itself needs. `revisionBrief`
+   carries the review findings and the review chat into a REGENERATION of the
+   same document. `fromMaterialRealitiesSheet` switches the prompt to the
+   two-pass writer: the input is a material-realities sheet with no source
+   prose, not the original document. */
+function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBrief, fromMaterialRealitiesSheet) {
+  var materialRealitiesMode = fromMaterialRealitiesSheet === true;
+  var prompt = materialRealitiesMode
+    ? 'Write ONE complete new study document from the MATERIAL REALITIES SHEET at the end of this prompt. The sheet is the complete and only source of facts; it was extracted in a previous step and contains no source prose, headings or source order.\n' +
+      'STAGE 1 - READ THE SHEET ONLY: each sheet line is a compact note, not a sentence. Treat every FACT, TERMS, LIST, QUESTION/ALTERNATIVE, EXAMPLE and CROSS-REFERENCE line as a material reality that must be covered. Do not extract from another source and do not add facts.\n' +
+      'STAGE 2 - NEW STRUCTURE AND NEW EXAMPLES: design a completely NEW document architecture for a learner - new section boundaries, section count, section order, subsection hierarchy and paragraph grouping. Never follow the sheet TOPIC order; regroup the facts into a clear teaching order. Turn every EXAMPLE teaching point into a NEW original example and every QUESTION/ALTERNATIVE teaching point into a statement or a new original question.\n' +
+      'STAGE 3 - COMPLETE NEW CONTENT: compose every sentence yourself from the sheet notes. Never turn one fact card into one output sentence; combine at least two fact cards where possible, merge short facts, change the sentence subject and clause order, and rewrite any LIST line - reorder unordered lists again and never keep a 3+ item list sequence. Treat sheet lines as raw notes, never as safe wording: definitions, key takeaways, number/limit/time-window rules, statistics, procedures, alternatives and scenario rules must be rebuilt with a new subject and clause order, with every exact number, ratio and unit preserved in the body - never replace a statistic with "shown below" or omit it. Never copy a sheet line as a sentence; never repeat a sentence or citation; add no unsupported claim. Follow the authoring contract below completely.\n\n' +
+      'SHEET-WRITER OVERRIDE: the text at the end is a material-realities sheet, not a source document. Where the rules and mandatory gate below mention DOCUMENT TEXT or source document, read them as this MATERIAL REALITIES SHEET. The sheet lines are compressed fragments, not prose and may still echo source phrases: do NOT extract them again, do NOT rewrite them as sentences one by one, do NOT assume sheet wording is safe, and do NOT reuse their wording or list order. Use them as the complete fact map and author a completely new document.\n\n'
+    : 'Read the complete DOCUMENT TEXT at the end of this prompt first.\n' +
+      'STAGE 1 - MATERIAL REALITIES ONLY: extract only the material realities - facts, rules, rule numbers, factual statistics, names, conditions, exceptions, warnings, cause-and-effect chains, definitions, explicit questions, two-option alternatives, cross-references and the teaching point of every example (never its story details). Do NOT keep the source wording, headings, paragraph boundaries, sentence structure, section sequence or scenario details.\n' +
+      'STAGE 2 - NEW STRUCTURE AND NEW EXAMPLES: close the source and design a completely NEW document architecture for a learner - new section boundaries, section count, section order, subsection hierarchy and paragraph grouping. Never mirror the source structure, paragraph order, bullet order, quick-reference outline or example sequence, and replace every illustrative scenario, question or example with a NEW original example or statement.\n' +
+      'STAGE 3 - COMPLETE NEW CONTENT: write ONE complete, self-contained study document from the material-realities sheet in your own words. Never map one output sentence to one source sentence; merge short source sentences with other facts; never keep source question wording, list order or label-colon definitions; do not reuse a source-coined label; never repeat a sentence or citation; add no unsupported claim. Treat definitions, key takeaways, number/limit/time-window rules, statistics, procedures, option questions and short scenario rules as high-risk: rebuild them with a new subject and clause order, keep every exact number and unit in the body, and never drop a statistic or replace it with "shown below". Follow the authoring contract below completely.\n\n';
+  prompt += resolveRephraseRules() + '\n\n' +
     'TECHNICAL OUTPUT RULES (always required, whatever the contract above says):\n' +
     '- Return ONLY the HTML fragment: no markdown, no code fences, no JSON, no explanations, no <html>/<head>/<body> wrapper, no <style>, no <script>.\n' +
-    '- Allowed tags: h1-h4, p, ul, ol, li, dl, dt, dd, table, caption, thead, tbody, tfoot, tr, th, td, blockquote, strong, em, b, i, u, code, sub, sup, br, hr, figure, figcaption, img, section, nav and a (internal #anchors only).\n' +
-    '- No class, style or data-* attributes, no ids except the heading anchors of the contents list, no scripts, no event handlers.\n' +
+    '- Allowed tags: h1-h4, p, ul, ol, li, dl, dt, dd, table, caption, thead, tbody, tfoot, tr, th, td, blockquote, strong, em, b, i, u, code, sub, sup, br, hr, figure, figcaption, img and section.\n' +
+    '- No class, style, data-*, id, href or name attributes, no scripts, no event handlers.\n' +
+    '- Never output a table of contents, contents list, <nav>, <a>, href or id attributes, or any link to a section heading. This document is a reference read inside the tool, not a published page.\n' +
     '- Never wrap whole paragraphs in <div>, and never output empty elements, placeholder text or "..." anywhere.\n';
   if (focusBrief) {
     prompt += '\nSOURCE FOCUS - this page is shared between lessons. Teach ONLY the part described below:\n"""\n' + focusBrief + '\n"""\n' +
@@ -29491,26 +36624,40 @@ function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBr
       '- When the map gives a caption placement above the picture, put <figcaption> BEFORE <img>; otherwise AFTER <img>. Never print a placement name.\n' +
       '- Place the figure immediately AFTER the body paragraph that ends with the map anchor text "the body paragraph right before the figure ends with", or where its caption / nearest heading is discussed. A PINNED picture goes inside that section and nowhere else.\n' +
       '- Never merge two pictures into one figure and never split one picture into two.\n\n' +
-      'B. THE FOUR TEXT LAYERS - NEVER MIX THEM\n' +
-      '1) "text inside the picture" is PRINTED IN THE PIXELS. It stays part of the artwork: use it to write an accurate alt and figcaption and to explain the labels the reader sees. Never output it as its own paragraph or list, and never invent a label, number, unit or symbol that is not in the map.\n' +
+      'B. ONE PICTURE = ONE BLOCK (READ THIS BEFORE WRITING ANY PICTURE)\n' +
+      '- A picture is ONE visual block: exactly one <figure> with one <img>, one optional <figcaption>, and at most one notes block (a table row or a short paragraph) immediately next to it.\n' +
+      '- The figure block owns the image, its caption and its notes. If the same picture information appears again as a heading, table, list or paragraph without an image, delete that duplicate block. Never delete the notes table or paragraph that sits directly beside the figure.\n' +
+      '- The map values "nearest heading" and "PINNED" are location metadata only. Use them to choose where the figure goes; do not create a new heading from them unless that exact heading already exists in the source material (the document text or the material-realities sheet).\n\n' +
+      'C. THE FOUR TEXT LAYERS - NEVER MIX THEM\n' +
+      '1) "text inside the picture" is PRINTED IN THE PIXELS. It stays part of the artwork: use it to write an accurate alt and, only when the map has no caption, a short factual figcaption. Never output it as visible document text in any form: not as a paragraph, list, heading, table header, label, caption, picture note or separate block. If a string appears in both "picture notes" and "text inside the picture", treat it as an inside-picture label, not an outside note: keep it out of visible text and do not count it as a dropped note. Never invent a label, number, unit or symbol that is not in the map.\n' +
       '2) "caption" is text OUTSIDE the pixels and becomes the <figcaption>. Use it verbatim (only obvious punctuation fixes). When the map says there is no caption, write ONE factual sentence from the inside text and the subject; never invent facts.\n' +
       '3) "picture notes" are OUTSIDE the pixels and every one belongs to this figure on its recorded side. Keep them all together with the figure: a left/right pair becomes ONE table row directly under the figure (left cell, then right cell), and a bottom-center connector such as "or", "and" or "vs" sits BETWEEN the two cells. Top/bottom notes become one short paragraph immediately before/after the figure in reading order. Never print the placement name, never scatter them into other sections, never promote a picture note to the figcaption, and never drop one.\n' +
-      '4) "explanation above/below" is SOURCE BODY PROSE. Keep every sentence in the prose immediately before/after the figure, in the flow of the document; never copy it into <figcaption> and never merge it into an extra text.\n\n' +
-      'C. ACCURACY AND FIDELITY\n' +
+      '4) "explanation above/below" is SOURCE BODY PROSE. Keep every sentence in the prose immediately before/after the figure, in the flow of the document; never copy it into <figcaption> and never merge it into a picture note.\n\n' +
+      'D. RICH HTML IS A WIREFRAME, NOT CONTENT\n' +
+      '- "rich HTML layout" describes the SAME text as the caption and picture notes, only arranged. Use it to choose the arrangement; never copy its source markup, table header row or generic labels into the document.\n' +
+      '- Generic labels such as "First option", "Alternative", "Second option", "Option 1", "Left" and "Right" are layout scaffolding, not source text. Never output them unless the same words are explicitly quoted inside "caption" or "picture notes". A label that appears only in the rich HTML layout or inside the picture is never document text.\n' +
+      '- When the map has both "picture notes" and "rich HTML layout", output the notes EXACTLY ONCE and use the layout only to arrange them. Never output both a notes block and a second table copied from the rich HTML.\n\n' +
+      'E. ACCURACY AND PLACEMENT\n' +
       '- Treat every quoted text in the map as exact content: same spelling, case, numbers and units. Never translate or reword a label.\n' +
       '- When the artwork contains two side-by-side panels, keep it ONE figure and put the per-panel texts in one table row beneath the image, in left-to-right order, so the comparison survives.\n' +
-      '- "rich HTML layout" is the author\'s grouping of the related text: recreate that grouping with the allowed tags only (a two-column <table> for side-by-side choices, <ul>/<ol> for a list, <dl> for label/definition pairs). Never copy raw <div>, class or style markup into the document.\n' +
-      '- Every picture note and every explanation must be used exactly once in the document. Do not duplicate a caption as a paragraph, and do not repeat the same sentence in two places.\n' +
+      '- Every picture note, caption and explanation must be used exactly once in the document. Do not duplicate a caption as a paragraph, and do not repeat the same sentence in two places.\n' +
       '- alt text describes what the reader should notice, uses the "preferred alt text" when the map gives one, and never names the origin, the page or the file.\n' +
-      '- The document text uses "--- PAGE n ---" markers: a page number in the map refers to those markers.\n' +
+      '- The document text uses "--- PAGE n ---" markers: a page number in the map refers to those markers.\n\n' +
+      'FINAL PICTURE CHECK BEFORE RETURNING:\n' +
+      '- For each {{IMGn}}: exactly one <figure> and exactly one <img>.\n' +
+      '- For each picture: its caption appears once and every picture note appears once, in the figure block or directly beside it.\n' +
+      '- Text printed inside the picture appears only in alt text or in a fallback figcaption, never as visible document text.\n' +
+      '- No second heading, table, list or paragraph repeats a caption or picture note away from its figure.\n' +
+      '- No generic layout label from the rich HTML wireframe appears as document text.\n\n' +
       'PICTURE MAP:\n';
     var pictureMapLines = buildStudioPictureMapLines(pictureList);
     for (var pictureMapIndex = 0; pictureMapIndex < pictureMapLines.length; pictureMapIndex++) {
       prompt += pictureMapLines[pictureMapIndex] + '\n';
     }
     prompt += 'SHAPE EXAMPLE ONLY (copy the structure, never the words):\n' +
-      '<figure><img src="{{IMG0}}" alt="..."><figcaption>...</figcaption></figure>\n' +
-      '<table><tr><td>Left label</td><td>or</td><td>Right label</td></tr></table>\n';
+      '<figure><img src="{{IMG0}}" alt="[short factual description]"><figcaption>[exact caption]</figcaption></figure>\n' +
+      '<table><tr><td>[exact left picture note]</td><td>[exact right picture note]</td></tr></table>\n' +
+      'Add one middle cell with the exact connector only when the map records one. Do not add a second heading, table or paragraph that repeats this picture.\n';
   } else {
     prompt += '\nIMAGES: none available - do not output <img> tags and do not describe pictures that are not there.\n';
   }
@@ -29518,7 +36665,15 @@ function buildStudioHtmlPrompt(sourceText, galleryImages, revisionBrief, focusBr
   if (revisionBrief) {
     prompt += '\nREVISION BRIEF - a reviewer compared the previous version with the document and found the problems below (or asked for these changes). Apply them on top of EVERY rule above and return the COMPLETE document again, never only the changed parts:\n"""\n' + revisionBrief + '\n"""\n';
   }
-  prompt += '\nDOCUMENT TEXT:\n"""\n' + sourceText + '\n"""\n\nRETURN THE HTML NOW (start with <h1>):';
+  if (materialRealitiesMode) {
+    prompt += '\nREMINDER BEFORE WRITING: the MATERIAL REALITIES SHEET below is the complete and only source of facts. Cover every FACT, TERMS, LIST, QUESTION/ALTERNATIVE, EXAMPLE and CROSS-REFERENCE line; add no facts; build a completely new structure and order; turn every EXAMPLE teaching point into a new original example; compose every sentence yourself and combine fact cards; rebuild definitions, key takeaways, number/limit/time rules, statistics, procedures and alternatives with a new subject and clause order; keep every exact number, ratio and unit in the body and never replace a statistic with "shown below"; reorder unordered lists again and never keep a 3+ item list sequence; never copy a sheet line as a sentence or assume sheet wording is safe; never repeat a sentence or citation.\n';
+    prompt += '\nThe MATERIAL REALITIES SHEET below is a compressed fact map, not prose to edit. Do not look for any other source text.\n' +
+      '\nMATERIAL REALITIES SHEET:\n"""\n' + sourceText + '\n"""\n\nRETURN THE HTML NOW (start with <h1>):';
+  } else {
+    prompt += '\nREMINDER BEFORE WRITING: Stage 1 - material realities only. Stage 2 - close the source, build a completely new structure and order, and replace every illustrative scenario or question with a new original example or statement. Stage 3 - write complete new content in your own words: no sentence-by-sentence rewrite or one-to-one sentence mapping, no short source sentence reworded alone, rebuild every definition, key takeaway, number/limit/time rule, statistic, procedure, option question and short scenario rule with a new subject and clause order and keep every exact number, ratio and unit in the body (never replace a statistic with "shown below" or omit it), no source question wording, no source list order or label-colon definition, no source chapter/paragraph/example sequence, no source heading or coined label, no repeated sentence, question or citation, no 5+ copied words, no unsupported addition, and no lost qualifier, alternative, question, cross-reference or example teaching point.\n';
+    prompt += '\nThe DOCUMENT TEXT below is raw evidence only: do not reuse its sentences, question wording, headings, list order, examples or page headers. Work only from your material-realities list.\n' +
+      '\nDOCUMENT TEXT:\n"""\n' + sourceText + '\n"""\n\nRETURN THE HTML NOW (start with <h1>):';
+  }
   return prompt;
 }
 
@@ -29669,7 +36824,7 @@ function pdfHasTextLayer(pdfBytes) {
 /** Text of every page, read with the CMS PDF renderer. Unlike the raw
  *  content-stream scraper this keeps the page boundaries, so the prompt can
  *  say "--- PAGE 12 ---" and a picture anchor has a page to point at. */
-function extractPdfPagesTextLocally(pdfBytes, onDone) {
+function extractPdfPagesTextLocally(pdfBytes, onDone, onProgress) {
   if (!pdfJsLibraryAvailable() || !pdfBytes || !pdfBytes.length) { onDone('no-renderer'); return; }
   window.pdfjsLib.getDocument({ data: new Uint8Array(pdfBytes) }).promise.then(function(pdfDocument) {
     var pageTexts = [];
@@ -29678,6 +36833,7 @@ function extractPdfPagesTextLocally(pdfBytes, onDone) {
         onDone(null, buildMarkedSourceText(pageTexts), pageTexts);
         return;
       }
+      if (typeof onProgress === 'function') onProgress(pageNumber, pdfDocument.numPages);
       pdfDocument.getPage(pageNumber).then(function(pdfPage) {
         return pdfPage.getTextContent();
       }).then(function(textContent) {
@@ -29695,11 +36851,12 @@ function extractPdfPagesTextLocally(pdfBytes, onDone) {
           .replace(/\n{3,}/g, '\n\n')
           .trim();
         pageTexts.push({ pageNumber: pageNumber, text: pageText });
-        readNextPage(pageNumber + 1);
+        // Yield to the browser between pages so large PDFs do not freeze the UI.
+        setTimeout(function() { readNextPage(pageNumber + 1); }, 0);
       }).catch(function(pageTextError) {
         console.warn('[STUDIO:TEXT] page ' + pageNumber + ' text could not be read:', pageTextError);
         pageTexts.push({ pageNumber: pageNumber, text: '' });
-        readNextPage(pageNumber + 1);
+        setTimeout(function() { readNextPage(pageNumber + 1); }, 0);
       });
     }
     readNextPage(1);
@@ -29721,10 +36878,10 @@ function buildMarkedSourceText(pageTexts) {
 }
 
 /** Read a PDF as marked page text, falling back to the stream scraper */
-function readDocumentTextWithPages(pdfBytes, onReady) {
-  var fallbackText = '';
-  try { fallbackText = extractPdfTextLocally(pdfBytes); } catch (fallbackError) { fallbackText = ''; }
+function readDocumentTextWithPages(pdfBytes, onReady, onProgress) {
   if (!pdfJsLibraryAvailable() || !pdfBytes || !pdfBytes.length) {
+    var fallbackText = '';
+    try { fallbackText = extractPdfTextLocally(pdfBytes); } catch (fallbackError) { fallbackText = ''; }
     onReady(fallbackText, [], 'local PDF text (approximate)');
     return;
   }
@@ -29733,8 +36890,12 @@ function readDocumentTextWithPages(pdfBytes, onReady) {
       onReady(markedText, pageTexts, 'PDF text · ' + pageTexts.length + ' page(s) with markers');
       return;
     }
+    // The synchronous scraper is only a fallback: never run it before PDF.js
+    // because on a large book it blocks the UI for a long time.
+    var fallbackText = '';
+    try { fallbackText = extractPdfTextLocally(pdfBytes); } catch (fallbackError) { fallbackText = ''; }
     onReady(fallbackText, [], 'local PDF text (approximate)');
-  });
+  }, onProgress);
 }
 
 /** Cap the prompt text without ever silently losing the end */
@@ -29935,6 +37096,7 @@ function readSourceDocumentText(onDone) {
 }
 
 function generateStudyGuideFromStudioDoc(onDone) {
+  if (!studioPartAutomationActive()) studioGeneratedSourceLabelOverride = '';
   var sourceUrl = studioCurrentDocUrl;
   if (!sourceUrl) {
     tool.notify('Open a document in the Studio drawer first (⚙️ button on any document).', 'warning');
@@ -29942,7 +37104,7 @@ function generateStudyGuideFromStudioDoc(onDone) {
     return;
   }
   setStudioActionButtonsBusy(true);
-  startStudioStatusTicker('⏳ Reading the document text… (step 1 of 2)');
+  startStudioStatusTicker('⏳ Reading the document text… (step 1 of 3)');
   var genStatusEl = el('sd-gen-status');
   if (genStatusEl) genStatusEl.textContent = '⏳ reading…';
   var streamPreviewFrame = el('sd-gen-preview');
@@ -29956,15 +37118,20 @@ function generateStudyGuideFromStudioDoc(onDone) {
       if (onDone) onDone(readError || 'read-error');
       return;
     }
-    var promptSourceText = sourceText;
-    if (!isReferenceLibraryUrl(sourceUrl)) {
-      var referenceContextText = referenceLibraryGeneratedContext(null, editingReferenceDocs);
-      if (referenceContextText) {
-        promptSourceText += '\n\n--- MATERIAL GENERATED FROM THE REFERENCE LIBRARY ---\n\n' + referenceContextText;
-      }
-    }
-    var prompt = buildStudioHtmlPrompt(promptSourceText, editingStudyDocImages, null, referencePartFocusNoteFor(sourceUrl));
-    runStudioGenerationStream(prompt, '✨ AI is writing the generated content as HTML (step 2 of 2)', onDone);
+    // The local copy gate needs the source that produced this draft. Keep it
+    // with the review state so a later check does not download it again.
+    var activeSourceUrl = studioCurrentDocUrl || sourceUrl;
+    studioReviewDocUrl = activeSourceUrl;
+    studioReviewSourceText = sourceText;
+    var promptSourceText = studioGenerationSourceText(sourceText, activeSourceUrl);
+    generateStudioHtmlWithMaterialRealities(
+      promptSourceText,
+      referencePartFocusNoteFor(activeSourceUrl),
+      null,
+      '✨ AI is writing the generated content as HTML (step 3 of 3)',
+      '🧠 Extracting material realities from the source (step 2 of 3)',
+      onDone
+    );
   });
 }
 
@@ -30037,7 +37204,201 @@ function runStudioGenerationStream(prompt, runningLabel, onDone) {
   });
 }
 
-function finishStudioHtmlGeneration(rawResponse, onDone) {
+/** Small stable fingerprint for the text that produced a cached fact sheet. */
+function studioTextFingerprint(textValue) {
+  var text = String(textValue || '');
+  var hashValue = 5381;
+  for (var charIndex = 0; charIndex < text.length; charIndex++) {
+    hashValue = ((hashValue << 5) - hashValue + text.charCodeAt(charIndex)) | 0;
+  }
+  return text.length + ':' + (hashValue >>> 0).toString(36);
+}
+
+/** What the writer receives when a lesson also reads rewritten reference material. */
+function studioGenerationSourceText(sourceText, sourceUrl) {
+  var promptSourceText = sourceText;
+  if (!isReferenceLibraryUrl(sourceUrl)) {
+    var referenceContextText = referenceLibraryGeneratedContext(null, editingReferenceDocs);
+    if (referenceContextText) {
+      promptSourceText += '\n\n--- MATERIAL GENERATED FROM THE REFERENCE LIBRARY ---\n\n' + referenceContextText;
+    }
+  }
+  return promptSourceText;
+}
+
+/** Pass 1 runner: stream the fact-card sheet. Never writes HTML. */
+function runStudioMaterialRealitiesExtraction(sourceText, focusBrief, baseLabel, onDone) {
+  setStudioActionButtonsBusy(true);
+  var extractionDocUrl = studioCurrentDocUrl;
+  var extractionPrompt = buildStudioMaterialRealitiesPrompt(sourceText, focusBrief);
+  var genStatusEl = el('sd-gen-status');
+  if (genStatusEl) genStatusEl.textContent = '🧠 extracting material realities…';
+  var fullResponse = '';
+  var streamedCharacters = 0;
+  var streamFinished = false;
+  var streamWatchdog = setTimeout(function() {
+    if (streamFinished) return;
+    streamFinished = true;
+    console.warn('[STUDIO:REALITIES] extraction timed out - falling back to single-pass generation');
+    if (onDone) onDone('timeout', '');
+  }, STUDIO_MATERIAL_REALITIES_TIMEOUT_MS);
+  startStudioStatusTicker(baseLabel || '🧠 Extracting material realities from the source', function() {
+    return formatCount(streamedCharacters) + ' characters of facts';
+  });
+  tool.requestAIStream(extractionPrompt, null, {
+    onToken: function(token) {
+      if (streamFinished) return;
+      fullResponse += token;
+      streamedCharacters += token.length;
+      if (genStatusEl) genStatusEl.textContent = '🧠 extracting material realities… ' + formatCount(streamedCharacters) + ' chars';
+    },
+    onComplete: function() {
+      if (streamFinished) return;
+      streamFinished = true;
+      clearTimeout(streamWatchdog);
+      if (studioCurrentDocUrl !== extractionDocUrl) {
+        setStudioActionButtonsBusy(false);
+        setStudioStatus('⚠️ Another document was opened while material realities were being extracted - the result was discarded.', 'warn');
+        if (genStatusEl) genStatusEl.textContent = '';
+        if (onDone) onDone('doc-changed', '');
+        return;
+      }
+      var sheetText = cleanStudioMaterialRealitiesSheet(fullResponse);
+      if (!isValidStudioMaterialRealitiesSheet(sheetText)) {
+        console.warn('[STUDIO:REALITIES] extractor returned too little or no fact-card sheet - falling back to single-pass generation');
+        if (onDone) onDone('invalid-sheet', '');
+        return;
+      }
+      if (onDone) onDone(null, sheetText);
+    },
+    onError: function(streamError) {
+      if (streamFinished) return;
+      streamFinished = true;
+      clearTimeout(streamWatchdog);
+      console.warn('[STUDIO:REALITIES] extraction failed - falling back to single-pass generation: ' + describeAiChannelFailure(streamError));
+      if (onDone) onDone(streamError || 'extraction-failed', '');
+    }
+  });
+}
+
+/** Two-pass writer: cached/extracted material realities first, then HTML from
+ *  that sheet only. Falls back to the direct single-pass prompt on failure. */
+function generateStudioHtmlWithMaterialRealities(promptSourceText, focusBrief, revisionBrief, writeLabel, extractLabel, onDone) {
+  var generationDocUrl = studioCurrentDocUrl;
+  var fingerprint = studioTextFingerprint(promptSourceText);
+  var cachedEntry = studioMaterialRealitiesByDoc[generationDocUrl];
+  var canUseCachedSheet = !!(cachedEntry && cachedEntry.sheet && cachedEntry.fingerprint === fingerprint);
+  function writeFromSheet(sheetText) {
+    runStudioGenerationStream(
+      buildStudioHtmlPrompt(sheetText, editingStudyDocImages, revisionBrief, focusBrief, true),
+      writeLabel, onDone);
+  }
+  function writeDirect(reasonText) {
+    if (reasonText === 'doc-changed') {
+      if (onDone) onDone('doc-changed');
+      return;
+    }
+    if (reasonText) console.warn('[STUDIO:REALITIES] using single-pass generation (' + reasonText + ')');
+    runStudioGenerationStream(
+      buildStudioHtmlPrompt(promptSourceText, editingStudyDocImages, revisionBrief, focusBrief),
+      writeLabel, onDone);
+  }
+  if (canUseCachedSheet) {
+    developerLog('[STUDIO:REALITIES] using the cached material-realities sheet');
+    writeFromSheet(cachedEntry.sheet);
+    return;
+  }
+  runStudioMaterialRealitiesExtraction(promptSourceText, focusBrief,
+    extractLabel || '🧠 Extracting material realities from the source…',
+    function(extractionError, sheetText) {
+      if (extractionError === 'doc-changed' || studioCurrentDocUrl !== generationDocUrl) {
+        if (onDone) onDone('doc-changed');
+        return;
+      }
+      if (extractionError || !sheetText) {
+        writeDirect(extractionError || 'empty-sheet');
+        return;
+      }
+      studioMaterialRealitiesByDoc[generationDocUrl] = {
+        fingerprint: fingerprint,
+        sheet: sheetText,
+        createdAt: Date.now()
+      };
+      developerLog('[STUDIO:REALITIES] extracted ' + formatCount(sheetText.length) + ' characters of facts');
+      writeFromSheet(sheetText);
+    });
+}
+
+/** One automatic rewrite whose only job is removing copied wording. It returns
+ *  the raw replacement HTML; the normal finalizer then checks it again. */
+function runStudioOriginalityRepairStream(sourceText, copyReport, attemptNumber, onDone) {
+  setStudioActionButtonsBusy(true);
+  var repairDocUrl = studioCurrentDocUrl;
+  var genStatusEl = el('sd-gen-status');
+  var streamPreviewFrame = el('sd-gen-preview');
+  var fullResponse = '';
+  var streamedCharacters = 0;
+  var streamFinished = false;
+  var lastPreviewRenderedAt = 0;
+  if (genStatusEl) genStatusEl.textContent = '🔁 rewriting copied passages…';
+  if (streamPreviewFrame) streamPreviewFrame.srcdoc = '';
+  var repairFocusBrief = referencePartFocusNoteFor(studioCurrentDocUrl);
+  var repairBrief = buildStudioOriginalityRepairBrief(copyReport);
+  var cachedRealitiesEntry = studioMaterialRealitiesByDoc[studioCurrentDocUrl];
+  var repairPrompt = cachedRealitiesEntry && cachedRealitiesEntry.sheet
+    ? buildStudioHtmlPrompt(cachedRealitiesEntry.sheet, editingStudyDocImages, repairBrief, repairFocusBrief, true)
+    : buildStudioHtmlPrompt(sourceText, editingStudyDocImages, repairBrief, repairFocusBrief);
+  var streamWatchdog = setTimeout(function() {
+    if (streamFinished) return;
+    streamFinished = true;
+    setStudioActionButtonsBusy(false);
+    setStudioStatus('⚠️ The automatic originality rewrite did not finish. The first draft is kept with a copy warning.', 'warn');
+    if (genStatusEl) genStatusEl.textContent = '';
+    if (onDone) onDone('repair-timeout', '');
+  }, 15 * 60 * 1000);
+  startStudioStatusTicker('🔁 Rewriting copied passages automatically (attempt ' + attemptNumber + ' of ' + STUDIO_ORIGINALITY_REPAIR_LIMIT + ')', function() {
+    renderStudioHtmlStreamPreview(fullResponse);
+    return formatCount(streamedCharacters) + ' characters of HTML';
+  });
+  tool.requestAIStream(repairPrompt, null, {
+    onToken: function(token) {
+      if (streamFinished) return;
+      fullResponse += token;
+      streamedCharacters += token.length;
+      if (genStatusEl) genStatusEl.textContent = '🔁 rewriting copied passages… ' + formatCount(streamedCharacters) + ' chars';
+      var previewNow = Date.now();
+      if (previewNow - lastPreviewRenderedAt > 900) {
+        lastPreviewRenderedAt = previewNow;
+        renderStudioHtmlStreamPreview(fullResponse);
+      }
+    },
+    onComplete: function() {
+      if (streamFinished) return;
+      streamFinished = true;
+      clearTimeout(streamWatchdog);
+      if (studioCurrentDocUrl !== repairDocUrl) {
+        setStudioActionButtonsBusy(false);
+        setStudioStatus('⚠️ Another document was opened while the originality rewrite was running - the answer was discarded.', 'warn');
+        if (genStatusEl) genStatusEl.textContent = '';
+        if (onDone) onDone('doc-changed', '');
+        return;
+      }
+      if (onDone) onDone(null, fullResponse);
+    },
+    onError: function(streamError) {
+      if (streamFinished) return;
+      streamFinished = true;
+      clearTimeout(streamWatchdog);
+      setStudioActionButtonsBusy(false);
+      console.warn('[STUDIO:ORIGINALITY] repair stream failed: ' + describeAiChannelFailure(streamError));
+      if (genStatusEl) genStatusEl.textContent = '';
+      if (onDone) onDone(streamError, '');
+    }
+  });
+}
+
+function finishStudioHtmlGeneration(rawResponse, onDone, originalityAttempt, skipOriginalityRepair) {
+  var repairAttempt = parseInt(originalityAttempt, 10) || 0;
   setStudioActionButtonsBusy(false);
   var genStatusEl = el('sd-gen-status');
   var raw = String(rawResponse).trim()
@@ -30059,23 +37420,76 @@ function finishStudioHtmlGeneration(rawResponse, onDone) {
   }
   var placementResult = verifyAndRepairStudioPicturePlacement(raw);
   if (studioCurrentDocUrl) studioPlacementReports[studioCurrentDocUrl] = placementResult.report;
-  var generatedHtml = replaceStudioImageTokens(placementResult.html);
+  var linkCleanup = stripGeneratedDocumentLinks(replaceStudioImageTokens(placementResult.html));
+  var generatedHtml = linkCleanup.html;
+  if (linkCleanup.removedNavs || linkCleanup.removedLinks) {
+    developerLog('[STUDIO:GENERATE] removed ' + linkCleanup.removedNavs + ' contents navigation block(s) and ' + linkCleanup.removedLinks + ' link(s) from the generated reference document');
+  }
+  // Local copy gate: prompt rules alone are not a guarantee. If the draft
+  // contains a long verbatim run, rewrite the whole document automatically
+  // before anything is saved. A failed repair keeps the draft and warns.
+  var copyReport = null;
+  if (studioReviewSourceText && generatedHtml) {
+    copyReport = buildStudioCopyReport(studioReviewSourceText, generatedHtml);
+    copyReport.repairedAttempts = repairAttempt;
+    if (studioCurrentDocUrl) studioOriginalityReports[studioCurrentDocUrl] = copyReport;
+  }
+  if (copyReport && copyReport.issueCount > 0 && !skipOriginalityRepair && repairAttempt < STUDIO_ORIGINALITY_REPAIR_LIMIT) {
+    studioReviewReport = null;
+    studioReviewReportRaw = '';
+    studioReviewComparedInfo = null;
+    setStudioStatus('🔁 The draft is too close to the source (' + studioLocalSimilaritySummaryText(copyReport) +
+      '). Rewriting it in a new order automatically (attempt ' + (repairAttempt + 1) + ' of ' + STUDIO_ORIGINALITY_REPAIR_LIMIT + ')…', 'busy');
+    runStudioOriginalityRepairStream(studioReviewSourceText, copyReport, repairAttempt + 1, function(repairError, repairedResponse) {
+      var repairedText = String(repairedResponse || '').trim();
+      if (!repairError && repairedText.length >= 100) {
+        finishStudioHtmlGeneration(repairedText, onDone, repairAttempt + 1);
+        return;
+      }
+      if (repairError === 'doc-changed') {
+        if (onDone) onDone('doc-changed');
+        return;
+      }
+      // The first draft is still usable. Re-enter with the repair gate off so
+      // the same candidate is saved with a visible warning.
+      finishStudioHtmlGeneration(rawResponse, onDone, repairAttempt, true);
+    });
+    return;
+  }
   // Generated content is its OWN document-level artefact. It is never written
   // into the student Study Content directly - the author promotes it with
   // "⬆ Add to Study Content" when it is good enough.
+  var effectiveSourceLabel = studioGeneratedSourceLabelOverride || lastStudioTextSourceLabel || '';
   var generatedEntry = {
     html: generatedHtml,
     generatedAt: Date.now(),
-    sourceLabel: lastStudioTextSourceLabel || '',
+    sourceLabel: effectiveSourceLabel,
     docName: readableFileName(studioCurrentDocUrl)
   };
   // A regeneration keeps the version it replaces, so the author can undo it.
   rememberStudioGeneratedVersion(studioCurrentDocUrl);
   if (studioCurrentDocUrl) editingStudyDocGeneratedHtmlMap[studioCurrentDocUrl] = generatedEntry;
   studioGeneratedHtml = generatedHtml;
+  studioHtmlEditorDirty = false;
+  // The AI similarity report described the previous draft. The new local copy
+  // report is current; the AI review will be run again when the author asks.
+  studioReviewReport = null;
+  studioReviewReportRaw = '';
+  studioReviewComparedInfo = null;
   // A reference document keeps its generated content in its own CMS object -
-  // never in the curriculum record.
-  if (studioCurrentDocUrl) saveGeneratedContentForReferenceDocument(studioCurrentDocUrl, generatedHtml, lastStudioTextSourceLabel);
+  // never in the curriculum record. A batch waits for this write before it
+  // starts the next part, so two updates never race on one object.
+  var saveFinished = false;
+  function finishGeneratedContentSave(savedOk) {
+    if (saveFinished) return;
+    saveFinished = true;
+    if (onDone) onDone(savedOk ? null : 'save-failed');
+  }
+  if (studioCurrentDocUrl && isReferenceLibraryUrl(studioCurrentDocUrl)) {
+    saveGeneratedContentForReferenceDocument(studioCurrentDocUrl, generatedHtml, effectiveSourceLabel, finishGeneratedContentSave);
+  } else {
+    finishGeneratedContentSave(true);
+  }
   renderStudioGeneratedPreview();
   renderStudioReviewPane();
   renderStudioPlacementReportPanel();
@@ -30089,15 +37503,33 @@ function finishStudioHtmlGeneration(rawResponse, onDone) {
     if (placementResult.report.duplicates) status += ', ' + placementResult.report.duplicates + ' duplicate(s) removed';
   }
   status += '). It is NOT student-facing yet - use “⬆ Add to Study Content” in the Generated tab.';
+  var originalityWarning = !!(copyReport && copyReport.riskLevel !== 'low');
+  if (copyReport) {
+    status += originalityWarning
+      ? ' ⚠️ Local similarity: ' + (studioLocalSimilaritySummaryText(copyReport) || ('structure ' + copyReport.structure.score + '/100')) + '.'
+      : ' ✓ Local similarity: no ' + copyReport.wordLimit + '-word run, no near-verbatim sentence, structure ' + copyReport.structure.score + '/100.';
+  } else {
+    status += ' ⚠️ Originality check skipped (the source text was not cached).';
+  }
   if (generatedHtml.length > 700 * 1024) {
     status += ' ⚠️ ' + Math.round(generatedHtml.length / 1024) + ' KB - close to the Firestore 1 MB document limit.';
+    setStudioStatus(status, 'warn');
+  } else if (originalityWarning) {
     setStudioStatus(status, 'warn');
   } else {
     setStudioStatus(status, 'ok');
   }
-  autoSaveCurrentLesson();
-  tool.notify('Generated content saved for this document (not student-facing yet).', 'success');
-  if (onDone) onDone(null);
+  // The reference object already stored the generated content. During the
+  // part-source batch there is no lesson edit to save, so a lesson autosave
+  // here would write an unrelated form.
+  if (!studioPartAutomationActive()) {
+    autoSaveCurrentLesson();
+    if (originalityWarning) {
+      tool.notify('Generated content saved, but the local similarity test still flags: ' + (studioLocalSimilaritySummaryText(copyReport) || ('structure ' + copyReport.structure.score + '/100')) + '. Open Review to check and regenerate.', 'warning');
+    } else {
+      tool.notify('Generated content saved for this document (not student-facing yet).', 'success');
+    }
+  }
 }
 
 /* ── Image regeneration (needs the CMS image-generation relay) ── */
@@ -30147,7 +37579,7 @@ function updateStudioSelectionUi() {
   if (generateButton) {
     generateButton.disabled = !hasSelectedPictures;
     generateButton.hidden = !hasSelectedPictures;
-    generateButton.textContent = hasSelectedPictures ? ('🎨 Generate selected (' + selectedIndexes.length + ')') : '🎨 Generate selected';
+    generateButton.textContent = hasSelectedPictures ? ('🎨 Generate OURS (' + selectedIndexes.length + ')') : '🎨 Generate OURS';
   }
 }
 
@@ -30424,6 +37856,371 @@ function notifyStorageDeletionResult(deleteSummary, removedPictureCount) {
   tool.notify(removedText + ' ' + resultParts.join(', ') + '.', (deleteSummary && deleteSummary.queued) ? 'warning' : 'info');
 }
 
+/* ── PART CLEANUP (DRW-STUDIO) ──
+   Separate, explicit clean-up actions so a reference part can be reset
+   between tests without touching the source PDF. Every action saves the
+   CMS object FIRST; storage files are deleted only after a confirmed save. */
+function studioPictureCameFromSource(image) {
+  if (!image) return false;
+  var detectedBy = String(image.detectedBy || '').toLowerCase();
+  if (detectedBy === 'ai-vision' || detectedBy === 'local-embedded' ||
+      detectedBy === 'local-drawing' || detectedBy === 'raw-scan' || detectedBy === 'manual-crop') {
+    return true;
+  }
+  return Number(image.sourcePage) > 0 || image.manualCrop === true;
+}
+
+function countStudioFoundPictures() {
+  var foundCount = 0;
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    if (studioPictureCameFromSource(editingStudyDocImages[imageIndex])) foundCount++;
+  }
+  return foundCount;
+}
+
+function countStudioGeneratedImageVersions() {
+  var versionCount = 0;
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    if (studioImageHasAccepted(editingStudyDocImages[imageIndex]) || studioImageHasCandidate(editingStudyDocImages[imageIndex])) {
+      versionCount++;
+    }
+  }
+  return versionCount;
+}
+
+function studioCleanupTargetInfo() {
+  var referenceContext = referencePartContextForUrl(studioCurrentDocUrl);
+  return {
+    context: referenceContext,
+    target: referenceContext ? (referenceContext.partEntry || referenceContext.documentEntry) : null,
+    isPart: !!(referenceContext && referenceContext.partEntry),
+    label: referenceContext
+      ? (referenceContext.partEntry ? 'this part' : 'this reference document')
+      : 'this lesson document'
+  };
+}
+
+function captureStudioCleanupSnapshot() {
+  var targetInfo = studioCleanupTargetInfo();
+  return {
+    docUrl: studioCurrentDocUrl,
+    gallery: editingStudyDocImages.length ? JSON.parse(JSON.stringify(editingStudyDocImages)) : [],
+    generatedEntry: editingStudyDocGeneratedHtmlMap[studioCurrentDocUrl]
+      ? JSON.parse(JSON.stringify(editingStudyDocGeneratedHtmlMap[studioCurrentDocUrl])) : null,
+    studioGeneratedHtml: studioGeneratedHtml,
+    history: studioGeneratedHistory[studioCurrentDocUrl]
+      ? JSON.parse(JSON.stringify(studioGeneratedHistory[studioCurrentDocUrl])) : null,
+    reviewStash: studioReviewStash[studioCurrentDocUrl]
+      ? JSON.parse(JSON.stringify(studioReviewStash[studioCurrentDocUrl])) : null,
+    originalityReport: studioOriginalityReports[studioCurrentDocUrl]
+      ? JSON.parse(JSON.stringify(studioOriginalityReports[studioCurrentDocUrl])) : null,
+    placementReport: studioPlacementReports[studioCurrentDocUrl]
+      ? JSON.parse(JSON.stringify(studioPlacementReports[studioCurrentDocUrl])) : null,
+    materialRealitiesEntry: studioMaterialRealitiesByDoc[studioCurrentDocUrl]
+      ? JSON.parse(JSON.stringify(studioMaterialRealitiesByDoc[studioCurrentDocUrl])) : null,
+    reviewState: studioReviewDocUrl === studioCurrentDocUrl ? {
+      sourceText: studioReviewSourceText,
+      report: studioReviewReport,
+      reportRaw: studioReviewReportRaw,
+      comparedInfo: studioReviewComparedInfo,
+      chat: JSON.parse(JSON.stringify(studioReviewChat || []))
+    } : null,
+    targetGenerated: targetInfo.target ? {
+      generatedHtml: targetInfo.target.generatedHtml || '',
+      generatedAt: targetInfo.target.generatedAt || '',
+      generatedSourceLabel: targetInfo.target.generatedSourceLabel || '',
+      generatedDroppedImages: targetInfo.target.generatedDroppedImages
+    } : null
+  };
+}
+
+function restoreStudioCleanupSnapshot(snapshot) {
+  if (!snapshot) return;
+  editingStudyDocImages.length = 0;
+  for (var galleryIndex = 0; galleryIndex < snapshot.gallery.length; galleryIndex++) {
+    editingStudyDocImages.push(snapshot.gallery[galleryIndex]);
+  }
+  if (snapshot.generatedEntry) editingStudyDocGeneratedHtmlMap[snapshot.docUrl] = snapshot.generatedEntry;
+  else delete editingStudyDocGeneratedHtmlMap[snapshot.docUrl];
+  studioGeneratedHtml = snapshot.studioGeneratedHtml || '';
+  if (snapshot.history) studioGeneratedHistory[snapshot.docUrl] = snapshot.history;
+  else delete studioGeneratedHistory[snapshot.docUrl];
+  if (snapshot.reviewStash) studioReviewStash[snapshot.docUrl] = snapshot.reviewStash;
+  else delete studioReviewStash[snapshot.docUrl];
+  if (snapshot.originalityReport) studioOriginalityReports[snapshot.docUrl] = snapshot.originalityReport;
+  else delete studioOriginalityReports[snapshot.docUrl];
+  if (snapshot.placementReport) studioPlacementReports[snapshot.docUrl] = snapshot.placementReport;
+  else delete studioPlacementReports[snapshot.docUrl];
+  if (snapshot.materialRealitiesEntry) studioMaterialRealitiesByDoc[snapshot.docUrl] = snapshot.materialRealitiesEntry;
+  else delete studioMaterialRealitiesByDoc[snapshot.docUrl];
+  if (snapshot.reviewState && studioReviewDocUrl === snapshot.docUrl) {
+    studioReviewSourceText = snapshot.reviewState.sourceText || '';
+    studioReviewReport = snapshot.reviewState.report || null;
+    studioReviewReportRaw = snapshot.reviewState.reportRaw || '';
+    studioReviewComparedInfo = snapshot.reviewState.comparedInfo || null;
+    studioReviewChat = snapshot.reviewState.chat || [];
+  }
+  var targetInfo = studioCleanupTargetInfo();
+  if (targetInfo.target && snapshot.targetGenerated) {
+    targetInfo.target.generatedHtml = snapshot.targetGenerated.generatedHtml;
+    targetInfo.target.generatedAt = snapshot.targetGenerated.generatedAt;
+    targetInfo.target.generatedSourceLabel = snapshot.targetGenerated.generatedSourceLabel;
+    if (snapshot.targetGenerated.generatedDroppedImages !== undefined) {
+      targetInfo.target.generatedDroppedImages = snapshot.targetGenerated.generatedDroppedImages;
+    }
+  }
+  renderStudioCleanupViews();
+}
+
+function renderStudioCleanupViews() {
+  renderStudyDocImageGallery();
+  renderPdfEditorList();
+  renderStudioGeneratedPreview();
+  renderStudioReviewPane();
+  renderStudioPlacementReportPanel();
+  updateStudioSelectionUi();
+  var targetInfo = studioCleanupTargetInfo();
+  if (targetInfo.context) {
+    renderMainDocumentsList();
+    renderReferenceSplitterParts(targetInfo.context.documentEntry);
+  }
+}
+
+/** Clear only the generated HTML + review state for the open document. */
+function clearStudioGeneratedContentState() {
+  var documentUrl = studioCurrentDocUrl;
+  var targetInfo = studioCleanupTargetInfo();
+  delete editingStudyDocGeneratedHtmlMap[documentUrl];
+  delete studioGeneratedHistory[documentUrl];
+  delete studioReviewStash[documentUrl];
+  delete studioPlacementReports[documentUrl];
+  delete studioOriginalityReports[documentUrl];
+  delete studioMaterialRealitiesByDoc[documentUrl];
+  studioGeneratedHtml = '';
+  studioHtmlEditorDirty = false;
+  if (studioReviewDocUrl === documentUrl) {
+    studioReviewReport = null;
+    studioReviewReportRaw = '';
+    studioReviewComparedInfo = null;
+    studioReviewChat = [];
+  }
+  if (targetInfo.target) {
+    targetInfo.target.generatedHtml = '';
+    targetInfo.target.generatedAt = '';
+    targetInfo.target.generatedSourceLabel = '';
+    if (!targetInfo.isPart) targetInfo.target.generatedDroppedImages = 0;
+  }
+}
+
+/** Clear accepted + candidate OURS versions but keep the REF pictures. */
+function clearStudioGeneratedImageVersionsState() {
+  var generatedOnlyPictures = [];
+  var clearedPictureCount = 0;
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    var image = editingStudyDocImages[imageIndex];
+    if (!image) continue;
+    var hasAccepted = studioImageHasAccepted(image);
+    var hasCandidate = studioImageHasCandidate(image);
+    if (!hasAccepted && !hasCandidate) continue;
+    generatedOnlyPictures.push({
+      name: image.name || '',
+      acceptedUrl: image.acceptedUrl || image.generatedUrl || '',
+      candidateUrl: image.candidateUrl || ''
+    });
+    delete image.acceptedUrl;
+    delete image.acceptedDataUrl;
+    delete image.acceptedSizeKb;
+    delete image.acceptedAt;
+    delete image.acceptedPrompt;
+    delete image.candidateUrl;
+    delete image.candidateDataUrl;
+    delete image.candidateSizeKb;
+    delete image.candidateAt;
+    delete image.candidatePrompt;
+    delete image.generatedUrl;
+    delete image.generatedDataUrl;
+    delete image.generatedSizeKb;
+    delete image.generatedAt;
+    delete image.generatedPrompt;
+    image.role = 'source';
+    clearedPictureCount++;
+  }
+  studioImagePreviewVersion = {};
+  return { pictures: generatedOnlyPictures, clearedPictureCount: clearedPictureCount };
+}
+
+function runStudioCleanupAction(cleanupAction) {
+  if (!studioCurrentDocUrl) {
+    tool.notify('Open a source document first.', 'warning');
+    return;
+  }
+  var targetInfo = studioCleanupTargetInfo();
+  var confirmMessages = {
+    content: 'Remove the generated content and the Review state from ' + targetInfo.label + '? The source PDF and pictures stay.',
+    'found-pictures': 'Remove every picture found in ' + targetInfo.label + ', including any OURS version attached to it? Generated content is kept, so its picture links may stop showing. The source PDF stays.',
+    'generated-images': 'Remove every accepted or draft OURS image from ' + targetInfo.label + ' and return the pictures to REF? The found REF pictures stay; existing generated content may still show the old OURS files until it is regenerated.',
+    all: 'Remove the generated content, the Review state and EVERY picture in ' + targetInfo.label + '? The source PDF part stays. This cannot be undone from the tool.'
+  };
+  var confirmMessage = confirmMessages[cleanupAction];
+  if (!confirmMessage) return;
+  sandboxConfirm(confirmMessage, function() {
+    setStudioStatus('🧹 Cleaning ' + targetInfo.label + '…', 'busy');
+    if (cleanupAction === 'content') {
+      var contentSnapshot = captureStudioCleanupSnapshot();
+      clearStudioGeneratedContentState();
+      renderStudioCleanupViews();
+      saveStudioGalleryRemoval(function(saveOutcome, saveError) {
+        if (saveOutcome === 'failed') {
+          restoreStudioCleanupSnapshot(contentSnapshot);
+          setStudioStatus('❌ Generated content was not removed (' + (saveError || 'the save failed') + ').', 'warn');
+          tool.notify('Generated content was not removed: ' + (saveError || 'the save failed'), 'warning');
+          return;
+        }
+        renderStudioCleanupViews();
+        if (saveOutcome === 'staged') {
+          setStudioStatus('🧹 Generated content removed from the form. Save the lesson to commit it.', 'warn');
+          tool.notify('Generated content removed in the form; save the lesson to commit the removal.', 'warning');
+        } else {
+          setStudioStatus('✅ Generated content and Review state removed. Pictures and the source stayed.', 'ok');
+          tool.notify('Generated content removed. Pictures and the source stayed.', 'success');
+        }
+      });
+      return;
+    }
+    if (cleanupAction === 'found-pictures') {
+      var foundIndexes = [];
+      for (var foundIndex = 0; foundIndex < editingStudyDocImages.length; foundIndex++) {
+        if (studioPictureCameFromSource(editingStudyDocImages[foundIndex])) foundIndexes.push(foundIndex);
+      }
+      if (!foundIndexes.length) {
+        setStudioStatus('No found images in this source.', 'warn');
+        tool.notify('No found images to remove.', 'info');
+        return;
+      }
+      removeStudioPictureIndexes(foundIndexes, function(removed) {
+        renderStudioCleanupViews();
+        setStudioStatus(removed
+          ? '✅ ' + foundIndexes.length + ' found image(s) removed. The generated content was not changed.'
+          : '⚠️ The found images could not be removed.', removed ? 'ok' : 'warn');
+      });
+      return;
+    }
+    if (cleanupAction === 'generated-images') {
+      var versionSnapshot = captureStudioCleanupSnapshot();
+      var clearedVersions = clearStudioGeneratedImageVersionsState();
+      if (!clearedVersions.clearedPictureCount) {
+        setStudioStatus('No generated OURS images to remove.', 'warn');
+        tool.notify('No generated OURS images to remove.', 'info');
+        return;
+      }
+      renderStudioCleanupViews();
+      saveStudioGalleryRemoval(function(saveOutcome, saveError) {
+        if (saveOutcome === 'failed') {
+          restoreStudioCleanupSnapshot(versionSnapshot);
+          setStudioStatus('❌ Generated OURS images were not removed (' + (saveError || 'the save failed') + ').', 'warn');
+          tool.notify('Generated OURS images were not removed: ' + (saveError || 'the save failed'), 'warning');
+          return;
+        }
+        renderStudioCleanupViews();
+        if (saveOutcome === 'staged') {
+          setStudioStatus('🧹 OURS versions removed from the form. Save the lesson to commit it.', 'warn');
+          tool.notify('OURS versions removed in the form; save the lesson to commit the removal.', 'warning');
+          return;
+        }
+        deleteStudioImageStorageFiles(clearedVersions.pictures, function(deleteSummary) {
+          var keptText = deleteSummary.kept ? ' ' + deleteSummary.kept + ' file(s) kept because generated content still uses them.' : '';
+          setStudioStatus('✅ ' + clearedVersions.clearedPictureCount + ' picture(s) returned to REF.' + keptText, keptText ? 'warn' : 'ok');
+          tool.notify(clearedVersions.clearedPictureCount + ' generated OURS image(s) removed.' + keptText, keptText ? 'warning' : 'success');
+        });
+      });
+      return;
+    }
+    if (cleanupAction === 'all') {
+      var allSnapshot = captureStudioCleanupSnapshot();
+      var removedPictures = editingStudyDocImages.length ? JSON.parse(JSON.stringify(editingStudyDocImages)) : [];
+      clearStudioGeneratedContentState();
+      editingStudyDocImages.length = 0;
+      studioImagePreviewVersion = {};
+      studioSelectedImageIds = {};
+      renderStudioCleanupViews();
+      saveStudioGalleryRemoval(function(saveOutcome, saveError) {
+        if (saveOutcome === 'failed') {
+          restoreStudioCleanupSnapshot(allSnapshot);
+          setStudioStatus('❌ The cleanup failed (' + (saveError || 'the save failed') + ').', 'warn');
+          tool.notify('The cleanup failed: ' + (saveError || 'the save failed'), 'warning');
+          return;
+        }
+        renderStudioCleanupViews();
+        if (saveOutcome === 'staged') {
+          setStudioStatus('🧹 Everything removed from the form. Save the lesson to commit it.', 'warn');
+          tool.notify('Everything removed in the form; save the lesson to commit the cleanup.', 'warning');
+          return;
+        }
+        deleteStudioImageStorageFiles(removedPictures, function(deleteSummary) {
+          var keptText = deleteSummary.kept ? ' ' + deleteSummary.kept + ' file(s) kept because saved content still uses them.' : '';
+          setStudioStatus('✅ Generated content, Review state and ' + removedPictures.length + ' picture(s) removed.' + keptText, keptText ? 'warn' : 'ok');
+          tool.notify('This source is clean: generated content, Review state and ' + removedPictures.length + ' picture(s) removed.' + keptText, keptText ? 'warning' : 'success');
+        });
+      });
+    }
+  }, 'Yes, Remove');
+}
+
+function buildStudioCleanupOptionHtml(actionName, icon, titleText, descriptionText, countText, disabled, danger) {
+  return '<div class="sd-clean-item' + (danger ? ' is-danger' : '') + '">' +
+    '<div class="sd-clean-copy"><strong>' + icon + ' ' + esc(titleText) + '</strong>' +
+    '<span>' + esc(descriptionText) + '</span>' +
+    '<em>' + esc(countText) + '</em></div>' +
+    '<button type="button" class="btn btn-sm ' + (danger ? 'btn-danger' : 'btn-outline') + '" data-sd-clean-action="' + esc(actionName) + '"' +
+    (disabled ? ' disabled' : '') + '>' + (danger ? 'Remove all' : 'Remove') + '</button>' +
+  '</div>';
+}
+
+function openStudioCleanupDialog() {
+  if (!studioCurrentDocUrl) {
+    tool.notify('Open a source document first.', 'warning');
+    return;
+  }
+  var targetInfo = studioCleanupTargetInfo();
+  var storedGeneratedEntry = editingStudyDocGeneratedHtmlMap[studioCurrentDocUrl];
+  var generatedCharacters = studioGeneratedHtml
+    ? studioGeneratedHtml.length
+    : (storedGeneratedEntry && storedGeneratedEntry.html ? storedGeneratedEntry.html.length : 0);
+  var reviewPresent = !!(studioReviewReport || (studioReviewChat && studioReviewChat.length) || studioOriginalityReports[studioCurrentDocUrl]);
+  var foundPictureCount = countStudioFoundPictures();
+  var generatedVersionCount = countStudioGeneratedImageVersions();
+  var bodyHtml = '<div class="sd-clean-intro">Clean ' + esc(targetInfo.label) +
+      ' before testing. Each action is separate, asks for confirmation and never deletes the source PDF.</div>' +
+    '<div class="sd-clean-list">' +
+      buildStudioCleanupOptionHtml('content', '📄', 'Remove generated content',
+        'Deletes the generated HTML, the local copy report and the Review report/chat. Pictures stay.',
+        generatedCharacters ? formatCount(generatedCharacters) + ' characters generated' + (reviewPresent ? ' · Review state present' : '') : 'No generated content',
+        !generatedCharacters && !reviewPresent, false) +
+      buildStudioCleanupOptionHtml('found-pictures', '🖼', 'Remove found images',
+        'Deletes every picture captured, cropped or extracted from this source, including any OURS version attached to it. Generated content stays and may show missing pictures until it is regenerated.',
+        foundPictureCount ? foundPictureCount + ' found image(s)' : 'No found images',
+        !foundPictureCount, false) +
+      buildStudioCleanupOptionHtml('generated-images', '🎨', 'Remove generated OURS images',
+        'Clears accepted and draft OURS versions and returns the pictures to REF. The found REF pictures stay.',
+        generatedVersionCount ? generatedVersionCount + ' picture(s) with an OURS version' : 'No generated OURS images',
+        !generatedVersionCount, false) +
+      buildStudioCleanupOptionHtml('all', '🧨', 'Remove all generated data',
+        'Deletes generated content, the Review state and every picture in this source. The source PDF part stays.',
+        (generatedCharacters ? formatCount(generatedCharacters) + ' characters · ' : '') + editingStudyDocImages.length + ' picture(s)',
+        !generatedCharacters && !reviewPresent && !editingStudyDocImages.length, true) +
+    '</div>' +
+    '<div class="sd-modal-builtin" style="margin-top:12px">The source PDF is never changed. Actions save the CMS object before any stored picture file is deleted.</div>';
+  openStudioModal('🧹 Clean up this source', bodyHtml);
+  var actionButtons = document.querySelectorAll('#sd-modal-body [data-sd-clean-action]');
+  for (var actionIndex = 0; actionIndex < actionButtons.length; actionIndex++) {
+    actionButtons[actionIndex].addEventListener('click', function() {
+      var cleanupAction = this.getAttribute('data-sd-clean-action');
+      closeStudioModal();
+      runStudioCleanupAction(cleanupAction);
+    });
+  }
+}
+
 /** Bulk action: remove every selected picture from the gallery */
 function deleteSelectedStudioImages() {
   var selectedIndexes = studioSelectedImageIndexes();
@@ -30448,14 +38245,14 @@ function openStudioRegenerateDialog(imageIndexes) {
   var chipsHtml = STUDIO_IMAGE_STYLES.map(function(style) {
     return '<button type="button" class="sd-style-chip" data-style="' + style.key + '">' + style.label + '</button>';
   }).join('');
-  openStudioModal('🎨 Generate our own version' + (imageIndexes.length > 1 ? 's (' + imageIndexes.length + ')' : ''),
-    '<div class="sd-modal-builtin" style="margin-bottom:10px">The reference picture is always kept. A result is stored as a <strong>candidate</strong>: it only replaces the reference in generated content after you press <strong>✅ Accept</strong>.</div>' +
+  openStudioModal('🎨 Generate OURS' + (imageIndexes.length > 1 ? ' (' + imageIndexes.length + ')' : ''),
+    '<div class="sd-modal-builtin" style="margin-bottom:10px">The <strong>REF</strong> picture is always kept. A result is stored as an <strong>OURS draft</strong>: it only replaces the REF picture in generated content after you press <strong>✅ Accept</strong>.</div>' +
     '<div class="sd-modal-builtin" style="margin-bottom:10px">The recorded caption, inside text, picture notes, above/below explanation and heading of each picture are sent with it, so the redraw keeps the teaching point and every label.</div>' +
     '<div class="sd-modal-section"><div class="sd-modal-label">Rules used for this curriculum <span class="sd-muted">(Settings → 🎨 AI image regeneration rules)</span></div>' +
       '<div class="sd-modal-builtin sd-regen-prompt-preview" id="sd-regen-builtin">' + esc(buildStudioImageBasePrompt()) + '</div></div>' +
     '<div class="sd-modal-section"><div class="sd-modal-label">Style direction (optional)</div><div class="sd-style-chips">' + chipsHtml + '</div></div>' +
     '<div class="sd-modal-section"><div class="sd-modal-label">Extra instruction (optional)</div><textarea class="form-input form-textarea" id="sd-regen-comment" placeholder="e.g. keep the labels, use blue tones, remove the background..." style="min-height:70px"></textarea></div>' +
-    '<div class="sd-modal-actions"><button type="button" class="btn btn-outline" data-sd-close>Cancel</button><button type="button" class="btn btn-primary" id="sd-regen-run">🚀 Generate</button></div>');
+    '<div class="sd-modal-actions"><button type="button" class="btn btn-outline" data-sd-close>Cancel</button><button type="button" class="btn btn-primary" id="sd-regen-run">🚀 Generate OURS</button></div>');
   var styleDirection = '';
   var chipButtons = document.querySelectorAll('#sd-modal-body .sd-style-chip');
   for (var c = 0; c < chipButtons.length; c++) {
@@ -30575,7 +38372,7 @@ function runStudioImageRegenerationQueue(imageIndexes, finalPrompt) {
   function processQueueItem() {
     if (!queue.length) {
       setStudioStatus('', '');
-      tool.notify('✅ Picture generation finished. Review each candidate and press ✅ Accept on the ones you want.', 'success');
+      tool.notify('✅ Picture generation finished. Review each OURS draft and press ✅ Accept on the ones you want.', 'success');
       renderStudyDocImageGallery();
       return;
     }
@@ -30628,14 +38425,141 @@ function runStudioImageRegenerationQueue(imageIndexes, finalPrompt) {
   processQueueItem();
 }
 
+/** Store a generated picture as OURS without opening the manual review popup. */
+function applyAutomatedStudioImageVersion(imageIndex, generatedPicture, generatedPromptText, onDone) {
+  var image = editingStudyDocImages[imageIndex];
+  if (!image || !generatedPicture) { if (onDone) onDone(false); return; }
+  var generatedUrl = normalizeStudioPictureUrl(generatedPicture.url || '');
+  var acceptedUrl = generatedUrl;
+  var acceptedDataUrl = acceptedUrl ? '' : (generatedPicture.dataUrl || (/^data:/i.test(generatedPicture.url || '') ? generatedPicture.url : ''));
+  if (!acceptedUrl && !acceptedDataUrl) { if (onDone) onDone(false); return; }
+  var previousAcceptedUrl = image.acceptedUrl || image.generatedUrl || '';
+  var previousAcceptedDataUrl = image.acceptedDataUrl || image.generatedDataUrl || '';
+  var previousAcceptedSizeKb = image.acceptedSizeKb || image.generatedSizeKb || 0;
+  var previousAcceptedAt = image.acceptedAt || image.generatedAt || 0;
+  var previousAcceptedPrompt = image.acceptedPrompt || image.generatedPrompt || '';
+  image.acceptedUrl = acceptedUrl;
+  image.acceptedDataUrl = acceptedDataUrl;
+  image.acceptedSizeKb = generatedPicture.bytes
+    ? Math.max(1, Math.round(generatedPicture.bytes / 1024))
+    : (acceptedDataUrl ? Math.max(1, Math.round(acceptedDataUrl.length * 0.75 / 1024)) : 0);
+  image.acceptedAt = Date.now();
+  image.acceptedPrompt = generatedPromptText || '';
+  image.candidateUrl = '';
+  image.candidateDataUrl = '';
+  delete image.candidateSizeKb;
+  delete image.candidateAt;
+  delete image.candidatePrompt;
+  delete image.generatedUrl;
+  delete image.generatedDataUrl;
+  delete image.generatedSizeKb;
+  delete image.generatedAt;
+  delete image.generatedPrompt;
+  image.role = 'real';
+  appendStudioImageChatMessage(image, 'system', 'OURS generated automatically from the REF picture during content generation.');
+  persistStudioImages();
+  function finishAutomatedImageStore(storedOk) {
+    if (!storedOk) {
+      image.acceptedUrl = previousAcceptedUrl;
+      image.acceptedDataUrl = previousAcceptedDataUrl;
+      image.acceptedSizeKb = previousAcceptedSizeKb;
+      image.acceptedAt = previousAcceptedAt;
+      image.acceptedPrompt = previousAcceptedPrompt;
+      image.role = (previousAcceptedUrl || previousAcceptedDataUrl) ? 'real' : 'source';
+      persistStudioImages();
+      if (onDone) onDone(false);
+      return;
+    }
+    if (previousAcceptedUrl && previousAcceptedUrl !== image.acceptedUrl) deleteStudioStorageFile(previousAcceptedUrl, image.name);
+    if (onDone) onDone(true);
+  }
+  if (!acceptedUrl && acceptedDataUrl && typeof tool.requestUploadBinary === 'function') {
+    uploadStudioVersionToStorage(imageIndex, 'accepted', finishAutomatedImageStore);
+    return;
+  }
+  finishAutomatedImageStore(true);
+}
+
+/** Generate OURS for every REF picture that has no accepted version. Auto
+ *  generation runs before the content writer, so generated HTML uses OURS. */
+function generateAutomatedStudioImageVersions(partEntry, onDone) {
+  var pendingImageIndexes = [];
+  for (var imageIndex = 0; imageIndex < editingStudyDocImages.length; imageIndex++) {
+    var pendingImage = editingStudyDocImages[imageIndex];
+    if (!pendingImage) continue;
+    if (studioImageRole(pendingImage) !== 'source') continue;
+    if (studioImageHasAccepted(pendingImage)) continue;
+    pendingImageIndexes.push(imageIndex);
+  }
+  if (!pendingImageIndexes.length) { if (onDone) onDone(); return; }
+  var isBatchRun = !!(partSourceGenerationRun && partSourceGenerationRun.active);
+  if (!toolCapability('imageRegenerate') && typeof tool.requestGenerateImage !== 'function') {
+    if (isBatchRun) {
+      partSourceGenerationRun.results.imageFailures = (Number(partSourceGenerationRun.results.imageFailures) || 0) + pendingImageIndexes.length;
+    } else {
+      tool.notify('Picture generation is not enabled on this host - generated content will use the REF pictures.', 'warning');
+    }
+    if (onDone) onDone();
+    return;
+  }
+  if (isBatchRun) partSourceGenerationSetStage('image-generation', partSourceGenerationRun, partEntry);
+  else setStudioStatus('🎨 Generating OURS for ' + pendingImageIndexes.length + ' REF picture(s)…', 'busy');
+  var pendingQueue = pendingImageIndexes.slice();
+  var totalPictureCount = pendingQueue.length;
+  function finishOneImage(storedOk) {
+    if (isBatchRun && partSourceGenerationRun) {
+      if (storedOk) partSourceGenerationRun.results.imagesGenerated = (Number(partSourceGenerationRun.results.imagesGenerated) || 0) + 1;
+      else partSourceGenerationRun.results.imageFailures = (Number(partSourceGenerationRun.results.imageFailures) || 0) + 1;
+    }
+    nextPicture();
+  }
+  function nextPicture() {
+    if (isBatchRun && partSourceGenerationRun && partSourceGenerationRun.stopRequested) { if (onDone) onDone(); return; }
+    if (!pendingQueue.length) {
+      if (!isBatchRun) setStudioStatus('', '');
+      if (onDone) onDone();
+      return;
+    }
+    var pendingIndex = pendingQueue.shift();
+    var picture = editingStudyDocImages[pendingIndex];
+    if (!picture || studioImageRole(picture) !== 'source' || studioImageHasAccepted(picture)) { nextPicture(); return; }
+    var promptText = buildStudioImageRegenerationPrompt('', '') +
+      (studioPictureHasAiContext(picture) ? '\n\n' + buildStudioImagePictureContext(picture) : '');
+    function storeGeneratedPicture(generatedPicture, generatedPrompt) {
+      applyAutomatedStudioImageVersion(pendingIndex, generatedPicture, generatedPrompt, finishOneImage);
+    }
+    if (studioImageHasCandidate(picture)) {
+      storeGeneratedPicture({
+        url: picture.candidateUrl || '',
+        dataUrl: picture.candidateUrl ? '' : (picture.candidateDataUrl || ''),
+        bytes: picture.candidateSizeKb ? picture.candidateSizeKb * 1024 : 0
+      }, picture.candidatePrompt || promptText);
+      return;
+    }
+    resolvePictureSourceDataUrl(imageContentSrc(picture), function(sampleDataUrl) {
+      if (!sampleDataUrl) { finishOneImage(false); return; }
+      if (!isBatchRun) setStudioStatus('🎨 Generating OURS picture ' + (totalPictureCount - pendingQueue.length) + ' of ' + totalPictureCount + '…', 'busy');
+      requestRegeneratedStudioPicture(sampleDataUrl, promptText, function(generateError, generatedPicture, generateErrorInfo) {
+        if (generateError || !generatedPicture || (!generatedPicture.url && !generatedPicture.dataUrl)) {
+          console.warn('[STUDIO:IMAGES] automatic OURS generation failed: ' + describePictureGenerationError(generateError, generateErrorInfo));
+          finishOneImage(false);
+          return;
+        }
+        storeGeneratedPicture(generatedPicture, promptText);
+      });
+    });
+  }
+  nextPicture();
+}
+
 function openStudioImageCompare(imageIndex, newPictureSource, decideCallback) {
   var originalImage = editingStudyDocImages[imageIndex];
   if (!originalImage) { decideCallback('keep'); return; }
   var bodyHtml = '<div class="sd-compare">' +
-    '<div class="sd-compare-side"><div class="sd-compare-label">📌 Reference (always kept)</div><img src="' + imageContentSrc(originalImage) + '" alt="Reference"></div>' +
-    '<div class="sd-compare-side"><div class="sd-compare-label">🧪 New candidate (not used yet)</div><img src="' + newPictureSource + '" alt="Candidate"></div>' +
+    '<div class="sd-compare-side"><div class="sd-compare-label">📌 REF (always kept)</div><img src="' + imageContentSrc(originalImage) + '" alt="REF"></div>' +
+    '<div class="sd-compare-side"><div class="sd-compare-label">🧪 OURS draft (not used yet)</div><img src="' + newPictureSource + '" alt="OURS draft"></div>' +
     '</div>' +
-    '<div class="sd-modal-builtin" style="margin-top:10px">Accepting makes this the version generated content uses; the reference stays saved, so you can always try again later.</div>' +
+    '<div class="sd-modal-builtin" style="margin-top:10px">Accepting makes this the OURS version generated content uses; the REF picture stays saved, so you can always try again later.</div>' +
     '<div class="sd-modal-actions">' +
       '<button type="button" class="btn btn-outline" data-sd-decide="again">🔄 Regenerate again</button>' +
       '<button type="button" class="btn btn-outline" data-sd-decide="chat">💬 Chat to improve</button>' +
@@ -30823,6 +38747,784 @@ function checkManagerRole() {
    MAIN TABS (Course Structure / Reference Docs / Settings)
    ═══════════════════════════════════════════ */
 
+/* ═══════════════════════════════════════════
+   CURRICULUM READINESS DASHBOARD
+   Three live scores for a curriculum:
+     1. Lesson Brief preparation readiness
+     2. Real Training Content preparation readiness
+     3. Overall readiness (average of both stages)
+   The report is built from the saved curriculum record, lesson summary fields
+   and reference library records, so opening the dashboard never loads every
+   lesson document again.
+   ═══════════════════════════════════════════ */
+
+/** Round a 0..1 fraction to a 0..100 readiness percentage */
+function readinessFractionPercent(fractionValue) {
+  var numericFraction = Number(fractionValue);
+  if (!isFinite(numericFraction)) numericFraction = 0;
+  numericFraction = Math.max(0, Math.min(1, numericFraction));
+  return Math.round(numericFraction * 100);
+}
+
+/** Shared status band + style class for one readiness score */
+function readinessStatusOf(fractionValue, isReady) {
+  var percentValue = readinessFractionPercent(fractionValue);
+  if (isReady) return { percent: percentValue, label: 'Ready for students', className: 'is-ready', icon: '✅' };
+  if (percentValue >= 75) return { percent: percentValue, label: 'Nearly ready', className: 'is-almost', icon: '🟡' };
+  if (percentValue >= 40) return { percent: percentValue, label: 'In progress', className: 'is-progress', icon: '🔵' };
+  if (percentValue > 0) return { percent: percentValue, label: 'Starting', className: 'is-starting', icon: '🟠' };
+  return { percent: percentValue, label: 'Not started', className: 'is-empty', icon: '⚪' };
+}
+
+/** Read the hidden content keys without mutating the lesson object */
+function readinessHiddenSectionsOf(lessonObject) {
+  var rawHidden = lessonObject && lessonObject.hiddenSections;
+  if (Array.isArray(rawHidden)) return rawHidden;
+  if (typeof rawHidden === 'string' && rawHidden) {
+    try {
+      var parsedHidden = JSON.parse(rawHidden);
+      if (Array.isArray(parsedHidden)) return parsedHidden;
+    } catch (hiddenError) { /* treat as empty */ }
+  }
+  return [];
+}
+
+/** The light lesson fields the material gate needs (no heavy lesson-doc read) */
+function readinessLessonSourceDraft(lessonObject) {
+  var safeLesson = lessonObject || {};
+  return {
+    presentationPdfUrls: safeLesson.presentationPdfUrls || [],
+    studyDocPdfUrls: safeLesson.studyDocPdfUrls || [],
+    worksheetPdfUrls: safeLesson.worksheetPdfUrls || [],
+    answerKeyPdfUrls: safeLesson.answerKeyPdfUrls || [],
+    referenceDocs: (Array.isArray(safeLesson.referenceDocs) && safeLesson.referenceDocs.length) ? safeLesson.referenceDocs : null,
+    referencePartIds: Array.isArray(safeLesson.referencePartIds) ? safeLesson.referencePartIds : []
+  };
+}
+
+/** True when the lesson has at least one attached reference part with a
+ *  generated Lesson Brief (the Stage 1 starting document). */
+function readinessLessonHasHtmlSource(lessonObject) {
+  var referenceEntries = lessonReferenceEntries(readinessLessonSourceDraft(lessonObject));
+  for (var entryIndex = 0; entryIndex < referenceEntries.length; entryIndex++) {
+    var referenceEntry = referenceEntries[entryIndex];
+    if (!referenceEntry || referenceEntry.useInGeneration === false) continue;
+    var generatedReference = findReferenceGeneratedContent(referenceEntry);
+    if (generatedReference && referencePartRewriteState({ generatedHtml: generatedReference.html }) === 'rewritten') return true;
+  }
+  return false;
+}
+
+/** One lesson row for the dashboard matrix and counting */
+function buildReadinessLessonRow(sectionObject, lessonObject, sectionDepth, lessonPosition) {
+  var safeLesson = lessonObject || {};
+  var materialStatus = buildLessonMaterialStatus(readinessLessonSourceDraft(safeLesson));
+  var sourceReady = materialStatus.canGenerate === true;
+  var htmlSourceReady = readinessLessonHasHtmlSource(safeLesson);
+  var hiddenSections = readinessHiddenSectionsOf(safeLesson);
+  function isHiddenKey(keyName) { return hiddenSections.indexOf(keyName) !== -1; }
+
+  var hasStudyRaw = !!(safeLesson.hasStudyContent === true || hasLessonStudyContent(safeLesson));
+  var hasPresentationRaw = !!(safeLesson.hasPresentation === true ||
+    (safeLesson.presentationHtml && String(safeLesson.presentationHtml).length > 20));
+  var flashcardCount = Math.max(parseInt(safeLesson.flashcardCount, 10) || 0, countFlashcards(safeLesson.flashcards));
+  var quizCount = Math.max(parseInt(safeLesson.quizCount, 10) || 0, countQuizQuestions(safeLesson.quiz));
+
+  var studyHidden = hasStudyRaw && isHiddenKey('studyContent');
+  var presentationHidden = hasPresentationRaw && isHiddenKey('presentation');
+  var flashcardsHidden = flashcardCount > 0 && isHiddenKey('flashcards');
+  var quizHidden = quizCount > 0 && isHiddenKey('questions');
+
+  var studyVisible = hasStudyRaw && !studyHidden;
+  var presentationVisible = hasPresentationRaw && !presentationHidden;
+  var flashcardsVisible = flashcardCount > 0 && !flashcardsHidden;
+  var quizVisible = quizCount > 0 && !quizHidden;
+
+  var hasTitle = !!String(safeLesson.title || '').trim();
+  var estimatedMinutes = parseInt(safeLesson.estimatedMinutes, 10) || 0;
+  var hasMinutes = estimatedMinutes > 0;
+  var detailsReady = hasTitle && hasMinutes;
+
+  var missingTraining = [];
+  if (!studyVisible) missingTraining.push(studyHidden ? 'Study Content hidden' : 'Study Content');
+  if (!presentationVisible) missingTraining.push(presentationHidden ? 'Presentation hidden' : 'Presentation');
+  if (!flashcardsVisible) missingTraining.push(flashcardsHidden ? 'Flashcards hidden' : 'Flashcards');
+  if (!quizVisible) missingTraining.push(quizHidden ? 'Quiz hidden' : 'Quiz');
+  if (!hasTitle) missingTraining.push('lesson title');
+  if (!hasMinutes) missingTraining.push('estimated time');
+
+  var hasAllOutputs = studyVisible && presentationVisible && flashcardsVisible && quizVisible;
+  var trainingReady = hasAllOutputs && detailsReady;
+  var optionalPdfDocs = countList(safeLesson.presentationPdfUrls) + countList(safeLesson.studyDocPdfUrls) +
+    countList(safeLesson.worksheetPdfUrls) + countList(safeLesson.answerKeyPdfUrls) + countList(safeLesson.htmlDocUrls);
+
+  return {
+    sectionId: sectionObject && sectionObject.id ? sectionObject.id : '',
+    sectionTitle: sectionObject && sectionObject.title ? sectionObject.title : 'Untitled section',
+    sectionDepth: sectionDepth || 0,
+    lessonId: safeLesson.id || '',
+    lessonTitle: safeLesson.title || 'Untitled lesson',
+    lessonPosition: lessonPosition || 0,
+    sourceReady: sourceReady,
+    htmlSourceReady: htmlSourceReady,
+    waitingSourceParts: materialStatus.waitingParts ? materialStatus.waitingParts.length : 0,
+    studyRaw: hasStudyRaw,
+    studyVisible: studyVisible,
+    studyHidden: studyHidden,
+    presentationRaw: hasPresentationRaw,
+    presentationVisible: presentationVisible,
+    presentationHidden: presentationHidden,
+    flashcardsRaw: flashcardCount > 0,
+    flashcardsVisible: flashcardsVisible,
+    flashcardsHidden: flashcardsHidden,
+    flashcardCount: flashcardCount,
+    quizRaw: quizCount > 0,
+    quizVisible: quizVisible,
+    quizHidden: quizHidden,
+    quizCount: quizCount,
+    hasTitle: hasTitle,
+    hasMinutes: hasMinutes,
+    estimatedMinutes: estimatedMinutes,
+    detailsReady: detailsReady,
+    hasAllOutputs: hasAllOutputs,
+    trainingReady: trainingReady,
+    missingTraining: missingTraining,
+    optionalVideos: countList(safeLesson.youtubeUrls),
+    optionalPdfDocs: optionalPdfDocs,
+    optionalNotes: !!(safeLesson.hasNotes === true || hasLessonNotes(safeLesson))
+  };
+}
+
+/** Build the complete three-score readiness report for the current curriculum */
+function buildCurriculumReadinessReport() {
+  var allSections = [];
+  var leafSections = [];
+  eachSection(function(sectionObject) {
+    allSections.push(sectionObject);
+    if (!(sectionObject.children && sectionObject.children.length)) leafSections.push(sectionObject);
+  });
+  var emptyLeafSections = [];
+  for (var leafIndex = 0; leafIndex < leafSections.length; leafIndex++) {
+    if (!(leafSections[leafIndex].lessons && leafSections[leafIndex].lessons.length)) {
+      emptyLeafSections.push(leafSections[leafIndex]);
+    }
+  }
+
+  var lessonRows = [];
+  function walkReadinessSections(sectionList, depth) {
+    var sortedSections = (sectionList || []).slice().sort(byOrder);
+    for (var sectionIndex = 0; sectionIndex < sortedSections.length; sectionIndex++) {
+      var sectionObject = sortedSections[sectionIndex];
+      var sortedLessons = (sectionObject.lessons || []).slice().sort(byOrder);
+      for (var lessonIndex = 0; lessonIndex < sortedLessons.length; lessonIndex++) {
+        lessonRows.push(buildReadinessLessonRow(sectionObject, sortedLessons[lessonIndex], depth, lessonIndex + 1));
+      }
+      walkReadinessSections(sectionObject.children, depth + 1);
+    }
+  }
+  walkReadinessSections(sections, 0);
+  var totalLessons = lessonRows.length;
+
+  var lessonsWithReadySource = 0;
+  var lessonsWithHtmlSource = 0;
+  var lessonsWithTitleAndMinutes = 0;
+  var studyVisibleCount = 0, studyHiddenCount = 0;
+  var presentationVisibleCount = 0, presentationHiddenCount = 0;
+  var flashcardsVisibleCount = 0, flashcardsHiddenCount = 0;
+  var quizVisibleCount = 0, quizHiddenCount = 0;
+  var lessonsWithAllOutputs = 0;
+  var trainingReadyCount = 0;
+  var optionalVideoLessons = 0, optionalPdfLessons = 0, optionalNotesLessons = 0;
+  for (var rowIndex = 0; rowIndex < lessonRows.length; rowIndex++) {
+    var row = lessonRows[rowIndex];
+    if (row.sourceReady) lessonsWithReadySource++;
+    if (row.htmlSourceReady) lessonsWithHtmlSource++;
+    if (row.detailsReady) lessonsWithTitleAndMinutes++;
+    if (row.studyVisible) studyVisibleCount++;
+    if (row.studyHidden) studyHiddenCount++;
+    if (row.presentationVisible) presentationVisibleCount++;
+    if (row.presentationHidden) presentationHiddenCount++;
+    if (row.flashcardsVisible) flashcardsVisibleCount++;
+    if (row.flashcardsHidden) flashcardsHiddenCount++;
+    if (row.quizVisible) quizVisibleCount++;
+    if (row.quizHidden) quizHiddenCount++;
+    if (row.hasAllOutputs) lessonsWithAllOutputs++;
+    if (row.trainingReady) trainingReadyCount++;
+    if (row.optionalVideos > 0) optionalVideoLessons++;
+    if (row.optionalPdfDocs > 0) optionalPdfLessons++;
+    if (row.optionalNotes) optionalNotesLessons++;
+  }
+
+  var referenceDocuments = [];
+  var referenceSources = Array.isArray(mainDocuments) ? mainDocuments : [];
+  var totalPartCount = 0;
+  var generatedPartCount = 0;
+  var generatedSentPartCount = 0;
+  var splitReadyDocumentCount = 0;
+  var splitUnverifiedDocumentCount = 0;
+  for (var documentIndex = 0; documentIndex < referenceSources.length; documentIndex++) {
+    var documentEntry = referenceSources[documentIndex];
+    if (!documentEntry) continue;
+    var documentStats = buildReferenceDocumentStats(documentEntry);
+    var documentParts = referenceOrderedParts(documentEntry);
+    var documentGeneratedCount = 0;
+    var documentGeneratedSentCount = 0;
+    for (var partIndex = 0; partIndex < documentParts.length; partIndex++) {
+      var partEntry = documentParts[partIndex];
+      if (!partEntry) continue;
+      if (referencePartRewriteState(partEntry) === 'rewritten') {
+        documentGeneratedCount++;
+        if (referencePartUsage(partEntry.partId).lessonCount > 0) documentGeneratedSentCount++;
+      }
+    }
+    var documentPageCount = parseInt(documentEntry.pageCount, 10) || 0;
+    var documentSplitReady = documentStats.partCount > 0 && (documentPageCount > 0 ? documentStats.splitIsComplete : true);
+    if (documentSplitReady) splitReadyDocumentCount++;
+    if (documentStats.partCount > 0 && documentPageCount === 0) splitUnverifiedDocumentCount++;
+    totalPartCount += documentStats.partCount;
+    generatedPartCount += documentGeneratedCount;
+    generatedSentPartCount += documentGeneratedSentCount;
+    referenceDocuments.push({
+      id: documentEntry.id || '',
+      name: referenceDocumentDisplayName(documentEntry),
+      partCount: documentStats.partCount,
+      generatedCount: documentGeneratedCount,
+      generatedSentCount: documentGeneratedSentCount,
+      splitReady: documentSplitReady,
+      splitComplete: documentStats.splitIsComplete,
+      splitPercent: documentStats.splitPercent,
+      pageCount: documentPageCount,
+      nextStage: documentStats.nextStage
+    });
+  }
+  var referenceDocumentCount = referenceDocuments.length;
+  var referenceLibraryLoaded = (typeof referenceLibraryLoadCompleted === 'undefined') ? true : !!referenceLibraryLoadCompleted;
+
+  var leafSectionCount = leafSections.length;
+  var leafSectionsWithLessons = leafSectionCount - emptyLeafSections.length;
+  var structureFraction = (allSections.length > 0 && totalLessons > 0 && leafSectionCount > 0)
+    ? (leafSectionsWithLessons / leafSectionCount) : 0;
+  var lessonDetailsFraction = totalLessons ? (lessonsWithTitleAndMinutes / totalLessons) : 0;
+  var courseSetupFraction = (structureFraction + lessonDetailsFraction) / 2;
+  var studyFraction = totalLessons ? (studyVisibleCount / totalLessons) : 0;
+  var presentationFraction = totalLessons ? (presentationVisibleCount / totalLessons) : 0;
+  var flashcardsFraction = totalLessons ? (flashcardsVisibleCount / totalLessons) : 0;
+  var quizFraction = totalLessons ? (quizVisibleCount / totalLessons) : 0;
+  var trainingFraction = (courseSetupFraction + studyFraction + presentationFraction + flashcardsFraction + quizFraction) / 5;
+  var trainingReady = allSections.length > 0 && totalLessons > 0 && emptyLeafSections.length === 0 &&
+    lessonsWithTitleAndMinutes === totalLessons &&
+    studyVisibleCount === totalLessons &&
+    presentationVisibleCount === totalLessons &&
+    flashcardsVisibleCount === totalLessons &&
+    quizVisibleCount === totalLessons;
+
+  var sourceSplitFraction = referenceDocumentCount ? (splitReadyDocumentCount / referenceDocumentCount) : 0;
+  var sourceGenerationFraction = totalPartCount ? (generatedPartCount / totalPartCount) : 0;
+  var sourceAttachFraction = generatedPartCount ? (generatedSentPartCount / generatedPartCount) : 0;
+  var lessonSourceFraction = totalLessons ? (lessonsWithReadySource / totalLessons) : 0;
+  var sourceFraction = (sourceSplitFraction + sourceGenerationFraction + sourceAttachFraction + lessonSourceFraction) / 4;
+  var sourceReady = referenceLibraryLoaded &&
+    referenceDocumentCount > 0 &&
+    totalLessons > 0 &&
+    splitReadyDocumentCount === referenceDocumentCount &&
+    totalPartCount > 0 &&
+    generatedPartCount === totalPartCount &&
+    generatedSentPartCount === generatedPartCount &&
+    lessonsWithReadySource === totalLessons;
+
+  var overallFraction = (sourceFraction + trainingFraction) / 2;
+  var overallReady = sourceReady && trainingReady;
+  var sourceStatus = readinessStatusOf(sourceFraction, sourceReady);
+  var trainingStatus = readinessStatusOf(trainingFraction, trainingReady);
+  var overallStatus = readinessStatusOf(overallFraction, overallReady);
+
+  var sourceBlockers = [];
+  if (!referenceLibraryLoaded) sourceBlockers.push('The reference library is still loading - Lesson Brief preparation will update automatically.');
+  if (referenceDocumentCount === 0) {
+    if (referenceLibraryLoaded) sourceBlockers.push('No reference documents yet - upload a PDF in Reference Docs.');
+  } else {
+    if (splitReadyDocumentCount < referenceDocumentCount) {
+      sourceBlockers.push((referenceDocumentCount - splitReadyDocumentCount) + ' reference document(s) still need a complete split.');
+    }
+    if (totalPartCount === 0) {
+      sourceBlockers.push('No split parts yet - split a reference document into parts.');
+    } else {
+      if (generatedPartCount < totalPartCount) {
+        sourceBlockers.push((totalPartCount - generatedPartCount) + ' reference part(s) still need a Lesson Brief.');
+      }
+      if (generatedSentPartCount < generatedPartCount) {
+        sourceBlockers.push((generatedPartCount - generatedSentPartCount) + ' Lesson Brief(s) are not attached to any lesson yet.');
+      }
+    }
+  }
+  if (totalLessons === 0) {
+    sourceBlockers.push('No lessons yet - create lessons from the split parts or add them manually.');
+  } else if (lessonsWithReadySource < totalLessons) {
+    sourceBlockers.push((totalLessons - lessonsWithReadySource) + ' lesson(s) have no ready material attached (a Lesson Brief or ready PDF).');
+  }
+
+  var trainingBlockers = [];
+  if (allSections.length === 0) trainingBlockers.push('Create at least one course section.');
+  if (emptyLeafSections.length > 0) trainingBlockers.push(emptyLeafSections.length + ' section(s) contain no lessons.');
+  if (totalLessons === 0) trainingBlockers.push('Add at least one lesson.');
+  if (totalLessons > 0) {
+    if (lessonsWithTitleAndMinutes < totalLessons) {
+      trainingBlockers.push((totalLessons - lessonsWithTitleAndMinutes) + ' lesson(s) are missing a title or estimated time.');
+    }
+    if (studyVisibleCount < totalLessons) {
+      trainingBlockers.push((totalLessons - studyVisibleCount) + ' lesson(s) are missing visible Study Content' +
+        (studyHiddenCount ? ' (' + studyHiddenCount + ' hidden from students)' : '') + '.');
+    }
+    if (presentationVisibleCount < totalLessons) {
+      trainingBlockers.push((totalLessons - presentationVisibleCount) + ' lesson(s) are missing a visible Presentation' +
+        (presentationHiddenCount ? ' (' + presentationHiddenCount + ' hidden from students)' : '') + '.');
+    }
+    if (flashcardsVisibleCount < totalLessons) {
+      trainingBlockers.push((totalLessons - flashcardsVisibleCount) + ' lesson(s) are missing visible Flashcards' +
+        (flashcardsHiddenCount ? ' (' + flashcardsHiddenCount + ' hidden from students)' : '') + '.');
+    }
+    if (quizVisibleCount < totalLessons) {
+      trainingBlockers.push((totalLessons - quizVisibleCount) + ' lesson(s) are missing a visible Quiz' +
+        (quizHiddenCount ? ' (' + quizHiddenCount + ' hidden from students)' : '') + '.');
+    }
+  }
+
+  return {
+    generatedAt: Date.now(),
+    referenceLibraryLoaded: referenceLibraryLoaded,
+    source: {
+      fraction: sourceFraction,
+      percent: sourceStatus.percent,
+      status: sourceStatus,
+      ready: sourceReady,
+      documents: referenceDocuments,
+      splitReadyCount: splitReadyDocumentCount,
+      splitUnverifiedCount: splitUnverifiedDocumentCount,
+      splitFraction: sourceSplitFraction,
+      partCount: totalPartCount,
+      generatedPartCount: generatedPartCount,
+      generatedSentPartCount: generatedSentPartCount,
+      generationFraction: sourceGenerationFraction,
+      attachFraction: sourceAttachFraction,
+      lessonsWithReadySource: lessonsWithReadySource,
+      lessonsWithHtmlSource: lessonsWithHtmlSource,
+      lessonFraction: lessonSourceFraction
+    },
+    training: {
+      fraction: trainingFraction,
+      percent: trainingStatus.percent,
+      status: trainingStatus,
+      ready: trainingReady,
+      sectionCount: allSections.length,
+      leafSectionCount: leafSectionCount,
+      leafSectionsWithLessons: leafSectionsWithLessons,
+      emptyLeafSections: emptyLeafSections.map(function(sectionObject) {
+        return { id: sectionObject.id || '', title: sectionObject.title || 'Untitled section' };
+      }),
+      lessonCount: totalLessons,
+      lessonsWithTitleAndMinutes: lessonsWithTitleAndMinutes,
+      courseSetupFraction: courseSetupFraction,
+      structureFraction: structureFraction,
+      lessonDetailsFraction: lessonDetailsFraction,
+      study: { visibleCount: studyVisibleCount, hiddenCount: studyHiddenCount, fraction: studyFraction },
+      presentation: { visibleCount: presentationVisibleCount, hiddenCount: presentationHiddenCount, fraction: presentationFraction },
+      flashcards: { visibleCount: flashcardsVisibleCount, hiddenCount: flashcardsHiddenCount, fraction: flashcardsFraction },
+      quiz: { visibleCount: quizVisibleCount, hiddenCount: quizHiddenCount, fraction: quizFraction },
+      lessonsWithAllOutputs: lessonsWithAllOutputs,
+      trainingReadyCount: trainingReadyCount,
+      optionalVideoLessons: optionalVideoLessons,
+      optionalPdfLessons: optionalPdfLessons,
+      optionalNotesLessons: optionalNotesLessons,
+      rows: lessonRows
+    },
+    overall: {
+      fraction: overallFraction,
+      percent: overallStatus.percent,
+      status: overallStatus,
+      ready: overallReady
+    },
+    blockers: {
+      source: sourceBlockers,
+      training: trainingBlockers
+    }
+  };
+}
+
+/** One of the three headline score cards */
+function renderReadinessScoreCardHtml(keyName, iconText, labelText, status, noteText, metaText) {
+  return '<article class="readiness-score-card readiness-score-' + esc(keyName) + ' ' + esc(status.className) + '" data-readiness-score="' + esc(keyName) + '">' +
+    '<div class="readiness-score-head"><span class="readiness-score-icon" aria-hidden="true">' + iconText + '</span>' +
+      '<span class="readiness-score-label">' + esc(labelText) + '</span></div>' +
+    '<div class="readiness-score-value">' + status.percent + '<span>%</span></div>' +
+    '<div class="readiness-progress" role="progressbar" aria-label="' + esc(labelText) + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + status.percent + '">' +
+      '<span style="width:' + status.percent + '%"></span></div>' +
+    '<div class="readiness-score-foot"><span class="readiness-pill ' + esc(status.className) + '">' + status.icon + ' ' + esc(status.label) + '</span>' +
+      (metaText ? '<span class="readiness-score-meta">' + esc(metaText) + '</span>' : '') + '</div>' +
+    '<p class="readiness-score-note">' + esc(noteText) + '</p>' +
+  '</article>';
+}
+
+/** One sub-check row inside a breakdown panel */
+function renderReadinessCriterionHtml(labelText, countText, fractionValue, detailText, customPercent) {
+  var percentValue = (typeof customPercent === 'number') ? Math.max(0, Math.min(100, customPercent)) : readinessFractionPercent(fractionValue);
+  return '<div class="readiness-criterion">' +
+    '<div class="readiness-criterion-head"><span class="readiness-criterion-label">' + esc(labelText) + '</span>' +
+      '<strong class="readiness-criterion-count">' + esc(countText) + '</strong></div>' +
+    '<div class="readiness-progress readiness-progress-small"><span style="width:' + percentValue + '%"></span></div>' +
+    (detailText ? '<p class="readiness-criterion-detail">' + esc(detailText) + '</p>' : '') +
+  '</div>';
+}
+
+/** Step 1 panel: reference split, generated HTML source, attachment and lesson coverage */
+function renderReadinessSourcePanelHtml(report) {
+  var sourceData = report.source;
+  var documentCount = sourceData.documents.length;
+  var splitDetail = 'No reference documents yet.';
+  if (documentCount > 0) {
+    if (sourceData.splitReadyCount >= documentCount) {
+      splitDetail = sourceData.splitUnverifiedCount > 0
+        ? 'Every document has parts; ' + sourceData.splitUnverifiedCount + ' page count(s) have not been read yet.'
+        : 'Every reference document is fully split.';
+    } else {
+      splitDetail = (documentCount - sourceData.splitReadyCount) + ' document(s) still need a complete split.';
+    }
+  }
+  var ungeneratedCount = sourceData.partCount - sourceData.generatedPartCount;
+  var generationDetail = sourceData.partCount === 0
+    ? 'No split parts yet.'
+    : (ungeneratedCount > 0
+      ? ungeneratedCount + ' part(s) still need a Lesson Brief.'
+      : 'Every split part has a Lesson Brief.');
+  var unattachedCount = sourceData.generatedPartCount - sourceData.generatedSentPartCount;
+  var attachDetail = sourceData.generatedPartCount === 0
+    ? 'No Lesson Briefs yet.'
+    : (unattachedCount > 0
+      ? unattachedCount + ' Lesson Brief(s) are not attached to any lesson yet.'
+      : 'Every Lesson Brief is attached to at least one lesson.');
+  var lessonSourceDetail = report.training.lessonCount === 0
+    ? 'No lessons yet.'
+    : sourceData.lessonsWithReadySource + ' of ' + report.training.lessonCount + ' lessons have ready material (a Lesson Brief or ready PDF). ' +
+      'A Lesson Brief is attached to ' + sourceData.lessonsWithHtmlSource + ' lesson(s).';
+
+  var html = '<section class="readiness-panel" data-readiness-panel="source">' +
+    '<div class="readiness-panel-head"><div><h3>📄 Step 1 - Lesson Brief preparation</h3>' +
+      '<p>Reference PDFs are split into parts and turned into Lesson Briefs - our own HTML starting documents for Real Training Content.</p></div>' +
+      '<span class="readiness-panel-score">' + sourceData.percent + '%</span></div>' +
+    '<div class="readiness-panel-body"><div class="readiness-criteria">' +
+      renderReadinessCriterionHtml('Reference documents split', sourceData.splitReadyCount + ' / ' + documentCount + ' documents', sourceData.splitFraction, splitDetail) +
+      renderReadinessCriterionHtml('Lesson Briefs created', sourceData.generatedPartCount + ' / ' + sourceData.partCount + ' parts', sourceData.generationFraction, generationDetail) +
+      renderReadinessCriterionHtml('Lesson Briefs attached to lessons', sourceData.generatedSentPartCount + ' / ' + sourceData.generatedPartCount + ' Lesson Brief(s)', sourceData.attachFraction, attachDetail) +
+      renderReadinessCriterionHtml('Lessons with ready material', sourceData.lessonsWithReadySource + ' / ' + report.training.lessonCount + ' lessons', sourceData.lessonFraction, lessonSourceDetail) +
+    '</div>';
+
+  if (!documentCount) {
+    html += '<div class="readiness-empty-line">No reference documents yet. Upload a PDF in Reference Docs, split it into parts, create Lesson Briefs and send them to lessons. Creating a Lesson Brief from scratch with AI is planned and not available yet.</div>';
+  } else {
+    html += '<div class="readiness-table-wrap"><table class="readiness-table readiness-source-table"><thead><tr>' +
+      '<th>Reference document</th><th>Split</th><th>Parts</th><th>Lesson Briefs</th><th>Attached to lessons</th></tr></thead><tbody>';
+    for (var documentIndex = 0; documentIndex < sourceData.documents.length; documentIndex++) {
+      var documentRow = sourceData.documents[documentIndex];
+      var splitCell = '';
+      if (documentRow.splitReady) splitCell = '<span class="readiness-chip is-ok">✓ Complete</span>';
+      else if (!documentRow.partCount) splitCell = '<span class="readiness-chip is-missing">Not split</span>';
+      else if (documentRow.splitPercent !== null && documentRow.splitPercent !== undefined) splitCell = '<span class="readiness-chip is-hidden">' + documentRow.splitPercent + '% handled</span>';
+      else splitCell = '<span class="readiness-chip is-hidden">Parts created</span>';
+      var generatedCell = '—';
+      if (documentRow.partCount > 0) {
+        generatedCell = documentRow.generatedCount === documentRow.partCount
+          ? '<span class="readiness-chip is-ok">' + documentRow.generatedCount + ' / ' + documentRow.partCount + '</span>'
+          : '<span class="readiness-chip is-missing">' + documentRow.generatedCount + ' / ' + documentRow.partCount + '</span>';
+      }
+      var sentCell = '—';
+      if (documentRow.generatedCount > 0) {
+        sentCell = documentRow.generatedSentCount === documentRow.generatedCount
+          ? '<span class="readiness-chip is-ok">' + documentRow.generatedSentCount + ' / ' + documentRow.generatedCount + '</span>'
+          : '<span class="readiness-chip is-missing">' + documentRow.generatedSentCount + ' / ' + documentRow.generatedCount + '</span>';
+      }
+      html += '<tr><td><strong>' + esc(documentRow.name) + '</strong></td><td>' + splitCell + '</td>' +
+        '<td>' + documentRow.partCount + '</td><td>' + generatedCell + '</td><td>' + sentCell + '</td></tr>';
+    }
+    html += '</tbody></table></div>';
+  }
+  html += '</div></section>';
+  return html;
+}
+
+/** Step 2 panel: course setup plus the four required training outputs */
+function renderReadinessTrainingPanelHtml(report) {
+  var trainingData = report.training;
+  var lessonCount = trainingData.lessonCount;
+  function outputDetail(visibleCount, hiddenCount) {
+    if (!lessonCount) return 'No lessons yet.';
+    var missingCount = lessonCount - visibleCount;
+    if (!missingCount) return 'Visible in every lesson.';
+    return missingCount + ' lesson(s) missing' + (hiddenCount ? ' (' + hiddenCount + ' hidden from students)' : '') + '.';
+  }
+  var setupDetail = trainingData.sectionCount === 0
+    ? 'No course sections yet.'
+    : (trainingData.leafSectionCount + ' leaf section(s), ' + trainingData.leafSectionsWithLessons + ' with lessons. ' +
+      trainingData.lessonsWithTitleAndMinutes + ' of ' + lessonCount + ' lesson(s) have a title and estimated time.' +
+      (trainingData.emptyLeafSections.length ? ' ' + trainingData.emptyLeafSections.length + ' section(s) are empty.' : ''));
+
+  var html = '<section class="readiness-panel" data-readiness-panel="training">' +
+    '<div class="readiness-panel-head"><div><h3>🎓 Step 2 - Real Training Content preparation</h3>' +
+      '<p>The four required outputs every student sees in the Self-Paced Education lesson reader: Study Content, Presentation, Flashcards and Quiz.</p></div>' +
+      '<span class="readiness-panel-score">' + trainingData.percent + '%</span></div>' +
+    '<div class="readiness-panel-body"><div class="readiness-criteria">' +
+      renderReadinessCriterionHtml('Course setup', trainingData.leafSectionsWithLessons + '/' + trainingData.leafSectionCount + ' sections · ' + trainingData.lessonsWithTitleAndMinutes + '/' + lessonCount + ' lessons', trainingData.courseSetupFraction, setupDetail) +
+      renderReadinessCriterionHtml('Study Content', trainingData.study.visibleCount + ' / ' + lessonCount + ' lessons', trainingData.study.fraction, outputDetail(trainingData.study.visibleCount, trainingData.study.hiddenCount)) +
+      renderReadinessCriterionHtml('Presentation', trainingData.presentation.visibleCount + ' / ' + lessonCount + ' lessons', trainingData.presentation.fraction, outputDetail(trainingData.presentation.visibleCount, trainingData.presentation.hiddenCount)) +
+      renderReadinessCriterionHtml('Flashcards', trainingData.flashcards.visibleCount + ' / ' + lessonCount + ' lessons', trainingData.flashcards.fraction, outputDetail(trainingData.flashcards.visibleCount, trainingData.flashcards.hiddenCount)) +
+      renderReadinessCriterionHtml('Quiz', trainingData.quiz.visibleCount + ' / ' + lessonCount + ' lessons', trainingData.quiz.fraction, outputDetail(trainingData.quiz.visibleCount, trainingData.quiz.hiddenCount)) +
+    '</div>';
+  var optionalPieces = [];
+  if (trainingData.optionalVideoLessons) optionalPieces.push('🎬 ' + trainingData.optionalVideoLessons + ' lesson(s) with video');
+  if (trainingData.optionalPdfLessons) optionalPieces.push('📄 ' + trainingData.optionalPdfLessons + ' lesson(s) with PDF documents');
+  if (trainingData.optionalNotesLessons) optionalPieces.push('📝 ' + trainingData.optionalNotesLessons + ' lesson(s) with notes');
+  var optionalText = optionalPieces.length
+    ? 'Optional extras (not required): ' + optionalPieces.join(' · ') + '.'
+    : 'Optional extras (not required): no videos, PDF documents or notes attached yet.';
+  html += '<div class="readiness-optional-line"><strong>' + trainingData.trainingReadyCount + ' of ' + lessonCount + ' lesson(s) training-ready.</strong> ' + esc(optionalText) + '</div>';
+  html += '</div></section>';
+  return html;
+}
+
+/** Remaining requirements grouped by step */
+function renderReadinessBlockersHtml(report) {
+  var sourceBlockers = report.blockers.source;
+  var trainingBlockers = report.blockers.training;
+  var totalBlockers = sourceBlockers.length + trainingBlockers.length;
+  if (!totalBlockers) {
+    return '<section class="readiness-blockers-card is-ready-box"><div class="readiness-ready-line"><span class="readiness-ready-icon">✅</span>' +
+      '<div><strong>All content requirements are complete.</strong><p>Every lesson has ready material and all four Real Training Content outputs. Paste this curriculum object\'s ID as <code>curriculumSourceId</code> in the Self-Paced Education tool so a student can start it.</p></div></div></section>';
+  }
+  function blockerGroupHtml(titleText, blockers, tabName, buttonLabel) {
+    var listHtml = blockers.length
+      ? '<ul class="readiness-blocker-list">' + blockers.map(function(blockerText) { return '<li>' + esc(blockerText) + '</li>'; }).join('') + '</ul>'
+      : '<p class="readiness-group-ok">✓ Nothing left in this step.</p>';
+    return '<section class="readiness-blocker-card"><div class="readiness-blocker-head">' +
+      '<strong>' + esc(titleText) + '</strong><span class="readiness-count-pill">' + blockers.length + ' left</span>' +
+      '<button type="button" class="btn btn-xs btn-outline" data-readiness-open-tab="' + esc(tabName) + '">' + esc(buttonLabel) + '</button></div>' +
+      listHtml + '</section>';
+  }
+  return '<div class="readiness-blockers-wrap"><div class="readiness-blockers-title"><h3>🚧 What is still missing</h3>' +
+    '<span class="readiness-count-pill">' + totalBlockers + ' open requirement(s)</span></div>' +
+    '<div class="readiness-blockers-grid">' +
+      blockerGroupHtml('📄 Lesson Brief step', sourceBlockers, 'reference', 'Open Reference Docs') +
+      blockerGroupHtml('🎓 Real Training Content step', trainingBlockers, 'structure', 'Open Course Structure') +
+    '</div></div>';
+}
+
+/** One output cell: visible ✓, hidden (amber), missing — */
+function readinessOutputCellHtml(visibleValue, rawValue, hiddenValue) {
+  if (visibleValue) return '<span class="readiness-chip is-ok" title="Visible to students">✓</span>';
+  if (rawValue && hiddenValue) return '<span class="readiness-chip is-hidden" title="Hidden from students">Hidden</span>';
+  return '<span class="readiness-chip is-missing" title="Missing">—</span>';
+}
+
+/** Per-lesson matrix showing where every lesson stands */
+function renderReadinessLessonMatrixHtml(report) {
+  var trainingData = report.training;
+  var rows = trainingData.rows;
+  var html = '<section class="readiness-panel readiness-lessons-panel" data-readiness-panel="lessons">' +
+    '<div class="readiness-panel-head"><div><h3>📋 Lesson readiness map</h3>' +
+      '<p>One row per lesson. Ready material is a Lesson Brief or ready PDF; the other four columns are the required Real Training Content outputs visible to students.</p></div>' +
+      '<span class="readiness-panel-score">' + trainingData.trainingReadyCount + ' / ' + trainingData.lessonCount + ' ready</span></div>';
+  if (!rows.length) {
+    html += '<div class="readiness-panel-body"><div class="readiness-empty-line">No lessons yet. Create chapters and lessons from split reference parts, or add a lesson in Course Structure.</div></div></section>';
+    return html;
+  }
+  html += '<div class="readiness-lessons-wrap"><table class="readiness-table readiness-lessons-table"><thead><tr>' +
+    '<th>Lesson</th><th>Ready material</th><th>Study</th><th>Presentation</th><th>Flashcards</th><th>Quiz</th><th>Training</th></tr></thead><tbody>';
+  var currentSectionId = '';
+  for (var rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+    var row = rows[rowIndex];
+    if (row.sectionId !== currentSectionId) {
+      currentSectionId = row.sectionId;
+      var sectionEnd = rowIndex + 1;
+      var sectionTotal = 1;
+      var sectionReady = row.trainingReady ? 1 : 0;
+      while (sectionEnd < rows.length && rows[sectionEnd].sectionId === currentSectionId) {
+        if (rows[sectionEnd].trainingReady) sectionReady++;
+        sectionTotal++;
+        sectionEnd++;
+      }
+      var sectionPrefix = row.sectionDepth > 0 ? '↳ ' : '';
+      html += '<tr class="readiness-section-row"><td colspan="7"><strong>' + esc(sectionPrefix + row.sectionTitle) + '</strong>' +
+        '<span class="readiness-section-meta">' + sectionTotal + ' lesson(s) · ' + sectionReady + ' training-ready</span></td></tr>';
+    }
+    var sourceCell = '';
+    if (row.htmlSourceReady) sourceCell = '<span class="readiness-chip is-ok" title="Lesson Brief attached">✓ Brief</span>';
+    else if (row.sourceReady) sourceCell = '<span class="readiness-chip is-ok" title="Ready PDF attached">✓ PDF</span>';
+    else sourceCell = '<span class="readiness-chip is-missing" title="No Lesson Brief or ready PDF attached">—</span>';
+    var trainingCell = row.trainingReady
+      ? '<span class="readiness-chip is-ok">✓ Ready</span>'
+      : '<span class="readiness-chip is-missing" title="' + esc('Missing: ' + row.missingTraining.join(', ')) + '">' + row.missingTraining.length + ' missing</span>';
+    html += '<tr class="readiness-lesson-row' + (row.trainingReady && row.sourceReady ? ' is-complete' : '') + '">' +
+      '<td><span class="readiness-lesson-num">' + row.lessonPosition + '.</span> <strong>' + esc(row.lessonTitle) + '</strong>' +
+        (row.estimatedMinutes ? ' <span class="readiness-lesson-mins">' + row.estimatedMinutes + ' min</span>' : ' <span class="readiness-lesson-mins is-missing">no time</span>') + '</td>' +
+      '<td>' + sourceCell + '</td>' +
+      '<td>' + readinessOutputCellHtml(row.studyVisible, row.studyRaw, row.studyHidden) + '</td>' +
+      '<td>' + readinessOutputCellHtml(row.presentationVisible, row.presentationRaw, row.presentationHidden) + '</td>' +
+      '<td>' + readinessOutputCellHtml(row.flashcardsVisible, row.flashcardsRaw, row.flashcardsHidden) + '</td>' +
+      '<td>' + readinessOutputCellHtml(row.quizVisible, row.quizRaw, row.quizHidden) + '</td>' +
+      '<td>' + trainingCell + '</td></tr>';
+  }
+  html += '</tbody></table></div></section>';
+  return html;
+}
+
+/** Full definition of the readiness contract and score formula */
+function renderReadinessContractHtml(report) {
+  var summaryIcon = report.overall.ready ? '✅' : 'ℹ️';
+  var curriculumId = '';
+  try { curriculumId = tool.param('builderObjectId', '') || ''; } catch (paramError) { curriculumId = ''; }
+  return '<section class="readiness-contract">' +
+    '<details class="readiness-contract-details" open>' +
+      '<summary>' + summaryIcon + ' What makes a curriculum ready for Self-Paced Education - and how the scores are calculated</summary>' +
+      '<div class="readiness-contract-body"><div class="readiness-contract-grid">' +
+        '<div class="readiness-contract-col"><h4>1. Lesson Brief preparation</h4>' +
+          '<p class="readiness-contract-formula">Average of four equally weighted checks (25% each).</p>' +
+          '<ul>' +
+            '<li>Every reference document is split so all pages are in parts or marked ignored.</li>' +
+            '<li>Every split part has a Lesson Brief - our own generated HTML starting document.</li>' +
+            '<li>Every Lesson Brief is attached to at least one lesson.</li>' +
+            '<li>Every lesson has ready material attached (a Lesson Brief or a ready PDF), so the training generators may run.</li>' +
+          '</ul>' +
+        '</div>' +
+        '<div class="readiness-contract-col"><h4>2. Real Training Content</h4>' +
+          '<p class="readiness-contract-formula">Average of five equally weighted checks (20% each).</p>' +
+          '<ul>' +
+            '<li><strong>Course setup -</strong> at least one section and one lesson; every leaf section has a lesson; every lesson has a title and estimated time above 0.</li>' +
+            '<li><strong>Study Content -</strong> every lesson has Study Content (htmlCode or studyHtmlData).</li>' +
+            '<li><strong>Presentation -</strong> every lesson has a generated presentation (presentationHtml).</li>' +
+            '<li><strong>Flashcards -</strong> every lesson has at least one flashcard.</li>' +
+            '<li><strong>Quiz -</strong> every lesson has at least one quiz question.</li>' +
+            '<li>Required content hidden from students counts as missing. Videos, PDF documents and notes are optional extras, not requirements.</li>' +
+          '</ul>' +
+        '</div>' +
+        '<div class="readiness-contract-col"><h4>Call from Self-Paced Education</h4>' +
+          '<p class="readiness-contract-formula">External handoff requirements.</p>' +
+          '<ul>' +
+            '<li><strong>Curriculum ID -</strong> ' + (curriculumId ? 'configured (<code>' + esc(curriculumId) + '</code>)' : 'not exposed by <code>builderObjectId</code> yet') + '. Paste this curriculum object\'s ID as <code>curriculumSourceId</code> in the student tool.</li>' +
+            '<li><strong>Student field access -</strong> allow <code>curriculum-builder-uniconbaseapps</code> and <code>curriculum-lessons-uniconbaseapps</code> (and the legacy <code>curriculum-lessons-uniconbase</code> while old lesson documents exist).</li>' +
+            '<li><strong>Student sees -</strong> each lesson with Study Content, Presentation, Flashcards and Quiz, plus Optional Extras (videos, PDFs and notes).</li>' +
+            '<li><strong>Overall readiness -</strong> average of Lesson Brief preparation and Real Training Content preparation (50% each). It reaches 100% only when both steps are complete.</li>' +
+          '</ul>' +
+        '</div>' +
+      '</div>' +
+      '<p class="readiness-contract-note">Scores are calculated from the current curriculum record, lesson summaries and Reference Library. Press Refresh after changes saved outside this tool. The score measures curriculum content readiness; the student field permissions above are separate tool configuration.</p>' +
+      '</div>' +
+    '</details>' +
+  '</section>';
+}
+
+/** Plain-language glossary shown at the bottom of the readiness tab */
+function renderReadinessTermsHtml() {
+  function termHtml(nameText, tagText, tagClass, descriptionText, alsoText) {
+    return '<div class="readiness-term">' +
+      '<dt><span class="readiness-term-name">' + esc(nameText) + '</span>' +
+      '<span class="readiness-term-tag ' + esc(tagClass) + '">' + esc(tagText) + '</span></dt>' +
+      '<dd>' + esc(descriptionText) + (alsoText ? '<span class="readiness-term-also">' + esc(alsoText) + '</span>' : '') + '</dd>' +
+    '</div>';
+  }
+  var documentTerms = [
+    termHtml('Reference Document', 'Outside document', 'is-outside',
+      'The outside PDF you add in Reference Docs as a sample or information source. It is not our document and is never shown to students.',
+      'Also called: sample document.'),
+    termHtml('Reference Part', 'Split piece', 'is-document',
+      'A lesson-sized slice cut from a Reference Document. It is raw material that becomes a Lesson Brief.',
+      ''),
+    termHtml('Lesson Brief', 'Our starting document', 'is-brief',
+      'Our own starting HTML document for a lesson-sized part of the curriculum. The AI reads it to generate Real Training Content. It is not shown to students. It is created from a Reference Part; creating one from scratch with AI is planned.',
+      'Older screens say source document, generated HTML source or Our Document.'),
+    termHtml('Real Training Content', 'Student-facing', 'is-training',
+      'The four required outputs a student sees in Self-Paced Education: Study Content, Presentation, Flashcards and Quiz.',
+      ''),
+    termHtml('Optional Extras', 'Not required', 'is-optional',
+      'Videos, PDF documents and lesson notes attached to a lesson. They are shown to students but do not count as required readiness items.',
+      '')
+  ];
+  var stepTerms = [
+    termHtml('Lesson Brief preparation', 'Step 1 score', 'is-step',
+      'Split Reference Documents into Reference Parts, create a Lesson Brief for each part, attach Lesson Briefs to lessons, and make sure every lesson has ready material.',
+      'Formerly Source documents preparation.'),
+    termHtml('Real Training Content preparation', 'Step 2 score', 'is-step',
+      'Complete the course setup and make the four required outputs visible for every lesson in Self-Paced Education.',
+      'Formerly Real training documents.'),
+    termHtml('Course setup', 'Step 2 check', 'is-check',
+      'Every leaf section has at least one lesson, and every lesson has a title and an estimated time above 0 minutes.',
+      ''),
+    termHtml('Overall readiness', 'Combined score', 'is-score',
+      'Average of Lesson Brief preparation and Real Training Content preparation (50% each). It reaches 100% only when both steps are complete.',
+      ''),
+    termHtml('Ready for Self-Paced Education', 'Student can start', 'is-score',
+      'All content requirements are complete and the curriculum is ready to be connected to the Self-Paced Education tool.',
+      ''),
+    termHtml('Self-Paced Education handoff', 'External setup', 'is-handoff',
+      'Copy the Curriculum ID from the builder, paste it as curriculumSourceId in the Self-Paced Education tool, and allow the curriculum and lesson document types for students.',
+      '')
+  ];
+  var scopeNote = 'Current scope: Lesson Briefs are created from Reference Parts today. Creating a Lesson Brief from scratch with AI - directly from a lesson title, Table of Contents or topic notes, without a Reference Document - is planned and not available yet. Ready material means a Lesson Brief or a ready PDF attached to the lesson.';
+  return '<section class="readiness-terms" data-readiness-panel="terms">' +
+    '<div class="readiness-terms-head"><div><h3>📖 Terms used in Curriculum Builder</h3>' +
+      '<p>The words this tool uses for each document and step. Use these names in the builder, the readiness scores and the Self-Paced Education handoff.</p></div></div>' +
+    '<div class="readiness-terms-body">' +
+      '<div class="readiness-terms-groups">' +
+        '<div class="readiness-terms-group"><h4>Documents</h4><dl class="readiness-terms-list">' + documentTerms.join('') + '</dl></div>' +
+        '<div class="readiness-terms-group"><h4>Steps and scores</h4><dl class="readiness-terms-list">' + stepTerms.join('') + '</dl></div>' +
+      '</div>' +
+      '<p class="readiness-terms-note">' + esc(scopeNote) + '</p>' +
+    '</div>' +
+  '</section>';
+}
+
+/** Paint the full readiness dashboard from the current data */
+function renderReadinessDashboard(announce) {
+  var bodyElement = el('readiness-body');
+  if (!bodyElement) return;
+  var report = buildCurriculumReadinessReport();
+  var totalBlockers = report.blockers.source.length + report.blockers.training.length;
+  var bannerTitle = report.overall.ready
+    ? 'Ready for Self-Paced Education'
+    : report.overall.status.label + ' - ' + report.overall.percent + '% ready';
+  var bannerText = report.overall.ready
+    ? 'Every lesson has ready material and all four Real Training Content outputs. A student can start this curriculum.'
+    : totalBlockers + ' requirement(s) still open. Lesson Briefs ' + report.source.percent + '% · Real Training Content ' + report.training.percent + '%.';
+
+  var html = '<div class="readiness-banner ' + esc(report.overall.status.className) + '">' +
+    '<div class="readiness-banner-icon" aria-hidden="true">' + report.overall.status.icon + '</div>' +
+    '<div class="readiness-banner-text"><strong>' + esc(bannerTitle) + '</strong><p>' + esc(bannerText) + '</p>' +
+    (!report.referenceLibraryLoaded ? '<p class="readiness-banner-note">The reference library is still loading - Lesson Brief preparation will update automatically.</p>' : '') +
+    '</div></div>';
+
+  html += '<div class="readiness-score-grid">' +
+    renderReadinessScoreCardHtml('source', '📄', 'Lesson Brief preparation', report.source.status,
+      'Reference documents split, Lesson Briefs created, attached to lessons, and every lesson covered by ready material.',
+      report.source.documents.length + ' document(s) · ' + report.source.partCount + ' part(s)') +
+    renderReadinessScoreCardHtml('training', '🎓', 'Real Training Content preparation', report.training.status,
+      'Course setup and the four required outputs visible to every lesson: Study Content, Presentation, Flashcards and Quiz.',
+      report.training.lessonCount + ' lesson(s) · ' + report.training.lessonsWithAllOutputs + ' with all 4 outputs') +
+    renderReadinessScoreCardHtml('overall', '🎯', 'Overall readiness', report.overall.status,
+      'Average of Lesson Brief preparation and Real Training Content preparation (50% each).',
+      report.overall.ready ? 'Ready to call from Self-Paced Education' : totalBlockers + ' open requirement(s)') +
+    '</div>';
+
+  html += '<div class="readiness-main-grid">' +
+    renderReadinessSourcePanelHtml(report) +
+    renderReadinessTrainingPanelHtml(report) +
+    '</div>';
+  html += renderReadinessBlockersHtml(report);
+  html += renderReadinessLessonMatrixHtml(report);
+  html += renderReadinessContractHtml(report);
+  html += renderReadinessTermsHtml();
+  bodyElement.innerHTML = html;
+
+  if (announce && typeof tool !== 'undefined' && tool && typeof tool.notify === 'function') {
+    tool.notify('Readiness refreshed: Lesson Briefs ' + report.source.percent + '% · Real Training Content ' + report.training.percent + '% · Overall ' + report.overall.percent + '%.', 'success');
+  }
+}
+
 /** Switch the main page tab without reloading or losing state */
 function showMainTab(tabName) {
   var tabButtons = document.querySelectorAll('[data-main-tab]');
@@ -30842,6 +39544,7 @@ function showMainTab(tabName) {
   // The Reference tab shows a page count per document; entering it starts the
   // one-at-a-time page reads (the list guard remembers every finished read).
   if (tabName === 'reference' && mainDocuments.length) renderMainDocumentsList();
+  if (tabName === 'readiness') renderReadinessDashboard();
 }
 
 function bindMainTabs() {
@@ -30862,7 +39565,18 @@ function bindMainTabs() {
 function bindEvents() {
   el('btn-add-section').addEventListener('click', function() { openSectionEditor(null, null); });
   bindMainTabs();
+  var readinessRefreshButton = el('btn-readiness-refresh');
+  if (readinessRefreshButton) readinessRefreshButton.addEventListener('click', function() { renderReadinessDashboard(true); });
+  var readinessDashboardElement = el('readiness-dashboard');
+  if (readinessDashboardElement && readinessDashboardElement.addEventListener) {
+    readinessDashboardElement.addEventListener('click', function(event) {
+      var openTabButton = (event.target && event.target.closest) ? event.target.closest('[data-readiness-open-tab]') : null;
+      if (!openTabButton) return;
+      showMainTab(openTabButton.getAttribute('data-readiness-open-tab'));
+    });
+  }
   bindActionMenuEvents();
+  bindUiSurfaceIdCopy();
   bindReferenceDocumentEvents();
   bindReferenceDocsEditorEvents();
   bindLibraryRefEvents();
@@ -30984,6 +39698,10 @@ function bindEvents() {
   if (btnSaveImagePrompt) btnSaveImagePrompt.addEventListener('click', saveImagePromptFromSettings);
   var btnResetImagePrompt = el('btn-reset-image-prompt');
   if (btnResetImagePrompt) btnResetImagePrompt.addEventListener('click', resetImagePromptToDefault);
+  var btnSaveSplitRules = el('btn-save-split-rules');
+  if (btnSaveSplitRules) btnSaveSplitRules.addEventListener('click', saveAutoSplitRulesFromSettings);
+  var btnResetSplitRules = el('btn-reset-split-rules');
+  if (btnResetSplitRules) btnResetSplitRules.addEventListener('click', resetAutoSplitRulesToDefault);
   var btnSdAddImage = el('btn-sd-add-image');
   if (btnSdAddImage) btnSdAddImage.addEventListener('click', addStudyDocImageDirectly);
   var btnSdManualCrop = el('btn-sd-manual-crop');
@@ -31100,8 +39818,14 @@ function bindEvents() {
   if (btnSdTabPictures) btnSdTabPictures.addEventListener('click', function() { switchStudioTab('pictures'); });
   var btnSdQuality = el('btn-sd-quality');
   if (btnSdQuality) btnSdQuality.addEventListener('click', openStudioReviewAndCheck);
+  var btnSdCleanSource = el('btn-sd-clean-source');
+  if (btnSdCleanSource) btnSdCleanSource.addEventListener('click', openStudioCleanupDialog);
+  var btnSdCleanPictures = el('btn-sd-clean-pictures');
+  if (btnSdCleanPictures) btnSdCleanPictures.addEventListener('click', openStudioCleanupDialog);
   var btnSdReviewCheck = el('btn-sd-review-check');
   if (btnSdReviewCheck) btnSdReviewCheck.addEventListener('click', startStudioReviewCheck);
+  var btnSdReviewLocalCheck = el('btn-sd-review-local-check');
+  if (btnSdReviewLocalCheck) btnSdReviewLocalCheck.addEventListener('click', runStudioLocalSimilarityCheck);
   var btnSdReviewSend = el('btn-sd-review-send');
   if (btnSdReviewSend) btnSdReviewSend.addEventListener('click', sendStudioReviewMessage);
   var btnSdReviewRegenerate = el('btn-sd-review-regenerate');
@@ -31124,6 +39848,23 @@ function bindEvents() {
   for (var generatedViewIndex = 0; generatedViewIndex < generatedViewButtons.length; generatedViewIndex++) {
     generatedViewButtons[generatedViewIndex].addEventListener('click', function() {
       showStudioGeneratedView(this.getAttribute('data-sd-gen-view'));
+    });
+  }
+  var copyHtmlButton = el('btn-sd-copy-html');
+  if (copyHtmlButton) copyHtmlButton.addEventListener('click', copyStudioGeneratedHtml);
+  var applyHtmlButton = el('btn-sd-apply-html');
+  if (applyHtmlButton) applyHtmlButton.addEventListener('click', applyStudioHtmlEdit);
+  var generatedHtmlEditor = el('sd-gen-html-view');
+  if (generatedHtmlEditor) {
+    generatedHtmlEditor.addEventListener('input', function() {
+      studioHtmlEditorDirty = true;
+      updateStudioDevHtmlView();
+    });
+    generatedHtmlEditor.addEventListener('keydown', function(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        applyStudioHtmlEdit();
+      }
     });
   }
   var btnSdPublish = el('btn-sd-publish');
@@ -31565,47 +40306,99 @@ var VISION_PAGE_SIZE_OPTIONS = [800, 1200, 1600, 2048, 2560, 3072, 4096];
 var VISION_PAGE_MAX_SIZE = 4096;
 
 var DEFAULT_REPHRASE_RULES =
-  'You are a senior instructional designer and technical writer. Turn the document given at the end of this prompt into ONE complete, self-contained study document in your own words.\n\n' +
+  'You are a senior instructional designer and subject-matter writer. Read the entire source document at the end of this prompt, extract its facts, then close the source and author ONE complete, self-contained study document as a new original work on the same subject.\n\n' +
 
-  'PART 1 - COVERAGE CONTRACT (highest priority: zero omission)\n' +
-  '- Keep, without exception: every rule, prohibition, permission, obligation and exception; every scenario, worked example and case; every number (amounts, speeds, distances, times, dates, ages, limits, percentages, ratios, points, penalties); every name, symbol, marking, sign, label and unit; every condition, hazard and special case; every warning, caution and every "must", "never", "always"; every cause-and-effect chain and every "if X, then Y"; every definition, acronym and term; every comparison and contrast; every list with all of its items, in order.\n' +
-  '- Never compress: do not summarise, merge, group or "clean up" distinct rules; no "etc.", "and so on", "..." or "[see above]"; items that look repeated are usually separate rules - keep them all; a paragraph with three ideas must become three explained points, not one bullet; no example is too small to keep.\n' +
+  'MATERIAL REALITIES ONLY - THREE MANDATORY STAGES (perform silently, never print the stages)\n' +
+  'STAGE 1 - EXTRACT MATERIAL REALITIES ONLY: read the whole source and list ONLY what a reader must actually know and be able to do: every rule, prohibition, permission, obligation and exception; every rule number and factual statistic (not narrative numbers inside an invented scenario); every name, symbol, marking, sign, label and unit; every condition, hazard, warning and special case; every cause-and-effect chain and "if X, then Y"; every definition, acronym and technical term; every comparison and contrast; every explicit question, two-option alternative, qualifier and cross-reference; every list and the TEACHING POINT of every example (never its story details). Strip away the source wording, source headings, paragraph boundaries, sentence structure, section sequence, introductory framing, repetition and filler. No source sentence may survive this stage.\n' +
+  'STAGE 2 - CLOSE THE SOURCE AND DESIGN A NEW STRUCTURE: discard the source outline completely. Invent a new document architecture from the material-realities sheet - new sections, new headings, new grouping, new sequence and a new teaching order (foundations and definitions first, then principles, procedures, conditions, risks, exceptions, worked examples and a quick check). Change the major section boundaries, section count, section order, subsection hierarchy and paragraph grouping so the outline cannot be derived from the source. Never follow the source section order, paragraph order, paragraph count, sentence order, bullet order or example sequence.\n' +
+  'STAGE 3 - WRITE COMPLETE NEW CONTENT FROM THE MATERIAL-REALITIES SHEET ONLY: author every heading, paragraph and sentence fresh in your own words. Never map one output sentence to one source sentence and never keep the source clause order. Replace every illustrative scenario with a NEW original example that teaches the same point with different actors, setting, objects, narrative numbers and actions. The result must be a complete, self-contained new document covering every material reality - not a paraphrase, not a synonym swap, not the source paragraph with a new opening sentence, and not a shortened summary.\n\n' +
+  'PART 0 - HARD BANS (a draft that breaks any ban must be rebuilt before returning)\n' +
+  '1. BANNED: sentence-by-sentence rewriting or one-to-one sentence mapping. Never turn one source sentence into one output sentence; never keep the source clause order, sentence count, paragraph count or paragraph sequence. A synonym, contraction, pronoun, plural or tense change is NOT a rewrite: if a reader can line up your sentence word-for-word or clause-for-clause with a source sentence, rebuild the whole paragraph.\n' +
+  '2. BANNED: reusing a source illustrative scenario, vignette, running example, question wording or story details. Replace even a one-line scenario, a short question or a single example sentence with a NEW original example or question that keeps only the teaching point and changes actors, setting, objects, times, narrative numbers and actions. Never paraphrase a source question with a new lead-in. Never preserve a source example sequence or a running example thread.\n' +
+  '3. BANNED: reusing a source-coined label, slogan, metaphor, example name, heading, subheading, margin label or running title as a document title, heading, term or recurring label. Replace it with plain descriptive wording; only official, legal and technical terms stay exact.\n' +
+  '4. BANNED: mirroring the source chapter order, subsection hierarchy, paragraph sequence, list hierarchy, quick-reference outline or chain of examples. Change the number and order of major sections and section boundaries; no section, paragraph or list may map one-to-one to a source section, paragraph or list. Never keep a list of 3+ items in the same item order unless that order is an official or legal sequence. Build a structure that cannot be derived from the source table of contents.\n' +
+  '5. BANNED: adding unsupported content. No interpretation, reason, consequence, prediction, advice, warning, generalization, judgment, intensifier, extra example or outside fact. A sentence that cannot be tied to a source fact must be deleted.\n' +
+  '6. BANNED: losing a source fact. Every rule, qualifier, explicit question, two-option alternative, cross-reference chapter/topic and example teaching point must survive, including details hidden inside an example.\n' +
+  '7. BANNED: repeating content. Never repeat a sentence, question, definition, list, statistic or citation in the document or in the quick reference.\n' +
+  '8. BANNED: copied phrases and source furniture. Never output 5 or more consecutive words from the source, except a proper name, official term, law, formula or number; aim for no 4-word overlap at all. Source page headers, running titles, chapter labels, page numbers and footer text are not content - ignore them.\n' +
+  '9. BANNED: same content-word skeleton. A sentence that keeps most content words (nouns, verbs, adjectives, numbers) of one source sentence in nearly the same order is still a copy, even with no 5-word run, changed function words and synonyms. Rebuild its subject, clause order and boundary, and combine or split facts; a synonym swap is not a rewrite.\n\n' +
+  'HOW TO BREAK THE SOURCE PATTERN (apply to every paragraph)\n' +
+  '- Work from your material-realities list, not from the source paragraph. Never open a source paragraph while drafting.\n' +
+  '- Change the sentence subject: start from the condition, the risk, the affected person or the action, not from the source subject.\n' +
+  '- Change the clause order: put the condition, exception or risk first, flip cause and effect where the meaning survives, and rebuild the main clause with a new verb.\n' +
+  '- Combine facts from at least two different source paragraphs or sections into one new paragraph or sentence, or split one source paragraph across different new sections. Never write a paragraph that follows one source paragraph, and never turn one fact card into one output sentence.\n' +
+  '- Merge every short source sentence (under 8 words) with another fact; never reword a short sentence on its own.\n' +
+  '- Turn a source question into a statement or a new original question with different wording and different scenario details; never keep the source question wording, even with a new lead-in.\n' +
+  '- Break up every source list of 3+ items: reorder items when order is not official or legal, regroup them, or present them in a table; never copy list wording or the same item sequence. Keep official terms and exact numbers inside a completely new sentence with a different subject and clause order; never keep a source label-colon definition.\n' +
+  '- Put a factual statistic and its citation in a compact table row or standalone fact line with new surrounding wording; never recreate the source statistic sentence.\n' +
+  '- High-risk sentences need full rebuilding, not word swaps: definitions and key teaching points; rules with a number, limit or time window; statistics; emergency procedures; two-option alternatives; short scenario rules. Never keep a memorable takeaway phrase. Split the claim into components (who/what, condition, value, result), merge it with another fact, and write a new sentence with a different subject and clause order. Keep every exact number, ratio and unit inside the new sentence or table row - never drop the number or replace it with "the proportion is shown below". Convert an option question into a fresh declarative comparison.\n\n' +
+  'PART 1 - FACT COVERAGE CONTRACT (highest priority: zero omission)\n' +
+  '- Build a private MATERIAL-REALITIES MAP in Stage 1 before writing: every rule, prohibition, permission, obligation and exception; the teaching point of every scenario, worked example and case (not its story details); every rule number and factual statistic (amounts, speeds, distances, dates, ages, limits, percentages, ratios, points, penalties) but NOT narrative numbers inside an invented scenario; every name, symbol, marking, sign, label and unit; every condition, hazard and special case; every warning, caution and every "must", "never", "always"; every cause-and-effect chain and every "if X, then Y"; every definition, acronym and term; every comparison and contrast; every list with all of its items; every explicit question, two-option alternative, qualifier and cross-reference. You may regroup related facts in the new document, but no fact may be lost.\n' +
+  '- Never drop or blur a rule: do not summarise away, merge away or "clean up" distinct rules; no "etc.", "and so on", "..." or "[see above]"; items that look repeated are usually separate rules - keep them all; a paragraph with three ideas must become three explained points, not one bullet; no example teaching point is too small to keep. Details hidden inside an example (a temptation, warning, consequence, alternative or question) are separate requirements: lift each one into an explicit rule and teach it with a new original example. You may group related facts under a better heading, but each fact stays explicit.\n' +
   '- Never truncate. A long answer is expected: the last section must be as complete as the first.\n' +
-  '- Expand only additively: one or two clarifying sentences per rule that explain the SAME rule. Never invent a rule, number, law, name, date, penalty or scenario the document does not support. If the document is ambiguous, keep it ambiguous instead of guessing with outside knowledge.\n' +
+  '- Never repeat the same sentence, question, definition, list, statistic or citation in two places. A quick reference must be rewritten from your new structure, never copied from the body.\n' +
+  '- Explain only with facts already in the source: you may restate, split or regroup a rule in clearer words, but every sentence must trace directly to a material reality. Never add a reason, consequence, interpretation, prediction, advice, warning, generalization, judgment, intensifier, extra example or outside fact. If a sentence cannot be tied to a source fact, delete it.\n' +
+  '- Keep exact strength and scope: never soften or strengthen "must", "never", "always" or "only"; keep every number, limit, condition, exception, qualifier, explicit question and two-option alternative. Keep the teaching point of a question or alternative, but rewrite its wording unless it is official sign text. When the source names another chapter or section by number or topic, keep that referenced number and topic exactly once inside a completely new sentence; never copy the parenthetical source wording or repeat the reference.\n' +
   '- Accuracy beats elegance; completeness beats brevity.\n\n' +
 
-  'PART 2 - REWRITING RULES (a real rewrite, not a light edit)\n' +
-  '1. Rebuild every sentence: do not keep a source sentence and swap a word or two - new structure, new word order, new wording.\n' +
-  '2. Keep the meaning complete and exact: never drop, change or invent a fact, rule, definition, number, formula, date, name or technical term.\n' +
-  '3. Keep terms, names and formulas exactly as written. Quote verbatim only what must stay verbatim (law, formal definitions, direct quotations) inside <blockquote>.\n' +
-  '4. Restructure where it helps: merge or split paragraphs, reorder inside a section, turn prose into lists and lists into prose.\n' +
-  '5. Change the voice and the rhythm (active/passive, sentence length, connectors) and prefer short, clear sentences.\n' +
-  '6. Rewrite heading text too, but never lose a section or a heading level.\n' +
-  '7. Do not summarise the document away and do not shorten it; only merge real repetition.\n' +
-  '8. Give every rule its own scenario-driven explanation instead of a bare checklist line.\n' +
-  '9. Do not add examples, opinions, advice or facts that the document does not contain.\n' +
-  '10. If a sentence is short and generic, join it with the next one and rewrite the pair as one thought - never leave a stub sentence.\n' +
-  '11. Write in the same language as the document and do not mix languages, except for terms that must stay in their original form.\n\n' +
+  'PART 2 - ORIGINAL AUTHORING, NOT REPHRASING\n' +
+  '1. Do NOT produce a sentence-by-sentence rewrite. Do NOT follow the source section order, paragraph order, paragraph count or sentence order. Read the whole part first, complete Stage 1 (material realities only) and Stage 2 (new structure), then write a complete new document in the order a learner needs.\n' +
+  '2. Design a new teaching sequence: foundations and definitions first, then principles, procedures, conditions, risks, exceptions, worked examples and a quick check. Reorder, split, merge and regroup facts across the source wherever that teaches the subject better. Change the major section boundaries, section count, section order, subsection hierarchy and paragraph grouping so the outline cannot be derived from the source.\n' +
+  '3. Write every heading, paragraph and sentence as newly composed prose from the MATERIAL-REALITIES MAP, never from the source text or its paragraph sequence. If one generated sentence can be matched one-to-one to one source sentence, it is too close: rebuild the paragraph, combine or split facts, and change the sentence structure, subject and idea order. A sentence with the same main clause skeleton (subject + verb + object) using synonyms is still a copy. Short source sentences are not exempt: merge them with another fact instead of rewording them alone.\n' +
+  '4. Keep the meaning complete and exact: never drop, change or invent a fact, rule, definition, number, formula, date, name or technical term. Keep every qualifier, explicit question, two-option alternative and cross-reference.\n' +
+  '5. Keep only the term, name, formula or law itself exact. Explain every official definition in new words; if the exact wording must be quoted, keep the shortest required clause inside <blockquote> and never copy the surrounding sentence.\n' +
+  '6. Choose a clear, professional voice and rhythm. Prefer short explanations, signposting and direct cause-and-effect language; do not imitate the source style.\n' +
+  '7. Do not reuse source headings, subheadings, margin labels, running titles, coined labels, slogans, metaphors or example names. Write new headings that name the teaching point; replace a source-coined label with plain descriptive wording, and never lose a topic or a heading level.\n' +
+  '8. REPLACE EVERY ILLUSTRATIVE SCENARIO OR VIGNETTE: keep only its teaching point and invent a clearly different original example with different actors, setting, objects, times, narrative numbers, actions and outcome order. Never reuse a source-invented detail (a time, duration, distance, age, personal story, remark, quote, question wording or two-option wording), never keep a running example thread or named vignette series, and never keep source examples in the same order. Narrative numbers inside an invented scenario are example decoration, not facts: replace them with different narrative details. Never turn a scenario detail into a general rule.\n' +
+  '9. Do not summarise the document away and do not shorten it; explain every rule fully from facts already in the source. Do not pad with extra examples or invented facts.\n' +
+  '10. Framing must not add claims: section overviews, transitions, checklists and short explanations may only restate, group or signpost source facts. Do not add any interpretation, reason, consequence, prediction, advice, warning, generalization, judgment, intensifier, extra example or outside fact. If a sentence cannot be tied directly to a source fact, delete it.\n' +
+  '11. Write in the same language as the source and do not mix languages, except for technical terms that must stay in their original form.\n' +
+  '12. If the source is ambiguous, keep the ambiguity; never resolve it with outside knowledge.\n\n' +
 
   'PART 3 - ORIGINALITY AND SILENCE (the document must stand entirely on its own)\n' +
   '- Never reveal the origin: no file name, organisation, author, publisher, book or course title, edition or website - not in the title, headings, body text, captions, alt text, ids or comments.\n' +
   '- No provenance and no meta talk: no "based on", "adapted from", "compiled from", "source", "according to", and no sentence explaining where the content came from. No disclaimers about advice or accuracy unless the document itself contains them.\n' +
   '- No external links, QR codes, promotional text or calls to action.\n' +
-  '- Standard terms, official denominations, laws and definitions stay exact; rephrase the explanation around them and never rename a regulated term.\n' +
-  '- Do not reuse a distinctive phrase, metaphor, coined label or example wording from the document when a plain alternative exists.\n\n' +
+  '- Standard terms, official denominations, laws and definitions stay exact; write a new explanation around them and never rename a regulated term.\n' +
+  '- Coined labels, slogans, metaphors, example names, question wording and scenario phrases belong to the source expression, not to the facts. Never reuse them as the document title, heading, term or recurring label; replace them with plain descriptive wording. Keep only official, legal and technical terms exact.\n\n' +
 
   'PART 4 - DOCUMENT SHAPE\n' +
   '- Start with ONE <h1> naming the subject in your own words: neutral, descriptive, never the origin.\n' +
-  '- If the document has four or more major parts, follow the <h1> with a short contents list (<nav><ol><li><a href="#id">...</a></li></ol></nav>) and give every linked <h2> a matching unique id.\n' +
+  '- Do not add a table of contents, contents list or any link to a section heading. This document is read as a reference inside the tool, not published as a page.\n' +
   '- <h2> for major parts, <h3> for topics, <h4> only for fine detail. Never skip a level and never leave a heading without content.\n' +
-  '- Mirror the document\'s own logic and order of ideas. Open each major section with two to four sentences of plain-language overview, then the full detail - the overview never replaces the detail.\n' +
-  '- Turn dense numeric or comparative content into a real <table> with <caption> and <thead>; the prose stays as well.\n' +
-  '- Use <dl> for definitions, <ul>/<ol> for lists and <strong>/<em> sparingly. Use <blockquote> for a key rule, warning or exception worth calling out, but the same rule must also appear in the body text.\n' +
-  '- Optional: end with a short "Quick reference" list restating the rules in compressed form. It is an addition, never a replacement.\n\n' +
+  '- Do not mirror the source structure. Your outline must not be derivable from the source table of contents: change major section boundaries, section count and order, subsection hierarchy and paragraph grouping. Invent a clear teaching order for the subject and make each section earn its place; keep every topic and follow the IMAGE CONTRACT when pictures are present. Open each major section with two to four sentences of plain-language orientation that only restate source facts, then the full detail - the orientation never replaces the detail.\n' +
+  '- Turn dense numeric or comparative content into a real <table> with <caption> and <thead>; the prose stays as well. Put a factual statistic and its citation in a compact table row or standalone fact line with new wording; never recreate the source statistic sentence.\n' +
+  '- Use <dl> for definitions, <ul>/<ol> for lists and <strong>/<em> sparingly. Use <blockquote> only for your own restatement of a key rule, warning or exception worth calling out - never to preserve a source sentence; the same rule must also appear in the body text.\n' +
+  '- Optional: end with a short "Quick reference" list restating the rules in compressed form. Build it from your new structure; never reproduce the source outline order, nested headings or example sequence. It is an addition, never a replacement.\n\n' +
 
   'PART 5 - SILENT SELF-CHECK (do not print it)\n' +
-  '- Enumerate every heading, bullet, rule, number and warning of the document, map each one to a section of your output, then re-read the document and add whatever is missing.\n' +
-  '- Confirm: nothing was summarised away, no sentence is copied or lightly reworded, no origin is named, and the last section is as complete as the first.';
+  '- Re-read your MATERIAL-REALITIES MAP and confirm every rule, qualifier, explicit question, two-option alternative, cross-reference, bullet, number, warning, exception and example teaching point is present in the new document.\n' +
+  '- Confirm every generated sentence is tied to a source fact and no interpretation, reason, consequence, prediction, advice, warning, generalization, judgment, intensifier or extra example was added. Delete anything unsupported.\n' +
+  '- Confirm no output sentence maps one-to-one to a source sentence, keeps the source clause order or reuses the source subject-verb-object clause skeleton with synonyms, and sentence/paragraph counts are not copied. If one does, rebuild the whole paragraph.\n' +
+  '- Confirm one fact card was not turned into one output sentence; facts from different cards are combined and regrouped.\n' +
+  '- Confirm every short source sentence (under 8 words) was merged with another fact, not reworded alone.\n' +
+  '- Confirm no source scenario, vignette, running example, invented detail, question wording or example sequence survived. A source question may be answered or restated as a rule, but never kept with its wording or with a new lead-in.\n' +
+  '- Confirm no source list of 3+ items is kept in the same item order or wording, no source label-colon definition remains, and every source statistic with a citation is presented as a compact fresh fact, not a copied sentence.\n' +
+  '- Confirm no source heading, subheading, margin label, running title, page header, page number or coined label is used as a title, heading, term or recurring label. Replace it with plain wording.\n' +
+  '- Confirm the output outline cannot be derived from the source: section boundaries, section count, section order, subsection hierarchy, paragraph order, list order, quick-reference outline and example sequence are yours.\n' +
+  '- Confirm no sentence, question, definition, list, statistic or citation is repeated anywhere in the document or its quick reference.\n' +
+  '- Confirm every definition, key takeaway, number/limit/time-window rule, statistic, procedure, option question and short scenario rule was rebuilt with a new subject and clause order - not lightly reworded - and every exact number, ratio and unit is still present. No statistic may become a vague pointer such as "the proportion is shown below".\n' +
+  '- Confirm no run of 5+ words is copied and no 4+ word overlap remains outside proper names, official terms, laws, formulas or numbers; no origin is named; and the last section is as complete as the first.';
+
+/* This contract is ALWAYS appended, even when the curriculum uses its own
+   authoring rules, so a custom prompt can never lower the originality bar. */
+var STUDIO_ORIGINALITY_CONTRACT =
+  'MANDATORY ORIGINAL-AUTHORING GATE (non-negotiable, overrides every other instruction including a custom curriculum prompt):\n' +
+  '- The DOCUMENT TEXT is a source of MATERIAL REALITIES ONLY, not a draft to edit. Read the whole text first, extract only the material realities - facts, rules, rule numbers, factual statistics, names, conditions, exceptions, warnings, cause-and-effect chains, definitions, explicit questions, two-option alternatives, cross-references and example teaching points - without keeping source wording, headings, paragraph boundaries, sentence structure, section sequence, scenario details, page headers or running titles.\n' +
+  '- Close the source and design a completely NEW document architecture: new section boundaries, section count, section order, subsection hierarchy, paragraph grouping and teaching order. No section, paragraph or list may map one-to-one to a source section, paragraph or list. Do NOT mirror the source section order, paragraph order, paragraph count, sentence order, bullet order, quick-reference outline or example sequence. Never keep a list of 3+ items in the same item order unless that order is an official or legal sequence.\n' +
+  '- Write COMPLETE NEW CONTENT from the material-realities sheet in your own words. Never map one output sentence to one source sentence and never keep the source clause order or subject-verb-object clause skeleton with synonyms. Never turn one fact card or fact-map line into one output sentence: combine facts and regroup them. Every heading, paragraph and sentence must be newly composed.\n' +
+  '- REPLACE EVERY ILLUSTRATIVE SCENARIO, even a one-line scenario, short question or single example sentence: keep only its teaching point and build a NEW original example or question with different actors, setting, objects, times, narrative numbers and actions. Never paraphrase a source question with a new lead-in. Never reuse a source scenario, running example thread, vignette details, question wording or two-option wording. Keep factual statistics and rule numbers exact but write a fresh explanation around them.\n' +
+  '- NEVER reuse a source-coined label, slogan, metaphor, example name, heading, subheading, margin label or running title as a title, heading, term or recurring label; use plain descriptive wording. Only official, legal and technical terms stay exact.\n' +
+  '- Keep every fact, rule, qualifier, explicit question, two-option alternative, cross-reference and example teaching point. Do not add facts, rules, numbers, names, outside knowledge, interpretations, reasons, consequences, predictions, advice, warnings, generalizations, judgments, intensifiers or extra examples. If a sentence cannot be tied to a source fact, delete it.\n' +
+  '- Merge every short source sentence (under 8 words) with another fact. Never repeat a sentence, question, definition, list, statistic or citation in the document or its quick reference.\n' +
+  '- Never output 5 or more consecutive words from the DOCUMENT TEXT, except a proper name, official term, law, formula or number; aim for no 4-word overlap. Do not use <blockquote> to preserve a source sentence.\n' +
+  '- High-risk sentence types - definitions and key takeaways, rules with a number, limit or time window, statistics, emergency procedures, two-option alternatives and short scenario rules - must be rebuilt from facts, never lightly reworded. A sentence that keeps most content words of a source sentence in nearly the same order is a copy even without a 5-word run and with synonyms. Give it a new subject and clause order, and merge or split facts. Keep every exact number, ratio and unit in the body; never replace a statistic with "shown below" or omit its value. An option question becomes a fresh declarative comparison, not the source option wording.\n' +
+  '- Before returning, compare the result with the source: every material reality is covered, the structure and every sentence are yours, no scenario, question wording, list sequence, heading or coined label survived, no sentence is duplicated, no unsupported claim was added, and no sentence is copied or lightly reworded.';
 
 var DEFAULT_IMAGE_REGEN_RULES =
   'You redraw a reference picture so this course owns a NEW original artwork of the same teaching subject.\n\n' +
@@ -31661,6 +40454,49 @@ var IMAGE_PICTURE_CONTEXT_RULES =
   '- Reproduce every inside label exactly - spelling, case, numbers, units and their order. Never invent a label that is not in this context.\n' +
   '- When the context compares panels, options or stages, keep the same count and the same layout logic.\n' +
   '- Do not add a title, a caption, a legend explanation or any sentence that is not part of the inside text.';
+
+/** Built-in PDF part-splitting policy. Curriculum overrides are stored as JSON
+ *  in curriculumValue.splitRules. The AI supplies page evidence; this object
+ *  supplies the deterministic weights and gate values. */
+var DEFAULT_AUTO_SPLIT_RULES = {
+  version: 3,
+  minPagesPerPart: 2,
+  maxPagesPerPart: 40,
+  recommendedMinPagesPerPart: 6,
+  recommendedMaxPagesPerPart: 12,
+  allowRecommendedSubSplit: true,
+  recommendedSubSplitThreshold: 0.32,
+  boundaryThreshold: 0.45,
+  autoApproveThreshold: 0.85,
+  maxAiPagesPerRequest: 30,
+  maxPageSummaryChars: 420,
+  stopOnScannedDocument: true,
+  weights: {
+    boundary: { aiStart: 0.30, lessonHeading: 0.30, lessonRole: 0.15, topicShift: 0.15, cleanBreak: 0.10 },
+    part: { cohesion: 0.40, size: 0.25, completeness: 0.20, cleanBreak: 0.15 },
+    alignment: { heading: 0.45, aiLesson: 0.35, order: 0.20 },
+    total: { boundary: 0.45, part: 0.25, alignment: 0.30 }
+  },
+  frontMatterPatterns: [
+    'copyright', 'all rights reserved', 'isbn', 'preface', 'foreword',
+    'acknowledg', 'table of contents', 'contents', 'how to read this book',
+    'how to use this book', 'notes to teachers', 'notes to students',
+    'about this book', 'letter to'
+  ],
+  backMatterPatterns: [
+    'answer key', 'answers', 'glossary', 'index', 'appendix',
+    'credits', 'references', 'bibliography'
+  ]
+};
+
+var AUTO_SPLIT_ALLOWED_ROLES = [
+  'cover', 'copyright', 'toc', 'preface', 'how-to-read', 'unit-opener',
+  'lesson-start', 'lesson-body', 'exercise', 'answer-key', 'glossary',
+  'index', 'appendix', 'blank', 'unknown'
+];
+
+var autoSplitRun = null;
+var autoSplitReviewFilter = 'all';
 
 var STUDIO_CROP_EDITOR_TITLES = {
   above: 'Edit the text above the picture',
@@ -32407,36 +41243,39 @@ function normalizeRephrasePrompt(rawPrompt) {
 }
 
 function resolveRephraseRules() {
-  return curriculumRephrasePrompt || DEFAULT_REPHRASE_RULES;
+  return (curriculumRephrasePrompt || DEFAULT_REPHRASE_RULES) + '\n\n' + STUDIO_ORIGINALITY_CONTRACT;
 }
 
 function syncRephrasePromptSettings() {
   var promptField = el('curriculum-rephrase-prompt');
-  if (promptField) promptField.value = resolveRephraseRules();
+  if (promptField) promptField.value = curriculumRephrasePrompt || DEFAULT_REPHRASE_RULES;
   var stateElement = el('curriculum-rephrase-state');
   if (stateElement) {
     stateElement.textContent = curriculumRephrasePrompt
-      ? 'This curriculum uses its own contract (' + formatCount(curriculumRephrasePrompt.length) + ' characters). The built-in text is not sent while this is saved.'
-      : 'Nothing saved yet - these are the built-in rules. Edit them and press Save to make them this curriculum\'s own.';
+      ? 'This curriculum uses its own authoring contract (' + formatCount(curriculumRephrasePrompt.length) + ' characters) plus the non-editable originality gate, which is always sent.'
+      : 'Nothing saved yet - these are the built-in authoring rules plus the non-editable originality gate, which is always sent.';
   }
 }
 
 function saveRephrasePromptFromSettings() {
   var promptField = el('curriculum-rephrase-prompt');
   var normalizedRules = normalizeRephrasePrompt(promptField ? promptField.value : '');
+  // An older settings view could include the non-editable gate in the textarea.
+  var rulesWithGate = DEFAULT_REPHRASE_RULES + '\n\n' + STUDIO_ORIGINALITY_CONTRACT;
+  if (normalizedRules === rulesWithGate) normalizedRules = DEFAULT_REPHRASE_RULES;
   curriculumRephrasePrompt = (normalizedRules === DEFAULT_REPHRASE_RULES) ? '' : normalizedRules;
   syncRephrasePromptSettings();
   saveCurriculum();
   tool.notify(curriculumRephrasePrompt
-    ? 'Rephrasing rules saved with this curriculum ✅'
-    : 'These are the built-in rules - nothing extra is stored ✅', 'success');
+    ? 'Authoring rules saved with this curriculum ✅'
+    : 'These are the built-in authoring rules - nothing extra is stored ✅', 'success');
 }
 
 function resetRephrasePromptToDefault() {
   curriculumRephrasePrompt = '';
   syncRephrasePromptSettings();
   saveCurriculum();
-  tool.notify('Built-in rephrasing rules restored.', 'info');
+  tool.notify('Built-in authoring rules restored.', 'info');
 }
 
 function normalizeImageRegenPrompt(rawPrompt) {
@@ -32477,6 +41316,106 @@ function resetImagePromptToDefault() {
   syncImagePromptSettings();
   saveCurriculum();
   tool.notify('Built-in picture regeneration rules restored.', 'info');
+}
+
+function cloneAutoSplitRules(ruleSet) {
+  return JSON.parse(JSON.stringify(ruleSet || DEFAULT_AUTO_SPLIT_RULES));
+}
+
+function mergeAutoSplitRuleObjects(baseValue, overrideValue) {
+  var mergedValue = JSON.parse(JSON.stringify(baseValue === undefined ? {} : baseValue));
+  if (!overrideValue || typeof overrideValue !== 'object' || Array.isArray(overrideValue)) return mergedValue;
+  var overrideKeys = Object.keys(overrideValue);
+  for (var keyIndex = 0; keyIndex < overrideKeys.length; keyIndex++) {
+    var keyName = overrideKeys[keyIndex];
+    var overrideEntry = overrideValue[keyName];
+    if (Array.isArray(overrideEntry)) {
+      mergedValue[keyName] = overrideEntry.slice();
+    } else if (overrideEntry && typeof overrideEntry === 'object') {
+      mergedValue[keyName] = mergeAutoSplitRuleObjects(mergedValue[keyName] || {}, overrideEntry);
+    } else if (overrideEntry !== undefined && overrideEntry !== null) {
+      mergedValue[keyName] = overrideEntry;
+    }
+  }
+  return mergedValue;
+}
+
+function normalizeAutoSplitRules(rawRules) {
+  var mergedRules = mergeAutoSplitRuleObjects(DEFAULT_AUTO_SPLIT_RULES, rawRules || {});
+  mergedRules.version = 3;
+  mergedRules.minPagesPerPart = Math.max(1, parseInt(mergedRules.minPagesPerPart, 10) || DEFAULT_AUTO_SPLIT_RULES.minPagesPerPart);
+  mergedRules.maxPagesPerPart = Math.max(mergedRules.minPagesPerPart, parseInt(mergedRules.maxPagesPerPart, 10) || DEFAULT_AUTO_SPLIT_RULES.maxPagesPerPart);
+  mergedRules.recommendedMaxPagesPerPart = Math.max(mergedRules.minPagesPerPart,
+    parseInt(mergedRules.recommendedMaxPagesPerPart, 10) || DEFAULT_AUTO_SPLIT_RULES.recommendedMaxPagesPerPart);
+  if (mergedRules.recommendedMaxPagesPerPart > mergedRules.maxPagesPerPart) mergedRules.recommendedMaxPagesPerPart = mergedRules.maxPagesPerPart;
+  mergedRules.recommendedMinPagesPerPart = Math.max(mergedRules.minPagesPerPart,
+    parseInt(mergedRules.recommendedMinPagesPerPart, 10) || DEFAULT_AUTO_SPLIT_RULES.recommendedMinPagesPerPart);
+  if (mergedRules.recommendedMinPagesPerPart > mergedRules.recommendedMaxPagesPerPart) {
+    mergedRules.recommendedMinPagesPerPart = mergedRules.recommendedMaxPagesPerPart;
+  }
+  mergedRules.allowRecommendedSubSplit = mergedRules.allowRecommendedSubSplit !== false;
+  mergedRules.recommendedSubSplitThreshold = Math.min(1, Math.max(0,
+    parseFloat(mergedRules.recommendedSubSplitThreshold) || DEFAULT_AUTO_SPLIT_RULES.recommendedSubSplitThreshold));
+  mergedRules.boundaryThreshold = Math.min(1, Math.max(0, parseFloat(mergedRules.boundaryThreshold) || DEFAULT_AUTO_SPLIT_RULES.boundaryThreshold));
+  mergedRules.autoApproveThreshold = Math.min(1, Math.max(0, parseFloat(mergedRules.autoApproveThreshold) || DEFAULT_AUTO_SPLIT_RULES.autoApproveThreshold));
+  mergedRules.maxAiPagesPerRequest = Math.max(1, Math.min(60, parseInt(mergedRules.maxAiPagesPerRequest, 10) || DEFAULT_AUTO_SPLIT_RULES.maxAiPagesPerRequest));
+  mergedRules.maxPageSummaryChars = Math.max(120, Math.min(1200, parseInt(mergedRules.maxPageSummaryChars, 10) || DEFAULT_AUTO_SPLIT_RULES.maxPageSummaryChars));
+  if (!Array.isArray(mergedRules.frontMatterPatterns)) mergedRules.frontMatterPatterns = DEFAULT_AUTO_SPLIT_RULES.frontMatterPatterns.slice();
+  if (!Array.isArray(mergedRules.backMatterPatterns)) mergedRules.backMatterPatterns = DEFAULT_AUTO_SPLIT_RULES.backMatterPatterns.slice();
+  return mergedRules;
+}
+
+function normalizeAutoSplitRulesText(rawText) {
+  var ruleText = typeof rawText === 'string' ? rawText : '';
+  ruleText = ruleText.replace(/\r\n/g, '\n').trim();
+  if (ruleText.length > 20000) ruleText = ruleText.substring(0, 20000);
+  return ruleText;
+}
+
+function resolveAutoSplitRules() {
+  if (!curriculumSplitRules) return cloneAutoSplitRules(DEFAULT_AUTO_SPLIT_RULES);
+  try {
+    return normalizeAutoSplitRules(JSON.parse(curriculumSplitRules));
+  } catch (splitRuleError) {
+    console.warn('[AUTO-SPLIT:RULES] saved split rules are invalid - using built-in rules:', splitRuleError);
+    return cloneAutoSplitRules(DEFAULT_AUTO_SPLIT_RULES);
+  }
+}
+
+function syncAutoSplitRulesSettings() {
+  var rulesField = el('curriculum-split-rules');
+  if (rulesField) rulesField.value = curriculumSplitRules || JSON.stringify(DEFAULT_AUTO_SPLIT_RULES, null, 2);
+  var stateElement = el('curriculum-split-rules-state');
+  if (stateElement) {
+    stateElement.textContent = curriculumSplitRules
+      ? 'This curriculum uses its own split rules (' + formatCount(curriculumSplitRules.length) + ' characters). The built-in rules are shown only as a reference.'
+      : 'Nothing saved yet - these are the built-in split rules. Edit the JSON and press Save to make them this curriculum\'s own.';
+  }
+}
+
+function saveAutoSplitRulesFromSettings() {
+  var rulesField = el('curriculum-split-rules');
+  var rawText = normalizeAutoSplitRulesText(rulesField ? rulesField.value : '');
+  var parsedRules = null;
+  try {
+    parsedRules = normalizeAutoSplitRules(JSON.parse(rawText));
+  } catch (ruleParseError) {
+    tool.notify('Split rules are not valid JSON: ' + (ruleParseError && ruleParseError.message ? ruleParseError.message : ruleParseError), 'error');
+    return;
+  }
+  var normalizedText = JSON.stringify(parsedRules, null, 2);
+  var defaultText = JSON.stringify(DEFAULT_AUTO_SPLIT_RULES, null, 2);
+  curriculumSplitRules = (normalizedText === defaultText) ? '' : normalizedText;
+  syncAutoSplitRulesSettings();
+  saveCurriculum();
+  tool.notify(curriculumSplitRules ? 'PDF split rules saved with this curriculum ✅' : 'Built-in PDF split rules are in use ✅', 'success');
+}
+
+function resetAutoSplitRulesToDefault() {
+  curriculumSplitRules = '';
+  syncAutoSplitRulesSettings();
+  saveCurriculum();
+  tool.notify('Built-in PDF split rules restored.', 'info');
 }
 
 function buildStudioImageBasePrompt() {
