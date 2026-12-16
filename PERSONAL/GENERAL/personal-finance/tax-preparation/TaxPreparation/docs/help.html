@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tax Preparation - Help</title>
+<link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+</head>
+<body>
+<div id="content">
+<h1>Tax Preparation - Help</h1>
+<p class="meta">
+  User help for Tax Preparation - the unified Canadian tax workbench for personal, sole proprietor, corporation and non-profit files. The single source of truth for how this tool works is its SSOT document (<a href="ssot.html">SSOT</a>) - this file explains the same behavior for end users, in plain words. Updated: 2026-12-16.
+</p>
+
+<!-- GENERATED-START - updated 2026-12-16 for Tax Preparation v0.6 -->
+<h2 id="overview">1. Overview</h2>
+<p>Tax Preparation is a unified Canadian tax preparation workbench for personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) and non-profit (T1044 / T3010 checklist) files. It turns bank statements, invoices, receipts and slips into one clean transaction ledger, then estimates personal or corporate tax, GST/HST/PST/RST/QST, payroll remittances, salary versus dividend, non-profit surplus and the charity GST/HST rebate, and builds an accountant-ready package. All figures are planning estimates, not filings.</p>
+<p>It is for Canadian taxpayers, owner-managed companies and non-profit organizations in all 13 provinces and territories. Only Canada is supported today; the country rule-pack structure is ready for more countries later.</p>
+
+<h2 id="before">2. Before you start</h2>
+<ul>
+  <li>The tool needs AI enabled (the CMS field "Enable AI Prompt Relay") to read documents, run the expense finder and chat with the tax assistant. Manual entry, CSV import and every summary work without AI.</li>
+  <li>Upload needs "Enable File Upload" and "Enable File Content Extraction" turned on in the tool's CMS field settings.</li>
+  <li>Have your files ready: bank and credit-card statements, invoices you paid, invoices you sent, receipts, T4/T5 slips and prior-year returns. Business and non-profit modes can also use payroll summaries, donation receipts, grant letters and T3010/T1044 notices. PDF, DOCX, XLSX, CSV, TXT and images are accepted; photo receipts must be entered manually.</li>
+  <li>Know your country (Canada), province or territory, filing type and tax year (2025 or 2026).</li>
+</ul>
+
+<h2 id="howto">3. Step by step</h2>
+<ol>
+  <li><strong>Choose your filing profile.</strong> On first open, the setup wizard asks for country, province or territory, tax year (2025 or 2026) and filing type: Personal (T1), Sole proprietor (T1 + T2125), Corporation (T2 planning estimate) or Non-profit (T1044 / T3010). The tool then shows only the screens that fit your choice. You can change any of these later in Settings.</li>
+  <li><strong>Add your documents.</strong> Open Documents and use the mode-filtered tabs: Bank statements, Invoices paid, Invoices sent, Receipts, Tax slips, Donation receipts (non-profit), Payroll records (business and non-profit) and Other documents. Each upload opens a short popup and is analyzed automatically when AI is on.</li>
+  <li><strong>Review the ledger.</strong> Open Transactions and check every extracted row. Fix a category by editing the row, set an allocation for non-profit costs, or press "Re-classify with AI".</li>
+  <li><strong>Find deductions, credits and costs.</strong> Open the planning screen for your mode: personal and sole proprietor get Expense Finder interviews, 17 standard deduction cards (home-office share, vehicle kilometres, RRSP, FHSA, medical, donations, child care, employment expenses, union dues and more) and a first-year CCA estimator; corporation gets the corporate profile, salary-versus-dividend planner and payroll; non-profit gets organization type, revenue sources and expense allocation.</li>
+  <li><strong>Check sales tax.</strong> Open GST / HST for province-correct labels and rates: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC and Manitoba PST 7%, Saskatchewan PST 6%, or GST only in the territories. Registered charities also see the 50% federal-portion rebate estimate.</li>
+  <li><strong>Plan and compute.</strong> Personal and sole proprietor modes have the Tax Saver simulator (RRSP, FHSA, TFSA, donations, medical). Corporation mode shows the federal and provincial corporate tax estimate, retained earnings, instalments and the owner compensation planner. Payroll tracks CPP/QPP (including the second tier) and EI for employees and employers. Non-profit shows surplus, program share and the charity rebate.</li>
+  <li><strong>Hand off.</strong> Open Reports and export the Preparer Package (PDF) and the sales-tax summary (PDF) to give to your accountant.</li>
+</ol>
+
+<h2 id="faq">4. Common questions</h2>
+<table>
+  <tr><th>Question</th><th>Answer</th></tr>
+  <tr><td>Who is this tool for?</td><td>Canadian personal filers (T1), sole proprietors (T1 + T2125), owner-managed corporations (T2 planning estimate) and non-profit organizations (T1044 / T3010 checklist).</td></tr>
+  <tr><td>What does the setup wizard ask?</td><td>Country, province or territory, tax year, filing type and an optional name. The tax-year list covers the last 10 years, the current year and next year. Settings reopens the same fields so you can change them at any time without losing your ledger.</td></tr>
+  <tr><td>Are the tax numbers safe to file?</td><td>They are planning estimates using 2025 or 2026 federal and provincial tables. The engine covers brackets, basic credits, the major surtaxes and reductions, CPP/QPP, EI and sales tax, but some smaller provincial credits and corporate rules are simplified. Confirm final numbers with an accountant before filing.</td></tr>
+  <tr><td>Does it cover all provinces and territories?</td><td>Yes - all 13 jurisdictions are selectable: Alberta, British Columbia, Manitoba, New Brunswick, Newfoundland and Labrador, Nova Scotia, Northwest Territories, Nunavut, Ontario, Prince Edward Island, Quebec, Saskatchewan and Yukon.</td></tr>
+  <tr><td>Which tax years are supported?</td><td>The setup and Settings year lists offer the last 10 years, the current year and next year (2016-2027 for 2026), newest first. Built-in federal, provincial or territorial and corporate rate tables are 2025 and 2026; other years use the nearest supported table and the estimate note names the rate year used.</td></tr>
+  <tr><td>Can I switch between personal, sole proprietor, corporation and non-profit?</td><td>Yes - change the filing type in Settings. Your ledger and documents stay; mode-irrelevant screens and categories hide, and categories that do not exist in the new mode fall back safely.</td></tr>
+  <tr><td>Does it prepare corporate T2 or non-profit T1044/T3010 returns?</td><td>No - it prepares planning estimates, checklists and summaries. Corporate mode does not model RDTOH, GRIP or passive-income SBD grind; non-profit mode does not file the T1044 or T3010.</td></tr>
+  <tr><td>Can I add another country?</td><td>Not yet. Canada is the only country pack in this version; the structure supports adding a country pack later without rebuilding the UI or ledger.</td></tr>
+  <tr><td>Can I add a transaction by hand?</td><td>Yes - the Transactions page has a "+ Add transaction" button for manual entries.</td></tr>
+  <tr><td>What happens in read-only mode?</td><td>You can view everything but cannot edit, upload or delete. The CMS controls this.</td></tr>
+</table>
+
+<h2 id="troubleshooting">5. Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>A document uploaded but no transactions appeared</td><td>Open the document row and press the analyze button. If the file has no extractable text, the tool will say so.</td></tr>
+  <tr><td>A receipt photo shows an error</td><td>Photos cannot be read automatically. Add the expense with "+ Add transaction" or enter the yearly total in a standard deduction card; a text-based PDF or CSV works automatically.</td></tr>
+  <tr><td>A transaction has the wrong category</td><td>Edit the row on the Transactions page, or press "Re-classify with AI".</td></tr>
+  <tr><td>GST / HST / PST numbers look wrong</td><td>Check Settings: are the province and GST/HST registration set correctly? The rate and label follow the province (for example ON 13% HST, QC GST + 9.975% QST, BC GST + 7% PST).</td></tr>
+  <tr><td>Personal tax looks different from my accountant's figure</td><td>The estimate is for planning and some smaller provincial credits are not modeled. Check the province and tax year in Settings, then confirm final numbers with an accountant.</td></tr>
+  <tr><td>Corporate tax looks different from my accountant's figure</td><td>Check CCPC status, SBD eligibility, the business limit, retained earnings, dividends paid and instalments. RDTOH, GRIP and the passive-income SBD grind are not modeled.</td></tr>
+  <tr><td>Payroll does not match the remittance</td><td>The tracker covers CPP/QPP (including the second tier) and EI only. Provincial payroll levies such as Ontario EHT or Quebec HSF/CNT are not included; use the official remittance guides for filing.</td></tr>
+  <tr><td>The setup wizard keeps appearing</td><td>The profile is saved only after you press Start in the wizard. Fill in country, province or territory, filing type and tax year, then save.</td></tr>
+  <tr><td>The AI chat answers nothing</td><td>Confirm "Enable AI Prompt Relay" is on in the tool's CMS field settings and try a new chat.</td></tr>
+  <tr><td>Uploads do not open the file picker</td><td>Confirm "Enable File Upload" is on and the record is not read-only.</td></tr>
+</table>
+<!-- GENERATED-END -->
+
+<h2 id="screenshots">6. What it looks like</h2>
+<p>Screenshots of Tax Preparation with sample data - the setup wizard, the shared dashboard, documents, and the corporation and non-profit views.</p>
+<div class="ssot-shots">
+<figure class="ssot-shot"><img src="screenshots/10-setup-wizard-desktop.png" alt="Tax Preparation - first-run setup wizard - 1440x900" loading="lazy" /><figcaption>First-run setup wizard - 1440x900</figcaption></figure>
+<figure class="ssot-shot"><img src="screenshots/01-dashboard-desktop.png" alt="Tax Preparation - sole proprietor dashboard - 1440x900" loading="lazy" /><figcaption>Dashboard - sole proprietor - 1440x900</figcaption></figure>
+<figure class="ssot-shot"><img src="screenshots/02-dashboard-mobile.png" alt="Tax Preparation - dashboard on mobile - 390x844" loading="lazy" /><figcaption>Dashboard (mobile) - 390x844</figcaption></figure>
+<figure class="ssot-shot"><img src="screenshots/03-documents-desktop.png" alt="Tax Preparation - documents - 1440x900" loading="lazy" /><figcaption>Documents - 1440x900</figcaption></figure>
+<figure class="ssot-shot"><img src="screenshots/11-corporate-desktop.png" alt="Tax Preparation - corporate tax view - 1440x900" loading="lazy" /><figcaption>Corporate tax - 1440x900</figcaption></figure>
+<figure class="ssot-shot"><img src="screenshots/13-nonprofit-desktop.png" alt="Tax Preparation - non-profit summary - 1440x900" loading="lazy" /><figcaption>Non-profit summary - 1440x900</figcaption></figure>
+</div>
+
+<div class="footer">
+  Tax Preparation - help document. Satellite of the SSOT system - not a
+  source of truth; when it disagrees with the SSOT, the SSOT wins.
+</div>
+</div>
+</body>
+</html>

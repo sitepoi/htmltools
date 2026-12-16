@@ -1,0 +1,245 @@
+<!-- Tax Preparation - marketing webpage fragment.
+     SSOT: ssot.html - this fragment retells the SSOT; when they disagree,
+     the SSOT wins. Updated: 2026-12-16 (unified tool).
+
+     WEBPAGE DESIGN SYSTEM (stable, shared by every tool page)
+     - Design + behavior come from _docs/assets/webpage.css + webpage.js
+       (linked below). The design is IDENTICAL across all tools - pages
+       pasted together on the website never fight.
+     - This tool expresses its identity ONLY through the accent colors in
+       the small inline <style> below (--wp-accent / --wp-accent-2),
+       extracted from the tool's own CSS --primary when the page is built.
+     - Customize the DESIGN once in _docs/assets/webpage.css; customize a
+       tool's COLOR here.
+     - CODE PROTECTION: the public page carries SCREENSHOTS ONLY - the
+       gallery band below is the "demo". The tool's HTML/CSS/JS is NEVER
+       embedded in this page, so no visitor, scraper or AI can reach the
+       code from here. Never add iframes, <script> of tool code, or code
+       blocks to this file.
+     - Screenshots live in docs/screenshots/ (captured by
+       npm run screenshots -- TaxPreparation) and are used in the
+       highlight rows.
+     - For the website: paste the WHOLE file, or run
+       `npm run webpage:export -- TaxPreparation` to get a fully
+       self-contained copy with the shared css/js inlined. Replace the two
+       [CTA link]s.
+-->
+<style>
+  .wp-page { --wp-accent: #0f766e; --wp-accent-2: #0b554f; }
+</style>
+<link rel="stylesheet" href="../../../../../../_docs/assets/webpage.css" />
+<script src="../../../../../../_docs/assets/webpage.js" defer="defer"></script>
+<div class="wp-page">
+
+  <!-- HERO - full width -->
+  <section class="wp-hero">
+    <span class="wp-eyebrow">New in your app</span>
+    <h1>One Canadian tax workbench - personal, sole proprietor, corporate and non-profit</h1>
+    <p class="wp-hero-sub">Pick your country, province or territory and filing type once - Tax Preparation then shows only the screens that fit. Bank statements, invoices and receipts become one clean ledger, with province-correct tax and GST/HST/PST estimates, corporate and owner-compensation planning, payroll, non-profit allocation and a charity rebate summary.</p>
+    <div class="wp-hero-actions">
+      <a class="wp-btn wp-btn-primary" href="[CTA link]">Get started</a>
+      <a class="wp-btn wp-btn-ghost" href="#wp-demo">See it in action</a>
+    </div>
+    <div class="wp-trust">
+      <span>4 filing types</span><span>13 provinces and territories</span><span>2025 / 2026 rates</span><span>Accountant-ready export</span>
+    </div>
+  </section>
+
+  <!-- GENERATED-START - updated 2026-12-16 for Tax Preparation v0.6 -->
+  <!-- STATS - overlapping the hero edge -->
+  <div class="wp-container">
+    <div class="wp-stats">
+      <div class="wp-stats-grid">
+        <div class="wp-stat"><b>4</b><span>Filing types in one tool</span></div>
+        <div class="wp-stat"><b>13</b><span>Provinces and territories</span></div>
+        <div class="wp-stat"><b>2</b><span>Tax years: 2025 &amp; 2026</span></div>
+        <div class="wp-stat"><b>1</b><span>Shared ledger and package</span></div>
+      </div>
+    </div>
+
+    <!-- BENEFITS -->
+    <section class="wp-section">
+      <div class="wp-section-head">
+        <span class="wp-section-eyebrow">Why Tax Preparation</span>
+        <h2>Every Canadian filing type, one focused workbench</h2>
+        <p>Start with country, province or territory, filing type and tax year. The setup wizard then tailors every screen - documents, categories, planning tools, summaries and the accountant handoff - while one ledger stays underneath.</p>
+      </div>
+      <div class="wp-grid-3">
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+          <h3>Four filing types, one setup</h3><p>Personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) and non-profit (T1044 / T3010 checklist) each get a tailored UI from the same shared core.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div>
+          <h3>Documents read by kind</h3><p>Eight mode-aware document tabs with per-kind upload popups; the AI receives bank, period, province and filing-mode context and extracts the right direction and categories.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7z"/></svg></div>
+          <h3>Deductions, credits and CCA</h3><p>17 standard deduction cards across the modes - home-office share, vehicle kilometres, RRSP, FHSA, medical, donations, child care, employment expenses and more - plus a first-year CCA estimate.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 6v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6z"/></svg></div>
+          <h3>All 13 jurisdictions</h3><p>2025 and 2026 federal and provincial or territorial brackets, basic credits, Ontario surtax, BC tax reduction, Manitoba BPA phase-out, Quebec abatement, CPP/QPP and EI.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+          <h3>Corporate and payroll planning</h3><p>Small-business deduction and general-rate corporate tax estimate with retained earnings and instalments, a salary-versus-dividend owner planner, and CPP/QPP/EI payroll tracking.</p>
+        </div>
+        <div class="wp-card">
+          <div class="wp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></div>
+          <h3>Non-profit and handoff</h3><p>Donation, grant, program and fundraising revenue, program/admin/fundraising allocation, surplus, the 50% federal charity GST/HST rebate estimate, and the Preparer Package PDF.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HIGHLIGHT ROWS - real screenshots from docs/screenshots/ -->
+    <section class="wp-section">
+      <div class="wp-split">
+        <div class="wp-visual"><img src="screenshots/01-dashboard-desktop.png" alt="Tax Preparation - sole proprietor dashboard" loading="lazy" /></div>
+        <div>
+          <h2>One ledger, a dashboard that fits your filing type</h2>
+          <p>The setup wizard chooses the mode; the dashboard then shows the numbers that matter for that mode - income tax and CPP/QPP for personal and sole proprietor, corporate tax and retained earnings for a company, or surplus and rebate for a non-profit.</p>
+          <ul class="wp-checklist">
+            <li>Mode-aware navigation, checklist and document tabs</li>
+            <li>Sales tax follows the province: GST, HST, PST, RST or QST</li>
+            <li>Change everything later in Settings without losing data</li>
+          </ul>
+        </div>
+      </div>
+      <div class="wp-split wp-reverse">
+        <div class="wp-visual"><img src="screenshots/03-documents-desktop.png" alt="Tax Preparation - documents" loading="lazy" /></div>
+        <div>
+          <h2>Find the deductions you missed</h2>
+          <p>Each document type has its own tab and upload popup. The expense finder asks a few questions, then suggests deductions with the evidence you need; standard cards calculate the home-office share and first-year CCA from your own numbers.</p>
+          <ul class="wp-checklist">
+            <li>Home-office business-use share (yearly home costs × business %)</li>
+            <li>First-year CCA for equipment, tools, computers and vehicles</li>
+            <li>RRSP, FHSA, medical, donations, child care and employment expenses</li>
+          </ul>
+        </div>
+      </div>
+      <div class="wp-split">
+        <div class="wp-visual wp-visual-mobile"><img src="screenshots/02-dashboard-mobile.png" alt="Tax Preparation - mobile dashboard" loading="lazy" /></div>
+        <div>
+          <h2>Works where you are</h2>
+          <p>All four modes fit a 390px phone with no horizontal page overflow - review the ledger and the AI findings between client visits.</p>
+          <ul class="wp-checklist">
+            <li>23 main pages audited at 390px across all four modes</li>
+            <li>Readable 16px body and 14px+ inputs, not tiny print</li>
+          </ul>
+        </div>
+      </div>
+      <div class="wp-split wp-reverse">
+        <div class="wp-visual"><img src="screenshots/11-corporate-desktop.png" alt="Tax Preparation - corporate tax and owner compensation" loading="lazy" /></div>
+        <div>
+          <h2>Corporate tax, owner pay and non-profit summaries</h2>
+          <p>Corporation mode estimates federal and provincial tax with the small-business deduction, tracks retained earnings and instalments, compares salary with a non-eligible dividend, and tracks payroll source deductions.</p>
+          <ul class="wp-checklist">
+            <li>SBD and general-rate corporate estimate with retained earnings</li>
+            <li>Salary versus dividend planner with CPP/QPP and dividend tax credits</li>
+            <li>Non-profit allocation, surplus and charity GST/HST rebate estimate</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="wp-section">
+      <div class="wp-section-head">
+        <span class="wp-section-eyebrow">Get started</span>
+        <h2>From filing profile to preparer package</h2>
+        <p>Three steps, one clean tax file.</p>
+      </div>
+      <div class="wp-steps">
+        <div class="wp-step"><div class="wp-step-num">1</div><h3>Pick your profile</h3><p>Country, province or territory, filing type and tax year - the UI then shows only what fits your filing.</p></div>
+        <div class="wp-step"><div class="wp-step-num">2</div><h3>Load your documents</h3><p>Drop bank statements, invoices and receipts into their mode-aware tabs - the AI extracts and classifies every transaction.</p></div>
+        <div class="wp-step"><div class="wp-step-num">3</div><h3>Review, plan and export</h3><p>Check the ledger, run the Tax Saver or corporate planner, then export the Preparer Package PDF for your accountant.</p></div>
+      </div>
+    </section>
+
+    <!-- COMPARISON -->
+    <section class="wp-section">
+      <div class="wp-section-head">
+        <h2>How it compares</h2>
+        <p>Why owners and organizations switch from spreadsheets and separate tools.</p>
+      </div>
+      <div class="wp-table-wrap">
+        <table>
+          <thead><tr><th></th><th>The usual way</th><th>Tax Preparation</th></tr></thead>
+          <tbody>
+            <tr><td>Filing types</td><td class="wp-no">✕ Separate tools or spreadsheets per entity type</td><td class="wp-yes">✓ Personal, sole proprietor, corporation and non-profit in one tool</td></tr>
+            <tr><td>Jurisdictions</td><td class="wp-no">✕ One rate table, manually adjusted per province</td><td class="wp-yes">✓ All 13 provinces and territories, 2025 and 2026</td></tr>
+            <tr><td>Documents</td><td class="wp-no">✕ One pile of files, manual entry</td><td class="wp-yes">✓ Mode-aware document tabs with per-kind AI direction</td></tr>
+            <tr><td>Deductions and credits</td><td class="wp-no">✕ Found at year end - or not</td><td class="wp-yes">✓ Expense finder, 17 standard deduction cards, CCA</td></tr>
+            <tr><td>Sales tax</td><td class="wp-no">✕ Recalculated by hand every period</td><td class="wp-yes">✓ Province-correct GST/HST/PST/RST/QST from the ledger</td></tr>
+            <tr><td>Planning</td><td class="wp-no">✕ Stale brackets or a one-off spreadsheet</td><td class="wp-yes">✓ Tax Saver, corporate estimate, owner pay planner, payroll</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- QUOTE / TESTIMONIALS -->
+    <section class="wp-section">
+      <div class="wp-section-head">
+        <span class="wp-section-eyebrow">Testimonials</span>
+        <h2>Owners like it</h2>
+      </div>
+      <div class="wp-testimonials">
+        <div class="wp-testimonial"><div class="wp-stars">★★★★★</div><p>"Uploaded a year of bank statements and invoices in an afternoon - the ledger built itself."</p><cite>Owner, consulting practice</cite></div>
+        <div class="wp-testimonial"><div class="wp-stars">★★★★★</div><p>"The expense finder caught vehicle and home-office deductions I had never claimed."</p><cite>Freelance designer, Vancouver</cite></div>
+        <div class="wp-testimonial"><div class="wp-stars">★★★★★</div><p>"Switching the province changed the sales-tax labels and tax estimate for me - no spreadsheet rebuild."</p><cite>Owner-manager, Ontario</cite></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="wp-section">
+      <div class="wp-section-head">
+        <h2>Buyer questions</h2>
+      </div>
+      <div class="wp-faq">
+        <details><summary>Who is this tool for?</summary><p>Canadian filers of personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) and non-profit (T1044 / T3010 checklist) files. One tool covers all four; only Canada is supported in this version.</p></details>
+        <details><summary>Does the AI file my taxes for me?</summary><p>No - it prepares your books, tax and sales-tax estimates, corporate and non-profit summaries and an accountant-ready package. Final filing numbers should be confirmed by an accountant.</p></details>
+        <details><summary>Which provinces and tax years are supported?</summary><p>All 13 provinces and territories for 2025 and 2026, including federal and provincial brackets, basic credits, Ontario surtax, BC tax reduction, Manitoba BPA phase-out, Quebec abatement, CPP/QPP, EI and province-correct GST/HST/PST/RST/QST. The year selector covers the last 10 years, the current year and next year; other years use the nearest table and the note names the rate year used.</p></details>
+        <details><summary>Can I switch filing type or province later?</summary><p>Yes - Settings reopens the same setup fields. Your ledger and documents stay; mode-irrelevant screens and categories hide or fall back safely.</p></details>
+        <details><summary>Does it cover corporate tax and the non-profit rebate?</summary><p>Yes, as planning estimates: corporate mode handles SBD and general rates, retained earnings, instalments, salary versus dividend and payroll CPP/QPP/EI; non-profit mode handles revenue, allocation, surplus and the 50% federal-portion charity GST/HST rebate. RDTOH/GRIP and filed T2/T1044/T3010 returns are out of scope.</p></details>
+        <details><summary>Can I add another country?</summary><p>Not yet - the country rule-pack structure is in place but Canada is the only pack implemented. More countries are added as data packs, not new tools.</p></details>
+      </div>
+    </section>
+  </div>
+  <!-- GENERATED-END -->
+
+  <!-- SCREENSHOT GALLERY - images only (the tool's code NEVER ships to a public page) -->
+  <section class="wp-section">
+    <div class="wp-container">
+      <div class="wp-gallery-band" id="wp-demo">
+        <h2>See it in action</h2>
+        <p>Browse real screenshots of Tax Preparation with sample data - setup, dashboard, documents, corporate, payroll, non-profit and more. Click any image to open it full size.</p>
+        <div class="wp-gallery-grid">
+          <button class="wp-gallery-item" type="button"><img src="screenshots/01-dashboard-desktop.png" alt="Tax Preparation - Dashboard - sole proprietor" loading="lazy" /><span>Dashboard - sole proprietor</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/02-dashboard-mobile.png" alt="Tax Preparation - Dashboard (mobile 390px)" loading="lazy" /><span>Dashboard (mobile 390px)</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/10-setup-wizard-desktop.png" alt="Tax Preparation - First-run setup wizard" loading="lazy" /><span>First-run setup wizard</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/03-documents-desktop.png" alt="Tax Preparation - Documents" loading="lazy" /><span>Documents</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/04-transactions-desktop.png" alt="Tax Preparation - Transactions" loading="lazy" /><span>Transactions</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/05-expense-finder-desktop.png" alt="Tax Preparation - Expense finder and CCA" loading="lazy" /><span>Expense finder and CCA</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/06-gst-desktop.png" alt="Tax Preparation - GST / HST / PST" loading="lazy" /><span>GST / HST / PST</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/14-tax-saver-desktop.png" alt="Tax Preparation - Tax Saver - personal" loading="lazy" /><span>Tax Saver - personal</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/11-corporate-desktop.png" alt="Tax Preparation - Corporate tax and owner compensation" loading="lazy" /><span>Corporate tax and owner compensation</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/12-payroll-desktop.png" alt="Tax Preparation - Payroll and remittances" loading="lazy" /><span>Payroll and remittances</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/13-nonprofit-desktop.png" alt="Tax Preparation - Non-profit summary" loading="lazy" /><span>Non-profit summary</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/07-assistant-desktop.png" alt="Tax Preparation - AI tax assistant" loading="lazy" /><span>AI tax assistant</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/08-reports-desktop.png" alt="Tax Preparation - Reports and handoff" loading="lazy" /><span>Reports and handoff</span></button>
+          <button class="wp-gallery-item" type="button"><img src="screenshots/09-settings-desktop.png" alt="Tax Preparation - Settings and filing profile" loading="lazy" /><span>Settings and filing profile</span></button>
+        </div>
+        <p class="wp-gallery-note">Screenshots show the tool with mock data - the real tool connects to your own account. <a href="[CTA link]">Get Tax Preparation</a></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINAL CTA - full width -->
+  <section class="wp-cta">
+    <h2>Be ready for tax season in every filing type</h2>
+    <p>Pick your profile, let the AI build your ledger, and prepare your tax, sales-tax, corporate, payroll or non-profit summary - today.</p>
+    <a class="wp-btn wp-btn-primary" href="[CTA link]">Get started</a>
+  </section>
+
+</div>

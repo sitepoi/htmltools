@@ -163,10 +163,10 @@
     <h1>Curriculum Automation Agent</h1>
     <p class="subtitle">A two-stage, resumable AI workflow that turns reference documents into a fully owned Course Pack, then turns that Course Pack and a Lesson Blueprint into Study Content, presentations, flashcards and quizzes. Optional output types, such as interactive apps, are added later without lowering the current readiness score.</p>
     <div class="meta">
-      <span class="pill green">Version 1.37</span>
-      <span class="pill">2026-12-14</span>
+      <span class="pill green">Version 1.42</span>
+      <span class="pill">2026-12-15</span>
       <span class="pill amber">Auto-split MVP implemented - review required</span>
-      <span class="pill blue">SSOT v3.63</span>
+      <span class="pill blue">SSOT v3.68</span>
       <span class="pill red">Content 82% - unattended 0%</span>
       <span class="pill">Owner: Curriculum Builder</span>
     </div>
@@ -182,7 +182,7 @@
   <section class="readiness" id="readiness" aria-labelledby="readiness-title">
     <div class="readiness-head">
       <div>
-        <p class="eyebrow">Readiness report - 2026-12-14</p>
+        <p class="eyebrow">Readiness report - 2026-12-15</p>
         <h2 id="readiness-title">Full-flow readiness</h2>
         <p class="readiness-lead"><strong>This score measures content creation with the features that exist today.</strong> Stage 2 already works: Study Content, Presentation, Flashcards and Quiz can be generated one by one or in bulk for the whole curriculum, a section, a lesson or a single feature, with filled fields skipped and a material gate. The part-source batch now turns every split part into our own generated document with pictures, text extraction and a visible readiness score. Optional output types, including the Interactive App, are not requirements and do not lower this score. Stage 1 still lacks the frozen Course Pack and persistent run, so unattended automation remains 0%.</p>
       </div>
@@ -207,6 +207,31 @@
     <div class="callout info">
       <strong>Terms and the planned from-scratch Lesson Brief path</strong>
       The generated starting HTML document is now called a <strong>Lesson Brief</strong> (formerly source document, generated HTML source or Our Document); Reference Document, Reference Part, Real Training Content and Optional Extras complete the vocabulary (D-CB-98, C-74). A planned feature will create a Lesson Brief from scratch with AI from a lesson title, Table of Contents or topic notes when no Reference Document exists; it is T-83 (D-CB-99) and is not implemented yet, so it is not counted in the 82% score above.
+    </div>
+
+    <div class="callout info">
+      <strong>Bulk generation performance hardening (build 2026-12-14-11)</strong>
+      A Generate-all-parts run no longer repeats doomed AI calls. After one channel-wide AI vision failure (<code>rate_limited</code>, <code>not_configured</code>, <code>unauthorized</code>, <code>unsupported</code>) the rest of the batch run goes straight to the local picture detector (and manual captures skip vision for a 10-minute cooldown). After one run-level image-edit failure (prompt/validation <code>invalid_input</code>, <code>rate_limited</code>, <code>not_configured</code>, <code>unauthorized</code>, <code>unsupported</code>) the batch keeps the remaining REF pictures, counts them and names the reason in the final summary; a per-sample format error skips only that picture. Picture OCR reuses one idle-released Tesseract worker and bulk generation skips gallery OCR when the text layer is rich and the picture map already has captions or context. Reference-document CMS updates are serialized and coalesced through one queue, removing the overlapping updates that caused version CONFLICT retries. The 2000-character image-edit prompt limit is a CMS/gateway contract below the tool's 3,738-character built-in prompt; it is tracked as Q-15 and R-20 (D-CB-100, C-75, T-84).
+    </div>
+
+    <div class="callout warn">
+      <strong>Reference split persistence and Reset fixes (build 2026-12-15-4)</strong>
+      A CMS value echo no longer replaces the live reference library, the CMS-object library sync runs once per page load, live auto-split entries and pending plans keep their identity, and reference updates retry twice on transient failure. Each uploaded auto-split or manual part is saved immediately, stale debounced plan saves are cancelled, and Reset split refuses busy operations, cancels pending saves, restores old data on failure and reports readable errors (C-80, TP-38). This fixes disappearing temporary split parts and the Reset button failure.
+    </div>
+
+    <div class="callout info">
+      <strong>Reversible Not a lesson decision (build 2026-12-15-3)</strong>
+      Marking a pending auto-split part <strong>🚫 Not a lesson</strong> is no longer final. The removed proposal is snapshotted, and the review shows <strong>↩ Restore as part</strong> in an amber undo strip and in the matching Skipped pages row. Restoring brings back the exact part in page order, its lesson match, confidence, chapter and split-group badges, and removes only its skipped markers (C-79, TP-37). Created parts still cannot be marked and are never changed.
+    </div>
+
+    <div class="callout info">
+      <strong>Live bug fixes (build 2026-12-15-2)</strong>
+      The range preview modal now keeps a fixed height so the thumbnail rail and the page stage each scroll independently and the page behind stays locked. Split, upload and approval failures pass through <code>describeToolError()</code>, so the yellow error block shows the real message, error code, page range and part PDF size instead of <code>[object Object]</code>, and the raw upload error is logged to the console (C-78, TP-36). If approving part 1 still fails, the new message identifies the underlying storage size limit or permission error.
+    </div>
+
+    <div class="callout info">
+      <strong>Readiness tasks and Picture Library bulk replacement (build 2026-12-15-1)</strong>
+      Readiness now has three subtabs: <strong>Overview</strong> (scores, blockers and the lesson map), <strong>Tasks</strong> and <strong>Terminology</strong>. Tasks is the live builder runbook computed from the same readiness report: data-derived steps tick themselves, manual quality checks are saved in <code>curriculum.taskChecks</code>, and the next step has a button that switches to the matching tab or calls the real bulk generator. Missing automation is written as a manual task, so the builder can work while development continues. A new <strong>🖼 Pictures</strong> tab indexes every picture URL in reference galleries, Lesson Briefs and lesson documents and supports one-action <strong>🔁 Replace URL</strong> everywhere (raw and entity-escaped URLs in reference objects, lesson docs and in-memory lessons), with a saved replacement log and rollback when a reference save fails. Original REF picture URLs can therefore be used during content building and replaced later without HTML editing. Auto-split quality improvements (T-85), PDF diagnostics plus web-print header/footer cleanup (T-86) and stable pictureId references plus a render-time resolver (T-87) are planned in the SSOT.
     </div>
 
     <div class="callout">
@@ -820,7 +845,7 @@
 
   <div class="footer">
     <p>Planning document for the Curriculum Builder automation program. The decision register, task tracker, risks and open questions live in <a href="ssot.html">docs/ssot.html</a>. No runtime code was changed by this plan.</p>
-    <p>Version 1.37 - 2026-12-14 - SSOT v3.63. Canonical terminology now calls the generated starting document a Lesson Brief (D-CB-98, C-74), the Readiness tab ends with the Terms glossary, and from-scratch Lesson Brief generation without a Reference Document is planned as T-83 (D-CB-99). The feature set counted in the capability scores is unchanged.</p>
+    <p>Version 1.42 - 2026-12-15 - SSOT v3.68. Build 2026-12-15-4 fixes reference-split persistence and Reset: CMS value echoes no longer wipe the live reference library, the object library loads once, live auto-split entries and pending plans are preserved, failed reference updates retry, uploaded parts save immediately, stale debounced saves are cancelled and Reset reports readable errors (C-80, TP-38). Build 2026-12-15-3 made the pending Not a lesson decision reversible: removed proposals are snapshotted and can be restored as parts from the review undo strip or the Skipped pages row (C-79, TP-37). Build 2026-12-15-2 fixed the range preview modal so the thumbnail rail and page stage scroll independently with the page behind locked, and normalized split/upload errors so the yellow error block shows a readable message with error code, page range and part PDF size instead of <code>[object Object]</code> (C-78, TP-36). Readiness now has three views (Overview, Tasks, Terminology); Tasks is a live ordered runbook with saved manual checks and next-step buttons, missing automation appears as manual guidance, and the new Picture Library indexes every stored picture URL and replaces one URL everywhere across reference galleries, Lesson Briefs and lesson documents (C-76, C-77, D-CB-101, D-CB-102). Auto-split improvements (T-85), PDF diagnostics plus web-print cleanup (T-86) and stable pictureId references with a resolver (T-87) are the next planned tasks.</p>
   </div>
 
 </div>

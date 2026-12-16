@@ -1,5 +1,16 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-html-tool-rules.txt — VERSION 3.21 — 2026-12-12
+html-tool-rules.txt — VERSION 3.22 — 2026-12-15
+
+CHANGELOG v3.22: NEW SDK — SERVER-SIDE EXTERNAL CONNECTIONS (D-HTMLT-67).
+`tool.requestConnections(cb)` lists the connections this field may use (never a
+secret) and `tool.requestConnection({ connectionId?, provider?, action, ...params },
+cb)` asks the CMS to call an authenticated external service on the tool's behalf.
+Actions: `repositoryEvidence` (GitHub + GitLab, same response shape: metadata,
+commits, recursive tree, README, key source files) and `genericRequest`
+(validated provider-scoped request). The CMS owns the connection, stores the
+credential encrypted, does OAuth, injects the Authorization header server-side
+and returns only safe data — NEVER a token. Requires the field setting "Allow
+external connections". See EXTERNAL CONNECTIONS below.
 
 CHANGELOG v3.21: MERGED the two v3.20 branches into one file. From the html-tools
 builder codebase (2026-12-01): new GLOBAL REQUIREMENT - READABLE TYPOGRAPHY —
@@ -1765,6 +1776,85 @@ STANDARD ERROR CODES
   internal_error  unexpected host failure
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+EXTERNAL CONNECTIONS — tool.requestConnections() / tool.requestConnection()
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+WHEN TO USE — the tool needs data from an AUTHENTICATED external service
+(a private GitHub or GitLab repository, or any admin-defined connector)
+and the CMS admin has connected that service in
+Settings → External Connections and enabled “Allow external connections”
+on this field. The CMS owns the connection, stores the credential encrypted,
+calls the provider server-side and returns ONLY the safe response data.
+Secrets NEVER enter the iframe, tool value, console, errors or audit log —
+there is no token in your frame and you must never ask the user for one.
+
+── List the connections this field may use ────────────
+tool.requestConnections(function (error, connections) { ... })
+  error       → null or a code (not_configured | unauthorized | internal_error)
+  connections → [{ connectionId, provider, label, accountName, status, scopes }]
+IMPORTANT: this is the ONLY way to discover connection ids. Never hardcode a
+connectionId into the tool code — pick from this list, or pass ONLY a
+`provider` (e.g. 'github') and let the CMS auto-select the connected one.
+
+── Run an authenticated request ───────────────────────
+tool.requestConnection({
+  connectionId: '...' | optional,      // from requestConnections()
+  provider: 'github' | 'gitlab' | custom connector id,   // optional with connectionId
+  action: 'repositoryEvidence' | 'genericRequest',
+  ...params
+}, function (error, result) { ... })
+
+── action: 'repositoryEvidence'  (GitHub + GitLab, same shape) ──
+  repository    'owner/repo' | 'group/project' | full project URL (required)
+  branch        optional — default the repository default branch
+  since, until  optional ISO dates (YYYY-MM-DD or full ISO) — commit period
+  includeFiles  true/false — return key source files (default true)
+  maxFiles      optional — capped by the field setting (hard cap 30)
+  maxBytesPerFile optional — capped by the field setting (hard cap 1 MB)
+result: {
+  provider, repository: { id, fullName, url, defaultBranch, private,
+    description, language, updatedAt },
+  branch,
+  commits: [{ sha, message, author, email, date, url }],
+  tree:    [{ path, type: 'blob'|'tree', size, sha }],
+  readme:  { path, text, truncated } | null,
+  files:   [{ path, size, text, truncated }],
+  truncated: boolean, warnings: [string]
+}
+Works identically for public or private repos on GitHub and GitLab — the
+tool never sends HTTP itself and never sees which provider auth was used.
+
+── action: 'genericRequest'  (validated provider-scoped request) ──
+  method   allowed list from the provider definition (GitHub/GitLab: GET)
+  path     RELATIVE path starting with '/' — never a host or absolute URL
+  query    optional object of string/number/boolean values (max 20)
+  body     optional JSON value (non-GET only, max 256 KB)
+result: { status, contentType, json?, text?, bytes, truncated }
+
+── Error codes (callback error) ───────────────────────
+  not_configured           allowExternalConnections is off / connection missing
+  not_connected            the connection is disconnected — admin must connect it
+  reauthorization_required token expired/revoked — admin must reconnect it
+  forbidden_scope          the connection or field permission does not cover this
+  forbidden_path           path outside the connector's allowed prefixes
+  blocked_host             host not approved / private network blocked (SSRF)
+  not_found                the provider returned 404
+  repository_private       repo not found OR private without access — reconnect
+  rate_limited             slow down (result.retryAfterSeconds when present)
+  too_large                the response exceeded the size cap
+  timeout                  the provider did not answer in time
+  unsupported              action not supported by this provider
+  invalid_input            missing/invalid options
+  unauthorized / internal_error — host problems — retry or re-sign-in
+
+── Rules ──────────────────────────────────────────────
+✗  Never ask the user for a token or try to call the provider yourself
+✗  Never hardcode connection ids — ask requestConnections() first
+✗  Never send an absolute URL in genericRequest.path (the CMS refuses it)
+✓  Tell the user the real code: "Reconnect GitHub in Settings → External
+   Connections" for reauthorization_required / not_connected
+✓  Use repositoryEvidence for GitHub/GitLab — do not build HTTP paths yourself
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 FILE DELETE — tool.requestDeleteFile(options, callback)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 WHEN TO USE — the tool OWNS the files it created (its own uploads, PDF
@@ -1918,7 +2008,12 @@ Requires: allowImageRegenerate: 'yes'   (default off)
 
 OPTIONS
   sample     { url } | { dataUrl } | { base64 }   the image to base on
-  prompt     string, REQUIRED, max 2000 characters (gateway allows 4000)
+  prompt     string, REQUIRED, max 20000 characters. The host prepends its
+             preserve rules; the final combined instruction is validated at
+             24000 characters. The prompt is NEVER truncated (the tail carries
+             the mandatory no-copy / no-trademark contract): an over-limit
+             prompt fails with code 'invalid_input', result carrying
+             { field: 'prompt', limit: 20000, message }
   preserve   array, default ['composition','subject']
              allowed: composition | subject | style | palette | text
   size       '1024x1024' | '1536x1024' | '1024x1536' | 'auto' (default auto)
@@ -1943,6 +2038,11 @@ BEHAVIOUR
   • Sample validation: JPEG / PNG / WebP, max 5 MB (gateway limit), max
     8000 px per side. Anything else → invalid_input. Third-party sample hosts
     → blocked_host (upload the sample to CMS storage first).
+  • Prompt validation: max 20000 characters (no silent truncation — the tail
+    carries the safety contract). An over-limit prompt returns
+    'invalid_input' with result { field: 'prompt', limit: 20000, message:
+    'prompt must be at most 20000 characters.' }; the message is the real one,
+    never a generic failure.
   • Provider moderation runs on the sample AND the prompt; a blocked request
     is 'model_error' with blocked: true and NO file is written.
   • Results are stored in the tenant/tool folder (store: true) and are

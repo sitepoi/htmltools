@@ -1,0 +1,368 @@
+===COMMIT | cc412dd | 2026-12-15 | sitepoi | update
+
+25	10	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/training-docs/career-coach-training/index.html
+
+===COMMIT | 6bf617e | 2026-12-14 | sitepoi | updaes 1
+
+1763	5	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+181	28	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html
+9185	246	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+135	46	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/automation-agent-plan.html
+1	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/index.html
+734	34	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+4	4	_docs/index.html
+
+===COMMIT | 77d455b | 2026-12-12 | sitepoi | updates 1
+
+1	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+1	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html
+259	80	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+739	0	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/automation-agent-plan.html
+2	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/index.html
+1013	3	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+2273	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/Presentations/business/FBA-Online-Yuz-Yuze-SWOT-Analizi.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/Presentations/business/FBA_Stratejik_Temel_2027-2032_TR.pptx
+5	5	_docs/index.html
+ create mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/automation-agent-plan.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/Presentations/business/FBA-Online-Yuz-Yuze-SWOT-Analizi.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/Presentations/business/FBA_Stratejik_Temel_2027-2032_TR.pptx
+
+===COMMIT | 9f9ab62 | 2026-12-12 | sitepoi | updates 6+
+
+197	3	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+1	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html
+8275	5273	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+1	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/index.html
+28	4	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+6	6	_docs/index.html
+31	8	html-tool-rules.txt
+
+===COMMIT | 93603ed | 2026-12-11 | sitepoi | updates 5
+
+1125	20	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+2	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html
+3747	1375	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+39	4	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+310	0	scripts/tmp-crop-form-test.cjs
+108	0	scripts/tmp-crop-form-view.cjs
+ create mode 100644 scripts/tmp-crop-form-test.cjs
+ create mode 100644 scripts/tmp-crop-form-view.cjs
+
+===COMMIT | 3f373fd | 2026-12-10 | sitepoi | updates 3
+
+1693	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.css
+353	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.html
+3678	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.js
+1193	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/test-harness.html
+91	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/help.html
+92	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/index.html
+128	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/presentation.html
+200	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/social.html
+1754	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/ssot.html
+45	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/updates.html
+203	0	BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/webpage.html
+1161	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.css
+117	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.html
+2577	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.js
+572	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/test-harness.html
+108	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/help.html
+92	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/index.html
+128	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/presentation.html
+200	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/social.html
+1233	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/ssot.html
+45	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/updates.html
+203	0	BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/webpage.html
+606	23	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+41	34	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html
+1737	169	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+70	0	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-dom.html
+-	-	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-1280.png
+-	-	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-390.png
+-	-	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-500.png
+69	0	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-view.html
+11	1	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+52	28	RULES-COMPLIANCE-REPORT.html
+179	0	scripts/tmp-crop-mode-test.cjs
+114	0	scripts/tmp-crop-mode-view.cjs
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.css
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/StaffFundLedger.js
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/app/test-harness.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/help.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/index.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/presentation.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/social.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/ssot.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/updates.html
+ create mode 100644 BUSINESS/GENERAL/finance-accounting/expense-management/StaffFundLedger/docs/webpage.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.css
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/MonthlyWorkLog.js
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/app/test-harness.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/help.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/index.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/presentation.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/social.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/ssot.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/updates.html
+ create mode 100644 BUSINESS/GENERAL/people-hr/daily-logs-supervision/MonthlyWorkLog/docs/webpage.html
+ create mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-dom.html
+ create mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-1280.png
+ create mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-390.png
+ create mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-500.png
+ create mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/tmp-crop-mode-view.html
+ create mode 100644 scripts/tmp-crop-mode-test.cjs
+ create mode 100644 scripts/tmp-crop-mode-view.cjs
+
+===COMMIT | 4695d1e | 2026-12-07 | sitepoi | updates 2
+
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/classroom-photo.jpg
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/fba-logo-white.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/partner-atic.jpg
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/partner-centrecanada.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/partner-nile-academy.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-calgary.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-edmonton.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-ottawa.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-toronto.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-vancouver.png
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-victoria.png
+112	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/calgary-cemc.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/calgary-cemc.pdf
+105	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/edmonton-cemc.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/edmonton-cemc.pdf
+473	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/flyer.css
+105	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/ottawa-cemc.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/ottawa-cemc.pdf
+117	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/toronto-cemc.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/toronto-cemc.pdf
+112	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/vancouver-cemc.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/vancouver-cemc.pdf
+110	0	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/victoria-cemc.html
+-	-	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/victoria-cemc.pdf
+12	11	OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/formpages/{2026-11-07-toronto-cemc-trial-exam-registration.html => 2026-12-13-toronto-cemc-trial-exam-registration.html}
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/classroom-photo.jpg
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/fba-logo-white.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/partner-atic.jpg
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/partner-centrecanada.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/partner-nile-academy.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-calgary.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-edmonton.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-ottawa.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-toronto.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-vancouver.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/assets/qr-victoria.png
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/calgary-cemc.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/calgary-cemc.pdf
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/edmonton-cemc.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/edmonton-cemc.pdf
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/flyer.css
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/ottawa-cemc.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/ottawa-cemc.pdf
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/toronto-cemc.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/toronto-cemc.pdf
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/vancouver-cemc.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/vancouver-cemc.pdf
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/victoria-cemc.html
+ create mode 100644 OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/flyers/CEMC/trial-exam-flyers/victoria-cemc.pdf
+ rename OTHERS-HELPERS/Webpages/FutureBridgeAcademy_ca/formpages/{2026-11-07-toronto-cemc-trial-exam-registration.html => 2026-12-13-toronto-cemc-trial-exam-registration.html} (98%)
+
+===COMMIT | 9c36a5e | 2026-12-07 | sitepoi | updates 1
+
+0	80	.tmp-hash/match.js
+-	-	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/bm-final.png
+149	0	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/business-model.html
+1	0	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/index.html
+284	1	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/ssot.html
+967	0	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/subject-business-model-v2.html
+1349	23	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+12	6	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.html
+1973	150	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+15	2	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+ delete mode 100644 .tmp-hash/match.js
+ create mode 100644 BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/bm-final.png
+ create mode 100644 BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/business-model.html
+ create mode 100644 BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/subject-business-model-v2.html
+
+===COMMIT | 16a8f41 | 2026-12-06 | sitepoi | updates 4
+
+19	0	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.css
+55	4	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.html
+480	23	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.js
+55	4	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/test-harness.html
+5	3	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/help.html
+1	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/index.html
+93	2	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/ssot.html
+10	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.css
+4	4	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.html
+467	146	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.js
+14	5	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/test-harness.html
+23	6	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/help.html
+1	1	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/index.html
+109	47	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/ssot.html
+3	3	_docs/index.html
+
+===COMMIT | 51aa798 | 2026-12-05 | sitepoi | updates 3
+
+98	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.css
+111	13	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.html
+2227	191	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.js
+132	14	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/test-harness.html
+23	16	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/help.html
+1	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/index.html
+2	2	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/presentation.html
+1	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/social.html
+193	19	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/ssot.html
+20	5	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/webpage-export.html
+15	5	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/webpage.html
+1	0	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/CustomerProfile.css
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/CustomerProfile.html
+96	9	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/CustomerProfile.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-appcontext.js
+2	2	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-cdp.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-datapacks.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-invoice-research.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-presets.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-segments.js
+5	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/test-harness.html
+32	10	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/docs/help.html
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/docs/index.html
+30	5	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/docs/ssot.html
+3	3	_docs/index.html
+
+===COMMIT | d0b5228 | 2026-12-05 | sitepoi | updates 2
+
+103	0	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.css
+25	0	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.html
+951	302	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.js
+47	0	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/test-harness.html
+9	5	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/help.html
+1	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/index.html
+71	14	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/ssot.html
+7	2	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/webpage-export.html
+7	2	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/webpage.html
+38	3	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.css
+1	1	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.html
+397	37	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.js
+0	46	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-add.html
+0	44	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-ro.html
+0	68	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-save.html
+0	41	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-type.html
+0	47	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-validation.html
+0	45	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment.html
+6	5	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/test-harness.html
+54	12	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/help.html
+1	1	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/index.html
+84	6	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/ssot.html
+3	3	_docs/index.html
+ delete mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-add.html
+ delete mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-ro.html
+ delete mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-save.html
+ delete mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-type.html
+ delete mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-validation.html
+ delete mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment.html
+
+===COMMIT | 5047551 | 2026-12-04 | sitepoi | updates
+
+1	0	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/index.html
+2353	0	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/news-sources.html
+175	1	BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/ssot.html
+1353	9	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.css
+622	126	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.html
+3944	547	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/RevenueBasedInvoiceBuilder.js
+748	138	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/app/test-harness.html
+68	20	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/help.html
+1	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/index.html
+11	6	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/presentation.html
+12	5	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/social.html
+409	36	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/ssot.html
+1	1	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/templates/invoice-template-modern.html
+44	7	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/webpage-export.html
+50	8	BUSINESS/GENERAL/finance-accounting/invoicing-billing/RevenueBasedInvoiceBuilder/docs/webpage.html
+36	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.css
+8	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.html
+670	19	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/CompanyProfile.js
+46	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-add.html
+44	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-ro.html
+68	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-save.html
+41	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-type.html
+47	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-validation.html
+45	0	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment.html
+15	1	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/test-harness.html
+8	2	BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/docs/ssot.html
+1354	1026	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/CustomerProfile.css
+3	2	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/CustomerProfile.html
+1271	63	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/CustomerProfile.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-appcontext.js
+23	14	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-cdp.js
+10	10	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-datapacks.js
+185	0	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-invoice-research.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-presets.js
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-segments.js
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/application-context-catalog.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/application-context-legacy-migration.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/application-context-outside-catalog.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-1280.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-390.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-489.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-dark.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-readonly.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-research-applied.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-research-result.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-share-drawer.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/dashboard-390.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/interaction-form.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/invoice-readiness.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/invoice-research-mobile.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/json-editor.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/people-form.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/person-inline-1280.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/profile-library.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/profiles-docs-1280.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/question-set-combination.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/question-set-library.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/question-set-picker.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/segments-guardian-1280.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/segments-school-1280.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/segments-school-390.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/segments-student-1280.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/software-profile-technical.png
+-	-	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/software-profile-tools.png
+47	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/test-harness.html
+1	1	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/docs/index.html
+65	5	BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/docs/ssot.html
+0	75	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/fix-patch.js
+0	82	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/fix-patch2.js
+0	451	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/harness.js
+0	718	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/patch.js
+1	0	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.css
+24	7	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/app/CurriculumBuilder.js
+21	3	BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/docs/ssot.html
+228	29	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/app/CSJGrantApplication.css
+101	16	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/app/CSJGrantApplication.html
+1369	476	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/app/CSJGrantApplication.js
+347	45	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/app/build-harness.cjs
+448	61	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/app/test-harness.html
+1	1	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/docs/index.html
+170	113	BUSINESS/VERTICAL/nonprofit-community/grants/CSJGrantApplication/docs/ssot.html
+4	4	RULES-COMPLIANCE-REPORT.html
+6	6	_docs/index.html
+36	1	html-tool-rules.txt
+ create mode 100644 BUSINESS/GENERAL/ai-automation/ai-content-builders/NewsGenerator/docs/news-sources.html
+ create mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-add.html
+ create mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-ro.html
+ create mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-save.html
+ create mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-type.html
+ create mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment-validation.html
+ create mode 100644 BUSINESS/GENERAL/forms-data-collection/business-profiles-directories/CompanyProfile/app/_qa-cp-payment.html
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-invoice-research.js
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-research-applied.png
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/company-research-result.png
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/dashboard-390.png
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/invoice-readiness.png
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/invoice-research-mobile.png
+ create mode 100644 BUSINESS/GENERAL/sales-crm/crm-contacts/CustomerProfile/app/qa-shots/profiles-docs-1280.png
+ delete mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/fix-patch.js
+ delete mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/fix-patch2.js
+ delete mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/harness.js
+ delete mode 100644 BUSINESS/VERTICAL/education-training/tutoring-test-prep/CurriculumBuilder/.tmp-g5/patch.js

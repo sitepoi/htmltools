@@ -1,0 +1,16 @@
+[
+  { "name": "01-dashboard-desktop.png", "label": "Dashboard - sole proprietor (desktop)", "page": "dashboard", "size": "1440,900", "query": "?sample=1&bare=1" },
+  { "name": "02-dashboard-mobile.png", "label": "Dashboard (mobile 390px)", "page": "dashboard", "size": "390,844", "query": "?sample=1&bare=1" },
+  { "name": "10-setup-wizard-desktop.png", "label": "First-run setup wizard", "page": "setup", "size": "1440,900", "query": "?fresh=1&bare=1" },
+  { "name": "03-documents-desktop.png", "label": "Documents (desktop)", "page": "documents", "size": "1440,900", "query": "?sample=1&bare=1&page=documents" },
+  { "name": "04-transactions-desktop.png", "label": "Transactions (desktop)", "page": "transactions", "size": "1440,900", "query": "?sample=1&bare=1&page=transactions" },
+  { "name": "05-expense-finder-desktop.png", "label": "Expense finder and CCA (desktop)", "page": "finder", "size": "1440,900", "query": "?sample=1&bare=1&page=finder" },
+  { "name": "06-gst-desktop.png", "label": "GST / HST / PST (desktop)", "page": "gst", "size": "1440,900", "query": "?sample=1&bare=1&page=gst" },
+  { "name": "14-tax-saver-desktop.png", "label": "Tax Saver - personal (desktop)", "page": "saver", "size": "1440,900", "query": "?sample=personal&bare=1&page=saver" },
+  { "name": "11-corporate-desktop.png", "label": "Corporate tax and owner compensation (desktop)", "page": "corporate", "size": "1440,900", "query": "?sample=corp&bare=1&page=corporate" },
+  { "name": "12-payroll-desktop.png", "label": "Payroll and remittances (desktop)", "page": "payroll", "size": "1440,900", "query": "?sample=corp&bare=1&page=payroll" },
+  { "name": "13-nonprofit-desktop.png", "label": "Non-profit summary (desktop)", "page": "nonprofit", "size": "1440,900", "query": "?sample=npo&bare=1&page=nonprofit" },
+  { "name": "07-assistant-desktop.png", "label": "AI tax assistant (desktop)", "page": "assistant", "size": "1440,900", "query": "?sample=1&bare=1&page=assistant" },
+  { "name": "08-reports-desktop.png", "label": "Reports and handoff (desktop)", "page": "reports", "size": "1440,900", "query": "?sample=1&bare=1&page=reports" },
+  { "name": "09-settings-desktop.png", "label": "Settings and filing profile (desktop)", "page": "settings", "size": "1440,900", "query": "?sample=1&bare=1&page=settings" }
+]

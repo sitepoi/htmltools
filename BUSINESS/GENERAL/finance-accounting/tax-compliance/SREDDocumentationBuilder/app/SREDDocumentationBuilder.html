@@ -1,0 +1,552 @@
+<!-- html build 2026-12-15-15 -->
+<div id="sred-app" class="sred-app">
+
+  <header class="sred-topbar">
+    <div class="sred-brand">
+      <span class="sred-brand-mark" aria-hidden="true">SR</span>
+      <div class="sred-brand-text">
+        <h1 class="sred-title">SR&amp;ED Documentation Builder</h1>
+        <p class="sred-project-line" id="sred-project-line">No project loaded yet</p>
+      </div>
+    </div>
+    <div class="sred-top-meta">
+      <span class="sred-save is-idle" id="sred-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <span class="sred-build" id="sred-build">tool build</span>
+    </div>
+  </header>
+
+  <div class="sred-banner" id="sred-readonly-banner" hidden>Read-only view. Editing is disabled.</div>
+  <div class="sred-banner sred-banner-external" id="sred-external-banner" hidden>
+    <span>This record was changed somewhere else.</span>
+    <button type="button" class="sred-btn sred-btn-small" id="sred-external-load" data-action="load-external">Load latest</button>
+  </div>
+
+  <div class="sred-layout">
+
+    <aside class="sred-side" aria-label="Workflow steps">
+      <div class="sred-side-head">
+        <p class="sred-side-kicker">Claim workflow</p>
+        <p class="sred-side-step" id="sred-step-progress">Step 1 of 6</p>
+        <div class="sred-progress-track" aria-hidden="true"><span class="sred-progress-fill" id="sred-step-progress-fill"></span></div>
+      </div>
+      <nav class="sred-steps" role="tablist" aria-orientation="vertical" aria-label="SR&amp;ED documentation steps">
+        <button type="button" class="sred-step is-active" id="sred-tab-project" data-action="switch-tab" data-tab="project" role="tab" aria-selected="true" aria-controls="sred-view-project">
+          <span class="sred-step-num" aria-hidden="true">1</span>
+          <span class="sred-step-text">
+            <span class="sred-step-title">Project &amp; claim</span>
+            <span class="sred-step-desc">Project title, claim year</span>
+          </span>
+          <span class="sred-step-flag" id="sred-step-flag-project"></span>
+        </button>
+        <button type="button" class="sred-step" id="sred-tab-tasks" data-action="switch-tab" data-tab="tasks" role="tab" aria-selected="false" aria-controls="sred-view-tasks">
+          <span class="sred-step-num" aria-hidden="true">2</span>
+          <span class="sred-step-text">
+            <span class="sred-step-title">Task list</span>
+            <span class="sred-step-desc">Load the export and check dates</span>
+          </span>
+          <span class="sred-step-flag" id="sred-step-flag-tasks"></span>
+        </button>
+        <button type="button" class="sred-step" id="sred-tab-evidence" data-action="switch-tab" data-tab="evidence" role="tab" aria-selected="false" aria-controls="sred-view-evidence">
+          <span class="sred-step-num" aria-hidden="true">3</span>
+          <span class="sred-step-text">
+            <span class="sred-step-title">Code &amp; repository</span>
+            <span class="sred-step-desc">Zip folder, Git host</span>
+          </span>
+          <span class="sred-step-flag" id="sred-step-flag-evidence"></span>
+        </button>
+        <button type="button" class="sred-step" id="sred-tab-narrative" data-action="switch-tab" data-tab="narrative" role="tab" aria-selected="false" aria-controls="sred-view-narrative">
+          <span class="sred-step-num" aria-hidden="true">4</span>
+          <span class="sred-step-text">
+            <span class="sred-step-title">Narrative</span>
+            <span class="sred-step-desc">Draft, edit and verify lines 242/244/246</span>
+          </span>
+          <span class="sred-step-flag" id="sred-step-flag-narrative"></span>
+        </button>
+        <button type="button" class="sred-step" id="sred-tab-scoring" data-action="switch-tab" data-tab="scoring" role="tab" aria-selected="false" aria-controls="sred-view-scoring">
+          <span class="sred-step-num" aria-hidden="true">5</span>
+          <span class="sred-step-text">
+            <span class="sred-step-title">Themes &amp; scoring</span>
+            <span class="sred-step-desc">Scores, readiness and contradictions</span>
+          </span>
+          <span class="sred-step-flag" id="sred-step-flag-scoring"></span>
+        </button>
+        <button type="button" class="sred-step" id="sred-tab-documents" data-action="switch-tab" data-tab="documents" role="tab" aria-selected="false" aria-controls="sred-view-documents">
+          <span class="sred-step-num" aria-hidden="true">6</span>
+          <span class="sred-step-text">
+            <span class="sred-step-title">Documents</span>
+            <span class="sred-step-desc">Preview, download and audit checklist</span>
+          </span>
+          <span class="sred-step-flag" id="sred-step-flag-documents"></span>
+        </button>
+      </nav>
+      <p class="sred-side-note">Work through the steps top to bottom. Every step saves into this CMS record.</p>
+    </aside>
+
+    <div class="sred-main">
+
+  <!-- ============ VIEW: PROJECT ============ -->
+
+  <section class="sred-view" id="sred-view-project" role="tabpanel" aria-labelledby="sred-tab-project">
+
+    <div class="sred-view-head">
+      <p class="sred-view-kicker">Step 1 of 6</p>
+      <h2 class="sred-view-title">Project and claim details</h2>
+      <p class="sred-view-lead">Start here. Set the project title and claim period. Every check and document uses these values.</p>
+    </div>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Project and claim</h2>
+      <p class="sred-card-text">Project title and claim year. These title the documents and scope the task and code checks to the claim year.</p>
+      <div class="sred-grid sred-project-grid">
+        <label class="sred-field">
+          <span class="sred-field-label">Project title</span>
+          <input type="text" id="sred-project-title" class="sred-input" placeholder="For example OpusChart" autocomplete="off">
+        </label>
+        <label class="sred-field">
+          <span class="sred-field-label">Claim year start</span>
+          <input type="date" id="sred-fy-start" class="sred-input">
+        </label>
+        <label class="sred-field">
+          <span class="sred-field-label">Claim year end (fiscal year end)</span>
+          <input type="date" id="sred-fy-end" class="sred-input">
+        </label>
+      </div>
+      <div class="sred-check-box sred-deadline-box" id="sred-cra-deadline" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="sred-card sred-card-guide">
+      <details class="sred-details">
+        <summary>How this works - the six steps</summary>
+        <ol class="sred-guide-list">
+          <li><strong>Set the claim.</strong> Project title and claim year.</li>
+          <li><strong>Load the task list.</strong> Upload JSON or Excel, or paste rows. The tool checks every task against the claim year.</li>
+          <li><strong>Add code evidence (optional).</strong> A zipped source folder (public or private repository) or a GitHub or GitLab repository for the claim window (private repositories use the CMS OAuth connection).</li>
+          <li><strong>Draft the narrative.</strong> Use AI on the task list and code evidence, or load an existing human-written narrative, then review lines 242, 244 and 246.</li>
+          <li><strong>Review the scores.</strong> Themes, filing readiness, task relatedness and contradiction checks.</li>
+          <li><strong>Generate the documents.</strong> Preview, download and print the five SR&amp;ED files.</li>
+        </ol>
+      </details>
+    </section>
+
+    <div class="sred-step-nav">
+      <button type="button" class="sred-btn sred-step-back" data-action="step-nav" data-direction="back" hidden>Back</button>
+      <button type="button" class="sred-btn sred-btn-primary sred-step-next" data-action="step-nav" data-direction="next">Next: Task list</button>
+    </div>
+
+  </section>
+
+  <!-- ============ VIEW: TASKS ============ -->
+
+  <section class="sred-view" id="sred-view-tasks" role="tabpanel" aria-labelledby="sred-tab-tasks" hidden>
+
+    <div class="sred-view-head">
+      <p class="sred-view-kicker">Step 2 of 6</p>
+      <h2 class="sred-view-title">Task list</h2>
+      <p class="sred-view-lead">Load the task list from a JSON export or an Excel/CSV sheet for the claim period. The tool profiles the tasks, checks every date against the claim year, and uses the task IDs as the citation source.</p>
+    </div>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Load the task list</h2>
+      <p class="sred-card-text">Upload any JSON task export or an Excel/CSV sheet. The standard sprint export (sprints with tasks and subtasks) is read directly. Other JSON layouts and sheets with a Task, Title or Summary column are mapped automatically. For any other layout, AI reads the document content and extracts the tasks when AI is enabled.</p>
+      <div class="sred-upload-row">
+        <button type="button" class="sred-btn sred-btn-primary" id="sred-tasks-upload" data-action="upload-tasks" data-edit>Upload task file (JSON or Excel)</button>
+        <button type="button" class="sred-btn sred-btn-danger" id="sred-tasks-clear" data-action="clear-tasks" data-edit hidden>Clear task list</button>
+        <span class="sred-inline-note" id="sred-tasks-source">No task export loaded.</span>
+      </div>
+      <p class="sred-field-hint">Accepts .json, .xlsx, .xls, .csv, .tsv and .txt. Standard exports and mapped sheets work without AI. AI extraction needs <code>allowAi</code> on this field. Legacy .xls files read best after saving as .xlsx or .csv.</p>
+      <details class="sred-details">
+        <summary>Or paste JSON, CSV or Excel cells (tab separated)</summary>
+        <label class="sred-field sred-field-wide">
+          <span class="sred-field-label">Pasted task data</span>
+          <textarea id="sred-tasks-paste" class="sred-textarea sred-mono" rows="5" spellcheck="false" placeholder='{"sprints":[{"name":"Sprint 10","tasks":[]}]}&#10;&#10;or Excel/CSV rows:&#10;Task	Status	Assignee	Date done	Time spent&#10;Recalculate rates	done	Alex	2025-01-15	4h 30m'></textarea>
+        </label>
+        <button type="button" class="sred-btn" id="sred-tasks-parse" data-action="parse-tasks" data-edit>Load pasted data</button>
+      </details>
+      <p class="sred-field-hint" id="sred-tasks-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Task data profile</h2>
+      <div class="sred-stat-grid" id="sred-profile-cards"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Claim-year check</h2>
+      <div id="sred-year-check"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Status breakdown</h2>
+      <div class="sred-table-wrap" id="sred-status-table"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">People and tracked time</h2>
+      <div class="sred-table-wrap" id="sred-people-table"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Task list preview</h2>
+      <div class="sred-toolbar-row">
+        <input type="search" id="sred-task-search" class="sred-input" data-view-control="1" placeholder="Search task name, ID, group or status" aria-label="Search tasks">
+        <span class="sred-inline-note" id="sred-task-list-count"></span>
+      </div>
+      <div class="sred-table-wrap" id="sred-task-table"></div>
+    </section>
+
+    <div class="sred-step-nav">
+      <button type="button" class="sred-btn sred-step-back" data-action="step-nav" data-direction="back">Back: Project &amp; claim</button>
+      <button type="button" class="sred-btn sred-btn-primary sred-step-next" data-action="step-nav" data-direction="next">Next: Code &amp; repository</button>
+    </div>
+
+  </section>
+
+  <!-- ============ VIEW: EVIDENCE ============ -->
+
+  <section class="sred-view" id="sred-view-evidence" role="tabpanel" aria-labelledby="sred-tab-evidence" hidden>
+
+    <div class="sred-view-head">
+      <p class="sred-view-kicker">Step 3 of 6</p>
+      <h2 class="sred-view-title">Code and repository evidence</h2>
+      <p class="sred-view-lead">Optional. When there is no human-written old narrative, the AI draft can start from the task list plus the code evidence below. Add a zipped source folder (public or private) or fetch a GitHub or GitLab repository for the claim period. Private repositories use the CMS external OAuth connection.</p>
+    </div>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Add source code evidence</h2>
+      <p class="sred-card-text">Use one or both paths below. Files are parsed inside this browser tab, and only a compact evidence digest is stored in the CMS record.</p>
+      <div class="sred-source-grid">
+        <div class="sred-source-tile">
+          <h3 class="sred-source-title">1. Zipped source folder</h3>
+          <p class="sred-source-text">Upload a .zip of the project source. Use this path for private repositories when no CMS connection is available: download the repository zip while signed in and upload it here. The tool reads the file list, key files and code notes. A zip is a snapshot of one point in time and has no commit history.</p>
+          <div class="sred-upload-row">
+            <button type="button" class="sred-btn sred-btn-primary" id="sred-code-zip-upload" data-action="upload-code-zip" data-edit>Upload source .zip</button>
+            <span class="sred-inline-note" id="sred-code-zip-note">Standard .zip, up to 40 MB</span>
+          </div>
+        </div>
+        <div class="sred-source-tile">
+          <h3 class="sred-source-title">2. GitHub or GitLab repository (public or private)</h3>
+          <p class="sred-source-text">Reads commits, the file tree, README and key source files for the claim period through a CMS external connection. For private repositories the CMS uses its stored OAuth connection; no token is entered or stored in this tool. If the connection is missing or expired, reconnect it in Settings -&gt; External Connections, or upload a source zip.</p>
+          <div class="sred-repo-form">
+            <select id="sred-repo-provider" class="sred-select" aria-label="Repository host">
+              <option value="github">GitHub</option>
+              <option value="gitlab">GitLab</option>
+            </select>
+            <input type="text" id="sred-repo-url" class="sred-input" placeholder="https://github.com/owner/repo or owner/repo" aria-label="Repository address" autocomplete="off">
+            <input type="text" id="sred-repo-branch" class="sred-input" placeholder="Branch (optional, default branch is used)" aria-label="Branch" autocomplete="off">
+          </div>
+          <div class="sred-upload-row">
+            <button type="button" class="sred-btn sred-btn-primary" id="sred-repo-fetch" data-action="fetch-repo" data-edit>Fetch repository details</button>
+            <span class="sred-inline-note" id="sred-repo-note">GitHub or GitLab via CMS OAuth connection</span>
+          </div>
+          <p class="sred-repo-connection-note" id="sred-repo-connection-note" role="status" aria-live="polite" hidden></p>
+        </div>
+      </div>
+      <p class="sred-field-hint" id="sred-evidence-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Evidence sources</h2>
+      <div id="sred-source-list"><p class="sred-empty">No code or repository evidence added yet. This step is optional when the task list descriptions already carry the technical detail.</p></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Evidence summary</h2>
+      <div id="sred-source-summary"><p class="sred-empty">Load evidence to see file, language and commit totals.</p></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Commits inside the claim period</h2>
+      <p class="sred-card-text">Commits from fetched repositories, filtered to the claim year.</p>
+      <div class="sred-table-wrap" id="sred-commit-table"><p class="sred-empty">No commit history yet. Fetch a repository to see its commits.</p></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">How the AI draft uses this evidence</h2>
+      <div id="sred-evidence-prompt-note"><p class="sred-empty">Load the task list or add evidence to see what the draft will use.</p></div>
+    </section>
+
+    <div class="sred-step-nav">
+      <button type="button" class="sred-btn sred-step-back" data-action="step-nav" data-direction="back">Back: Task list</button>
+      <button type="button" class="sred-btn sred-btn-primary sred-step-next" data-action="step-nav" data-direction="next">Next: Narrative</button>
+    </div>
+
+  </section>
+
+  <!-- ============ VIEW: NARRATIVE ============ -->
+
+  <section class="sred-view" id="sred-view-narrative" role="tabpanel" aria-labelledby="sred-tab-narrative" hidden>
+
+    <div class="sred-view-head">
+      <p class="sred-view-kicker">Step 4 of 6</p>
+      <h2 class="sred-view-title">Narrative lines 242, 244 and 246</h2>
+      <p class="sred-view-lead">Draft the narrative from the task list and code evidence, or start from an existing human-written narrative. Then review the cited master and the pasteable form text.</p>
+    </div>
+
+    <section class="sred-card sred-card-start">
+      <h2 class="sred-card-title">1. Start the narrative</h2>
+      <p class="sred-card-text">No old human-written narrative? The AI draft builds lines 242, 244 and 246 from the task records and the code or repository evidence, with task-ID citations. Review every sentence after drafting.</p>
+      <div id="sred-narrative-source-summary" class="sred-source-chips"></div>
+      <div class="sred-action-row">
+        <button type="button" class="sred-btn sred-btn-primary" id="sred-ai-draft" data-action="ai-draft" data-edit>AI draft from tasks</button>
+        <button type="button" class="sred-btn" data-action="switch-tab" data-tab="evidence">Open code evidence step</button>
+        <span class="sred-inline-note" id="sred-ai-note"></span>
+      </div>
+    </section>
+
+    <details class="sred-details sred-reference-details" id="sred-reference-details">
+      <summary>2. Reference narrative (human-written, optional)</summary>
+      <p class="sred-card-text">If you already have a human-written narrative, load or paste it here. It is kept unchanged as the reference baseline and is never rewritten. If you do not have one, skip this section: the draft from step 1 becomes the starting baseline.</p>
+      <div class="sred-upload-row">
+        <button type="button" class="sred-btn" id="sred-narrative-upload" data-action="upload-narrative" data-edit>Load narrative from file</button>
+        <span class="sred-inline-note" id="sred-narrative-upload-note">Accepts .docx, .pdf, .txt, .html or .md</span>
+      </div>
+      <div class="sred-line-tabs" role="tablist" aria-label="Reference narrative lines">
+        <button type="button" class="sred-line-tab is-active" id="sred-original-tab-242" data-action="reference-line" data-line="242" role="tab" aria-selected="true" aria-controls="sred-original-panel-242">Line 242</button>
+        <button type="button" class="sred-line-tab" id="sred-original-tab-244" data-action="reference-line" data-line="244" role="tab" aria-selected="false" aria-controls="sred-original-panel-244">Line 244</button>
+        <button type="button" class="sred-line-tab" id="sred-original-tab-246" data-action="reference-line" data-line="246" role="tab" aria-selected="false" aria-controls="sred-original-panel-246">Line 246</button>
+      </div>
+      <div class="sred-narrative-grid">
+        <div class="sred-line-panel" id="sred-original-panel-242" role="tabpanel" aria-labelledby="sred-original-tab-242">
+          <label class="sred-field sred-field-wide">
+            <span class="sred-field-label">Line 242 - Uncertainties (reference)</span>
+            <textarea id="sred-original-242" class="sred-textarea sred-narrative-textarea" rows="16" spellcheck="true"></textarea>
+          </label>
+        </div>
+        <div class="sred-line-panel" id="sred-original-panel-244" role="tabpanel" aria-labelledby="sred-original-tab-244" hidden>
+          <label class="sred-field sred-field-wide">
+            <span class="sred-field-label">Line 244 - Work performed (reference)</span>
+            <textarea id="sred-original-244" class="sred-textarea sred-narrative-textarea sred-narrative-textarea-long" rows="24" spellcheck="true"></textarea>
+          </label>
+        </div>
+        <div class="sred-line-panel" id="sred-original-panel-246" role="tabpanel" aria-labelledby="sred-original-tab-246" hidden>
+          <label class="sred-field sred-field-wide">
+            <span class="sred-field-label">Line 246 - Advancements (reference)</span>
+            <textarea id="sred-original-246" class="sred-textarea sred-narrative-textarea" rows="16" spellcheck="true"></textarea>
+          </label>
+        </div>
+      </div>
+    </details>
+
+    <section class="sred-card" id="sred-narrative-editor-card">
+      <div class="sred-card-head-row">
+        <h2 class="sred-card-title">3. Edit and verify the narrative</h2>
+        <div class="sred-seg" role="group" aria-label="Narrative version to edit">
+          <button type="button" class="sred-seg-btn is-active" id="sred-mode-cited" data-action="narrative-mode" data-mode="cited" aria-pressed="true">Cited master</button>
+          <button type="button" class="sred-seg-btn" id="sred-mode-pasteable" data-action="narrative-mode" data-mode="pasteable" aria-pressed="false">Pasteable form text</button>
+        </div>
+      </div>
+      <p class="sred-card-text" id="sred-narrative-mode-note">Cited master: corrected narrative with task IDs in parentheses. The pasteable form text has no citations and is derived from the cited master.</p>
+      <div class="sred-action-row">
+        <button type="button" class="sred-btn" id="sred-build-pasteable" data-action="build-pasteable" data-edit>Build pasteable from cited</button>
+      </div>
+      <div class="sred-line-tabs" role="tablist" aria-label="Narrative lines to edit">
+        <button type="button" class="sred-line-tab is-active" id="sred-line-tab-242" data-action="narrative-line" data-line="242" role="tab" aria-selected="true" aria-controls="sred-line-card-242">Line 242</button>
+        <button type="button" class="sred-line-tab" id="sred-line-tab-244" data-action="narrative-line" data-line="244" role="tab" aria-selected="false" aria-controls="sred-line-card-244">Line 244</button>
+        <button type="button" class="sred-line-tab" id="sred-line-tab-246" data-action="narrative-line" data-line="246" role="tab" aria-selected="false" aria-controls="sred-line-card-246">Line 246</button>
+      </div>
+      <div class="sred-line-panel" id="sred-line-card-242" role="tabpanel" aria-labelledby="sred-line-tab-242">
+        <div class="sred-line-head">
+          <h3>Line 242 - What scientific or technological uncertainty did you attempt to overcome?</h3>
+          <span class="sred-wc" id="sred-wc-242">0 of 350 words</span>
+          <button type="button" class="sred-btn sred-btn-small" data-action="copy-line" data-line="242">Copy text</button>
+        </div>
+        <textarea id="sred-line-242" class="sred-textarea sred-narrative-textarea" rows="16" spellcheck="true" aria-label="Line 242 text"></textarea>
+        <div class="sred-flags" id="sred-flags-242"></div>
+      </div>
+      <div class="sred-line-panel" id="sred-line-card-244" role="tabpanel" aria-labelledby="sred-line-tab-244" hidden>
+        <div class="sred-line-head">
+          <h3>Line 244 - What work did you perform to overcome the uncertainty?</h3>
+          <span class="sred-wc" id="sred-wc-244">0 of 700 words</span>
+          <button type="button" class="sred-btn sred-btn-small" data-action="copy-line" data-line="244">Copy text</button>
+        </div>
+        <textarea id="sred-line-244" class="sred-textarea sred-narrative-textarea sred-narrative-textarea-long" rows="24" spellcheck="true" aria-label="Line 244 text"></textarea>
+        <div class="sred-flags" id="sred-flags-244"></div>
+      </div>
+      <div class="sred-line-panel" id="sred-line-card-246" role="tabpanel" aria-labelledby="sred-line-tab-246" hidden>
+        <div class="sred-line-head">
+          <h3>Line 246 - What advancement did you achieve or attempt to achieve?</h3>
+          <span class="sred-wc" id="sred-wc-246">0 of 350 words</span>
+          <button type="button" class="sred-btn sred-btn-small" data-action="copy-line" data-line="246">Copy text</button>
+        </div>
+        <textarea id="sred-line-246" class="sred-textarea sred-narrative-textarea" rows="16" spellcheck="true" aria-label="Line 246 text"></textarea>
+        <div class="sred-flags" id="sred-flags-246"></div>
+      </div>
+      <p class="sred-field-hint">Separate paragraphs with a blank line. Word limits: line 242 = 350, line 244 = 700, line 246 = 350. The cited master is the supporting annex; only the pasteable text goes into the T661 form.</p>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Citation check</h2>
+      <div id="sred-citation-summary"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Humanization and vocabulary check</h2>
+      <div id="sred-vocab-summary"></div>
+    </section>
+
+    <div class="sred-step-nav">
+      <button type="button" class="sred-btn sred-step-back" data-action="step-nav" data-direction="back">Back: Code &amp; repository</button>
+      <button type="button" class="sred-btn sred-btn-primary sred-step-next" data-action="step-nav" data-direction="next">Next: Themes &amp; scoring</button>
+    </div>
+
+  </section>
+
+  <!-- ============ VIEW: SCORING ============ -->
+
+  <section class="sred-view" id="sred-view-scoring" role="tabpanel" aria-labelledby="sred-tab-scoring" hidden>
+
+    <div class="sred-view-head">
+      <p class="sred-view-kicker">Step 5 of 6</p>
+      <h2 class="sred-view-title">Themes, scores and contradiction checks</h2>
+      <p class="sred-view-lead">Review how well the narrative and task records support the claim. Edit any score to override the automatic estimate.</p>
+    </div>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Overall relatedness</h2>
+      <div class="sred-score-row" id="sred-score-cards"></div>
+      <p class="sred-score-formula" id="sred-score-formula"></p>
+    </section>
+
+    <section class="sred-card">
+      <div class="sred-card-head-row">
+        <h2 class="sred-card-title">Themes and evidence</h2>
+        <span class="sred-inline-note" id="sred-weight-total"></span>
+      </div>
+      <p class="sred-card-text">Themes show as a compact read-only table. Use Edit or Add theme to open the form; the form appears only while adding or editing. Weights are the share of the theme evidence score and should total 100.</p>
+      <div id="sred-theme-list"></div>
+      <div class="sred-action-row">
+        <button type="button" class="sred-btn" id="sred-add-theme" data-action="add-theme" data-edit>Add theme</button>
+        <button type="button" class="sred-btn" id="sred-reset-theme-scores" data-action="reset-theme-scores" data-edit>Use suggested theme scores</button>
+      </div>
+    </section>
+
+    <section class="sred-card">
+      <div class="sred-card-head-row">
+        <h2 class="sred-card-title">Investigation quality</h2>
+        <button type="button" class="sred-btn sred-btn-small" id="sred-iq-suggest" data-action="use-suggested-iq" data-edit>Use suggested</button>
+      </div>
+      <div class="sred-iq-row">
+        <label class="sred-field">
+          <span class="sred-field-label">Investigation quality (0-100)</span>
+          <input type="number" id="sred-iq-input" class="sred-input" min="0" max="100" step="1" inputmode="numeric">
+        </label>
+        <span class="sred-inline-note" id="sred-iq-auto"></span>
+      </div>
+      <div id="sred-iq-breakdown"></div>
+    </section>
+
+    <section class="sred-card">
+      <div class="sred-card-head-row">
+        <h2 class="sred-card-title">Filing readiness rubric</h2>
+        <button type="button" class="sred-btn sred-btn-small" id="sred-reset-readiness" data-action="reset-readiness" data-edit>Reset to auto</button>
+      </div>
+      <p class="sred-card-text">Out of 100. The tool estimates each criterion from the text; edit a score to override the estimate, or clear the box to return to auto.</p>
+      <div class="sred-table-wrap" id="sred-readiness-table"></div>
+    </section>
+
+    <section class="sred-card">
+      <div class="sred-card-head-row">
+        <h2 class="sred-card-title">Task relatedness rubric</h2>
+        <button type="button" class="sred-btn sred-btn-small" id="sred-reset-relatedness" data-action="reset-relatedness" data-edit>Reset to auto</button>
+      </div>
+      <p class="sred-card-text">Claims supported 40%, traceability 40%, consistency 20%.</p>
+      <div class="sred-table-wrap" id="sred-relatedness-table"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Report analysis notes</h2>
+      <p class="sred-card-text">These paragraphs fill sections 5 to 8 of the relatedness report. An empty box uses the auto-suggested text, shown as the placeholder.</p>
+      <label class="sred-field sred-field-wide">
+        <span class="sred-field-label">What the task log does not support</span>
+        <textarea id="sred-report-unsupported" class="sred-textarea" rows="3"></textarea>
+      </label>
+      <label class="sred-field sred-field-wide">
+        <span class="sred-field-label">Work in the task log that the narrative does not claim</span>
+        <textarea id="sred-report-unclaimed" class="sred-textarea" rows="3"></textarea>
+      </label>
+      <label class="sred-field sred-field-wide">
+        <span class="sred-field-label">Risks if the CRA reviews these records</span>
+        <textarea id="sred-report-risks" class="sred-textarea" rows="3"></textarea>
+      </label>
+      <label class="sred-field sred-field-wide">
+        <span class="sred-field-label">Recommendations to raise the score</span>
+        <textarea id="sred-report-recommendations" class="sred-textarea" rows="3"></textarea>
+      </label>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Contradiction check</h2>
+      <p class="sred-card-text">Automatic checks run against the task export, the claim year and the rulebook. Add manual rows for anything you decide.</p>
+      <div class="sred-table-wrap" id="sred-contradiction-auto"></div>
+      <h3 class="sred-subhead">Manual rows</h3>
+      <div id="sred-contradiction-manual"></div>
+      <div class="sred-contradiction-form">
+        <input type="text" id="sred-contra-location" class="sred-input" placeholder="Location in draft, for example 244 paragraph 2" aria-label="Contradiction location">
+        <input type="text" id="sred-contra-says" class="sred-input" placeholder="What the draft says" aria-label="What the draft says">
+        <input type="text" id="sred-contra-checked" class="sred-input" placeholder="Checked against" aria-label="Checked against">
+        <input type="text" id="sred-contra-source" class="sred-input" placeholder="What the sources show" aria-label="What the sources show">
+        <input type="text" id="sred-contra-status" class="sred-input" placeholder="Status" aria-label="Contradiction status">
+        <button type="button" class="sred-btn" id="sred-add-contradiction" data-action="add-contradiction" data-edit>Add row</button>
+      </div>
+    </section>
+
+    <div class="sred-step-nav">
+      <button type="button" class="sred-btn sred-step-back" data-action="step-nav" data-direction="back">Back: Narrative</button>
+      <button type="button" class="sred-btn sred-btn-primary sred-step-next" data-action="step-nav" data-direction="next">Next: Documents</button>
+    </div>
+
+  </section>
+
+  <!-- ============ VIEW: DOCUMENTS ============ -->
+
+  <section class="sred-view" id="sred-view-documents" role="tabpanel" aria-labelledby="sred-tab-documents" hidden>
+
+    <div class="sred-view-head">
+      <p class="sred-view-kicker">Step 6 of 6</p>
+      <h2 class="sred-view-title">Documents and filing checklist</h2>
+      <p class="sred-view-lead">Preview, download or print the five SR&amp;ED documents, then confirm the audit readiness checklist before filing.</p>
+    </div>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">SR&amp;ED documentation set</h2>
+      <p class="sred-card-text">Five files follow the SR&amp;ED T661 preparation rulebook. Preview opens the document here; Download saves the standalone HTML or JS file; Print / PDF opens a print-ready copy through the CMS when PDF export is allowed.</p>
+      <div class="sred-doc-list" id="sred-doc-list"></div>
+    </section>
+
+    <section class="sred-card" id="sred-preview-card">
+      <div class="sred-card-head-row">
+        <h2 class="sred-card-title" id="sred-preview-title">Document preview</h2>
+        <button type="button" class="sred-btn sred-btn-small" id="sred-preview-close" data-action="close-preview">Close preview</button>
+      </div>
+      <div class="sred-preview-shell" id="sred-preview-shell">
+        <p class="sred-empty" id="sred-preview-empty">Pick Preview on a document to see it here.</p>
+        <iframe id="sred-preview-frame" class="sred-preview-frame" sandbox="allow-scripts" title="Document preview" hidden></iframe>
+      </div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Audit readiness checklist</h2>
+      <div id="sred-audit-checklist"></div>
+    </section>
+
+    <section class="sred-card">
+      <h2 class="sred-card-title">Evidence checklist text (T661 lines 271-277)</h2>
+      <p class="sred-card-text">Leave a box empty to use the automatic wording from the task data.</p>
+      <div id="sred-evidence-editor" class="sred-evidence-editor"></div>
+    </section>
+
+    <div class="sred-step-nav">
+      <button type="button" class="sred-btn sred-step-back" data-action="step-nav" data-direction="back">Back: Themes &amp; scoring</button>
+      <button type="button" class="sred-btn sred-btn-primary sred-step-next" data-action="step-nav" data-direction="next" hidden>Next</button>
+    </div>
+
+  </section>
+
+    </div>
+  </div>
+
+  <footer class="sred-foot">
+    <span id="sred-foot-text">Everything is kept in this CMS record. Use the CMS Save to store changes.</span>
+  </footer>
+
+</div>

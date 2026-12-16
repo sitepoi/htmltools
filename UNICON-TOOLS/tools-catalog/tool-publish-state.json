@@ -170,7 +170,7 @@
       "publishedAt": "",
       "subjects": {}
     },
-    "PersonalTaxPreparation": {
+    "TaxPreparation": {
       "version": "",
       "publishedAt": "",
       "subjects": {}
@@ -206,6 +206,11 @@
       "subjects": {}
     },
     "RestaurantSettings": {
+      "version": "",
+      "publishedAt": "",
+      "subjects": {}
+    },
+    "SREDDocumentationBuilder": {
       "version": "",
       "publishedAt": "",
       "subjects": {}

@@ -1,4 +1,4 @@
-/* js build 2026-12-14-10 */
+/* js build 2026-12-15-4 */
 /* ── Curriculum Builder ──
    Manager tool for creating and editing curriculum sections & lessons.
    Stores ONE master curriculum object in CMS.
@@ -6,7 +6,7 @@
 ────────────────────────────────────────── */
 
 /* Tool build identifier - see html-tool-rules.txt "VISIBLE TOOL BUILD NUMBER". */
-var TOOL_BUILD = '2026-12-14-10';
+var TOOL_BUILD = '2026-12-15-4';
 // Boot diagnostic: which build is running, and is the large-file download channel present?
 (function logFileChannelAvailability() {
   developerLog('[TOOL:BOOT] build ' + TOOL_BUILD + ' · Curriculum Builder');
@@ -104,6 +104,9 @@ var curriculumVisionPageMaxSide = 0;   // 0 = tool parameter, else 600..4096 px
 var curriculumRephrasePrompt = '';     // '' = built-in default, else the author's own authoring rules (field name kept for CMS compatibility)
 var curriculumImagePrompt = '';        // '' = built-in default, else the author's own picture redraw rules
 var curriculumSplitRules = '';         // '' = built-in default, else the author's own PDF split rules
+var curriculumTaskChecks = {};         // Readiness -> Tasks manual check marks { taskKey: { done, at } }
+var curriculumPictureReplacements = []; // audit log of bulk picture URL replacements
+var readinessActiveSubtab = 'overview'; // Readiness view: overview | tasks | terms
 var studioOcrLanguageOverride = ''; // per-document OCR language chosen in the Process drawer
 var editingSectionIdx = null;    // Index being edited in editingSectionParent
 var editingSectionParent = null; // Array that holds the section being edited (sections or a parent's children)
@@ -3432,8 +3435,13 @@ function loadCurriculum(val) {
   }
   sections = receivedSections ? curriculumValue.sections : [];
   if (receivedSections) curriculumLoadCompleted = true;
-  mainDocuments = normalizeMainDocumentList(curriculumValue && curriculumValue.mainDocuments);
+  // The reference library lives in its own CMS objects once that store is
+  // ready. Merge legacy value data only while the store is unavailable, so a
+  // CMS value echo can never wipe loaded parts or a pending split plan.
+  mergeLegacyReferenceDocumentsFromValue(curriculumValue);
   orphanedStorageFiles = (curriculumValue && Array.isArray(curriculumValue.orphanedStorageFiles)) ? curriculumValue.orphanedStorageFiles.slice(0, 500) : [];
+  curriculumTaskChecks = normalizeReadinessTaskChecks(curriculumValue && curriculumValue.taskChecks);
+  curriculumPictureReplacements = normalizePictureReplacementLog(curriculumValue && curriculumValue.pictureReplacements);
   renderMainDocumentsList();
   
   
@@ -3474,8 +3482,13 @@ function loadCurriculum(val) {
     migrateLessonsToDocsIfNeeded();
     setTimeout(function() { backfillLessonSummariesIfNeeded(); }, 800);
     // The reference library (documents + the content generated from them)
-    // lives in its own CMS objects, never in the curriculum record.
-    setTimeout(function() { syncReferenceLibraryAfterLoad(); }, 1600);
+    // lives in its own CMS objects, never in the curriculum record. Run this
+    // initial load once per page load - a later CMS value echo must not reload
+    // or replace the live library while the author is splitting.
+    if (!referenceLibrarySyncScheduled) {
+      referenceLibrarySyncScheduled = true;
+      setTimeout(function() { syncReferenceLibraryAfterLoad(); }, 1600);
+    }
   }, 50);
 }
 
@@ -3631,6 +3644,10 @@ function buildCurriculumValueForCms() {
   if (curriculumRephrasePrompt) curriculumValue.rephrasePrompt = curriculumRephrasePrompt;
   if (curriculumImagePrompt) curriculumValue.imagePrompt = curriculumImagePrompt;
   if (curriculumSplitRules) curriculumValue.splitRules = curriculumSplitRules;
+  var cleanedTaskChecks = normalizeReadinessTaskChecks(curriculumTaskChecks);
+  if (Object.keys(cleanedTaskChecks).length) curriculumValue.taskChecks = cleanedTaskChecks;
+  var cleanedPictureReplacements = normalizePictureReplacementLog(curriculumPictureReplacements);
+  if (cleanedPictureReplacements.length) curriculumValue.pictureReplacements = cleanedPictureReplacements;
   // Reference documents live in their OWN CMS objects when the store is ready,
   // so the curriculum record carries no library metadata at all. The legacy
   // list is only written back when object CRUD is unavailable.
@@ -9784,7 +9801,7 @@ function uploadLocalFileToStorage(file, onDone) {
     var contentType = file.type || (/\.pdf$/i.test(file.name || '') ? 'application/pdf' : 'application/octet-stream');
     tool.requestUploadBinary({ dataUrl: dataUrl, name: file.name, contentType: contentType }, function(uploadError, uploadResult) {
       if (uploadError || !uploadResult || !uploadResult.url) {
-        onDone('Upload failed: ' + (uploadError || 'no URL returned'));
+        onDone('Upload failed: ' + describeToolError(uploadError, 'no URL returned'));
         return;
       }
       onDone(null, uploadResult);
@@ -16713,6 +16730,47 @@ function describeAiErrorDetails(errorCode, errorInfo) {
   return detailParts.length ? ' · ' + detailParts.join(' · ') : '';
 }
 
+/* ── AI vision run-level fail-fast ──
+   Quota, rate-limit and configuration errors apply to the whole channel, not
+   to one page. Once vision answers one of them, the batch run skips vision
+   for the rest of its parts and manual captures skip it for a 10-minute
+   cooldown, so the local detector runs immediately instead of paying one
+   failed AI call per page. */
+var STUDIO_VISION_BLOCK_COOLDOWN_MS = 10 * 60 * 1000;
+var studioVisionBlockedInfo = null; // { code, at }
+
+/** True when retrying AI vision for another page cannot succeed. */
+function studioVisionErrorStopsDetection(errorCode) {
+  return errorCode === 'rate_limited' || errorCode === 'not_configured' ||
+    errorCode === 'unauthorized' || errorCode === 'unsupported';
+}
+
+function noteStudioVisionFailure(errorCode) {
+  if (!studioVisionErrorStopsDetection(errorCode)) return;
+  studioVisionBlockedInfo = { code: errorCode, at: Date.now() };
+  if (partSourceGenerationRun && partSourceGenerationRun.active) {
+    partSourceGenerationRun.visionBlockedCode = errorCode;
+  }
+}
+
+/** The failure code that blocks vision right now ('' when vision may run). */
+function studioVisionBlockedCode() {
+  if (partSourceGenerationRun && partSourceGenerationRun.active && partSourceGenerationRun.visionBlockedCode) {
+    return partSourceGenerationRun.visionBlockedCode;
+  }
+  if (!studioVisionBlockedInfo) return '';
+  if ((Date.now() - studioVisionBlockedInfo.at) >= STUDIO_VISION_BLOCK_COOLDOWN_MS) {
+    studioVisionBlockedInfo = null;
+    return '';
+  }
+  return studioVisionBlockedInfo.code;
+}
+
+/** Manual retry entry point (tests and a future "try AI again" action). */
+function clearStudioVisionBlock() {
+  studioVisionBlockedInfo = null;
+}
+
 /** Pages sent in ONE vision call: ALWAYS ONE, page by page. Rules allow up
  *  to 8, but a single page keeps every answer tied to one pageIndex and gives
  *  the model a sharper look at a complex layout. */
@@ -17267,12 +17325,34 @@ function importPdfIllustrations(pdfBytes, onDone) {
       });
     }
 
+    function finishVisionCapture() {
+      scanSummary = 'build ' + TOOL_BUILD + ' · AI vision · ' + visionPictureCount +
+        ' picture(s) on ' + visionPageCount + ' page(s)' +
+        (localFallbackPageCount ? ' · local detector on ' + localFallbackPageCount + ' page(s)' : '');
+      addRenderedPagesToGallery(collectedPictures, pagesToInspect, pdfDocument.numPages);
+    }
+
     function processNextVisionBatch() {
       if (nextPageNumber > pagesToInspect) {
-        scanSummary = 'build ' + TOOL_BUILD + ' · AI vision · ' + visionPictureCount +
-          ' picture(s) on ' + visionPageCount + ' page(s)' +
-          (localFallbackPageCount ? ' · local detector on ' + localFallbackPageCount + ' page(s)' : '');
-        addRenderedPagesToGallery(collectedPictures, pagesToInspect, pdfDocument.numPages);
+        finishVisionCapture();
+        return;
+      }
+      // A quota/rate-limit answer applies to the whole run: do not spend one
+      // failing vision call per remaining page - use the local detector now.
+      var blockedVisionCode = studioVisionBlockedCode();
+      if (blockedVisionCode) {
+        var remainingVisionPageNumbers = [];
+        while (nextPageNumber <= pagesToInspect) {
+          remainingVisionPageNumbers.push(nextPageNumber);
+          nextPageNumber++;
+        }
+        localFallbackPageCount += remainingVisionPageNumbers.length;
+        console.warn('[STUDIO:PICTURES] AI vision skipped (' + blockedVisionCode + ') - using local detection for pages ' +
+          remainingVisionPageNumbers.join(', '));
+        startStudioStatusTicker('🖼 Locating pictures on page ' + remainingVisionPageNumbers[0] +
+          (remainingVisionPageNumbers.length > 1 ? ' to ' + remainingVisionPageNumbers[remainingVisionPageNumbers.length - 1] : '') +
+          ' of ' + pagesToInspect);
+        runLocalFallback(remainingVisionPageNumbers, finishVisionCapture);
         return;
       }
       var batchPageNumbers = [];
@@ -17294,6 +17374,8 @@ function importPdfIllustrations(pdfBytes, onDone) {
           if (visionError) {
             console.warn('[STUDIO:PICTURES] AI vision failed (' + visionError + ') - using local detection for pages ' +
               batchPageNumbersForFallback.join(', '));
+            noteStudioVisionFailure(visionError);
+            localFallbackPageCount += batchPageNumbersForFallback.length;
             for (var releaseIndex = 0; releaseIndex < renderedPages.length; releaseIndex++) releaseRenderedPage(renderedPages[releaseIndex]);
             if (!fallbackWarningShown) {
               fallbackWarningShown = true;
@@ -17354,6 +17436,12 @@ function importPdfIllustrations(pdfBytes, onDone) {
       var pagesToInspect = Math.min(pdfDocument.numPages, maxPages);
       inspectedPageCount = pagesToInspect;
       var useVisionDetection = pictureVisionDetectionEnabled();
+      var blockedVisionCode = useVisionDetection ? studioVisionBlockedCode() : '';
+      if (blockedVisionCode) {
+        console.warn('[STUDIO:PICTURES] AI vision skipped (' + blockedVisionCode +
+          ') - using the local detector for ' + pagesToInspect + ' page(s)');
+        useVisionDetection = false;
+      }
       var collectedPictures = [];
       if (useVisionDetection) {
         renderPagesWithVision(pdfDocument, pagesToInspect, collectedPictures);
@@ -18152,6 +18240,125 @@ function describeStudioOcrError(ocrError) {
   return message;
 }
 
+/* ── SHARED TESSERACT WORKER ──
+   Starting a Tesseract worker loads the wasm core and the language data,
+   which is the expensive part of OCR. A batch run OCRs several pictures one
+   after another, so ONE worker is kept for the run and reused. Jobs are
+   serialized through this small queue, and the worker is terminated after an
+   idle period so it never stays alive forever. */
+var STUDIO_OCR_WORKER_IDLE_MS = 5 * 60 * 1000;
+var studioSharedOcrWorker = null;
+var studioSharedOcrWorkerLanguage = '';
+var studioSharedOcrWorkerConfigKey = '';
+var studioSharedOcrWorkerIdleTimer = null;
+var studioSharedOcrJobs = [];
+var studioSharedOcrJobActive = false;
+
+/** Terminate the shared worker and forget it (idle, error or config change). */
+function releaseStudioSharedOcrWorker() {
+  if (studioSharedOcrWorkerIdleTimer) {
+    clearTimeout(studioSharedOcrWorkerIdleTimer);
+    studioSharedOcrWorkerIdleTimer = null;
+  }
+  var workerToStop = studioSharedOcrWorker;
+  studioSharedOcrWorker = null;
+  studioSharedOcrWorkerLanguage = '';
+  studioSharedOcrWorkerConfigKey = '';
+  if (workerToStop && typeof workerToStop.terminate === 'function') {
+    try { workerToStop.terminate(); } catch (terminateError) { /* ignore */ }
+  }
+}
+
+function scheduleStudioSharedOcrWorkerRelease() {
+  if (!studioSharedOcrWorker) return;
+  if (studioSharedOcrWorkerIdleTimer) clearTimeout(studioSharedOcrWorkerIdleTimer);
+  studioSharedOcrWorkerIdleTimer = setTimeout(function() {
+    studioSharedOcrWorkerIdleTimer = null;
+    if (!studioSharedOcrJobActive) releaseStudioSharedOcrWorker();
+  }, STUDIO_OCR_WORKER_IDLE_MS);
+}
+
+/** Get (or start) the shared worker for this language and path configuration. */
+function acquireStudioSharedOcrWorker(languageText, workerOptions, configKey, onDone) {
+  if (studioSharedOcrWorker && studioSharedOcrWorkerLanguage === languageText && studioSharedOcrWorkerConfigKey === configKey) {
+    onDone(null, studioSharedOcrWorker);
+    return;
+  }
+  releaseStudioSharedOcrWorker();
+  var workerPromise;
+  try {
+    workerPromise = window.Tesseract.createWorker(languageText, 1, workerOptions);
+  } catch (workerCreateError) {
+    onDone(describeStudioOcrError(workerCreateError));
+    return;
+  }
+  workerPromise.then(function(createdWorker) {
+    studioSharedOcrWorker = createdWorker;
+    studioSharedOcrWorkerLanguage = languageText;
+    studioSharedOcrWorkerConfigKey = configKey;
+    onDone(null, createdWorker);
+  }).catch(function(workerError) {
+    onDone(describeStudioOcrError(workerError));
+  });
+}
+
+function queueSharedStudioOcrJob(languageText, workerOptions, configKey, pageCanvas, onDone) {
+  studioSharedOcrJobs.push({
+    languageText: languageText,
+    workerOptions: workerOptions,
+    configKey: configKey,
+    pageCanvas: pageCanvas,
+    onDone: onDone
+  });
+  processNextSharedStudioOcrJob();
+}
+
+function processNextSharedStudioOcrJob() {
+  if (studioSharedOcrJobActive) return;
+  if (!studioSharedOcrJobs.length) return;
+  var job = studioSharedOcrJobs.shift();
+  studioSharedOcrJobActive = true;
+  if (studioSharedOcrWorkerIdleTimer) {
+    clearTimeout(studioSharedOcrWorkerIdleTimer);
+    studioSharedOcrWorkerIdleTimer = null;
+  }
+  function finishJob(errorText, recognizedText, recognizedBlocks) {
+    studioSharedOcrJobActive = false;
+    if (job.onDone) job.onDone(errorText, recognizedText, recognizedBlocks);
+    processNextSharedStudioOcrJob();
+    scheduleStudioSharedOcrWorkerRelease();
+  }
+  acquireStudioSharedOcrWorker(job.languageText, job.workerOptions, job.configKey, function(acquireError, ocrWorker) {
+    if (acquireError || !ocrWorker) { finishJob(acquireError || 'OCR engine could not start.'); return; }
+    // PSM 3 lets Tesseract find columns and paragraphs on its own;
+    // preserving interword spaces keeps word boxes readable.
+    var setupPromise = null;
+    if (typeof ocrWorker.setParameters === 'function') {
+      try {
+        setupPromise = ocrWorker.setParameters({
+          tessedit_pageseg_mode: '3',
+          preserve_interword_spaces: '1'
+        });
+      } catch (parameterError) {
+        setupPromise = null;
+      }
+    }
+    if (!setupPromise || typeof setupPromise.then !== 'function') setupPromise = Promise.resolve();
+    Promise.resolve(setupPromise).catch(function() { return null; }).then(function() {
+      return ocrWorker.recognize(job.pageCanvas);
+    }).then(function(recognition) {
+      finishJob(null,
+        (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '',
+        extractOcrTextBlocks(recognition));
+    }).catch(function(recognizeError) {
+      // A failed recognition may mean a broken worker: drop it so the next
+      // job starts clean, and report the real error now.
+      releaseStudioSharedOcrWorker();
+      finishJob(describeStudioOcrError(recognizeError));
+    });
+  });
+}
+
 /** OCR one rendered page; callback(errorText, recognizedText, textBlocks) */
 function runOcrOnCanvas(pageCanvas, onDone) {
   var ocrEngine = window.Tesseract;
@@ -18180,37 +18387,8 @@ function runOcrOnCanvas(pageCanvas, onDone) {
       if (workerPath) workerOptions.workerPath = workerPath;
       if (corePath) workerOptions.corePath = corePath;
       if (languagePath) workerOptions.langPath = languagePath;
-      var workerPromise = ocrEngine.createWorker(ocrLanguageText, 1, workerOptions);
-      workerPromise.then(function(ocrWorker) {
-        // PSM 3 lets Tesseract find columns and paragraphs on its own;
-        // preserving interword spaces keeps word boxes readable. The word
-        // geometry is still used to separate side-by-side columns.
-        var setupPromise = null;
-        if (typeof ocrWorker.setParameters === 'function') {
-          try {
-            setupPromise = ocrWorker.setParameters({
-              tessedit_pageseg_mode: '3',
-              preserve_interword_spaces: '1'
-            });
-          } catch (parameterError) {
-            setupPromise = null;
-          }
-        }
-        if (!setupPromise || typeof setupPromise.then !== 'function') setupPromise = Promise.resolve();
-        setupPromise.then(function() {
-          return ocrWorker.recognize(pageCanvas);
-        }).then(function(recognition) {
-          var recognizedText = (recognition && recognition.data && recognition.data.text) ? recognition.data.text : '';
-          var recognizedBlocks = extractOcrTextBlocks(recognition);
-          try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
-          onDone(null, recognizedText, recognizedBlocks);
-        }).catch(function(recognizeError) {
-          try { ocrWorker.terminate(); } catch (terminateError) { /* ignore */ }
-          onDone(describeStudioOcrError(recognizeError));
-        });
-      }).catch(function(workerError) {
-        onDone(describeStudioOcrError(workerError));
-      });
+      var workerConfigKey = [ocrLanguageText, workerPath || '', corePath || '', languagePath || ''].join('|');
+      queueSharedStudioOcrJob(ocrLanguageText, workerOptions, workerConfigKey, pageCanvas, onDone);
       return;
     }
     var recognizeOptions = {};
@@ -18848,7 +19026,7 @@ function storeStudioDocumentCopyInCms() {
     var copyContentType = (documentMeta && documentMeta.contentType) || (/\.pdf(\?|#|$)/i.test(documentUrl) ? 'application/pdf' : 'application/octet-stream');
     tool.requestUploadBinary({ dataUrl: bytesToDataUrl(documentBytes, copyContentType), name: copyName, contentType: copyContentType }, function(uploadError, uploadResult) {
       if (uploadError || !uploadResult || !uploadResult.url) {
-        setStudioStatus('❌ The copy could not be uploaded: ' + (uploadError || 'no URL returned'), 'warn');
+        setStudioStatus('❌ The copy could not be uploaded: ' + describeToolError(uploadError, 'no URL returned'), 'warn');
         return;
       }
       adoptMirroredStudioDocumentUrl(documentUrl, { mirrored: true, sourceUrl: documentUrl, mirrorUrl: uploadResult.url });
@@ -21651,6 +21829,7 @@ function openStudioModal(title, bodyHtml, extraModalClass) {
 
 function closeStudioModal() {
   studioImageViewIndex = null;
+  setPreviewModalScrollLock(false);
   // The picture text editor may own a zoom viewer and its document keys.
   teardownStudioPictureZoom();
   // Any popup that closed also ends the page preview session.
@@ -21841,7 +22020,7 @@ function openUploadDocumentDialog() {
     }
     tool.requestUpload('.pdf,.doc,.docx,.xls,.xlsx,.html,.htm,.txt,.csv', function(uploadError, uploadedFile) {
       if (uploadError || !uploadedFile) {
-        if (uploadError) tool.notify('Upload failed: ' + uploadError, 'error');
+        if (uploadError) tool.notify('Upload failed: ' + describeToolError(uploadError, 'unknown error'), 'error');
         return;
       }
       finishDocumentUpload(uploadedFile.name, uploadedFile.url);
@@ -21876,7 +22055,7 @@ function addStudyDocImageDirectly() {
   }
   tool.requestUpload('image/*', function(uploadError, uploadedFile) {
     if (uploadError || !uploadedFile) {
-      if (uploadError) tool.notify('Upload failed: ' + uploadError, 'error');
+      if (uploadError) tool.notify('Upload failed: ' + describeToolError(uploadError, 'unknown error'), 'error');
       return;
     }
     storeUploadedImage(uploadedFile.name, uploadedFile.url, 0);
@@ -26115,6 +26294,31 @@ function normalizeMainDocumentList(rawList) {
   return normalizedList;
 }
 
+/** Add legacy mainDocuments from the curriculum value without replacing the
+ *  live reference library. Once the object store is ready the curriculum
+ *  record no longer carries reference metadata, and a CMS value echo must not
+ *  drop loaded parts, uploaded files or pending split plans. */
+function mergeLegacyReferenceDocumentsFromValue(curriculumValue) {
+  if (referenceLibraryStoreReady) return;
+  var incomingDocuments = normalizeMainDocumentList(curriculumValue && curriculumValue.mainDocuments);
+  if (!incomingDocuments.length) return;
+  for (var incomingIndex = 0; incomingIndex < incomingDocuments.length; incomingIndex++) {
+    var incomingDocument = incomingDocuments[incomingIndex];
+    if (!incomingDocument) continue;
+    var alreadyPresent = false;
+    for (var existingIndex = 0; existingIndex < mainDocuments.length; existingIndex++) {
+      var existingDocument = mainDocuments[existingIndex];
+      if (!existingDocument) continue;
+      if (existingDocument.id === incomingDocument.id ||
+          (incomingDocument.url && existingDocument.url === incomingDocument.url)) {
+        alreadyPresent = true;
+        break;
+      }
+    }
+    if (!alreadyPresent) mainDocuments.push(incomingDocument);
+  }
+}
+
 /* ── REFERENCE LIBRARY STORE (CMS objects, never the curriculum record) ──
    A reference document and the content generated from it live in ONE object of
    REFERENCE_DOC_TYPE, so the curriculum value keeps only sections + lessons -
@@ -26129,6 +26333,8 @@ var REFERENCE_DOC_TYPE = 'curriculum-reference-docs-uniconbaseapps';
 var referenceLibraryStoreReady = false;
 /** True once the library query finished (success or failure) - gates unlock on a definite answer only */
 var referenceLibraryLoadCompleted = false;
+/** The initial CMS-object library sync runs once per page load. */
+var referenceLibrarySyncScheduled = false;
 
 /** True when the reference library can live in CMS objects */
 function canUseReferenceStore() {
@@ -26322,6 +26528,10 @@ function referenceEntryFromObject(referenceObject) {
 /** Load the whole library from CMS objects */
 function loadReferenceLibrary(onDone) {
   if (!canUseReferenceStore()) { referenceLibraryStoreReady = false; referenceLibraryLoadCompleted = true; if (onDone) onDone(false); return; }
+  if (referenceLibraryHasLiveChanges()) {
+    setTimeout(function() { loadReferenceLibrary(onDone); }, 1200);
+    return;
+  }
   tool.requestObjects('query', { mainObjectType: REFERENCE_DOC_TYPE }, function(queryError, queryResult) {
     if (queryError) {
       referenceLibraryStoreReady = false;
@@ -26339,11 +26549,114 @@ function loadReferenceLibrary(onDone) {
       var loadedEntry = referenceEntryFromObject(storedObjects[objectIndex]);
       if (loadedEntry && loadedEntry.url) loadedEntries.push(loadedEntry);
     }
+    // Keep the identity of entries with live work (active auto-split, queued
+    // save, pending gallery save) so callbacks keep updating the same object
+    // and a server snapshot cannot drop an unsaved part or split plan.
+    for (var localIndex = 0; localIndex < mainDocuments.length; localIndex++) {
+      var localEntry = mainDocuments[localIndex];
+      if (!referenceEntryHasLiveState(localEntry)) continue;
+      var matchingLoadedIndex = -1;
+      for (var loadedIndex = 0; loadedIndex < loadedEntries.length; loadedIndex++) {
+        var loadedCandidate = loadedEntries[loadedIndex];
+        if (!loadedCandidate) continue;
+        if ((localEntry.objectId && loadedCandidate.objectId === localEntry.objectId) ||
+            (localEntry.url && loadedCandidate.url === localEntry.url) ||
+            (localEntry.id && loadedCandidate.id === localEntry.id)) {
+          matchingLoadedIndex = loadedIndex;
+          break;
+        }
+      }
+      if (matchingLoadedIndex >= 0) {
+        if (!localEntry.objectId && loadedEntries[matchingLoadedIndex].objectId) {
+          localEntry.objectId = loadedEntries[matchingLoadedIndex].objectId;
+        }
+        loadedEntries[matchingLoadedIndex] = localEntry;
+      } else {
+        loadedEntries.push(localEntry);
+      }
+    }
     mainDocuments = loadedEntries;
     developerLog('[REF:LIBRARY] ' + loadedEntries.length + ' reference document(s) loaded from CMS objects');
     renderMainDocumentsList();
     if (onDone) onDone(true);
   });
+}
+
+/** True when this library entry has live in-memory work that must keep its
+ *  object identity instead of being replaced by an older server snapshot. */
+function referenceEntryHasLiveState(referenceEntry) {
+  if (!referenceEntry) return false;
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument) {
+    var activeDocument = autoSplitRun.currentDocument;
+    if (activeDocument === referenceEntry ||
+        (activeDocument.id && activeDocument.id === referenceEntry.id) ||
+        (activeDocument.url && activeDocument.url === referenceEntry.url)) return true;
+  }
+  if (partSourceGenerationRun && partSourceGenerationRun.active && partSourceGenerationRun.documentId &&
+      partSourceGenerationRun.documentId === referenceEntry.id) return true;
+  if (referenceDocumentSaveInFlightEntry === referenceEntry) return true;
+  for (var queueIndex = 0; queueIndex < referenceDocumentSaveQueue.length; queueIndex++) {
+    if (referenceDocumentSaveQueue[queueIndex] &&
+        referenceDocumentSaveQueue[queueIndex].referenceEntry === referenceEntry) return true;
+  }
+  if (pendingReferenceImagesEntry === referenceEntry) return true;
+  return false;
+}
+
+/** True when any reference-library work is running, queued or debounced. */
+function referenceLibraryHasLiveChanges() {
+  if (autoSplitRun && autoSplitRun.active) return true;
+  if (partSourceGenerationRun && partSourceGenerationRun.active) return true;
+  if (referenceSplitterBusy) return true;
+  if (referenceDocumentSaveInFlightEntry) return true;
+  if (referenceDocumentSaveQueue && referenceDocumentSaveQueue.length) return true;
+  if (pendingReferenceImagesEntry) return true;
+  return false;
+}
+
+/** After the CMS object store loads, keep a pending split plan that was made in
+ *  memory during startup instead of accepting an older server snapshot. */
+function preserveLegacyReferencePendingPlans(legacyDocuments) {
+  if (!Array.isArray(legacyDocuments)) return;
+  for (var legacyIndex = 0; legacyIndex < legacyDocuments.length; legacyIndex++) {
+    var legacyEntry = legacyDocuments[legacyIndex];
+    if (!legacyEntry || !legacyEntry.pendingSplitPlan) continue;
+    var targetEntry = null;
+    for (var mainIndex = 0; mainIndex < mainDocuments.length; mainIndex++) {
+      var candidateEntry = mainDocuments[mainIndex];
+      if (!candidateEntry) continue;
+      if ((legacyEntry.url && candidateEntry.url === legacyEntry.url) ||
+          (legacyEntry.id && candidateEntry.id === legacyEntry.id)) {
+        targetEntry = candidateEntry;
+        break;
+      }
+    }
+    if (!targetEntry) continue;
+    var legacyPlanSavedAt = String((legacyEntry.pendingSplitPlan && legacyEntry.pendingSplitPlan.savedAt) || '');
+    var loadedPlanSavedAt = String((targetEntry.pendingSplitPlan && targetEntry.pendingSplitPlan.savedAt) || '');
+    if (targetEntry.pendingSplitPlan && loadedPlanSavedAt >= legacyPlanSavedAt) continue;
+    targetEntry.pendingSplitPlan = legacyEntry.pendingSplitPlan;
+    if (Array.isArray(legacyEntry.parts) && legacyEntry.parts.length) {
+      if (!Array.isArray(targetEntry.parts)) targetEntry.parts = [];
+      var knownPartKeys = {};
+      for (var knownIndex = 0; knownIndex < targetEntry.parts.length; knownIndex++) {
+        var knownPart = targetEntry.parts[knownIndex];
+        if (!knownPart) continue;
+        if (knownPart.partId) knownPartKeys[knownPart.partId] = true;
+        if (knownPart.url) knownPartKeys[knownPart.url] = true;
+      }
+      for (var legacyPartIndex = 0; legacyPartIndex < legacyEntry.parts.length; legacyPartIndex++) {
+        var legacyPart = legacyEntry.parts[legacyPartIndex];
+        if (!legacyPart) continue;
+        if ((legacyPart.partId && knownPartKeys[legacyPart.partId]) ||
+            (legacyPart.url && knownPartKeys[legacyPart.url])) continue;
+        targetEntry.parts.push(legacyPart);
+        if (legacyPart.partId) knownPartKeys[legacyPart.partId] = true;
+        if (legacyPart.url) knownPartKeys[legacyPart.url] = true;
+      }
+    }
+    saveReferenceDocumentToCms(targetEntry, function() { renderMainDocumentsList(); });
+  }
 }
 
 /** Stored galleries of a reference entry, cleaned for the CMS object.
@@ -26374,9 +26687,20 @@ function studioStoredImagesFor(docUrl) {
   return Array.isArray(storedList) ? storedList : [];
 }
 
-/** Create or update the object that holds one reference document */
-function saveReferenceDocumentToCms(referenceEntry, onDone) {
-  if (!canUseReferenceStore() || !referenceEntry || !referenceEntry.url) { if (onDone) onDone(null); return; }
+/* ── Serialized reference-document saves ──
+   The reference object is ONE CMS document holding every part and its
+   pictures. Two updates sent at the same time (the picture gallery and the
+   generated content, or two debounced gallery writes) make the CMS reject the
+   later one with a version CONFLICT and retry the whole payload. Every update
+   therefore goes through this queue: one request in flight, and a save that
+   arrives meanwhile is coalesced into the next update, which serializes the
+   latest state of the entry. */
+var referenceDocumentSaveQueue = [];
+var referenceDocumentSaveInFlight = false;
+var referenceDocumentSaveInFlightEntry = null;
+var REFERENCE_DOCUMENT_SAVE_MAX_RETRIES = 2;
+
+function buildReferenceDocumentJson(referenceEntry) {
   // Generated content stored by an older build may still hold inline base64:
   // strip it here too so no update can write the bytes back.
   var storedGeneratedHtml = referenceEntry.generatedHtml || '';
@@ -26388,7 +26712,7 @@ function saveReferenceDocumentToCms(referenceEntry, onDone) {
     console.warn('[REF:LIBRARY] ' + sanitizedGenerated.droppedImages + ' inline picture(s) removed before storing ' +
       (referenceEntry.name || 'reference document'));
   }
-  var referenceJson = JSON.stringify({
+  return JSON.stringify({
     libraryId: referenceEntry.id || '',
     name: referenceEntry.name || 'Reference document',
     url: referenceEntry.url,
@@ -26403,31 +26727,101 @@ function saveReferenceDocumentToCms(referenceEntry, onDone) {
     pendingSplitPlan: referenceEntry.pendingSplitPlan || null,
     documentImages: cleanReferenceDocumentImagesForSave(referenceEntry)
   });
-  if (referenceEntry.objectId) {
-    tool.requestObjects('update', {
-      mainObjectType: REFERENCE_DOC_TYPE,
-      objectId: referenceEntry.objectId,
-      name: referenceEntry.name || 'Reference document',
-      productData: { data_categoriesBased: { referenceJson: referenceJson } }
-    }, function(updateError) {
-      if (updateError) console.warn('[REF:LIBRARY] reference document update failed:', updateError);
-      if (onDone) onDone(updateError ? null : referenceEntry);
-    });
-    return;
-  }
-  tool.requestObjects('create', {
-    mainObjectType: REFERENCE_DOC_TYPE,
-    name: referenceEntry.name || 'Reference document',
-    productData: { data_categoriesBased: { referenceJson: referenceJson } }
-  }, function(createError, createResult) {
-    if (createError) {
-      console.warn('[REF:LIBRARY] reference document create failed:', createError);
-      if (onDone) onDone(null);
+}
+
+function queueReferenceDocumentSave(referenceEntry, onDone) {
+  var saveCallback = (typeof onDone === 'function') ? onDone : function() {};
+  for (var queuedIndex = 0; queuedIndex < referenceDocumentSaveQueue.length; queuedIndex++) {
+    var queuedJob = referenceDocumentSaveQueue[queuedIndex];
+    if (queuedJob.referenceEntry === referenceEntry ||
+        (referenceEntry.objectId && queuedJob.referenceEntry.objectId &&
+         queuedJob.referenceEntry.objectId === referenceEntry.objectId)) {
+      queuedJob.referenceEntry = referenceEntry;
+      queuedJob.callbacks.push(saveCallback);
       return;
     }
-    referenceEntry.objectId = (createResult && createResult.object) ? createResult.object.id : '';
-    if (onDone) onDone(referenceEntry);
-  });
+  }
+  referenceDocumentSaveQueue.push({ referenceEntry: referenceEntry, callbacks: [saveCallback] });
+  processNextReferenceDocumentSave();
+}
+
+function processNextReferenceDocumentSave() {
+  if (referenceDocumentSaveInFlight) return;
+  if (!referenceDocumentSaveQueue.length) return;
+  var saveJob = referenceDocumentSaveQueue.shift();
+  if (!saveJob.attempts) saveJob.attempts = 0;
+  referenceDocumentSaveInFlight = true;
+  referenceDocumentSaveInFlightEntry = saveJob.referenceEntry;
+  function finishSaveJob(savedEntry) {
+    referenceDocumentSaveInFlight = false;
+    referenceDocumentSaveInFlightEntry = null;
+    for (var callbackIndex = 0; callbackIndex < saveJob.callbacks.length; callbackIndex++) {
+      try { saveJob.callbacks[callbackIndex](savedEntry); }
+      catch (saveCallbackError) { console.warn('[REF:LIBRARY] save callback failed:', saveCallbackError); }
+    }
+    processNextReferenceDocumentSave();
+  }
+  function updateFailed(updateError) {
+    saveJob.attempts++;
+    if (saveJob.attempts <= REFERENCE_DOCUMENT_SAVE_MAX_RETRIES) {
+      console.warn('[REF:LIBRARY] reference document save failed, retrying (' + saveJob.attempts + '): ' +
+        describeToolError(updateError, 'unknown error'));
+      setTimeout(function() {
+        referenceDocumentSaveInFlightEntry = saveJob.referenceEntry;
+        sendSaveJob();
+      }, 700 * saveJob.attempts);
+      return;
+    }
+    console.warn('[REF:LIBRARY] reference document update failed after ' + saveJob.attempts +
+      ' attempt(s):', updateError);
+    finishSaveJob(null);
+  }
+  function sendSaveJob() {
+    var referenceEntry = saveJob.referenceEntry;
+    var referenceJson = buildReferenceDocumentJson(referenceEntry);
+    if (referenceEntry.objectId) {
+      tool.requestObjects('update', {
+        mainObjectType: REFERENCE_DOC_TYPE,
+        objectId: referenceEntry.objectId,
+        name: referenceEntry.name || 'Reference document',
+        productData: { data_categoriesBased: { referenceJson: referenceJson } }
+      }, function(updateError) {
+        if (updateError) { updateFailed(updateError); return; }
+        finishSaveJob(referenceEntry);
+      });
+      return;
+    }
+    tool.requestObjects('create', {
+      mainObjectType: REFERENCE_DOC_TYPE,
+      name: referenceEntry.name || 'Reference document',
+      productData: { data_categoriesBased: { referenceJson: referenceJson } }
+    }, function(createError, createResult) {
+      if (createError) {
+        console.warn('[REF:LIBRARY] reference document create failed:', createError);
+        finishSaveJob(null);
+        return;
+      }
+      referenceEntry.objectId = (createResult && createResult.object) ? createResult.object.id : '';
+      finishSaveJob(referenceEntry);
+    });
+  }
+  sendSaveJob();
+}
+
+/** Create or update the object that holds one reference document */
+function saveReferenceDocumentToCms(referenceEntry, onDone) {
+  if (!canUseReferenceStore() || !referenceEntry || !referenceEntry.url) { if (onDone) onDone(null); return; }
+  queueReferenceDocumentSave(referenceEntry, onDone);
+}
+
+/** Drop a pending debounced gallery save for this entry: the caller is about
+ *  to save the same entry, so one combined update writes both changes. */
+function cancelPendingReferenceImagesSaveFor(referenceEntry) {
+  if (!pendingReferenceImagesEntry) return;
+  if (pendingReferenceImagesEntry !== referenceEntry) { flushPendingReferenceImagesSave(); return; }
+  if (pendingReferenceImagesSaveTimer) clearTimeout(pendingReferenceImagesSaveTimer);
+  pendingReferenceImagesSaveTimer = null;
+  pendingReferenceImagesEntry = null;
 }
 
 /** Store the content generated from one reference document (never the curriculum).
@@ -26463,6 +26857,7 @@ function saveGeneratedContentForReferenceDocument(documentUrl, generatedHtml, so
       referenceEntry.generatedDroppedImages = sanitized.droppedImages;
     }
     if (referenceLibraryStoreReady) {
+      cancelPendingReferenceImagesSaveFor(referenceEntry);
       saveReferenceDocumentToCms(referenceEntry, function(savedEntry) {
         if (typeof onDone === 'function') onDone(!!savedEntry);
       });
@@ -26580,9 +26975,14 @@ function referenceLibraryGeneratedContext(maxCharacters, lessonReferenceDocs) {
 
 /** After the curriculum is shown: load the library and move legacy value entries in */
 function syncReferenceLibraryAfterLoad() {
+  if (referenceLibraryHasLiveChanges()) {
+    setTimeout(syncReferenceLibraryAfterLoad, 1500);
+    return;
+  }
   var legacyDocuments = mainDocuments.slice();
   loadReferenceLibrary(function(storeReady) {
     if (!storeReady) { renderMainDocumentsList(); return; }
+    preserveLegacyReferencePendingPlans(legacyDocuments);
     var pendingDocuments = [];
     for (var legacyIndex = 0; legacyIndex < legacyDocuments.length; legacyIndex++) {
       if (!isReferenceLibraryUrl(legacyDocuments[legacyIndex].url)) pendingDocuments.push(legacyDocuments[legacyIndex]);
@@ -26818,6 +27218,9 @@ function startReferencePartSourceGeneration(documentEntry, partEntries) {
     currentPartName: '',
     results: { generated: 0, failed: 0, imagesGenerated: 0, imageFailures: 0 },
     failures: [],
+    visionBlockedCode: '',
+    imageEditBlockedCode: '',
+    imageEditBlockedMessage: '',
     startedAt: Date.now(),
     summaryText: ''
   };
@@ -26965,11 +27368,14 @@ function finishPartSourceGeneration(reason) {
   var failureText = sourceGenerationRun.failures.length
     ? ' · ' + sourceGenerationRun.failures.length + ' failed: ' + sourceGenerationRun.failures[0]
     : '';
+  var imageBlockedText = sourceGenerationRun.imageEditBlockedCode
+    ? ' · picture AI stopped (' + (sourceGenerationRun.imageEditBlockedMessage || sourceGenerationRun.imageEditBlockedCode) + '); REF pictures kept'
+    : '';
   sourceGenerationRun.summaryText = result.generated + ' generated · ' + result.failed + ' failed · ' +
     'source readiness ' + readiness.percent + '% (' + readiness.generatedCount + ' of ' + readiness.partCount +
     ' part(s) ready)' + (readiness.pictureCount ? ' · 🖼 ' + readiness.pictureCount + ' picture(s)' : '') +
     (result.imagesGenerated ? ' · ✅ ' + result.imagesGenerated + ' OURS generated' : '') +
-    (result.imageFailures ? ' · ' + result.imageFailures + ' REF picture(s) kept' : '') + failureText;
+    (result.imageFailures ? ' · ' + result.imageFailures + ' REF picture(s) kept' : '') + imageBlockedText + failureText;
   partSourceGenerationUpdatePanel();
   if (documentEntry) {
     renderReferenceSplitterParts(documentEntry);
@@ -27954,7 +28360,7 @@ function uploadMainDocument() {
   }
   tool.requestUpload('.pdf,application/pdf', function(uploadError, uploadedFile) {
     if (uploadError || !uploadedFile || !uploadedFile.url) {
-      tool.notify('Upload failed: ' + (uploadError || 'unknown error'), 'error');
+      tool.notify('Upload failed: ' + describeToolError(uploadError, 'unknown error'), 'error');
       return;
     }
     addMainDocumentEntry(
@@ -27975,12 +28381,41 @@ function addMainDocumentByUrl() {
   addMainDocumentEntry(referenceDocumentNameFromFile(typedUrl, 'Reference document'), typedUrl, 0);
 }
 
+/** Drop a pending debounced gallery save for this reference document. */
+function cancelPendingReferenceImagesSaveForDocument(referenceEntry) {
+  if (!referenceEntry || !pendingReferenceImagesEntry) return;
+  var sameDocument = pendingReferenceImagesEntry === referenceEntry ||
+    (referenceEntry.objectId && pendingReferenceImagesEntry.objectId === referenceEntry.objectId) ||
+    (referenceEntry.url && pendingReferenceImagesEntry.url === referenceEntry.url);
+  if (!sameDocument) return;
+  if (pendingReferenceImagesSaveTimer) clearTimeout(pendingReferenceImagesSaveTimer);
+  pendingReferenceImagesSaveTimer = null;
+  pendingReferenceImagesEntry = null;
+}
+
 /** Delete the old split state of ONE document so Auto-split can run from a
  *  clean page list. Unused part PDFs are deleted; part PDFs already used by a
  *  lesson are kept so existing lesson references never break. */
 function resetReferenceSplitState(documentId) {
   var documentEntry = findMainDocumentById(documentId);
-  if (!documentEntry) return;
+  if (!documentEntry) {
+    tool.notify('Reference document not found. Reopen the Reference tab and try again.', 'warning');
+    return;
+  }
+  if (referenceSplitterBusy) {
+    tool.notify('Wait for the current split to finish before resetting.', 'warning');
+    return;
+  }
+  if (autoSplitRun && autoSplitRun.active && autoSplitRun.busy &&
+      autoSplitRun.currentDocument && autoSplitRun.currentDocument.id === documentEntry.id) {
+    tool.notify('Wait for the current auto-split upload to finish before resetting.', 'warning');
+    return;
+  }
+  if (partSourceGenerationRun && partSourceGenerationRun.active &&
+      partSourceGenerationRun.documentId === documentEntry.id) {
+    tool.notify('Stop the part source generation before resetting the split.', 'warning');
+    return;
+  }
   var oldParts = documentEntry.parts || [];
   var ignoredPageCount = (documentEntry.ignoredPages || []).length;
   if (!oldParts.length && !documentEntry.pendingSplitPlan && !ignoredPageCount) {
@@ -28011,61 +28446,78 @@ function resetReferenceSplitState(documentId) {
     confirmText += ' ' + usedPartFileCount + ' part PDF(s) already used by lessons are kept so those lessons still work.';
   }
   sandboxConfirm(confirmText, function() {
-    if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument &&
-        autoSplitRun.currentDocument.id === documentEntry.id) {
-      autoSplitFinishRun('stopped');
-    }
-    for (var clearIndex = 0; clearIndex < oldParts.length; clearIndex++) {
-      if (oldParts[clearIndex] && oldParts[clearIndex].partId) delete referenceSplitterSelectedPartIds[oldParts[clearIndex].partId];
-    }
-    delete createLessonsOwnedNamePlans[documentEntry.id];
-    if (createLessonsPanelDocumentId === documentEntry.id) {
-      createLessonsNamingToken++;
-      createLessonsNamingBusy = false;
-    }
     var previousParts = documentEntry.parts;
     var previousPendingPlan = documentEntry.pendingSplitPlan;
     var previousIgnoredPages = documentEntry.ignoredPages;
     var splitterWasOpenForDocument = referenceSplitterDocumentId === documentEntry.id;
     var previousSplitterIgnoredPages = splitterWasOpenForDocument ? referenceIgnoredPages : null;
-    documentEntry.parts = [];
-    documentEntry.pendingSplitPlan = null;
-    documentEntry.ignoredPages = [];
-    if (splitterWasOpenForDocument) referenceIgnoredPages = {};
-    saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
-      if (!savedEntry) {
-        documentEntry.parts = previousParts;
-        documentEntry.pendingSplitPlan = previousPendingPlan;
-        documentEntry.ignoredPages = previousIgnoredPages;
-        if (splitterWasOpenForDocument) referenceIgnoredPages = previousSplitterIgnoredPages;
-        renderMainDocumentsList();
-        if (splitterWasOpenForDocument) {
-          renderReferenceSplitterParts(documentEntry);
-          renderReferencePageGrid(documentEntry);
-        }
-        tool.notify('The split reset could not be saved. The old split data is kept.', 'warning');
-        return;
-      }
+    function restorePreviousSplitState() {
+      documentEntry.parts = previousParts;
+      documentEntry.pendingSplitPlan = previousPendingPlan;
+      documentEntry.ignoredPages = previousIgnoredPages;
+      if (splitterWasOpenForDocument) referenceIgnoredPages = previousSplitterIgnoredPages;
       renderMainDocumentsList();
-      if (!autoSplitRun || !autoSplitRun.active) {
-        autoSplitClearReviewPanels();
-        autoSplitReviewFilter = 'all';
-        var singleDocumentLog = el('ref-split-auto-log');
-        if (singleDocumentLog) singleDocumentLog.textContent = 'No run yet.';
+      if (splitterWasOpenForDocument) {
+        renderReferenceSplitterParts(documentEntry);
+        renderReferencePageGrid(documentEntry);
       }
-      if (referenceSplitterDocumentId === documentEntry.id) openReferenceSplitter(documentEntry.id);
-      if (!unusedPartFiles.length) {
-        tool.notify('Split data reset. Run Auto-split or Process to split this document again.', 'success');
-        return;
+    }
+    try {
+      autoSplitCancelPendingPlanSave();
+      cancelPendingReferenceImagesSaveForDocument(documentEntry);
+      if (autoSplitRun && autoSplitRun.active && autoSplitRun.currentDocument &&
+          autoSplitRun.currentDocument.id === documentEntry.id) {
+        autoSplitFinishRun('stopped');
       }
-      deleteStorageFiles(unusedPartFiles, 'split results reset', function(deleteSummary) {
-        if (deleteSummary.queued) {
-          tool.notify('Split data reset. Some old part files could not be deleted and were queued for cleanup.', 'warning');
+      for (var clearIndex = 0; clearIndex < oldParts.length; clearIndex++) {
+        if (oldParts[clearIndex] && oldParts[clearIndex].partId) delete referenceSplitterSelectedPartIds[oldParts[clearIndex].partId];
+      }
+      delete createLessonsOwnedNamePlans[documentEntry.id];
+      if (createLessonsPanelDocumentId === documentEntry.id) {
+        createLessonsNamingToken++;
+        createLessonsNamingBusy = false;
+      }
+      documentEntry.parts = [];
+      documentEntry.pendingSplitPlan = null;
+      documentEntry.ignoredPages = [];
+      if (splitterWasOpenForDocument) referenceIgnoredPages = {};
+      saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
+        if (!savedEntry) {
+          restorePreviousSplitState();
+          tool.notify('The split reset could not be saved. The old split data is kept.', 'warning');
           return;
         }
-        tool.notify('Split data reset and old unused part files deleted. Run Auto-split or Process again.', 'success');
+        try {
+          renderMainDocumentsList();
+          if (!autoSplitRun || !autoSplitRun.active) {
+            autoSplitClearReviewPanels();
+            autoSplitReviewFilter = 'all';
+            var singleDocumentLog = el('ref-split-auto-log');
+            if (singleDocumentLog) singleDocumentLog.textContent = 'No run yet.';
+          }
+          if (referenceSplitterDocumentId === documentEntry.id) openReferenceSplitter(documentEntry.id);
+          if (!unusedPartFiles.length) {
+            tool.notify('Split data reset. Run Auto-split or Process to split this document again.', 'success');
+            return;
+          }
+          deleteStorageFiles(unusedPartFiles, 'split results reset', function(deleteSummary) {
+            if (deleteSummary.queued) {
+              tool.notify('Split data reset. Some old part files could not be deleted and were queued for cleanup.', 'warning');
+              return;
+            }
+            tool.notify('Split data reset and old unused part files deleted. Run Auto-split or Process again.', 'success');
+          });
+        } catch (resetRefreshError) {
+          console.warn('[REF:RESET] post-reset refresh failed:', resetRefreshError);
+          tool.notify('Split data was reset, but the screen could not refresh: ' +
+            describeToolError(resetRefreshError, 'unknown error'), 'warning');
+        }
       });
-    });
+    } catch (resetError) {
+      restorePreviousSplitState();
+      console.warn('[REF:RESET] reset failed:', resetError);
+      tool.notify('The split could not be reset: ' + describeToolError(resetError, 'unknown error'), 'error');
+    }
   }, 'Yes, Reset');
 }
 
@@ -28696,6 +29148,48 @@ function copySplitGroupMetadata(sourceRange, targetEntry) {
   return targetEntry;
 }
 
+/** Turn any thrown or API error value into readable text. API bridges and
+ *  libraries sometimes hand back an object (message/code/error) instead of a
+ *  string; concatenating that used to show "[object Object]" in the UI. */
+function describeToolError(errorValue, fallbackText, depth) {
+  var fallback = fallbackText || 'Unknown error.';
+  var safeDepth = depth || 0;
+  if (safeDepth > 3) return fallback;
+  if (errorValue === null || errorValue === undefined || errorValue === '') return fallback;
+  var errorText = '';
+  if (typeof errorValue === 'string') errorText = errorValue;
+  else if (typeof errorValue === 'number' || typeof errorValue === 'boolean') errorText = String(errorValue);
+  else if (typeof errorValue === 'object') {
+    var candidateKeys = ['message', 'error_description', 'errorDescription', 'error', 'reason', 'detail', 'details', 'description', 'msg', 'code'];
+    for (var keyIndex = 0; keyIndex < candidateKeys.length; keyIndex++) {
+      var candidateValue = errorValue[candidateKeys[keyIndex]];
+      if (candidateValue === null || candidateValue === undefined || candidateValue === '') continue;
+      if (typeof candidateValue === 'string') { errorText = candidateValue; break; }
+      if (typeof candidateValue === 'object') {
+        var nestedText = describeToolError(candidateValue, '', safeDepth + 1);
+        if (nestedText) { errorText = nestedText; break; }
+      }
+    }
+    if (!errorText) {
+      try {
+        var jsonText = JSON.stringify(errorValue);
+        if (jsonText && jsonText !== '{}' && jsonText !== '[]') errorText = jsonText;
+      } catch (jsonError) { errorText = ''; }
+    }
+    if (!errorText && typeof errorValue.toString === 'function' && errorValue.toString !== Object.prototype.toString) {
+      try { errorText = String(errorValue); } catch (toStringError) { errorText = ''; }
+    }
+  }
+  if (!errorText || errorText === '[object Object]') errorText = fallback;
+  errorText = String(errorText).replace(/\s+/g, ' ').trim();
+  if (errorValue && typeof errorValue === 'object' && typeof errorValue.code === 'string' && errorValue.code.trim() &&
+      errorText.indexOf(errorValue.code.trim()) === -1) {
+    errorText += ' (' + errorValue.code.trim() + ')';
+  }
+  if (errorText.length > 600) errorText = errorText.substring(0, 597) + '...';
+  return errorText || fallback;
+}
+
 function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
   function splitWithDocumentBytes(documentBytes) {
     var splitResults = [];
@@ -28706,10 +29200,8 @@ function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
       rangeIndex++;
       splitLibraryPageRange(documentBytes, pageRange.first, pageRange.last, function(rangeError, splitResult) {
         if (rangeError || !splitResult) {
-          // A sentence-long reason must not be wrapped in brackets: it reads as
-          // a real explanation, not as an error code.
           onDone('Pages ' + pageRange.first + '-' + pageRange.last + ' could not be copied. ' +
-            (rangeError || 'Unknown error.'), null);
+            describeToolError(rangeError, 'Unknown error.'), null);
           return;
         }
         var splitResultEntry = { first: splitResult.firstPage, last: splitResult.lastPage, bytes: splitResult.bytes };
@@ -28721,7 +29213,8 @@ function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
     splitNextRange();
   }
   function splitWithToolkitUrl(failureText) {
-    if (!pdfToolkitAvailable()) { onDone(failureText, null); return; }
+    var readFailureText = describeToolError(failureText, 'The document could not be read.');
+    if (!pdfToolkitAvailable()) { onDone(readFailureText, null); return; }
     try {
       tool.pdf.split({ url: referenceEntry.url }, pageRanges, function(splitError, splitParts) {
         if (!splitError && splitParts && splitParts.length) {
@@ -28744,11 +29237,11 @@ function splitReferenceDocumentRanges(referenceEntry, pageRanges, onDone) {
           }
           if (toolkitResults.length) { onDone(null, toolkitResults); return; }
         }
-        onDone(failureText, null);
+        onDone(readFailureText, null);
       });
     } catch (splitThrow) {
       console.warn('[REF:SPLIT] toolkit split threw:', splitThrow);
-      onDone(failureText, null);
+      onDone(readFailureText, null);
     }
   }
   loadReferenceDocumentBytes(referenceEntry, null, function(fetchError, documentBytes, documentMeta) {
@@ -28773,7 +29266,18 @@ function uploadSplitReferencePart(referenceEntry, splitResult, onDone) {
     contentType: 'application/pdf'
   }, function(uploadError, uploadResult) {
     if (uploadError || !uploadResult || !uploadResult.url) {
-      onDone('Upload failed: ' + (uploadError || 'no URL returned'), null);
+      var uploadErrorText = describeToolError(uploadError, uploadResult ? 'the upload returned no URL' : 'no URL returned');
+      if (!uploadError && uploadResult && !uploadResult.url) {
+        uploadErrorText = describeToolError(uploadResult.error || uploadResult.message, 'the upload returned no URL');
+      }
+      var partSizeText = formatFileSize(splitResult.bytes.length);
+      console.warn('[REF:SPLIT] upload failed for pages ' + splitResult.first + '-' + splitResult.last +
+        ' (' + partSizeText + '):', uploadError, uploadResult);
+      if (/too[ _-]?large|larger|payload|file size|max(?:imum)? size|limit|413|exceed|quota/i.test(uploadErrorText)) {
+        uploadErrorText += ' If the part PDF is over the CMS upload limit, split pages ' + splitResult.first + '-' + splitResult.last +
+          ' into smaller ranges.';
+      }
+      onDone('Upload failed for pages ' + splitResult.first + '-' + splitResult.last + ' (part size ' + partSizeText + '): ' + uploadErrorText, null);
       return;
     }
     var newPart = normalizeReferencePart({
@@ -28867,7 +29371,7 @@ function splitAndUploadReferenceParts(documentEntry, pageRanges, onProgress, onD
     setTimeout(function() {
       splitReferenceDocumentRanges(documentEntry, [pageRange], function(splitError, splitResults) {
         if (splitError || !splitResults || !splitResults.length) {
-          uploadProblems.push(splitError || ('Pages ' + pageRange.first + '-' + pageRange.last + ' could not be copied.'));
+          uploadProblems.push(describeToolError(splitError, 'Pages ' + pageRange.first + '-' + pageRange.last + ' could not be copied.'));
           setTimeout(processNextRange, 0);
           return;
         }
@@ -28881,7 +29385,7 @@ function splitAndUploadReferenceParts(documentEntry, pageRanges, onProgress, onD
         });
         uploadSplitReferencePart(documentEntry, splitResult, function(uploadError, uploadedPart) {
           if (uploadError || !uploadedPart) {
-            uploadProblems.push(uploadError || 'upload failed');
+            uploadProblems.push(describeToolError(uploadError, 'Upload failed for pages ' + splitResult.first + '-' + splitResult.last + '.'));
           } else {
             uploadedParts.push(uploadedPart);
             if (typeof onPartUploaded === 'function') {
@@ -28918,7 +29422,7 @@ function startReferenceSplit(documentEntry, pageRanges, onUploaded) {
   }, function(splitError, uploadedParts, uploadProblems) {
     referenceSplitterBusy = false;
     if (splitError || !uploadedParts.length) {
-      setReferenceSplitterStatus('❌ ' + (splitError || uploadProblems[0] || 'The parts could not be uploaded.'), 'error');
+      setReferenceSplitterStatus('❌ ' + describeToolError(splitError || uploadProblems[0], 'The parts could not be uploaded.'), 'error');
       return;
     }
     appendUploadedPartsToReferenceEntry(documentEntry, uploadedParts);
@@ -28928,12 +29432,17 @@ function startReferenceSplit(documentEntry, pageRanges, onUploaded) {
       renderMainDocumentsList();
       syncReferenceSplitterRangeInputs(documentEntry);
       var doneText = '✅ ' + uploadedParts.length + ' part(s) uploaded to CMS storage.';
-      if (uploadProblems.length) doneText += ' ' + uploadProblems.length + ' part(s) failed: ' + uploadProblems[0];
+      if (uploadProblems.length) doneText += ' ' + uploadProblems.length + ' part(s) failed: ' + describeToolError(uploadProblems[0], 'upload failed');
       setReferenceSplitterStatus(doneText, uploadProblems.length ? 'warn' : 'ok');
       tool.notify(uploadedParts.length + ' reference part(s) ready. Tick them and send them to lessons.', 'success');
       setReferenceSplitStep('parts');
       if (onUploaded) onUploaded(uploadedParts);
     });
+  }, function(uploadedPart) {
+    // Persist each part while the batch is running so an interrupted split
+    // never loses an uploaded file from the document's parts list.
+    appendUploadedPartsToReferenceEntry(documentEntry, [uploadedPart]);
+    saveReferenceEntryAfterChange(documentEntry);
   });
 }
 
@@ -29656,6 +30165,7 @@ function autoSplitSerializePendingPlan(plan, rules) {
     rulesSnapshot: JSON.parse(JSON.stringify(rules || {})),
     parts: savedParts,
     ignoredPages: plan.ignoredPages || [],
+    notLessonRemovals: JSON.parse(JSON.stringify(plan.notLessonRemovals || [])),
     warnings: plan.warnings || [],
     chapters: plan.chapters || [],
     reviewRequired: plan.reviewRequired !== false,
@@ -29665,9 +30175,45 @@ function autoSplitSerializePendingPlan(plan, rules) {
   };
 }
 
+/** Normalize saved "Not a lesson" removal records so older plans and editable
+ *  CMS data always produce restorable entries with numeric page ranges. */
+function autoSplitNormalizeNotLessonRemovals(rawRemovals) {
+  var normalizedRemovals = [];
+  if (!Array.isArray(rawRemovals)) return normalizedRemovals;
+  for (var removalIndex = 0; removalIndex < rawRemovals.length; removalIndex++) {
+    var rawRemoval = rawRemovals[removalIndex];
+    if (!rawRemoval || typeof rawRemoval !== 'object' ||
+        !rawRemoval.removedPart || typeof rawRemoval.removedPart !== 'object') continue;
+    var removedPart = JSON.parse(JSON.stringify(rawRemoval.removedPart));
+    var firstPage = parseInt(removedPart.first !== undefined ? removedPart.first : rawRemoval.first, 10) || 0;
+    var lastPage = parseInt(removedPart.last !== undefined ? removedPart.last : rawRemoval.last, 10) || 0;
+    if (!firstPage || !lastPage || lastPage < firstPage) continue;
+    removedPart.first = firstPage;
+    removedPart.last = lastPage;
+    removedPart.pageCount = parseInt(removedPart.pageCount, 10) || (lastPage - firstPage + 1);
+    removedPart.approved = false;
+    removedPart.createdPartId = '';
+    removedPart.createdPartName = '';
+    normalizedRemovals.push({
+      removalId: String(rawRemoval.removalId || ('not-lesson-' + removalIndex + '-' + firstPage + '-' + lastPage)),
+      removedPart: removedPart,
+      first: firstPage,
+      last: lastPage,
+      pageCount: removedPart.pageCount,
+      partTitle: String(rawRemoval.partTitle || removedPart.title || removedPart.lessonTitle || ''),
+      priorIgnoredPages: Array.isArray(rawRemoval.priorIgnoredPages) ? rawRemoval.priorIgnoredPages.slice() : [],
+      clearedSplitGroupPeers: Array.isArray(rawRemoval.clearedSplitGroupPeers) ? rawRemoval.clearedSplitGroupPeers.slice() : [],
+      removedAt: String(rawRemoval.removedAt || '')
+    });
+  }
+  return normalizedRemovals;
+}
+
 /** Rebuild a reviewable plan from the saved CMS object. */
 function autoSplitRestorePlanFromStore(storedPlan, documentEntry) {
-  if (!storedPlan || !Array.isArray(storedPlan.parts) || !storedPlan.parts.length) return null;
+  if (!storedPlan || !Array.isArray(storedPlan.parts)) return null;
+  var storedNotLessonRemovals = autoSplitNormalizeNotLessonRemovals(storedPlan.notLessonRemovals);
+  if (!storedPlan.parts.length && !storedNotLessonRemovals.length) return null;
   var existingPartIds = {};
   var entryParts = documentEntry.parts || [];
   for (var existingIndex = 0; existingIndex < entryParts.length; existingIndex++) {
@@ -29727,6 +30273,7 @@ function autoSplitRestorePlanFromStore(storedPlan, documentEntry) {
     pageCount: parseInt(storedPlan.pageCount, 10) || parseInt(documentEntry.pageCount, 10) || 0,
     parts: restoredParts,
     ignoredPages: Array.isArray(storedPlan.ignoredPages) ? storedPlan.ignoredPages : [],
+    notLessonRemovals: storedNotLessonRemovals,
     warnings: Array.isArray(storedPlan.warnings) ? storedPlan.warnings.slice() : [],
     chapters: Array.isArray(storedPlan.chapters) ? storedPlan.chapters.slice() : [],
     reviewRequired: storedPlan.reviewRequired !== false,
@@ -29749,17 +30296,36 @@ function autoSplitPendingPlanPartCount(documentEntry) {
 }
 
 var autoSplitPendingPlanSaveTimer = 0;
+var autoSplitPlanSaveWarningShown = false;
+
+function autoSplitCancelPendingPlanSave() {
+  if (autoSplitPendingPlanSaveTimer) {
+    clearTimeout(autoSplitPendingPlanSaveTimer);
+    autoSplitPendingPlanSaveTimer = 0;
+  }
+}
 
 function autoSplitPersistCurrentPlan(documentEntry, plan, onDone) {
-  if (!documentEntry || !plan || !plan.parts || !plan.parts.length) {
+  autoSplitCancelPendingPlanSave();
+  var hasRestorableNotLessonParts = !!(plan && Array.isArray(plan.notLessonRemovals) && plan.notLessonRemovals.length);
+  if (!documentEntry || !plan || !Array.isArray(plan.parts) ||
+      (!plan.parts.length && !hasRestorableNotLessonParts)) {
     autoSplitClearPendingPlan(documentEntry, onDone);
     return;
   }
   var planRules = (autoSplitRun && autoSplitRun.rules) ? autoSplitRun.rules : resolveAutoSplitRules();
   documentEntry.pendingSplitPlan = autoSplitSerializePendingPlan(plan, planRules);
   saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
-    if (!savedEntry) autoSplitAppendRunLog('[SAVE] the pending split plan could not be saved; it remains in this tab.');
-    else autoSplitAppendRunLog('[SAVE] pending split plan saved; approval can continue after a reload.');
+    if (!savedEntry) {
+      autoSplitAppendRunLog('[SAVE] the pending split plan could not be saved; it remains in this tab.');
+      if (!autoSplitPlanSaveWarningShown) {
+        autoSplitPlanSaveWarningShown = true;
+        tool.notify('The split review could not be saved to the reference document. It stays open in this tab - do not reload until a save succeeds.', 'warning');
+      }
+    } else {
+      autoSplitPlanSaveWarningShown = false;
+      autoSplitAppendRunLog('[SAVE] pending split plan saved; approval can continue after a reload.');
+    }
     renderMainDocumentsList();
     if (typeof onDone === 'function') onDone(!!savedEntry);
   });
@@ -29767,14 +30333,20 @@ function autoSplitPersistCurrentPlan(documentEntry, plan, onDone) {
 
 function autoSplitPersistPlanDebounced(documentEntry, plan) {
   if (!documentEntry || !plan) return;
-  if (autoSplitPendingPlanSaveTimer) clearTimeout(autoSplitPendingPlanSaveTimer);
+  autoSplitCancelPendingPlanSave();
   autoSplitPendingPlanSaveTimer = setTimeout(function() {
     autoSplitPendingPlanSaveTimer = 0;
+    // A checkbox change must never save a plan after the run moved on, was
+    // reset, or the plan was replaced by a new analysis.
+    if (!autoSplitRun || !autoSplitRun.active ||
+        autoSplitRun.currentDocument !== documentEntry ||
+        autoSplitRun.currentPlan !== plan) return;
     autoSplitPersistCurrentPlan(documentEntry, plan);
   }, 300);
 }
 
 function autoSplitClearPendingPlan(documentEntry, onDone) {
+  autoSplitCancelPendingPlanSave();
   if (!documentEntry) { if (typeof onDone === 'function') onDone(false); return; }
   documentEntry.pendingSplitPlan = null;
   saveReferenceEntryAfterChange(documentEntry, function(savedEntry) {
@@ -29845,6 +30417,7 @@ function autoSplitBuildPlan(documentEntry, pageTexts, aiPageMap, lessonIndex, ru
     pageCount: pageTexts.length,
     parts: [],
     ignoredPages: [],
+    notLessonRemovals: [],
     pageInfos: [],
     warnings: [],
     logLines: [],
@@ -30514,6 +31087,7 @@ function autoSplitStartRun(queue, scope, options) {
   if (tool.isReadOnly && tool.isReadOnly()) { tool.notify('Cannot split - the form is in read-only mode.', 'warning'); return; }
   if (typeof tool.requestUploadBinary !== 'function') { tool.notify('Uploading is not enabled for this tool (allowBinaryUpload).', 'warning'); return; }
   if (!queue || !queue.length) { tool.notify('No reference document to analyze.', 'info'); return; }
+  autoSplitCancelPendingPlanSave();
   var runOptions = options || {};
   var rules = resolveAutoSplitRules();
   var singleDocument = scope === 'single';
@@ -30867,6 +31441,7 @@ function autoSplitRenderReview(plan) {
   var remainingDocuments = Math.max(0, queueTotal - documentNumber);
   var reviewBusy = !!(autoSplitRun && autoSplitRun.busy);
   var reviewFilter = autoSplitReviewFilter || 'all';
+  var notLessonRemovals = (plan && Array.isArray(plan.notLessonRemovals)) ? plan.notLessonRemovals : [];
   var pendingParts = autoSplitPendingReviewParts(plan);
   var approvedParts = [];
   for (var approvedIndex = 0; approvedIndex < plan.parts.length; approvedIndex++) {
@@ -30943,12 +31518,23 @@ function autoSplitRenderReview(plan) {
         '<header class="review-skipped-head"><strong>⏭ Skipped pages</strong><span>' + skippedPageCount + ' page(s)</span></header>';
       for (var skippedIndex = 0; skippedIndex < skippedSegments.length; skippedIndex++) {
         var skippedSegment = skippedSegments[skippedIndex];
+        var skippedRestoreHtml = '';
+        if (skippedSegment.title === 'Not a lesson') {
+          for (var skippedRemovalIndex = 0; skippedRemovalIndex < notLessonRemovals.length; skippedRemovalIndex++) {
+            var skippedRemoval = notLessonRemovals[skippedRemovalIndex];
+            if (skippedRemoval.first >= skippedSegment.first && skippedRemoval.last <= skippedSegment.last) {
+              skippedRestoreHtml += '<button type="button" class="btn btn-sm btn-outline" data-auto-split-restore-not-lesson="' + esc(skippedRemoval.removalId) + '"' +
+                (reviewBusy ? ' disabled' : '') + ' title="Put pages ' + skippedRemoval.first + '-' + skippedRemoval.last + ' back as a proposed part">↩ Restore pages ' + skippedRemoval.first + '-' + skippedRemoval.last + '</button>';
+            }
+          }
+          if (skippedRestoreHtml) skippedRestoreHtml = '<div class="review-skip-actions">' + skippedRestoreHtml + '</div>';
+        }
         skippedHtml += '<div class="review-skip-row">' +
           '<div class="review-skip-head"><strong>' + esc(skippedSegment.title) + '</strong>' +
           '<span>pages ' + skippedSegment.first + '-' + skippedSegment.last + ' · ' + skippedSegment.count + ' page(s)</span></div>' +
           '<div class="review-part-cells">' +
           autoSplitReviewPageCells(skippedSegment.first, skippedSegment.last, 'skipped', 'Skipped', skippedSegment.title) +
-          '</div></div>';
+          '</div>' + skippedRestoreHtml + '</div>';
       }
       skippedHtml += '</section>';
     }
@@ -30959,6 +31545,21 @@ function autoSplitRenderReview(plan) {
     warningHtml = '<div class="callout warn" style="margin:10px 0">' + plan.warnings.map(function(warningText) { return esc(warningText); }).join('<br>') + '</div>';
   }
   var splitErrorHtml = plan.splitError ? '<div class="callout warn" style="margin:10px 0">' + esc(plan.splitError) + '</div>' : '';
+  var notLessonUndoHtml = '';
+  if (notLessonRemovals.length) {
+    notLessonUndoHtml = '<div class="auto-split-undo-list">';
+    for (var notLessonRemovalIndex = notLessonRemovals.length - 1; notLessonRemovalIndex >= 0; notLessonRemovalIndex--) {
+      var notLessonRemoval = notLessonRemovals[notLessonRemovalIndex];
+      var notLessonRemovalLabel = 'pages ' + notLessonRemoval.first + '-' + notLessonRemoval.last +
+        (notLessonRemoval.partTitle ? ' · ' + notLessonRemoval.partTitle : '');
+      notLessonUndoHtml += '<div class="auto-split-undo-row">' +
+        '<span>🚫 Marked <strong>Not a lesson</strong>: ' + esc(notLessonRemovalLabel) + '</span>' +
+        '<button type="button" class="btn btn-sm btn-outline" data-auto-split-restore-not-lesson="' + esc(notLessonRemoval.removalId) + '"' +
+        (reviewBusy ? ' disabled' : '') + ' title="Put pages ' + notLessonRemoval.first + '-' + notLessonRemoval.last + ' back as a proposed part">↩ Restore as part</button>' +
+        '</div>';
+    }
+    notLessonUndoHtml += '</div>';
+  }
   var completeNoteHtml = '';
   if (pendingParts.length) {
     completeNoteHtml = '<div class="auto-split-complete-note">✅ <strong>Analysis complete.</strong> ' +
@@ -31034,7 +31635,7 @@ function autoSplitRenderReview(plan) {
       (plan.chapters && plan.chapters.length ? '<span class="auto-split-chip">📖 ' + plan.chapters.length + ' chapter(s)</span>' : '') +
       (autoSplitRun && autoSplitRun.rules ? '<span class="auto-split-chip">recommended ' + autoSplitRun.rules.recommendedMinPagesPerPart + '-' + autoSplitRun.rules.recommendedMaxPagesPerPart + ' pages/part</span>' : '') +
     '</div>' +
-    completeNoteHtml + uploadingNoteHtml + repairNoteHtml + continueNoteHtml + warningHtml + splitErrorHtml +
+    completeNoteHtml + uploadingNoteHtml + repairNoteHtml + continueNoteHtml + warningHtml + splitErrorHtml + notLessonUndoHtml +
     actionHtml + filterHtml + chapterHtml + skippedHtml;
 
   var filterButtons = reviewElement.querySelectorAll('[data-auto-split-filter]');
@@ -31123,9 +31724,26 @@ function autoSplitRenderReview(plan) {
       autoSplitMarkPartAsNotLesson(notLessonPartIndex);
     });
   }
+  var restoreNotLessonButtons = reviewElement.querySelectorAll('[data-auto-split-restore-not-lesson]');
+  for (var restoreNotLessonIndex = 0; restoreNotLessonIndex < restoreNotLessonButtons.length; restoreNotLessonIndex++) {
+    restoreNotLessonButtons[restoreNotLessonIndex].addEventListener('click', function(restoreNotLessonEvent) {
+      var restoreNotLessonButton = restoreNotLessonEvent.currentTarget || restoreNotLessonEvent.target;
+      autoSplitRestoreNotLessonPart(restoreNotLessonButton.getAttribute('data-auto-split-restore-not-lesson'));
+    });
+  }
 }
 
 var pageRangePreviewToken = 0;
+
+/** Prevent the page behind a fixed preview modal from scrolling. */
+function setPreviewModalScrollLock(locked) {
+  try {
+    var rootElement = document.documentElement;
+    if (!rootElement || !rootElement.classList) return;
+    if (locked) rootElement.classList.add('preview-modal-scroll-lock');
+    else rootElement.classList.remove('preview-modal-scroll-lock');
+  } catch (scrollLockError) { /* classList may be unavailable in an old host */ }
+}
 
 /** Two-pane in-app page viewer: thumbnail rail on the left, large page on the right. */
 function openDocumentRangePreview(documentEntry, firstPage, lastPage, previewTitle, sourcePdfUrl) {
@@ -31175,6 +31793,21 @@ function openDocumentRangePreview(documentEntry, firstPage, lastPage, previewTit
       '</section>' +
     '</div>',
     'sd-modal-preview-wide');
+
+  // Lock the page behind while this preview modal is open; the thumbnail rail
+  // and the page stage each own their scrollbar.
+  setPreviewModalScrollLock(true);
+  var previewOverlay = el('sd-modal-overlay');
+  if (previewOverlay && previewOverlay.addEventListener) {
+    previewOverlay.addEventListener('wheel', function(wheelEvent) {
+      var scrollZone = wheelEvent.target && wheelEvent.target.closest
+        ? wheelEvent.target.closest('.ref-page-rail, .ref-page-stage') : null;
+      if (!scrollZone) { wheelEvent.preventDefault(); return; }
+      var canScrollY = scrollZone.scrollHeight > scrollZone.clientHeight + 1;
+      var canScrollX = scrollZone.scrollWidth > scrollZone.clientWidth + 1;
+      if (!canScrollY && !canScrollX) wheelEvent.preventDefault();
+    }, { passive: false });
+  }
 
   function updateViewerStatus(messageText) {
     var statusElement = el('page-range-status');
@@ -31353,6 +31986,7 @@ function openAutoSplitPartPreview(documentEntry, part) {
 function autoSplitRenderRunError(errorText) {
   var reviewElement = el((autoSplitRun && autoSplitRun.reviewTargetId) || 'auto-split-review');
   if (!reviewElement) return;
+  errorText = describeToolError(errorText, 'The analysis stopped on an unknown error.');
   if (!autoSplitRun || autoSplitRun.active === false) return;
   var skipActionId = autoSplitReviewActionId('skip');
   var stopActionId = autoSplitReviewActionId('stop');
@@ -31475,9 +32109,55 @@ function autoSplitMergeSelectedParts() {
   tool.notify('Parts merged into one lesson. Approve it when the page range looks correct.', 'success');
 }
 
+/** Snapshot one proposed part and the ignored/split-group state around it so
+ *  a mistaken Not a lesson click can be restored exactly. */
+function autoSplitBuildNotLessonRemovalRecord(plan, partIndex) {
+  var part = plan.parts[partIndex];
+  var removedPart = JSON.parse(JSON.stringify(part));
+  var priorIgnoredPages = [];
+  var ignoredPageItems = autoSplitPageItemsFromRanges(plan.ignoredPages, 'ignored page');
+  for (var ignoredIndex = 0; ignoredIndex < ignoredPageItems.length; ignoredIndex++) {
+    var ignoredItem = ignoredPageItems[ignoredIndex];
+    if (ignoredItem.page >= part.first && ignoredItem.page <= part.last) {
+      priorIgnoredPages.push({ page: ignoredItem.page, reason: ignoredItem.reason });
+    }
+  }
+  var clearedSplitGroupPeers = [];
+  var removedSplitGroupId = part.splitGroupId || '';
+  if (removedSplitGroupId) {
+    for (var peerIndex = 0; peerIndex < plan.parts.length; peerIndex++) {
+      var peerPart = plan.parts[peerIndex];
+      if (peerIndex === partIndex || !peerPart || peerPart.splitGroupId !== removedSplitGroupId) continue;
+      clearedSplitGroupPeers.push({
+        first: peerPart.first,
+        last: peerPart.last,
+        splitGroupId: peerPart.splitGroupId || '',
+        splitGroupFirst: peerPart.splitGroupFirst || 0,
+        splitGroupLast: peerPart.splitGroupLast || 0,
+        splitGroupPageCount: peerPart.splitGroupPageCount || 0,
+        splitGroupSplitPage: peerPart.splitGroupSplitPage || 0,
+        splitGroupIndex: peerPart.splitGroupIndex || 0,
+        splitGroupCount: peerPart.splitGroupCount || 0
+      });
+    }
+  }
+  return {
+    removalId: 'not-lesson-' + genId(),
+    removedPart: removedPart,
+    first: part.first,
+    last: part.last,
+    pageCount: part.pageCount || (part.last - part.first + 1),
+    partTitle: part.title || part.lessonTitle || '',
+    priorIgnoredPages: priorIgnoredPages,
+    clearedSplitGroupPeers: clearedSplitGroupPeers,
+    removedAt: new Date().toISOString()
+  };
+}
+
 /** Reviewer action: these pages are not lesson content. Remove the proposed
  *  part and move its pages into the skipped/ignored set, so the audit does not
- *  report them as uncovered. Created parts are never changed. */
+ *  report them as uncovered. The removal record keeps the exact proposal so
+ *  the reviewer can restore it. Created parts are never changed. */
 function autoSplitMarkPartAsNotLesson(partIndex) {
   if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
   var plan = autoSplitRun.currentPlan;
@@ -31488,6 +32168,7 @@ function autoSplitMarkPartAsNotLesson(partIndex) {
     tool.notify('This part already has a file. Reset the split if its pages should not be a lesson.', 'warning');
     return;
   }
+  var removalRecord = autoSplitBuildNotLessonRemovalRecord(plan, partIndex);
   var removedFirstPage = part.first;
   var removedLastPage = part.last;
   var removedSplitGroupId = part.splitGroupId || '';
@@ -31496,6 +32177,8 @@ function autoSplitMarkPartAsNotLesson(partIndex) {
     ignoredPageItems.push({ page: pageNumber, reason: 'Not a lesson' });
   }
   plan.parts.splice(partIndex, 1);
+  plan.notLessonRemovals = Array.isArray(plan.notLessonRemovals) ? plan.notLessonRemovals : [];
+  plan.notLessonRemovals.push(removalRecord);
   for (var remainingIndex = 0; remainingIndex < plan.parts.length; remainingIndex++) {
     var remainingPart = plan.parts[remainingIndex];
     if (removedSplitGroupId && remainingPart.splitGroupId === removedSplitGroupId) {
@@ -31512,13 +32195,120 @@ function autoSplitMarkPartAsNotLesson(partIndex) {
   autoSplitRenderReview(plan);
   autoSplitPersistCurrentPlan(documentEntry, plan);
   autoSplitSetStatus('Skipped pages ' + removedFirstPage + '-' + removedLastPage +
-    ' as not lesson content. The rest of the plan is unchanged.');
+    ' as not lesson content. Use Restore as part to undo this decision.');
   autoSplitUpdateControls();
   if (splitAuditRun && splitAuditRun.report) {
     splitAuditSetStatus('Plan changed. Run the audit again to check the updated plan.');
   }
   tool.notify('Pages ' + removedFirstPage + '-' + removedLastPage +
-    ' are now skipped as not lesson content.', 'success');
+    ' are now skipped as not lesson content. Use Restore as part to undo.', 'success');
+}
+
+/** Reviewer action: put a mistakenly skipped proposal back into the plan.
+ *  The saved snapshot restores the exact proposal, inserts it in page order,
+ *  and removes only the "Not a lesson" markers added for its pages. */
+function autoSplitRestoreNotLessonPart(removalId) {
+  if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  var plan = autoSplitRun.currentPlan;
+  var documentEntry = autoSplitRun.currentDocument;
+  var notLessonRemovals = Array.isArray(plan.notLessonRemovals) ? plan.notLessonRemovals : [];
+  var removalIndex = -1;
+  for (var lookupIndex = 0; lookupIndex < notLessonRemovals.length; lookupIndex++) {
+    if (notLessonRemovals[lookupIndex].removalId === removalId) { removalIndex = lookupIndex; break; }
+  }
+  if (removalIndex === -1) {
+    tool.notify('This "Not a lesson" decision is no longer available to restore.', 'warning');
+    return;
+  }
+  var removalRecord = notLessonRemovals[removalIndex];
+  var restoredPart = JSON.parse(JSON.stringify(removalRecord.removedPart || {}));
+  var firstPage = parseInt(restoredPart.first, 10) || parseInt(removalRecord.first, 10) || 0;
+  var lastPage = parseInt(restoredPart.last, 10) || parseInt(removalRecord.last, 10) || 0;
+  if (!firstPage || !lastPage || lastPage < firstPage) {
+    tool.notify('The saved "Not a lesson" range is invalid and cannot be restored.', 'warning');
+    return;
+  }
+  for (var overlapIndex = 0; overlapIndex < plan.parts.length; overlapIndex++) {
+    var existingPart = plan.parts[overlapIndex];
+    if (!existingPart) continue;
+    if (existingPart.first <= lastPage && existingPart.last >= firstPage) {
+      tool.notify('Pages ' + firstPage + '-' + lastPage + ' are already used by Part ' +
+        (existingPart.partNumber || (overlapIndex + 1)) + '. The part cannot be restored over it.', 'warning');
+      return;
+    }
+  }
+  restoredPart.first = firstPage;
+  restoredPart.last = lastPage;
+  restoredPart.pageCount = parseInt(restoredPart.pageCount, 10) || (lastPage - firstPage + 1);
+  restoredPart.approved = false;
+  restoredPart.createdPartId = '';
+  restoredPart.createdPartName = '';
+  notLessonRemovals.splice(removalIndex, 1);
+  plan.notLessonRemovals = notLessonRemovals;
+
+  var remainingIgnoredItems = [];
+  var ignoredPageItems = autoSplitPageItemsFromRanges(plan.ignoredPages, 'ignored page');
+  for (var ignoredIndex = 0; ignoredIndex < ignoredPageItems.length; ignoredIndex++) {
+    var ignoredItem = ignoredPageItems[ignoredIndex];
+    var isRestoredNotLessonPage = ignoredItem.page >= firstPage && ignoredItem.page <= lastPage &&
+      ignoredItem.reason === 'Not a lesson';
+    if (!isRestoredNotLessonPage) remainingIgnoredItems.push(ignoredItem);
+  }
+  var priorIgnoredPages = Array.isArray(removalRecord.priorIgnoredPages) ? removalRecord.priorIgnoredPages : [];
+  for (var priorIndex = 0; priorIndex < priorIgnoredPages.length; priorIndex++) {
+    var priorItem = priorIgnoredPages[priorIndex];
+    if (!priorItem || !priorItem.page) continue;
+    var alreadyPresent = false;
+    for (var remainingIndex = 0; remainingIndex < remainingIgnoredItems.length; remainingIndex++) {
+      if (remainingIgnoredItems[remainingIndex].page === priorItem.page) { alreadyPresent = true; break; }
+    }
+    if (!alreadyPresent) remainingIgnoredItems.push({ page: priorItem.page, reason: String(priorItem.reason || 'ignored page') });
+  }
+  plan.ignoredPages = autoSplitGroupedPageItems(remainingIgnoredItems);
+
+  var insertIndex = plan.parts.length;
+  for (var insertLookupIndex = 0; insertLookupIndex < plan.parts.length; insertLookupIndex++) {
+    if (plan.parts[insertLookupIndex].first > firstPage) { insertIndex = insertLookupIndex; break; }
+  }
+  plan.parts.splice(insertIndex, 0, restoredPart);
+  var clearedSplitGroupPeers = Array.isArray(removalRecord.clearedSplitGroupPeers) ? removalRecord.clearedSplitGroupPeers : [];
+  if (clearedSplitGroupPeers.length) {
+    for (var peerIndex = 0; peerIndex < plan.parts.length; peerIndex++) {
+      var peerPart = plan.parts[peerIndex];
+      if (!peerPart || peerPart.approved) continue;
+      for (var savedPeerIndex = 0; savedPeerIndex < clearedSplitGroupPeers.length; savedPeerIndex++) {
+        var savedPeer = clearedSplitGroupPeers[savedPeerIndex];
+        if (!savedPeer || peerPart.first !== savedPeer.first || peerPart.last !== savedPeer.last) continue;
+        if (peerPart.splitGroupId) break;
+        peerPart.splitGroupId = savedPeer.splitGroupId || '';
+        peerPart.splitGroupFirst = savedPeer.splitGroupFirst || 0;
+        peerPart.splitGroupLast = savedPeer.splitGroupLast || 0;
+        peerPart.splitGroupPageCount = savedPeer.splitGroupPageCount || 0;
+        peerPart.splitGroupSplitPage = savedPeer.splitGroupSplitPage || 0;
+        peerPart.splitGroupIndex = savedPeer.splitGroupIndex || 0;
+        peerPart.splitGroupCount = savedPeer.splitGroupCount || 0;
+        break;
+      }
+    }
+  }
+  for (var renumberIndex = 0; renumberIndex < plan.parts.length; renumberIndex++) {
+    plan.parts[renumberIndex].partNumber = renumberIndex + 1;
+  }
+  plan.reviewRequired = true;
+  if (!plan.logLines) plan.logLines = [];
+  var restoreMessage = 'pages ' + firstPage + '-' + lastPage + ' restored as a proposed part.';
+  plan.logLines.push('[RESTORE] reviewer ' + restoreMessage);
+  autoSplitAppendRunLog('[RESTORE] reviewer ' + restoreMessage);
+  autoSplitRenderReview(plan);
+  autoSplitPersistCurrentPlan(documentEntry, plan);
+  autoSplitSetStatus('Restored pages ' + firstPage + '-' + lastPage +
+    ' as a proposed part. Review it, then approve when ready.');
+  autoSplitUpdateControls();
+  if (splitAuditRun && splitAuditRun.report) {
+    splitAuditSetStatus('Plan changed. Run the audit again to check the updated plan.');
+  }
+  tool.notify('Pages ' + firstPage + '-' + lastPage +
+    ' are proposed as a lesson part again.', 'success');
 }
 
 /** Root section with this title, or null. Chapters are created at the root so
@@ -32507,6 +33297,7 @@ function autoSplitApprovePart(partIndex) {
 
 function autoSplitApproveParts(partsToApprove) {
   if (!autoSplitRun || !autoSplitRun.active || autoSplitRun.busy || !autoSplitRun.currentPlan) return;
+  autoSplitCancelPendingPlanSave();
   var plan = autoSplitRun.currentPlan;
   var documentEntry = autoSplitRun.currentDocument;
   if (!documentEntry || !partsToApprove || !partsToApprove.length) return;
@@ -32538,19 +33329,14 @@ function autoSplitApproveParts(partsToApprove) {
     autoSplitSetStatus(autoSplitProgressText(progress) + ' ...');
     autoSplitAppendRunLog('[' + (progress.phase === 'split' ? 'SPLIT' : 'UPLOAD') + '] part ' +
       progress.index + '/' + progress.total + ' pages ' + progress.first + '-' + progress.last);
-  }, function(uploadedPart) {
-    // Attribute each uploaded part immediately: the Used/Available counts must
-    // follow the real files, not the end of the whole batch.
-    appendUploadedPartsToReferenceEntry(documentEntry, [uploadedPart]);
-    refreshReferencePartCounts(documentEntry);
   }, function(splitError, uploadedParts, uploadProblems) {
     autoSplitRun.busy = false;
     plan.uploading = false;
     autoSplitRun.progress = null;
     if (splitError || !uploadedParts.length) {
-      plan.splitError = splitError || uploadProblems[0] || 'No part was uploaded.';
+      plan.splitError = describeToolError(splitError || uploadProblems[0], 'No part was uploaded.');
       autoSplitRun.awaitingReview = true;
-      autoSplitAppendRunLog('[ERROR] split failed: ' + plan.splitError);
+      autoSplitAppendRunLog('[ERROR] split failed: ' + describeToolError(plan.splitError, 'No part was uploaded.'));
       if (autoSplitRun.stopRequested) { autoSplitFinishRun('stopped'); return; }
       autoSplitSetStatus('Split failed. Review the error, then retry or finish the document.');
       autoSplitRenderReview(plan);
@@ -32587,9 +33373,9 @@ function autoSplitApproveParts(partsToApprove) {
             ' · ✂️ ' + (documentEntry.parts || []).length + ' part(s)';
         }
       }
-      plan.splitError = uploadProblems.length ? 'Some parts could not be created: ' + uploadProblems[0] : '';
+      plan.splitError = uploadProblems.length ? 'Some parts could not be created: ' + describeToolError(uploadProblems[0], 'upload failed') : '';
       autoSplitAppendRunLog('[DONE] ' + referenceDocumentDisplayName(documentEntry) + ': ' + createdCount + ' part(s) created' +
-        (uploadProblems.length ? '; ' + uploadProblems.length + ' upload problem(s): ' + uploadProblems[0] : '') +
+        (uploadProblems.length ? '; ' + uploadProblems.length + ' upload problem(s): ' + describeToolError(uploadProblems[0], 'upload failed') : '') +
         (savedEntry ? '' : '; the reference entry will retry on the next save'));
       if (autoSplitRun.stopRequested) { autoSplitFinishRun('stopped'); return; }
       var remainingParts = remainingPartsAfterApproval;
@@ -32618,6 +33404,31 @@ function autoSplitApproveParts(partsToApprove) {
       autoSplitRenderReview(plan);
       autoSplitUpdateControls();
     });
+  }, function(uploadedPart) {
+    // Attribute and SAVE each uploaded part immediately: the Used/Available
+    // counts follow the real files, and a reload mid-batch cannot drop the
+    // already uploaded parts or leave them pending in the saved plan.
+    appendUploadedPartsToReferenceEntry(documentEntry, [uploadedPart]);
+    refreshReferencePartCounts(documentEntry);
+    for (var uploadedIndex = 0; uploadedIndex < partsToApprove.length; uploadedIndex++) {
+      var uploadedProposedPart = partsToApprove[uploadedIndex];
+      if (!uploadedProposedPart) continue;
+      if (Number(uploadedPart.fromPage) !== uploadedProposedPart.first ||
+          Number(uploadedPart.toPage) !== uploadedProposedPart.last) continue;
+      uploadedProposedPart.approved = true;
+      uploadedProposedPart.include = false;
+      uploadedProposedPart.createdPartId = uploadedPart.partId || '';
+      uploadedProposedPart.createdPartName = uploadedPart.name || '';
+      break;
+    }
+    var partsStillPendingAfterUpload = autoSplitPendingReviewParts(plan);
+    documentEntry.pendingSplitPlan = partsStillPendingAfterUpload.length
+      ? autoSplitSerializePendingPlan(plan, autoSplitRun.rules)
+      : null;
+    saveReferenceEntryAfterChange(documentEntry, function(savedPartEntry) {
+      if (!savedPartEntry) autoSplitAppendRunLog('[SAVE] uploaded part ' +
+        (uploadedPart.name || 'part') + ' could not be saved yet; the final save will retry it.');
+    });
   });
 }
 
@@ -32627,6 +33438,7 @@ function autoSplitSkipCurrentDocument() {
     tool.notify('Wait for the current part upload to finish before finishing the document.', 'warning');
     return;
   }
+  autoSplitCancelPendingPlanSave();
   var documentEntry = autoSplitRun.currentDocument;
   var currentPlan = autoSplitRun.currentPlan;
   var approvedCount = 0;
@@ -32664,6 +33476,7 @@ function autoSplitTogglePause() {
 
 function autoSplitStopRun() {
   if (!autoSplitRun || !autoSplitRun.active) return;
+  autoSplitCancelPendingPlanSave();
   autoSplitRun.stopRequested = true;
   autoSplitRun.awaitingReview = false;
   autoSplitRun.currentPlan = null;
@@ -32674,6 +33487,7 @@ function autoSplitStopRun() {
 
 function autoSplitFinishRun(reason) {
   if (!autoSplitRun) return;
+  autoSplitCancelPendingPlanSave();
   autoSplitRun.active = false;
   autoSplitRun.paused = false;
   autoSplitRun.awaitingReview = false;
@@ -36124,7 +36938,7 @@ function splitLibraryPageRange(pdfBytes, firstPage, lastPage, onDone) {
       var localSplit = pdfSplitPdfPageRange(pdfBytes, firstPage, lastPage);
       onDone(null, { bytes: localSplit.bytes, firstPage: localSplit.firstPage, lastPage: localSplit.lastPage });
     } catch (localSplitError) {
-      onDone((localSplitError && localSplitError.message) || String(localSplitError), null);
+      onDone(describeToolError(localSplitError, 'The PDF could not be split.'), null);
     }
   }
   if (!pdfToolkitAvailable()) { splitLocally(); return; }
@@ -36147,7 +36961,7 @@ function splitLibraryPageRange(pdfBytes, firstPage, lastPage, onDone) {
       endPdfLibraryQuiet();
       var splitPart = (splitParts && splitParts.length) ? splitParts[0] : null;
       if (splitError || !splitPart || !splitPart.bytes) {
-        developerLog('[PDF:TOOLKIT] split failed (' + splitError + ') - using the local splitter');
+        developerLog('[PDF:TOOLKIT] split failed (' + describeToolError(splitError, 'no detail') + ') - using the local splitter');
         splitLocally();
         return;
       }
@@ -36159,7 +36973,7 @@ function splitLibraryPageRange(pdfBytes, firstPage, lastPage, onDone) {
     });
   } catch (splitCallError) {
     endPdfLibraryQuiet();
-    developerLog('[PDF:TOOLKIT] split threw: ' + splitCallError);
+    developerLog('[PDF:TOOLKIT] split threw: ' + describeToolError(splitCallError, 'unknown error'));
     splitLocally();
   }
 }
@@ -36946,6 +37760,26 @@ function extractPdfTextLocally(pdfBytes) {
     .trim();
 }
 
+/** Gallery OCR adds the text INSIDE pictures to the picture map. When the PDF
+ *  text layer is already rich and every picture that still has no text blocks
+ *  already carries a caption or body context from that layer, the picture map
+ *  can describe it without OCR: skip the Tesseract pass in the bulk part
+ *  generation so a long batch is not slowed down by picture OCR. */
+function studioGalleryOcrCanBeSkipped(baseText) {
+  if (baseText.replace(/\s+/g, '').length <= 8000) return false;
+  if (!studioPartAutomationActive()) return false;
+  for (var pictureIndex = 0; pictureIndex < editingStudyDocImages.length; pictureIndex++) {
+    var picture = editingStudyDocImages[pictureIndex];
+    if (!picture) continue;
+    if (studioPictureTextBlocks(picture).length) continue;
+    var hasPictureMapContext = !!(picture.caption || picture.contextBefore || picture.contextAfter ||
+      picture.anchorHeading || picture.anchorBefore || picture.anchorAfter ||
+      studioPictureRelatedTexts(picture).length);
+    if (!hasPictureMapContext) return false;
+  }
+  return true;
+}
+
 /** Read the document text: local browser extraction first when bytes are
  *  available, then the downloaded file (large-file channel), then the CMS
  *  text service. */
@@ -36967,6 +37801,11 @@ function readSourceDocumentText(onDone) {
       if (!studioPictureTextBlocks(editingStudyDocImages[pictureIndex]).length) picturesMissingText++;
     }
     if (!ocrEngineAvailable() || !ocrGalleryEnabled || !picturesMissingText) {
+      onDone(null, baseText, sourceLabel);
+      return;
+    }
+    if (studioGalleryOcrCanBeSkipped(baseText)) {
+      developerLog('[STUDIO:OCR] text layer is sufficient and the picture map already has context - skipping picture OCR');
       onDone(null, baseText, sourceLabel);
       return;
     }
@@ -38295,7 +39134,22 @@ function describePictureGenerationError(errorCode, errorInfo) {
       : ' Try again in a minute.');
   }
   if (errorCode === 'too_large') return 'The sample picture is too large for the image model.';
-  if (errorCode === 'invalid_input') return 'The sample picture format is not supported (JPEG, PNG or WebP).';
+  if (errorCode === 'invalid_input') {
+    var invalidInputDetail = String((generationFailureInfo && generationFailureInfo.message) || '').toLowerCase();
+    if (invalidInputDetail.indexOf('prompt') !== -1 && /(at most|too long|exceed|max|length|characters)/.test(invalidInputDetail)) {
+      var promptLimitMatch = invalidInputDetail.match(/at most\s+(\d+)/);
+      return 'The picture rules text is longer than the image service allows' +
+        (promptLimitMatch ? ' (' + promptLimitMatch[1] + ' characters)' : '') +
+        ' - shorten the curriculum picture rules and try again.';
+    }
+    if (invalidInputDetail.indexOf('prompt') !== -1) {
+      return 'The image service rejected the prompt (invalid input) - review the curriculum picture rules and try again.';
+    }
+    if (/(sample|format|jpeg|png|webp|image|picture)/.test(invalidInputDetail)) {
+      return 'The sample picture format is not supported (JPEG, PNG or WebP).';
+    }
+    return 'The image service rejected the request as invalid.';
+  }
   if (errorCode === 'blocked_host') return 'The sample picture host is not allowed - upload the picture to CMS storage first.';
   if (errorCode === 'timeout') return 'The image model did not answer in time.';
   if (errorCode === 'unauthorized') return 'Your CMS session is not signed in (it may have expired) - sign in and try again.';
@@ -38308,6 +39162,20 @@ function describePictureGenerationError(errorCode, errorInfo) {
   if (errorCode === 'internal_error') return 'Picture generation failed unexpectedly - try again.';
   // The host message may be the RAW provider reason (server log only) - never show it.
   return 'Picture generation failed: ' + (errorCode || 'empty result');
+}
+
+/** A picture-generation error that applies to every picture in a batch run:
+ *  the prompt/validation, quota and disabled/unauthorised channel cases.
+ *  A per-sample validation error (bad image format or size) only skips that
+ *  one picture, so it does not stop the run. */
+function studioImageEditErrorStopsRun(errorCode, errorInfo) {
+  if (errorCode === 'rate_limited' || errorCode === 'not_configured' ||
+      errorCode === 'unauthorized' || errorCode === 'unsupported') return true;
+  if (errorCode === 'invalid_input') {
+    var failureMessage = String((errorInfo && errorInfo.message) || '').toLowerCase();
+    return failureMessage.indexOf('prompt') !== -1;
+  }
+  return false;
 }
 
 /** Ask the platform for a regenerated version of ONE picture.
@@ -38515,6 +39383,16 @@ function generateAutomatedStudioImageVersions(partEntry, onDone) {
   }
   function nextPicture() {
     if (isBatchRun && partSourceGenerationRun && partSourceGenerationRun.stopRequested) { if (onDone) onDone(); return; }
+    if (isBatchRun && partSourceGenerationRun && partSourceGenerationRun.imageEditBlockedCode) {
+      // The service already rejected the run (prompt/rate/config): keep every
+      // remaining REF picture and skip the doomed calls.
+      partSourceGenerationRun.results.imageFailures =
+        (Number(partSourceGenerationRun.results.imageFailures) || 0) + pendingQueue.length;
+      console.warn('[STUDIO:IMAGES] picture generation skipped for the rest of the run (' +
+        partSourceGenerationRun.imageEditBlockedCode + ') - REF pictures are kept');
+      if (onDone) onDone();
+      return;
+    }
     if (!pendingQueue.length) {
       if (!isBatchRun) setStudioStatus('', '');
       if (onDone) onDone();
@@ -38542,6 +39420,11 @@ function generateAutomatedStudioImageVersions(partEntry, onDone) {
       requestRegeneratedStudioPicture(sampleDataUrl, promptText, function(generateError, generatedPicture, generateErrorInfo) {
         if (generateError || !generatedPicture || (!generatedPicture.url && !generatedPicture.dataUrl)) {
           console.warn('[STUDIO:IMAGES] automatic OURS generation failed: ' + describePictureGenerationError(generateError, generateErrorInfo));
+          if (isBatchRun && partSourceGenerationRun && studioImageEditErrorStopsRun(generateError, generateErrorInfo)) {
+            partSourceGenerationRun.imageEditBlockedCode = generateError;
+            partSourceGenerationRun.imageEditBlockedMessage = describePictureGenerationError(generateError, generateErrorInfo);
+            partSourceGenerationUpdatePanel();
+          }
           finishOneImage(false);
           return;
         }
@@ -39419,14 +40302,15 @@ function renderReadinessContractHtml(report) {
   '</section>';
 }
 
-/** Plain-language glossary shown at the bottom of the readiness tab */
+/** Plain-language glossary shown in the Readiness -> Terminology subtab */
 function renderReadinessTermsHtml() {
   function termHtml(nameText, tagText, tagClass, descriptionText, alsoText) {
-    return '<div class="readiness-term">' +
-      '<dt><span class="readiness-term-name">' + esc(nameText) + '</span>' +
-      '<span class="readiness-term-tag ' + esc(tagClass) + '">' + esc(tagText) + '</span></dt>' +
-      '<dd>' + esc(descriptionText) + (alsoText ? '<span class="readiness-term-also">' + esc(alsoText) + '</span>' : '') + '</dd>' +
-    '</div>';
+    return '<article class="readiness-term">' +
+      '<div class="readiness-term-head"><span class="readiness-term-name">' + esc(nameText) + '</span>' +
+      '<span class="readiness-term-tag ' + esc(tagClass) + '">' + esc(tagText) + '</span></div>' +
+      '<p class="readiness-term-desc">' + esc(descriptionText) + '</p>' +
+      (alsoText ? '<p class="readiness-term-also">' + esc(alsoText) + '</p>' : '') +
+    '</article>';
   }
   var documentTerms = [
     termHtml('Reference Document', 'Outside document', 'is-outside',
@@ -39471,19 +40355,470 @@ function renderReadinessTermsHtml() {
       '<p>The words this tool uses for each document and step. Use these names in the builder, the readiness scores and the Self-Paced Education handoff.</p></div></div>' +
     '<div class="readiness-terms-body">' +
       '<div class="readiness-terms-groups">' +
-        '<div class="readiness-terms-group"><h4>Documents</h4><dl class="readiness-terms-list">' + documentTerms.join('') + '</dl></div>' +
-        '<div class="readiness-terms-group"><h4>Steps and scores</h4><dl class="readiness-terms-list">' + stepTerms.join('') + '</dl></div>' +
+        '<div class="readiness-terms-group"><h4>Documents</h4><div class="readiness-terms-list">' + documentTerms.join('') + '</div></div>' +
+        '<div class="readiness-terms-group"><h4>Steps and scores</h4><div class="readiness-terms-list">' + stepTerms.join('') + '</div></div>' +
       '</div>' +
       '<p class="readiness-terms-note">' + esc(scopeNote) + '</p>' +
     '</div>' +
   '</section>';
 }
 
-/** Paint the full readiness dashboard from the current data */
+/* ── Readiness -> Tasks: guided next-step list ──
+   Built from the SAME live readiness report as the Overview subtab so it can
+   never disagree with the scores. Data-derived steps tick themselves; human
+   quality checks are saved in curriculum.taskChecks. Steps marked with an
+   action button run the real tool button, so automation and manual work use
+   one path. */
+function normalizeReadinessTaskChecks(rawChecks) {
+  var normalizedChecks = {};
+  if (!rawChecks || typeof rawChecks !== 'object' || Object.prototype.toString.call(rawChecks) === '[object Array]') return normalizedChecks;
+  var checkKeys = Object.keys(rawChecks);
+  for (var checkIndex = 0; checkIndex < checkKeys.length; checkIndex++) {
+    var checkKey = String(checkKeys[checkIndex] || '').substring(0, 120);
+    if (!checkKey) continue;
+    var checkValue = rawChecks[checkKeys[checkIndex]];
+    if (!checkValue) continue;
+    if (checkValue && typeof checkValue === 'object') {
+      if (checkValue.done === false) continue;
+      normalizedChecks[checkKey] = { done: true, at: String(checkValue.at || '') };
+    } else {
+      normalizedChecks[checkKey] = { done: true, at: '' };
+    }
+  }
+  return normalizedChecks;
+}
+
+function isReadinessTaskChecked(taskKey) {
+  return !!(taskKey && curriculumTaskChecks && curriculumTaskChecks[taskKey] && curriculumTaskChecks[taskKey].done !== false);
+}
+
+function setReadinessTaskCheck(taskKey, isChecked) {
+  if (!taskKey) return;
+  if (isChecked) curriculumTaskChecks[taskKey] = { done: true, at: new Date().toISOString() };
+  else delete curriculumTaskChecks[taskKey];
+  saveCurriculum();
+  renderReadinessDashboard();
+}
+
+/** The ordered list of builder tasks derived from the live readiness report */
+function buildReadinessTasks(report) {
+  var sourceData = report.source || {};
+  var trainingData = report.training || {};
+  var documents = Array.isArray(sourceData.documents) ? sourceData.documents : [];
+  var emptyLeafSections = Array.isArray(trainingData.emptyLeafSections) ? trainingData.emptyLeafSections : [];
+  var docCount = documents.length;
+  var splitReadyCount = parseInt(sourceData.splitReadyCount, 10) || 0;
+  var partCount = parseInt(sourceData.partCount, 10) || 0;
+  var generatedPartCount = parseInt(sourceData.generatedPartCount, 10) || 0;
+  var generatedSentPartCount = parseInt(sourceData.generatedSentPartCount, 10) || 0;
+  var lessonCount = parseInt(trainingData.lessonCount, 10) || 0;
+  var lessonsWithReadySource = parseInt(sourceData.lessonsWithReadySource, 10) || 0;
+  var lessonsWithTitleAndMinutes = parseInt(trainingData.lessonsWithTitleAndMinutes, 10) || 0;
+  var sectionCount = parseInt(trainingData.sectionCount, 10) || 0;
+  var studyVisible = (trainingData.study && parseInt(trainingData.study.visibleCount, 10)) || 0;
+  var studyHidden = (trainingData.study && parseInt(trainingData.study.hiddenCount, 10)) || 0;
+  var presentationVisible = (trainingData.presentation && parseInt(trainingData.presentation.visibleCount, 10)) || 0;
+  var presentationHidden = (trainingData.presentation && parseInt(trainingData.presentation.hiddenCount, 10)) || 0;
+  var flashcardsVisible = (trainingData.flashcards && parseInt(trainingData.flashcards.visibleCount, 10)) || 0;
+  var flashcardsHidden = (trainingData.flashcards && parseInt(trainingData.flashcards.hiddenCount, 10)) || 0;
+  var quizVisible = (trainingData.quiz && parseInt(trainingData.quiz.visibleCount, 10)) || 0;
+  var quizHidden = (trainingData.quiz && parseInt(trainingData.quiz.hiddenCount, 10)) || 0;
+  var tasks = [];
+
+  function pushTask(task) { tasks.push(task); }
+
+  pushTask({
+    id: 'source-upload',
+    stage: 'source',
+    title: 'Upload the reference PDF(s)',
+    countText: docCount + ' document(s)',
+    detail: docCount
+      ? docCount + ' reference document(s) are in the library.'
+      : 'No reference document is attached to this curriculum yet.',
+    howTo: 'Reference Docs → ⬆ Upload PDF. Add the official source PDF for this curriculum (one official handbook per curriculum). Creating a Lesson Brief from scratch without a Reference Document is planned and not available yet.',
+    done: docCount > 0,
+    available: true,
+    waitingText: '',
+    tab: 'reference',
+    tabLabel: 'Open Reference Docs'
+  });
+  pushTask({
+    id: 'source-split',
+    stage: 'source',
+    title: 'Auto-split every reference document',
+    countText: splitReadyCount + ' / ' + docCount + ' split',
+    detail: docCount === 0
+      ? 'No document to split yet.'
+      : (splitReadyCount >= docCount
+        ? 'Every reference document is fully split.'
+        : (docCount - splitReadyCount) + ' document(s) still need a complete split.'),
+    howTo: 'Reference Docs → 🤖 Auto-split all. Review the proposed parts, run 🩺 Audit splits, merge or fix flagged parts, then approve. Do not split page by page by hand.',
+    done: docCount > 0 && splitReadyCount === docCount && partCount > 0,
+    available: docCount > 0,
+    waitingText: 'Upload a reference document first.',
+    tab: 'reference',
+    tabLabel: 'Open Reference Docs'
+  });
+  pushTask({
+    id: 'audit-splits',
+    stage: 'source',
+    title: 'Audit the split and merge flagged parts',
+    countText: partCount + ' part(s)',
+    detail: partCount
+      ? 'The audit checks page coverage and cut quality before Lesson Briefs are generated.'
+      : 'No split parts to audit yet.',
+    howTo: 'Reference Docs → 🩺 Audit splits. Fix FAIL lines, merge parts that are too small, split a part only where a lesson was cut in half, then approve. Tick this task when done.',
+    done: isReadinessTaskChecked('audit-splits'),
+    available: partCount > 0,
+    waitingText: 'Auto-split the document first.',
+    manual: true,
+    checkKey: 'audit-splits',
+    tab: 'reference',
+    tabLabel: 'Open Reference Docs'
+  });
+  pushTask({
+    id: 'source-briefs',
+    stage: 'source',
+    title: 'Generate a Lesson Brief for every part',
+    countText: generatedPartCount + ' / ' + partCount + ' parts',
+    detail: partCount === 0
+      ? 'No split parts yet.'
+      : (generatedPartCount >= partCount
+        ? 'Every split part has a Lesson Brief.'
+        : (partCount - generatedPartCount) + ' part(s) have no Lesson Brief yet.'),
+    howTo: 'Reference Docs → open the document → ✨ Generate all parts (already-filled parts are skipped). If picture AI stops, continue: REF pictures are kept and content generation is not blocked.',
+    done: partCount > 0 && generatedPartCount === partCount,
+    available: partCount > 0,
+    waitingText: 'Auto-split the document first.',
+    tab: 'reference',
+    tabLabel: 'Open Reference Docs'
+  });
+  pushTask({
+    id: 'source-attach',
+    stage: 'source',
+    title: 'Attach every Lesson Brief to a lesson',
+    countText: generatedSentPartCount + ' / ' + generatedPartCount + ' attached',
+    detail: generatedPartCount === 0
+      ? 'No Lesson Briefs yet.'
+      : (generatedSentPartCount >= generatedPartCount
+        ? 'Every Lesson Brief is attached to at least one lesson.'
+        : (generatedPartCount - generatedSentPartCount) + ' Lesson Brief(s) are not attached to any lesson yet.'),
+    howTo: 'Reference Docs → 📤 Send selected parts to lessons, or open a lesson → Step 1 Reference Documents → ➕ Add reference part.',
+    done: generatedPartCount > 0 && generatedSentPartCount === generatedPartCount,
+    available: generatedPartCount > 0,
+    waitingText: 'Generate the Lesson Briefs first.',
+    tab: 'reference',
+    tabLabel: 'Open Reference Docs'
+  });
+  pushTask({
+    id: 'lesson-ready-material',
+    stage: 'source',
+    title: 'Every lesson has ready material',
+    countText: lessonsWithReadySource + ' / ' + lessonCount + ' lessons',
+    detail: lessonCount === 0
+      ? 'No lessons yet.'
+      : (lessonsWithReadySource >= lessonCount
+        ? 'Every lesson has a Lesson Brief or a ready PDF attached.'
+        : (lessonCount - lessonsWithReadySource) + ' lesson(s) have no Lesson Brief or ready PDF attached.'),
+    howTo: 'Open Course Structure → lesson → Step 1 Reference Documents. A lesson needs ready material before the four Real Training Content generators can run.',
+    done: lessonCount > 0 && lessonsWithReadySource === lessonCount,
+    available: lessonCount > 0,
+    waitingText: 'Create the lesson structure first.',
+    tab: 'structure',
+    tabLabel: 'Open Course Structure'
+  });
+
+  pushTask({
+    id: 'structure-sections',
+    stage: 'training',
+    title: 'Course structure has no empty sections',
+    countText: lessonCount + ' lesson(s) · ' + emptyLeafSections.length + ' empty section(s)',
+    detail: emptyLeafSections.length
+      ? emptyLeafSections.length + ' section(s) contain no lessons (' +
+        emptyLeafSections.slice(0, 3).map(function(sectionEntry) { return sectionEntry.title || 'Untitled section'; }).join(', ') +
+        (emptyLeafSections.length > 3 ? ', …' : '') + ').'
+      : (lessonCount === 0 ? 'No lessons yet.' : 'Every section contains at least one lesson.'),
+    howTo: 'Reference Docs → 🏗 Create lessons, or Course Structure → + Add New Section / + Lesson. Remove or fill empty sections.',
+    done: sectionCount > 0 && lessonCount > 0 && emptyLeafSections.length === 0,
+    available: true,
+    waitingText: '',
+    tab: 'structure',
+    tabLabel: 'Open Course Structure'
+  });
+  pushTask({
+    id: 'lesson-details',
+    stage: 'training',
+    title: 'Every lesson has a title and estimated time',
+    countText: lessonsWithTitleAndMinutes + ' / ' + lessonCount + ' lessons',
+    detail: lessonCount === 0
+      ? 'No lessons yet.'
+      : (lessonsWithTitleAndMinutes >= lessonCount
+        ? 'Every lesson has a title and an estimated time above 0.'
+        : (lessonCount - lessonsWithTitleAndMinutes) + ' lesson(s) are missing a title or estimated minutes.'),
+    howTo: 'Open Course Structure → ✏️ edit a lesson → Lesson Settings: set the title and Estimated minutes (above 0).',
+    done: lessonCount > 0 && lessonsWithTitleAndMinutes === lessonCount,
+    available: lessonCount > 0,
+    waitingText: 'Create the lessons first.',
+    tab: 'structure',
+    tabLabel: 'Open Course Structure'
+  });
+
+  function pushOutputTask(taskId, taskTitle, visibleCount, hiddenCount, nounText, howToText) {
+    var missingCount = Math.max(0, lessonCount - visibleCount);
+    var hiddenNote = hiddenCount > 0 ? ' (' + hiddenCount + ' hidden from students)' : '';
+    pushTask({
+      id: taskId,
+      stage: 'training',
+      title: taskTitle,
+      countText: visibleCount + ' / ' + lessonCount + ' lessons',
+      detail: lessonCount === 0
+        ? 'No lessons yet.'
+        : (missingCount === 0
+          ? 'Visible in every lesson.'
+          : missingCount + ' lesson(s) are missing visible ' + nounText + hiddenNote + '.'),
+      howTo: howToText,
+      done: lessonCount > 0 && visibleCount >= lessonCount,
+      available: lessonCount > 0 && lessonsWithReadySource > 0,
+      waitingText: lessonCount === 0 ? 'Create lessons first.' : 'Finish Step 1: lessons need ready material first.',
+      tab: 'structure',
+      tabLabel: 'Open Course Structure',
+      runElementId: 'btn-generate-all-curriculum',
+      runTab: 'structure',
+      runLabel: '🚀 Generate all missing AI content'
+    });
+  }
+  pushOutputTask('output-study', 'Study Content is visible in every lesson', studyVisible, studyHidden, 'Study Content',
+    'Use 🚀 Generate All AI Content (fills every missing output and skips filled lessons) or open a lesson → Real Training Content → Study Content → 🤖 Generate from PDFs. Keep the visibility toggle on.');
+  pushOutputTask('output-presentation', 'Presentation is visible in every lesson', presentationVisible, presentationHidden, 'Presentation',
+    'Use 🚀 Generate All AI Content or open a lesson → Real Training Content → Presentation → 🎞️ Generate Presentation from PDFs. Keep the visibility toggle on.');
+  pushOutputTask('output-flashcards', 'Flashcards are visible in every lesson', flashcardsVisible, flashcardsHidden, 'Flashcards',
+    'Use 🚀 Generate All AI Content or open a lesson → Real Training Content → Flashcards → 🃏 Generate Flashcards from PDFs. Keep the visibility toggle on.');
+  pushOutputTask('output-quiz', 'Quiz is visible in every lesson', quizVisible, quizHidden, 'Quiz',
+    'Use 🚀 Generate All AI Content or open a lesson → Real Training Content → Questions → 🤖 Generate Quiz Questions from PDFs. Check the answer keys and keep the visibility toggle on.');
+
+  pushTask({
+    id: 'review-content',
+    stage: 'finish',
+    title: 'Spot-check generated lessons',
+    countText: lessonCount + ' lesson(s)',
+    detail: 'Quality review is a human step: facts, quiz answer keys, flashcards and hidden required content.',
+    howTo: 'Open 2-3 lessons from Course Structure. Check the facts against the handbook, the quiz answer key and that no required output is hidden. Tick this task when reviewed.',
+    done: isReadinessTaskChecked('review-content'),
+    available: lessonCount > 0,
+    waitingText: 'Create lessons first.',
+    manual: true,
+    checkKey: 'review-content',
+    tab: 'structure',
+    tabLabel: 'Open Course Structure'
+  });
+  pushTask({
+    id: 'student-test',
+    stage: 'finish',
+    title: 'Student test in Self-Paced Education',
+    countText: report.overall ? (report.overall.percent + '% overall') : '',
+    detail: 'Confirm the student tool reads the curriculum and all four outputs.',
+    howTo: 'Open the curriculum in the Self-Paced Education tool with curriculumSourceId = Curriculum ID. Open the first, middle and last lesson: Study Content, Presentation, Flashcards and Quiz must load and mark complete. Tick this task when passed.',
+    done: isReadinessTaskChecked('student-test'),
+    available: lessonCount > 0,
+    waitingText: 'Create lessons first.',
+    manual: true,
+    checkKey: 'student-test',
+    tab: 'readiness',
+    subtab: 'overview',
+    tabLabel: 'Open Overview'
+  });
+  pushTask({
+    id: 'handoff',
+    stage: 'finish',
+    title: 'Ready for Self-Paced Education',
+    countText: report.overall ? (report.overall.percent + '% overall') : '',
+    detail: report.overall && report.overall.ready
+      ? 'All required content is complete. Paste the Curriculum ID as curriculumSourceId in the Self-Paced Education tool.'
+      : ((report.blockers ? report.blockers.source.length + report.blockers.training.length : 0) + ' readiness requirement(s) still open in Overview.'),
+    howTo: 'Open the Overview subtab and clear every item under "What is still missing", then repeat the student test.',
+    done: !!(report.overall && report.overall.ready),
+    available: true,
+    waitingText: '',
+    subtab: 'overview',
+    tabLabel: 'Open Overview'
+  });
+
+  var nextTaskId = '';
+  for (var taskIndex = 0; taskIndex < tasks.length; taskIndex++) tasks[taskIndex].isNext = false;
+  for (var nextIndex = 0; nextIndex < tasks.length; nextIndex++) {
+    if (!tasks[nextIndex].done && tasks[nextIndex].available) {
+      nextTaskId = tasks[nextIndex].id;
+      tasks[nextIndex].isNext = true;
+      break;
+    }
+  }
+  return { tasks: tasks, nextTaskId: nextTaskId };
+}
+
+function readinessTaskStatusText(task) {
+  if (task.done) return 'Done';
+  if (!task.available) return 'Waiting';
+  if (task.isNext) return 'Next';
+  return 'Open';
+}
+
+/** One task card in the Readiness -> Tasks list */
+function renderReadinessTaskCardHtml(task) {
+  var statusClass = task.done ? 'is-done' : (!task.available ? 'is-waiting' : (task.isNext ? 'is-next' : 'is-open'));
+  var statusIcon = task.done ? '✓' : (!task.available ? '⏳' : (task.isNext ? '▶' : '○'));
+  var kindBadge = task.manual
+    ? '<span class="readiness-task-badge is-manual">✋ Manual</span>'
+    : '<span class="readiness-task-badge is-auto">🤖 Tool-guided</span>';
+  var html = '<article class="readiness-task-card ' + statusClass + '" data-readiness-task="' + esc(task.id) + '">' +
+    '<div class="readiness-task-icon" aria-hidden="true">' + statusIcon + '</div>' +
+    '<div class="readiness-task-body">' +
+      '<div class="readiness-task-head">' +
+        '<strong class="readiness-task-title">' + esc(task.title) + '</strong>' +
+        (task.countText ? '<span class="readiness-task-count">' + esc(task.countText) + '</span>' : '') +
+        kindBadge +
+        '<span class="readiness-task-state">' + esc(readinessTaskStatusText(task)) + '</span>' +
+      '</div>' +
+      '<p class="readiness-task-detail">' + esc(task.detail || '') + '</p>';
+  if (!task.done) {
+    html += '<p class="readiness-task-how"><strong>How:</strong> ' + esc(task.howTo || '') + '</p>' +
+      '<div class="readiness-task-actions">';
+    if (task.tab) {
+      html += '<button type="button" class="btn btn-xs btn-outline" data-readiness-task-tab="' + esc(task.tab) + '"' +
+        (task.subtab ? ' data-readiness-task-subtab="' + esc(task.subtab) + '"' : '') + '>' + esc(task.tabLabel || 'Open') + '</button>';
+    }
+    if (task.runElementId && task.isNext) {
+      html += '<button type="button" class="btn btn-xs btn-primary" data-readiness-task-run="' + esc(task.runElementId) +
+        '" data-readiness-task-run-tab="' + esc(task.runTab || task.tab || '') + '">' + esc(task.runLabel || 'Run') + '</button>';
+    }
+    if (task.manual && task.checkKey) {
+      html += '<label class="readiness-task-check"><input type="checkbox" data-readiness-task-check="' + esc(task.checkKey) + '"' +
+        (isReadinessTaskChecked(task.checkKey) ? ' checked' : '') + '> Mark done</label>';
+    }
+    if (!task.available && task.waitingText) {
+      html += '<span class="readiness-task-waiting">⏳ ' + esc(task.waitingText) + '</span>';
+    }
+    html += '</div>';
+  } else if (task.manual && task.checkKey) {
+    html += '<div class="readiness-task-actions"><label class="readiness-task-check"><input type="checkbox" data-readiness-task-check="' +
+      esc(task.checkKey) + '"' + (isReadinessTaskChecked(task.checkKey) ? ' checked' : '') + '> Done</label></div>';
+  }
+  html += '</div></article>';
+  return html;
+}
+
+/** Highlighted "do this next" card at the top of the Tasks subtab */
+function renderReadinessNextTaskHtml(task) {
+  if (!task) return '';
+  var html = '<section class="readiness-next-card">' +
+    '<div class="readiness-next-kicker">▶ Next step</div>' +
+    '<h3>' + esc(task.title) + '</h3>' +
+    '<p>' + esc(task.detail || '') + '</p>' +
+    '<p class="readiness-next-how"><strong>How:</strong> ' + esc(task.howTo || '') + '</p>' +
+    '<div class="readiness-task-actions">';
+  if (task.tab) {
+    html += '<button type="button" class="btn btn-sm btn-outline" data-readiness-task-tab="' + esc(task.tab) + '"' +
+      (task.subtab ? ' data-readiness-task-subtab="' + esc(task.subtab) + '"' : '') + '>' + esc(task.tabLabel || 'Open') + '</button>';
+  }
+  if (task.runElementId) {
+    html += '<button type="button" class="btn btn-sm btn-primary" data-readiness-task-run="' + esc(task.runElementId) +
+      '" data-readiness-task-run-tab="' + esc(task.runTab || task.tab || '') + '">' + esc(task.runLabel || 'Run') + '</button>';
+  }
+  html += '</div></section>';
+  return html;
+}
+
+function renderReadinessSubtabBarHtml(activeSubtab, taskInfo) {
+  var openCount = 0;
+  var totalCount = 0;
+  var tasks = taskInfo && taskInfo.tasks ? taskInfo.tasks : [];
+  for (var taskIndex = 0; taskIndex < tasks.length; taskIndex++) {
+    if (tasks[taskIndex].id === 'handoff') continue;
+    totalCount++;
+    if (!tasks[taskIndex].done) openCount++;
+  }
+  function subtabButtonHtml(keyName, labelText, extraHtml) {
+    var isActive = activeSubtab === keyName;
+    return '<button type="button" class="readiness-subtab' + (isActive ? ' is-active' : '') + '" data-readiness-subtab="' + keyName +
+      '" role="tab" aria-selected="' + (isActive ? 'true' : 'false') + '">' + labelText + extraHtml + '</button>';
+  }
+  return '<div class="readiness-subtabs" role="tablist" aria-label="Readiness views">' +
+    subtabButtonHtml('overview', '📊 Overview', '') +
+    subtabButtonHtml('tasks', '✅ Tasks', '<span class="readiness-subtab-count">' + openCount + ' open</span>') +
+    subtabButtonHtml('terms', '📖 Terminology', '') +
+  '</div>';
+}
+
+/** Readiness -> Tasks: complete ordered runbook for a human builder */
+function renderReadinessTasksHtml(report, taskInfo) {
+  var tasks = taskInfo.tasks;
+  var totalCount = 0;
+  var doneCount = 0;
+  for (var taskIndex = 0; taskIndex < tasks.length; taskIndex++) {
+    if (tasks[taskIndex].id === 'handoff') continue;
+    totalCount++;
+    if (tasks[taskIndex].done) doneCount++;
+  }
+  var nextTask = null;
+  for (var nextIndex = 0; nextIndex < tasks.length; nextIndex++) {
+    if (tasks[nextIndex].id === taskInfo.nextTaskId) { nextTask = tasks[nextIndex]; break; }
+  }
+  var html = '<section class="readiness-tasks" data-readiness-panel="tasks">' +
+    '<div class="readiness-tasks-head"><div><h3>✅ Next steps - curriculum builder tasks</h3>' +
+      '<p>The complete runbook for this curriculum, in order. Data-derived tasks tick themselves from the live readiness report; human checks are saved as you tick them. When automation is not available yet, the task tells you exactly what to do by hand.</p></div>' +
+      '<span class="readiness-panel-score">' + doneCount + ' / ' + totalCount + ' done</span></div>';
+  if (!report.referenceLibraryLoaded) {
+    html += '<div class="readiness-empty-line">The reference library is still loading - source tasks will update automatically.</div>';
+  }
+  if (nextTask) html += renderReadinessNextTaskHtml(nextTask);
+  else html += '<div class="readiness-ready-line"><span class="readiness-ready-icon">✅</span><div><strong>All steps are done.</strong><p>Run the student test and hand off the Curriculum ID as curriculumSourceId in the Self-Paced Education tool.</p></div></div>';
+  var groups = [
+    { key: 'source', label: 'Step 1 - Lesson Brief preparation' },
+    { key: 'training', label: 'Step 2 - Real Training Content preparation' },
+    { key: 'finish', label: 'Finish - review, student test and handoff' }
+  ];
+  for (var groupIndex = 0; groupIndex < groups.length; groupIndex++) {
+    var groupHtml = '';
+    for (var cardIndex = 0; cardIndex < tasks.length; cardIndex++) {
+      if (tasks[cardIndex].stage === groups[groupIndex].key) groupHtml += renderReadinessTaskCardHtml(tasks[cardIndex]);
+    }
+    if (groupHtml) {
+      html += '<div class="readiness-task-group"><h4>' + esc(groups[groupIndex].label) + '</h4>' + groupHtml + '</div>';
+    }
+  }
+  html += '<p class="readiness-tasks-note">🤖 Tool-guided means the status/action comes from the live curriculum data. ✋ Manual means a person checks the result and ticks the box. Every missing automation is written here as a manual step so work can continue while the tool is developed.</p>' +
+  '</section>';
+  return html;
+}
+
+/** Paint the full readiness dashboard from the current data.
+ *  Three subtabs: Overview (scores and blockers), Tasks (next-step runbook)
+ *  and Terminology (the glossary). */
 function renderReadinessDashboard(announce) {
   var bodyElement = el('readiness-body');
   if (!bodyElement) return;
   var report = buildCurriculumReadinessReport();
+  var taskInfo = buildReadinessTasks(report);
+  var allowedSubtabs = ['overview', 'tasks', 'terms'];
+  if (allowedSubtabs.indexOf(readinessActiveSubtab) === -1) readinessActiveSubtab = 'overview';
+  var html = renderReadinessSubtabBarHtml(readinessActiveSubtab, taskInfo);
+  function announceRefresh() {
+    if (announce && typeof tool !== 'undefined' && tool && typeof tool.notify === 'function') {
+      tool.notify('Readiness refreshed: Lesson Briefs ' + report.source.percent + '% · Real Training Content ' + report.training.percent + '% · Overall ' + report.overall.percent + '%.', 'success');
+    }
+  }
+  if (readinessActiveSubtab === 'terms') {
+    html += renderReadinessTermsHtml();
+    bodyElement.innerHTML = html;
+    announceRefresh();
+    return;
+  }
+  if (readinessActiveSubtab === 'tasks') {
+    html += renderReadinessTasksHtml(report, taskInfo);
+    bodyElement.innerHTML = html;
+    announceRefresh();
+    return;
+  }
+
   var totalBlockers = report.blockers.source.length + report.blockers.training.length;
   var bannerTitle = report.overall.ready
     ? 'Ready for Self-Paced Education'
@@ -39492,7 +40827,7 @@ function renderReadinessDashboard(announce) {
     ? 'Every lesson has ready material and all four Real Training Content outputs. A student can start this curriculum.'
     : totalBlockers + ' requirement(s) still open. Lesson Briefs ' + report.source.percent + '% · Real Training Content ' + report.training.percent + '%.';
 
-  var html = '<div class="readiness-banner ' + esc(report.overall.status.className) + '">' +
+  html += '<div class="readiness-banner ' + esc(report.overall.status.className) + '">' +
     '<div class="readiness-banner-icon" aria-hidden="true">' + report.overall.status.icon + '</div>' +
     '<div class="readiness-banner-text"><strong>' + esc(bannerTitle) + '</strong><p>' + esc(bannerText) + '</p>' +
     (!report.referenceLibraryLoaded ? '<p class="readiness-banner-note">The reference library is still loading - Lesson Brief preparation will update automatically.</p>' : '') +
@@ -39517,12 +40852,941 @@ function renderReadinessDashboard(announce) {
   html += renderReadinessBlockersHtml(report);
   html += renderReadinessLessonMatrixHtml(report);
   html += renderReadinessContractHtml(report);
-  html += renderReadinessTermsHtml();
   bodyElement.innerHTML = html;
+  announceRefresh();
+}
 
-  if (announce && typeof tool !== 'undefined' && tool && typeof tool.notify === 'function') {
-    tool.notify('Readiness refreshed: Lesson Briefs ' + report.source.percent + '% · Real Training Content ' + report.training.percent + '% · Overall ' + report.overall.percent + '%.', 'success');
+/* ═══════════════════════════════════════════
+   PICTURE LIBRARY - picture URL index and bulk replacement
+   One index of every picture URL used in reference galleries, Lesson Briefs
+   and lesson documents. Replace a URL once and every stored place that uses
+   it is updated: Lesson Briefs, Study Content, Presentation, Flashcards,
+   Quiz and lesson picture galleries. No HTML editing is needed.
+   ═══════════════════════════════════════════ */
+var PICTURE_LESSON_DATA_FIELDS = ['content', 'htmlCode', 'studyHtmlData', 'presentationHtml', 'flashcards', 'quiz', 'studyDocGenerated', 'studyDocImages'];
+var PICTURE_REPLACEMENT_LOG_LIMIT = 100;
+var pictureLibraryScan = {
+  scanning: false,
+  status: 'idle', // idle | scanning | done
+  scannedAt: '',
+  pictures: [],
+  lessonDocsScanned: 0,
+  warnings: []
+};
+var pictureLibraryReplaceOpenUrl = '';
+var pictureLibraryReplaceBusy = false;
+var pictureLibraryReplaceProgressText = '';
+var pictureLibraryStatusText = '';
+var pictureLibraryStatusKind = '';
+
+/** Keep a bounded audit log of bulk picture URL replacements */
+function normalizePictureReplacementLog(rawLog) {
+  var normalizedLog = [];
+  if (!Array.isArray(rawLog)) return normalizedLog;
+  for (var logIndex = 0; logIndex < rawLog.length && normalizedLog.length < PICTURE_REPLACEMENT_LOG_LIMIT; logIndex++) {
+    var logEntry = rawLog[logIndex];
+    if (!logEntry || typeof logEntry !== 'object' || !logEntry.oldUrl || !logEntry.newUrl) continue;
+    normalizedLog.push({
+      oldUrl: String(logEntry.oldUrl).substring(0, 2000),
+      newUrl: String(logEntry.newUrl).substring(0, 2000),
+      at: String(logEntry.at || ''),
+      referenceEntries: parseInt(logEntry.referenceEntries, 10) || 0,
+      lessonDocs: parseInt(logEntry.lessonDocs, 10) || 0,
+      occurrences: parseInt(logEntry.occurrences, 10) || 0
+    });
   }
+  return normalizedLog;
+}
+
+function decodePictureUrlEntities(rawText) {
+  return String(rawText === null || rawText === undefined ? '' : rawText)
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+}
+
+function escapePictureUrlForHtmlAttribute(urlText) {
+  return String(urlText || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** All text forms a stored URL can have in HTML (raw and entity-escaped) */
+function pictureUrlReplacementPairs(oldUrl, newUrl) {
+  var pairs = [];
+  function addPair(fromText, toText) {
+    if (!fromText || fromText === toText) return;
+    for (var pairIndex = 0; pairIndex < pairs.length; pairIndex++) {
+      if (pairs[pairIndex].from === fromText) return;
+    }
+    pairs.push({ from: fromText, to: toText });
+  }
+  addPair(oldUrl, newUrl);
+  addPair(escapePictureUrlForHtmlAttribute(oldUrl), escapePictureUrlForHtmlAttribute(newUrl));
+  return pairs;
+}
+
+/** Replace every occurrence of every pair in one string */
+function replacePictureUrlInText(textValue, pairs) {
+  var resultText = String(textValue === null || textValue === undefined ? '' : textValue);
+  var replacedCount = 0;
+  for (var pairIndex = 0; pairIndex < pairs.length; pairIndex++) {
+    var pair = pairs[pairIndex];
+    if (!pair.from) continue;
+    var pieces = resultText.split(pair.from);
+    if (pieces.length > 1) {
+      replacedCount += pieces.length - 1;
+      resultText = pieces.join(pair.to);
+    }
+  }
+  return { text: resultText, count: replacedCount };
+}
+
+/** Recursively replace the URL in every string of a JSON-like value (never mutates the input) */
+function replacePictureUrlDeep(value, pairs, depth) {
+  var safeDepth = depth || 0;
+  if (safeDepth > 12 || value === null || value === undefined) return { value: value, count: 0 };
+  if (typeof value === 'string') {
+    var stringResult = replacePictureUrlInText(value, pairs);
+    return { value: stringResult.text, count: stringResult.count };
+  }
+  if (Object.prototype.toString.call(value) === '[object Array]') {
+    var replacedArray = [];
+    var arrayCount = 0;
+    for (var itemIndex = 0; itemIndex < value.length; itemIndex++) {
+      var itemResult = replacePictureUrlDeep(value[itemIndex], pairs, safeDepth + 1);
+      replacedArray.push(itemResult.value);
+      arrayCount += itemResult.count;
+    }
+    return { value: replacedArray, count: arrayCount };
+  }
+  if (typeof value === 'object') {
+    var replacedObject = {};
+    var objectCount = 0;
+    var objectKeys = Object.keys(value);
+    for (var keyIndex = 0; keyIndex < objectKeys.length; keyIndex++) {
+      var keyName = objectKeys[keyIndex];
+      var propertyResult = replacePictureUrlDeep(value[keyName], pairs, safeDepth + 1);
+      replacedObject[keyName] = propertyResult.value;
+      objectCount += propertyResult.count;
+    }
+    return { value: replacedObject, count: objectCount };
+  }
+  return { value: value, count: 0 };
+}
+
+/** Every <img src> value in an HTML fragment (decoded from entities) */
+function extractPictureSrcsFromHtml(htmlText) {
+  var foundUrls = [];
+  var sourceText = String(htmlText || '');
+  if (!sourceText) return foundUrls;
+  var imagePattern = /<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  var imageMatch;
+  while ((imageMatch = imagePattern.exec(sourceText))) {
+    var rawSource = imageMatch[1] !== undefined ? imageMatch[1] : (imageMatch[2] !== undefined ? imageMatch[2] : imageMatch[3]);
+    var decodedSource = decodePictureUrlEntities(rawSource);
+    if (decodedSource && decodedSource.indexOf('data:') !== 0) foundUrls.push(decodedSource);
+  }
+  return foundUrls;
+}
+
+/** Stored gallery URLs of one picture object (raw hosted/root-relative forms) */
+function pictureGalleryStoredUrls(image) {
+  var storedUrls = [];
+  if (!image || typeof image !== 'object') return storedUrls;
+  var urlFields = [image.url, image.acceptedUrl, image.candidateUrl, image.generatedUrl];
+  for (var fieldIndex = 0; fieldIndex < urlFields.length; fieldIndex++) {
+    var value = urlFields[fieldIndex];
+    if (typeof value !== 'string') continue;
+    var trimmed = value.trim();
+    if (!trimmed || trimmed.indexOf('data:') === 0) continue;
+    if (!/^(https?:\/\/|\/\/|\/)/i.test(trimmed)) continue;
+    if (storedUrls.indexOf(trimmed) === -1) storedUrls.push(trimmed);
+  }
+  return storedUrls;
+}
+
+function countTextOccurrences(textValue, needle) {
+  if (!textValue || !needle) return 0;
+  var occurrenceCount = 0;
+  var fromIndex = 0;
+  while (fromIndex <= textValue.length) {
+    var position = textValue.indexOf(needle, fromIndex);
+    if (position === -1) break;
+    occurrenceCount++;
+    fromIndex = position + needle.length;
+  }
+  return occurrenceCount;
+}
+
+function ensurePictureCandidate(candidates, rawUrl) {
+  var cleanedUrl = decodePictureUrlEntities(rawUrl);
+  if (!cleanedUrl || cleanedUrl.length > 4000) return null;
+  if (cleanedUrl.indexOf('data:') === 0) return null;
+  if (!candidates[cleanedUrl]) {
+    candidates[cleanedUrl] = { url: cleanedUrl, occurrenceCount: 0, usageKeys: {}, usages: [] };
+  }
+  return candidates[cleanedUrl];
+}
+
+function recordPictureUsage(candidates, rawUrl, usageKey, labelText, kindName, count) {
+  var candidate = ensurePictureCandidate(candidates, rawUrl);
+  var usageCount = Math.max(0, parseInt(count, 10) || 0);
+  if (!candidate || !usageCount) return;
+  candidate.occurrenceCount += usageCount;
+  if (candidate.usageKeys[usageKey]) {
+    candidate.usageKeys[usageKey].count += usageCount;
+    return;
+  }
+  var usageEntry = { key: usageKey, label: labelText, kind: kindName || '', count: usageCount };
+  candidate.usageKeys[usageKey] = usageEntry;
+  candidate.usages.push(usageEntry);
+}
+
+function collectStringValuesDeep(value, outList, depth) {
+  var safeDepth = depth || 0;
+  if (safeDepth > 10 || value === null || value === undefined) return;
+  if (typeof value === 'string') { outList.push(value); return; }
+  if (Object.prototype.toString.call(value) === '[object Array]') {
+    for (var itemIndex = 0; itemIndex < value.length; itemIndex++) collectStringValuesDeep(value[itemIndex], outList, safeDepth + 1);
+    return;
+  }
+  if (typeof value === 'object') {
+    var objectKeys = Object.keys(value);
+    for (var keyIndex = 0; keyIndex < objectKeys.length; keyIndex++) collectStringValuesDeep(value[objectKeys[keyIndex]], outList, safeDepth + 1);
+  }
+}
+
+function collectStringPathEntriesDeep(value, pathText, outEntries, depth) {
+  var safeDepth = depth || 0;
+  if (safeDepth > 10 || value === null || value === undefined) return;
+  if (typeof value === 'string') { outEntries.push({ path: pathText, text: value }); return; }
+  if (Object.prototype.toString.call(value) === '[object Array]') {
+    for (var itemIndex = 0; itemIndex < value.length; itemIndex++) {
+      collectStringPathEntriesDeep(value[itemIndex], pathText + '[' + itemIndex + ']', outEntries, safeDepth + 1);
+    }
+    return;
+  }
+  if (typeof value === 'object') {
+    var objectKeys = Object.keys(value);
+    for (var keyIndex = 0; keyIndex < objectKeys.length; keyIndex++) {
+      var nextPath = pathText ? (pathText + '.' + objectKeys[keyIndex]) : objectKeys[keyIndex];
+      collectStringPathEntriesDeep(value[objectKeys[keyIndex]], nextPath, outEntries, safeDepth + 1);
+    }
+  }
+}
+
+/** True when a string sits in an image-like field or ends in an image extension */
+function pictureUrlLooksLikeImageField(fieldPath, valueText) {
+  var text = String(valueText || '').trim();
+  if (!text || text.length > 2000 || /\s/.test(text)) return false;
+  if (!/^(https?:\/\/|\/\/|\/)/i.test(text)) return false;
+  if (text.indexOf('data:') === 0) return false;
+  var pathParts = String(fieldPath || '').split('.');
+  var leafName = (pathParts[pathParts.length - 1] || '').replace(/\[\d+\]/g, '');
+  if (/image|picture|photo|thumbnail|img/i.test(leafName)) return true;
+  return /\.(png|jpe?g|gif|webp|svg|bmp|avif)(\?|#|$)/i.test(text);
+}
+
+function extractPictureRelevantLessonData(lessonObject) {
+  if (!lessonObject || typeof lessonObject !== 'object') return null;
+  var relevantData = {};
+  var hasField = false;
+  for (var fieldIndex = 0; fieldIndex < PICTURE_LESSON_DATA_FIELDS.length; fieldIndex++) {
+    var fieldName = PICTURE_LESSON_DATA_FIELDS[fieldIndex];
+    if (!Object.prototype.hasOwnProperty.call(lessonObject, fieldName)) continue;
+    if (lessonObject[fieldName] === undefined || lessonObject[fieldName] === null || lessonObject[fieldName] === '') continue;
+    relevantData[fieldName] = lessonObject[fieldName];
+    hasField = true;
+  }
+  return hasField ? relevantData : null;
+}
+
+function parseLessonJsonFromObject(cmsObject) {
+  try {
+    var productData = cmsObject && cmsObject.productData;
+    var rawJson = productData && productData.data_categoriesBased ? productData.data_categoriesBased.lessonJson : '';
+    return rawJson ? JSON.parse(rawJson) : null;
+  } catch (parseLessonError) {
+    return null;
+  }
+}
+
+function referenceGalleryOwnerLabel(referenceEntry, galleryUrl) {
+  var documentName = referenceEntry && referenceEntry.name ? referenceEntry.name : 'Reference document';
+  var referenceParts = referenceEntry && Array.isArray(referenceEntry.parts) ? referenceEntry.parts : [];
+  for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
+    if (referenceParts[partIndex] && referenceParts[partIndex].url === galleryUrl) {
+      return documentName + ' / ' + (referenceParts[partIndex].name || ('Part ' + (partIndex + 1)));
+    }
+  }
+  return documentName;
+}
+
+function collectPictureCandidatesFromReferences(candidates) {
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var referenceEntry = mainDocuments[documentIndex];
+    if (!referenceEntry) continue;
+    var documentSources = extractPictureSrcsFromHtml(referenceEntry.generatedHtml);
+    for (var documentSourceIndex = 0; documentSourceIndex < documentSources.length; documentSourceIndex++) {
+      ensurePictureCandidate(candidates, documentSources[documentSourceIndex]);
+    }
+    var referenceParts = Array.isArray(referenceEntry.parts) ? referenceEntry.parts : [];
+    for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
+      var partEntry = referenceParts[partIndex];
+      if (!partEntry) continue;
+      var partSources = extractPictureSrcsFromHtml(partEntry.generatedHtml);
+      for (var partSourceIndex = 0; partSourceIndex < partSources.length; partSourceIndex++) {
+        ensurePictureCandidate(candidates, partSources[partSourceIndex]);
+      }
+    }
+    var imageMap = referenceEntry.documentImages;
+    if (imageMap && typeof imageMap === 'object') {
+      var mapKeys = Object.keys(imageMap);
+      for (var mapIndex = 0; mapIndex < mapKeys.length; mapIndex++) {
+        var imageList = imageMap[mapKeys[mapIndex]];
+        if (!Array.isArray(imageList)) continue;
+        for (var imageIndex = 0; imageIndex < imageList.length; imageIndex++) {
+          var storedUrls = pictureGalleryStoredUrls(imageList[imageIndex]);
+          for (var storedIndex = 0; storedIndex < storedUrls.length; storedIndex++) {
+            ensurePictureCandidate(candidates, storedUrls[storedIndex]);
+          }
+        }
+      }
+    }
+  }
+}
+
+function collectPictureCandidatesFromLessonData(lessonData, candidates) {
+  if (!lessonData || typeof lessonData !== 'object') return;
+  for (var fieldIndex = 0; fieldIndex < PICTURE_LESSON_DATA_FIELDS.length; fieldIndex++) {
+    var fieldName = PICTURE_LESSON_DATA_FIELDS[fieldIndex];
+    if (!Object.prototype.hasOwnProperty.call(lessonData, fieldName)) continue;
+    if (fieldName === 'studyDocImages' && Array.isArray(lessonData[fieldName])) {
+      var lessonImages = lessonData[fieldName];
+      for (var imageIndex = 0; imageIndex < lessonImages.length; imageIndex++) {
+        var storedUrls = pictureGalleryStoredUrls(lessonImages[imageIndex]);
+        for (var storedIndex = 0; storedIndex < storedUrls.length; storedIndex++) {
+          ensurePictureCandidate(candidates, storedUrls[storedIndex]);
+        }
+      }
+      continue;
+    }
+    var stringEntries = [];
+    collectStringPathEntriesDeep(lessonData[fieldName], fieldName, stringEntries, 0);
+    for (var entryIndex = 0; entryIndex < stringEntries.length; entryIndex++) {
+      var entryText = stringEntries[entryIndex].text;
+      var htmlSources = extractPictureSrcsFromHtml(entryText);
+      for (var sourceIndex = 0; sourceIndex < htmlSources.length; sourceIndex++) {
+        ensurePictureCandidate(candidates, htmlSources[sourceIndex]);
+      }
+      if (pictureUrlLooksLikeImageField(stringEntries[entryIndex].path, entryText)) {
+        ensurePictureCandidate(candidates, entryText);
+      }
+    }
+  }
+}
+
+function recordPictureUrlUsagesFromTexts(candidates, texts, usageKey, labelText, kindName) {
+  var candidateUrls = Object.keys(candidates);
+  if (!candidateUrls.length) return;
+  for (var candidateIndex = 0; candidateIndex < candidateUrls.length; candidateIndex++) {
+    var candidateUrl = candidateUrls[candidateIndex];
+    var escapedUrl = escapePictureUrlForHtmlAttribute(candidateUrl);
+    var totalCount = 0;
+    for (var textIndex = 0; textIndex < texts.length; textIndex++) {
+      var contentText = texts[textIndex];
+      if (!contentText) continue;
+      totalCount += countTextOccurrences(contentText, candidateUrl);
+      if (escapedUrl !== candidateUrl) totalCount += countTextOccurrences(contentText, escapedUrl);
+    }
+    if (totalCount > 0) recordPictureUsage(candidates, candidateUrl, usageKey, labelText, kindName, totalCount);
+  }
+}
+
+function collectPictureUsagesFromReferences(candidates) {
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var referenceEntry = mainDocuments[documentIndex];
+    if (!referenceEntry) continue;
+    var entryKey = referenceEntry.id || referenceEntry.objectId || ('doc-' + documentIndex);
+    var documentName = referenceEntry.name || 'Reference document';
+    if (referenceEntry.generatedHtml) {
+      recordPictureUrlUsagesFromTexts(candidates, [referenceEntry.generatedHtml],
+        'ref:' + entryKey + ':document', 'Lesson Brief · ' + documentName, 'brief');
+    }
+    var referenceParts = Array.isArray(referenceEntry.parts) ? referenceEntry.parts : [];
+    for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
+      var partEntry = referenceParts[partIndex];
+      if (!partEntry || !partEntry.generatedHtml) continue;
+      var partLabel = documentName + ' / ' + (partEntry.name || ('Part ' + (partIndex + 1)));
+      recordPictureUrlUsagesFromTexts(candidates, [partEntry.generatedHtml],
+        'ref:' + entryKey + ':part:' + (partEntry.partId || partIndex), 'Lesson Brief · ' + partLabel, 'brief');
+    }
+    var imageMap = referenceEntry.documentImages;
+    if (imageMap && typeof imageMap === 'object') {
+      var mapKeys = Object.keys(imageMap);
+      for (var mapIndex = 0; mapIndex < mapKeys.length; mapIndex++) {
+        var galleryUrl = mapKeys[mapIndex];
+        var imageList = imageMap[galleryUrl];
+        if (!Array.isArray(imageList)) continue;
+        var ownerLabel = referenceGalleryOwnerLabel(referenceEntry, galleryUrl);
+        for (var imageIndex = 0; imageIndex < imageList.length; imageIndex++) {
+          var storedUrls = pictureGalleryStoredUrls(imageList[imageIndex]);
+          for (var storedIndex = 0; storedIndex < storedUrls.length; storedIndex++) {
+            recordPictureUsage(candidates, storedUrls[storedIndex],
+              'refgallery:' + entryKey + ':' + galleryUrl, 'Reference pictures · ' + ownerLabel, 'gallery', 1);
+          }
+        }
+      }
+    }
+  }
+}
+
+function lessonFieldPictureKind(fieldName) {
+  if (fieldName === 'content') return 'notes';
+  if (fieldName === 'htmlCode' || fieldName === 'studyHtmlData' || fieldName === 'studyDocGenerated') return 'study';
+  if (fieldName === 'presentationHtml') return 'presentation';
+  if (fieldName === 'flashcards') return 'flashcards';
+  if (fieldName === 'quiz') return 'quiz';
+  if (fieldName === 'studyDocImages') return 'gallery';
+  return 'other';
+}
+
+function lessonFieldPictureLabel(fieldName, lessonTitle) {
+  if (fieldName === 'content') return 'Lesson notes · ' + lessonTitle;
+  if (fieldName === 'htmlCode' || fieldName === 'studyHtmlData') return 'Study Content · ' + lessonTitle;
+  if (fieldName === 'presentationHtml') return 'Presentation · ' + lessonTitle;
+  if (fieldName === 'flashcards') return 'Flashcards · ' + lessonTitle;
+  if (fieldName === 'quiz') return 'Quiz · ' + lessonTitle;
+  if (fieldName === 'studyDocGenerated') return 'Lesson generated documents · ' + lessonTitle;
+  if (fieldName === 'studyDocImages') return 'Lesson pictures · ' + lessonTitle;
+  return fieldName + ' · ' + lessonTitle;
+}
+
+function collectPictureUsagesFromLessonData(lessonData, lessonTitle, sourceKey, candidates) {
+  if (!lessonData || typeof lessonData !== 'object') return;
+  for (var fieldIndex = 0; fieldIndex < PICTURE_LESSON_DATA_FIELDS.length; fieldIndex++) {
+    var fieldName = PICTURE_LESSON_DATA_FIELDS[fieldIndex];
+    if (!Object.prototype.hasOwnProperty.call(lessonData, fieldName)) continue;
+    if (fieldName === 'studyDocImages' && Array.isArray(lessonData[fieldName])) {
+      var lessonImages = lessonData[fieldName];
+      for (var imageIndex = 0; imageIndex < lessonImages.length; imageIndex++) {
+        var storedUrls = pictureGalleryStoredUrls(lessonImages[imageIndex]);
+        for (var storedIndex = 0; storedIndex < storedUrls.length; storedIndex++) {
+          recordPictureUsage(candidates, storedUrls[storedIndex],
+            'lesson:' + sourceKey + ':studyDocImages', lessonFieldPictureLabel('studyDocImages', lessonTitle), 'gallery', 1);
+        }
+      }
+      continue;
+    }
+    var texts = [];
+    collectStringValuesDeep(lessonData[fieldName], texts, 0);
+    recordPictureUrlUsagesFromTexts(candidates, texts,
+      'lesson:' + sourceKey + ':' + fieldName, lessonFieldPictureLabel(fieldName, lessonTitle), lessonFieldPictureKind(fieldName));
+  }
+}
+
+function pictureShortenText(textValue, maxLength) {
+  var text = String(textValue || '');
+  var limit = maxLength || 60;
+  if (text.length <= limit) return text;
+  var keep = Math.max(6, Math.floor((limit - 1) / 2));
+  return text.substring(0, keep) + '…' + text.substring(text.length - keep);
+}
+
+function formatPictureScanTime(isoText) {
+  if (!isoText) return '';
+  try {
+    var parsedDate = new Date(isoText);
+    if (isNaN(parsedDate.getTime())) return '';
+    return parsedDate.toLocaleString();
+  } catch (timeError) { return ''; }
+}
+
+/** Read the current curriculum (references, in-memory lessons and lesson docs) and index pictures */
+function refreshPictureLibraryIndex(forceRescan) {
+  if (pictureLibraryScan.scanning) return;
+  if (!forceRescan && pictureLibraryScan.status === 'done') { renderPictureLibrary(); return; }
+  pictureLibraryScan.scanning = true;
+  pictureLibraryScan.status = 'scanning';
+  pictureLibraryScan.pictures = [];
+  pictureLibraryScan.warnings = [];
+  pictureLibraryScan.lessonDocsScanned = 0;
+  renderPictureLibrary();
+  if (!referenceLibraryLoadCompleted && canUseReferenceStore() && typeof loadReferenceLibrary === 'function') {
+    loadReferenceLibrary(function() {
+      pictureLibraryScan.scanning = false;
+      refreshPictureLibraryIndex(true);
+    });
+    return;
+  }
+  var candidates = {};
+  var warnings = [];
+  if (!referenceLibraryLoadCompleted) warnings.push('The reference library is still loading - press Scan pictures again in a moment');
+  collectPictureCandidatesFromReferences(candidates);
+  var lessonEntries = collectAllLessons();
+  var lessonDocMap = {};
+  var inMemoryLessonData = [];
+  for (var lessonIndex = 0; lessonIndex < lessonEntries.length; lessonIndex++) {
+    var lessonEntry = lessonEntries[lessonIndex];
+    var lessonObject = lessonEntry ? lessonEntry.lesson : null;
+    if (!lessonObject) continue;
+    var lessonTitle = lessonObject.title || 'Untitled lesson';
+    if (lessonObject.lessonDocId) {
+      lessonDocMap[lessonObject.lessonDocId] = { title: lessonTitle, lessonId: lessonObject.id || lessonObject.lessonDocId };
+    } else {
+      var lessonData = extractPictureRelevantLessonData(lessonObject);
+      if (lessonData) inMemoryLessonData.push({ key: lessonObject.id || String(lessonIndex), title: lessonTitle, data: lessonData });
+    }
+  }
+  for (var memoryIndex = 0; memoryIndex < inMemoryLessonData.length; memoryIndex++) {
+    collectPictureCandidatesFromLessonData(inMemoryLessonData[memoryIndex].data, candidates);
+  }
+  var referencedDocIds = Object.keys(lessonDocMap);
+  if (!canUseLessonDocs() || !referencedDocIds.length) {
+    if (referencedDocIds.length && !canUseLessonDocs()) warnings.push('Lesson documents cannot be read from this field (object CRUD is off) - only in-memory content was scanned');
+    finishPictureScan({});
+    return;
+  }
+  var docsById = {};
+  function readLessonDocsOfType(objectType, nextStep) {
+    tool.requestObjects('query', { mainObjectType: objectType }, function(queryError, queryResult) {
+      if (queryError) {
+        var hasDocsMissingNow = false;
+        for (var missingCheckIndex = 0; missingCheckIndex < referencedDocIds.length; missingCheckIndex++) {
+          if (!docsById[referencedDocIds[missingCheckIndex]]) { hasDocsMissingNow = true; break; }
+        }
+        if (objectType !== LESSON_DOC_TYPE_LEGACY || hasDocsMissingNow) {
+          warnings.push(objectType + ' could not be read (' + queryError + ')');
+        }
+        if (nextStep) nextStep();
+        return;
+      }
+      var storedObjects = (queryResult && queryResult.objects) ? queryResult.objects : [];
+      for (var objectIndex = 0; objectIndex < storedObjects.length; objectIndex++) {
+        var cmsObject = storedObjects[objectIndex] || {};
+        var docId = cmsObject.id || '';
+        if (!docId || !lessonDocMap[docId] || docsById[docId]) continue;
+        var parsedData = parseLessonJsonFromObject(cmsObject);
+        if (!parsedData || typeof parsedData !== 'object') {
+          warnings.push('Lesson document ' + docId + ' could not be parsed');
+          continue;
+        }
+        docsById[docId] = { data: parsedData, docType: storedObjectTypeOf(cmsObject) || objectType };
+      }
+      if (nextStep) nextStep();
+    });
+  }
+  readLessonDocsOfType(LESSON_DOC_TYPE, function() {
+    readLessonDocsOfType(LESSON_DOC_TYPE_LEGACY, function() {
+      finishPictureScan(docsById);
+    });
+  });
+
+  function finishPictureScan(scannedDocsById) {
+    var scannedDocIds = Object.keys(scannedDocsById || {});
+    var missingDocCount = 0;
+    for (var docIndex = 0; docIndex < referencedDocIds.length; docIndex++) {
+      if (!scannedDocsById[referencedDocIds[docIndex]]) missingDocCount++;
+    }
+    if (missingDocCount) warnings.push(missingDocCount + ' referenced lesson document(s) were not found by the scan');
+    for (var scanIndex = 0; scanIndex < scannedDocIds.length; scanIndex++) {
+      collectPictureCandidatesFromLessonData(scannedDocsById[scannedDocIds[scanIndex]].data, candidates);
+    }
+    collectPictureUsagesFromReferences(candidates);
+    for (var memoryUsageIndex = 0; memoryUsageIndex < inMemoryLessonData.length; memoryUsageIndex++) {
+      var memoryLesson = inMemoryLessonData[memoryUsageIndex];
+      collectPictureUsagesFromLessonData(memoryLesson.data, memoryLesson.title, memoryLesson.key, candidates);
+    }
+    for (var docUsageIndex = 0; docUsageIndex < scannedDocIds.length; docUsageIndex++) {
+      var scannedDocId = scannedDocIds[docUsageIndex];
+      var lessonInfo = lessonDocMap[scannedDocId];
+      collectPictureUsagesFromLessonData(scannedDocsById[scannedDocId].data, lessonInfo.title, lessonInfo.lessonId, candidates);
+    }
+    var pictureList = [];
+    var candidateUrls = Object.keys(candidates);
+    for (var candidateIndex = 0; candidateIndex < candidateUrls.length; candidateIndex++) {
+      var candidate = candidates[candidateUrls[candidateIndex]];
+      if (!candidate || !candidate.occurrenceCount) continue;
+      candidate.usages.sort(function(firstUsage, secondUsage) { return secondUsage.count - firstUsage.count; });
+      var cleanedUsages = [];
+      for (var usageIndex = 0; usageIndex < candidate.usages.length; usageIndex++) {
+        cleanedUsages.push({
+          label: candidate.usages[usageIndex].label,
+          kind: candidate.usages[usageIndex].kind,
+          count: candidate.usages[usageIndex].count
+        });
+      }
+      pictureList.push({ url: candidate.url, occurrenceCount: candidate.occurrenceCount, usages: cleanedUsages });
+    }
+    pictureList.sort(function(firstPicture, secondPicture) {
+      if (secondPicture.occurrenceCount !== firstPicture.occurrenceCount) return secondPicture.occurrenceCount - firstPicture.occurrenceCount;
+      if (firstPicture.url < secondPicture.url) return -1;
+      if (firstPicture.url > secondPicture.url) return 1;
+      return 0;
+    });
+    pictureLibraryScan.scanning = false;
+    pictureLibraryScan.status = 'done';
+    pictureLibraryScan.scannedAt = new Date().toISOString();
+    pictureLibraryScan.pictures = pictureList;
+    pictureLibraryScan.lessonDocsScanned = scannedDocIds.length;
+    pictureLibraryScan.warnings = warnings;
+    renderPictureLibrary();
+  }
+}
+
+function renderPictureReplacementHistoryHtml() {
+  var historyEntries = normalizePictureReplacementLog(curriculumPictureReplacements);
+  if (!historyEntries.length) return '';
+  var html = '<section class="picture-library-history"><h3>🔁 Recent replacements</h3><div class="picture-library-history-list">';
+  for (var historyIndex = 0; historyIndex < historyEntries.length && historyIndex < 10; historyIndex++) {
+    var historyEntry = historyEntries[historyIndex];
+    html += '<div class="picture-library-history-row">' +
+      '<span class="picture-library-history-date">' + esc(historyEntry.at ? historyEntry.at.replace('T', ' ').substring(0, 16) : '') + '</span>' +
+      '<span class="picture-library-history-urls" title="' + esc(historyEntry.oldUrl + ' → ' + historyEntry.newUrl) + '">' +
+        esc(pictureShortenText(historyEntry.oldUrl, 42)) + ' → ' + esc(pictureShortenText(historyEntry.newUrl, 42)) + '</span>' +
+      '<span class="picture-library-history-counts">' + historyEntry.referenceEntries + ' ref · ' + historyEntry.lessonDocs + ' lesson doc(s) · ' + historyEntry.occurrences + ' use(s)</span>' +
+    '</div>';
+  }
+  html += '</div></section>';
+  return html;
+}
+
+function renderPictureLibraryRowHtml(picture) {
+  var pictureUrl = picture.url || '';
+  var isOpen = pictureLibraryReplaceOpenUrl === pictureUrl;
+  var usages = picture.usages || [];
+  var usageHtml = '';
+  var visibleUsageCount = 0;
+  for (var usageIndex = 0; usageIndex < usages.length && usageIndex < 6; usageIndex++) {
+    visibleUsageCount++;
+    usageHtml += '<span class="picture-usage-chip" title="' + esc(usages[usageIndex].label) + '">' +
+      esc(usages[usageIndex].label) + ' · ' + usages[usageIndex].count + '</span>';
+  }
+  if (usages.length > visibleUsageCount) {
+    usageHtml += '<details class="picture-usage-more"><summary>+ ' + (usages.length - visibleUsageCount) + ' more location(s)</summary><div class="picture-usage-more-list">';
+    for (var extraIndex = visibleUsageCount; extraIndex < usages.length; extraIndex++) {
+      usageHtml += '<span class="picture-usage-chip">' + esc(usages[extraIndex].label) + ' · ' + usages[extraIndex].count + '</span>';
+    }
+    usageHtml += '</div></details>';
+  }
+  var disabledAttribute = pictureLibraryReplaceBusy ? ' disabled' : '';
+  var html = '<article class="picture-library-row' + (isOpen ? ' is-replacing' : '') + '" data-picture-url="' + esc(pictureUrl) + '">' +
+    '<div class="picture-library-thumb"><img src="' + esc(pictureUrl) + '" alt="Picture preview" loading="lazy"></div>' +
+    '<div class="picture-library-info">' +
+      '<div class="picture-library-url-row"><code class="picture-library-url" title="' + esc(pictureUrl) + '">' + esc(pictureUrl) + '</code>' +
+      '<span class="picture-library-count">' + picture.occurrenceCount + ' use(s)</span></div>' +
+      '<div class="picture-library-usages">' + usageHtml + '</div>';
+  if (isOpen) {
+    html += '<div class="picture-library-replace-panel">' +
+      '<label class="picture-library-replace-label" for="picture-library-replace-input">New image URL - replaces the old URL everywhere</label>' +
+      '<input type="text" class="form-input" id="picture-library-replace-input" placeholder="Paste the new image URL (https://...)"' + disabledAttribute + '>' +
+      '<div class="picture-library-replace-actions">' +
+        '<button type="button" class="btn btn-sm btn-primary" data-picture-replace-apply="' + esc(pictureUrl) + '"' + disabledAttribute + '>🔁 Replace everywhere</button>' +
+        '<button type="button" class="btn btn-sm btn-outline" data-picture-replace-cancel="1"' + disabledAttribute + '>Cancel</button>' +
+      '</div>' +
+      '<p class="picture-library-replace-hint">Updates every Lesson Brief, Study Content, Presentation, Flashcards and Quiz that uses this URL. Nothing else is changed and no HTML editing is needed.</p>' +
+      (pictureLibraryReplaceBusy && pictureLibraryReplaceProgressText ? '<p class="picture-library-progress" id="picture-library-progress">' + esc(pictureLibraryReplaceProgressText) + '</p>' : '') +
+    '</div>';
+  } else {
+    html += '<div class="picture-library-row-actions"><button type="button" class="btn btn-xs btn-outline" data-picture-replace-open="' + esc(pictureUrl) + '"' +
+      disabledAttribute + '>🔁 Replace URL</button></div>';
+  }
+  html += '</div></article>';
+  return html;
+}
+
+function renderPictureLibrary() {
+  var bodyElement = el('picture-library-body');
+  if (!bodyElement) return;
+  var statusHtml = pictureLibraryStatusText
+    ? '<div class="picture-library-status is-' + esc(pictureLibraryStatusKind || 'ok') + '">' + esc(pictureLibraryStatusText) + '</div>'
+    : '';
+  if (pictureLibraryScan.status === 'scanning') {
+    bodyElement.innerHTML = statusHtml + '<div class="picture-library-empty">⏳ Scanning pictures in Lesson Briefs, reference galleries and lesson documents...</div>';
+    return;
+  }
+  if (pictureLibraryScan.status === 'idle') {
+    bodyElement.innerHTML = statusHtml + '<div class="picture-library-empty">Press 🔄 Scan pictures to index the pictures used in this curriculum.</div>';
+    return;
+  }
+  var pictures = pictureLibraryScan.pictures || [];
+  var totalUsageCount = 0;
+  for (var pictureIndex = 0; pictureIndex < pictures.length; pictureIndex++) totalUsageCount += pictures[pictureIndex].occurrenceCount;
+  var html = statusHtml +
+    '<div class="picture-library-summary">' +
+      '<span><strong>' + pictures.length + '</strong> picture URL(s) indexed</span>' +
+      '<span><strong>' + totalUsageCount + '</strong> use(s) in Lesson Briefs, reference galleries and lesson documents</span>' +
+      '<span>' + pictureLibraryScan.lessonDocsScanned + ' lesson document(s) scanned' +
+        (pictureLibraryScan.scannedAt ? ' · ' + esc(formatPictureScanTime(pictureLibraryScan.scannedAt)) : '') + '</span>' +
+    '</div>';
+  if ((pictureLibraryScan.warnings || []).length) {
+    html += '<div class="picture-library-warning">⚠️ ' + esc(pictureLibraryScan.warnings.join(' · ')) + '</div>';
+  }
+  html += '<div class="picture-library-note"><strong>How replacement works:</strong> the new URL replaces the old one everywhere it is stored - reference pictures, Lesson Briefs, Study Content, Presentation, Flashcards, Quiz and lesson picture galleries. No HTML editing is needed. Use the original (REF) picture URLs now and replace them later in one action.</div>';
+  if (!pictures.length) {
+    html += '<div class="picture-library-empty">No pictures found in Lesson Briefs or lesson documents yet. Generate a Lesson Brief from a reference part first, then scan again.</div>';
+  } else {
+    html += '<div class="picture-library-list">';
+    for (var rowIndex = 0; rowIndex < pictures.length; rowIndex++) html += renderPictureLibraryRowHtml(pictures[rowIndex]);
+    html += '</div>';
+  }
+  html += renderPictureReplacementHistoryHtml();
+  bodyElement.innerHTML = html;
+}
+
+/* ── Bulk picture URL replacement ── */
+
+function pictureLibraryHasOpenEditor() {
+  var studioDrawer = el('sd-studio-drawer');
+  if (studioDrawer && studioDrawer.classList && studioDrawer.classList.contains('sd-drawer-open')) return true;
+  var lessonPanel = el('lesson-editor-panel');
+  if (lessonPanel && lessonPanel.classList && lessonPanel.classList.contains('lesson-drawer-open')) return true;
+  if (lessonPanel && lessonPanel.style && lessonPanel.style.display && lessonPanel.style.display !== 'none') return true;
+  return false;
+}
+
+function snapshotReferenceEntryPictureFields(referenceEntry) {
+  var partsSnapshot = [];
+  var referenceParts = (referenceEntry && Array.isArray(referenceEntry.parts)) ? referenceEntry.parts : [];
+  for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
+    partsSnapshot.push({ partEntry: referenceParts[partIndex], generatedHtml: referenceParts[partIndex] ? referenceParts[partIndex].generatedHtml : '' });
+  }
+  return {
+    entry: referenceEntry,
+    generatedHtml: referenceEntry ? referenceEntry.generatedHtml : '',
+    parts: partsSnapshot,
+    documentImages: referenceEntry && referenceEntry.documentImages ? JSON.parse(JSON.stringify(referenceEntry.documentImages)) : referenceEntry.documentImages,
+    changeCount: 0
+  };
+}
+
+function restoreReferenceEntryPictureSnapshot(snapshot) {
+  if (!snapshot || !snapshot.entry) return;
+  snapshot.entry.generatedHtml = snapshot.generatedHtml;
+  for (var partIndex = 0; partIndex < snapshot.parts.length; partIndex++) {
+    if (snapshot.parts[partIndex].partEntry) snapshot.parts[partIndex].partEntry.generatedHtml = snapshot.parts[partIndex].generatedHtml;
+  }
+  snapshot.entry.documentImages = snapshot.documentImages;
+}
+
+function applyPictureReplacementToReferenceEntry(referenceEntry, pairs) {
+  if (!referenceEntry) return 0;
+  var totalCount = 0;
+  var documentResult = replacePictureUrlInText(referenceEntry.generatedHtml, pairs);
+  if (documentResult.count) { referenceEntry.generatedHtml = documentResult.text; totalCount += documentResult.count; }
+  var referenceParts = Array.isArray(referenceEntry.parts) ? referenceEntry.parts : [];
+  for (var partIndex = 0; partIndex < referenceParts.length; partIndex++) {
+    var partEntry = referenceParts[partIndex];
+    if (!partEntry) continue;
+    var partResult = replacePictureUrlInText(partEntry.generatedHtml, pairs);
+    if (partResult.count) { partEntry.generatedHtml = partResult.text; totalCount += partResult.count; }
+  }
+  var imageMap = referenceEntry.documentImages;
+  if (imageMap && typeof imageMap === 'object') {
+    var mapKeys = Object.keys(imageMap);
+    for (var mapIndex = 0; mapIndex < mapKeys.length; mapIndex++) {
+      var imageList = imageMap[mapKeys[mapIndex]];
+      if (!Array.isArray(imageList)) continue;
+      for (var imageIndex = 0; imageIndex < imageList.length; imageIndex++) {
+        var imageEntry = imageList[imageIndex];
+        if (!imageEntry || typeof imageEntry !== 'object') continue;
+        var urlFieldNames = ['url', 'acceptedUrl', 'candidateUrl', 'generatedUrl'];
+        for (var fieldIndex = 0; fieldIndex < urlFieldNames.length; fieldIndex++) {
+          var fieldName = urlFieldNames[fieldIndex];
+          if (typeof imageEntry[fieldName] !== 'string') continue;
+          var fieldResult = replacePictureUrlInText(imageEntry[fieldName], pairs);
+          if (fieldResult.count) { imageEntry[fieldName] = fieldResult.text; totalCount += fieldResult.count; }
+        }
+      }
+    }
+  }
+  return totalCount;
+}
+
+function applyPictureReplacementToLessonObject(lessonObject, pairs) {
+  if (!lessonObject || typeof lessonObject !== 'object') return 0;
+  var totalCount = 0;
+  for (var fieldIndex = 0; fieldIndex < HEAVY_LESSON_FIELDS.length; fieldIndex++) {
+    var fieldName = HEAVY_LESSON_FIELDS[fieldIndex];
+    if (!Object.prototype.hasOwnProperty.call(lessonObject, fieldName)) continue;
+    if (lessonObject[fieldName] === undefined || lessonObject[fieldName] === null) continue;
+    var fieldResult = replacePictureUrlDeep(lessonObject[fieldName], pairs, 0);
+    if (fieldResult.count) { lessonObject[fieldName] = fieldResult.value; totalCount += fieldResult.count; }
+  }
+  return totalCount;
+}
+
+function replacePictureUrlInLessonDoc(lessonObject, pairs, attemptNumber, callback) {
+  var lessonDocId = lessonObject && lessonObject.lessonDocId;
+  if (!lessonDocId) { callback(null, 0); return; }
+  readLessonDocData(lessonDocId, function(readError, docData, objectTypeUsed) {
+    if (readError || !docData) { callback(readError || 'lesson document could not be read', 0); return; }
+    var replaced = replacePictureUrlDeep(docData, pairs, 0);
+    if (!replaced.count) { callback(null, 0); return; }
+    tool.requestObjects('update', {
+      mainObjectType: objectTypeUsed || LESSON_DOC_TYPE,
+      objectId: lessonDocId,
+      name: lessonObject.title || 'Lesson',
+      productData: { data_categoriesBased: { lessonJson: JSON.stringify(replaced.value) } }
+    }, function(updateError) {
+      if (updateError && isLessonDocConflictError(updateError) && attemptNumber < 2) {
+        replacePictureUrlInLessonDoc(lessonObject, pairs, attemptNumber + 1, callback);
+        return;
+      }
+      if (updateError) { callback(updateError, 0); return; }
+      callback(null, replaced.count);
+    });
+  });
+}
+
+function pushPictureReplacementLog(oldUrl, newUrl, summary) {
+  curriculumPictureReplacements.unshift({
+    oldUrl: oldUrl,
+    newUrl: newUrl,
+    at: new Date().toISOString(),
+    referenceEntries: (summary && summary.referenceEntries) || 0,
+    lessonDocs: (summary && summary.lessonDocs) || 0,
+    occurrences: (summary && summary.occurrences) || 0
+  });
+  curriculumPictureReplacements = normalizePictureReplacementLog(curriculumPictureReplacements);
+}
+
+/** Replace one picture URL in every stored reference and lesson document of
+ *  this curriculum. No HTML editing; the update walks the saved JSON values. */
+function replacePictureUrlEverywhere(oldUrl, newUrl, onDone) {
+  var finished = (typeof onDone === 'function') ? onDone : function() {};
+  var sourceUrl = decodePictureUrlEntities(oldUrl);
+  var targetUrl = String(newUrl || '').trim();
+  if (!sourceUrl) { finished({ ok: false, error: 'No picture URL was selected.' }); return; }
+  if (!targetUrl) { finished({ ok: false, error: 'Enter the new image URL first.' }); return; }
+  if (targetUrl.length > 2000 || /\s/.test(targetUrl) || !/^(https?:\/\/|\/\/|\/)/i.test(targetUrl) || targetUrl.indexOf('data:') === 0) {
+    finished({ ok: false, error: 'The new image URL must be a valid http(s) or storage URL with no spaces.' });
+    return;
+  }
+  if (targetUrl === sourceUrl) { finished({ ok: false, error: 'The new URL is the same as the old URL.' }); return; }
+  if (pictureLibraryReplaceBusy) { finished({ ok: false, error: 'A picture replacement is already running.' }); return; }
+  if (pictureLibraryHasOpenEditor()) { finished({ ok: false, error: 'Close the open lesson or picture editor before replacing a picture URL.' }); return; }
+  if (typeof partSourceGenerationRun !== 'undefined' && partSourceGenerationRun && partSourceGenerationRun.active) {
+    finished({ ok: false, error: 'Stop the running part generation before replacing a picture URL.' });
+    return;
+  }
+  pictureLibraryReplaceBusy = true;
+  pictureLibraryReplaceOpenUrl = sourceUrl;
+  pictureLibraryReplaceProgressText = 'Replacing the picture URL...';
+  pictureLibraryStatusText = '';
+  pictureLibraryStatusKind = '';
+  renderPictureLibrary();
+  flushPendingReferenceImagesSave();
+  var pairs = pictureUrlReplacementPairs(sourceUrl, targetUrl);
+  var summary = {
+    referenceEntries: 0, referenceOccurrences: 0,
+    lessonDocs: 0, lessonOccurrences: 0,
+    lessonObjects: 0, lessonObjectOccurrences: 0,
+    failures: [], occurrences: 0
+  };
+  var lessonEntries = collectAllLessons();
+  var affectedReferenceSnapshots = [];
+  var inMemoryLessonChanged = false;
+
+  function setReplaceProgress(progressText) {
+    pictureLibraryReplaceProgressText = progressText;
+    var progressElement = el('picture-library-progress');
+    if (progressElement) progressElement.textContent = progressText;
+  }
+
+  for (var documentIndex = 0; documentIndex < mainDocuments.length; documentIndex++) {
+    var referenceEntry = mainDocuments[documentIndex];
+    if (!referenceEntry) continue;
+    var snapshot = snapshotReferenceEntryPictureFields(referenceEntry);
+    var referenceCount = applyPictureReplacementToReferenceEntry(referenceEntry, pairs);
+    if (referenceCount > 0) {
+      snapshot.changeCount = referenceCount;
+      affectedReferenceSnapshots.push(snapshot);
+      summary.referenceEntries++;
+      summary.referenceOccurrences += referenceCount;
+    }
+  }
+  for (var lessonIndex = 0; lessonIndex < lessonEntries.length; lessonIndex++) {
+    var lessonObject = lessonEntries[lessonIndex] ? lessonEntries[lessonIndex].lesson : null;
+    if (!lessonObject) continue;
+    var memoryCount = applyPictureReplacementToLessonObject(lessonObject, pairs);
+    if (memoryCount > 0) {
+      summary.lessonObjects++;
+      summary.lessonObjectOccurrences += memoryCount;
+      inMemoryLessonChanged = true;
+    }
+  }
+
+  function saveReferenceSnapshots(nextStep) {
+    if (!affectedReferenceSnapshots.length || !referenceLibraryStoreReady) { nextStep(); return; }
+    var saveIndex = 0;
+    function saveNextSnapshot() {
+      if (saveIndex >= affectedReferenceSnapshots.length) { nextStep(); return; }
+      var currentSnapshot = affectedReferenceSnapshots[saveIndex];
+      saveIndex++;
+      setReplaceProgress('Saving reference document ' + saveIndex + ' of ' + affectedReferenceSnapshots.length + '...');
+      queueReferenceDocumentSave(currentSnapshot.entry, function(savedEntry) {
+        if (!savedEntry) {
+          restoreReferenceEntryPictureSnapshot(currentSnapshot);
+          summary.referenceEntries = Math.max(0, summary.referenceEntries - 1);
+          summary.referenceOccurrences = Math.max(0, summary.referenceOccurrences - (currentSnapshot.changeCount || 0));
+          summary.failures.push('Reference document "' + ((currentSnapshot.entry && currentSnapshot.entry.name) || 'Reference document') + '" could not be saved');
+        }
+        saveNextSnapshot();
+      });
+    }
+    saveNextSnapshot();
+  }
+
+  function finishReplacement() {
+    summary.occurrences = summary.referenceOccurrences + summary.lessonOccurrences + summary.lessonObjectOccurrences;
+    if (summary.occurrences > 0) {
+      pushPictureReplacementLog(sourceUrl, targetUrl, summary);
+      saveCurriculum();
+    }
+    pictureLibraryReplaceBusy = false;
+    pictureLibraryReplaceOpenUrl = '';
+    pictureLibraryReplaceProgressText = '';
+    if (summary.occurrences > 0) {
+      pictureLibraryStatusKind = summary.failures.length ? 'warn' : 'ok';
+      pictureLibraryStatusText = 'Replaced ' + summary.occurrences + ' use(s): ' +
+        summary.referenceEntries + ' reference document(s) (' + summary.referenceOccurrences + ' in Lesson Briefs/galleries) · ' +
+        summary.lessonDocs + ' lesson document(s) (' + summary.lessonOccurrences + ') · ' +
+        summary.lessonObjects + ' in-memory lesson(s) (' + summary.lessonObjectOccurrences + ')' +
+        (summary.failures.length ? ' · ' + summary.failures.length + ' failure(s): ' + summary.failures.join('; ') : '');
+    } else if (summary.failures.length) {
+      pictureLibraryStatusKind = 'warn';
+      pictureLibraryStatusText = 'Nothing was changed: ' + summary.failures.join('; ');
+    } else {
+      pictureLibraryStatusKind = 'warn';
+      pictureLibraryStatusText = 'No stored Lesson Brief or lesson output contains that URL anymore. Nothing changed.';
+    }
+    refreshPictureLibraryIndex(true);
+    finished({ ok: summary.failures.length === 0, summary: summary });
+  }
+
+  saveReferenceSnapshots(function() {
+    var lessonsWithDocs = [];
+    for (var docLessonIndex = 0; docLessonIndex < lessonEntries.length; docLessonIndex++) {
+      var candidateLesson = lessonEntries[docLessonIndex] ? lessonEntries[docLessonIndex].lesson : null;
+      if (candidateLesson && candidateLesson.lessonDocId) lessonsWithDocs.push(candidateLesson);
+    }
+    var lessonCursor = 0;
+    function processNextLessonDoc() {
+      if (lessonCursor >= lessonsWithDocs.length) { finishReplacement(); return; }
+      var currentLesson = lessonsWithDocs[lessonCursor];
+      lessonCursor++;
+      setReplaceProgress('Checking lesson document ' + lessonCursor + ' of ' + lessonsWithDocs.length + ': ' + (currentLesson.title || 'Lesson'));
+      replacePictureUrlInLessonDoc(currentLesson, pairs, 0, function(updateError, replacedCount) {
+        if (updateError) {
+          summary.failures.push('Lesson "' + (currentLesson.title || 'Lesson') + '": ' + updateError);
+        } else if (replacedCount > 0) {
+          summary.lessonDocs++;
+          summary.lessonOccurrences += replacedCount;
+        }
+        processNextLessonDoc();
+      });
+    }
+    processNextLessonDoc();
+  });
 }
 
 /** Switch the main page tab without reloading or losing state */
@@ -39545,6 +41809,19 @@ function showMainTab(tabName) {
   // one-at-a-time page reads (the list guard remembers every finished read).
   if (tabName === 'reference' && mainDocuments.length) renderMainDocumentsList();
   if (tabName === 'readiness') renderReadinessDashboard();
+  if (tabName === 'pictures') refreshPictureLibraryIndex(false);
+}
+
+/** Run the real tool button behind a Readiness task (after switching to its tab) */
+function runReadinessTaskAction(taskButton) {
+  if (!taskButton) return;
+  var targetId = taskButton.getAttribute('data-readiness-task-run');
+  var targetButton = targetId ? el(targetId) : null;
+  if (!targetButton) { tool.notify('This action is not available in this build.', 'warning'); return; }
+  if (targetButton.disabled) { tool.notify('This action is busy or not available right now. Finish the current run first.', 'warning'); return; }
+  var runTab = taskButton.getAttribute('data-readiness-task-run-tab') || '';
+  if (runTab) showMainTab(runTab);
+  targetButton.click();
 }
 
 function bindMainTabs() {
@@ -39570,11 +41847,73 @@ function bindEvents() {
   var readinessDashboardElement = el('readiness-dashboard');
   if (readinessDashboardElement && readinessDashboardElement.addEventListener) {
     readinessDashboardElement.addEventListener('click', function(event) {
-      var openTabButton = (event.target && event.target.closest) ? event.target.closest('[data-readiness-open-tab]') : null;
+      var targetElement = event.target;
+      if (!targetElement || !targetElement.closest) return;
+      var subtabButton = targetElement.closest('[data-readiness-subtab]');
+      if (subtabButton) {
+        readinessActiveSubtab = subtabButton.getAttribute('data-readiness-subtab') || 'overview';
+        renderReadinessDashboard();
+        return;
+      }
+      var taskTabButton = targetElement.closest('[data-readiness-task-tab]');
+      if (taskTabButton) {
+        var taskSubtab = taskTabButton.getAttribute('data-readiness-task-subtab');
+        if (taskSubtab) readinessActiveSubtab = taskSubtab;
+        showMainTab(taskTabButton.getAttribute('data-readiness-task-tab'));
+        return;
+      }
+      var taskRunButton = targetElement.closest('[data-readiness-task-run]');
+      if (taskRunButton) { runReadinessTaskAction(taskRunButton); return; }
+      var openTabButton = targetElement.closest('[data-readiness-open-tab]');
       if (!openTabButton) return;
       showMainTab(openTabButton.getAttribute('data-readiness-open-tab'));
     });
+    readinessDashboardElement.addEventListener('change', function(event) {
+      var checkTarget = (event.target && event.target.closest) ? event.target.closest('[data-readiness-task-check]') : null;
+      if (!checkTarget) return;
+      setReadinessTaskCheck(checkTarget.getAttribute('data-readiness-task-check'), !!checkTarget.checked);
+    });
   }
+  var pictureLibraryDashboard = el('picture-library-dashboard');
+  if (pictureLibraryDashboard && pictureLibraryDashboard.addEventListener) {
+    pictureLibraryDashboard.addEventListener('click', function(event) {
+      var targetElement = event.target;
+      if (!targetElement || !targetElement.closest) return;
+      var replaceOpenButton = targetElement.closest('[data-picture-replace-open]');
+      if (replaceOpenButton) {
+        pictureLibraryReplaceOpenUrl = replaceOpenButton.getAttribute('data-picture-replace-open') || '';
+        renderPictureLibrary();
+        return;
+      }
+      var replaceCancelButton = targetElement.closest('[data-picture-replace-cancel]');
+      if (replaceCancelButton) {
+        pictureLibraryReplaceOpenUrl = '';
+        renderPictureLibrary();
+        return;
+      }
+      var replaceApplyButton = targetElement.closest('[data-picture-replace-apply]');
+      if (!replaceApplyButton) return;
+      var oldUrl = replaceApplyButton.getAttribute('data-picture-replace-apply') || '';
+      var newUrlInput = el('picture-library-replace-input');
+      var newUrlValue = newUrlInput ? String(newUrlInput.value || '').trim() : '';
+      if (!newUrlValue) {
+        tool.notify('Enter the new image URL first.', 'warning');
+        if (newUrlInput && newUrlInput.focus) newUrlInput.focus();
+        return;
+      }
+      sandboxConfirm('Replace this picture URL everywhere?\n\nOLD: ' + oldUrl + '\n\nNEW: ' + newUrlValue +
+        '\n\nEvery Lesson Brief, Study Content, Presentation, Flashcard and Quiz that uses the old URL is updated. The saved JSON is edited by the tool - no HTML editing is needed.',
+        function() {
+          replacePictureUrlEverywhere(oldUrl, newUrlValue, function(result) {
+            if (result && result.ok) tool.notify('Picture URL replaced everywhere.', 'success');
+            else if (result && result.error) tool.notify(result.error, 'warning');
+            else if (result && result.summary && result.summary.failures && result.summary.failures.length) tool.notify('Picture URL replaced with some failures. Check the status line.', 'warning');
+          });
+        }, 'Yes, Replace Everywhere');
+    });
+  }
+  var picturesRescanButton = el('btn-pictures-rescan');
+  if (picturesRescanButton) picturesRescanButton.addEventListener('click', function() { refreshPictureLibraryIndex(true); });
   bindActionMenuEvents();
   bindUiSurfaceIdCopy();
   bindReferenceDocumentEvents();

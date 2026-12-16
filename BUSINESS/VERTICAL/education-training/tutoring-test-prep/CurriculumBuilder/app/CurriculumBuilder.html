@@ -1,4 +1,4 @@
-<!-- html build 2026-12-14-6 -->
+<!-- html build 2026-12-15-1 -->
 <div id="app">
   <!-- HEADER -->
   <header class="app-header">
@@ -17,6 +17,7 @@
     <button type="button" class="main-tab main-tab-active" data-main-tab="structure" role="tab" aria-selected="true">📚 Course Structure</button>
     <button type="button" class="main-tab" data-main-tab="readiness" role="tab" aria-selected="false">📊 Readiness</button>
     <button type="button" class="main-tab" data-main-tab="reference" role="tab" aria-selected="false">📄 Reference Docs</button>
+    <button type="button" class="main-tab" data-main-tab="pictures" role="tab" aria-selected="false">🖼 Pictures</button>
     <button type="button" class="main-tab" data-main-tab="settings" role="tab" aria-selected="false">⚙️ Settings</button>
     <button type="button" class="main-tab" data-main-tab="actions" role="tab" aria-selected="false">🛠️ Actions</button>
   </nav>
@@ -43,7 +44,7 @@
       <div class="readiness-head">
         <div>
           <h2>📊 Curriculum readiness</h2>
-          <p class="readiness-sub">Live progress through the two completion steps: prepare Lesson Briefs, then prepare Real Training Content. The three scores show whether a student can start this curriculum in Self-Paced Education.</p>
+          <p class="readiness-sub">Live progress through the two completion steps: prepare Lesson Briefs, then prepare Real Training Content. Three views: Overview scores, Tasks next-step guide and Terminology glossary.</p>
         </div>
         <div class="readiness-head-side">
           <span class="ui-surface-id" data-ui-id="PANEL-READINESS" data-kind="panel" title="UI surface ID: Curriculum readiness dashboard">PANEL-READINESS</span>
@@ -141,6 +142,25 @@
         <summary>Creation log</summary>
         <pre class="auto-split-log" id="create-lessons-log">No run yet.</pre>
       </details>
+    </div>
+  </section>
+
+  <!-- TAB: PICTURE LIBRARY -->
+  <section class="main-tab-panel" data-main-panel="pictures">
+    <div class="readiness-page picture-library-page" id="picture-library-dashboard" data-ui-id="PANEL-PICTURELIB">
+      <div class="readiness-head">
+        <div>
+          <h2>🖼 Picture library</h2>
+          <p class="readiness-sub">Every picture URL used in reference galleries, Lesson Briefs and Real Training Content. Replace a URL once and every stored place that uses it is updated automatically - no HTML editing, no re-cropping.</p>
+        </div>
+        <div class="readiness-head-side">
+          <span class="ui-surface-id" data-ui-id="PANEL-PICTURELIB" data-kind="panel" title="UI surface ID: Picture library panel">PANEL-PICTURELIB</span>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-pictures-rescan" title="Read Lesson Briefs, reference galleries and lesson documents again and rebuild the picture index">🔄 Scan pictures</button>
+        </div>
+      </div>
+      <div id="picture-library-body">
+        <div class="readiness-empty">Press 🔄 Scan pictures to index the pictures used in this curriculum.</div>
+      </div>
     </div>
   </section>
 

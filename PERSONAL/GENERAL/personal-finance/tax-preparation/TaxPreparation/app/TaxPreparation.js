@@ -1,0 +1,3988 @@
+/* js build 2026-12-16-3 */
+/* ── Tax Preparation · Canada ──
+   Unified Canadian tax preparation workbench for:
+   personal (T1), sole proprietor (T1 + T2125), corporation (T2 prep) and
+   non-profit (T1044 / T3010 prep).
+   Collects invoices, receipts and bank statements, extracts income & expenses
+   with AI, computes tax/sales-tax estimates, finds missed deductions and
+   prepares handoff summaries. Built for the UniconHub CMS html-tool system.
+   Architecture: COUNTRY_CONFIGS -> jurisdiction + mode rule packs, so more
+   countries can be added later without changing the shared workbench.
+────────────────────────────────────────── */
+
+var TOOL_BUILD = '2026-12-16-3';
+console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' ...');
+
+/* ══ Constants ══ */
+var SESSION_TYPE = 'ai-chat-sessions-uniconbaseapps';
+var EXTRACT_CAP = 120000;          // chars of document text stored per file
+var CHUNK_SIZE = 50000;            // chars per AI analysis prompt
+var DEFAULT_TAX_YEAR = 2026;
+var SUPPORTED_TAX_YEARS = [2025, 2026];
+var TAX_YEAR_OPTION_YEARS_BACK = 10;      // option list includes the last 10 years
+var TAX_YEAR_OPTION_YEARS_FORWARD = 1;    // plus the next year
+
+/* ── Countries & jurisdictions (add a new country object + rule pack here) ── */
+var COUNTRIES = {
+	CA: {
+		code: 'CA',
+		name: 'Canada',
+		currency: 'CAD',
+		locale: 'en-CA',
+		defaultProvince: 'BC',
+		provinces: [
+			{ code: 'AB', name: 'Alberta' },
+			{ code: 'BC', name: 'British Columbia' },
+			{ code: 'MB', name: 'Manitoba' },
+			{ code: 'NB', name: 'New Brunswick' },
+			{ code: 'NL', name: 'Newfoundland and Labrador' },
+			{ code: 'NS', name: 'Nova Scotia' },
+			{ code: 'NT', name: 'Northwest Territories' },
+			{ code: 'NU', name: 'Nunavut' },
+			{ code: 'ON', name: 'Ontario' },
+			{ code: 'PE', name: 'Prince Edward Island' },
+			{ code: 'QC', name: 'Quebec' },
+			{ code: 'SK', name: 'Saskatchewan' },
+			{ code: 'YT', name: 'Yukon' }
+		]
+	}
+};
+var COUNTRY_CODES = ['CA'];
+
+/* ── Filing types (modes) ── */
+var ENTITY_TYPES = {
+	personal: {
+		id: 'personal', label: 'Personal (T1)', short: 'Personal', fileLabel: 'T1 return',
+		icon: '👤', hasGst: false, hasSaver: true, hasCca: false, hasPayroll: false,
+		description: 'Employment, investments, credits and personal deductions.'
+	},
+	soleProp: {
+		id: 'soleProp', label: 'Sole proprietor (T1 + T2125)', short: 'Sole proprietor', fileLabel: 'T1 + T2125',
+		icon: '🧑‍💼', hasGst: true, hasSaver: true, hasCca: true, hasPayroll: true,
+		description: 'Unincorporated business income, expenses, GST/HST and CCA.'
+	},
+	corporation: {
+		id: 'corporation', label: 'Corporation (T2 prep)', short: 'Corporation', fileLabel: 'T2 corporate',
+		icon: '🏢', hasGst: true, hasSaver: false, hasCca: true, hasPayroll: true,
+		description: 'Corporate tax estimate, owner pay, payroll, retained earnings.'
+	},
+	nonprofit: {
+		id: 'nonprofit', label: 'Non-profit (T1044 / T3010 prep)', short: 'Non-profit', fileLabel: 'T1044 / T3010',
+		icon: '🤝', hasGst: true, hasSaver: false, hasCca: true, hasPayroll: true,
+		description: 'Donations, grants, program spending, allocation and GST/HST rebate.'
+	}
+};
+var ENTITY_TYPE_IDS = ['personal', 'soleProp', 'corporation', 'nonprofit'];
+
+/* ── Categories (each declares the modes where it is offered) ── */
+var BUSINESS_MODES = ['soleProp', 'corporation', 'nonprofit'];
+var ALL_MODES = ['personal', 'soleProp', 'corporation', 'nonprofit'];
+var PERSONAL_MODES = ['personal', 'soleProp'];
+
+var INCOME_CATEGORIES = [
+	{ id: 'sales', label: 'Sales / Revenue', modes: ['soleProp', 'corporation', 'nonprofit'] },
+	{ id: 'services', label: 'Services Rendered', modes: ['soleProp', 'corporation', 'nonprofit'] },
+	{ id: 'employmentIncome', label: 'Employment Income (T4)', modes: ['personal', 'soleProp'] },
+	{ id: 'interestIncome', label: 'Interest & Investment', modes: ['personal', 'soleProp', 'corporation'] },
+	{ id: 'otherIncome', label: 'Other Income', modes: ALL_MODES },
+	{ id: 'donationsReceived', label: 'Donations received', modes: ['nonprofit'] },
+	{ id: 'grantsReceived', label: 'Grants & funding', modes: ['nonprofit'] },
+	{ id: 'programRevenue', label: 'Program / service revenue', modes: ['nonprofit'] },
+	{ id: 'fundraisingRevenue', label: 'Fundraising revenue', modes: ['nonprofit'] }
+];
+var EXPENSE_CATEGORIES = [
+	{ id: 'advertising', label: 'Advertising & Marketing', modes: BUSINESS_MODES },
+	{ id: 'meals', label: 'Meals & Entertainment (50%)', modes: ['soleProp', 'corporation', 'nonprofit'] },
+	{ id: 'officeSupplies', label: 'Office Supplies', modes: BUSINESS_MODES },
+	{ id: 'phoneInternet', label: 'Phone & Internet', modes: BUSINESS_MODES },
+	{ id: 'rent', label: 'Rent', modes: BUSINESS_MODES },
+	{ id: 'utilities', label: 'Utilities', modes: BUSINESS_MODES },
+	{ id: 'vehicle', label: 'Vehicle & Fuel', modes: BUSINESS_MODES },
+	{ id: 'travel', label: 'Travel', modes: BUSINESS_MODES },
+	{ id: 'insurance', label: 'Insurance', modes: BUSINESS_MODES },
+	{ id: 'bankFees', label: 'Bank & Merchant Fees', modes: BUSINESS_MODES },
+	{ id: 'professionalFees', label: 'Professional & Legal Fees', modes: BUSINESS_MODES },
+	{ id: 'subcontractors', label: 'Subcontractors & Labour', modes: BUSINESS_MODES },
+	{ id: 'software', label: 'Software & Subscriptions', modes: BUSINESS_MODES },
+	{ id: 'equipment', label: 'Equipment & Tools', modes: BUSINESS_MODES },
+	{ id: 'homeOffice', label: 'Home Office', modes: ['soleProp'] },
+	{ id: 'interest', label: 'Interest on Debt', modes: BUSINESS_MODES },
+	{ id: 'training', label: 'Training & Education', modes: BUSINESS_MODES },
+	{ id: 'memberships', label: 'Memberships & Licences', modes: BUSINESS_MODES },
+	{ id: 'salaries', label: 'Salaries & Wages', modes: BUSINESS_MODES },
+	{ id: 'programCosts', label: 'Program / charitable activities', modes: ['nonprofit'] },
+	{ id: 'adminCosts', label: 'Administration & operations', modes: ['nonprofit'] },
+	{ id: 'fundraisingCosts', label: 'Fundraising costs', modes: ['nonprofit'] },
+	{ id: 'rrspContribution', label: 'RRSP contribution (deduction)', modes: PERSONAL_MODES },
+	{ id: 'fhsaContribution', label: 'FHSA contribution (deduction)', modes: PERSONAL_MODES },
+	{ id: 'childCare', label: 'Child care expenses', modes: PERSONAL_MODES },
+	{ id: 'employmentExpenses', label: 'Employment expenses', modes: PERSONAL_MODES },
+	{ id: 'unionDues', label: 'Union / professional dues', modes: PERSONAL_MODES },
+	{ id: 'medicalExpenses', label: 'Medical expenses', modes: PERSONAL_MODES },
+	{ id: 'charitableDonations', label: 'Charitable donations', modes: ['personal', 'soleProp', 'corporation'] },
+	{ id: 'otherDeduction', label: 'Other personal deduction', modes: PERSONAL_MODES },
+	{ id: 'otherExpense', label: 'Other Expense', modes: ALL_MODES }
+];
+var PERSONAL_DEDUCTION_IDS = ['rrspContribution', 'fhsaContribution', 'childCare', 'employmentExpenses', 'unionDues', 'medicalExpenses', 'charitableDonations', 'otherDeduction'];
+var PERSONAL_INCOME_IDS = ['employmentIncome', 'interestIncome', 'otherIncome'];
+var NPO_ALLOCATIONS = { program: 'Program / charitable activities', admin: 'Administration & operations', fundraising: 'Fundraising' };
+
+/* ── Document kinds (mode-aware tabs) ── */
+var DOC_KINDS = {
+	bankStatement: { id: 'bank-statement', label: 'Bank statement', icon: '🏦', badgeClass: 'badge-bank', countId: 'bank', plural: 'Bank statements', addLabel: '+ Add bank statement', guidance: 'Every monthly bank and credit-card statement. The AI turns them into income and expense transactions.', modes: ALL_MODES },
+	invoicePaid: { id: 'invoice-paid', label: 'Invoice paid', icon: '🧾', badgeClass: 'badge-paid', countId: 'paid', plural: 'Invoices paid', addLabel: '+ Add invoice you paid', guidance: 'Vendor bills and invoices you paid - your expense side. They become deductible expenses.', modes: BUSINESS_MODES },
+	invoiceSent: { id: 'invoice-sent', label: 'Invoice sent', icon: '📄', badgeClass: 'badge-sent', countId: 'sent', plural: 'Invoices sent', addLabel: '+ Add invoice you sent', guidance: 'The sales invoices you issued - your income side. They become revenue entries.', modes: BUSINESS_MODES },
+	receipt: { id: 'receipt', label: 'Receipt', icon: '🧮', badgeClass: 'badge-paid', countId: 'receipt', plural: 'Receipts', addLabel: '+ Add receipt', guidance: 'Receipts for purchases - meals, supplies, fuel, medical or donations. PDF or CSV files are read automatically; photos must be entered by hand.', modes: ALL_MODES },
+	t4: { id: 't4', label: 'Tax slip', icon: '📋', badgeClass: 'badge-sent', countId: 't4', plural: 'Tax slips & notices', addLabel: '+ Add tax slip / notice', guidance: 'T4, T4A, T5 slips, notices of assessment, T2 schedules, T3010/T1044 notices and other tax forms.', modes: ALL_MODES },
+	donationReceipt: { id: 'donation-receipt', label: 'Donation receipt', icon: '🎗️', badgeClass: 'badge-sent', countId: 'donation', plural: 'Donation receipts', addLabel: '+ Add donation receipt', guidance: 'Official donation receipts, grant letters, funding agreements and fundraising records.', modes: ['nonprofit'] },
+	payroll: { id: 'payroll', label: 'Payroll record', icon: '👥', badgeClass: 'badge-bank', countId: 'payroll', plural: 'Payroll records', addLabel: '+ Add payroll record', guidance: 'Payroll summaries, T4 drafts, remittance confirmations and employee records.', modes: ['soleProp', 'corporation', 'nonprofit'] },
+	other: { id: 'other', label: 'Other document', icon: '📁', badgeClass: 'badge-other', countId: 'other', plural: 'Other documents', addLabel: '+ Add other document', guidance: 'Contracts, loan agreements, prior-year returns, home-office details - anything else that supports your file.', modes: ALL_MODES }
+};
+var BANK_NAMES = ['RBC Royal Bank', 'TD Canada Trust', 'Scotiabank', 'BMO', 'CIBC', 'Vancity', 'Coast Capital', 'Simplii Financial', 'Tangerine', 'KOHO', 'Other'];
+var MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function docKindInfo(kindId) {
+	var match = null;
+	Object.keys(DOC_KINDS).forEach(function (key) { if (DOC_KINDS[key].id === kindId) match = DOC_KINDS[key]; });
+	return match || DOC_KINDS.other;
+}
+function normalizeDocKind(kindId) {
+	if (kindId === 'bank-statement' || kindId === 'invoice-paid' || kindId === 'invoice-sent' || kindId === 'receipt' || kindId === 't4' || kindId === 'donation-receipt' || kindId === 'payroll' || kindId === 'other') return kindId;
+	if (kindId === 'csv') return 'bank-statement';
+	return 'other';
+}
+function docKindVisibleInMode(kindId, mode) {
+	var info = docKindInfo(kindId);
+	return !info.modes || info.modes.indexOf(mode) > -1;
+}
+
+/* ── Common CRA capital cost allowance classes (first-year estimate) ── */
+var CCA_CLASSES = [
+	{ id: 'class8', label: 'Class 8 — Furniture, equipment & tools', rate: 0.20, halfYear: true },
+	{ id: 'class10', label: 'Class 10 — Motor vehicles', rate: 0.30, halfYear: true },
+	{ id: 'class10_1', label: 'Class 10.1 — Passenger vehicle over the capital cost limit', rate: 0.30, halfYear: true },
+	{ id: 'class12', label: 'Class 12 — System software & small tools under $500', rate: 1.00, halfYear: false },
+	{ id: 'class50', label: 'Class 50 — Computer hardware & software', rate: 0.55, halfYear: true },
+	{ id: 'class53', label: 'Class 53 — Manufacturing & processing equipment', rate: 0.50, halfYear: true },
+	{ id: 'class14_1', label: 'Class 14.1 — Intangible assets (licences, goodwill)', rate: 0.05, halfYear: true }
+];
+function ccaClassById(classId) {
+	var found = null;
+	CCA_CLASSES.forEach(function (c) { if (c.id === classId) found = c; });
+	return found;
+}
+
+/* ── Keyword-based pre-classification (AI/CSV first pass) ── */
+var KEYWORD_MAP = [
+	{ pat: /rent|lease|property tax/i, cat: 'rent' },
+	{ pat: /hydro|electric|fortis|bc hydro|utilit|gas bill|heating/i, cat: 'utilities' },
+	{ pat: /internet|phone|telus|rogers|shaw|bell|mobile|cell|voip/i, cat: 'phoneInternet' },
+	{ pat: /insurance|icbc/i, cat: 'insurance' },
+	{ pat: /petro|shell|chevron|esso|fuel|gas station|husky|co-op/i, cat: 'vehicle' },
+	{ pat: /mechanic|oil change|tire|auto repair|car wash/i, cat: 'vehicle' },
+	{ pat: /uber|lyft|taxi|hotel|flight|air canada|westjet|airbnb|booking|ferry/i, cat: 'travel' },
+	{ pat: /restaurant|coffee|starbucks|tim hortons|mcdonald|dinner|lunch|cater|pizza|sushi/i, cat: 'meals' },
+	{ pat: /advertis|facebook ads|google ads|marketing|promo|flyer|sponsor/i, cat: 'advertising' },
+	{ pat: /office depot|staples|grand.?toy|printer|paper|stationery/i, cat: 'officeSupplies' },
+	{ pat: /accountant|lawyer|legal|bookkeep|notary|professional fee/i, cat: 'professionalFees' },
+	{ pat: /bank fee|service charge|interac|monthly fee|account fee/i, cat: 'bankFees' },
+	{ pat: /microsoft|adobe|dropbox|github|slack|zoom|subscription|domain|hosting|workspace|canva|quickbooks|xero/i, cat: 'software' },
+	{ pat: /subcontract|contractor|freelance|labour|labor|payroll|salary|wage/i, cat: 'subcontractors' },
+	{ pat: /training|course|udemy|coursera|conference|workshop|seminar|tuition/i, cat: 'training' },
+	{ pat: /membership|license|licence|dues|chamber|registration fee/i, cat: 'memberships' },
+	{ pat: /interest charge|loan interest/i, cat: 'interest' },
+	{ pat: /computer|monitor|laptop|keyboard|tool|hardware|equipment/i, cat: 'equipment' },
+	{ pat: /grant|funding|subsidy/i, cat: 'grantsReceived' }
+];
+
+/* ── Standard deductions & common credits (offered by mode) ── */
+var FLAT_DEDUCTIONS = [
+	{ id: 'homeOfficeShare', icon: '🏠', name: 'Home office — business-use share', fits: 'You are a sole proprietor working from home and use part of the home for the business.', treatment: 'Yearly home costs (rent, utilities, property tax, home insurance — not mortgage principal) × the % of the home used for business. Keep receipts and a floor plan.', category: 'homeOffice', unit: 'homeShare', defaultAmount: 0, placeholder: 'Yearly home costs (CAD)', modes: ['soleProp'] },
+	{ id: 'vehicleKm', icon: '🚗', name: 'Vehicle — kilometre method', fits: 'You used your personal vehicle for business trips.', treatment: 'CRA prescribed kilometre rate for the tax year (Federal + territories use a slightly higher rate). Covers fuel, insurance & maintenance — keep a km log.', category: 'vehicle', unit: 'km', defaultAmount: 0, placeholder: 'e.g. 3000 — business km', modes: ['soleProp'] },
+	{ id: 'phonePortion', icon: '📱', name: 'Phone & internet — business portion', fits: 'You use your own phone and internet for the business or organization.', treatment: 'A reasonable business-use share of your yearly bills is deductible (e.g. 30–50% if used mostly for business).', category: 'phoneInternet', unit: 'cad', defaultAmount: 360, placeholder: 'Yearly business portion (CAD)', modes: BUSINESS_MODES },
+	{ id: 'softwareSubs', icon: '💻', name: 'Software & subscriptions', fits: 'Bookkeeping, design, hosting, cloud or AI tools you pay for.', treatment: 'Fully deductible.', category: 'software', unit: 'cad', defaultAmount: 240, placeholder: 'Yearly total (CAD)', modes: BUSINESS_MODES },
+	{ id: 'bankFeesFlat', icon: '🏦', name: 'Bank & merchant fees', fits: 'You have a business account or accept card payments.', treatment: 'Fully deductible.', category: 'bankFees', unit: 'cad', defaultAmount: 180, placeholder: 'Yearly total (CAD)', modes: BUSINESS_MODES },
+	{ id: 'insuranceFlat', icon: '🛡️', name: 'Business insurance & licences', fits: 'Business liability insurance or business licences.', treatment: 'Fully deductible.', category: 'insurance', unit: 'cad', defaultAmount: 600, placeholder: 'Yearly total (CAD)', modes: BUSINESS_MODES },
+	{ id: 'duesFlat', icon: '🎓', name: 'Professional dues & memberships', fits: 'You belong to a professional body or chamber of commerce.', treatment: 'Deductible if required to keep your professional status.', category: 'memberships', unit: 'cad', defaultAmount: 300, placeholder: 'Yearly total (CAD)', modes: BUSINESS_MODES },
+	{ id: 'advertisingFlat', icon: '📣', name: 'Advertising & website', fits: 'Ads, domain, hosting, business cards, marketing.', treatment: 'Fully deductible.', category: 'advertising', unit: 'cad', defaultAmount: 300, placeholder: 'Yearly total (CAD)', modes: BUSINESS_MODES },
+	{ id: 'trainingFlat', icon: '📚', name: 'Training & courses', fits: 'Courses that keep your professional skills current.', treatment: 'Fully deductible if related to your business or organization.', category: 'training', unit: 'cad', defaultAmount: 400, placeholder: 'Yearly total (CAD)', modes: BUSINESS_MODES },
+	{ id: 'mealsFlat', icon: '🍽️', name: 'Meals with clients', fits: 'Business meals with clients or prospects.', treatment: '50% deductible — enter the full amount; the tool deducts half automatically.', category: 'meals', unit: 'cad', defaultAmount: 600, placeholder: 'Yearly total paid (CAD)', modes: ['soleProp', 'corporation'] },
+	{ id: 'rrspExtra', icon: '🏦', name: 'RRSP contribution (receipt)', fits: 'You contributed to an RRSP for the tax year.', treatment: 'Deducted from taxable income. The annual limit is 18% of earned income, up to the CRA cap for the year.', category: 'rrspContribution', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly contribution (CAD)', modes: PERSONAL_MODES },
+	{ id: 'fhsaExtra', icon: '🏡', name: 'FHSA contribution (first home)', fits: 'You contributed to a First Home Savings Account and have a receipt.', treatment: 'Fully deductible up to the annual FHSA limit. Keep the contribution receipt.', category: 'fhsaContribution', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly contribution (CAD)', modes: PERSONAL_MODES },
+	{ id: 'medicalExtra', icon: '🏥', name: 'Medical expenses (receipts)', fits: 'You paid medical, dental, prescription or therapy costs not covered by insurance.', treatment: 'Non-refundable credit on eligible medical expenses above the threshold (federal threshold or 3% of net income).', category: 'medicalExpenses', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly eligible total (CAD)', modes: PERSONAL_MODES },
+	{ id: 'donationExtra', icon: '🎗️', name: 'Charitable donations (receipts)', fits: 'You donated to registered Canadian charities.', treatment: 'Non-refundable credit: lower rate on the first $200, higher rate above that. Keep official receipts.', category: 'charitableDonations', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly donations (CAD)', modes: PERSONAL_MODES },
+	{ id: 'childCareExtra', icon: '🧒', name: 'Child care expenses', fits: 'You paid for daycare, day camp or a caregiver so you could work or study.', treatment: 'Deduction for eligible child care expenses. Keep receipts and the child-care provider details.', category: 'childCare', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly total (CAD)', modes: PERSONAL_MODES },
+	{ id: 'employmentExpExtra', icon: '💼', name: 'Employment expenses (T2200)', fits: 'Your employer signed a T2200 for required work-from-home or travel costs.', treatment: 'Deductible employment expenses supported by a completed T2200 and receipts.', category: 'employmentExpenses', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly total (CAD)', modes: PERSONAL_MODES },
+	{ id: 'unionDuesExtra', icon: '🛠️', name: 'Union or professional dues', fits: 'You paid union dues or professional association fees required for your job.', treatment: 'Deductible from employment income. Keep the receipt or pay stub.', category: 'unionDues', unit: 'cad', defaultAmount: 0, placeholder: 'Yearly total (CAD)', modes: PERSONAL_MODES }
+];
+
+/* ══ State ══ */
+var DB = null;
+var CHAT = { messages: [], activeSessionId: '' };
+var _sessions = [];
+var _sessionsError = false;
+var _sessionsLoaded = false;
+var _activeSessionId = '';
+var isReadOnly = false;
+var aiBusy = false;
+var _lastRendered = '';
+var _lastPersistAt = 0;
+var _docsTab = 'bank-statement';
+var _currentPage = 'dashboard';
+
+/* ══ Helpers ══ */
+function el(id) { return document.getElementById(id); }
+function qsa(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function nowIso() { return new Date().toISOString(); }
+function round2(n) { return Math.round((num(n) + Number.EPSILON) * 100) / 100; }
+function money(n) {
+	try { return new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' }).format(n || 0); }
+	catch (e) { return '$' + (n || 0).toFixed(2); }
+}
+function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function numOrNull(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
+function clamp(v, lo, hi) { var n = num(v); return Math.max(lo, Math.min(hi, n)); }
+function yearOf(d) { var y = parseInt(String(d || '').slice(0, 4), 10); return isNaN(y) ? 0 : y; }
+function fmtDate(d) {
+	if (!d) return '—';
+	var dt = new Date(d.length === 10 ? d + 'T00:00:00' : d);
+	if (isNaN(dt.getTime())) return String(d);
+	return dt.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function fmtBytes(b) {
+	if (!b && b !== 0) return '—';
+	if (b < 1024) return b + ' B';
+	if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+	return (b / 1048576).toFixed(1) + ' MB';
+}
+function relTime(iso) {
+	if (!iso) return '';
+	var diff = Date.now() - new Date(iso).getTime();
+	var m = Math.floor(diff / 60000);
+	if (m < 1) return 'just now';
+	if (m < 60) return m + 'm ago';
+	var h = Math.floor(m / 60);
+	if (h < 24) return h + 'h ago';
+	var d = Math.floor(h / 24);
+	if (d < 30) return d + 'd ago';
+	return new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+}
+function pctText(rate) { return (Math.round(num(rate) * 1000) / 10) + '%'; }
+
+function currentCountry() { return COUNTRIES[DB && DB.profile && DB.profile.country] || COUNTRIES.CA; }
+function countryNameOf(code) { return (COUNTRIES[code] || COUNTRIES.CA).name; }
+function currentMode() {
+	if (!DB || !DB.profile) return 'soleProp';
+	return ENTITY_TYPES[DB.profile.entityType] ? DB.profile.entityType : 'soleProp';
+}
+function modeInfo() { return ENTITY_TYPES[currentMode()] || ENTITY_TYPES.soleProp; }
+function currentProvince() {
+	var country = currentCountry();
+	var prov = DB && DB.profile && DB.profile.province ? DB.profile.province : '';
+	var found = country.provinces.some(function (p) { return p.code === prov; });
+	return found ? prov : country.defaultProvince;
+}
+function provinceNameOf(code, countryCode) {
+	var country = COUNTRIES[countryCode || (DB && DB.profile && DB.profile.country) || 'CA'] || COUNTRIES.CA;
+	var found = country.provinces.find(function (p) { return p.code === code; });
+	return found ? found.name : code;
+}
+function entityLabelOf(entityType) {
+	var info = ENTITY_TYPES[entityType] || ENTITY_TYPES.soleProp;
+	return info.label;
+}
+function modeShortLabel(entityType) {
+	var info = ENTITY_TYPES[entityType] || ENTITY_TYPES.soleProp;
+	return info.short;
+}
+function allCategories(type) { return type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES; }
+function categoriesFor(type, mode) {
+	var m = mode || currentMode();
+	var list = allCategories(type).filter(function (c) { return !c.modes || c.modes.indexOf(m) > -1; });
+	return list.length ? list : allCategories(type).slice();
+}
+function categoryById(id) {
+	var c = INCOME_CATEGORIES.concat(EXPENSE_CATEGORIES).find(function (x) { return x.id === id; });
+	return c || null;
+}
+function catLabel(id) {
+	var c = categoryById(id);
+	return c ? c.label : id;
+}
+function validCat(id, type) {
+	var list = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+	if (list.some(function (c) { return c.id === id; })) return id;
+	return type === 'income' ? 'otherIncome' : 'otherExpense';
+}
+function isPersonalDeductionCategory(id) { return PERSONAL_DEDUCTION_IDS.indexOf(id) > -1; }
+function isPersonalIncomeCategory(id) { return PERSONAL_INCOME_IDS.indexOf(id) > -1; }
+function isNpoAllocationValid(v) { return v === 'program' || v === 'admin' || v === 'fundraising'; }
+function defaultAllocationForCategory(catId) {
+	if (catId === 'programCosts') return 'program';
+	if (catId === 'fundraisingCosts' || catId === 'advertising') return 'fundraising';
+	if (catId === 'adminCosts') return 'admin';
+	if (catId === 'rent' || catId === 'utilities' || catId === 'phoneInternet' || catId === 'insurance' || catId === 'bankFees' || catId === 'professionalFees' || catId === 'salaries' || catId === 'officeSupplies' || catId === 'otherExpense') return 'admin';
+	return 'program';
+}
+function classifyKeywords(desc) {
+	var d = String(desc || '');
+	for (var i = 0; i < KEYWORD_MAP.length; i++) {
+		if (KEYWORD_MAP[i].pat.test(d)) return KEYWORD_MAP[i].cat;
+	}
+	return '';
+}
+function parseJsonAI(text) {
+	if (!text) return null;
+	var t = String(text).trim();
+	var m = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+	if (m) t = m[1].trim();
+	var s = t.indexOf('{');
+	var e = t.lastIndexOf('}');
+	if (s > -1 && e > s) t = t.slice(s, e + 1);
+	try { return JSON.parse(t); } catch (err) { return null; }
+}
+function chunkText(text, size) {
+	var lines = String(text || '').split(/\r?\n/);
+	var chunks = [];
+	var cur = '';
+	for (var i = 0; i < lines.length; i++) {
+		if (cur.length + lines[i].length + 1 > size && cur) { chunks.push(cur); cur = ''; }
+		cur += lines[i] + '\n';
+	}
+	if (cur.trim()) chunks.push(cur);
+	return chunks.length ? chunks : [''];
+}
+function toast(message, severity) {
+	severity = severity || 'info';
+	var c = el('toast-container');
+	if (!c) return;
+	var t = document.createElement('div');
+	t.className = 'toast ' + severity;
+	t.textContent = message;
+	c.appendChild(t);
+	setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 300); }, 3200);
+}
+function notify(msg, sev) {
+	toast(msg, sev);
+	if (typeof tool.notify === 'function') { try { tool.notify(msg, sev); } catch (e) {} }
+}
+function setStatus(id, text) { var n = el(id); if (n) n.textContent = text || ''; }
+function showUpdateBanner() { /* reserved for a future update notice inside the tool */ }
+
+/* ══ Canadian tax rules by year (planning estimates only) ══
+   Personal: federal + 13 provincial/territorial brackets, basic personal
+   amounts and major credits/surtaxes. Corporate: federal + provincial
+   general and small-business rates and business limits. CPP/QPP and EI
+   rates/maximums. Sources checked 2026-12-16: CRA current/previous-year
+   tax rates pages, CRA CPP/CPP2 and EI maximums, CRA GST/HST rates by
+   province, and TaxTips.ca provincial rate tables (2025 & 2026) and
+   corporate rate tables (2025, 2026). Major credits not listed are not
+   modeled; every result is a planning estimate, not a filing figure. */
+var TAX_YEARS = {
+	2025: {
+		federal: {
+			brackets: [
+				{ upTo: 57375, rate: 0.145 },
+				{ upTo: 114750, rate: 0.205 },
+				{ upTo: 177882, rate: 0.26 },
+				{ upTo: 253414, rate: 0.29 },
+				{ upTo: Infinity, rate: 0.33 }
+			],
+			bpaMax: 16129, bpaMin: 14538, bpaPhaseStart: 177882, bpaPhaseEnd: 253414,
+			employmentAmount: 1471
+		},
+		provinces: {
+			AB: { code: 'AB', name: 'Alberta', bpa: 22323, brackets: [
+				{ upTo: 60000, rate: 0.08 }, { upTo: 151234, rate: 0.10 }, { upTo: 181481, rate: 0.12 },
+				{ upTo: 241974, rate: 0.13 }, { upTo: 362961, rate: 0.14 }, { upTo: Infinity, rate: 0.15 }
+			] },
+			BC: { code: 'BC', name: 'British Columbia', bpa: 12932, taxReduction: { max: 562, threshold: 25020, rate: 0.0356 }, brackets: [
+				{ upTo: 49279, rate: 0.0506 }, { upTo: 98560, rate: 0.077 }, { upTo: 113158, rate: 0.105 },
+				{ upTo: 137407, rate: 0.1229 }, { upTo: 186306, rate: 0.147 }, { upTo: 259829, rate: 0.168 }, { upTo: Infinity, rate: 0.205 }
+			] },
+			MB: { code: 'MB', name: 'Manitoba', bpa: 15780, bpaPhaseOut: { start: 200000, end: 400000 }, brackets: [
+				{ upTo: 47000, rate: 0.108 }, { upTo: 100000, rate: 0.1275 }, { upTo: Infinity, rate: 0.174 }
+			] },
+			NB: { code: 'NB', name: 'New Brunswick', bpa: 13396, brackets: [
+				{ upTo: 51306, rate: 0.094 }, { upTo: 102614, rate: 0.14 }, { upTo: 190060, rate: 0.16 }, { upTo: Infinity, rate: 0.195 }
+			] },
+			NL: { code: 'NL', name: 'Newfoundland and Labrador', bpa: 11067, brackets: [
+				{ upTo: 44192, rate: 0.087 }, { upTo: 88382, rate: 0.145 }, { upTo: 157792, rate: 0.158 },
+				{ upTo: 220910, rate: 0.178 }, { upTo: 282214, rate: 0.198 }, { upTo: 564429, rate: 0.208 },
+				{ upTo: 1128858, rate: 0.213 }, { upTo: Infinity, rate: 0.218 }
+			] },
+			NS: { code: 'NS', name: 'Nova Scotia', bpa: 11744, brackets: [
+				{ upTo: 30507, rate: 0.0879 }, { upTo: 61015, rate: 0.1495 }, { upTo: 95883, rate: 0.1667 },
+				{ upTo: 154650, rate: 0.175 }, { upTo: Infinity, rate: 0.21 }
+			] },
+			NT: { code: 'NT', name: 'Northwest Territories', bpa: 17842, brackets: [
+				{ upTo: 51964, rate: 0.059 }, { upTo: 103930, rate: 0.086 }, { upTo: 168967, rate: 0.122 }, { upTo: Infinity, rate: 0.1405 }
+			] },
+			NU: { code: 'NU', name: 'Nunavut', bpa: 19274, brackets: [
+				{ upTo: 54707, rate: 0.04 }, { upTo: 109413, rate: 0.07 }, { upTo: 177881, rate: 0.09 }, { upTo: Infinity, rate: 0.115 }
+			] },
+			ON: { code: 'ON', name: 'Ontario', bpa: 12747, surtax: { threshold1: 5710, rate1: 0.20, threshold2: 7307, rate2: 0.36 }, brackets: [
+				{ upTo: 52886, rate: 0.0505 }, { upTo: 105775, rate: 0.0915 }, { upTo: 150000, rate: 0.1116 },
+				{ upTo: 220000, rate: 0.1216 }, { upTo: Infinity, rate: 0.1316 }
+			] },
+			PE: { code: 'PE', name: 'Prince Edward Island', bpa: 14650, brackets: [
+				{ upTo: 33328, rate: 0.095 }, { upTo: 64656, rate: 0.1347 }, { upTo: 105000, rate: 0.166 },
+				{ upTo: 140000, rate: 0.1762 }, { upTo: Infinity, rate: 0.19 }
+			] },
+			QC: { code: 'QC', name: 'Quebec', bpa: 18571, federalAbatement: 0.165, brackets: [
+				{ upTo: 53255, rate: 0.14 }, { upTo: 106495, rate: 0.19 }, { upTo: 129590, rate: 0.24 }, { upTo: Infinity, rate: 0.2575 }
+			] },
+			SK: { code: 'SK', name: 'Saskatchewan', bpa: 19491, brackets: [
+				{ upTo: 53463, rate: 0.105 }, { upTo: 152750, rate: 0.125 }, { upTo: Infinity, rate: 0.145 }
+			] },
+			YT: { code: 'YT', name: 'Yukon', bpaMax: 16129, bpaMin: 14538, bpaPhaseStart: 177882, bpaPhaseEnd: 253414, bpa: 16129, brackets: [
+				{ upTo: 57375, rate: 0.064 }, { upTo: 114750, rate: 0.09 }, { upTo: 177882, rate: 0.109 },
+				{ upTo: 253414, rate: 0.1293 }, { upTo: 500000, rate: 0.128 }, { upTo: Infinity, rate: 0.15 }
+			] }
+		},
+		cpp: { ympe: 71300, exemption: 3500, employeeRate: 0.0595, employerRate: 0.0595, selfRate: 0.119, cpp2Yampe: 81200, cpp2EmployeeRate: 0.04, cpp2EmployerRate: 0.04, cpp2SelfRate: 0.08 },
+		qpp: { ympe: 71300, exemption: 3500, employeeRate: 0.064, employerRate: 0.064, selfRate: 0.128, cpp2Yampe: 81200, cpp2EmployeeRate: 0.04, cpp2EmployerRate: 0.04, cpp2SelfRate: 0.08 },
+		ei: { maxInsurable: 65700, federalEmployeeRate: 0.0164, quebecEmployeeRate: 0.0131, employerMultiplier: 1.4 },
+		rrspLimit: 32490,
+		fhsaAnnual: 8000,
+		tfsaLimit: 7000,
+		medicalThresholdFederal: 2834,
+		dividendGrossUp: 0.15,
+		federalDtcNonEligible: 0.090301,
+		dtcNonEligible: { AB: 0.0218, BC: 0.0196, MB: 0.007835, NB: 0.0275, NL: 0.032, NS: 0.015, NT: 0.06, NU: 0.0261, ON: 0.029863, PE: 0.013, QC: 0.0342, SK: 0.02519, YT: 0.0067 },
+		mileage: { first: 0.72, after: 0.66, territoryFirst: 0.76, territoryAfter: 0.70 },
+		corp: {
+			federal: { general: 0.15, sbd: 0.09, limit: 500000 },
+			provinces: {
+				AB: { general: 0.08, sbd: 0.02, sbdLimit: 500000 },
+				BC: { general: 0.12, sbd: 0.02, sbdLimit: 500000 },
+				MB: { general: 0.12, sbd: 0, sbdLimit: 500000 },
+				NB: { general: 0.14, sbd: 0.025, sbdLimit: 500000 },
+				NL: { general: 0.15, sbd: 0.025, sbdLimit: 500000 },
+				NS: { general: 0.14, sbd: 0.015, sbdLimit: 700000 },
+				NT: { general: 0.115, sbd: 0.02, sbdLimit: 500000 },
+				NU: { general: 0.12, sbd: 0.03, sbdLimit: 500000 },
+				ON: { general: 0.115, sbd: 0.032, sbdLimit: 500000 },
+				PE: { general: 0.15, sbd: 0.01, sbdLimit: 600000 },
+				QC: { general: 0.115, sbd: 0.032, sbdLimit: 500000 },
+				SK: { general: 0.12, sbd: 0.01, sbdLimit: 600000 },
+				YT: { general: 0.12, sbd: 0, sbdLimit: 500000 }
+			}
+		}
+	},
+	2026: {
+		federal: {
+			brackets: [
+				{ upTo: 58523, rate: 0.14 },
+				{ upTo: 117045, rate: 0.205 },
+				{ upTo: 181440, rate: 0.26 },
+				{ upTo: 258482, rate: 0.29 },
+				{ upTo: Infinity, rate: 0.33 }
+			],
+			bpaMax: 16452, bpaMin: 14829, bpaPhaseStart: 181440, bpaPhaseEnd: 258482,
+			employmentAmount: 1501
+		},
+		provinces: {
+			AB: { code: 'AB', name: 'Alberta', bpa: 22769, brackets: [
+				{ upTo: 61200, rate: 0.08 }, { upTo: 154259, rate: 0.10 }, { upTo: 185111, rate: 0.12 },
+				{ upTo: 246813, rate: 0.13 }, { upTo: 370220, rate: 0.14 }, { upTo: Infinity, rate: 0.15 }
+			] },
+			BC: { code: 'BC', name: 'British Columbia', bpa: 13216, taxReduction: { max: 690, threshold: 25570, rate: 0.0356 }, brackets: [
+				{ upTo: 50363, rate: 0.056 }, { upTo: 100728, rate: 0.077 }, { upTo: 115648, rate: 0.105 },
+				{ upTo: 140430, rate: 0.1229 }, { upTo: 190405, rate: 0.147 }, { upTo: 265545, rate: 0.168 }, { upTo: Infinity, rate: 0.205 }
+			] },
+			MB: { code: 'MB', name: 'Manitoba', bpa: 15780, bpaPhaseOut: { start: 200000, end: 400000 }, brackets: [
+				{ upTo: 47000, rate: 0.108 }, { upTo: 100000, rate: 0.1275 }, { upTo: Infinity, rate: 0.174 }
+			] },
+			NB: { code: 'NB', name: 'New Brunswick', bpa: 13664, brackets: [
+				{ upTo: 52333, rate: 0.094 }, { upTo: 104666, rate: 0.14 }, { upTo: 193861, rate: 0.16 }, { upTo: Infinity, rate: 0.195 }
+			] },
+			NL: { code: 'NL', name: 'Newfoundland and Labrador', bpa: 13094, brackets: [
+				{ upTo: 44678, rate: 0.087 }, { upTo: 89354, rate: 0.145 }, { upTo: 159528, rate: 0.158 },
+				{ upTo: 223340, rate: 0.178 }, { upTo: 285319, rate: 0.198 }, { upTo: 570638, rate: 0.208 },
+				{ upTo: 1141275, rate: 0.213 }, { upTo: Infinity, rate: 0.218 }
+			] },
+			NS: { code: 'NS', name: 'Nova Scotia', bpa: 11932, brackets: [
+				{ upTo: 30995, rate: 0.0879 }, { upTo: 61991, rate: 0.1495 }, { upTo: 97417, rate: 0.1667 },
+				{ upTo: 157124, rate: 0.175 }, { upTo: Infinity, rate: 0.21 }
+			] },
+			NT: { code: 'NT', name: 'Northwest Territories', bpa: 18198, brackets: [
+				{ upTo: 53003, rate: 0.059 }, { upTo: 106009, rate: 0.086 }, { upTo: 172346, rate: 0.122 }, { upTo: Infinity, rate: 0.1405 }
+			] },
+			NU: { code: 'NU', name: 'Nunavut', bpa: 19659, brackets: [
+				{ upTo: 55801, rate: 0.04 }, { upTo: 111602, rate: 0.07 }, { upTo: 181439, rate: 0.09 }, { upTo: Infinity, rate: 0.115 }
+			] },
+			ON: { code: 'ON', name: 'Ontario', bpa: 12989, surtax: { threshold1: 5818, rate1: 0.20, threshold2: 7446, rate2: 0.36 }, brackets: [
+				{ upTo: 53891, rate: 0.0505 }, { upTo: 107785, rate: 0.0915 }, { upTo: 150000, rate: 0.1116 },
+				{ upTo: 220000, rate: 0.1216 }, { upTo: Infinity, rate: 0.1316 }
+			] },
+			PE: { code: 'PE', name: 'Prince Edward Island', bpa: 15000, brackets: [
+				{ upTo: 33928, rate: 0.095 }, { upTo: 65820, rate: 0.1347 }, { upTo: 106890, rate: 0.166 },
+				{ upTo: 142520, rate: 0.1762 }, { upTo: 200000, rate: 0.19 }, { upTo: Infinity, rate: 0.20 }
+			] },
+			QC: { code: 'QC', name: 'Quebec', bpa: 18952, federalAbatement: 0.165, brackets: [
+				{ upTo: 54345, rate: 0.14 }, { upTo: 108680, rate: 0.19 }, { upTo: 132245, rate: 0.24 }, { upTo: Infinity, rate: 0.2575 }
+			] },
+			SK: { code: 'SK', name: 'Saskatchewan', bpa: 20381, brackets: [
+				{ upTo: 54532, rate: 0.105 }, { upTo: 155805, rate: 0.125 }, { upTo: Infinity, rate: 0.145 }
+			] },
+			YT: { code: 'YT', name: 'Yukon', bpaMax: 16452, bpaMin: 14829, bpaPhaseStart: 181440, bpaPhaseEnd: 258482, bpa: 16452, brackets: [
+				{ upTo: 58523, rate: 0.064 }, { upTo: 117045, rate: 0.09 }, { upTo: 181440, rate: 0.109 },
+				{ upTo: 258482, rate: 0.1293 }, { upTo: 500000, rate: 0.128 }, { upTo: Infinity, rate: 0.15 }
+			] }
+		},
+		cpp: { ympe: 74600, exemption: 3500, employeeRate: 0.0595, employerRate: 0.0595, selfRate: 0.119, cpp2Yampe: 85000, cpp2EmployeeRate: 0.04, cpp2EmployerRate: 0.04, cpp2SelfRate: 0.08 },
+		qpp: { ympe: 74600, exemption: 3500, employeeRate: 0.063, employerRate: 0.063, selfRate: 0.126, cpp2Yampe: 85000, cpp2EmployeeRate: 0.04, cpp2EmployerRate: 0.04, cpp2SelfRate: 0.08 },
+		ei: { maxInsurable: 68900, federalEmployeeRate: 0.0163, quebecEmployeeRate: 0.0130, employerMultiplier: 1.4 },
+		rrspLimit: 33810,
+		fhsaAnnual: 8000,
+		tfsaLimit: 7000,
+		medicalThresholdFederal: 2890,
+		dividendGrossUp: 0.15,
+		federalDtcNonEligible: 0.090301,
+		dtcNonEligible: { AB: 0.0218, BC: 0.0196, MB: 0.007835, NB: 0.0275, NL: 0.032, NS: 0.015, NT: 0.06, NU: 0.0261, ON: 0.029863, PE: 0.013, QC: 0.0342, SK: 0.02519, YT: 0.0067 },
+		mileage: { first: 0.73, after: 0.67, territoryFirst: 0.77, territoryAfter: 0.71 },
+		corp: {
+			federal: { general: 0.15, sbd: 0.09, limit: 500000 },
+			provinces: {
+				AB: { general: 0.08, sbd: 0.02, sbdLimit: 500000 },
+				BC: { general: 0.12, sbd: 0.02, sbdLimit: 500000 },
+				MB: { general: 0.12, sbd: 0, sbdLimit: 500000 },
+				NB: { general: 0.14, sbd: 0.025, sbdLimit: 500000 },
+				NL: { general: 0.15, sbd: 0.02, sbdLimit: 500000 },
+				NS: { general: 0.14, sbd: 0.015, sbdLimit: 700000 },
+				NT: { general: 0.115, sbd: 0.02, sbdLimit: 500000 },
+				NU: { general: 0.12, sbd: 0.03, sbdLimit: 500000 },
+				ON: { general: 0.115, sbd: 0.022, sbdLimit: 500000 },
+				PE: { general: 0.15, sbd: 0.01, sbdLimit: 600000 },
+				QC: { general: 0.115, sbd: 0.022, sbdLimit: 500000 },
+				SK: { general: 0.12, sbd: 0.01, sbdLimit: 600000 },
+				YT: { general: 0.12, sbd: 0, sbdLimit: 500000 }
+			}
+		}
+	}
+};
+
+/* Sales tax rates by province (GST/HST + provincial sales tax) */
+var SALES_TAX_BY_PROVINCE = {
+	AB: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'PST', provRate: 0, provName: 'No provincial sales tax' },
+	BC: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'PST', provRate: 0.07, provName: 'BC PST 7%' },
+	MB: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'RST', provRate: 0.07, provName: 'Manitoba RST 7%' },
+	NB: { taxLabel: 'HST', taxRate: 0.15, hst: true, provLabel: '', provRate: 0, provName: 'HST includes the provincial part' },
+	NL: { taxLabel: 'HST', taxRate: 0.15, hst: true, provLabel: '', provRate: 0, provName: 'HST includes the provincial part' },
+	NS: { taxLabel: 'HST', taxRate: 0.14, hst: true, provLabel: '', provRate: 0, provName: 'Nova Scotia HST 14% (from April 1, 2025)' },
+	NT: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'PST', provRate: 0, provName: 'No provincial sales tax' },
+	NU: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'PST', provRate: 0, provName: 'No provincial sales tax' },
+	ON: { taxLabel: 'HST', taxRate: 0.13, hst: true, provLabel: '', provRate: 0, provName: 'HST includes the provincial part' },
+	PE: { taxLabel: 'HST', taxRate: 0.15, hst: true, provLabel: '', provRate: 0, provName: 'HST includes the provincial part' },
+	QC: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'QST', provRate: 0.09975, provName: 'Quebec QST 9.975%' },
+	SK: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'PST', provRate: 0.06, provName: 'Saskatchewan PST 6%' },
+	YT: { taxLabel: 'GST', taxRate: 0.05, hst: false, provLabel: 'PST', provRate: 0, provName: 'No provincial sales tax' }
+};
+
+function salesTaxConfig(provinceCode) {
+	return SALES_TAX_BY_PROVINCE[provinceCode || currentProvince()] || SALES_TAX_BY_PROVINCE.BC;
+}
+function taxConfigFor(year) {
+	var requestedYear = parseInt(year, 10) || DEFAULT_TAX_YEAR;
+	if (TAX_YEARS[requestedYear]) return { config: TAX_YEARS[requestedYear], year: requestedYear, exact: true };
+	var knownYears = Object.keys(TAX_YEARS).map(Number).sort(function (a, b) { return a - b; });
+	var nearestYear = knownYears[0];
+	for (var i = 0; i < knownYears.length; i++) {
+		if (requestedYear >= knownYears[i]) nearestYear = knownYears[i];
+	}
+	return { config: TAX_YEARS[nearestYear], year: nearestYear, exact: false };
+}
+function provinceConfigFor(yearInfo, provinceCode) {
+	var cfg = yearInfo.config;
+	return (cfg.provinces && cfg.provinces[provinceCode]) || cfg.provinces.BC;
+}
+function cppPlanConfig(config, provinceCode) {
+	return provinceCode === 'QC' ? config.qpp : config.cpp;
+}
+function mileageRatesFor(year, provinceCode) {
+	var y = taxConfigFor(year);
+	var rates = y.config.mileage || { first: 0.73, after: 0.67, territoryFirst: 0.77, territoryAfter: 0.71 };
+	var isTerritory = provinceCode === 'NT' || provinceCode === 'NU' || provinceCode === 'YT';
+	return { first: isTerritory ? rates.territoryFirst : rates.first, after: isTerritory ? rates.territoryAfter : rates.after };
+}
+
+/* ── Personal income tax ── */
+function bracketTax(taxable, brackets) {
+	var tax = 0, previousLimit = 0;
+	brackets.forEach(function (bracket) {
+		if (taxable > previousLimit) {
+			tax += (Math.min(taxable, bracket.upTo) - previousLimit) * bracket.rate;
+			previousLimit = bracket.upTo;
+		}
+	});
+	return tax;
+}
+function bpaAmountForPhaseOut(taxable, cfg) {
+	var bpa = cfg.bpaMax != null ? cfg.bpaMax : cfg.bpa;
+	if (cfg.bpaPhaseOut) {
+		var po = cfg.bpaPhaseOut;
+		if (taxable > po.start) {
+			var frac = Math.min(1, (taxable - po.start) / Math.max(1, po.end - po.start));
+			bpa = bpa * (1 - frac);
+		}
+	}
+	if (cfg.bpaPhaseStart != null && cfg.bpaPhaseEnd != null && taxable > cfg.bpaPhaseStart) {
+		var span = cfg.bpaPhaseEnd - cfg.bpaPhaseStart;
+		var fraction = span > 0 ? Math.min(1, (taxable - cfg.bpaPhaseStart) / span) : 1;
+		var maxBpa = cfg.bpaMax != null ? cfg.bpaMax : cfg.bpa;
+		var minBpa = cfg.bpaMin != null ? cfg.bpaMin : maxBpa;
+		bpa = maxBpa - (maxBpa - minBpa) * fraction;
+	}
+	return bpa;
+}
+function federalTaxOn(taxable, config, employmentIncome, provinceCode) {
+	var gross = bracketTax(taxable, config.federal.brackets);
+	var lowestRate = config.federal.brackets[0].rate;
+	var bpa = bpaAmountForPhaseOut(taxable, config.federal);
+	var credits = bpa * lowestRate;
+	if (num(employmentIncome) > 0) credits += config.federal.employmentAmount * lowestRate;
+	var net = Math.max(0, gross - credits);
+	var provCfg = provinceConfigFor({ config: config }, provinceCode);
+	if (provCfg.federalAbatement) net *= (1 - provCfg.federalAbatement);
+	return Math.max(0, net);
+}
+function provinceTaxOn(taxable, provCfg, config) {
+	var gross = bracketTax(taxable, provCfg.brackets);
+	var bpaAmount = bpaAmountForPhaseOut(taxable, provCfg);
+	var tax = Math.max(0, gross - bpaAmount * provCfg.brackets[0].rate);
+	if (provCfg.surtax) {
+		var st = provCfg.surtax;
+		tax += Math.max(0, tax - st.threshold1) * st.rate1;
+		tax += Math.max(0, tax - st.threshold2) * st.rate2;
+	}
+	if (provCfg.taxReduction) {
+		var tr = provCfg.taxReduction;
+		var reduction = tr.max;
+		if (taxable > tr.threshold) reduction = Math.max(0, reduction - (taxable - tr.threshold) * tr.rate);
+		tax = Math.max(0, tax - reduction);
+	}
+	return Math.max(0, tax);
+}
+function personalTaxBreakdown(taxable, year, employmentIncome, provinceCode) {
+	var yearInfo = taxConfigFor(year);
+	var income = Math.max(0, num(taxable));
+	var provCode = provinceCode || currentProvince();
+	var provCfg = provinceConfigFor(yearInfo, provCode);
+	var federal = federalTaxOn(income, yearInfo.config, employmentIncome, provCode);
+	var provincial = provinceTaxOn(income, provCfg, yearInfo.config);
+	return {
+		federal: federal, provincial: provincial, provinceTax: provincial, bc: provincial,
+		provinceCode: provCode, provinceName: provCfg.name,
+		total: federal + provincial, config: yearInfo.config, year: yearInfo.year, exact: yearInfo.exact
+	};
+}
+function personalTaxOn(taxable, year, employmentIncome, provinceCode) {
+	return personalTaxBreakdown(taxable, year, employmentIncome, provinceCode).total;
+}
+function lowestCombinedRate(config, provCfgOrCode) {
+	var provCfg = typeof provCfgOrCode === 'string'
+		? provinceConfigFor({ config: config }, provCfgOrCode)
+		: (provCfgOrCode || config.provinces.BC);
+	return config.federal.brackets[0].rate + provCfg.brackets[0].rate;
+}
+function topCombinedRate(config, provCfg) {
+	var fedTop = config.federal.brackets[config.federal.brackets.length - 1].rate;
+	var provTop = provCfg.brackets[provCfg.brackets.length - 1].rate;
+	return fedTop + provTop;
+}
+function selfEmployedCpp(netBusinessIncome, config, provinceCode) {
+	var plan = cppPlanConfig(config, provinceCode);
+	var income = Math.max(0, num(netBusinessIncome));
+	var baseEarnings = Math.max(0, Math.min(plan.ympe, income) - plan.exemption);
+	var cpp1 = baseEarnings * plan.selfRate;
+	var cpp2Earnings = Math.max(0, Math.min(plan.cpp2Yampe, income) - plan.ympe);
+	var cpp2 = cpp2Earnings * plan.cpp2SelfRate;
+	return cpp1 + cpp2;
+}
+function employeeCppOnSalary(salary, config, provinceCode) {
+	var plan = cppPlanConfig(config, provinceCode);
+	var earnings = Math.max(0, num(salary));
+	var base = Math.max(0, Math.min(plan.ympe, earnings) - plan.exemption) * plan.employeeRate;
+	var extra = Math.max(0, Math.min(plan.cpp2Yampe, earnings) - plan.ympe) * plan.cpp2EmployeeRate;
+	return round2(base + extra);
+}
+function payrollEstimatesFor(gross, config, provinceCode) {
+	var plan = cppPlanConfig(config, provinceCode);
+	var earnings = Math.max(0, num(gross));
+	var cppEmp = Math.max(0, Math.min(plan.ympe, earnings) - plan.exemption) * plan.employeeRate +
+		Math.max(0, Math.min(plan.cpp2Yampe, earnings) - plan.ympe) * plan.cpp2EmployeeRate;
+	var cppEr = cppEmp * (plan.employerRate / Math.max(plan.employeeRate, 0.0001));
+	var eiRate = provinceCode === 'QC' ? config.ei.quebecEmployeeRate : config.ei.federalEmployeeRate;
+	var eiEmp = Math.min(config.ei.maxInsurable, earnings) * eiRate;
+	var eiEr = eiEmp * config.ei.employerMultiplier;
+	return { cppEmployee: round2(cppEmp), cppEmployer: round2(cppEr), eiEmployee: round2(eiEmp), eiEmployer: round2(eiEr) };
+}
+function donationCredit(donations, taxableIncome, config, provCfg) {
+	var d = Math.max(0, num(donations));
+	if (!d) return 0;
+	var lowRate = 0.15 + provCfg.brackets[0].rate;
+	var fedHigh = 0.29 + (taxableIncome > config.federal.brackets[config.federal.brackets.length - 2].upTo ? 0.04 : 0);
+	var highRate = fedHigh + provCfg.brackets[provCfg.brackets.length - 1].rate;
+	return Math.min(d, 200) * lowRate + Math.max(0, d - 200) * highRate;
+}
+function medicalCredit(medical, taxableIncome, config, provCfg) {
+	var m = Math.max(0, num(medical));
+	if (!m) return 0;
+	var threshold = Math.max(config.medicalThresholdFederal, Math.max(0, num(taxableIncome)) * 0.03);
+	var rate = 0.15 + provCfg.brackets[0].rate;
+	return Math.max(0, m - threshold) * rate;
+}
+
+/* ── Personal / sole-prop tax estimate ── */
+function computePersonalTaxEstimate() {
+	var totals = ledgerTotals();
+	var mode = currentMode();
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var provCode = currentProvince();
+	var provCfg = provinceConfigFor(yearInfo, provCode);
+	var cfg = yearInfo.config;
+	var empFromTx = txCategorySum('income', ['employmentIncome']);
+	var otherFromTx = txCategorySum('income', ['otherIncome']);
+	var interestFromTx = txCategorySum('income', ['interestIncome']);
+	var empIncome = Math.max(num(DB.profile.employmentIncome), empFromTx);
+	var otherInc = Math.max(num(DB.profile.otherIncome), otherFromTx + interestFromTx);
+	var businessNet = mode === 'soleProp' ? Math.max(0, totals.bizNet) : 0;
+	var personalDeductions = txCategorySum('expense', ['rrspContribution', 'fhsaContribution', 'childCare', 'employmentExpenses', 'unionDues', 'otherDeduction']);
+	var taxableIncome = Math.max(0, businessNet + empIncome + otherInc - personalDeductions);
+	var breakdown = personalTaxBreakdown(taxableIncome, yearInfo.year, empIncome, provCode);
+	var cpp = mode === 'soleProp' ? selfEmployedCpp(businessNet, cfg, provCode) : 0;
+	var donations = txCategorySum('expense', ['charitableDonations']);
+	var medical = txCategorySum('expense', ['medicalExpenses']);
+	var credits = Math.min(breakdown.total, donationCredit(donations, taxableIncome, cfg, provCfg) + medicalCredit(medical, taxableIncome, cfg, provCfg));
+	var finalIncomeTax = Math.max(0, breakdown.total - credits);
+	var planLabel = provCode === 'QC' ? 'QPP' : 'CPP';
+	var out = {
+		amount: finalIncomeTax,
+		incomeTaxBeforeCredits: breakdown.total,
+		credits: credits,
+		cpp: cpp,
+		federal: breakdown.federal,
+		provincial: breakdown.provincial,
+		provinceCode: provCode,
+		provinceName: provCfg.name,
+		taxableIncome: taxableIncome,
+		taxYearUsed: yearInfo.year,
+		exactYear: yearInfo.exact,
+		label: 'Personal income tax (federal + ' + provCfg.name + ' estimate)',
+		note: 'Planning estimate only — not a filing figure. Uses ' + yearInfo.year + ' federal + ' + provCfg.name + ' rates' + (yearInfo.exact ? '' : ' (no ' + DB.profile.taxYear + ' rate table; nearest supported year ' + yearInfo.year + ' shown)') + '. Major credits/surtaxes only; verify with an accountant.',
+		breakdown: [
+			{ label: 'Business net income (T2125)', amount: businessNet },
+			{ label: 'Employment + other income', amount: empIncome + otherInc },
+			{ label: 'Personal deductions (RRSP, FHSA, child care, etc.)', amount: -personalDeductions },
+			{ label: 'Federal tax (after basic credit)', amount: breakdown.federal },
+			{ label: provCfg.name + ' tax (after basic credit & major credits)', amount: breakdown.provincial },
+			{ label: 'Donation + medical credits', amount: -credits },
+			{ label: planLabel + ' (self-employed, on business net income)', amount: cpp }
+		]
+	};
+	return out;
+}
+
+/* ── Corporate tax estimate ── */
+function computeCorporateTaxOn(income, options) {
+	var yearInfo = taxConfigFor((options && options.year) || DB.profile.taxYear);
+	var provCode = (options && options.province) || currentProvince();
+	var cfg = yearInfo.config;
+	var corpCfg = cfg.corp;
+	var provCorp = corpCfg.provinces[provCode] || corpCfg.provinces.BC;
+	var isCcpc = options && options.isCcpc != null ? !!options.isCcpc : (DB.corp.isCcpc === 'yes');
+	var sbdEligible = options && options.sbdEligible != null ? !!options.sbdEligible : (isCcpc && DB.corp.sbdEligible === 'yes');
+	var businessLimit = Math.max(0, num(options && options.businessLimit != null ? options.businessLimit : DB.corp.businessLimit) || 500000);
+	var activeIncome = Math.max(0, num(income));
+	var fedLimit = Math.min(corpCfg.federal.limit, businessLimit);
+	var provLimit = Math.min(provCorp.sbdLimit, businessLimit);
+	var fedSbdIncome = sbdEligible ? Math.min(activeIncome, fedLimit) : 0;
+	var provSbdIncome = sbdEligible ? Math.min(activeIncome, provLimit) : 0;
+	var fedTax = fedSbdIncome * corpCfg.federal.sbd + (activeIncome - fedSbdIncome) * corpCfg.federal.general;
+	var provTax = provSbdIncome * provCorp.sbd + (activeIncome - provSbdIncome) * provCorp.general;
+	return {
+		federal: round2(fedTax), provincial: round2(provTax), total: round2(fedTax + provTax),
+		fedSbdIncome: fedSbdIncome, provSbdIncome: provSbdIncome,
+		fedLimit: fedLimit, provLimit: provLimit,
+		federalGeneral: corpCfg.federal.general, federalSbd: corpCfg.federal.sbd,
+		provGeneral: provCorp.general, provSbd: provCorp.sbd,
+		provinceCode: provCode, provinceName: provCorp.name || provinceNameOf(provCode),
+		year: yearInfo.year, exact: yearInfo.exact, isCcpc: isCcpc, sbdEligible: sbdEligible
+	};
+}
+function computeCorporateTaxEstimate() {
+	var totals = ledgerTotals();
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var provCode = currentProvince();
+	var provCfg = provinceConfigFor(yearInfo, provCode);
+	var activeIncome = Math.max(0, totals.bizNet);
+	var investmentIncome = Math.max(0, num(DB.corp.investmentIncome));
+	var taxable = activeIncome + investmentIncome;
+	var est = computeCorporateTaxOn(taxable, { year: yearInfo.year, province: provCode, isCcpc: DB.corp.isCcpc === 'yes', sbdEligible: DB.corp.isCcpc === 'yes' && DB.corp.sbdEligible === 'yes', businessLimit: num(DB.corp.businessLimit) || 500000 });
+	var afterTax = Math.max(0, taxable - est.total);
+	var openingRe = num(DB.corp.openingRetainedEarnings);
+	var dividendsPaid = num(DB.corp.dividendsPaid);
+	var closingRe = openingRe + afterTax - dividendsPaid;
+	var instalments = num(DB.corp.instalments);
+	var balanceOwing = Math.max(0, est.total - instalments);
+	var effectiveRate = taxable > 0 ? est.total / taxable : 0;
+	return {
+		amount: est.total, federal: est.federal, provincial: est.provincial,
+		activeIncome: activeIncome, investmentIncome: investmentIncome, taxable: taxable,
+		afterTax: afterTax, effectiveRate: effectiveRate, closingRetainedEarnings: closingRe,
+		instalments: instalments, balanceOwing: balanceOwing,
+		estimatedTax: est, taxYearUsed: yearInfo.year, exactYear: yearInfo.exact,
+		provinceCode: provCode, provinceName: provCfg.name,
+		label: 'Corporate income tax (federal + ' + provCfg.name + ' estimate)',
+		note: 'Planning estimate only — not a T2 filing figure. Uses ' + yearInfo.year + ' federal + ' + provCfg.name + ' corporate rates and the small business deduction assuming a CCPC with eligible active business income.' + (yearInfo.exact ? '' : ' No ' + DB.profile.taxYear + ' table; nearest year ' + yearInfo.year + ' shown.') + ' Refundable taxes, SBD grind, provincial credits and mid-year rate changes are not modeled; verify with an accountant.',
+		breakdown: [
+			{ label: 'Active business income (ledger net)', amount: activeIncome },
+			{ label: 'Investment / passive income', amount: investmentIncome },
+			{ label: 'Federal corporate tax', amount: est.federal },
+			{ label: provCfg.name + ' corporate tax', amount: est.provincial },
+			{ label: 'After-tax income', amount: afterTax }
+		]
+	};
+}
+function computeOwnerCompPlanner() {
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var provCode = currentProvince();
+	var cfg = yearInfo.config;
+	var provCfg = provinceConfigFor(yearInfo, provCode);
+	var pretax = Math.max(0, num(DB.planner.income));
+	if (!pretax) {
+		// default to active business income when the planner input is empty
+		pretax = Math.max(0, ledgerTotals().bizNet);
+	}
+	var sal = Math.max(0, num(DB.planner.income) || pretax);
+	// Salary route: solve salary + employer CPP/QPP = pre-tax income
+	var salary = sal;
+	for (var i = 0; i < 30; i++) {
+		var erCpp = employeeCppOnSalary(salary, cfg, provCode);
+		var next = Math.max(0, sal - erCpp);
+		if (Math.abs(next - salary) < 0.01) { salary = next; break; }
+		salary = next;
+	}
+	var employeeCpp = employeeCppOnSalary(salary, cfg, provCode);
+	var employerCpp = employeeCppOnSalary(salary, cfg, provCode);
+	var salaryPersonalTax = personalTaxBreakdown(salary, yearInfo.year, salary, provCode);
+	var salaryPersonalTaxTotal = Math.max(0, salaryPersonalTax.total - donationCredit(0, salary, cfg, provCfg) - medicalCredit(0, salary, cfg, provCfg));
+	var salaryNetCash = Math.max(0, salary - employeeCpp - salaryPersonalTaxTotal);
+	var salaryTotalTax = sal - salaryNetCash;
+
+	// Dividend route: corporate tax on pre-tax income, then non-eligible dividend
+	var corp = computeCorporateTaxOn(sal, { year: yearInfo.year, province: provCode, isCcpc: true, sbdEligible: true, businessLimit: num(DB.corp.businessLimit) || 500000 });
+	var dividend = Math.max(0, sal - corp.total);
+	var grossedUp = dividend * (1 + cfg.dividendGrossUp);
+	var fedDivTax = federalTaxOn(grossedUp, cfg, 0, provCode);
+	var fedDtc = Math.min(fedDivTax, grossedUp * cfg.federalDtcNonEligible);
+	var provDivTax = provinceTaxOn(grossedUp, provCfg, cfg);
+	var provDtcRate = (cfg.dtcNonEligible && cfg.dtcNonEligible[provCode]) || 0;
+	var provDtc = Math.min(provDivTax, grossedUp * provDtcRate);
+	var divPersonalTax = Math.max(0, fedDivTax - fedDtc) + Math.max(0, provDivTax - provDtc);
+	var divNetCash = Math.max(0, dividend - divPersonalTax);
+	var divTotalTax = sal - divNetCash;
+	return {
+		pretax: sal, salary: salary, employerCpp: employerCpp, employeeCpp: employeeCpp,
+		salaryPersonalTax: salaryPersonalTaxTotal, salaryNetCash: salaryNetCash, salaryTotalTax: salaryTotalTax,
+		corporateTaxOnDividendRoute: corp.total, dividend: dividend, grossedUp: grossedUp,
+		fedDivTax: fedDivTax, provDivTax: provDivTax, fedDtc: fedDtc, provDtc: provDtc,
+		divPersonalTax: divPersonalTax, divNetCash: divNetCash, divTotalTax: divTotalTax,
+		provinceCode: provCode, provinceName: provCfg.name, taxYearUsed: yearInfo.year, exactYear: yearInfo.exact,
+		planLabel: provCode === 'QC' ? 'QPP' : 'CPP'
+	};
+}
+
+/* ── Non-profit summary ── */
+function computeNpoSummary() {
+	var totals = ledgerTotals();
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var st = salesTaxConfig();
+	var revenue = totals.inc;
+	var donations = txCategorySum('income', ['donationsReceived']);
+	var grants = txCategorySum('income', ['grantsReceived']);
+	var programRevenue = txCategorySum('income', ['programRevenue']);
+	var fundraisingRevenue = txCategorySum('income', ['fundraisingRevenue']);
+	var otherRevenue = txCategorySum('income', ['sales', 'services', 'interestIncome', 'otherIncome']);
+	var expenses = totals.exp;
+	var surplus = revenue - expenses;
+	var allocation = { program: 0, admin: 0, fundraising: 0 };
+	DB.transactions.forEach(function (t) {
+		if (t.type !== 'expense' || !isInTaxYear(t.date)) return;
+		var bucket = isNpoAllocationValid(t.allocation) ? t.allocation : defaultAllocationForCategory(t.category);
+		allocation[bucket] += num(t.amount);
+	});
+	var allocationTotal = allocation.program + allocation.admin + allocation.fundraising;
+	// Federal portion of GST/HST paid on eligible expenses
+	var federalGstPaid = 0;
+	DB.transactions.forEach(function (t) {
+		if (t.type !== 'expense' || !isInTaxYear(t.date)) return;
+		if (isPersonalDeductionCategory(t.category)) return;
+		var g = txGst(t);
+		if (g) {
+			if (st.hst) federalGstPaid += g * (0.05 / st.taxRate);
+			else federalGstPaid += g;
+		}
+	});
+	var orgType = DB.npo.orgType || 'npo';
+	var rebateRate = orgType === 'charity' ? 0.5 : 0;
+	var rebate = federalGstPaid * rebateRate;
+	return {
+		revenue: revenue, donations: donations, grants: grants, programRevenue: programRevenue,
+		fundraisingRevenue: fundraisingRevenue, otherRevenue: otherRevenue,
+		expenses: expenses, surplus: surplus, allocation: allocation, allocationTotal: allocationTotal,
+		federalGstPaid: federalGstPaid, rebateRate: rebateRate, rebate: rebate,
+		orgType: orgType, taxYearUsed: yearInfo.year, exactYear: yearInfo.exact,
+		provinceCode: currentProvince(), provinceName: provinceConfigFor(yearInfo, currentProvince()).name,
+		taxLabel: st.taxLabel, provName: st.provName
+	};
+}
+function primaryTaxSummary() {
+	var mode = currentMode();
+	if (mode === 'corporation') return computeCorporateTaxEstimate();
+	if (mode === 'nonprofit') return computeNpoSummary();
+	return computePersonalTaxEstimate();
+}
+
+/* ══ DB lifecycle ══ */
+function freshDB() {
+	var ty = parseInt(tool.param('taxYear', String(DEFAULT_TAX_YEAR)), 10);
+	if (isNaN(ty) || !TAX_YEARS[ty]) ty = DEFAULT_TAX_YEAR;
+	return {
+		version: '2.0.0',
+		_instanceId: '',
+		_parentRecordId: '',
+		profile: {
+			country: 'CA', province: 'BC', entityType: 'soleProp', taxYear: ty, setupComplete: false,
+			businessName: '', gstRegistered: 'yes', gstNumber: '', gstFrequency: 'annual',
+			pstRegistered: 'no', industry: 'consulting', employmentIncome: 0, otherIncome: 0
+		},
+		corp: {
+			isCcpc: 'yes', sbdEligible: 'yes', businessLimit: 500000, investmentIncome: 0,
+			openingRetainedEarnings: 0, dividendsPaid: 0, instalments: 0
+		},
+		npo: { orgType: 'npo', regNumber: '' },
+		planner: { income: 100000 },
+		docs: [], transactions: [], assets: [], payroll: [],
+		checklist: [], suggestions: [], questions: [], activity: [],
+		gstAdj: { debits: 0, credits: 0 },
+		saver: { available: 0, rrsp: 0, fhsa: 0, tfsa: 0, donations: 0, medical: 0, aiSuggestions: '' },
+		chatMessages: [], activeSessionId: '',
+		_theme: 'light'
+	};
+}
+function normalizeDB(val) {
+	var d = val && typeof val === 'object' ? val : {};
+	var fresh = freshDB();
+	var db = fresh;
+	if (d.version) db.version = '2.0.0';
+	if (d._instanceId) db._instanceId = d._instanceId;
+	if (d._parentRecordId) db._parentRecordId = d._parentRecordId;
+	db.profile = Object.assign({}, fresh.profile, d.profile || {});
+	var countryCode = COUNTRIES[db.profile.country] ? db.profile.country : 'CA';
+	db.profile.country = countryCode;
+	var country = COUNTRIES[countryCode];
+	var provinceValid = country.provinces.some(function (p) { return p.code === db.profile.province; });
+	if (!provinceValid) db.profile.province = country.defaultProvince;
+	var legacyEntity = db.profile.entityType;
+	if (!ENTITY_TYPES[legacyEntity]) db.profile.entityType = legacyEntity === 'personal' ? 'personal' : 'soleProp';
+	db.profile.taxYear = parseInt(db.profile.taxYear, 10) || fresh.profile.taxYear;
+	if (d.profile && typeof d.profile.setupComplete === 'boolean') db.profile.setupComplete = d.profile.setupComplete;
+	else if (d && (d.version || (d.profile && (d.profile.businessName || d.profile.entityType)))) db.profile.setupComplete = true;
+	delete db.profile.fiscalYearEnd;
+	db.corp = Object.assign({}, fresh.corp, d.corp || {});
+	db.npo = Object.assign({}, fresh.npo, d.npo || {});
+	db.planner = Object.assign({}, fresh.planner, d.planner || {});
+	db.gstAdj = Object.assign({}, fresh.gstAdj, d.gstAdj || {});
+	db.saver = Object.assign({}, fresh.saver, d.saver || {});
+	db.docs = Array.isArray(d.docs) ? d.docs : [];
+	db.docs.forEach(function (doc) { doc.kind = normalizeDocKind(doc.kind); });
+	db.transactions = Array.isArray(d.transactions) ? d.transactions : [];
+	db.assets = Array.isArray(d.assets) ? d.assets : [];
+	db.payroll = Array.isArray(d.payroll) ? d.payroll : [];
+	db.checklist = Array.isArray(d.checklist) ? d.checklist : [];
+	db.suggestions = Array.isArray(d.suggestions) ? d.suggestions : [];
+	db.questions = Array.isArray(d.questions) ? d.questions : [];
+	db.activity = Array.isArray(d.activity) ? d.activity : [];
+	db.chatMessages = Array.isArray(d.chatMessages) ? d.chatMessages : [];
+	db.activeSessionId = d.activeSessionId || '';
+	db._theme = d._theme || 'light';
+	return db;
+}
+function persist() {
+	DB._lastSavedAt = Date.now();
+	try { tool.setValue(DB); } catch (e) {}
+	_lastRendered = JSON.stringify(DB);
+	var s = el('topbar-save');
+	if (s) { s.textContent = '✓ Saved ' + new Date().toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' }); }
+	try { tool.resize(); } catch (e) {}
+}
+function pushActivity(type, text) {
+	DB.activity.unshift({ t: nowIso(), type: type || 'info', text: text });
+	if (DB.activity.length > 60) DB.activity.length = 60;
+}
+
+/* ══ Checklist (mode-aware) ══ */
+function defaultChecklist(mode) {
+	mode = mode || currentMode();
+	var items = [
+		{ id: 'ck-bank', label: 'All 12 months of bank & credit-card statements', done: false, source: 'system' },
+		{ id: 'ck-receipts', label: 'Expense receipts & supporting documents', done: false, source: 'system' }
+	];
+	if (mode === 'personal') {
+		items.push(
+			{ id: 'ck-t4', label: 'T4 / T4A / T5 and other tax slips', done: false, source: 'system' },
+			{ id: 'ck-rrsp', label: 'RRSP / FHSA contribution receipts', done: false, source: 'system' },
+			{ id: 'ck-medical', label: 'Medical expense receipts', done: false, source: 'system' },
+			{ id: 'ck-donations', label: 'Charitable donation receipts', done: false, source: 'system' },
+			{ id: 'ck-prior', label: 'Prior-year notice of assessment', done: false, source: 'system' }
+		);
+	} else if (mode === 'soleProp') {
+		items.push(
+			{ id: 'ck-invoices', label: 'All sales invoices issued during the year', done: false, source: 'system' },
+			{ id: 'ck-t4', label: 'T4 / T4A / T5 slips (personal income)', done: false, source: 'system' },
+			{ id: 'ck-gst-prior', label: 'Prior-year GST/HST return + notice of assessment', done: false, source: 'system' },
+			{ id: 'ck-assets', label: 'List of equipment & asset purchases (CCA)', done: false, source: 'system' },
+			{ id: 'ck-vehicle', label: 'Vehicle logbook — business km', done: false, source: 'system' },
+			{ id: 'ck-homeoffice', label: 'Home-office details (area & expenses)', done: false, source: 'system' },
+			{ id: 'ck-payroll', label: 'Payroll records & remittance confirmations (if you have staff)', done: false, source: 'system' }
+		);
+	} else if (mode === 'corporation') {
+		items.push(
+			{ id: 'ck-financials', label: 'Year-end financial statements (balance sheet + income statement)', done: false, source: 'system' },
+			{ id: 'ck-t2', label: 'T2 return schedule + GIFI data', done: false, source: 'system' },
+			{ id: 'ck-instalments', label: 'Corporate tax instalment confirmations', done: false, source: 'system' },
+			{ id: 'ck-payroll', label: 'Payroll summary, T4/T5 drafts and remittances', done: false, source: 'system' },
+			{ id: 'ck-gst', label: 'GST/HST returns for all filing periods', done: false, source: 'system' },
+			{ id: 'ck-shareholder', label: 'Shareholder loan, dividends and retained earnings details', done: false, source: 'system' },
+			{ id: 'ck-assets', label: 'CCA schedule for equipment, vehicles and computers', done: false, source: 'system' },
+			{ id: 'ck-prov', label: 'Provincial corporate filing / annual return', done: false, source: 'system' }
+		);
+	} else if (mode === 'nonprofit') {
+		items.push(
+			{ id: 'ck-registration', label: 'Registration documents (charity / NPO / T1044 / T3010)', done: false, source: 'system' },
+			{ id: 'ck-donation-receipts', label: 'Official donation receipts and sequential numbering', done: false, source: 'system' },
+			{ id: 'ck-grants', label: 'Grant agreements and funding reports', done: false, source: 'system' },
+			{ id: 'ck-board', label: 'Board-approved financial statements and minutes', done: false, source: 'system' },
+			{ id: 'ck-allocation', label: 'Allocation of expenses (program / admin / fundraising)', done: false, source: 'system' },
+			{ id: 'ck-gst-rebate', label: 'GST/HST rebate claim (charities) and sales tax records', done: false, source: 'system' },
+			{ id: 'ck-payroll', label: 'Payroll records, T4s and remittances', done: false, source: 'system' }
+		);
+	}
+	items.push(
+		{ id: 'ck-review', label: 'Review every AI-classified transaction', done: false, source: 'system' },
+		{ id: 'ck-accountant', label: 'Send package to accountant / verify figures', done: false, source: 'system' }
+	);
+	return items;
+}
+function ensureChecklist() {
+	var defaults = defaultChecklist(currentMode());
+	if (!DB.checklist.length) DB.checklist = defaults;
+	else {
+		defaults.forEach(function (c) {
+			if (!DB.checklist.some(function (x) { return x.id === c.id || x.label === c.label; })) DB.checklist.push(c);
+		});
+	}
+}
+function resetChecklistForMode() {
+	var defaults = defaultChecklist(currentMode());
+	var defaultIds = {};
+	defaults.forEach(function (c) { defaultIds[c.id] = 1; });
+	DB.checklist = DB.checklist.filter(function (c) {
+		if (c.source === 'system') return !!defaultIds[c.id];
+		return true;
+	});
+	ensureChecklist();
+}
+function addChecklistItem(item) {
+	var label = String(item.label || '').slice(0, 160);
+	if (!label) return;
+	if (DB.checklist.some(function (c) { return c.label === label; })) return;
+	DB.checklist.push({ id: genId(), label: label, done: false, source: item.source || 'ai' });
+}
+function toggleChecklist(id) {
+	if (isReadOnly) return;
+	var c = DB.checklist.find(function (x) { return x.id === id; });
+	if (!c) return;
+	c.done = !c.done;
+	if (c.done) pushActivity('check', '✓ ' + c.label);
+	persist(); refreshAll();
+}
+
+/* ══ Instance ID (session isolation) ══ */
+function resolveInstanceId() {
+	if (DB._instanceId && DB._instanceId.length > 20) return DB._instanceId;
+	var parentRecordId = '';
+	try {
+		var q = window.location.search || '';
+		var m = q.match(/[?&](objectId|recordId)=([^&?#]+)/);
+		if (m) parentRecordId = decodeURIComponent(m[2]);
+	} catch (e) {}
+	if (!parentRecordId) {
+		try { parentRecordId = String(tool.param('objectId', '') || tool.param('recordId', '')); } catch (e) {}
+	}
+	if (!parentRecordId) {
+		try {
+			var fields = tool.getFields();
+			if (fields && (fields._id || fields.id)) parentRecordId = String(fields._id || fields.id);
+		} catch (e) {}
+	}
+	var suffix = Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+	DB._instanceId = parentRecordId ? 'rec_' + parentRecordId + '_' + suffix : 'inst_' + suffix;
+	return DB._instanceId;
+}
+
+/* ══ AI chat session CRUD ══ */
+function loadSessions(cb) {
+	if (typeof tool.requestObjects !== 'function') { _sessionsError = true; _sessionsLoaded = true; if (cb) cb([]); return; }
+	tool.requestObjects('query', { mainObjectType: SESSION_TYPE }, function (err, result) {
+		if (err) {
+			_sessionsError = true; _sessionsLoaded = true;
+			if (cb) cb([]);
+			return;
+		}
+		var all = (result && result.objects) ? result.objects : [];
+		var myId = resolveInstanceId();
+		_sessions = [];
+		all.forEach(function (obj) {
+			var dcb = ((obj.productData || {}).data_categoriesBased || {});
+			if (dcb._toolInstanceId === myId) _sessions.push(obj);
+			else if (!dcb._toolInstanceId && obj._parentObjectId === DB._parentRecordId) {
+				_sessions.push(obj);
+				if (typeof tool.requestObjects === 'function') {
+					tool.requestObjects('update', {
+						mainObjectType: SESSION_TYPE, objectId: obj.id,
+						productData: { data_categoriesBased: { _toolInstanceId: myId } }
+					}, function () {});
+				}
+			}
+		});
+		_sessions.sort(function (a, b) { return String(b.updated || '') > String(a.updated || '') ? 1 : -1; });
+		_sessionsLoaded = true;
+		if (cb) cb(_sessions);
+	});
+}
+function createSession(cb) {
+	if (_sessionsError) { if (cb) cb(null); return; }
+	var user = tool.getUser() || {};
+	tool.requestObjects('create', {
+		mainObjectType: SESSION_TYPE,
+		name: 'New Chat',
+		productData: {
+			data_categoriesBased: {
+				messages: [],
+				createdAt: nowIso(),
+				updatedAt: nowIso(),
+				createdBy: { userId: user.id || 'anon', userName: user.name || 'Anonymous' },
+				_toolInstanceId: resolveInstanceId()
+			}
+		}
+	}, function (err, result) {
+		if (err) { _sessionsError = true; if (cb) cb(null); return; }
+		var session = result.object;
+		if (session._parentObjectId && !DB._parentRecordId) DB._parentRecordId = session._parentObjectId;
+		_sessions.unshift(session);
+		if (cb) cb(session);
+	});
+}
+function saveCurrentSession() {
+	if (!_activeSessionId || _sessionsError) return;
+	if (typeof tool.requestObjects !== 'function') return;
+	tool.requestObjects('update', {
+		mainObjectType: SESSION_TYPE,
+		objectId: _activeSessionId,
+		productData: { data_categoriesBased: { messages: CHAT.messages, updatedAt: nowIso() } }
+	}, function (err) { if (err) console.warn('[TaxPreparation] session save error:', err); });
+}
+function autoTitleSession() {
+	if (!_activeSessionId || _sessionsError) return;
+	var session = _sessions.find(function (s) { return s.id === _activeSessionId; });
+	if (!session || (session.name && session.name !== 'New Chat')) return;
+	var first = CHAT.messages.find(function (m) { return m.role === 'user' && m.text; });
+	if (!first) return;
+	var title = first.text.replace(/\s+/g, ' ').trim().slice(0, 60);
+	tool.requestObjects('update', { mainObjectType: SESSION_TYPE, objectId: _activeSessionId, name: title }, function () {
+		session.name = title;
+		renderSessionList();
+	});
+}
+function ensureChatSession(cb) {
+	if (_activeSessionId) { cb(); return; }
+	if (_sessionsError || typeof tool.requestObjects !== 'function') { _sessionsError = true; cb(); return; }
+	createSession(function (session) {
+		if (!session) { _sessionsError = true; cb(); return; }
+		_activeSessionId = session.id;
+		DB.activeSessionId = session.id;
+		persist();
+		saveCurrentSession();
+		cb();
+	});
+}
+function deleteChatSession(id) {
+	if (_activeSessionId === id) {
+		_activeSessionId = '';
+		DB.activeSessionId = '';
+		CHAT.messages = [];
+		DB.chatMessages = [];
+	}
+	var i = _sessions.findIndex(function (s) { return s.id === id; });
+	if (i > -1) _sessions.splice(i, 1);
+	if (typeof tool.requestObjects === 'function') {
+		tool.requestObjects('delete', { mainObjectType: SESSION_TYPE, objectId: id }, function (err) {
+			if (err) notify('Delete failed: ' + err, 'error');
+		});
+	}
+	persist();
+	renderSessionList();
+	renderChatMessages();
+}
+function chatSessionClick(id) {
+	if (id === _activeSessionId) return;
+	if (_activeSessionId) saveCurrentSession();
+	var session = _sessions.find(function (s) { return s.id === id; });
+	if (!session) return;
+	_activeSessionId = id;
+	DB.activeSessionId = id;
+	var dcb = ((session.productData || {}).data_categoriesBased || {});
+	CHAT.messages = dcb.messages || [];
+	DB.chatMessages = CHAT.messages;
+	persist();
+	renderSessionList();
+	renderChatMessages();
+}
+
+/* ══ Ledger math ══ */
+function isInTaxYear(d) { return yearOf(d) === parseInt(DB.profile.taxYear, 10); }
+function gstExemptIncomeCategory(cat) {
+	if (cat === 'employmentIncome' || cat === 'interestIncome' || cat === 'otherIncome') return true;
+	if (currentMode() === 'nonprofit' && (cat === 'donationsReceived' || cat === 'grantsReceived')) return true;
+	return false;
+}
+function txGst(tx) {
+	var st = salesTaxConfig();
+	if (tx.type === 'income') {
+		if (gstExemptIncomeCategory(tx.category) || DB.profile.gstRegistered !== 'yes') return 0;
+		if (tx.gstAmount != null) return num(tx.gstAmount);
+		return tx.gstIncluded ? num(tx.amount) * st.taxRate / (1 + st.taxRate) : num(tx.amount) * st.taxRate;
+	}
+	if (isPersonalDeductionCategory(tx.category)) return 0;
+	if (tx.gstAmount != null) return num(tx.gstAmount);
+	return tx.gstIncluded ? num(tx.amount) * st.taxRate / (1 + st.taxRate) : 0;
+}
+function txPst(tx) {
+	var st = salesTaxConfig();
+	if (tx.type !== 'expense' || !st.provRate) return 0;
+	if (isPersonalDeductionCategory(tx.category)) return 0;
+	if (tx.pstAmount != null) return num(tx.pstAmount);
+	return 0;
+}
+function txDeductible(tx) {
+	if (tx.type !== 'expense') return 0;
+	if (isPersonalDeductionCategory(tx.category)) return 0;
+	return tx.category === 'meals' ? num(tx.amount) * 0.5 : num(tx.amount);
+}
+function ledgerTotals() {
+	var inc = 0, exp = 0, bizInc = 0, bizExp = 0, personal = 0, personalDed = 0, deductible = 0;
+	var mode = currentMode();
+	var isPersonalMode = mode === 'personal' || mode === 'soleProp';
+	DB.transactions.forEach(function (t) {
+		var amount = num(t.amount);
+		if (t.type === 'income') {
+			inc += amount;
+			if (isPersonalMode && isPersonalIncomeCategory(t.category)) personal += amount;
+			else bizInc += amount;
+		} else {
+			exp += amount;
+			if (isPersonalMode && isPersonalDeductionCategory(t.category)) personalDed += amount;
+			else bizExp += amount;
+			deductible += txDeductible(t);
+		}
+	});
+	return { inc: inc, exp: exp, bizInc: bizInc, bizExp: bizExp, bizNet: bizInc - bizExp, personal: personal, personalDed: personalDed, deductible: deductible };
+}
+function txCategorySum(type, cats) {
+	return DB.transactions.reduce(function (s, t) {
+		if (t.type === type && cats.indexOf(t.category) > -1) return s + num(t.amount);
+		return s;
+	}, 0);
+}
+function byCategory(type) {
+	var map = {};
+	DB.transactions.forEach(function (t) {
+		if (t.type !== type) return;
+		map[t.category] = (map[t.category] || 0) + num(t.amount);
+	});
+	return allCategories(type).map(function (c) { return { id: c.id, label: c.label, amount: map[c.id] || 0 }; })
+		.filter(function (x) { return x.amount > 0; });
+}
+function gstTotals() {
+	var collected = 0, itc = 0, pstPaid = 0, revenue = 0;
+	var monthly = {};
+	for (var m = 1; m <= 12; m++) monthly[m] = { rev: 0, col: 0, itc: 0 };
+	DB.transactions.forEach(function (t) {
+		if (!t.date || !isInTaxYear(t.date)) return;
+		var m = parseInt(String(t.date).slice(5, 7), 10);
+		if (!monthly[m]) return;
+		if (t.type === 'income') {
+			if (gstExemptIncomeCategory(t.category)) return;
+			monthly[m].rev += num(t.amount);
+			var g = txGst(t);
+			monthly[m].col += g;
+			collected += g;
+			revenue += num(t.amount);
+		} else {
+			var it = DB.profile.gstRegistered === 'yes' ? txGst(t) : 0;
+			monthly[m].itc += it;
+			itc += it;
+			pstPaid += txPst(t);
+		}
+	});
+	var adj = DB.gstAdj || { debits: 0, credits: 0 };
+	var net = collected - itc + num(adj.debits) - num(adj.credits);
+	return { collected: collected, itc: itc, net: net, pstPaid: pstPaid, revenue: revenue, monthly: monthly };
+}
+function filingPeriods() {
+	var freq = DB.profile.gstFrequency || 'annual';
+	if (freq === 'monthly') {
+		var out = [];
+		for (var m = 1; m <= 12; m++) out.push([m, m]);
+		return out;
+	}
+	if (freq === 'quarterly') return [[1, 3], [4, 6], [7, 9], [10, 12]];
+	return [[1, 12]];
+}
+
+/* ══ Transactions (add/dedupe) ══ */
+function txKey(t) {
+	return (t.date || '') + '|' + Math.round(num(t.amount) * 100) + '|' + String(t.description || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 30);
+}
+function defaultEntity() {
+	return currentMode() === 'personal' ? 'personal' : 'company';
+}
+function addTransactions(list, source, docId) {
+	var keys = {};
+	DB.transactions.forEach(function (t) { keys[txKey(t)] = 1; });
+	var added = 0;
+	var mode = currentMode();
+	(list || []).forEach(function (t) {
+		var amount = Math.abs(num(t.amount));
+		var type = t.direction === 'income' ? 'income' : 'expense';
+		var category = validCat(t.category, type);
+		var allocation = '';
+		if (mode === 'nonprofit') allocation = isNpoAllocationValid(t.allocation) ? t.allocation : defaultAllocationForCategory(category);
+		var tx = {
+			id: genId(),
+			date: t.date || '',
+			description: String(t.description || t.desc || '').slice(0, 160),
+			amount: amount,
+			type: type,
+			category: category,
+			allocation: allocation,
+			entity: defaultEntity(),
+			gstIncluded: !!t.gstIncluded,
+			gstAmount: numOrNull(t.gstAmount),
+			pstAmount: numOrNull(t.pstAmount),
+			source: source,
+			sourceDocId: docId || '',
+			confidence: t.confidence || 'medium',
+			estimated: source === 'ai' && t.confidence === 'low',
+			verified: false,
+			notes: ''
+		};
+		if (!tx.date || !amount) return;
+		if (keys[txKey(tx)]) return;
+		keys[txKey(tx)] = 1;
+		DB.transactions.push(tx);
+		added++;
+	});
+	return added;
+}
+
+/* ══ CSV parsing ══ */
+function parseCsvRows(text) {
+	var lines = String(text || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+	if (!lines.length) return { headers: [], rows: [] };
+	var delim = lines[0].indexOf('\t') > -1 ? '\t' : (lines[0].split(',').length >= 2 ? ',' : ';');
+	function split(line) {
+		return line.split(delim).map(function (c) { return c.replace(/^"|"$/g, '').trim(); });
+	}
+	var headers = split(lines[0]);
+	var rows = [];
+	for (var i = 1; i < lines.length; i++) {
+		var cells = split(lines[i]);
+		if (cells.some(function (c) { return c; })) rows.push(cells);
+	}
+	return { headers: headers, rows: rows };
+}
+function isDateLike(v) {
+	return /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,2}/.test(v) || /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(v);
+}
+function normDate(v) {
+	var s = String(v || '').trim();
+	if (!s) return '';
+	var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+	if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+	m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/);
+	if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+	m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2})$/);
+	if (m) return '20' + m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+	var dt = new Date(s);
+	if (!isNaN(dt.getTime())) {
+		return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+	}
+	return '';
+}
+function parseMoney(v) {
+	var s = String(v || '').replace(/[$,\s]/g, '');
+	var neg = /^\(.*\)$/.test(s) || /^-/.test(s);
+	s = s.replace(/[()\-]/g, '');
+	var n = parseFloat(s);
+	if (isNaN(n)) return 0;
+	return neg ? -n : n;
+}
+function findCsvColumns(headers, rows) {
+	var h = headers.map(function (x) { return String(x).toLowerCase(); });
+	var idx = { date: -1, desc: -1, debit: -1, credit: -1 };
+	h.forEach(function (x, i) {
+		if (idx.date < 0 && /date|posted/.test(x)) idx.date = i;
+		if (idx.desc < 0 && /desc|detail|narr|memo|payee|merchant|particular/.test(x)) idx.desc = i;
+		if (idx.debit < 0 && /debit|withdraw|money out|paid out/.test(x)) idx.debit = i;
+		if (idx.credit < 0 && /credit|deposit|money in|paid in/.test(x)) idx.credit = i;
+	});
+	if (idx.date < 0) {
+		for (var i = 0; i < Math.min(20, rows.length); i++) {
+			for (var j = 0; j < rows[i].length; j++) {
+				if (isDateLike(rows[i][j])) { idx.date = j; break; }
+			}
+			if (idx.date > -1) break;
+		}
+	}
+	if (idx.debit < 0 && idx.credit < 0) {
+		var numericCols = [];
+		h.forEach(function (x, i) {
+			if (i === idx.date || i === idx.desc) return;
+			if (/amount|debit|credit|balance|value/i.test(x)) numericCols.push(i);
+		});
+		if (!numericCols.length) {
+			for (var r = 0; r < Math.min(30, rows.length); r++) {
+				for (var c2 = 0; c2 < rows[r].length; c2++) {
+					if (c2 === idx.date || c2 === idx.desc) continue;
+					if (parseMoney(rows[r][c2]) !== 0 && numericCols.indexOf(c2) < 0) numericCols.push(c2);
+				}
+			}
+		}
+		if (numericCols.length === 1) idx.debit = numericCols[0];
+		else if (numericCols.length >= 2) {
+			var db = numericCols.find(function (i) { return /debit|out/i.test(h[i]); });
+			var cr = numericCols.find(function (i) { return /credit|in/i.test(h[i]); });
+			if (db === undefined && cr === undefined) { idx.debit = numericCols[0]; idx.credit = numericCols[1]; }
+			else { idx.debit = db !== undefined ? db : -1; idx.credit = cr !== undefined ? cr : -1; }
+		}
+	}
+	return idx;
+}
+function parseCsvDoc(docId) {
+	var doc = DB.docs.find(function (d) { return d.id === docId; });
+	if (!doc) return;
+	if (!doc.extracted) { extractDoc(docId, function (extractErr) { if (!extractErr) parseCsvDoc(docId); }); return; }
+	setStatus('doc-status', 'Parsing ' + doc.name + '…');
+	var parsed = parseCsvRows(doc.extracted);
+	if (!parsed.rows.length) {
+		doc.status = 'error';
+		doc.notes = 'No data rows found in CSV.';
+		persist(); refreshAll(); setStatus('doc-status', '');
+		return;
+	}
+	var idx = findCsvColumns(parsed.headers, parsed.rows);
+	var list = [];
+	parsed.rows.forEach(function (cells) {
+		var date = idx.date > -1 ? normDate(cells[idx.date]) : '';
+		var desc = idx.desc > -1 ? cells[idx.desc] : cells.filter(function (c, i) {
+			return i !== idx.date && i !== idx.debit && i !== idx.credit && !isDateLike(c) && parseMoney(c) === 0;
+		}).join(' ');
+		var debit = idx.debit > -1 ? parseMoney(cells[idx.debit]) : 0;
+		var credit = idx.credit > -1 ? parseMoney(cells[idx.credit]) : 0;
+		var amount = 0, direction = '';
+		if (debit > 0) { amount = debit; direction = 'expense'; }
+		else if (credit > 0) { amount = credit; direction = 'income'; }
+		else if (debit < 0) { amount = -debit; direction = 'income'; }
+		else if (credit < 0) { amount = -credit; direction = 'expense'; }
+		if (!date || !amount || !direction) return;
+		list.push({
+			date: date, description: desc || 'Bank transaction', amount: amount,
+			direction: direction, category: classifyKeywords(desc) || (direction === 'income' ? 'sales' : 'otherExpense'),
+			confidence: 'high', gstIncluded: false
+		});
+	});
+	var added = addTransactions(list, 'csv', docId);
+	doc.status = 'analyzed';
+	doc.analyzedAt = nowIso();
+	doc.notes = 'Parsed ' + parsed.rows.length + ' rows · ' + added + ' new transactions. Use "Re-classify with AI" on the Transactions page to improve categories.';
+	pushActivity('csv', 'Parsed ' + doc.name + ' → ' + added + ' transactions');
+	persist(); refreshAll();
+	setStatus('doc-status', '');
+	notify(doc.name + ': ' + added + ' transactions imported', 'success');
+}
+
+/* ══ Documents ══ */
+function kindOf(name) { return /\.csv$/i.test(name || '') ? 'bank-statement' : 'other'; }
+function isCsvFile(doc) { return /\.csv$/i.test(doc.name || ''); }
+function openUploadDocModal(kind) {
+	if (isReadOnly) return;
+	kind = normalizeDocKind(kind || 'other');
+	var ki = docKindInfo(kind);
+	var html = '<div class="modal-title">' + ki.icon + ' ' + ki.addLabel.replace(/^\+ /, '') + '</div>' + uploadFieldsFor(kind) +
+		'<div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>' +
+		'<button class="btn btn-primary" id="uf-pick">📄 Choose file &amp; upload</button></div>';
+	openModal(html);
+	var pick = el('uf-pick');
+	if (pick) pick.onclick = function () {
+		var meta = collectUploadMeta(kind);
+		closeModal();
+		uploadDocWithMeta(kind, meta);
+	};
+}
+function uploadFieldsFor(kind) {
+	var yr = DB.profile.taxYear;
+	var bankOptions = BANK_NAMES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('');
+	var monthOptions = MONTHS_FULL.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('');
+	if (kind === 'bank-statement') {
+		return '<div class="form-grid">' +
+			'<label class="field"><span>Bank</span><select class="form-input" id="uf-bank"><option value="">Select bank…</option>' + bankOptions + '</select></label>' +
+			'<label class="field"><span>Account type</span><select class="form-input" id="uf-acct"><option value="Chequing">Chequing</option><option value="Savings">Savings</option><option value="Credit card">Credit card</option></select></label>' +
+			'<label class="field"><span>Statement month</span><select class="form-input" id="uf-month"><option value="">Select month…</option>' + monthOptions + '</select></label>' +
+			'<label class="field"><span>Statement year</span><input type="number" class="form-input" id="uf-year" value="' + yr + '"></label>' +
+			'</div>' +
+			'<p class="muted" style="margin-top:10px;font-size:12px">Pick the bank, the account and the month this statement covers — the AI will use it when reading the transactions.</p>';
+	}
+	if (kind === 'invoice-paid' || kind === 'invoice-sent' || kind === 'receipt' || kind === 'donation-receipt') {
+		var vendorLabel = kind === 'invoice-paid' ? 'Vendor / supplier' : kind === 'invoice-sent' ? 'Client / customer' : kind === 'donation-receipt' ? 'Donor / grantor' : 'Merchant';
+		return '<div class="form-grid">' +
+			'<label class="field"><span>' + vendorLabel + '</span><input type="text" class="form-input" id="uf-vendor" placeholder="' + vendorLabel + ' name"></label>' +
+			'<label class="field"><span>Date</span><input type="date" class="form-input" id="uf-date"></label>' +
+			'</div>';
+	}
+	if (kind === 't4') {
+		return '<div class="form-grid">' +
+			'<label class="field"><span>Issuer / employer</span><input type="text" class="form-input" id="uf-vendor" placeholder="Issuer name"></label>' +
+			'<label class="field"><span>Tax year</span><input type="number" class="form-input" id="uf-year2" value="' + yr + '"></label>' +
+			'</div>';
+	}
+	if (kind === 'payroll') {
+		return '<div class="form-grid">' +
+			'<label class="field"><span>Employee / payroll period</span><input type="text" class="form-input" id="uf-vendor" placeholder="e.g. March 2026 payroll"></label>' +
+			'<label class="field"><span>Date</span><input type="date" class="form-input" id="uf-date"></label>' +
+			'</div>';
+	}
+	return '<div class="form-grid">' +
+		'<label class="field full"><span>Label (optional)</span><input type="text" class="form-input" id="uf-vendor" placeholder="e.g. Notice of assessment, contract…"></label>' +
+		'</div>';
+}
+function collectUploadMeta(kind) {
+	var meta = {};
+	function v(id) { var n = el(id); return n ? String(n.value || '').trim() : ''; }
+	if (kind === 'bank-statement') {
+		meta.bankName = v('uf-bank');
+		meta.accountType = v('uf-acct');
+		meta.periodMonth = parseInt(v('uf-month'), 10) || 0;
+		meta.periodYear = parseInt(v('uf-year'), 10) || DB.profile.taxYear;
+	} else if (kind === 'invoice-paid' || kind === 'invoice-sent' || kind === 'receipt' || kind === 'donation-receipt' || kind === 'payroll') {
+		meta.vendor = v('uf-vendor');
+		meta.date = v('uf-date');
+	} else if (kind === 't4') {
+		meta.vendor = v('uf-vendor');
+		meta.taxYear = parseInt(v('uf-year2'), 10) || DB.profile.taxYear;
+	} else {
+		meta.label = v('uf-vendor');
+	}
+	return meta;
+}
+function uploadDocWithMeta(kind, meta) {
+	setStatus('doc-status', 'Opening file picker…');
+	tool.requestUpload('.pdf,.docx,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.heic', function (err, file) {
+		if (err) { setStatus('doc-status', ''); notify('Upload failed: ' + err, 'error'); return; }
+		var doc = {
+			id: genId(), name: file.name, url: file.url, size: file.size, type: file.type,
+			kind: normalizeDocKind(kind || kindOf(file.name)), meta: meta || {}, status: 'uploaded', extracted: '', analyzedAt: null, txCount: 0, notes: ''
+		};
+		DB.docs.push(doc);
+		persist(); refreshAll();
+		pushActivity('doc', '📄 Uploaded ' + file.name + ' (' + docKindInfo(doc.kind).label + ')');
+		notify('Uploaded: ' + file.name + (docMetaLine(doc) ? ' — ' + docMetaLine(doc) : ''), 'success');
+		if (isCsvFile(doc)) {
+			extractDoc(doc.id, function (extractErr) { if (!extractErr) parseCsvDoc(doc.id); });
+		} else {
+			extractDoc(doc.id, function (extractErr) { if (!extractErr) analyzeDoc(doc.id); });
+		}
+	});
+}
+function docMetaLine(d) {
+	var m = d.meta || {};
+	if (d.kind === 'bank-statement') {
+		var parts = [];
+		if (m.bankName && m.bankName !== 'Other') parts.push(m.bankName);
+		if (m.accountType) parts.push(m.accountType);
+		if (m.periodMonth && m.periodYear) parts.push(MONTHS_FULL[m.periodMonth - 1] + ' ' + m.periodYear);
+		return parts.join(' · ');
+	}
+	if (d.kind === 't4' && m.taxYear) return 'Tax year ' + m.taxYear + (m.vendor ? ' · ' + m.vendor : '');
+	if (m.date) return fmtDate(m.date) + (m.vendor ? ' · ' + m.vendor : '');
+	return m.vendor || m.label || '';
+}
+function docContextLine(d) {
+	var ml = docMetaLine(d);
+	return ml ? 'Document details: ' + ml + '.' : '';
+}
+function extractDoc(docId, cb) {
+	var doc = DB.docs.find(function (d) { return d.id === docId; });
+	if (!doc) { if (cb) cb('missing'); return; }
+	if (doc.extracted) { if (cb) cb(null); return; }
+	setStatus('doc-status', 'Extracting text from ' + doc.name + '…');
+	tool.requestFileContent(doc.url, function (err, text) {
+		if (err) {
+			doc.status = 'error';
+			doc.notes = 'Text extraction failed: ' + err;
+			persist(); refreshAll(); setStatus('doc-status', '');
+			if (cb) cb(err);
+			return;
+		}
+		var extractedText = String(text || '');
+		if (!extractedText.trim()) {
+			var isImageFile = /^image\//i.test(doc.type || '') || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(doc.name || '');
+			doc.extracted = '';
+			doc.status = 'error';
+			doc.notes = isImageFile
+				? 'Image receipt — text cannot be read automatically. Add the expense with "+ Add Transaction" or enter the yearly total in the standard deductions panel.'
+				: 'No readable text found in this file. Try a text-based PDF, CSV or manual entry.';
+			persist(); refreshAll(); setStatus('doc-status', '');
+			if (cb) cb('empty');
+			return;
+		}
+		var truncated = extractedText.length > EXTRACT_CAP;
+		doc.extracted = extractedText.slice(0, EXTRACT_CAP);
+		doc.status = 'extracted';
+		if (truncated) doc.notes = 'Long file — text truncated for AI. Consider splitting multi-month statements.';
+		persist(); refreshAll();
+		if (cb) cb(null);
+	});
+}
+function buildExtractPrompt(chunk, docName, docKindLabel, metaLine) {
+	var mode = currentMode();
+	var info = modeInfo();
+	var provName = provinceNameOf(currentProvince());
+	var st = salesTaxConfig();
+	var incIds = categoriesFor('income', mode).map(function (c) { return c.id; }).join(', ');
+	var expIds = categoriesFor('expense', mode).map(function (c) { return c.id; }).join(', ');
+	var modeFocus = mode === 'personal'
+		? 'Focus on employment income (T4), investment income, RRSP/FHSA contributions, medical expenses, charitable donations, child care, employment expenses and other personal deductions.'
+		: mode === 'soleProp'
+			? 'Focus on business revenue, deductible business expenses, home-office, vehicle and equipment costs, plus personal income slips mixed into the same documents.'
+			: mode === 'corporation'
+				? 'Focus on corporate revenue, deductible business expenses, shareholder wages/dividends, CCA assets, payroll costs and GST/HST paid or collected.'
+				: 'Focus on donations received, grants and funding, program/service revenue, fundraising revenue, program costs, administration costs and fundraising costs.';
+	var lines = [
+		'You are a Canadian bookkeeping AI helping prepare a ' + info.label + ' file for Canada (' + provName + ', tax year ' + DB.profile.taxYear + ').',
+		'Extract income and expense transactions from this document chunk.',
+		'Document kind: ' + (docKindLabel || 'other') + '.',
+		(metaLine || ''),
+		'Kind expectations: bank statements hold BOTH income and expense transactions; invoices paid and receipts are EXPENSES (money the taxpayer paid); invoices sent are INCOME (money received); tax slips are income or credit support; donation receipts and grant letters support non-profit revenue or donation claims; payroll records support wages and remittances. Match each direction to the document kind.',
+		modeFocus,
+		'Income categories: ' + incIds + '.',
+		'Expense categories: ' + expIds + '.',
+		'Sales tax context: ' + st.taxLabel + ' ' + pctText(st.taxRate) + (st.provRate ? ' + ' + st.provLabel + ' ' + pctText(st.provRate) : '') + ' (' + provName + ').',
+		'For each transaction return exactly these fields:',
+		'  date: "YYYY-MM-DD"',
+		'  description: short merchant/vendor name',
+		'  amount: positive number (before tax)',
+		'  direction: "income" or "expense"',
+		'  category: one of the category ids above',
+		'  gstAmount: ' + st.taxLabel + ' portion if visible, else null',
+		(st.provRate ? '  pstAmount: ' + st.provLabel + ' portion if visible, else null' : '  pstAmount: null'),
+		'  gstIncluded: true if the amount includes ' + st.taxLabel,
+		'  confidence: "high" | "medium" | "low"'
+	];
+	if (mode === 'nonprofit') lines.push('  allocation: "program" | "admin" | "fundraising" (for expenses)');
+	lines.push(
+		'Also return:',
+		'  missingDocs: array of document types that appear to be missing for a complete Canadian ' + info.fileLabel + ' file (short strings)',
+		'  notes: one-sentence summary of what this document contains',
+		'Respond with ONLY valid JSON: {"transactions":[...],"missingDocs":[...],"notes":"..."}',
+		'Document: ' + docName,
+		'--- START ---',
+		chunk,
+		'--- END ---'
+	);
+	return lines.join('\n');
+}
+function analyzeDoc(docId) {
+	var doc = DB.docs.find(function (d) { return d.id === docId; });
+	if (!doc) return;
+	if (doc.status === 'error' && !doc.extracted) { notify(doc.notes || 'This document has no readable text.', 'warning'); return; }
+	if (!doc.extracted) { extractDoc(docId, function (extractErr) { if (!extractErr) analyzeDoc(docId); }); return; }
+	setStatus('doc-status', '🤖 AI analyzing ' + doc.name + '…');
+	var chunks = chunkText(doc.extracted, CHUNK_SIZE);
+	var i = 0;
+	function next() {
+		if (i >= chunks.length) {
+			doc.status = 'analyzed';
+			doc.analyzedAt = nowIso();
+			doc.txCount = DB.transactions.filter(function (t) { return t.sourceDocId === docId; }).length;
+			pushActivity('ai', '🤖 Analyzed ' + doc.name + ' (' + doc.txCount + ' tx)');
+			persist(); refreshAll(); setStatus('doc-status', '');
+			notify('Analysis complete: ' + doc.name, 'success');
+			return;
+		}
+		var part = chunks[i]; i++;
+		tool.requestAI(buildExtractPrompt(part, doc.name + ' (part ' + i + '/' + chunks.length + ')', docKindInfo(doc.kind).label, docContextLine(doc)), '', function (err, resp) {
+			if (err && !resp) {
+				doc.status = 'error';
+				doc.notes = 'AI analysis error: ' + err;
+				persist(); refreshAll(); setStatus('doc-status', '');
+				return;
+			}
+			var json = parseJsonAI(resp);
+			if (json) {
+				var added = addTransactions(json.transactions || [], 'ai', docId);
+				(json.missingDocs || []).forEach(function (m) {
+					addChecklistItem({ label: typeof m === 'string' ? m : (m.label || m) });
+				});
+				if (json.notes) doc.notes = ((doc.notes ? doc.notes + ' ' : '') + json.notes).slice(0, 400);
+			}
+			next();
+		});
+	}
+	next();
+}
+function analyzeAll() {
+	var queue = DB.docs.filter(function (d) { return d.status !== 'analyzed' && d.status !== 'error'; });
+	if (!queue.length) { notify('All documents are already analyzed.', 'info'); return; }
+	var i = 0;
+	function step() {
+		if (i >= queue.length) { notify('Finished analyzing ' + queue.length + ' document(s).', 'success'); return; }
+		var d = queue[i++];
+		if (isCsvFile(d)) extractDoc(d.id, function (extractErr) { if (!extractErr) parseCsvDoc(d.id); step(); });
+		else extractDoc(d.id, function (extractErr) { if (!extractErr) analyzeDoc(d.id); step(); });
+	}
+	notify('Analyzing ' + queue.length + ' document(s) with AI…', 'info');
+	step();
+}
+function reclassifyAI() {
+	if (!finderEnabled()) { notify('AI is not enabled.', 'warning'); return; }
+	var txs = DB.transactions.slice().sort(function (a, b) { return String(a.date) > String(b.date) ? -1 : 1; });
+	if (!txs.length) { notify('No transactions to classify.', 'info'); return; }
+	setStatus('doc-status', '🤖 Re-classifying ' + txs.length + ' transactions…');
+	var mode = currentMode();
+	var info = modeInfo();
+	var catIds = categoriesFor('expense', mode).concat(categoriesFor('income', mode)).map(function (c) { return c.id; }).join(', ');
+	var chunks = [];
+	for (var i = 0; i < txs.length; i += 300) chunks.push(txs.slice(i, i + 300));
+	var ci = 0;
+	var updated = 0;
+	function next() {
+		if (ci >= chunks.length) {
+			setStatus('doc-status', '');
+			notify('AI re-classified ' + updated + ' transaction(s).', 'success');
+			pushActivity('ai', '🤖 Re-classified ' + updated + ' transactions');
+			persist(); refreshAll();
+			return;
+		}
+		var batch = chunks[ci++];
+		var prompt = [
+			'You are a Canadian bookkeeper. Classify these transactions for a ' + info.label + ' file (' + provinceNameOf(currentProvince()) + ').',
+			'Categories: ' + catIds,
+			'Return ONLY JSON: {"results":[{"id":"...","category":"catId"}]} — only include rows whose category should change.',
+			JSON.stringify(batch.map(function (t) { return { id: t.id, date: t.date, description: t.description, amount: t.amount, type: t.type, current: t.category }; }))
+		].join('\n');
+		tool.requestAI(prompt, '', function (err, resp) {
+			var json = parseJsonAI(resp);
+			if (json && json.results) {
+				json.results.forEach(function (r) {
+					var tx = DB.transactions.find(function (t) { return t.id === r.id; });
+					if (tx && r.category && r.category !== tx.category) {
+						tx.category = validCat(r.category, tx.type);
+						if (currentMode() === 'nonprofit' && tx.type === 'expense') tx.allocation = defaultAllocationForCategory(tx.category);
+						updated++;
+					}
+				});
+			}
+			next();
+		});
+	}
+	next();
+}
+
+/* ══ Tax context for AI ══ */
+function buildTaxContext() {
+	var mode = currentMode();
+	var info = modeInfo();
+	var provName = provinceNameOf(currentProvince());
+	var gst = gstTotals();
+	var totals = ledgerTotals();
+	var summary = primaryTaxSummary();
+	var payrollTotals = computePayrollTotals();
+	var ctx = {
+		tool: 'Tax Preparation (Canada)',
+		taxYear: DB.profile.taxYear,
+		country: countryNameOf(DB.profile.country),
+		province: provName + ' (' + provinceLabelForContext() + ')',
+		entityType: info.label,
+		mode: mode,
+		profile: DB.profile,
+		ledger: {
+			income: money(totals.inc),
+			expenses: money(totals.exp),
+			businessIncome: money(totals.bizInc),
+			businessExpenses: money(totals.bizExp),
+			net: money(totals.bizNet),
+			personalIncome: money(totals.personal),
+			personalDeductions: money(totals.personalDed),
+			deductible: money(totals.deductible),
+			byIncomeCategory: byCategory('income'),
+			byExpenseCategory: byCategory('expense')
+		},
+		gst: {
+			registered: DB.profile.gstRegistered,
+			label: salesTaxConfig().taxLabel,
+			collected: money(gst.collected),
+			itcs: money(gst.itc),
+			net: money(gst.net),
+			provincialPaid: money(gst.pstPaid)
+		},
+		documents: DB.docs.map(function (d) { return { name: d.name, kind: d.kind, status: d.status, tx: d.txCount || 0 }; }),
+		checklistPending: DB.checklist.filter(function (c) { return !c.done; }).map(function (c) { return c.label; }),
+		pendingSuggestions: DB.suggestions.filter(function (s) { return s.status === 'pending'; }),
+		questions: DB.questions
+	};
+	if (mode === 'corporation') {
+		ctx.corporateTaxEstimate = {
+			incomeTax: money(summary.amount), federal: money(summary.federal), provincial: money(summary.provincial),
+			afterTax: money(summary.afterTax), effectiveRate: pctText(summary.effectiveRate),
+			activeIncome: money(summary.activeIncome), investmentIncome: money(summary.investmentIncome),
+			closingRetainedEarnings: money(summary.closingRetainedEarnings), balanceOwing: money(summary.balanceOwing),
+			ratesUsed: summary.taxYearUsed, exactYear: summary.exactYear
+		};
+		ctx.corp = DB.corp;
+	} else if (mode === 'nonprofit') {
+		ctx.nonprofitSummary = {
+			revenue: money(summary.revenue), donations: money(summary.donations), grants: money(summary.grants),
+			expenses: money(summary.expenses), surplus: money(summary.surplus),
+			allocation: { program: money(summary.allocation.program), admin: money(summary.allocation.admin), fundraising: money(summary.allocation.fundraising) },
+			federalGstPaid: money(summary.federalGstPaid), gstRebate: money(summary.rebate), orgType: summary.orgType
+		};
+		ctx.npo = DB.npo;
+	} else {
+		ctx.taxEstimate = {
+			incomeTax: money(summary.amount), cpp: money(summary.cpp), federal: money(summary.federal),
+			provincial: money(summary.provincial), province: summary.provinceName,
+			taxableIncome: money(summary.taxableIncome), ratesUsed: summary.taxYearUsed, exactYear: summary.exactYear
+		};
+	}
+	if (payrollTotals.records) {
+		ctx.payroll = { employees: payrollTotals.records, gross: money(payrollTotals.gross), totalRemittance: money(payrollTotals.totalRemittance) };
+	}
+	return JSON.stringify(ctx, null, 1);
+}
+function provinceLabelForContext() {
+	var p = currentProvince();
+	if (p === 'QC') return 'federal abatement + QPP + QST';
+	if (salesTaxConfig(p).hst) return 'HST province';
+	return 'GST + provincial sales tax';
+}
+function chatSystemText() {
+	var mode = currentMode();
+	var info = modeInfo();
+	var provName = provinceNameOf(currentProvince());
+	var st = salesTaxConfig();
+	var scope = mode === 'personal'
+		? 'personal Canadian returns (T1): employment, investment income, RRSP/FHSA/TFSA, medical, donations, child care and other credits.'
+		: mode === 'soleProp'
+			? 'sole proprietor Canadian returns (T1 + T2125): business revenue, expenses, home office, vehicle, CCA, self-employed CPP/QPP and GST/HST.'
+			: mode === 'corporation'
+				? 'corporate tax preparation (T2): corporate income tax, small business deduction, owner salary vs dividends, payroll/remittances, retained earnings, CCA and GST/HST.'
+				: 'non-profit and charity preparation (T1044 / T3010): donations, grants, program allocation, GST/HST rebate and charity receipting.';
+	return 'You are "Tax Assistant", a Canadian tax preparation assistant (tax year ' + DB.profile.taxYear + ', ' + provName + ', ' + info.label + '). ' +
+		'Help with ' + scope + ' ' +
+		'Use the sales tax context: ' + st.taxLabel + ' ' + pctText(st.taxRate) + (st.provRate ? ' plus ' + st.provLabel + ' ' + pctText(st.provRate) : '') + '. ' +
+		'Be practical and specific. Cite CRA line numbers or forms where useful. Always remind the user that estimates are planning aids and final numbers should be verified with an accountant. ' +
+		'If the user asks about missing files, list exactly which documents to upload next.';
+}
+
+/* ══ Expense / credit finder prompts ══ */
+function finderEnabled() { return typeof tool.requestAI === 'function'; }
+function finderFocusText() {
+	var mode = currentMode();
+	if (mode === 'personal') return 'RRSP, FHSA, TFSA, medical expenses, charitable donations, child care, employment expenses (T2200), union dues, moving expenses, disability/home-access credits and missing tax slips (T4/T5/T4A).';
+	if (mode === 'soleProp') return 'home office, vehicle, phone/internet, travel, meals, equipment, family members helping, subcontractors, subscriptions, professional fees, interest, CCA and GST/HST registrations.';
+	if (mode === 'corporation') return 'business expenses, CCA assets, owner compensation (salary vs dividends), payroll/remittances, GST/HST, shareholder loans, retained earnings, instalments and corporate filing requirements.';
+	return 'donation receipting, grant compliance, program vs admin vs fundraising allocation, GST/HST rebate, T1044/T3010 filing requirements, board approvals and payroll for staff.';
+}
+function buildQuestionsPrompt() {
+	var mode = currentMode();
+	var info = modeInfo();
+	return [
+		'You are a Canadian tax preparer helping a taxpayer with a ' + info.label + ' file (tax year ' + DB.profile.taxYear + ', ' + provinceNameOf(currentProvince()) + ', filing profile: ' + DB.profile.entityType + ').',
+		'Based on the profile, ledger and documents in the context, ask the taxpayer up to 6 SHORT questions whose answers will reveal additional deductible expenses, credits or missing documents.',
+		'Focus on: ' + finderFocusText(),
+		'Respond with ONLY valid JSON: {"questions":[{"id":"q1","question":"...","hint":"why this matters"}]}'
+	].join('\n');
+}
+function buildSuggestionsPrompt(withAnswers) {
+	var mode = currentMode();
+	var info = modeInfo();
+	var expIds = categoriesFor('expense', mode).map(function (c) { return c.id; }).join(', ');
+	var p = [
+		'You are a Canadian tax preparer for a ' + info.label + ' file (tax year ' + DB.profile.taxYear + ', ' + provinceNameOf(currentProvince()) + ', filing profile: ' + DB.profile.entityType + ').',
+		'Suggest specific deductions, credits or expenses that appear to be MISSING from the ledger, based on profile + ledger + documents.',
+		'Return ONLY valid JSON: {"suggestions":[{"name":"short name","category":"one of: ' + expIds + '","amount":estimatedCAD,"reason":"why it is likely deductible or creditable","evidenceNeeded":"what document/receipt to find","confidence":"high|medium|low"}]}',
+		'Only suggest realistic, CRA-compliant items for this filing type. Include at most 8 suggestions.'
+	];
+	if (withAnswers) p.push('The taxpayer answered these interview questions (use the answers to personalize suggestions):');
+	return p.join('\n');
+}
+
+/* ══ Payroll & remittances ══ */
+function computePayrollTotals() {
+	var gross = 0, taxWithheld = 0, cppEmployee = 0, cppEmployer = 0, eiEmployee = 0, eiEmployer = 0;
+	(DB.payroll || []).forEach(function (p) {
+		gross += num(p.gross);
+		taxWithheld += num(p.taxWithheld);
+		cppEmployee += num(p.cppEmployee);
+		cppEmployer += num(p.cppEmployer);
+		eiEmployee += num(p.eiEmployee);
+		eiEmployer += num(p.eiEmployer);
+	});
+	return {
+		records: (DB.payroll || []).length, gross: gross, taxWithheld: taxWithheld,
+		cppEmployee: cppEmployee, cppEmployer: cppEmployer,
+		eiEmployee: eiEmployee, eiEmployer: eiEmployer,
+		totalRemittance: taxWithheld + cppEmployee + cppEmployer + eiEmployee + eiEmployer
+	};
+}
+function estimatePayrollFromInputs() {
+	var gross = num(el('pay-gross') ? el('pay-gross').value : 0);
+	if (gross <= 0) { notify('Enter gross wages first.', 'warning'); return; }
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var est = payrollEstimatesFor(gross, yearInfo.config, currentProvince());
+	if (el('pay-cppEmp')) el('pay-cppEmp').value = est.cppEmployee;
+	if (el('pay-cppEr')) el('pay-cppEr').value = est.cppEmployer;
+	if (el('pay-eiEmp')) el('pay-eiEmp').value = est.eiEmployee;
+	if (el('pay-eiEr')) el('pay-eiEr').value = est.eiEmployer;
+	notify('Estimated CPP/QPP and EI for ' + provinceNameOf(currentProvince()) + ' (' + yearInfo.year + ').', 'info');
+}
+function addPayrollRecord() {
+	if (isReadOnly) return;
+	var employee = el('pay-employee') ? el('pay-employee').value.trim() : '';
+	var gross = num(el('pay-gross') ? el('pay-gross').value : 0);
+	if (!employee) { notify('Enter the employee name.', 'warning'); return; }
+	if (gross <= 0) { notify('Enter gross wages greater than zero.', 'warning'); return; }
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var est = payrollEstimatesFor(gross, yearInfo.config, currentProvince());
+	function fieldValue(id, fallback) {
+		var node = el(id);
+		if (!node || String(node.value).trim() === '') return fallback;
+		return num(node.value);
+	}
+	DB.payroll.push({
+		id: genId(), employee: employee.slice(0, 80), gross: round2(gross),
+		taxWithheld: round2(num(el('pay-tax') ? el('pay-tax').value : 0)),
+		cppEmployee: round2(fieldValue('pay-cppEmp', est.cppEmployee)),
+		cppEmployer: round2(fieldValue('pay-cppEr', est.cppEmployer)),
+		eiEmployee: round2(fieldValue('pay-eiEmp', est.eiEmployee)),
+		eiEmployer: round2(fieldValue('pay-eiEr', est.eiEmployer))
+	});
+	['pay-employee', 'pay-gross', 'pay-tax', 'pay-cppEmp', 'pay-cppEr', 'pay-eiEmp', 'pay-eiEr'].forEach(function (id) {
+		var node = el(id); if (node) node.value = '';
+	});
+	pushActivity('payroll', '👥 Added payroll record for ' + employee.slice(0, 80));
+	persist(); refreshAll();
+	notify('Payroll record added.', 'success');
+}
+function removePayrollRecord(id) {
+	if (isReadOnly) return;
+	var rec = DB.payroll.find(function (p) { return p.id === id; });
+	if (!rec) return;
+	modalConfirm('Remove payroll record?', '"' + rec.employee + '" (' + money(rec.gross) + ' gross) will be removed.', function () {
+		DB.payroll = DB.payroll.filter(function (p) { return p.id !== id; });
+		persist(); refreshAll();
+	});
+}
+function renderPayroll() {
+	var stats = el('payroll-stats');
+	if (stats) {
+		var t = computePayrollTotals();
+		var yearInfo = taxConfigFor(DB.profile.taxYear);
+		var planLabel = currentProvince() === 'QC' ? 'QPP' : 'CPP';
+		stats.innerHTML =
+			statCard('Employees', t.records, 'payroll records', '') +
+			statCard('Gross wages', money(t.gross), 'expense in the ledger', 'exp') +
+			statCard('Tax withheld', money(t.taxWithheld), 'remit to CRA', '') +
+			statCard(planLabel + ' (employee + employer)', money(t.cppEmployee + t.cppEmployer), 'employee + employer portions', '') +
+			statCard('EI (employee + employer)', money(t.eiEmployee + t.eiEmployer), 'employee + 1.4× employer', '') +
+			statCard('Total remittance', money(t.totalRemittance), 'withheld + employer portions', 'net');
+	}
+	var tbody = el('payroll-tbody');
+	if (tbody) {
+		tbody.innerHTML = DB.payroll.length ? DB.payroll.map(function (p) {
+			var total = num(p.taxWithheld) + num(p.cppEmployee) + num(p.cppEmployer) + num(p.eiEmployee) + num(p.eiEmployer);
+			return '<tr>' +
+				'<td><strong>' + esc(p.employee) + '</strong></td>' +
+				'<td class="num">' + money(p.gross) + '</td>' +
+				'<td class="num">' + money(p.taxWithheld) + '</td>' +
+				'<td class="num">' + money(p.cppEmployee) + '</td>' +
+				'<td class="num">' + money(p.cppEmployer) + '</td>' +
+				'<td class="num">' + money(p.eiEmployee) + '</td>' +
+				'<td class="num">' + money(p.eiEmployer) + '</td>' +
+				'<td class="num"><strong>' + money(total) + '</strong></td>' +
+				'<td><button class="icon-btn danger" title="Remove payroll record" onclick="removePayrollRecord(\'' + p.id + '\')">✕</button></td>' +
+				'</tr>';
+		}).join('') : '<tr class="empty-row"><td colspan="9">No payroll records yet. Add annual totals per employee to build the T4 and remittance summary.</td></tr>';
+	}
+}
+
+/* ══ Capital cost allowance (CCA) — first-year estimate ══ */
+function firstYearCcaAmount(classItem, cost) {
+	if (!classItem) return 0;
+	var rawCost = Math.max(0, num(cost));
+	var amount = rawCost * classItem.rate * (classItem.halfYear ? 0.5 : 1);
+	return Math.round(amount * 100) / 100;
+}
+function renderCcaList() {
+	var box = el('cca-list');
+	if (!box) return;
+	if (!DB.assets || !DB.assets.length) {
+		box.innerHTML = '<div class="muted" style="font-size:13px">No capital assets added yet. Add equipment, tools, computers or a vehicle to estimate the first-year CCA deduction.</div>';
+		return;
+	}
+	box.innerHTML = DB.assets.map(function (asset) {
+		var classItem = ccaClassById(asset.classId);
+		return '<div class="cca-item">' +
+			'<div class="cca-item-main"><span class="cca-item-name">' + esc(asset.description) + '</span>' +
+			'<span class="cca-item-meta">' + esc(classItem ? classItem.label : asset.classId) + ' · cost ' + money(asset.cost) + (asset.date ? ' · ' + fmtDate(asset.date) : '') + '</span></div>' +
+			'<div class="cca-item-amount">' + money(asset.ccaAmount) + '</div>' +
+			'<button class="icon-btn danger" title="Remove CCA estimate" onclick="removeCcaAsset(\'' + asset.id + '\')">✕</button>' +
+			'</div>';
+	}).join('');
+}
+function addCcaAsset() {
+	if (isReadOnly) return;
+	var classItem = ccaClassById(el('cca-class') ? el('cca-class').value : '');
+	var description = el('cca-desc') ? el('cca-desc').value.trim() : '';
+	var cost = num(el('cca-cost') ? el('cca-cost').value : 0);
+	var purchaseDate = el('cca-date') ? el('cca-date').value : '';
+	if (!classItem) { notify('Choose a CCA class.', 'warning'); return; }
+	if (!description) { notify('Describe the asset first.', 'warning'); return; }
+	if (cost <= 0) { notify('Enter the asset cost.', 'warning'); return; }
+	var ccaAmount = firstYearCcaAmount(classItem, cost);
+	if (ccaAmount <= 0) { notify('The CCA amount is zero — check the cost.', 'warning'); return; }
+	var assetId = genId();
+	var transactionId = genId();
+	DB.assets.push({
+		id: assetId, classId: classItem.id, description: description.slice(0, 120),
+		cost: cost, date: purchaseDate || (DB.profile.taxYear + '-12-31'),
+		ccaAmount: ccaAmount, txId: transactionId, createdAt: nowIso()
+	});
+	DB.transactions.push({
+		id: transactionId, date: purchaseDate || (DB.profile.taxYear + '-12-31'),
+		description: 'CCA — ' + description.slice(0, 120), amount: ccaAmount, type: 'expense',
+		category: 'equipment', allocation: currentMode() === 'nonprofit' ? 'program' : '',
+		entity: defaultEntity(), gstIncluded: false,
+		gstAmount: null, pstAmount: null, source: 'cca', confidence: 'medium',
+		estimated: true, verified: false,
+		notes: classItem.label + ' @ ' + Math.round(classItem.rate * 100) + '%' + (classItem.halfYear ? ' · half-year rule' : '') + ' · cost ' + money(cost)
+	});
+	if (el('cca-desc')) el('cca-desc').value = '';
+	if (el('cca-cost')) el('cca-cost').value = '';
+	if (el('cca-date')) el('cca-date').value = '';
+	pushActivity('expense', '🏗️ Added CCA estimate: ' + description + ' (' + money(ccaAmount) + ')');
+	persist(); refreshAll();
+	notify('CCA deduction added: ' + money(ccaAmount), 'success');
+}
+function removeCcaAsset(id) {
+	if (isReadOnly) return;
+	var asset = DB.assets.find(function (a) { return a.id === id; });
+	if (!asset) return;
+	modalConfirm('Remove CCA estimate?', '"' + asset.description + '" and its ' + money(asset.ccaAmount) + ' ledger entry will be removed.', function () {
+		DB.assets = DB.assets.filter(function (a) { return a.id !== id; });
+		if (asset.txId) DB.transactions = DB.transactions.filter(function (t) { return t.id !== asset.txId; });
+		pushActivity('expense', '🗑 Removed CCA estimate: ' + asset.description);
+		persist(); refreshAll();
+	});
+}
+
+/* ══ Tax Saver (RRSP / FHSA / TFSA / donations / medical simulator) ══ */
+function saverBase() {
+	var totals = ledgerTotals();
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var provCode = currentProvince();
+	var provCfg = provinceConfigFor(yearInfo, provCode);
+	var cfg = yearInfo.config;
+	var mode = currentMode();
+	var empFromTx = txCategorySum('income', ['employmentIncome']);
+	var otherFromTx = txCategorySum('income', ['otherIncome']);
+	var interestFromTx = txCategorySum('income', ['interestIncome']);
+	var empIncome = Math.max(num(DB.profile.employmentIncome), empFromTx);
+	var otherInc = Math.max(num(DB.profile.otherIncome), otherFromTx + interestFromTx);
+	var businessNet = mode === 'soleProp' ? Math.max(0, totals.bizNet) : 0;
+	var personalDeductions = txCategorySum('expense', ['rrspContribution', 'fhsaContribution', 'childCare', 'employmentExpenses', 'unionDues', 'otherDeduction']);
+	var personalTaxable = Math.max(0, businessNet + empIncome + otherInc - personalDeductions);
+	var taxBreakdown = personalTaxBreakdown(personalTaxable, yearInfo.year, empIncome, provCode);
+	var cpp = mode === 'soleProp' ? selfEmployedCpp(businessNet, cfg, provCode) : 0;
+	return {
+		bizNet: totals.bizNet, empIncome: empIncome, otherInc: otherInc, personalDeductions: personalDeductions,
+		personalTaxable: personalTaxable, personalTax: taxBreakdown.total,
+		federalTax: taxBreakdown.federal, provincialTax: taxBreakdown.provincial,
+		provinceCode: provCode, provinceName: provCfg.name, provinceCfg: provCfg,
+		cpp: cpp, totalTax: taxBreakdown.total + cpp,
+		config: cfg, taxYearUsed: yearInfo.year, exactYear: yearInfo.exact,
+		employmentIncome: empIncome, planLabel: provCode === 'QC' ? 'QPP' : 'CPP'
+	};
+}
+function computeSaver() {
+	var base = saverBase();
+	var cfg = base.config;
+	var s = DB.saver || {};
+	var rrsp = Math.min(Math.max(0, num(s.rrsp)), cfg.rrspLimit);
+	var fhsa = Math.min(Math.max(0, num(s.fhsa)), cfg.fhsaAnnual);
+	var tfsa = Math.max(0, num(s.tfsa));
+	var donations = Math.max(0, num(s.donations));
+	var medical = Math.max(0, num(s.medical));
+	var newTaxable = Math.max(0, base.personalTaxable - rrsp - fhsa);
+	var newTax = personalTaxOn(newTaxable, base.taxYearUsed, base.employmentIncome, base.provinceCode);
+	var donCredit = donationCredit(donations, newTaxable, cfg, base.provinceCfg);
+	var medCredit = medicalCredit(medical, newTaxable, cfg, base.provinceCfg);
+	var creditsTotal = Math.min(newTax, donCredit + medCredit);
+	var finalTax = newTax - creditsTotal;
+	var personalSavings = base.personalTax - finalTax;
+	var invested = rrsp + fhsa + tfsa + donations + medical;
+	return {
+		base: base, config: cfg, taxYearUsed: base.taxYearUsed, exactYear: base.exactYear,
+		provinceCode: base.provinceCode, provinceName: base.provinceName, planLabel: base.planLabel,
+		rrsp: rrsp, fhsa: fhsa, tfsa: tfsa, donations: donations, medical: medical,
+		newTaxable: newTaxable, newTax: newTax, creditsTotal: creditsTotal, finalTax: finalTax,
+		personalSavings: personalSavings, invested: invested,
+		totalTaxBefore: base.totalTax, totalTaxAfter: base.cpp + finalTax,
+		netSaving: personalSavings
+	};
+}
+function saverInputRow(key, icon, name, hint, maxNote, placeholder) {
+	var s = DB.saver || {};
+	return '<div class="saver-input-row">' +
+		'<span class="si-icon">' + icon + '</span>' +
+		'<div class="si-info"><div class="si-name">' + name + '</div><div class="si-hint">' + hint + '</div></div>' +
+		'<input type="number" min="0" step="50" class="form-input" id="saver-' + key + '" value="' + (s[key] ? s[key] : '') + '"' + (maxNote ? ' max="' + maxNote + '"' : '') + ' placeholder="' + (placeholder || '0') + '">' +
+		'</div>';
+}
+function ensureSaverInputs() {
+	var box = el('saver-inputs');
+	if (!box) return;
+	var yearInfo = taxConfigFor(DB.profile.taxYear);
+	var cfg = yearInfo.config;
+	var provCode = currentProvince();
+	var provCfg = provinceConfigFor(yearInfo, provCode);
+	var yearKey = String(DB.profile.taxYear) + '|' + provCode;
+	var currentKey = typeof box.getAttribute === 'function' ? box.getAttribute('data-tax-year') : '';
+	if (box.childElementCount && currentKey === yearKey) return;
+	if (typeof box.setAttribute === 'function') box.setAttribute('data-tax-year', yearKey);
+	var lowPct = pctText(0.15 + provCfg.brackets[0].rate);
+	var provTop = provCfg.brackets[provCfg.brackets.length - 1].rate;
+	var highPct = pctText(0.29 + provTop);
+	box.innerHTML =
+		saverInputRow('rrsp', '🏦', 'RRSP contribution', 'Deducted from taxable income. Room: 18% of earned income, max ' + money(cfg.rrspLimit) + ' for ' + yearInfo.year + '.', cfg.rrspLimit) +
+		saverInputRow('fhsa', '🏡', 'FHSA contribution (first home)', 'Fully deductible, up to ' + money(cfg.fhsaAnnual) + '/year — for first-time home buyers.', cfg.fhsaAnnual) +
+		saverInputRow('tfsa', '🌱', 'TFSA contribution', 'Does NOT reduce this year\'s tax — annual limit ' + money(cfg.tfsaLimit) + '; growth and withdrawals are tax-free.', '') +
+		saverInputRow('donations', '🎗️', 'Charitable donations', 'Non-refundable credit: ~' + lowPct + ' on the first $200, higher rate above that (' + provCfg.name + ' + federal).', '') +
+		saverInputRow('medical', '🏥', 'Medical expenses', 'Credit ~' + lowPct + ' on eligible costs above ' + money(cfg.medicalThresholdFederal) + ' or 3% of net income.', '');
+	bindSaverInputs();
+}
+function bindSaverInputs() {
+	var avail = el('saver-available');
+	if (avail) avail.oninput = function () { DB.saver.available = num(this.value); persist(); };
+	['rrsp', 'fhsa', 'tfsa', 'donations', 'medical'].forEach(function (key) {
+		var n = el('saver-' + key);
+		if (n) n.oninput = function () { DB.saver[key] = num(this.value); persist(); renderSaverDynamic(); };
+	});
+}
+function saverTilesHtml(r) {
+	return '<div class="saver-tile"><div class="st-label">Taxable income (personal)</div><div class="st-value">' + money(r.base.personalTaxable) + '</div></div>' +
+		'<div class="saver-tile tax"><div class="st-label">Income tax today</div><div class="st-value">' + money(r.base.personalTax) + '</div></div>' +
+		'<div class="saver-tile"><div class="st-label">' + r.planLabel + ' (self-employed)</div><div class="st-value">' + money(r.base.cpp) + '</div></div>' +
+		'<div class="saver-tile tax"><div class="st-label">Total tax today</div><div class="st-value">' + money(r.base.totalTax) + '</div></div>';
+}
+function saverResultsHtml(r) {
+	function row(label, before, after, cls) {
+		return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + label + '</td><td class="num">' + before + '</td><td class="num">' + after + '</td></tr>';
+	}
+	var perDollar = r.invested > 0 ? (r.personalSavings / r.invested) : 0;
+	var html = '<div class="table-wrap"><table class="data-table saver-results-table">' +
+		'<thead><tr><th></th><th class="num">Today</th><th class="num">With your plan</th></tr></thead>' +
+		'<tbody>' +
+		row('Taxable income', money(r.base.personalTaxable), money(r.newTaxable)) +
+		row('Personal income tax', money(r.base.personalTax), money(r.finalTax)) +
+		row('Tax credits used (donations + medical)', money(0), '−' + money(r.creditsTotal)) +
+		row(r.planLabel + ' (unchanged)', money(r.base.cpp), money(r.base.cpp)) +
+		row('<strong>Total tax</strong>', '<strong>' + money(r.totalTaxBefore) + '</strong>', '<strong>' + money(r.totalTaxAfter) + '</strong>', 'saver-highlight') +
+		'</tbody></table></div>';
+	html += '<div class="saver-result-line">💚 <strong>You save ' + money(r.personalSavings) + ' in tax</strong> by setting aside ' + money(r.invested) + (r.invested > 0 ? ' (≈ ' + (perDollar * 100).toFixed(0) + '¢ back per $1 set aside)' : '') + '.</div>';
+	html += '<div class="saver-result-line muted">Planning estimates using ' + r.taxYearUsed + ' federal + ' + esc(r.provinceName) + ' rates' + (r.exactYear ? '' : ' (nearest supported year ' + r.taxYearUsed + ')') + '. TFSA gives no deduction this year but grows tax-free. Confirm limits and rules with an accountant.</div>';
+	return html;
+}
+function renderSaverDynamic() {
+	var r = computeSaver();
+	var base = el('saver-base');
+	if (base) base.innerHTML = saverTilesHtml(r);
+	var res = el('saver-results');
+	if (res) res.innerHTML = saverResultsHtml(r);
+}
+function renderSaver() {
+	if (!ENTITY_TYPES[currentMode()].hasSaver) return;
+	ensureSaverInputs();
+	var avail = el('saver-available');
+	if (avail && document.activeElement !== avail) avail.value = DB.saver.available ? DB.saver.available : '';
+	var s = DB.saver || {};
+	['rrsp', 'fhsa', 'tfsa', 'donations', 'medical'].forEach(function (key) {
+		var n = el('saver-' + key);
+		if (n && document.activeElement !== n) n.value = s[key] ? s[key] : '';
+	});
+	renderSaverDynamic();
+	var ai = el('saver-ai-results');
+	if (ai) {
+		if (DB.saver.aiSuggestions) ai.innerHTML = '<div class="ai-plan-text">' + esc(DB.saver.aiSuggestions) + '</div>';
+		else if (!ai.childElementCount) ai.innerHTML = '<div class="muted">Click "🤖 Ask AI for a savings plan" to get a personalized plan using RRSP, FHSA, TFSA, donations and medical expenses.</div>';
+	}
+}
+function resetSaver() {
+	if (isReadOnly) return;
+	DB.saver = { available: 0, rrsp: 0, fhsa: 0, tfsa: 0, donations: 0, medical: 0, aiSuggestions: '' };
+	var box = el('saver-inputs');
+	if (box) box.innerHTML = '';
+	persist();
+	renderSaver();
+	notify('Savings plan reset.', 'info');
+}
+function askSaverAI() {
+	if (typeof tool.requestAI !== 'function') { notify('AI is not enabled for this tool.', 'warning'); return; }
+	setStatus('saver-status', '🤖 Building your savings plan…');
+	var r = computeSaver();
+	var prompt = 'You are a Canadian personal tax planning assistant (federal + ' + r.provinceName + ' rates, tax year ' + r.taxYearUsed + '). ' +
+		'SAVER CONTEXT JSON: ' + JSON.stringify({
+			entityType: DB.profile.entityType,
+			province: r.provinceName,
+			taxableIncome: Math.round(r.base.personalTaxable),
+			personalTax: Math.round(r.base.personalTax),
+			cpp: Math.round(r.base.cpp),
+			availableCash: num(DB.saver.available),
+			netProfit: Math.round(r.base.bizNet),
+			rrspLimitUsed: r.config.rrspLimit,
+			fhsaLimitUsed: r.config.fhsaAnnual
+		}) + '\n' +
+		'Suggest a practical plan to reduce tax using RRSP, FHSA, TFSA, charitable donations and medical expenses. ' +
+		'For each suggestion give: what to do, how much to put in, and roughly how much tax it saves. ' +
+		'Keep it under 250 words, as a short bulleted plan. Remind the user to confirm limits with an accountant.';
+	tool.requestAI(prompt, buildTaxContext(), function (err, resp) {
+		setStatus('saver-status', '');
+		if (resp) {
+			DB.saver.aiSuggestions = resp;
+			persist();
+			renderSaver();
+			notify('Your AI savings plan is ready.', 'success');
+		} else {
+			notify('AI error: ' + (err || 'no response'), 'warning');
+		}
+	});
+}
+
+/* ══ Expense / credit finder logic ══ */
+function startInterview() {
+	if (!finderEnabled()) { notify('AI is not enabled for this tool.', 'warning'); return; }
+	setStatus('finder-status', '🤖 Building interview questions…');
+	tool.requestAI(buildQuestionsPrompt(), buildTaxContext(), function (err, resp) {
+		setStatus('finder-status', '');
+		var json = parseJsonAI(resp);
+		if (json && json.questions && json.questions.length) {
+			DB.questions = json.questions.map(function (q, i) {
+				return { id: q.id || ('q' + (i + 1)), q: q.question || '', hint: q.hint || '', a: '' };
+			});
+			pushActivity('ai', '💡 AI interview started (' + DB.questions.length + ' questions)');
+			persist(); refreshAll();
+			notify('The AI wants to ask ' + DB.questions.length + ' questions.', 'info');
+		} else {
+			notify('AI returned no questions — try Quick Scan.', 'warning');
+			refreshAll();
+		}
+	});
+}
+function submitAnswers() {
+	var answered = DB.questions.filter(function (q) { return String(q.a || '').trim(); });
+	if (!answered.length) { notify('Answer at least one question first.', 'warning'); return; }
+	setStatus('finder-status', '🤖 Analyzing your answers…');
+	var ctx = buildTaxContext() + '\n\nINTERVIEW ANSWERS:\n' + JSON.stringify(DB.questions, null, 1);
+	tool.requestAI(buildSuggestionsPrompt(true), ctx, function (err, resp) {
+		setStatus('finder-status', '');
+		var json = parseJsonAI(resp);
+		if (json && json.suggestions && json.suggestions.length) {
+			json.suggestions.forEach(function (s) { pushSuggestion(s); });
+			pushActivity('ai', '💡 AI suggested ' + json.suggestions.length + ' possible items');
+			persist(); refreshAll();
+			notify(json.suggestions.length + ' new suggestion(s) ready.', 'success');
+		} else {
+			notify('No new suggestions found. Your file looks thorough!', 'info');
+			refreshAll();
+		}
+	});
+}
+function pushSuggestion(s) {
+	DB.suggestions.push({
+		id: genId(), name: String(s.name || '').slice(0, 120),
+		category: validCat(s.category, 'expense'),
+		amount: num(s.amount), reason: String(s.reason || '').slice(0, 300),
+		evidenceNeeded: String(s.evidenceNeeded || '').slice(0, 200),
+		confidence: s.confidence || 'medium', status: 'pending'
+	});
+}
+function quickScan() {
+	if (!finderEnabled()) { notify('AI is not enabled for this tool.', 'warning'); return; }
+	setStatus('finder-status', '🤖 Scanning for missed items…');
+	tool.requestAI(buildSuggestionsPrompt(false), buildTaxContext(), function (err, resp) {
+		setStatus('finder-status', '');
+		var json = parseJsonAI(resp);
+		if (json && json.suggestions && json.suggestions.length) {
+			json.suggestions.forEach(function (s) { pushSuggestion(s); });
+			pushActivity('ai', '⚡ Quick scan found ' + json.suggestions.length + ' possible item(s)');
+			persist(); refreshAll();
+			notify(json.suggestions.length + ' new suggestion(s) ready.', 'success');
+		} else {
+			notify('No new suggestions found.', 'info');
+		}
+	});
+}
+function acceptSuggestion(id) {
+	if (isReadOnly) return;
+	var s = DB.suggestions.find(function (x) { return x.id === id; });
+	if (!s || s.status === 'accepted') return;
+	s.status = 'accepted';
+	if (s.amount > 0) {
+		var lastDay = DB.profile.taxYear + '-12-31';
+		DB.transactions.push({
+			id: genId(), date: lastDay, description: s.name, amount: s.amount, type: 'expense',
+			category: s.category, allocation: currentMode() === 'nonprofit' ? defaultAllocationForCategory(s.category) : '',
+			entity: defaultEntity(), gstIncluded: false,
+			gstAmount: null, pstAmount: null, source: 'ai', confidence: s.confidence,
+			estimated: true, verified: false, notes: 'AI-suggested: ' + s.reason
+		});
+	}
+	addChecklistItem({ label: 'Collect evidence for: ' + s.name + (s.evidenceNeeded ? ' — ' + s.evidenceNeeded : '') });
+	pushActivity('expense', '✅ Accepted suggestion: ' + s.name);
+	persist(); refreshAll();
+	notify('Added to ledger: ' + s.name, 'success');
+}
+function dismissSuggestion(id) {
+	if (isReadOnly) return;
+	var s = DB.suggestions.find(function (x) { return x.id === id; });
+	if (!s) return;
+	s.status = 'dismissed';
+	persist(); refreshAll();
+}
+function collectAnswers() {
+	qsa('[data-qid]').forEach(function (input) {
+		var q = DB.questions.find(function (x) { return x.id === input.getAttribute('data-qid'); });
+		if (q) q.a = input.value;
+	});
+	persist();
+}
+
+/* ══ Standard deductions ══ */
+function flatDeductionAmount(item, raw) {
+	if (item.unit === 'km') {
+		var km = Math.max(0, raw);
+		var rates = mileageRatesFor(DB.profile.taxYear, currentProvince());
+		return km <= 5000 ? km * rates.first : 5000 * rates.first + (km - 5000) * rates.after;
+	}
+	return raw;
+}
+function homeOfficeShareAmount(yearlyHomeCosts, businessUsePercent) {
+	var costs = Math.max(0, num(yearlyHomeCosts));
+	var pct = Math.max(0, Math.min(100, num(businessUsePercent)));
+	return Math.round(costs * pct / 100 * 100) / 100;
+}
+function addFlatDeduction(id) {
+	if (isReadOnly) return;
+	var item = null;
+	FLAT_DEDUCTIONS.forEach(function (f) { if (f.id === id) item = f; });
+	if (!item) return;
+	var input = el('flat-amt-' + item.id);
+	var raw = input ? parseFloat(input.value) : NaN;
+	var amount = 0;
+	var note = '';
+	if (item.unit === 'homeShare') {
+		var pctInput = el('flat-pct-' + item.id);
+		var businessPct = pctInput ? parseFloat(pctInput.value) : NaN;
+		if (isNaN(raw) || raw <= 0) { notify('Enter your yearly home costs first.', 'warning'); return; }
+		if (isNaN(businessPct) || businessPct <= 0 || businessPct > 100) { notify('Enter a business-use percentage between 1 and 100.', 'warning'); return; }
+		amount = homeOfficeShareAmount(raw, businessPct);
+		note = money(raw) + ' yearly home costs × ' + businessPct + '% business use';
+	} else if (item.unit === 'km') {
+		if (isNaN(raw) || raw <= 0) { notify('Enter business kilometres first.', 'warning'); return; }
+		var rates = mileageRatesFor(DB.profile.taxYear, currentProvince());
+		amount = flatDeductionAmount(item, raw);
+		note = raw + ' km × CRA kilometre rate (' + Math.round(rates.first * 100) + '¢ first 5,000 / ' + Math.round(rates.after * 100) + '¢ after)';
+	} else {
+		if (isNaN(raw)) raw = item.defaultAmount || 0;
+		amount = flatDeductionAmount(item, raw);
+		if (!amount || amount <= 0) { notify('Enter a value first — e.g. km or a yearly amount.', 'warning'); return; }
+		note = item.treatment;
+	}
+	amount = Math.round(amount * 100) / 100;
+	DB.transactions.push({
+		id: genId(), date: DB.profile.taxYear + '-12-31', description: item.name, amount: amount, type: 'expense',
+		category: item.category, allocation: currentMode() === 'nonprofit' ? defaultAllocationForCategory(item.category) : '',
+		entity: defaultEntity(), gstIncluded: false, gstAmount: null, pstAmount: null,
+		source: 'flat', confidence: 'medium', estimated: true, verified: false, notes: note
+	});
+	pushActivity('expense', '➕ Added standard deduction: ' + item.name + ' (' + money(amount) + ')');
+	persist(); refreshAll();
+	notify('Added to ledger: ' + item.name + ' — ' + money(amount), 'success');
+}
+
+/* ══ Chat ══ */
+function chatUser() { var u = tool.getUser() || {}; return { userId: u.id || 'anon', userName: u.name || 'Anonymous' }; }
+function appendChatMsg(msg) {
+	var u = chatUser();
+	var full = {
+		role: msg.role,
+		text: String(msg.text || ''),
+		time: nowIso(),
+		userId: msg.role === 'user' ? u.userId : 'ai',
+		userName: msg.role === 'user' ? u.userName : 'AI Assistant'
+	};
+	if (msg.isError) full.isError = true;
+	CHAT.messages.push(full);
+	rotateChatIfNeeded();
+	DB.chatMessages = CHAT.messages;
+	persist();
+	renderChatMessages();
+	if (msg.role === 'user') {
+		ensureChatSession(function () {
+			saveCurrentSession();
+			autoTitleSession();
+		});
+	} else {
+		saveCurrentSession();
+	}
+}
+function sendChat(text) {
+	text = String(text || '').trim();
+	if (!text) return;
+	if (isReadOnly) { notify('Read-only mode — chat is disabled.', 'warning'); return; }
+	if (aiBusy) { notify('AI is still answering…', 'warning'); return; }
+	aiBusy = true;
+	appendChatMsg({ role: 'user', text: text });
+	setChatStatus('🤖 AI is thinking…');
+	el('chat-send').disabled = true;
+	var prompt = chatSystemText() + '\n\nUser question: ' + text;
+	var ctx = buildTaxContext();
+	if (typeof tool.requestAIStream === 'function') {
+		var bubble = addStreamBubble();
+		tool.requestAIStream(prompt, ctx, {
+			onToken: function (token) { bubble.textContent += token; el('chat-messages').scrollTop = el('chat-messages').scrollHeight; },
+			onComplete: function (fullText) {
+				bubble.classList.remove('typing-dots');
+				appendChatMsg({ role: 'ai', text: fullText });
+				finishChatTurn();
+			},
+			onError: function (err) {
+				if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
+				appendChatMsg({ role: 'ai', text: '⚠️ ' + err, isError: true });
+				finishChatTurn();
+			}
+		});
+	} else {
+		tool.requestAI(prompt, ctx, function (err, resp) {
+			if (resp) appendChatMsg({ role: 'ai', text: resp });
+			else if (err) appendChatMsg({ role: 'ai', text: '⚠️ ' + err, isError: true });
+			else appendChatMsg({ role: 'ai', text: '⚠️ No response from AI service.', isError: true });
+			finishChatTurn();
+		});
+	}
+}
+function finishChatTurn() {
+	aiBusy = false;
+	setChatStatus('');
+	var b = el('chat-send'); if (b) b.disabled = false;
+	pushActivity('chat', '💬 Assistant question answered');
+	persist();
+}
+function addStreamBubble() {
+	var box = el('chat-messages');
+	var div = document.createElement('div');
+	div.className = 'chat-msg ai';
+	div.innerHTML = '<div class="chat-bubble typing-dots"></div><div class="chat-meta">AI Assistant</div>';
+	box.appendChild(div);
+	box.scrollTop = box.scrollHeight;
+	return div.querySelector('.chat-bubble');
+}
+function setChatStatus(t) { var s = el('chat-status'); if (s) s.textContent = t || ''; }
+function rotateChatIfNeeded() {
+	if (CHAT.messages.length <= 450) return;
+	if (_activeSessionId) saveCurrentSession();
+	var carry = CHAT.messages.slice(-8);
+	_activeSessionId = '';
+	DB.activeSessionId = '';
+	CHAT.messages = carry;
+	notify('Started a fresh chat session (the previous one was getting long).', 'info');
+}
+function msgHtml(m) {
+	var cls = m.role === 'user' ? 'user' : 'ai';
+	var body = esc(m.text);
+	if (m.isError) body = '<span style="color:var(--red)">' + body + '</span>';
+	return '<div class="chat-msg ' + cls + '"><div class="chat-bubble">' + body + '</div>' +
+		'<div class="chat-meta">' + esc(m.userName) + ' · ' + relTime(m.time) + '</div></div>';
+}
+function chatGreeting() {
+	var mode = currentMode();
+	var what = mode === 'personal' ? 'personal tax file' : mode === 'soleProp' ? 'sole proprietor file' : mode === 'corporation' ? 'corporate tax file' : 'non-profit file';
+	return '👋 Hi! I\'m your tax assistant for this ' + what + '. I can see your documents, ledger and estimates — ask me about missing documents, deductions, GST/HST, payroll or what to do next.<br><br>Tip: upload your statements and invoices first, then ask me <i>"What documents am I still missing?"</i>';
+}
+function renderChatMessages() {
+	var box = el('chat-messages');
+	if (!box) return;
+	box.innerHTML = CHAT.messages.length
+		? CHAT.messages.map(msgHtml).join('')
+		: '<div class="chat-msg ai"><div class="chat-bubble">' + chatGreeting() + '</div><div class="chat-meta">AI Assistant</div></div>';
+	box.scrollTop = box.scrollHeight;
+}
+function renderSessionList() {
+	var list = el('chat-sessions-list');
+	if (!list) return;
+	if (_sessionsError) {
+		list.innerHTML = '<div class="muted" style="padding:10px;font-size:12px">Chat history is stored locally (CRUD not configured).</div>';
+		return;
+	}
+	list.innerHTML = _sessions.length
+		? _sessions.map(function (s) {
+			var dcb = ((s.productData || {}).data_categoriesBased || {});
+			var n = (dcb.messages || []).length;
+			return '<div class="chat-session' + (s.id === _activeSessionId ? ' active' : '') + '" onclick="chatSessionClick(\'' + s.id + '\')">' +
+				'<span>' + esc(s.name || 'New Chat') + '</span>' +
+				'<span class="muted" style="font-size:11px">' + n + '</span>' +
+				'<button class="icon-btn danger cs-del" onclick="event.stopPropagation();deleteChatSession(\'' + s.id + '\')" title="Delete chat">✕</button>' +
+				'</div>';
+		}).join('')
+		: '<div class="muted" style="padding:10px;font-size:12px">No chats yet — start one below.</div>';
+}
+function newChat() {
+	if (_activeSessionId) saveCurrentSession();
+	_activeSessionId = '';
+	DB.activeSessionId = '';
+	CHAT.messages = [];
+	DB.chatMessages = [];
+	persist();
+	renderSessionList();
+	renderChatMessages();
+	setChatStatus('New chat started.');
+}
+
+/* ══ Transaction modal ══ */
+function categoryOptionsHtml(type, currentId) {
+	var mode = currentMode();
+	var list = categoriesFor(type, mode).slice();
+	var current = categoryById(currentId);
+	if (current && !list.some(function (c) { return c.id === current.id; })) list.push(current);
+	return list.map(function (c) {
+		return '<option value="' + c.id + '"' + (c.id === currentId ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+	}).join('');
+}
+function openTxModal(id) {
+	if (isReadOnly) return;
+	var tx = id ? DB.transactions.find(function (t) { return t.id === id; }) : null;
+	var mode = currentMode();
+	var showEntity = mode === 'soleProp';
+	var showAllocation = mode === 'nonprofit';
+	var st = salesTaxConfig();
+	var incOpts = categoryOptionsHtml('income', tx ? tx.category : '');
+	var expOpts = categoryOptionsHtml('expense', tx ? tx.category : '');
+	var initialType = tx ? tx.type : 'expense';
+	var initialCat = tx ? tx.category : 'otherExpense';
+	var catOptions = initialType === 'income' ? incOpts : expOpts;
+	var allocationValue = tx && isNpoAllocationValid(tx.allocation) ? tx.allocation : defaultAllocationForCategory(initialCat);
+	var allocationField = showAllocation
+		? '<label class="field" id="tx-f-allocation-field"' + (initialType === 'expense' ? '' : ' style="display:none"') + '><span>Non-profit allocation</span><select class="form-input" id="tx-f-allocation">' +
+			'<option value="program"' + (allocationValue === 'program' ? ' selected' : '') + '>Program / charitable activities</option>' +
+			'<option value="admin"' + (allocationValue === 'admin' ? ' selected' : '') + '>Administration &amp; operations</option>' +
+			'<option value="fundraising"' + (allocationValue === 'fundraising' ? ' selected' : '') + '>Fundraising</option>' +
+			'</select></label>'
+		: '';
+	var pstField = st.provRate
+		? '<label class="field"><span>' + st.provLabel + ' portion (if known)</span><input type="number" step="0.01" min="0" class="form-input" id="tx-f-pst" value="' + (tx && tx.pstAmount != null ? tx.pstAmount : '') + '"></label>'
+		: '';
+	var html = '<div class="modal-title">' + (tx ? '✏️ Edit Transaction' : '➕ Add Transaction') + '</div>' +
+		'<div class="form-grid">' +
+		'<label class="field"><span>Date</span><input type="date" class="form-input" id="tx-f-date" value="' + esc(tx ? tx.date : '') + '"></label>' +
+		'<label class="field"><span>Type</span><select class="form-input" id="tx-f-type"><option value="expense"' + (initialType === 'expense' ? ' selected' : '') + '>Expense</option><option value="income"' + (initialType === 'income' ? ' selected' : '') + '>Income</option></select></label>' +
+		'<label class="field full"><span>Description</span><input type="text" class="form-input" id="tx-f-desc" value="' + esc(tx ? tx.description : '') + '" placeholder="Vendor / client name"></label>' +
+		'<label class="field"><span>Amount (CAD)</span><input type="number" step="0.01" min="0" class="form-input" id="tx-f-amount" value="' + (tx ? tx.amount : '') + '"></label>' +
+		'<label class="field"><span>Category</span><select class="form-input" id="tx-f-cat">' + catOptions + '</select></label>' +
+		(showEntity ? '<label class="field"><span>Entity</span><select class="form-input" id="tx-f-entity"><option value="company"' + (tx && tx.entity === 'personal' ? '' : ' selected') + '>Business</option><option value="personal"' + (tx && tx.entity === 'personal' ? ' selected' : '') + '>Personal</option></select></label>' : '') +
+		allocationField +
+		'<label class="field"><span>' + st.taxLabel + ' portion (if known)</span><input type="number" step="0.01" min="0" class="form-input" id="tx-f-gst" value="' + (tx && tx.gstAmount != null ? tx.gstAmount : '') + '"></label>' +
+		pstField +
+		'<label class="field full"><span class="inline-check"><input type="checkbox" id="tx-f-gstinc"' + (tx && tx.gstIncluded ? ' checked' : '') + '> Amount includes ' + st.taxLabel + '</span></label>' +
+		'<label class="field full"><span class="inline-check"><input type="checkbox" id="tx-f-est"' + (tx && tx.estimated ? ' checked' : '') + '> This is an estimate (no receipt yet)</span></label>' +
+		'</div>' +
+		'<div class="modal-actions">' +
+		(tx ? '<button class="btn btn-danger-ghost" id="tx-f-delete">🗑 Delete</button>' : '') +
+		'<button class="btn" onclick="closeModal()">Cancel</button>' +
+		'<button class="btn btn-primary" id="tx-f-save">💾 Save</button>' +
+		'</div>';
+	openModal(html);
+	el('tx-f-type').addEventListener('change', function () {
+		var t = el('tx-f-type').value;
+		var catSel = el('tx-f-cat');
+		catSel.innerHTML = t === 'income' ? categoryOptionsHtml('income', '') : categoryOptionsHtml('expense', '');
+		if (el('tx-f-allocation-field')) el('tx-f-allocation-field').style.display = t === 'expense' ? '' : 'none';
+	});
+	el('tx-f-save').addEventListener('click', function () {
+		var date = el('tx-f-date').value;
+		var amount = num(el('tx-f-amount').value);
+		var desc = el('tx-f-desc').value.trim();
+		var type = el('tx-f-type').value;
+		if (!date) { notify('Date is required.', 'warning'); return; }
+		if (amount <= 0) { notify('Amount must be greater than zero.', 'warning'); return; }
+		if (!desc) { notify('Description is required.', 'warning'); return; }
+		var category = validCat(el('tx-f-cat').value, type);
+		var obj = {
+			date: date, description: desc.slice(0, 160), amount: amount, type: type,
+			category: category,
+			allocation: showAllocation && type === 'expense' ? (el('tx-f-allocation') ? el('tx-f-allocation').value : defaultAllocationForCategory(category)) : '',
+			entity: showEntity ? el('tx-f-entity').value : defaultEntity(),
+			gstIncluded: el('tx-f-gstinc').checked,
+			gstAmount: el('tx-f-gst').value ? num(el('tx-f-gst').value) : null,
+			pstAmount: el('tx-f-pst') && el('tx-f-pst').value ? num(el('tx-f-pst').value) : null,
+			estimated: el('tx-f-est').checked,
+			verified: false
+		};
+		if (tx) {
+			Object.assign(tx, obj);
+			pushActivity('tx', '✏️ Edited: ' + desc);
+		} else {
+			DB.transactions.push(Object.assign({ id: genId(), source: 'manual', sourceDocId: '', confidence: 'high', notes: '' }, obj));
+			pushActivity('tx', '➕ Added: ' + desc);
+		}
+		closeModal();
+		persist(); refreshAll();
+		notify('Transaction saved.', 'success');
+	});
+	if (tx) {
+		el('tx-f-delete').addEventListener('click', function () {
+			closeModal();
+			modalConfirm('Delete transaction?', 'This removes "' + tx.description + '" (' + money(tx.amount) + ') permanently.', function () {
+				DB.transactions = DB.transactions.filter(function (t) { return t.id !== tx.id; });
+				pushActivity('tx', '🗑 Deleted: ' + tx.description);
+				persist(); refreshAll();
+			});
+		});
+	}
+}
+function deleteTx(id) {
+	if (isReadOnly) return;
+	var tx = DB.transactions.find(function (t) { return t.id === id; });
+	if (!tx) return;
+	modalConfirm('Delete transaction?', 'Remove "' + tx.description + '" (' + money(tx.amount) + ')?', function () {
+		DB.transactions = DB.transactions.filter(function (t) { return t.id !== id; });
+		pushActivity('tx', '🗑 Deleted: ' + tx.description);
+		persist(); refreshAll();
+	});
+}
+function toggleVerify(id) {
+	if (isReadOnly) return;
+	var tx = DB.transactions.find(function (t) { return t.id === id; });
+	if (!tx) return;
+	tx.verified = !tx.verified;
+	persist(); renderTransactions();
+}
+
+/* ══ Setup wizard & mode-aware UI ══ */
+var _setupWizardOpen = false;
+
+function fillSelectOptions(selectId, options, value) {
+	var sel = el(selectId);
+	if (!sel) return;
+	sel.innerHTML = options.map(function (o) {
+		return '<option value="' + esc(o.value) + '"' + (String(o.value) === String(value) ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+	}).join('');
+}
+function populateCountrySelect(selectId, value) {
+	fillSelectOptions(selectId, COUNTRY_CODES.map(function (code) { return { value: code, label: COUNTRIES[code].name }; }), value || 'CA');
+}
+function populateProvinceSelect(selectId, countryCode, value) {
+	var country = COUNTRIES[countryCode] || COUNTRIES.CA;
+	fillSelectOptions(selectId, country.provinces.map(function (p) { return { value: p.code, label: p.name }; }), value || country.defaultProvince);
+}
+function taxYearOptions(selectedYear) {
+	var currentYear = new Date().getFullYear();
+	var lowestYear = currentYear - TAX_YEAR_OPTION_YEARS_BACK;
+	var highestYear = currentYear + TAX_YEAR_OPTION_YEARS_FORWARD;
+	var selected = parseInt(selectedYear, 10);
+	if (!isNaN(selected)) {
+		if (selected < lowestYear) lowestYear = selected;
+		if (selected > highestYear) highestYear = selected;
+	}
+	var options = [];
+	for (var year = highestYear; year >= lowestYear; year--) {
+		var label = String(year);
+		if (year === currentYear + 1) label += ' (next year)';
+		else if (year === currentYear) label += ' (current year)';
+		else if (year === currentYear - 1) label += ' (last year)';
+		options.push({ value: String(year), label: label });
+	}
+	return options;
+}
+function populateYearSelect(selectId, value) {
+	fillSelectOptions(selectId, taxYearOptions(value), value || DEFAULT_TAX_YEAR);
+}
+function fillSetupForm() {
+	populateCountrySelect('setup-country', DB.profile.country);
+	populateProvinceSelect('setup-province', DB.profile.country, DB.profile.province);
+	populateYearSelect('setup-taxYear', DB.profile.taxYear);
+	if (el('setup-name') && document.activeElement !== el('setup-name')) el('setup-name').value = DB.profile.businessName || '';
+	qsa('input[name="setup-entityType"]').forEach(function (r) { r.checked = r.value === DB.profile.entityType; });
+}
+function openSetupWizard() {
+	_setupWizardOpen = true;
+	document.body.classList.add('setup-mode');
+	qsa('.section').forEach(function (s) { s.classList.remove('active'); });
+	var sec = el('sec-setup');
+	if (sec) sec.classList.add('active');
+	fillSetupForm();
+	try { tool.resize(); } catch (e) {}
+}
+function closeSetupWizard() {
+	_setupWizardOpen = false;
+	document.body.classList.remove('setup-mode');
+}
+function completeSetup() {
+	var countryCode = el('setup-country') ? el('setup-country').value : 'CA';
+	if (!COUNTRIES[countryCode]) countryCode = 'CA';
+	var country = COUNTRIES[countryCode];
+	var provinceCode = el('setup-province') ? el('setup-province').value : country.defaultProvince;
+	if (!country.provinces.some(function (p) { return p.code === provinceCode; })) provinceCode = country.defaultProvince;
+	var year = parseInt(el('setup-taxYear') ? el('setup-taxYear').value : DEFAULT_TAX_YEAR, 10);
+	if (isNaN(year)) year = DEFAULT_TAX_YEAR;
+	var radio = qsa('input[name="setup-entityType"]').find(function (r) { return r.checked; });
+	if (!radio) { notify('Choose the type of tax file you are preparing.', 'warning'); return; }
+	var entityType = radio.value;
+	if (!ENTITY_TYPES[entityType]) entityType = 'personal';
+	var oldMode = currentMode();
+	var wasSetup = DB.profile.setupComplete;
+	DB.profile.country = countryCode;
+	DB.profile.province = provinceCode;
+	DB.profile.taxYear = year;
+	DB.profile.entityType = entityType;
+	DB.profile.businessName = el('setup-name') ? el('setup-name').value.trim().slice(0, 120) : (DB.profile.businessName || '');
+	DB.profile.setupComplete = true;
+	if (wasSetup && oldMode !== entityType) resetChecklistForMode();
+	else ensureChecklist();
+	if (entityType === 'personal' && DB.docs.length === 0 && DB.transactions.length === 0 && DB.profile.gstRegistered === 'yes') DB.profile.gstRegistered = 'no';
+	closeSetupWizard();
+	pushActivity('setup', '✓ Setup complete — ' + country.name + ' · ' + provinceNameOf(provinceCode) + ' · ' + ENTITY_TYPES[entityType].label);
+	persist();
+	updateModeUI();
+	refreshAll();
+	navigate('dashboard');
+	notify('Setup saved. Your tailored workspace is ready.', 'success');
+}
+function applyModeVisibility() {
+	var mode = currentMode();
+	qsa('[data-modes]').forEach(function (node) {
+		var modes = String(node.getAttribute('data-modes') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+		if (!modes.length) return;
+		if (modes.indexOf(mode) > -1) node.classList.remove('mode-hidden');
+		else node.classList.add('mode-hidden');
+	});
+}
+function updateModeUI() {
+	var mode = currentMode();
+	var info = modeInfo();
+	var provName = provinceNameOf(currentProvince());
+	var st = salesTaxConfig();
+	document.body.setAttribute('data-mode', mode);
+	applyModeVisibility();
+	if (el('brand-sub')) el('brand-sub').textContent = 'Canada · ' + info.short;
+	if (el('sidebar-tax-year')) el('sidebar-tax-year').textContent = DB.profile.taxYear;
+	if (el('sidebar-jurisdiction')) el('sidebar-jurisdiction').textContent = currentProvince() + ' · ' + provName;
+	if (el('sidebar-gst-status')) {
+		el('sidebar-gst-status').textContent = info.hasGst
+			? (st.taxLabel + ': ' + (DB.profile.gstRegistered === 'yes' ? 'Registered' : 'Not registered'))
+			: 'Personal tax file';
+	}
+	if (el('dash-title')) el('dash-title').textContent = '🍁 Tax Dashboard';
+	if (el('dash-sub')) el('dash-sub').textContent = 'Tax year ' + DB.profile.taxYear + ' · Canada · ' + provName + ' · ' + info.label;
+	if (el('dash-glance-title')) el('dash-glance-title').textContent = mode === 'corporation' ? '💵 Corporate tax at a glance' : mode === 'nonprofit' ? '💵 Non-profit snapshot' : '💵 What you\'ll pay — tax at a glance';
+	if (el('nav-finder-label')) el('nav-finder-label').textContent = mode === 'personal' ? 'Deductions & credits' : mode === 'soleProp' ? 'Expense finder' : mode === 'corporation' ? 'Tax planning' : 'Compliance & funding';
+	if (el('finder-title')) el('finder-title').textContent = mode === 'personal' ? '💡 Credits & Deduction Finder' : mode === 'soleProp' ? '💡 Expense Finder' : mode === 'corporation' ? '💼 Expense & Tax Planning' : '🤝 Compliance & Funding Finder';
+	if (el('finder-sub')) el('finder-sub').textContent = mode === 'personal'
+		? 'The AI interviews you, spots missing credits/deductions and asks for the right receipts.'
+		: mode === 'soleProp'
+			? 'The AI interviews you, spots missing deductible expenses and asks for the right documents.'
+			: mode === 'corporation'
+				? 'Find missed business expenses, CCA assets, payroll costs and owner-compensation questions.'
+				: 'Check receipting, grant reporting, allocation and GST/HST rebate opportunities.';
+	if (el('btn-finder-interview')) el('btn-finder-interview').textContent = mode === 'personal' ? '🎙 Start Credit Interview' : mode === 'corporation' ? '🎙 Start Planning Interview' : mode === 'nonprofit' ? '🎙 Start Compliance Interview' : '🎙 Start Expense Interview';
+	if (el('btn-finder-scan')) el('btn-finder-scan').textContent = '⚡ Quick Scan (no questions)';
+	if (el('finder-interview-title')) el('finder-interview-title').textContent = mode === 'personal' ? '🎙 AI credit interview' : mode === 'corporation' ? '🎙 AI planning interview' : mode === 'nonprofit' ? '🎙 AI compliance interview' : '🎙 AI interview';
+	if (el('finder-suggestions-title')) el('finder-suggestions-title').textContent = mode === 'personal' ? '✨ Suggested credits & deductions' : '✨ Suggested items';
+	if (el('finder-flat-title')) el('finder-flat-title').textContent = mode === 'personal' || mode === 'soleProp' ? '📋 Standard deductions & credits — no receipt needed' : '📋 Common business expenses — estimates';
+	if (el('finder-flat-sub')) el('finder-flat-sub').textContent = 'Pick what fits — added to the ledger as estimates';
+	if (el('gst-title')) el('gst-title').textContent = '🧾 ' + st.taxLabel + (st.provRate ? ' & ' + st.provLabel : '') + ' — ' + currentProvince();
+	if (el('gst-sub')) el('gst-sub').textContent = provinceNameOf(currentProvince()) + ' · ' + st.taxLabel + ' ' + pctText(st.taxRate) + (st.provRate ? ' + ' + st.provName : ' · ' + st.provName) + ' — numbers built from your ledger.';
+	if (el('gst-monthly-label')) el('gst-monthly-label').textContent = st.taxLabel + ' collected';
+	if (el('saver-sub')) el('saver-sub').textContent = 'Simulate RRSP, FHSA, TFSA, donations and medical expenses using ' + DB.profile.taxYear + ' federal + ' + provName + ' rates.';
+	if (el('payroll-sub')) el('payroll-sub').textContent = 'Record employee wages, withheld tax and employer contributions for ' + provName + ' (' + DB.profile.taxYear + ' CPP/QPP and EI rates).';
+	if (el('reports-sub')) el('reports-sub').textContent = 'Everything your accountant or tax software needs for this ' + info.fileLabel + ' file, in one package.';
+	if (el('assistant-sub')) el('assistant-sub').textContent = 'Ask anything about this ' + info.short.toLowerCase() + ' file, deductions, GST/HST and CRA filing — it sees everything you\'ve loaded.';
+	if (el('set-employmentIncome') && el('set-employmentIncome').closest) {
+		var empField = el('set-employmentIncome').closest('.field');
+		if (empField) empField.classList.toggle('mode-hidden', !(mode === 'personal' || mode === 'soleProp'));
+	}
+	if (el('set-otherIncome') && el('set-otherIncome').closest) {
+		var otherField = el('set-otherIncome').closest('.field');
+		if (otherField) otherField.classList.toggle('mode-hidden', !(mode === 'personal' || mode === 'soleProp'));
+	}
+	if (!_setupWizardOpen && _currentPage && _currentPage !== 'setup') {
+		var activeSection = el('sec-' + _currentPage);
+		if (!activeSection || activeSection.classList.contains('mode-hidden')) navigate('dashboard');
+	}
+}
+
+/* ══ Topbar / badges ══ */
+function renderTopbar() {
+	var u = tool.getUser();
+	var chip = el('user-chip');
+	if (chip) chip.textContent = u ? u.name || u.email || '' : '';
+	var pill = el('ai-pill');
+	if (pill) {
+		if (typeof tool.requestAI === 'function') { pill.textContent = 'AI: connected'; pill.className = 'ai-pill ok'; }
+		else { pill.textContent = 'AI: unavailable'; pill.className = 'ai-pill off'; }
+	}
+	var badge = el('build-badge');
+	if (badge) badge.textContent = 'tool build ' + TOOL_BUILD;
+	if (el('sidebar-tax-year')) el('sidebar-tax-year').textContent = DB.profile.taxYear;
+}
+function updateNavBadges() {
+	var d = el('nav-docs-count'); if (d) d.textContent = DB.docs.length || '';
+	var t = el('nav-tx-count');
+	if (t) {
+		var uv = DB.transactions.filter(function (x) { return !x.verified; }).length;
+		t.textContent = uv || '';
+	}
+	var f = el('nav-finder-count');
+	if (f) {
+		var n = DB.suggestions.filter(function (s) { return s.status === 'pending'; }).length;
+		f.textContent = n || '';
+	}
+}
+
+/* ══ Dashboard ══ */
+function statCard(label, value, sub, cls) {
+	return '<div class="stat-card ' + (cls || '') + '"><div class="stat-label">' + esc(label) + '</div><div class="stat-value">' + esc(value) + '</div><div class="stat-sub">' + esc(sub) + '</div></div>';
+}
+function actionBtn(icon, label, target) {
+	return '<button class="action-btn" onclick="navAction(\'' + target + '\')"><span class="ab-icon">' + icon + '</span>' + esc(label) + '</button>';
+}
+function navAction(a) {
+	if (a === 'analyze') { navigate('documents'); analyzeAll(); }
+	else if (a === 'export') { exportPackage(); }
+	else { navigate(a); }
+}
+function dashboardStatsHtml() {
+	var mode = currentMode();
+	var totals = ledgerTotals();
+	var gst = gstTotals();
+	var summary = primaryTaxSummary();
+	var st = salesTaxConfig();
+	var pendingAccepted = DB.suggestions.filter(function (s) { return s.status === 'accepted'; }).length;
+	if (mode === 'personal') {
+		return statCard('Total income', money(totals.inc), 'employment + investment + other', 'inc') +
+			statCard('Deductions & expenses', money(totals.exp), money(totals.personalDed) + ' personal deductions', 'exp') +
+			statCard('Taxable income', money(summary.taxableIncome), 'after deductions', 'net') +
+			statCard('Income tax (est.)', money(summary.amount), summary.provinceName + ' + federal ' + summary.taxYearUsed, 'exp') +
+			statCard('Documents', DB.docs.length, DB.transactions.length + ' transactions extracted', '') +
+			statCard('Items found', pendingAccepted, 'accepted from AI', '');
+	}
+	if (mode === 'corporation') {
+		return statCard('Revenue', money(totals.bizInc), DB.transactions.filter(function (t) { return t.type === 'income'; }).length + ' income tx', 'inc') +
+			statCard('Expenses', money(totals.bizExp), DB.transactions.filter(function (t) { return t.type === 'expense'; }).length + ' expense tx', 'exp') +
+			statCard('Net income', money(totals.bizNet), 'accounting profit', 'net') +
+			statCard('Corporate tax (est.)', money(summary.amount), 'effective ' + pctText(summary.effectiveRate), 'exp') +
+			statCard(st.taxLabel + ' net', money(gst.net), gst.net >= 0 ? 'you remit to CRA' : 'refund due back', gst.net >= 0 ? 'exp' : 'inc') +
+			statCard('Documents', DB.docs.length, DB.transactions.length + ' transactions extracted', '');
+	}
+	if (mode === 'nonprofit') {
+		return statCard('Revenue', money(totals.inc), money(summary.donations) + ' donations · ' + money(summary.grants) + ' grants', 'inc') +
+			statCard('Expenses', money(totals.exp), DB.transactions.filter(function (t) { return t.type === 'expense'; }).length + ' expense tx', 'exp') +
+			statCard(summary.surplus >= 0 ? 'Surplus' : 'Deficit', money(Math.abs(summary.surplus)), 'revenue − expenses', 'net') +
+			statCard('GST/HST rebate (est.)', money(summary.rebate), summary.orgType === 'charity' ? '50% of federal part paid' : 'not eligible unless charity', '') +
+			statCard('Documents', DB.docs.length, DB.transactions.length + ' transactions extracted', '') +
+			statCard('Payroll records', DB.payroll.length, 'employee remittance summary', '');
+	}
+	// sole prop / default
+	return statCard('Revenue', money(totals.bizInc), DB.transactions.filter(function (t) { return t.type === 'income' && !isPersonalIncomeCategory(t.category); }).length + ' income tx', 'inc') +
+		statCard('Expenses', money(totals.bizExp), DB.transactions.filter(function (t) { return t.type === 'expense'; }).length + ' expense tx', 'exp') +
+		statCard('Net profit', money(totals.bizNet), summary.label + ': ' + money(summary.amount + (summary.cpp || 0)), 'net') +
+		statCard((st.hst ? 'HST' : 'GST') + ' net', money(gst.net), gst.net >= 0 ? 'you remit to CRA' : 'refund due back', gst.net >= 0 ? 'exp' : 'inc') +
+		statCard('Documents', DB.docs.length, DB.transactions.length + ' transactions extracted', '') +
+		statCard('Deductions found', pendingAccepted, money(totals.deductible) + ' deductible', '');
+}
+function taxGlanceHtml() {
+	var mode = currentMode();
+	var totals = ledgerTotals();
+	var gst = gstTotals();
+	var st = salesTaxConfig();
+	var summary = primaryTaxSummary();
+	if (mode === 'corporation') {
+		return '<div class="tax-tile"><div class="tt-label">Active business income</div><div class="tt-value">' + money(summary.activeIncome) + '</div><div class="tt-sub">from ledger</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Taxable income</div><div class="tt-value">' + money(summary.taxable) + '</div><div class="tt-sub">incl. ' + money(summary.investmentIncome) + ' investment</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">Corporate tax (est.)</div><div class="tt-value">' + money(summary.amount) + '</div><div class="tt-sub">federal + ' + summary.provinceName + ' ' + summary.taxYearUsed + '</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">After-tax income</div><div class="tt-value">' + money(summary.afterTax) + '</div><div class="tt-sub">effective rate ' + pctText(summary.effectiveRate) + '</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Retained earnings</div><div class="tt-value">' + money(summary.closingRetainedEarnings) + '</div><div class="tt-sub">closing estimate</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">Balance owing (est.)</div><div class="tt-value">' + money(summary.balanceOwing) + '</div><div class="tt-sub">after ' + money(summary.instalments) + ' instalments</div></div>' +
+			'<div class="tax-glance-foot">Corporate tax estimate on ' + money(summary.taxable) + ' of income: <strong>' + money(summary.amount) + '</strong> · after tax: <strong>' + money(summary.afterTax) + '</strong> · planning estimate only</div>';
+	}
+	if (mode === 'nonprofit') {
+		var pctProgram = summary.allocationTotal > 0 ? Math.round(summary.allocation.program / summary.allocationTotal * 100) : 0;
+		return '<div class="tax-tile"><div class="tt-label">Revenue</div><div class="tt-value">' + money(summary.revenue) + '</div><div class="tt-sub">donations ' + money(summary.donations) + ' + grants ' + money(summary.grants) + '</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Expenses</div><div class="tt-value">' + money(summary.expenses) + '</div><div class="tt-sub">program ' + pctProgram + '%</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">' + (summary.surplus >= 0 ? 'Surplus' : 'Deficit') + '</div><div class="tt-value">' + money(Math.abs(summary.surplus)) + '</div><div class="tt-sub">revenue − expenses</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Federal ' + summary.taxLabel + ' paid</div><div class="tt-value">' + money(summary.federalGstPaid) + '</div><div class="tt-sub">on eligible expenses</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">GST/HST rebate (est.)</div><div class="tt-value">' + money(summary.rebate) + '</div><div class="tt-sub">' + (summary.orgType === 'charity' ? '50% charity rebate' : 'NPO — generally not eligible') + '</div></div>' +
+			'<div class="tax-glance-foot">Income tax: non-profit organizations and registered charities are generally exempt on non-profit activities; file the applicable information return (T1044 / T3010). Planning estimate only.</div>';
+	}
+	// personal / sole prop
+	var planLabel = summary.provinceCode === 'QC' ? 'QPP' : 'CPP';
+	var taxTotal = summary.amount + (summary.cpp || 0);
+	var toCra = taxTotal + Math.max(0, gst.net);
+	var after = (mode === 'soleProp' ? totals.bizNet + summary.taxableIncome - (mode === 'soleProp' ? totals.bizNet : 0) : totals.personal - totals.personalDed) - taxTotal - gst.net;
+	after = summary.taxableIncome - taxTotal - gst.net;
+	var gstTile = ENTITY_TYPES[mode].hasGst
+		? '<div class="tax-tile tax"><div class="tt-label">' + st.taxLabel + '</div><div class="tt-value">' + money(Math.abs(gst.net)) + '</div><div class="tt-sub">' + (gst.net >= 0 ? 'payable to CRA' : 'refund due back') + '</div></div>' +
+			(st.provRate ? '<div class="tax-tile"><div class="tt-label">' + st.provLabel + ' paid</div><div class="tt-value">' + money(gst.pstPaid) + '</div><div class="tt-sub">expense — generally not recoverable</div></div>' : '')
+		: '';
+	return '<div class="tax-tile"><div class="tt-label">Total income</div><div class="tt-value">' + money(totals.inc) + '</div><div class="tt-sub">personal income + business revenue</div></div>' +
+		'<div class="tax-tile"><div class="tt-label">Taxable income</div><div class="tt-value">' + money(summary.taxableIncome) + '</div><div class="tt-sub">after deductions</div></div>' +
+		'<div class="tax-tile tax"><div class="tt-label">Income tax (est.)</div><div class="tt-value">' + money(taxTotal) + '</div><div class="tt-sub">' + (summary.cpp ? 'incl. ~' + planLabel + ' ' + money(summary.cpp) + ' · ' : '') + 'federal + ' + summary.provinceName + ' ' + summary.taxYearUsed + '</div></div>' +
+		gstTile +
+		'<div class="tax-glance-foot">Estimated total to CRA this year: <strong>' + money(toCra) + '</strong> · after tax &amp; ' + st.taxLabel + ': <strong>' + money(after) + '</strong> · planning estimate only</div>';
+}
+function taxDetailHtml() {
+	var mode = currentMode();
+	var summary = primaryTaxSummary();
+	var gst = gstTotals();
+	var st = salesTaxConfig();
+	var rows = '';
+	if (mode === 'corporation') {
+		rows = summary.breakdown.map(function (b) {
+			return '<tr><td>' + esc(b.label) + '</td><td class="num">' + money(b.amount) + '</td></tr>';
+		}).join('') +
+			'<tr><td>Small business deduction income (federal / provincial)</td><td class="num">' + money(summary.estimatedTax.fedSbdIncome) + ' / ' + money(summary.estimatedTax.provSbdIncome) + '</td></tr>' +
+			'<tr><td>Instalments paid</td><td class="num">−' + money(summary.instalments) + '</td></tr>' +
+			'<tr><td><strong>Estimated balance owing</strong></td><td class="num"><strong>' + money(summary.balanceOwing) + '</strong></td></tr>' +
+			'<tr><td>Closing retained earnings (est.)</td><td class="num">' + money(summary.closingRetainedEarnings) + '</td></tr>' +
+			'<tr><td>' + esc(st.taxLabel) + ' collected / ITCs / net</td><td class="num">' + money(gst.collected) + ' / ' + money(gst.itc) + ' / ' + money(gst.net) + '</td></tr>';
+	} else if (mode === 'nonprofit') {
+		rows =
+			'<tr><td>Revenue</td><td class="num">' + money(summary.revenue) + '</td></tr>' +
+			'<tr><td>Donations received</td><td class="num">' + money(summary.donations) + '</td></tr>' +
+			'<tr><td>Grants & funding</td><td class="num">' + money(summary.grants) + '</td></tr>' +
+			'<tr><td>Expenses</td><td class="num">' + money(summary.expenses) + '</td></tr>' +
+			'<tr><td>Program / administration / fundraising</td><td class="num">' + money(summary.allocation.program) + ' / ' + money(summary.allocation.admin) + ' / ' + money(summary.allocation.fundraising) + '</td></tr>' +
+			'<tr><td>' + (summary.surplus >= 0 ? 'Surplus' : 'Deficit') + '</td><td class="num">' + money(summary.surplus) + '</td></tr>' +
+			'<tr><td>Federal ' + summary.taxLabel + ' paid on expenses (est.)</td><td class="num">' + money(summary.federalGstPaid) + '</td></tr>' +
+			'<tr><td><strong>GST/HST rebate estimate (' + (summary.orgType === 'charity' ? '50%' : 'NPO') + ')</strong></td><td class="num"><strong>' + money(summary.rebate) + '</strong></td></tr>';
+	} else {
+		rows = summary.breakdown.map(function (b) {
+			return '<tr><td>' + esc(b.label) + '</td><td class="num">' + money(b.amount) + '</td></tr>';
+		}).join('') +
+			'<tr><td>GST/HST collected</td><td class="num">' + money(gst.collected) + '</td></tr>' +
+			'<tr><td>GST/HST input tax credits</td><td class="num">−' + money(gst.itc) + '</td></tr>' +
+			'<tr><td><strong>Net ' + st.taxLabel + ' ' + (gst.net >= 0 ? 'payable' : 'refund') + '</strong></td><td class="num"><strong>' + money(Math.abs(gst.net)) + '</strong></td></tr>' +
+			(st.provRate ? '<tr><td>' + st.provName + ' paid (expense)</td><td class="num">' + money(gst.pstPaid) + '</td></tr>' : '');
+	}
+	return '<div class="modal-title">💵 Tax &amp; ' + esc(st.taxLabel) + ' breakdown — ' + esc(DB.profile.taxYear) + '</div>' +
+		'<div class="table-wrap"><table class="data-table"><tr><th>Item</th><th class="num">Amount</th></tr>' + rows + '</table></div>' +
+		'<p class="muted" style="margin-top:12px">' + esc(summary.note || 'Planning estimate only — verify with an accountant.') + '</p>' +
+		'<div class="modal-actions"><button class="btn" onclick="closeModal()">Close</button></div>';
+}
+function openTaxDetail() {
+	openModal(taxDetailHtml());
+}
+function readiness() {
+	var mode = currentMode();
+	var info = modeInfo();
+	var profileDone = !!(DB.profile.setupComplete && DB.profile.country && DB.profile.province && DB.profile.entityType);
+	var cl = DB.checklist;
+	var clPct = cl.length ? cl.filter(function (c) { return c.done; }).length / cl.length : 0;
+	var pendingSuggestions = DB.suggestions.filter(function (s) { return s.status === 'pending'; }).length;
+	var items = [
+		{ label: 'Profile completed', done: profileDone },
+		{ label: 'At least one document loaded', done: DB.docs.length > 0 },
+		{ label: 'Transactions extracted', done: DB.transactions.length > 0 },
+		{ label: 'Checklist ' + Math.round(clPct * 100) + '% complete', done: clPct >= 0.8 },
+		info.hasGst ? { label: 'GST/HST registration set', done: !!DB.profile.gstRegistered } : { label: 'Tax year & province set', done: !!DB.profile.taxYear },
+		{ label: 'All AI suggestions reviewed', done: pendingSuggestions === 0 }
+	];
+	if (mode === 'corporation') items.push({ label: 'Corporate profile & payroll reviewed', done: !!(DB.corp.isCcpc && (DB.payroll.length > 0 || DB.profile.industry)) });
+	if (mode === 'nonprofit') items.push({ label: 'Organisation type set', done: !!DB.npo.orgType });
+	var weights = items.length === 7 ? [15, 12, 12, 20, 8, 10, 8] : [20, 15, 15, 25, 10, 15];
+	var pct = 0;
+	items.forEach(function (it, i) { if (it.done) pct += weights[i] || 0; });
+	return { items: items, pct: Math.min(100, Math.round(pct)) };
+}
+function dashboardActionsHtml() {
+	var mode = currentMode();
+	var actions = actionBtn('1️⃣', 'Set up your profile, province & GST', 'settings');
+	actions += actionBtn('2️⃣', 'Add documents — statements & invoices', 'documents');
+	actions += actionBtn('3️⃣', 'Review the transaction ledger', 'transactions');
+	if (mode === 'corporation') {
+		actions += actionBtn('4️⃣', 'Corporate tax & owner compensation', 'corporate');
+		actions += actionBtn('5️⃣', 'Payroll & remittances', 'payroll');
+		actions += actionBtn('🧾', 'GST / HST and reports', 'gst');
+	} else if (mode === 'nonprofit') {
+		actions += actionBtn('4️⃣', 'Non-profit summary & allocation', 'nonprofit');
+		actions += actionBtn('5️⃣', 'Compliance finder & checklist', 'finder');
+		actions += actionBtn('🧾', 'GST / HST rebate & reports', 'gst');
+	} else {
+		actions += actionBtn('4️⃣', mode === 'personal' ? 'Find more credits & deductions' : 'Find more deductions', 'finder');
+		actions += actionBtn('5️⃣', mode === 'personal' ? 'Tax Saver simulator' : 'GST / HST and reports', mode === 'personal' ? 'saver' : 'gst');
+		if (mode === 'soleProp') actions += actionBtn('👥', 'Payroll & remittances', 'payroll');
+	}
+	actions += actionBtn('🤖', 'Ask the Tax Assistant anything', 'assistant');
+	return actions;
+}
+function renderDashboard() {
+	var totals = ledgerTotals();
+	var summary = primaryTaxSummary();
+	var stats = el('dash-stats');
+	if (stats) stats.innerHTML = dashboardStatsHtml();
+	var tg = el('dash-tax-glance');
+	if (tg) tg.innerHTML = taxGlanceHtml();
+	var r = readiness();
+	var pct = el('dash-readiness-pct'); if (pct) pct.textContent = r.pct + '%';
+	var bar = el('dash-readiness-bar'); if (bar) bar.style.width = r.pct + '%';
+	var ri = el('dash-readiness-items');
+	if (ri) ri.innerHTML = r.items.map(function (i) {
+		return '<div class="readiness-item' + (i.done ? ' done' : '') + '"><span class="ri-icon">' + (i.done ? '✔' : '◌') + '</span>' + esc(i.label) + '</div>';
+	}).join('');
+	var cl = el('dash-checklist');
+	if (cl) {
+		var items = DB.checklist.slice(0, 10);
+		cl.innerHTML = items.length
+			? items.map(function (c) {
+				return '<div class="checklist-row' + (c.done ? ' done' : '') + '" onclick="toggleChecklist(\'' + c.id + '\')">' +
+					'<span class="ri-icon">' + (c.done ? '✅' : '⬜') + '</span><span class="ck-text">' + esc(c.label) + '</span></div>';
+			}).join('')
+			: '<div class="muted">No checklist items yet.</div>';
+	}
+	var ac = el('dash-actions');
+	if (ac) ac.innerHTML = dashboardActionsHtml();
+	var act = el('dash-activity');
+	if (act) {
+		act.innerHTML = DB.activity.length
+			? DB.activity.slice(0, 12).map(function (a) {
+				return '<div class="activity-item"><span class="at-time">' + relTime(a.t) + '</span><span>' + esc(a.text) + '</span></div>';
+			}).join('')
+			: '<div class="muted">No activity yet — start by uploading your first bank statement.</div>';
+	}
+	var fa = el('dash-finder-alert');
+	if (fa) {
+		var n = DB.suggestions.filter(function (s) { return s.status === 'pending'; }).length;
+		fa.style.display = n ? '' : 'none';
+		var fn = el('dash-finder-alert-n'); if (fn) fn.textContent = n;
+	}
+}
+
+/* ══ Documents renderer ══ */
+function renderDocuments() {
+	var tbody = el('docs-tbody');
+	if (!tbody) return;
+	var mode = currentMode();
+	// Hide tabs that don't belong to this mode and keep the active tab valid
+	var visibleKinds = Object.keys(DOC_KINDS).filter(function (key) { return docKindVisibleInMode(DOC_KINDS[key].id, mode); });
+	qsa('.docs-tab').forEach(function (tab) {
+		var kind = normalizeDocKind(tab.getAttribute('data-kind'));
+		var visible = docKindVisibleInMode(kind, mode);
+		tab.classList.toggle('mode-hidden', !visible);
+	});
+	_docsTab = normalizeDocKind(_docsTab);
+	if (!docKindVisibleInMode(_docsTab, mode)) {
+		_docsTab = visibleKinds.length ? DOC_KINDS[visibleKinds[0]].id : 'other';
+	}
+	var ki = docKindInfo(_docsTab);
+	qsa('.docs-tab').forEach(function (t) { t.classList.toggle('active', normalizeDocKind(t.getAttribute('data-kind')) === _docsTab); });
+	var title = el('docs-tab-title');
+	if (title) title.textContent = ki.icon + ' ' + ki.plural;
+	var sub = el('docs-tab-sub');
+	if (sub) sub.textContent = ki.guidance;
+	var addBtn = el('btn-upload-tab');
+	if (addBtn) addBtn.textContent = ki.addLabel;
+	var dzSub = el('doc-dropzone-sub');
+	if (dzSub) dzSub.textContent = 'Dropped files are added to ' + ki.plural.toLowerCase();
+	updateDocTabCounts();
+	var rows = DB.docs.filter(function (d) { return normalizeDocKind(d.kind) === _docsTab; });
+	tbody.innerHTML = rows.length ? rows.map(function (d) {
+		var statusBadge = docStatusBadge(d);
+		return '<tr>' +
+			'<td><div style="font-weight:700">' + esc(d.name) + '</div>' +
+			(d.notes ? '<div class="muted" style="font-size:12px">' + esc(d.notes) + '</div>' : '') + '</td>' +
+			'<td style="white-space:nowrap">' + (docMetaLine(d) ? esc(docMetaLine(d)) : '<span class="muted">—</span>') + '</td>' +
+			'<td>' + fmtBytes(d.size) + '</td>' +
+			'<td>' + statusBadge + '</td>' +
+			'<td class="num">' + (d.txCount || 0) + '</td>' +
+			'<td style="white-space:nowrap">' +
+			(d.extracted ? '<button class="icon-btn" title="View extracted text" onclick="openDocViewer(\'' + d.id + '\')">👁</button>' : '') +
+			(d.status !== 'analyzed' ? '<button class="icon-btn" title="Analyze with AI" onclick="analyzeDoc(\'' + d.id + '\')">🤖</button>' : '') +
+			'<button class="icon-btn danger" title="Remove" onclick="removeDoc(\'' + d.id + '\')">✕</button>' +
+			'</td></tr>';
+	}).join('') : '<tr class="empty-row"><td colspan="6">No ' + ki.plural.toLowerCase() + ' yet — click "' + ki.addLabel + '" to add your first file.</td></tr>';
+}
+function updateDocTabCounts() {
+	Object.keys(DOC_KINDS).forEach(function (key) {
+		var info = DOC_KINDS[key];
+		var countElement = el('dt-count-' + info.countId);
+		if (countElement) {
+			countElement.textContent = DB.docs.filter(function (d) { return normalizeDocKind(d.kind) === info.id; }).length;
+		}
+	});
+}
+function docStatusBadge(d) {
+	if (d.status === 'analyzed') return '<span class="badge ok">✓ Analyzed</span>';
+	if (d.status === 'error') return '<span class="badge warn">⚠ ' + esc((d.notes || 'error').slice(0, 40)) + '</span>';
+	if (d.status === 'extracted') return '<span class="badge src-ai">Extracted — ready</span>';
+	return '<span class="badge">Uploaded</span>';
+}
+function openDocViewer(id) {
+	var d = DB.docs.find(function (x) { return x.id === id; });
+	if (!d) return;
+	openModal('<div class="modal-title">👁 ' + esc(d.name) + '</div>' +
+		'<div class="doc-viewer">' + esc(d.extracted || '(No extracted text available for this file type.)') + '</div>' +
+		'<div class="modal-actions"><button class="btn" onclick="closeModal()">Close</button>' +
+		'<button class="btn btn-primary" onclick="closeModal();analyzeDoc(\'' + id + '\')">🤖 Analyze with AI</button></div>');
+}
+function removeDoc(id) {
+	if (isReadOnly) return;
+	var d = DB.docs.find(function (x) { return x.id === id; });
+	if (!d) return;
+	modalConfirm('Remove document?', '"' + d.name + '" will be removed. Transactions already extracted are kept.', function () {
+		DB.docs = DB.docs.filter(function (x) { return x.id !== id; });
+		pushActivity('doc', '🗑 Removed document: ' + d.name);
+		persist(); refreshAll();
+	});
+}
+
+/* ══ Transactions renderer ══ */
+function renderTransactions() {
+	var tbody = el('tx-tbody');
+	if (!tbody) return;
+	var mode = currentMode();
+	var st = salesTaxConfig();
+	var typeF = el('tx-type-filter') ? el('tx-type-filter').value : 'all';
+	var catF = el('tx-cat-filter') ? el('tx-cat-filter').value : 'all';
+	var entF = mode === 'soleProp' && el('tx-entity-filter') ? el('tx-entity-filter').value : 'all';
+	var entFilter = el('tx-entity-filter');
+	if (entFilter) entFilter.classList.toggle('mode-hidden', mode !== 'soleProp');
+	var search = el('tx-search') ? el('tx-search').value.toLowerCase() : '';
+	var rows = DB.transactions.filter(function (t) {
+		if (typeF !== 'all' && t.type !== typeF) return false;
+		if (catF !== 'all' && t.category !== catF) return false;
+		if (entF !== 'all' && t.entity !== entF) return false;
+		if (search && String(t.description).toLowerCase().indexOf(search) < 0) return false;
+		return true;
+	}).sort(function (a, b) { return String(b.date) > String(a.date) ? 1 : -1; });
+	var catSel = el('tx-cat-filter');
+	if (catSel) {
+		var catList = categoriesFor('income', mode).concat(categoriesFor('expense', mode));
+		DB.transactions.forEach(function (t) {
+			if (!catList.some(function (c) { return c.id === t.category; })) catList.push({ id: t.category, label: catLabel(t.category) });
+		});
+		var seen = {};
+		var html = '<option value="all">All categories</option>';
+		catList.forEach(function (c) {
+			if (seen[c.id]) return;
+			seen[c.id] = 1;
+			html += '<option value="' + c.id + '">' + esc(c.label) + '</option>';
+		});
+		catSel.innerHTML = html;
+		if (catList.some(function (c) { return c.id === catF; })) catSel.value = catF;
+		else { catSel.value = 'all'; catF = 'all'; }
+	}
+	var totals = ledgerTotals();
+	var chips = el('tx-chips');
+	if (chips) {
+		if (mode === 'personal') {
+			chips.innerHTML =
+				'<div class="chip-stat inc"><span>Income</span>' + money(totals.inc) + '</div>' +
+				'<div class="chip-stat exp"><span>Expenses</span>' + money(totals.exp) + '</div>' +
+				'<div class="chip-stat net"><span>Net</span>' + money(totals.inc - totals.exp) + '</div>' +
+				'<div class="chip-stat"><span>Personal deductions</span>' + money(totals.personalDed) + '</div>';
+		} else if (mode === 'nonprofit') {
+			var npo = computeNpoSummary();
+			var progPct = npo.allocationTotal > 0 ? Math.round(npo.allocation.program / npo.allocationTotal * 100) : 0;
+			chips.innerHTML =
+				'<div class="chip-stat inc"><span>Revenue</span>' + money(totals.inc) + '</div>' +
+				'<div class="chip-stat exp"><span>Expenses</span>' + money(totals.exp) + '</div>' +
+				'<div class="chip-stat net"><span>Surplus</span>' + money(totals.inc - totals.exp) + '</div>' +
+				'<div class="chip-stat"><span>Program share</span>' + progPct + '%</div>';
+		} else {
+			chips.innerHTML =
+				'<div class="chip-stat inc"><span>Income</span>' + money(totals.bizInc) + '</div>' +
+				'<div class="chip-stat exp"><span>Expenses</span>' + money(totals.bizExp) + '</div>' +
+				'<div class="chip-stat net"><span>Net</span>' + money(totals.bizNet) + '</div>' +
+				'<div class="chip-stat"><span>Deductible</span>' + money(totals.deductible) + '</div>';
+		}
+	}
+	tbody.innerHTML = rows.length ? rows.map(function (t) {
+		var gstTxt = '';
+		if (t.type === 'expense' || DB.profile.gstRegistered === 'yes') {
+			var g = txGst(t);
+			var p = txPst(t);
+			if (g || p) gstTxt = (g ? st.taxLabel + ' ' + money(g) : '') + (p ? (g ? ' · ' : '') + st.provLabel + ' ' + money(p) : '');
+		}
+		var allocationBadge = mode === 'nonprofit' && t.type === 'expense'
+			? ' <span class="badge">' + esc(NPO_ALLOCATIONS[isNpoAllocationValid(t.allocation) ? t.allocation : defaultAllocationForCategory(t.category)] || '') + '</span>'
+			: '';
+		return '<tr>' +
+			'<td style="white-space:nowrap">' + fmtDate(t.date) + '</td>' +
+			'<td><div style="font-weight:600">' + esc(t.description) + '</div>' +
+			(t.notes ? '<div class="muted" style="font-size:12px">' + esc(t.notes) + '</div>' : '') + '</td>' +
+			'<td><span class="badge ' + (t.type === 'income' ? 'inc' : 'exp') + '">' + esc(catLabel(t.category)) + '</span>' + allocationBadge + '</td>' +
+			'<td>' + (t.entity === 'personal' ? '<span class="badge entity-personal">Personal</span>' : '<span class="badge entity-company">Business</span>') + '</td>' +
+			'<td class="num muted" style="font-size:12px">' + gstTxt + '</td>' +
+			'<td class="num ' + (t.type === 'income' ? 'amt-in' : 'amt-out') + '">' + (t.type === 'income' ? '+' : '−') + money(t.amount) + '</td>' +
+			'<td>' + sourceBadge(t) + (t.estimated ? ' <span class="badge est">estimate</span>' : '') + '</td>' +
+			'<td style="white-space:nowrap">' +
+			'<button class="verif' + (t.verified ? '' : ' unverified') + '" title="Mark reviewed" onclick="toggleVerify(\'' + t.id + '\')">' + (t.verified ? '✅' : '⬜') + '</button>' +
+			'<button class="icon-btn" title="Edit" onclick="openTxModal(\'' + t.id + '\')">✏️</button>' +
+			'<button class="icon-btn danger" title="Delete" onclick="deleteTx(\'' + t.id + '\')">✕</button>' +
+			'</td></tr>';
+	}).join('') : '<tr class="empty-row"><td colspan="8">No transactions yet — upload documents and let the AI extract them, or add one manually.</td></tr>';
+}
+function sourceBadge(t) {
+	if (t.source === 'ai') return '<span class="badge src-ai">🤖 AI</span>';
+	if (t.source === 'csv') return '<span class="badge src-csv">CSV</span>';
+	if (t.source === 'flat') return '<span class="badge src-flat">📋 Standard</span>';
+	if (t.source === 'cca') return '<span class="badge src-flat">🏗️ CCA</span>';
+	return '<span class="badge src-manual">Manual</span>';
+}
+
+/* ══ Finder renderer ══ */
+function renderFinder() {
+	var iv = el('finder-interview');
+	if (iv) {
+		if (!DB.questions.length) {
+			iv.innerHTML = '<div class="muted">No interview yet. Click "' + esc(el('btn-finder-interview') ? el('btn-finder-interview').textContent : 'Start interview') + '" and answer the AI\'s questions — it will suggest items you may have missed.</div>';
+		} else {
+			iv.innerHTML = DB.questions.map(function (q, i) {
+				return '<div class="question-card">' +
+					'<div class="qc-q">' + (i + 1) + '. ' + esc(q.q) + '</div>' +
+					(q.hint ? '<div class="qc-hint">💭 ' + esc(q.hint) + '</div>' : '') +
+					'<input type="text" class="form-input" data-qid="' + esc(q.id) + '" placeholder="Your answer…" value="' + esc(q.a || '') + '">' +
+					'</div>';
+			}).join('') +
+				'<button class="btn btn-primary" id="btn-finder-submit">💡 Get my suggestions</button>';
+			var sb = el('btn-finder-submit');
+			if (sb) sb.onclick = function () { collectAnswers(); submitAnswers(); };
+		}
+	}
+	var sug = el('finder-suggestions');
+	if (sug) {
+		var pending = DB.suggestions.filter(function (s) { return s.status !== 'dismissed'; });
+		sug.innerHTML = pending.length ? pending.map(function (s) {
+			return '<div class="suggestion-card' + (s.status === 'accepted' ? ' accepted' : '') + '">' +
+				'<div class="sc-name">' + esc(s.name) + '</div>' +
+				'<div class="sc-meta">' +
+				'<span class="badge exp">' + esc(catLabel(s.category)) + '</span>' +
+				'<strong>' + money(s.amount) + '</strong>' +
+				'<span class="badge">' + esc(s.confidence || 'medium') + ' confidence</span>' +
+				(s.status === 'accepted' ? '<span class="badge ok">✓ added</span>' : '') +
+				'</div>' +
+				(s.reason ? '<div class="sc-reason">' + esc(s.reason) + '</div>' : '') +
+				(s.evidenceNeeded ? '<div class="sc-evidence">📄 Evidence to find: ' + esc(s.evidenceNeeded) + '</div>' : '') +
+				(s.status === 'pending'
+					? '<div class="sc-actions"><button class="btn btn-primary btn-sm" onclick="acceptSuggestion(\'' + s.id + '\')">✓ Add to ledger</button><button class="btn btn-ghost btn-sm" onclick="dismissSuggestion(\'' + s.id + '\')">Dismiss</button></div>'
+					: '') +
+				'</div>';
+		}).join('') : '<div class="muted">No suggestions yet. Run the interview or quick scan — the AI compares your profile and ledger against common Canadian credits and deductions.</div>';
+	}
+	var ff = el('finder-flat');
+	if (ff) {
+		var mode = currentMode();
+		var cards = FLAT_DEDUCTIONS.filter(function (f) { return !f.modes || f.modes.indexOf(mode) > -1; });
+		ff.innerHTML = cards.map(function (f) {
+			var rowHtml = f.unit === 'homeShare'
+				? '<div class="fc-row">' +
+					'<input type="number" min="0" step="1" class="form-input" id="flat-amt-' + f.id + '" placeholder="' + esc(f.placeholder) + '">' +
+					'<input type="number" min="1" max="100" step="1" class="form-input" id="flat-pct-' + f.id + '" placeholder="Business use %">' +
+					'<button class="btn btn-primary btn-sm" onclick="addFlatDeduction(\'' + f.id + '\')">+ Add</button>' +
+					'</div>'
+				: '<div class="fc-row">' +
+					'<input type="number" min="0" step="1" class="form-input" id="flat-amt-' + f.id + '" value="' + (f.defaultAmount ? f.defaultAmount : '') + '" placeholder="' + esc(f.placeholder) + '">' +
+					'<button class="btn btn-primary btn-sm" onclick="addFlatDeduction(\'' + f.id + '\')">+ Add</button>' +
+					'</div>';
+			return '<div class="flat-card">' +
+				'<div class="fc-head"><span class="fc-icon">' + f.icon + '</span><span class="fc-name">' + esc(f.name) + '</span></div>' +
+				'<div class="fc-fits">✔ Fits you if: ' + esc(f.fits) + '</div>' +
+				'<div class="fc-treatment">' + esc(f.treatment) + '</div>' +
+				rowHtml + '</div>';
+		}).join('');
+	}
+	renderCcaList();
+}
+
+/* ══ GST / HST renderer ══ */
+function renderGst() {
+	var st = salesTaxConfig();
+	var gst = gstTotals();
+	var card = el('gst-reg-card');
+	if (card) {
+		card.innerHTML = '<div class="card-header"><span class="card-title">🧾 Registration status</span>' +
+			'<button class="btn btn-ghost btn-sm" onclick="navigate(\'settings\')">Edit in Settings</button></div>' +
+			'<div class="card-body">' +
+			'<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:14px">' +
+			'<span><strong>' + st.taxLabel + ':</strong> ' + (DB.profile.gstRegistered === 'yes' ? 'Registered ✓' : 'Not registered') + (DB.profile.gstNumber ? ' · ' + esc(DB.profile.gstNumber) : '') + '</span>' +
+			'<span><strong>Filing:</strong> ' + esc(DB.profile.gstFrequency) + '</span>' +
+			(st.provRate ? '<span><strong>' + esc(st.provName) + ':</strong> ' + (DB.profile.pstRegistered === 'yes' ? 'Registered' : 'Not registered') + '</span>' : '') +
+			'<span class="muted">' + st.taxLabel + ' ' + pctText(st.taxRate) + (st.provRate ? ' · ' + st.provLabel + ' ' + pctText(st.provRate) : '') + ' (' + currentProvince() + ')</span>' +
+			'</div></div>';
+	}
+	var stats = el('gst-stats');
+	if (stats) {
+		stats.innerHTML =
+			statCard('Sales (year)', money(gst.revenue), 'before adjustments', '') +
+			statCard(st.taxLabel + ' collected', money(gst.collected), 'box 103', 'inc') +
+			statCard('Input tax credits', money(gst.itc), 'box 108', 'exp') +
+			statCard('Net ' + st.taxLabel + ' ' + (gst.net >= 0 ? 'payable' : 'refund'), money(Math.abs(gst.net)), gst.net >= 0 ? 'remit to CRA' : 'CRA owes you', 'net') +
+			(st.provRate
+				? statCard(st.provName, money(gst.pstPaid), 'generally not recoverable — expense', '')
+				: statCard(st.provLabel || 'Provincial sales tax', money(0), st.provName, ''));
+	}
+	var mt = el('gst-monthly-tbody');
+	if (mt) {
+		mt.innerHTML = MONTHS_SHORT.map(function (n, i) {
+			var m = gst.monthly[i + 1];
+			return '<tr><td>' + n + ' ' + DB.profile.taxYear + '</td>' +
+				'<td class="num">' + money(m.rev) + '</td>' +
+				'<td class="num">' + money(m.col) + '</td>' +
+				'<td class="num">' + money(m.itc) + '</td>' +
+				'<td class="num" style="font-weight:700">' + money(m.col - m.itc) + '</td></tr>';
+		}).join('');
+	}
+	var pb = el('gst-periods-body');
+	if (pb) {
+		pb.innerHTML = filingPeriods().map(function (p) {
+			var col = 0, itc = 0;
+			for (var m = p[0]; m <= p[1]; m++) { col += gst.monthly[m].col; itc += gst.monthly[m].itc; }
+			return '<tr><td>' + MONTHS_SHORT[p[0] - 1] + ' – ' + MONTHS_SHORT[p[1] - 1] + ' ' + DB.profile.taxYear + '</td>' +
+				'<td class="num">' + money(col) + '</td>' +
+				'<td class="num">' + money(itc) + '</td>' +
+				'<td class="num" style="font-weight:700">' + money(col - itc) + '</td></tr>';
+		}).join('');
+	}
+	var adjD = el('gst-adj-debits');
+	if (adjD && document.activeElement !== adjD) adjD.value = num(DB.gstAdj.debits) || '';
+	var adjC = el('gst-adj-credits');
+	if (adjC && document.activeElement !== adjC) adjC.value = num(DB.gstAdj.credits) || '';
+}
+
+/* ══ Corporate tab ══ */
+function renderCorporateOutputs() {
+	var summary = computeCorporateTaxEstimate();
+	var st = salesTaxConfig();
+	var gst = gstTotals();
+	if (el('corp-tax-sub')) el('corp-tax-sub').textContent = DB.profile.taxYear + ' · ' + summary.provinceName + (summary.estimatedTax.isCcpc ? ' · CCPC' : ' · general corporation');
+	var glance = el('corp-tax-glance');
+	if (glance) {
+		glance.innerHTML =
+			'<div class="tax-tile"><div class="tt-label">Active business income</div><div class="tt-value">' + money(summary.activeIncome) + '</div><div class="tt-sub">from ledger net</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Taxable income</div><div class="tt-value">' + money(summary.taxable) + '</div><div class="tt-sub">active + investment</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">Federal corporate tax</div><div class="tt-value">' + money(summary.federal) + '</div><div class="tt-sub">' + (summary.estimatedTax.sbdEligible ? 'SBD ' + pctText(summary.estimatedTax.federalSbd) + ' on ' + money(summary.estimatedTax.fedSbdIncome) : 'general rate ' + pctText(summary.estimatedTax.federalGeneral)) + '</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">' + esc(summary.provinceName) + ' corporate tax</div><div class="tt-value">' + money(summary.provincial) + '</div><div class="tt-sub">' + (summary.estimatedTax.sbdEligible ? 'SBD ' + pctText(summary.estimatedTax.provSbd) + ' on ' + money(summary.estimatedTax.provSbdIncome) : 'general rate ' + pctText(summary.estimatedTax.provGeneral)) + '</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">Total corporate tax (est.)</div><div class="tt-value">' + money(summary.amount) + '</div><div class="tt-sub">effective rate ' + pctText(summary.effectiveRate) + '</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">After-tax income</div><div class="tt-value">' + money(summary.afterTax) + '</div><div class="tt-sub">available for dividends / retention</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Closing retained earnings</div><div class="tt-value">' + money(summary.closingRetainedEarnings) + '</div><div class="tt-sub">opening + after-tax − dividends</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Balance owing after instalments</div><div class="tt-value">' + money(summary.balanceOwing) + '</div><div class="tt-sub">' + money(summary.instalments) + ' paid</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">' + st.taxLabel + ' net</div><div class="tt-value">' + money(gst.net) + '</div><div class="tt-sub">' + (gst.net >= 0 ? 'payable' : 'refund') + '</div></div>';
+	}
+	var planner = computeOwnerCompPlanner();
+	var tbody = el('planner-tbody');
+	if (tbody) {
+		tbody.innerHTML =
+			'<tr><td><strong>Salary</strong><div class="muted" style="font-size:12px">Gross salary ' + money(planner.salary) + ' + employer ' + planner.planLabel + '</div></td>' +
+			'<td class="num">' + money(0) + '</td>' +
+			'<td class="num">' + money(planner.employeeCpp + planner.employerCpp) + '</td>' +
+			'<td class="num">' + money(planner.salaryPersonalTax) + '</td>' +
+			'<td class="num"><strong>' + money(planner.salaryNetCash) + '</strong></td></tr>' +
+			'<tr><td><strong>Non-eligible dividend</strong><div class="muted" style="font-size:12px">Dividend ' + money(planner.dividend) + ' · grossed-up ' + money(planner.grossedUp) + '</div></td>' +
+			'<td class="num">' + money(planner.corporateTaxOnDividendRoute) + '</td>' +
+			'<td class="num">' + money(0) + '</td>' +
+			'<td class="num">' + money(planner.divPersonalTax) + '</td>' +
+			'<td class="num"><strong>' + money(planner.divNetCash) + '</strong></td></tr>';
+	}
+	var note = el('planner-note');
+	if (note) {
+		var diff = planner.salaryNetCash - planner.divNetCash;
+		note.innerHTML = 'On ' + money(planner.pretax) + ' of pre-tax corporate income, the salary route leaves ' + money(planner.salaryNetCash) + ' and the dividend route leaves ' + money(planner.divNetCash) + ' (' + (diff >= 0 ? 'salary ahead by ' : 'dividend ahead by ') + money(Math.abs(diff)) + '). Assumes a CCPC eligible for the SBD, non-eligible dividends (15% gross-up + dividend tax credits), no other personal income, owner EI-exempt, ' + planner.provinceName + ' ' + planner.taxYearUsed + ' rates. Salary builds RRSP room; dividends avoid payroll administration. Planning estimate only — confirm with an accountant.';
+	}
+}
+function renderCorporate() {
+	var c = DB.corp || {};
+	var setVal = function (id, val) { var n = el(id); if (n && document.activeElement !== n) n.value = val; };
+	setVal('corp-ccpc', c.isCcpc || 'yes');
+	setVal('corp-sbd', c.sbdEligible || 'yes');
+	setVal('corp-limit', c.businessLimit != null ? c.businessLimit : 500000);
+	setVal('corp-investmentIncome', c.investmentIncome ? c.investmentIncome : '');
+	setVal('corp-openingRE', c.openingRetainedEarnings ? c.openingRetainedEarnings : '');
+	setVal('corp-dividendsPaid', c.dividendsPaid ? c.dividendsPaid : '');
+	setVal('corp-instalments', c.instalments ? c.instalments : '');
+	var plannerInput = el('planner-income');
+	if (plannerInput && document.activeElement !== plannerInput) plannerInput.value = DB.planner && DB.planner.income ? DB.planner.income : '';
+	renderCorporateOutputs();
+}
+function saveCorpSettings() {
+	if (isReadOnly) return;
+	DB.corp.isCcpc = el('corp-ccpc') ? el('corp-ccpc').value : 'yes';
+	DB.corp.sbdEligible = el('corp-sbd') ? el('corp-sbd').value : 'yes';
+	DB.corp.businessLimit = Math.max(0, num(el('corp-limit') ? el('corp-limit').value : 500000)) || 500000;
+	DB.corp.investmentIncome = num(el('corp-investmentIncome') ? el('corp-investmentIncome').value : 0);
+	DB.corp.openingRetainedEarnings = num(el('corp-openingRE') ? el('corp-openingRE').value : 0);
+	DB.corp.dividendsPaid = num(el('corp-dividendsPaid') ? el('corp-dividendsPaid').value : 0);
+	DB.corp.instalments = num(el('corp-instalments') ? el('corp-instalments').value : 0);
+	if (!DB.planner) DB.planner = { income: 100000 };
+	DB.planner.income = num(el('planner-income') ? el('planner-income').value : 0);
+	pushActivity('settings', '🏢 Corporate settings saved');
+	persist();
+	renderCorporate();
+	renderDashboard();
+	notify('Corporate settings saved.', 'success');
+}
+
+/* ══ Non-profit tab ══ */
+function renderNonprofitOutputs() {
+	var s = computeNpoSummary();
+	var stats = el('npo-stats');
+	if (stats) {
+		var pctProgram = s.allocationTotal > 0 ? Math.round(s.allocation.program / s.allocationTotal * 100) : 0;
+		stats.innerHTML =
+			statCard('Revenue', money(s.revenue), 'donations + grants + program + other', 'inc') +
+			statCard('Expenses', money(s.expenses), DB.transactions.filter(function (t) { return t.type === 'expense'; }).length + ' expense tx', 'exp') +
+			statCard(s.surplus >= 0 ? 'Surplus' : 'Deficit', money(Math.abs(s.surplus)), 'revenue − expenses', 'net') +
+			statCard('Program share', pctProgram + '%', 'of allocated expenses', '') +
+			statCard('Federal ' + s.taxLabel + ' paid', money(s.federalGstPaid), 'on eligible expenses', '') +
+			statCard('GST/HST rebate (est.)', money(s.rebate), s.orgType === 'charity' ? '50% of federal portion' : 'NPO — not eligible', '');
+	}
+	var rev = el('npo-revenue');
+	if (rev) {
+		var rows = [
+			['Donations received', s.donations], ['Grants & funding', s.grants], ['Program / service revenue', s.programRevenue],
+			['Fundraising revenue', s.fundraisingRevenue], ['Other revenue', s.otherRevenue]
+		];
+		rev.innerHTML = '<div class="table-wrap"><table class="data-table"><tbody>' + rows.map(function (r) {
+			return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + money(r[1]) + '</td></tr>';
+		}).join('') + '<tr><td><strong>Total revenue</strong></td><td class="num"><strong>' + money(s.revenue) + '</strong></td></tr></tbody></table></div>';
+	}
+	var alloc = el('npo-allocation');
+	if (alloc) {
+		var rows2 = [['Program / charitable activities', s.allocation.program], ['Administration & operations', s.allocation.admin], ['Fundraising', s.allocation.fundraising]];
+		alloc.innerHTML = '<div class="table-wrap"><table class="data-table"><tbody>' + rows2.map(function (r) {
+			var pct = s.allocationTotal > 0 ? Math.round(r[1] / s.allocationTotal * 100) : 0;
+			return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + money(r[1]) + '</td><td class="num">' + pct + '%</td></tr>';
+		}).join('') + '<tr><td><strong>Total expenses</strong></td><td class="num"><strong>' + money(s.allocationTotal) + '</strong></td><td class="num">100%</td></tr></tbody></table></div>' +
+			'<p class="muted" style="margin-top:10px;font-size:12.5px">Each expense transaction has an allocation field (defaults by category) that you can edit from the transaction ledger.</p>';
+	}
+	var rebate = el('npo-rebate');
+	if (rebate) {
+		var note = s.orgType === 'charity'
+			? 'Registered charities can claim a 50% rebate of the federal portion of GST/HST paid on eligible purchases (use Form GST66 for the federal part; HST provinces may have a separate rebate form). Keep receipts and confirm eligibility with an accountant.'
+			: s.orgType === 'npo'
+				? 'Non-profit organizations are generally not eligible for the charity GST/HST rebate. If the organization is not registered for GST/HST, it still pays GST/HST on purchases and should record it as an expense.'
+				: 'Informal groups cannot claim the charity GST/HST rebate. Track donations, expenses and allocation for your own records.';
+		rebate.innerHTML = '<div class="tax-glance">' +
+			'<div class="tax-tile"><div class="tt-label">Federal ' + s.taxLabel + ' paid on expenses</div><div class="tt-value">' + money(s.federalGstPaid) + '</div><div class="tt-sub">estimated from ledger</div></div>' +
+			'<div class="tax-tile"><div class="tt-label">Rebate rate</div><div class="tt-value">' + (s.rebateRate ? Math.round(s.rebateRate * 100) + '%' : '0%') + '</div><div class="tt-sub">' + (s.orgType === 'charity' ? 'registered charity' : 'not eligible') + '</div></div>' +
+			'<div class="tax-tile tax"><div class="tt-label">Estimated GST/HST rebate</div><div class="tt-value">' + money(s.rebate) + '</div><div class="tt-sub">planning estimate</div></div>' +
+			'</div><p class="muted" style="margin-top:12px">' + esc(note) + '</p>';
+	}
+}
+function renderNonprofit() {
+	var n = DB.npo || {};
+	if (el('npo-orgType') && document.activeElement !== el('npo-orgType')) el('npo-orgType').value = n.orgType || 'npo';
+	if (el('npo-regNumber') && document.activeElement !== el('npo-regNumber')) el('npo-regNumber').value = n.regNumber || '';
+	renderNonprofitOutputs();
+}
+function saveNpoSettings() {
+	if (isReadOnly) return;
+	DB.npo.orgType = el('npo-orgType') ? el('npo-orgType').value : 'npo';
+	DB.npo.regNumber = el('npo-regNumber') ? el('npo-regNumber').value.trim().slice(0, 40) : '';
+	pushActivity('settings', '🤝 Non-profit settings saved');
+	persist();
+	renderNonprofit();
+	renderDashboard();
+	notify('Non-profit settings saved.', 'success');
+}
+
+/* ══ Settings ══ */
+function renderSettings() {
+	var pr = DB.profile;
+	populateCountrySelect('set-country', pr.country);
+	populateProvinceSelect('set-province', pr.country, pr.province);
+	populateYearSelect('set-taxYear', pr.taxYear);
+	qsa('input[name="set-entityType"]').forEach(function (r) { r.checked = r.value === pr.entityType; });
+	var set = function (id, val) { var n = el(id); if (n && document.activeElement !== n) n.value = val; };
+	set('set-businessName', pr.businessName || '');
+	set('set-gstRegistered', pr.gstRegistered);
+	set('set-gstNumber', pr.gstNumber || '');
+	set('set-gstFrequency', pr.gstFrequency);
+	set('set-pstRegistered', pr.pstRegistered);
+	set('set-industry', pr.industry);
+	set('set-employmentIncome', pr.employmentIncome ? num(pr.employmentIncome) : '');
+	set('set-otherIncome', pr.otherIncome ? num(pr.otherIncome) : '');
+}
+function saveSettings() {
+	if (isReadOnly) return;
+	var countryCode = el('set-country') ? el('set-country').value : 'CA';
+	if (!COUNTRIES[countryCode]) countryCode = 'CA';
+	var country = COUNTRIES[countryCode];
+	var provinceCode = el('set-province') ? el('set-province').value : country.defaultProvince;
+	if (!country.provinces.some(function (p) { return p.code === provinceCode; })) provinceCode = country.defaultProvince;
+	var ty = parseInt(el('set-taxYear') ? el('set-taxYear').value : '', 10);
+	if (!ty || ty < 2015 || ty > 2035) { notify('Enter a valid tax year (e.g. 2026).', 'warning'); return; }
+	var radio = qsa('input[name="set-entityType"]').find(function (r) { return r.checked; });
+	var chosenEntity = radio ? radio.value : currentMode();
+	if (!ENTITY_TYPES[chosenEntity]) chosenEntity = 'soleProp';
+	var oldMode = currentMode();
+	DB.profile.country = countryCode;
+	DB.profile.province = provinceCode;
+	DB.profile.entityType = chosenEntity;
+	DB.profile.taxYear = ty;
+	DB.profile.businessName = el('set-businessName') ? el('set-businessName').value.trim().slice(0, 120) : '';
+	DB.profile.gstRegistered = el('set-gstRegistered') ? el('set-gstRegistered').value : 'no';
+	DB.profile.gstNumber = el('set-gstNumber') ? el('set-gstNumber').value.trim().slice(0, 20) : '';
+	DB.profile.gstFrequency = el('set-gstFrequency') ? el('set-gstFrequency').value : 'annual';
+	DB.profile.pstRegistered = el('set-pstRegistered') ? el('set-pstRegistered').value : 'no';
+	DB.profile.industry = el('set-industry') ? el('set-industry').value : 'other';
+	DB.profile.employmentIncome = el('set-employmentIncome') ? num(el('set-employmentIncome').value) : 0;
+	DB.profile.otherIncome = el('set-otherIncome') ? num(el('set-otherIncome').value) : 0;
+	DB.profile.setupComplete = true;
+	if (oldMode !== chosenEntity) resetChecklistForMode();
+	else ensureChecklist();
+	pushActivity('settings', '⚙ Profile updated (' + ENTITY_TYPES[chosenEntity].short + ', ' + provinceCode + ', ' + ty + ')');
+	persist();
+	updateModeUI();
+	refreshAll();
+	notify('Settings saved.', 'success');
+}
+function saveGstAdj() {
+	if (isReadOnly) return;
+	DB.gstAdj.debits = num(el('gst-adj-debits').value);
+	DB.gstAdj.credits = num(el('gst-adj-credits').value);
+	persist(); refreshAll();
+	notify('GST/HST adjustments saved.', 'success');
+}
+function resetTool() {
+	if (isReadOnly) return;
+	modalConfirm('Reset everything?', 'This permanently deletes ALL documents, transactions, payroll, checklist and chat data for this record. This cannot be undone.', function () {
+		DB = normalizeDB(null);
+		DB.checklist = [];
+		CHAT.messages = [];
+		_activeSessionId = '';
+		_sessions = [];
+		persist();
+		refreshAll();
+		openSetupWizard();
+		notify('Tool reset complete — choose your setup again.', 'info');
+	});
+}
+
+/* ══ Reports ══ */
+function buildPackageHtml() {
+	var mode = currentMode();
+	var info = modeInfo();
+	var t = ledgerTotals();
+	var gst = gstTotals();
+	var summary = primaryTaxSummary();
+	var st = salesTaxConfig();
+	var provName = provinceNameOf(currentProvince());
+	var incCats = byCategory('income');
+	var expCats = byCategory('expense');
+	function catTable(list) {
+		if (!list.length) return '<p style="font-size:12.5px;color:#6b7280">No transactions in this section.</p>';
+		return '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
+			list.map(function (c) {
+				return '<tr><td style="padding:4px 6px;border-bottom:1px solid #e5e7eb">' + esc(c.label) + '</td><td style="text-align:right;padding:4px 6px;border-bottom:1px solid #e5e7eb">' + money(c.amount) + '</td></tr>';
+			}).join('') + '</table>';
+	}
+	function txTable() {
+		var rows = DB.transactions.slice().sort(function (a, b) { return String(b.date) > String(a.date) ? 1 : -1; });
+		if (!rows.length) return '<p style="font-size:12.5px;color:#6b7280">No transactions loaded.</p>';
+		return '<table style="width:100%;border-collapse:collapse;font-size:11px">' +
+			'<tr style="background:#f3f4f6"><th style="text-align:left;padding:4px 6px">Date</th><th style="text-align:left;padding:4px 6px">Description</th><th style="text-align:left;padding:4px 6px">Category</th><th style="text-align:right;padding:4px 6px">' + st.taxLabel + '</th><th style="text-align:right;padding:4px 6px">Amount</th></tr>' +
+			rows.map(function (x) {
+				return '<tr><td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + fmtDate(x.date) + '</td>' +
+					'<td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + esc(x.description) + '</td>' +
+					'<td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + esc(catLabel(x.category)) + '</td>' +
+					'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + (txGst(x) ? money(txGst(x)) : '') + '</td>' +
+					'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + (x.type === 'income' ? '+' : '−') + money(x.amount) + '</td></tr>';
+			}).join('') + '</table>';
+	}
+	function summaryRows() {
+		var rows = [];
+		if (mode === 'corporation') {
+			rows = [
+				['Revenue', money(t.bizInc)], ['Expenses', money(t.bizExp)], ['Net income', money(t.bizNet)],
+				['Corporate tax estimate', money(summary.amount)], ['After-tax income', money(summary.afterTax)],
+				['Closing retained earnings (est.)', money(summary.closingRetainedEarnings)],
+				['' + st.taxLabel + ' collected / ITCs / net', money(gst.collected) + ' / ' + money(gst.itc) + ' / ' + money(gst.net)]
+			];
+		} else if (mode === 'nonprofit') {
+			rows = [
+				['Revenue', money(summary.revenue)], ['— Donations received', money(summary.donations)], ['— Grants & funding', money(summary.grants)],
+				['Expenses', money(summary.expenses)], [summary.surplus >= 0 ? 'Surplus' : 'Deficit', money(summary.surplus)],
+				['Program / admin / fundraising', money(summary.allocation.program) + ' / ' + money(summary.allocation.admin) + ' / ' + money(summary.allocation.fundraising)],
+				['GST/HST rebate estimate', money(summary.rebate)]
+			];
+		} else {
+			rows = [
+				['Business revenue', money(t.bizInc)], ['Employment + other personal income', money(t.personal)],
+				['Expenses', money(t.exp)], ['Net business income', money(t.bizNet)],
+				[st.taxLabel + ' collected / ITCs / net', money(gst.collected) + ' / ' + money(gst.itc) + ' / ' + money(gst.net)],
+				['Personal income tax + ' + (summary.provinceCode === 'QC' ? 'QPP' : 'CPP') + ' (est.)', money(summary.amount + (summary.cpp || 0))]
+			];
+		}
+		return rows.map(function (r) {
+			return '<tr><td style="padding:4px 0">' + esc(r[0]) + '</td><td style="text-align:right;font-weight:700">' + r[1] + '</td></tr>';
+		}).join('');
+	}
+	var checklistHtml = DB.checklist.map(function (c) {
+		return '<li>' + (c.done ? '✅' : '⬜') + ' ' + esc(c.label) + '</li>';
+	}).join('');
+	var docsHtml = DB.docs.map(function (d) {
+		return '<li>' + esc(d.name) + ' — ' + esc(docKindInfo(d.kind).label) + ' — <a href="' + esc(d.url) + '">open source</a></li>';
+	}).join('') || '<li>No documents loaded.</li>';
+	var ccaHtml = (DB.assets || []).length
+		? '<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">Capital assets (CCA estimate)</h2><ul style="font-size:12.5px">' +
+			DB.assets.map(function (a) { return '<li>' + esc(a.description) + ' — ' + money(a.cost) + ' · first-year CCA ' + money(a.ccaAmount) + '</li>'; }).join('') + '</ul>'
+		: '';
+	var payrollHtml = (DB.payroll || []).length
+		? '<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">Payroll summary</h2>' +
+			'<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#f3f4f6"><th style="text-align:left;padding:4px 6px">Employee</th><th style="text-align:right;padding:4px 6px">Gross</th><th style="text-align:right;padding:4px 6px">Tax withheld</th><th style="text-align:right;padding:4px 6px">CPP/QPP</th><th style="text-align:right;padding:4px 6px">EI</th></tr>' +
+			DB.payroll.map(function (p) { return '<tr><td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + esc(p.employee) + '</td><td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(p.gross) + '</td><td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(p.taxWithheld) + '</td><td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(num(p.cppEmployee) + num(p.cppEmployer)) + '</td><td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(num(p.eiEmployee) + num(p.eiEmployer)) + '</td></tr>'; }).join('') + '</table>'
+		: '';
+	var subtitle = (DB.profile.businessName || 'Taxpayer') + ' · Canada · ' + provName + ' · ' + info.label + (info.hasGst ? ' · ' + st.taxLabel + ' ' + (DB.profile.gstRegistered === 'yes' ? 'registered' : 'not registered') : '');
+	return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111827;max-width:820px;margin:0 auto;padding:28px">' +
+		'<h1 style="font-size:24px;margin:0 0 4px">🍁 Tax Preparation Package — ' + esc(DB.profile.taxYear) + '</h1>' +
+		'<div style="color:#6b7280;font-size:13px;margin-bottom:20px">' + esc(subtitle) + '</div>' +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px">Summary</h2>' +
+		'<table style="width:100%;font-size:13px;margin-bottom:18px">' + summaryRows() + '</table>' +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px">Income by category</h2>' + catTable(incCats) +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">Expenses by category</h2>' + catTable(expCats) +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">Transaction ledger</h2>' + txTable() +
+		ccaHtml + payrollHtml +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">' + esc(st.taxLabel) + ' summary</h2>' +
+		'<p style="font-size:12.5px">' + esc(st.taxLabel) + ' collected (box 103): <strong>' + money(gst.collected) + '</strong> · ITCs (box 108): <strong>' + money(gst.itc) + '</strong> · Net (box 109): <strong>' + money(gst.net) + '</strong>' + (st.provRate ? ' · ' + esc(st.provName) + ' paid: <strong>' + money(gst.pstPaid) + '</strong>' : '') + '</p>' +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">Document register</h2><ul style="font-size:12.5px">' + docsHtml + '</ul>' +
+		'<h2 style="font-size:16px;border-bottom:2px solid #0f766e;padding-bottom:4px;margin-top:18px">Checklist &amp; open items</h2><ul style="font-size:12.5px">' + checklistHtml + '</ul>' +
+		'<p style="color:#9ca3af;font-size:11px;margin-top:24px;border-top:1px solid #e5e7eb;padding-top:10px">Prepared with Tax Preparation (AI-assisted) on ' + new Date().toLocaleDateString('en-CA') + '. Figures are derived from loaded documents and AI classification — review against source documents and confirm with an accountant before filing with the CRA. Tax estimates are planning aids only.</p>' +
+		'</div>';
+}
+function buildGstHtml() {
+	var gst = gstTotals();
+	var st = salesTaxConfig();
+	var provName = provinceNameOf(currentProvince());
+	return '<div style="font-family:Arial,Helvetica,sans-serif;color:#111827;max-width:820px;margin:0 auto;padding:28px">' +
+		'<h1 style="font-size:22px;margin:0 0 4px">🧾 ' + esc(st.taxLabel) + ' Summary — ' + esc(DB.profile.taxYear) + '</h1>' +
+		'<div style="color:#6b7280;font-size:13px;margin-bottom:18px">' + esc(DB.profile.businessName || 'Taxpayer') + ' · ' + esc(provName) + ' · ' + esc(st.taxLabel) + ' ' + pctText(st.taxRate) + (st.provRate ? ' + ' + esc(st.provLabel) + ' ' + pctText(st.provRate) : '') + ' · Filing: ' + esc(DB.profile.gstFrequency) + '</div>' +
+		'<table style="width:100%;font-size:13px;margin-bottom:18px">' +
+		'<tr><td style="padding:5px 0">' + esc(st.taxLabel) + ' collected on sales (box 103)</td><td style="text-align:right;font-weight:700">' + money(gst.collected) + '</td></tr>' +
+		'<tr><td style="padding:5px 0">Input tax credits (box 108)</td><td style="text-align:right;font-weight:700">' + money(gst.itc) + '</td></tr>' +
+		'<tr><td style="padding:5px 0">Other adjustments (box 104/107)</td><td style="text-align:right;font-weight:700">' + money(num(DB.gstAdj.debits) - num(DB.gstAdj.credits)) + '</td></tr>' +
+		'<tr style="font-size:15px"><td style="padding:8px 0;border-top:2px solid #111827"><strong>Net ' + esc(st.taxLabel) + ' (box 109)</strong></td><td style="text-align:right;font-weight:800;border-top:2px solid #111827">' + money(gst.net) + (gst.net >= 0 ? ' payable' : ' refund') + '</td></tr>' +
+		'</table>' +
+		'<h2 style="font-size:15px">Monthly detail</h2>' +
+		'<table style="width:100%;border-collapse:collapse;font-size:12px">' +
+		'<tr style="background:#f3f4f6"><th style="text-align:left;padding:4px 6px">Month</th><th style="text-align:right;padding:4px 6px">Collected</th><th style="text-align:right;padding:4px 6px">ITCs</th><th style="text-align:right;padding:4px 6px">Net</th></tr>' +
+		MONTHS_SHORT.map(function (n, i) {
+			var m = gst.monthly[i + 1];
+			return '<tr><td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + n + '</td>' +
+				'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(m.col) + '</td>' +
+				'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(m.itc) + '</td>' +
+				'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + money(m.col - m.itc) + '</td></tr>';
+		}).join('') + '</table>' +
+		(st.provRate ? '<p style="color:#6b7280;font-size:12px;margin-top:20px">' + esc(st.provName) + ' paid on purchases (' + money(gst.pstPaid) + ') is generally not recoverable for most businesses — record it as an expense. Verify with an accountant.</p>' : '') +
+		'</div>';
+}
+function exportPdf(html, filename) {
+	tool.requestExportPdf({ html: html, filename: filename }, function (err, file) {
+		if (err) { notify('Export failed: ' + err, 'error'); return; }
+		notify('Export ready: ' + file.name, 'success');
+		tool.openUrl(file.url);
+	});
+}
+function exportPackage() { exportPdf(buildPackageHtml(), 'tax-preparation-package-' + DB.profile.taxYear); }
+function exportGst() { exportPdf(buildGstHtml(), 'gst-hst-summary-' + DB.profile.taxYear); }
+
+/* ══ Modal ══ */
+function openModal(html) {
+	var ov = el('modal-overlay');
+	var box = el('modal-box');
+	if (!ov || !box) return;
+	box.innerHTML = html;
+	ov.style.display = 'flex';
+}
+function closeModal() {
+	var ov = el('modal-overlay');
+	if (ov) ov.style.display = 'none';
+}
+function modalConfirm(title, message, onYes) {
+	openModal('<div class="modal-title">' + esc(title) + '</div>' +
+		'<p class="muted">' + esc(message) + '</p>' +
+		'<div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>' +
+		'<button class="btn btn-danger-ghost" id="m-yes">Yes, continue</button></div>');
+	var b = el('m-yes');
+	if (b) b.onclick = function () { closeModal(); onYes(); };
+}
+
+/* ══ Navigation / theme / readonly ══ */
+function navigate(page) {
+	var sec = el('sec-' + page);
+	if (!sec) page = 'dashboard';
+	if (sec && sec.classList.contains('mode-hidden')) page = 'dashboard';
+	if (el('sec-' + page)) {
+		qsa('.nav-item').forEach(function (n) { n.classList.toggle('active', n.getAttribute('data-page') === page); });
+		qsa('.section').forEach(function (s) { s.classList.remove('active'); });
+		el('sec-' + page).classList.add('active');
+		_currentPage = page;
+	}
+	try { tool.resize(); } catch (e) {}
+}
+function applyTheme(t) {
+	document.documentElement.setAttribute('data-theme', t);
+	var i = el('theme-icon');
+	if (i) i.textContent = t === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+	DB._theme = DB._theme === 'dark' ? 'light' : 'dark';
+	applyTheme(DB._theme);
+	persist();
+}
+function lockUI(ro) {
+	isReadOnly = !!ro;
+	document.body.classList.toggle('is-ro', isReadOnly);
+}
+
+/* ══ Refresh all ══ */
+function refreshAll() {
+	renderTopbar();
+	updateModeUI();
+	renderDashboard();
+	renderDocuments();
+	renderTransactions();
+	renderFinder();
+	renderPayroll();
+	renderCorporate();
+	renderNonprofit();
+	renderGst();
+	renderSaver();
+	renderSettings();
+	renderChatMessages();
+	renderSessionList();
+	updateNavBadges();
+	applyTheme(DB._theme || 'light');
+}
+
+/* ══ Event binding ══ */
+function bindEvents() {
+	qsa('.nav-item').forEach(function (n) {
+		n.onclick = function () { navigate(this.getAttribute('data-page')); };
+	});
+	el('theme-toggle').onclick = toggleTheme;
+	var genericUploadButton = el('btn-upload-docs2');
+	if (genericUploadButton) genericUploadButton.onclick = function (e) { if (e) e.stopPropagation(); openUploadDocModal(_docsTab); };
+	var dropzoneElement = el('doc-dropzone');
+	if (dropzoneElement) dropzoneElement.onclick = function () { openUploadDocModal(_docsTab); };
+	var tabUploadButton = el('btn-upload-tab');
+	if (tabUploadButton) tabUploadButton.onclick = function () { openUploadDocModal(_docsTab); };
+	qsa('.docs-tab').forEach(function (tab) {
+		tab.onclick = function () { _docsTab = normalizeDocKind(this.getAttribute('data-kind')); renderDocuments(); };
+	});
+	el('btn-analyze-all').onclick = analyzeAll;
+	el('btn-add-tx').onclick = function () { openTxModal(null); };
+	el('tx-type-filter').onchange = function () { renderTransactions(); };
+	el('tx-cat-filter').onchange = function () { renderTransactions(); };
+	if (el('tx-entity-filter')) el('tx-entity-filter').onchange = function () { renderTransactions(); };
+	el('tx-search').oninput = function () { renderTransactions(); };
+	el('btn-reclassify-ai').onclick = reclassifyAI;
+	el('btn-finder-interview').onclick = startInterview;
+	el('btn-finder-scan').onclick = quickScan;
+	if (el('btn-add-cca')) el('btn-add-cca').onclick = addCcaAsset;
+	el('btn-save-gst-adj').onclick = saveGstAdj;
+	el('btn-saver-ai').onclick = askSaverAI;
+	el('btn-save-settings').onclick = saveSettings;
+	if (el('btn-open-setup')) el('btn-open-setup').onclick = openSetupWizard;
+	el('btn-reset-tool').onclick = resetTool;
+	el('btn-export-package').onclick = exportPackage;
+	el('btn-export-gst').onclick = exportGst;
+	el('btn-new-chat').onclick = newChat;
+	el('chat-send').onclick = function () { sendChat(el('chat-input').value); };
+	el('chat-input').addEventListener('keydown', function (e) {
+		if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(el('chat-input').value); }
+	});
+	el('chat-input').addEventListener('input', function () {
+		this.style.height = 'auto';
+		this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+	});
+	qsa('#chat-quick-chips .chip').forEach(function (c) {
+		c.onclick = function () { sendChat(this.getAttribute('data-q')); };
+	});
+	qsa('[data-nav]').forEach(function (b) {
+		b.onclick = function () { navigate(this.getAttribute('data-nav')); };
+	});
+	// Setup wizard
+	if (el('btn-setup-start')) el('btn-setup-start').onclick = completeSetup;
+	if (el('setup-country')) el('setup-country').onchange = function () {
+		populateProvinceSelect('setup-province', this.value, null);
+	};
+	if (el('setup-province')) el('setup-province').onchange = function () {
+		// keep selection; no recalculation needed until save
+	};
+	// Settings selects
+	if (el('set-country')) el('set-country').onchange = function () {
+		populateProvinceSelect('set-province', this.value, null);
+		if (el('set-pstRegistered')) el('set-pstRegistered').value = 'no';
+	};
+	// New mode tabs
+	if (el('btn-save-corp')) el('btn-save-corp').onclick = saveCorpSettings;
+	if (el('planner-income')) el('planner-income').onchange = function () {
+		if (!DB.planner) DB.planner = { income: 0 };
+		DB.planner.income = num(this.value);
+		persist();
+		renderCorporateOutputs();
+		renderDashboard();
+	};
+	if (el('btn-pay-estimate')) el('btn-pay-estimate').onclick = estimatePayrollFromInputs;
+	if (el('btn-add-payroll')) el('btn-add-payroll').onclick = addPayrollRecord;
+	if (el('btn-save-npo')) el('btn-save-npo').onclick = saveNpoSettings;
+	if (el('npo-orgType')) el('npo-orgType').onchange = function () {
+		DB.npo.orgType = this.value;
+		persist();
+		renderNonprofitOutputs();
+		renderDashboard();
+	};
+	el('modal-overlay').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+}
+
+/* ══ Boot ══ */
+tool.onReady(function (val) {
+	DB = normalizeDB(val);
+	ensureChecklist();
+	CHAT.messages = DB.chatMessages || [];
+	_activeSessionId = DB.activeSessionId || '';
+
+	tool.declareOutput({
+		type: 'object',
+		description: 'Tax Preparation — Canadian personal, sole proprietor, corporate and non-profit profile, documents, ledger, assets, payroll, GST and AI suggestions',
+		properties: {
+			profile: { type: 'object' },
+			corp: { type: 'object' },
+			npo: { type: 'object' },
+			planner: { type: 'object' },
+			docs: { type: 'array' },
+			transactions: { type: 'array' },
+			assets: { type: 'array' },
+			payroll: { type: 'array' },
+			checklist: { type: 'array' },
+			suggestions: { type: 'array' }
+		}
+	});
+	tool.declareParams([
+		{ name: 'allowAi', label: 'Enable AI Prompt Relay', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Required for document analysis, expense/credit finder and the tax assistant chat.' },
+		{ name: 'allowUpload', label: 'Enable File Upload', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Required to load invoices, receipts and bank statements.' },
+		{ name: 'allowFileContent', label: 'Enable File Content Extraction', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Extracts text from PDF/DOCX/XLSX/CSV files for AI analysis.' },
+		{ name: 'allowObjectCRUD', label: 'Enable CMS Object CRUD', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Stores AI chat history in ai-chat-sessions-uniconbaseapps. Also add that type to allowedObjectTypes (role editor, scope instance).' },
+		{ name: 'allowExportPdf', label: 'Enable PDF Export', type: 'toggle', default: 'yes', severity: 'goodToHave', hint: 'Enables the Tax Preparation Package and GST/HST summary PDF export.' },
+		{ name: 'taxYear', label: 'Default Tax Year', type: 'text', default: '2026', severity: 'optional', hint: 'Default tax year for the setup wizard. Rate tables: 2025 and 2026.' },
+		{ name: 'docstab', label: 'Initial Documents Tab', type: 'text', default: '', severity: 'optional', hint: 'Optional document kind id to open on load (bank-statement, invoice-paid, invoice-sent, receipt, t4, donation-receipt, payroll, other).' }
+	]);
+
+	var missing = [];
+	if (tool.param('allowAi', '') !== 'yes') missing.push({ name: 'allowAi', label: 'Enable AI Prompt Relay', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Set to "yes" to enable AI document analysis and chat.', reason: 'Document analysis, finder and chat all need tool.requestAI.' });
+	if (tool.param('allowUpload', '') !== 'yes') missing.push({ name: 'allowUpload', label: 'Enable File Upload', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Set to "yes" to let users load invoices and statements.', reason: 'Cannot load invoices, receipts or bank statements without uploads.' });
+	if (tool.param('allowFileContent', '') !== 'yes') missing.push({ name: 'allowFileContent', label: 'Enable File Content Extraction', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Set to "yes" to extract text from uploaded files.', reason: 'The AI needs extracted file text to find income and expenses.' });
+	if (tool.param('allowObjectCRUD', '') !== 'yes') missing.push({ name: 'allowObjectCRUD', label: 'Enable CMS Object CRUD', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Set to "yes" and add ai-chat-sessions-uniconbaseapps (editor, instance) to allowedObjectTypes.', reason: 'AI chat history is stored in ai-chat-sessions-uniconbaseapps.' });
+	if (missing.length) {
+		tool.reportMissingParams(missing, 'This tax tool needs AI, upload and storage capabilities configured before it can analyze documents and keep chat history.');
+	}
+
+	var docTabParam = tool.param('docstab', '');
+	if (docTabParam) _docsTab = normalizeDocKind(docTabParam);
+	refreshAll();
+	lockUI(tool.isReadOnly());
+	bindEvents();
+	resolveInstanceId();
+
+	loadSessions(function (sessions) {
+		var active = sessions.find(function (s) { return s.id === DB.activeSessionId; });
+		if (active) {
+			_activeSessionId = active.id;
+			var dcb = ((active.productData || {}).data_categoriesBased || {});
+			CHAT.messages = dcb.messages || [];
+			DB.chatMessages = CHAT.messages;
+		} else if (DB.chatMessages && DB.chatMessages.length) {
+			var legacy = DB.chatMessages.slice();
+			DB.chatMessages = [];
+			persist();
+			createSession(function (session) {
+				if (!session) { CHAT.messages = legacy; DB.chatMessages = legacy; persist(); renderChatMessages(); return; }
+				_activeSessionId = session.id;
+				DB.activeSessionId = session.id;
+				CHAT.messages = legacy;
+				saveCurrentSession();
+				autoTitleSession();
+				persist();
+				renderSessionList();
+				renderChatMessages();
+			});
+		} else if (!DB.activeSessionId && !CHAT.messages.length) {
+			_activeSessionId = '';
+		}
+		renderSessionList();
+		renderChatMessages();
+	});
+
+	try { tool.reportValid(true); } catch (e) {}
+	if (!DB.activity.length) pushActivity('setup', '👋 Welcome! Pick your country, province and filing type to begin.');
+	if (!DB.profile.setupComplete) openSetupWizard();
+	else closeSetupWizard();
+	persist();
+});
+
+tool.onValueChange(function (v) {
+	var snap = JSON.stringify(v || null);
+	if (snap !== _lastRendered) {
+		_lastRendered = snap;
+		var wasSetupOpen = _setupWizardOpen;
+		DB = normalizeDB(v);
+		ensureChecklist();
+		if (DB.profile.setupComplete) {
+			closeSetupWizard();
+			refreshAll();
+			if (wasSetupOpen) navigate('dashboard');
+		} else {
+			refreshAll();
+			openSetupWizard();
+		}
+	}
+});
+tool.onReadonlyChange(function (ro) { lockUI(ro); });
+tool.onUserChange(function () { renderTopbar(); });

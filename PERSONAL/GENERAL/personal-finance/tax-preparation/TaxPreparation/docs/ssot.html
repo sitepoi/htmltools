@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tax Preparation - Technical Source of Truth</title>
+  <!--
+  ────────────────────────────────────────────────────────────────────────────
+  SSOT TOOL TEMPLATE - _docs/templates/_ssot-template.html
+
+  HOW TO USE THIS TEMPLATE
+  1. This template is copied into every tool folder as docs/ssot.html by
+     scripts/init-docs.js - never create a tool SSOT by hand.
+  2. Replace every [PLACEHOLDER] in the document.
+  3. Pick a UNIQUE decision ID prefix for this tool (e.g. D-AICPB, D-RTM).
+     Every decision row uses <prefix>-NN in order (01, 02, ...).
+  4. Remove all TEMPLATE comments (like this one) before the first publish.
+  5. Bump "Document version" on EVERY update, with "Last updated" date.
+  6. Never inline styles or scripts - the design lives in
+     _docs/assets/ssot.css and the shared behavior in _docs/assets/ssot.js,
+     linked below through ../../../../../../_docs/assets/.
+  7. Task management (section 15): group tasks into RELEASE GROUPS. A group
+     marked ONE PUSH must ship in a single push and must never be split; a
+     RELATED group must not be broken across releases either. Each task
+     shows its main name collapsed and full details on click; the done
+     checkbox is remembered by the browser per document.
+  8. The right task panel (always visible on wide screens) is generated from
+     section 15 - never write tasks twice. Edit the board in section 15 and
+     the panel, progress bars, and sidebar counter follow automatically.
+  9. Task statuses: give a task `data-task-status` - `not-started` (default),
+     `in-progress`, or `ignored` (excluded from the statistics). Ticking the
+     done checkbox switches the task to done; unticking returns it to the
+     previous status. Browser ticks stay in that browser only. PERMANENT
+     DONE is written into the file: set `data-task-status="done"` on the
+     task div (or `checked` on its checkbox) - `npm run rel` writes this
+     automatically for every pushed group.
+ 10. Ideas (section 16): future ideas are discussed there before they become
+     work. An agreed idea moves to the task list (section 15); a rejected one
+     is marked `data-idea-status="ignored"` with the reason in its details.
+     Done / waiting / ignored statistics update automatically.
+ 11. Push gate (section 18): every risk or side effect of a NOT-yet-pushed
+     change is written in the risk register and linked to its release group
+     (`data-group`). Before every push, re-evaluate every OPEN risk of the
+     groups being pushed: solve them one by one (tick the checkbox), or mark
+     the risk Accepted (`data-risk-status="accepted"`) with a reason and the
+     date, and update the `Last re-evaluation` line. Risk levels:
+     `critical` (mandatory - blocks every push until solved), `high` (blocks
+     unless accepted), `medium` (warns), `low` (nice-to-have, reported only).
+     A group shows PUSH READY in the task panel only when its tasks are done
+     AND it has no open risks.
+ 12. Push provenance: when running `npm run rel`, set
+     RELEASE_SSOT_GROUPS=all (or a comma-separated list of group keys) - every
+     task in the shipped groups is stamped with the version, commit and
+     date-time of that push, and the groups move to "pushed".
+ 13. Satellite documents: docs/webpage.html, docs/help.html,
+     docs/presentation.html, docs/social.html are GENERATED from this file +
+     the code by scripts/generate-docs.js (run by npm run rel). They are
+     satellites - when they disagree with this SSOT, this SSOT wins.
+     docs/updates.html is maintained automatically by npm run rel.
+
+  GOVERNANCE RULES (apply to every tool SSOT in this repo)
+  - A tool SSOT is the REAL single source of truth for one tool (app,
+    listing, or reporting). There is exactly one SSOT per tool folder.
+  - No tool code change is made without updating the related document in
+    the SAME change. A decision that is not in section 11 did not happen.
+  - The decision register is APPEND-ONLY. Never delete rows; reverse a
+    decision by marking it "Reversed (date)" with a reason.
+  - When the code and the document disagree, the document is updated first to
+    capture the final decision, then the code follows. Never silently leave
+    them divergent.
+  - Names must be self-explanatory. No cryptic abbreviations; acronyms are
+    always expanded next to their use.
+  - Keep the table structure of section 11 (ID, Date, Decision, Rationale,
+    Status) - the automated change-documentation reads these rows.
+  ────────────────────────────────────────────────────────────────────────────
+  -->
+  <!-- Optional: nicer webfont (Inter) when online; falls back to the system
+       font stack in ssot.css when offline. Remove this line to stay fully offline. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+  <script src="../../../../../../_docs/assets/ssot.js" defer="defer"></script>
+</head>
+<body>
+
+  <!-- ── Table of contents - a CLOSED drawer opened with the ☰ button ── -->
+  <div id="sidebar-overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebar-close" class="sidebar-close" aria-label="Close table of contents">&#10005;</button>
+      <div class="sidebar-doc-name">SSOT - single source of truth</div>
+      <div class="sidebar-doc-title">Tax Preparation</div>
+    </div>
+    <nav id="sidebar-toc" aria-label="Table of contents"></nav>
+    <div class="sidebar-footer">
+      <span>v0.5</span>
+      <span id="sidebar-progress"></span>
+    </div>
+  </aside>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open table of contents">&#9776;</button>
+
+  <!-- ── Task list - ALWAYS visible on the right on wide screens; on narrow
+       screens it becomes a drawer opened with the Tasks button. The list is
+       generated by ssot.js from section 15 - edit tasks ONLY in section 15. ── -->
+  <aside id="task-panel">
+    <header class="task-panel-header">
+      <span class="task-panel-title">Task list</span>
+      <button id="task-panel-show-all" class="task-panel-show-all">Show all groups</button>
+      <span class="task-panel-header-right">
+        <span id="task-panel-risk-count" class="task-panel-risk-count" title="Open risks - click to open the risk register"></span>
+        <span id="task-panel-progress" class="task-panel-progress">0/0</span>
+      </span>
+    </header>
+    <div class="task-panel-progress-bar"><div id="task-panel-progress-fill"></div></div>
+    <div id="task-panel-groups"></div>
+    <div class="task-panel-footer">Progress is saved in this browser. Click a task to jump to its details.</div>
+  </aside>
+  <button id="task-panel-toggle" class="task-panel-toggle" aria-label="Open task list">Tasks</button>
+
+  <div id="content">
+
+  <nav id="tab-bar">
+    <button class="tab-button active" data-tab="document">Document</button>
+    <button class="tab-button" data-tab="tasks">Tasks</button>
+    <button class="tab-button" data-tab="push">Push</button>
+    <button class="tab-button" data-tab="risks">Risks</button>
+  </nav>
+
+  <div id="view-document" class="view">
+  <h1>Tax Preparation</h1>
+  <p class="meta">
+    SINGLE SOURCE OF TRUTH for every decision about Tax Preparation -
+    the unified Canadian tax preparation workbench covering personal (T1),
+    sole proprietor (T1 + T2125), corporation (T2 planning estimate) and
+    non-profit (T1044 / T3010 checklist) files across all 13 provinces and
+    territories for tax years 2025 and 2026. It keeps the shared document
+    pipeline (kind tabs, upload popups with bank/period metadata, AI and CSV
+    extraction), the transaction ledger as the single source of every
+    computed number, the setup wizard (country, province or territory,
+    filing type, tax year), mode-tailored navigation and forms, the
+    dashboard glance card, the Tax Saver simulator, GST/HST/PST/RST/QST
+    summaries, corporate tax and salary-versus-dividend planning, payroll
+    remittances, non-profit allocation and charity rebate estimates, and the
+    Preparer Package. The folder and app files are named TaxPreparation;
+    the user-facing name is Tax Preparation.
+    Every decision made for this tool is logged in section 11 and this
+    document is updated in the same change as the code. When this document
+    or the code disagree, this document is the tiebreaker - it is updated
+    to capture the final decision, never silently left divergent.
+  </p>
+  <table>
+    <tr><th>Document version</th><td>0.8</td></tr>
+    <tr><th>Last updated</th><td>2026-12-16</td></tr>
+    <!-- TEMPLATE: pick one class - status-active (work in progress),
+         status-implemented (shipped), status-proposal (plan not approved). -->
+    <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
+    <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (folder TaxPreparation; display name Tax Preparation).</td></tr>
+    <tr><th>Primary code areas</th><td><code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/test-harness.html</code></td></tr>
+    <tr><th>Explicitly out of scope</th><td>The CRA filing or e-file itself, full tax-law edge cases beyond planning estimates, non-Canadian country packs (the country structure is ready but only Canada is implemented), and CMS platform behavior outside this tool.</td></tr>
+    <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel)</td></tr>
+  </table>
+
+  <!-- ── At-a-glance summary (auto-filled by ssot.js) ── -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-decisions">0</div>
+      <div class="summary-label">Decisions logged</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-tasks">0/0</div>
+      <div class="summary-label">Tasks done <span id="kpi-tasks-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-ideas">0/0</div>
+      <div class="summary-label">Ideas done <span id="kpi-ideas-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-status">-</div>
+      <div class="summary-label">Document status</div>
+    </div>
+  </div>
+
+    <h2 id="sec-purpose">1. Purpose and governance</h2>
+  <p>This document defines one tool and one set of invariants around
+  Tax Preparation - the unified Canadian tax preparation workbench that
+  covers personal (T1), sole proprietor (T1 + T2125), corporation (T2
+  planning estimate) and non-profit (T1044 / T3010 checklist) files across
+  all 13 provinces and territories, and prepares tax, sales-tax, corporate,
+  payroll and non-profit summaries from one shared ledger. It is the
+  <strong>single source of truth for every decision we make</strong> about
+  this tool, now and in the future. No decision is considered made until it
+  is written here. Rules of use:</p>
+  <ul>
+    <li><strong>Every decision is logged here.</strong> Before or together
+    with any change to this tool, the decision is added to section 11 with
+    a date, and the affected section is updated in the same change.</li>
+    <li><strong>The register is append-only.</strong> Decision rows are never
+    deleted. A reversed decision is marked "Reversed (date)" with a reason -
+    the original row stays for history.</li>
+    <li><strong>This document wins ties.</strong> If this document or the
+    code disagree, the discrepancy is resolved in this document first (with a
+    dated decision), then applied to the code - never the other way around,
+    and never silently left divergent.</li>
+    <li><strong>Check before changing.</strong> Before changing any behavior
+    covered here, read the relevant section and the register; after the
+    change, update this document in the same change as the code.</li>
+    <li><strong>One core, many modes.</strong> Every filing mode (personal,
+    sole proprietor, corporation, non-profit) shares the same ledger,
+    document pipeline and tax-data core. A mode only changes which UI,
+    categories, document kinds, checklist and summaries are shown - never
+    the arithmetic rules and never a fork of the storage model.</li>
+    <li><strong>Names must be self-explanatory.</strong> Every variable,
+    function, and code snippet in any update uses understandable names. No
+    cryptic abbreviations. Short names are allowed only for loop indexes and
+    universally known abbreviations (id, url, api).</li>
+    <li><strong>Acronyms are always expanded</strong> next to every use - in
+    prose, tables, and headings. Literal identifiers stay as they are.</li>
+  </ul>
+  <p class="ok"><strong>Core guarantees.</strong> (1) A document uploaded
+  under one kind tab keeps that kind, its bank/period/vendor metadata and
+  its income/expense direction for its whole life; legacy documents migrate
+  automatically. (2) Every number shown anywhere in the tool - dashboard,
+  GST/HST, tax estimate, corporate, payroll, non-profit, reports - is
+  computed from the transaction ledger and the active mode profile and
+  nothing else. (3) All tax figures are planning estimates and are always
+  labelled as such; final filing numbers are the accountant's call. (4) The
+  setup wizard collects country, province or territory, filing type and tax
+  year, and the UI adapts to that selection; changing the selection in
+  Settings re-renders the tool without losing ledger data. (5) Countries
+  are added as rule packs; Canada is the only country pack for now and the
+  folder and app files are named TaxPreparation.</p>
+
+<h2 id="sec-files">2. Related files</h2>
+  <p>Every file involved in this tool: what it is for, and exactly which
+  parts of it belong to this tool (write "whole file" when everything
+  applies). Links open the file in VS Code. Keep this block in sync with the
+  <code>Primary code areas</code> row above.</p>
+  <table>
+    <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
+    <!-- TEMPLATE: one row per file. Link format:
+         vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/[path]  (append
+         #L123 to jump to a specific line). -->
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/PERSONAL/GENERAL/personal-finance/tax-preparation/TaxPreparation/app/TaxPreparation.html"><code>app/TaxPreparation.html</code></a></td>
+      <td>Body markup only: setup wizard, mode-aware sidebar nav, page sections (dashboard, documents, transactions, finder, GST/HST, tax saver, corporate, payroll, non-profit, assistant, reports, settings), modals.</td>
+      <td>Whole file</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/PERSONAL/GENERAL/personal-finance/tax-preparation/TaxPreparation/app/TaxPreparation.css"><code>app/TaxPreparation.css</code></a></td>
+      <td>All styling: theme variables, setup wizard, mode visibility, cards, tables, tabs, saver tiles, corporate and payroll panels, chat, modals, responsive rules for 900px and 640px.</td>
+      <td>Whole file</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/PERSONAL/GENERAL/personal-finance/tax-preparation/TaxPreparation/app/TaxPreparation.js"><code>app/TaxPreparation.js</code></a></td>
+      <td>All logic: country and entity-mode configuration, 2025/2026 federal + 13-jurisdiction tax engine (CPP/QPP/EI, corporate, sales tax), DOC_KINDS + tabs + upload popups, CSV parsing, AI extraction and classification, ledger math, GST/HST/PST summaries, tax estimate, Tax Saver simulator, corporate tax and owner-compensation planner, payroll tracker, non-profit summary and charity rebate, chat sessions, reports, setup wizard.</td>
+      <td>Whole file</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/PERSONAL/GENERAL/personal-finance/tax-preparation/TaxPreparation/app/test-harness.html"><code>app/test-harness.html</code></a></td>
+      <td>Standalone test page: inline tool markup, mock window.tool SDK (AI, uploads, file content, chat-session CRUD), sample datasets for ?sample=1 (sole prop), ?sample=personal, ?sample=corp and ?sample=npo, plus ?page= / ?bare=1 QA params.</td>
+      <td>Whole file</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
+  <p>The starting picture of this tool: what is <strong>already
+  developed, shipped and in effect right now</strong>, before any new work.
+  This section is the factual baseline - when a planned change (sections
+  5-8) ships, its result moves here, and the release log (section 19) keeps
+  the full history. Planned work never appears in this table - planned work
+  belongs in the task list (section 15) and the ideas backlog (section 16).</p>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Where it lives</th><th>In effect since</th><th>Known from</th></tr>
+    <!-- TEMPLATE: one row per capability that is ALREADY developed and in
+         effect today. "Where it lives" = the code path or file that
+         implements it. "In effect since" = the version or date it shipped.
+         "Known from" = the evidence - decision ID (section 11), release-log
+         row (section 19), or code verified on a date. When a capability
+         ships, move its finished task here from section 15. -->
+    <tr>
+      <td>C-01</td>
+      <td>Documents page organized as eight kind tabs (bank statements, invoices paid, invoices sent, receipts, tax slips, donation receipts, payroll records, other), filtered by the active filing mode. Each tab has its own count, guidance and add popup; the list shows a Date/Period column from the document metadata.</td>
+      <td><code>app/TaxPreparation.js</code> (DOC_KINDS, _docsTab, renderDocuments, openUploadDocModal), <code>app/TaxPreparation.html</code> (docs-tabs)</td>
+      <td>v0.1.6 (2026-09-28)</td>
+      <td>D-PTP-06</td>
+    </tr>
+    <tr>
+      <td>C-02</td>
+      <td>Kind-aware and mode-aware AI extraction prompt: the analysis prompt states the document kind, filing mode, province, currency and metadata (bank, account, month/year) so extracted transactions get the right direction and categories.</td>
+      <td><code>app/TaxPreparation.js</code> (buildExtractPrompt, docContextLine)</td>
+      <td>v0.1.1 (2026-09-21)</td>
+      <td>D-PTP-01, D-PTP-06</td>
+    </tr>
+    <tr>
+      <td>C-03</td>
+      <td>Legacy document-kind migration: old kind values are normalized on load - csv becomes bank-statement, document becomes other - without touching the stored transactions.</td>
+      <td><code>app/TaxPreparation.js</code> (normalizeDocKind, normalizeDB)</td>
+      <td>v0.1.1 (2026-09-21)</td>
+      <td>D-PTP-01</td>
+    </tr>
+    <tr>
+      <td>C-04</td>
+      <td>Guided five-step sidebar (Set up / Gather / Review / Find more / Results + Help) with badges that show remaining work (documents loaded, transactions still to verify, pending deduction suggestions).</td>
+      <td><code>app/TaxPreparation.js</code> (updateNavBadges), <code>app/TaxPreparation.html</code> (nav-group)</td>
+      <td>v0.1.4 (2026-09-27)</td>
+      <td>D-PTP-04</td>
+    </tr>
+    <tr>
+      <td>C-05</td>
+      <td>Standard deductions panel: 17 cards across the filing modes (home-office business-use share, vehicle kilometre method, phone/internet portion, software, bank fees, insurance, dues, advertising, training, meals, RRSP, FHSA, medical, donations, child care, employment expenses, union dues), each with a fits-you-if explanation and CRA treatment; cards are filtered to the active mode and computed amounts land in the ledger as estimates.</td>
+      <td><code>app/TaxPreparation.js</code> (FLAT_DEDUCTIONS, addFlatDeduction, flatDeductionAmount)</td>
+      <td>v0.1.4 (2026-09-27)</td>
+      <td>D-PTP-05</td>
+    </tr>
+    <tr>
+      <td>C-06</td>
+      <td>What-you-will-pay card on the dashboard, tailored to the filing mode: personal and sole proprietor show income tax (federal + province, with CPP/QPP), sales tax and total to CRA; corporation shows corporate tax, retained earnings and instalments; non-profit shows revenue, expenses, surplus, program share and charity GST/HST rebate. A full-breakdown modal explains every row.</td>
+      <td><code>app/TaxPreparation.js</code> (taxGlanceHtml, openTaxDetail)</td>
+      <td>v0.1.6 (2026-09-28)</td>
+      <td>D-PTP-07</td>
+    </tr>
+    <tr>
+      <td>C-07</td>
+      <td>Tax Saver simulator: today's taxable income and province-aware tax, inputs for RRSP (capped at the selected year's limit - $32,490 for 2025, $33,810 for 2026), FHSA ($8,000), TFSA, donations and medical expenses, a today-vs-plan result table with the highlighted saving, and an AI savings plan button.</td>
+      <td><code>app/TaxPreparation.js</code> (saverBase, computeSaver, renderSaver, askSaverAI)</td>
+      <td>v0.1.6 (2026-09-28)</td>
+      <td>D-PTP-08</td>
+    </tr>
+    <tr>
+      <td>C-08</td>
+      <td>Base filing flow (built before this SSOT): AI/CSV/manual transaction ledger with verification marks, Expense Finder interview and quick scan, GST/PST page with monthly table and filing periods, AI Tax Assistant chat persisted in ai-chat-sessions-uniconbaseapps, document checklist, return-readiness score, Preparer Package and GST PDF export.</td>
+      <td><code>app/TaxPreparation.js</code> (whole file)</td>
+      <td>v0.1.0 (2026-09-20)</td>
+      <td>Code verified 2026-09-28</td>
+    </tr>
+    <tr>
+      <td>C-09</td>
+      <td>Email-to-accountant removed: the Preparer Package PDF is the single handoff artifact; the user attaches it to their own email. The next-step banner/button was also removed; the step menu and badges carry the guidance.</td>
+      <td><code>app/TaxPreparation.js</code> (exportPdf, exportPackage)</td>
+      <td>v0.1.6 (2026-09-28)</td>
+      <td>D-PTP-09, D-PTP-10</td>
+    </tr>
+    <tr>
+      <td>C-10</td>
+      <td>Unified Tax Preparation tool (reverses the 2026-12-16 personal-only scope in D-PTP-11): the user-facing name is Tax Preparation and the same app covers personal, sole proprietor, corporation and non-profit modes. The folder and app files are named TaxPreparation and legacy records load with setupComplete true or migrate to the closest valid mode.</td>
+      <td><code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-16, D-PTP-17, D-PTP-27</td>
+    </tr>
+    <tr>
+      <td>C-11</td>
+      <td>Year-aware federal + 13-jurisdiction personal tax engine: 2025 and 2026 constants (federal brackets and basic personal amount with high-income phase-out, Canada employment amount, all 13 provincial or territorial bracket tables, basic credits, Ontario surtax, BC tax reduction, Manitoba basic personal amount phase-out, Quebec federal abatement, CPP/QPP base + second tier, RRSP/FHSA/TFSA limits, medical thresholds, donation credit rates, dividend gross-up and dividend tax credits). Unsupported years use the nearest supported table and the estimate note says so. The dashboard glimpse, breakdown modal, Tax Saver and AI context all use this engine.</td>
+      <td><code>app/TaxPreparation.js</code> (TAX_YEARS, taxConfigFor, bracketTax, federalTaxOn, bcTaxOn, personalTaxBreakdown, selfEmployedCpp, computeTaxEstimate, saverBase, computeSaver; interestIncome is personal income with no GST and no CPP)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-12, D-PTP-19</td>
+    </tr>
+    <tr>
+      <td>C-12</td>
+      <td>Capital cost allowance (CCA) estimator on the Expense Finder page: seven common CRA classes (8, 10, 10.1, 12, 50, 53, 14.1), first-year estimate with the half-year rule (Class 12 at 100% without half-year), adds a removable estimated equipment ledger row and lists the assets added.</td>
+      <td><code>app/TaxPreparation.js</code> (CCA_CLASSES, firstYearCcaAmount, renderCcaList, addCcaAsset, removeCcaAsset), <code>app/TaxPreparation.html</code> (cca-form, cca-list)</td>
+      <td>v0.5 (2026-12-16)</td>
+      <td>D-PTP-14</td>
+    </tr>
+    <tr>
+      <td>C-13</td>
+      <td>Home-office business-use share card replaces the $2/day employee flat rate: enter yearly home costs and the business-use percentage; the tool computes costs × percent and adds a homeOffice estimate row.</td>
+      <td><code>app/TaxPreparation.js</code> (FLAT_DEDUCTIONS homeOfficeShare, homeOfficeShareAmount, addFlatDeduction)</td>
+      <td>v0.5 (2026-12-16)</td>
+      <td>D-PTP-13</td>
+    </tr>
+    <tr>
+      <td>C-14</td>
+      <td>Receipt image guidance and empty-extraction guard: image receipts and empty-text files get an error status with a clear manual-entry note, and analyzeDoc warns once instead of retrying extraction in a loop.</td>
+      <td><code>app/TaxPreparation.js</code> (extractDoc, analyzeDoc, uploadDocWithMeta, analyzeAll), <code>app/TaxPreparation.html</code> (receipt guidance)</td>
+      <td>v0.5 (2026-12-16)</td>
+      <td>D-PTP-15</td>
+    </tr>
+    <tr>
+      <td>C-15</td>
+      <td>First-run setup wizard and mode registry: collects country, province or territory, filing type (personal, sole proprietor, corporation, non-profit), tax year and display name; saves setupComplete and re-renders the mode-tailored UI. Settings reopens the same wizard. Changing mode hides irrelevant nav items and sections and switches dashboard titles, checklists and categories without losing ledger data.</td>
+      <td><code>app/TaxPreparation.js</code> (openSetupWizard, completeSetup, updateModeUI, applyModeVisibility, ENTITY_TYPES), <code>app/TaxPreparation.html</code> (sec-setup, data-modes nav entries)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-17, D-PTP-25</td>
+    </tr>
+    <tr>
+      <td>C-16</td>
+      <td>Canada country pack with all 13 provinces and territories: <code>COUNTRIES.CA</code> holds the name, currency, locales and province list; <code>TAX_YEARS</code> holds federal and provincial constants for 2025 and 2026; <code>SALES_TAX_BY_PROVINCE</code> holds GST, HST, PST, RST and QST rates. Adding a country is a new rule pack entry, not a new tool.</td>
+      <td><code>app/TaxPreparation.js</code> (COUNTRIES, COUNTRY_CODES, TAX_YEARS, SALES_TAX_BY_PROVINCE)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-18</td>
+    </tr>
+    <tr>
+      <td>C-17</td>
+      <td>Corporate tax estimator: active business income split between the small-business deduction (SBD) rate and the general rate using federal and provincial rates and the selected business limit; marks whether the company is a Canadian-controlled private corporation (CCPC) and SBD-eligible; tracks opening and closing retained earnings, dividends paid and instalments; shows a full breakdown.</td>
+      <td><code>app/TaxPreparation.js</code> (computeCorporateTaxOn, computeCorporateTaxEstimate, renderCorporate), <code>app/TaxPreparation.html</code> (corporate section), <code>app/TaxPreparation.css</code></td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-20</td>
+    </tr>
+    <tr>
+      <td>C-18</td>
+      <td>Owner compensation planner: compares paying the owner a salary (with employer and employee CPP/QPP, federal and provincial tax) against a non-eligible dividend (gross-up, federal and provincial dividend tax credits) for the selected province and tax year, and shows net cash in both routes.</td>
+      <td><code>app/TaxPreparation.js</code> (computeOwnerCompPlanner, renderPlanner), <code>app/TaxPreparation.html</code> (planner-* fields)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-21</td>
+    </tr>
+    <tr>
+      <td>C-19</td>
+      <td>Payroll and remittance tracker: employee payroll records with gross pay, CPP/QPP employee and employer amounts (including second tier), EI employee and employer amounts, income tax withheld and remittance date; auto-calculate from gross pay, add records, show totals and remittance summary.</td>
+      <td><code>app/TaxPreparation.js</code> (payrollEstimatesFor, computePayrollTotals, estimatePayrollFromInputs, addPayrollRecord, renderPayroll), <code>app/TaxPreparation.html</code> (payroll section)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-22</td>
+    </tr>
+    <tr>
+      <td>C-20</td>
+      <td>Non-profit summary: revenue and expense categories for donations, grants, program revenue and fundraising; allocation across program, administration and fundraising costs; surplus; charity GST/HST rebate estimate (50% of the federal portion of GST/HST paid); checklist for T1044 and T3010 information.</td>
+      <td><code>app/TaxPreparation.js</code> (computeNpoSummary, renderNonprofit), <code>app/TaxPreparation.html</code> (nonprofit section)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-23</td>
+    </tr>
+    <tr>
+      <td>C-21</td>
+      <td>Province-aware sales-tax engine: each province and territory maps to GST 5%, HST 13%, 14% or 15%, QST 9.975% on top of GST, or PST/RST 6% or 7% on top of GST; labels, collected and input tax credit columns and sign conventions follow the active province and filing mode.</td>
+      <td><code>app/TaxPreparation.js</code> (SALES_TAX_BY_PROVINCE, salesTaxConfig, gstTotals, txGst, txPst, renderGst)</td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-24</td>
+    </tr>
+    <tr>
+      <td>C-22</td>
+      <td>Mode-aware ledger, document kinds, checklist and settings: income and expense categories carry a modes list, <code>categoriesFor(mode)</code> and <code>validCat</code> fall back safely after a mode switch, document tabs are filtered per mode, checklists are per mode, and Settings offers the four filing types plus country, province and tax year.</td>
+      <td><code>app/TaxPreparation.js</code> (INCOME_CATEGORIES, EXPENSE_CATEGORIES, DOC_KINDS, categoriesFor, validCat, CHECKLIST_DEFS, renderSettings), <code>app/TaxPreparation.html</code></td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-25</td>
+    </tr>
+    <tr>
+      <td>C-23</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-3 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
+      <td>v0.6 (2026-12-16)</td>
+      <td>D-PTP-25</td>
+    </tr>
+    <tr>
+      <td>C-24</td>
+      <td>Tax-year option list: the setup wizard lists the last 10 years, the current year and next year (for 2026: 2016 to 2027, newest first, with last year / current year / next year labels). Settings uses the same select. Years without a rate table use the nearest supported table and every estimate note names the rate year used.</td>
+      <td><code>app/TaxPreparation.js</code> (TAX_YEAR_OPTION_YEARS_BACK, TAX_YEAR_OPTION_YEARS_FORWARD, taxYearOptions, populateYearSelect, renderSettings), <code>app/TaxPreparation.html</code> (setup-taxYear, set-taxYear)</td>
+      <td>v0.8 (2026-12-16)</td>
+      <td>D-PTP-28</td>
+    </tr>
+  </table>
+
+<h2 id="sec-glossary">4. Glossary</h2>
+  <p>Terms used in this document, with the exact meaning used here. Add a row
+  whenever a discussion introduces a term - one meaning per term, so every
+  reader and every AI sees the same definition.</p>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Ledger (transaction ledger)</td><td>The single in-tool list of income and expense transactions; every computed number derives from it.</td></tr>
+    <tr><td>Document kind</td><td>One of the eight tabs: bank-statement, invoice-paid, invoice-sent, receipt, t4, donation-receipt, payroll, other. It decides the income/expense direction expectation and is filtered by the active filing mode.</td></tr>
+    <tr><td>Document meta</td><td>Metadata captured at upload (bank, account type, statement month/year, vendor/client, date, tax year) shown in the Date/Period column and sent to the AI prompt.</td></tr>
+    <tr><td>ITC (input tax credit)</td><td>The GST/HST/QST portion a sales-tax-registered business recovers on business purchases (shown on the GST/HST return summary).</td></tr>
+    <tr><td>GST34</td><td>The CRA goods and services tax / HST return form the GST page summarizes (boxes 103, 104, 107, 108, 109).</td></tr>
+    <tr><td>PST / RST / QST</td><td>Provincial sales taxes: BC and Manitoba PST at 7%, Saskatchewan PST at 6%, Quebec QST at 9.975% (in addition to GST), and Quebec QST; generally not recoverable for most businesses, recorded as an expense (QST is recoverable by registered businesses).</td></tr>
+    <tr><td>T1 / T2125 / T4 / T2 / T1044 / T3010</td><td>CRA forms: personal return, business-statement schedule for sole proprietors, employment income slip, corporate return, non-profit information return, and registered-charity information return. This tool prepares planning estimates and checklists for them, not the filings themselves.</td></tr>
+    <tr><td>RRSP / FHSA / TFSA</td><td>Registered savings accounts: RRSP and FHSA contributions reduce taxable income; TFSA gives no deduction but tax-free growth.</td></tr>
+    <tr><td>CCA (capital cost allowance)</td><td>The CRA depreciation deduction for capital assets (equipment, vehicles, computers and similar). The tool shows a first-year estimate with the half-year rule.</td></tr>
+    <tr><td>Federal + provincial tax estimate</td><td>Planning-only personal income tax computed separately for the federal and the selected province or territory brackets, with basic credits, province-specific surtaxes or reductions, the Canada employment amount, self-employed CPP/QPP (base + second tier) and eligible dividend credits.</td></tr>
+    <tr><td>Estimate (planning)</td><td>A number computed for guidance only - never a filing figure. All tax amounts in this tool are estimates.</td></tr>
+    <tr><td>Filing mode (entity type)</td><td>One of the four setup choices: personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) or non-profit (T1044 / T3010 checklist). The mode decides which UI, categories, documents, checklist and summaries are shown.</td></tr>
+    <tr><td>Country pack</td><td>A rule pack keyed by country code holding the currency, locales, provinces or states, tax-year tables and sales-tax map. Canada (CA) is the only pack implemented; the structure is intended for more countries later.</td></tr>
+    <tr><td>CCPC (Canadian-controlled private corporation)</td><td>A private corporation controlled by Canadian residents; only a CCPC can claim the federal and provincial small-business deduction (SBD).</td></tr>
+    <tr><td>SBD (small-business deduction)</td><td>The reduced corporate tax rate on the first part of active business income up to the business limit (federal 9% in 2025 and 2026, plus the provincial or territorial SBD rate).</td></tr>
+    <tr><td>HST / QST</td><td>Harmonized sales tax (a single combined federal and provincial tax in Ontario, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island) and Quebec sales tax (QST at 9.975% on top of the 5% GST).</td></tr>
+    <tr><td>QPP (Quebec Pension Plan)</td><td>The Quebec counterpart of CPP for employees and self-employed workers in Quebec; it has its own rates and maximums.</td></tr>
+    <tr><td>T1044 / T3010</td><td>Non-profit information return and registered-charity information return; the non-profit mode shows a checklist, allocation summary and charity GST/HST rebate estimate, not a prepared filing.</td></tr>
+
+  </table>
+
+  <h2 id="sec-problem">5. Verified problem and root cause</h2>
+  <h3>5.1 Verified evidence</h3>
+  <ul>
+    <li>2026-09-27: the user could not tell which menu items were reports, tools or data entry, and could not see how much tax was actually owed (feature requests 2 and 3 in the tax-at-a-glance round).</li>
+    <li>2026-09-27: the user wanted accepted deductions without receipts (home office, vehicle use) and a way to simulate savings vehicles (RRSP, TFSA).</li>
+    <li>2026-09-28: the user wanted documents grouped per kind with per-kind details (bank, month) instead of one mixed list.</li>
+    <li>2026-12-16: the user asked to rename the tool away from MapleBooks to a plain descriptive name (Personal Tax Preparation), focus it on Canadian personal + sole proprietor (T2125) returns, and asked whether corporations belong in the same tool. That round removed the corporation mode (D-PTP-11).</li>
+    <li>2026-12-16 (later): the user asked for one unified tool with all shared functionality inside and a first-run setup that asks for country, province or state, and tax type (personal, corporation, non-profit), then continues with a UI customized for that selection. The user approved covering all four Canadian filing types now, with the flexibility to add more countries later; code size is not a constraint because the CMS can split large apps across multiple Firestore documents.</li>
+  </ul>
+  <h3>5.2 Current implementation (verified in code)</h3>
+  <pre>
+// Before this round: one documents list + kind filter; no tax total; no simulator
+renderDocuments() // single table filtered by a select
+emailAccountant() // email button that required an accountant email field
+  </pre>
+  <h3>5.3 Structural flaws</h3>
+  <ol>
+    <li><strong>One list for different document types.</strong> Bank statements, invoices and receipts are different inputs with different details (bank, month, vendor); one list hid those details.</li>
+    <li><strong>No payable number.</strong> Tax, GST and PST existed in separate pages; the user could not see the total owed in one place.</li>
+    <li><strong>No what-if tool.</strong> There was no way to test the effect of RRSP/FHSA/donations on the tax bill.</li>
+  </ol>
+  <p class="risk"><strong>Root cause:</strong> the tool was organized around data structures (documents, transactions, GST) and one filing type instead of around the taxpayer's journey and the filing context (country, jurisdiction, entity type, tax year). Separate tools per entity type would duplicate the document pipeline, ledger, tax assistant and reports and create parallel data models; the unified mode-driven tool keeps one core and one ledger.</p>
+
+    <h2 id="sec-requirements">6. Requirements</h2>
+  <ol>
+    <li>Documents are grouped in kind tabs; each tab has its own add popup capturing kind-specific details; the list shows the Date/Period column. Tabs are filtered to the kinds that make sense for the active filing mode.</li>
+    <li>Bank-statement popup asks bank, account type, statement month and year; the AI prompt receives these details plus the filing mode and province.</li>
+    <li>The dashboard shows one glance card tailored to the mode: personal and sole proprietor show income tax, CPP/QPP, sales tax and the total to CRA; corporation shows corporate tax, retained earnings and instalments; non-profit shows revenue, expenses, surplus, program share and charity rebate.</li>
+    <li>A Tax Saver page simulates RRSP, FHSA, TFSA, donations and medical expenses for personal and sole proprietor modes and shows the tax saved; a salary-versus-dividend planner compares owner compensation routes for corporation mode.</li>
+    <li>All numbers stay planning estimates, labelled as such; nothing is ever sent to CRA or filed.</li>
+    <li>Works without AI (manual + CSV entry) and degrades gracefully when any allow* channel is off.</li>
+    <li>The tool is named Tax Preparation and covers personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) and non-profit (T1044 / T3010 checklist) files in one app; the folder and app files are named TaxPreparation.</li>
+    <li>First-run setup asks country, province or territory, filing type and tax year; the tax-year list offers the last 10 years, the current year and next year, newest first; the selection drives navigation, page copy, categories, document tabs, checklist and dashboard; Settings offers the same year list and can change the selection without losing ledger data.</li>
+    <li>All 13 Canadian provinces and territories are supported for 2025 and 2026: federal and provincial brackets, basic personal amounts and phase-outs, Ontario surtax, BC tax reduction, Manitoba basic personal amount phase-out, Quebec federal abatement, CPP/QPP base + second tier, employment insurance, RRSP/FHSA/TFSA limits, medical and donation credits, dividend gross-up and dividend tax credits.</li>
+    <li>Corporate tax estimate covers federal and provincial general and SBD rates, business limit, CCPC and SBD eligibility, retained earnings, dividends paid and instalments.</li>
+    <li>Payroll tracker covers CPP/QPP employee and employer contributions (including second tier) and EI employee and employer contributions, with auto-calculation from gross pay and remittance totals.</li>
+    <li>Non-profit summary covers donation, grant, program and fundraising revenue, program/administration/fundraising cost allocation, surplus, charity GST/HST rebate estimate and a T1044/T3010 checklist.</li>
+    <li>The sales-tax engine uses the active province: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, and GST-only territories; labels follow the mode and province.</li>
+    <li>Equipment, tools and vehicles get a first-year CCA estimator; the home office uses the business-use share instead of the employee flat rate; image receipts and empty-text files show clear guidance and never retry extraction in a loop.</li>
+    <li>Adding a country is a rule-pack addition (country config plus tax-year tables and sales-tax map), not a fork of the UI or ledger.</li>
+    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-16-1 build stamp.</li>
+  </ol>
+
+  <h2 id="sec-options">7. Option evaluation and decision</h2>
+  <table>
+    <tr><th>Option</th><th>Description</th><th>Fixes the problem?</th><th>Churn</th><th>Verdict</th></tr>
+    <tr>
+      <td><strong>A. Keep one documents list, add more columns</strong></td>
+      <td>One table with kind badges and meta columns.</td>
+      <td>Partially - details visible but no per-kind entry flow</td>
+      <td>Low</td>
+      <td class="status-rejected">REJECTED (tabs give clearer per-kind flow - D-PTP-06)</td>
+    </tr>
+    <tr>
+      <td><strong>B. Kind tabs with per-kind add popups</strong></td>
+      <td>Eight tabs, one popup per kind with its own fields, Date/Period column, mode filtering.</td>
+      <td>Yes</td>
+      <td>Medium - documents section, upload flow, prompts</td>
+      <td class="status-adopted">ADOPTED</td>
+    </tr>
+    <tr>
+      <td><strong>C. Full tax software (e-file to CRA)</strong></td>
+      <td>Replace the tool with certified filing software.</td>
+      <td>Yes but out of scope</td>
+      <td>Very high</td>
+      <td class="status-rejected">REJECTED - planning tool only (D-PTP-08 note)</td>
+    </tr>
+    <tr>
+      <td><strong>D. Separate tools per filing type sharing a copied core</strong></td>
+      <td>One app for personal/sole, another for corporation, another for non-profit, each with its own ledger, documents, AI prompts and reports.</td>
+      <td>Partially - each UI is focused, but shared functionality is duplicated and data is split across records</td>
+      <td>High - three copies of ledger, document pipeline, assistant, reports, docs and tests; future fixes must land three times</td>
+      <td class="status-rejected">REJECTED - user reported side effects from the separate-app approach and asked for one tool (D-PTP-16)</td>
+    </tr>
+    <tr>
+      <td><strong>E. One unified tool with a mode-driven UI</strong></td>
+      <td>One app, one shared ledger and tax-data core; the setup wizard asks country, province or territory, filing type and tax year, then the UI shows only the relevant navigation, categories, documents and summaries.</td>
+      <td>Yes - all four filing types in Canada with one shared core</td>
+      <td>Medium-high - one rewrite of the app shell and tax engine; no duplicated core</td>
+      <td class="status-adopted">ADOPTED (D-PTP-16, D-PTP-17)</td>
+    </tr>
+  </table>
+  <p><strong>Decision: E for the unified round (D-PTP-16, D-PTP-17); B stays for the document flow.</strong>
+  The guided tab flow, the glance card, the simulator, the corporate and payroll panels and
+  the non-profit summary are built inside the same tool; the email feature was dropped
+  (D-PTP-10) because the exported package is the handoff artifact.</p>
+  <h3>7.1 Answers to open questions</h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Does corporate tax need its own tool?</td><td>No - reversed by D-PTP-16 (2026-12-16). One unified tool covers personal, sole proprietor, corporation and non-profit for Canada. Corporate mode produces a planning estimate plus salary-versus-dividend and payroll tools; a separate specialist T2 product remains a possible future idea, not a requirement.</td></tr>
+    <tr><td>Why was the name changed?</td><td>The user-facing name is Tax Preparation, a plain description of the unified Canadian tool. The folder and app files are now named TaxPreparation as well (D-PTP-27).</td></tr>
+    <tr><td>Should the tool email the accountant?</td><td>No - manual email with the exported Preparer Package (D-PTP-10, 2026-09-28).</td></tr>
+    <tr><td>How are more countries added?</td><td>As a country rule pack: an entry in COUNTRIES with currency, locales and jurisdictions, plus TAX_YEARS, sales-tax and mode-label tables. No UI fork and no new tool (D-PTP-18).</td></tr>
+    <tr><td>Does changing the filing mode wipe data?</td><td>No - the ledger and documents stay; categories fall back safely through validCat, mode-irrelevant nav sections hide, and the checklist switches to the new mode (D-PTP-25).</td></tr>
+  </table>
+
+  <h2 id="sec-design">8. Solution design</h2>
+  <h3>8.1 Core invariants</h3>
+  <p class="note"><strong>Invariant DOC-KIND.</strong> A document's kind is
+  set once at upload (normalizeDocKind) and never changes; its transactions
+  inherit the direction expectation of that kind. Mode filtering only hides
+  tabs that do not apply; it never rewrites stored kinds.</p>
+  <p class="note"><strong>Invariant LEDGER-ONLY.</strong> Every displayed
+  total (dashboard, GST/HST, tax estimate, saver, corporate, payroll,
+  non-profit, reports) is derived from DB.transactions via ledgerTotals /
+  gstTotals / computePersonalTaxEstimate / computeCorporateTaxEstimate /
+  computeNpoSummary - no display path reads documents directly or keeps a
+  second total.</p>
+  <p class="note"><strong>Invariant ESTIMATE.</strong> Any monetary result
+  presented as tax carries the word estimate and the note 'verify with an
+  accountant'. Nothing is submitted to CRA.</p>
+  <p class="note"><strong>Invariant MODE-ISOLATION.</strong> The active mode
+  changes which navigation items, sections, document tabs, categories,
+  checklist and summary cards are shown, but all modes read the same ledger
+  and profile. Switching mode never deletes transactions; categories that
+  do not exist in the new mode fall back safely.</p>
+  <p class="note"><strong>Invariant COUNTRY-EXTENSIBLE.</strong> All tax
+  rules, jurisdiction lists and sales-tax maps live in data keyed by
+  country code, province code and tax year. The UI reads the country pack
+  through helper functions (taxConfigFor, provinceConfigFor,
+  salesTaxConfig) and never hard-codes a province outside those tables.</p>
+  <h3>8.2 Document pipeline</h3>
+  <pre>
+// app/TaxPreparation.js - upload path
+openUploadDocModal(kind) -> collectUploadMeta(kind) -> uploadDocWithMeta(kind, meta)
+  -> extractDoc (requestFileContent) -> parseCsvDoc | analyzeDoc (requestAI, chunked)
+  -> addTransactions (dedupe by date|amount|description key) -> ledger
+  </pre>
+  <ul>
+    <li>CSV files parse locally first (findCsvColumns, normDate, parseMoney).</li>
+    <li>Non-CSV files are chunked (50,000 chars) and analyzed sequentially with the kind-aware, mode-aware prompt.</li>
+    <li>Duplicates are skipped by the txKey dedupe key, so re-uploading a statement adds nothing twice.</li>
+    <li>Mode-specific kinds (donation receipts for non-profit, payroll records for business modes) are filtered through docKindVisibleInMode; legacy kinds still load.</li>
+  </ul>
+  <h3>8.3 Tax data and rate matrices</h3>
+  <ul>
+    <li><strong>Country and jurisdictions.</strong> COUNTRIES.CA holds the country name, currency CAD, locales en-CA and fr-CA, default province BC, and the 13 province and territory entries (AB, BC, MB, NB, NL, NS, NT, NU, ON, PE, QC, SK, YT).</li>
+    <li><strong>Personal tax.</strong> TAX_YEARS[2025] and TAX_YEARS[2026] each hold the federal brackets and basic personal amount with high-income phase-out, the Canada employment amount, federal dividend gross-up and dividend tax credit, CPP and QPP employee/employer/self-employed rates and maximums (including the second tier), EI rates and maximums, RRSP/FHSA/TFSA limits, medical thresholds and donation credit rates, plus all 13 provincial or territorial tables. Ontario adds the surtax, British Columbia the tax reduction, Manitoba the basic personal amount phase-out, Quebec the federal abatement; Alberta, the territories and the other provinces use their own bracket and basic credit tables.</li>
+    <li><strong>Corporate tax.</strong> Federal general and SBD rates, provincial or territorial general and SBD rates, business limits and the additional refundable tax note live in the same tax-year table; computeCorporateTaxOn splits active business income into the SBD portion and the general portion.</li>
+    <li><strong>Sales tax.</strong> SALES_TAX_BY_PROVINCE maps each province and territory to its GST, HST, PST, RST or QST rates and labels. GST applies in every province except the HST provinces; QST is added on top of GST in Quebec; PST and RST are added in British Columbia, Manitoba and Saskatchewan; the territories use GST only.</li>
+    <li><strong>Mileage and deductions.</strong> Prescribed kilometre rates, CCA classes and standard-deduction cards are year-aware and mode-filtered.</li>
+    <li><strong>Sources checked 2026-12-16:</strong> CRA federal and provincial/territorial tax rates and brackets for 2025 and 2026, CRA CPP/QPP and EI maximums, CRA GST/HST and provincial sales tax rates, and TaxTips.ca 2025 and 2026 provincial tax calculators for cross-checking brackets, surtaxes and reductions. All figures are planning estimates.</li>
+  </ul>
+  <p class="note"><strong>Invariant YEAR-AWARE.</strong> Every tax estimate reads <code>TAX_YEARS[taxYear]</code> (2025 and 2026 included); an unsupported year uses the nearest supported table and the estimate note says so.</p>
+  <h3>8.4 Tax math and mode summaries</h3>
+  <pre>
+// Personal / sole proprietor
+taxable = net business + employment + other income - RRSP - FHSA - other deductions
+personalTax = federalTaxOn(taxable) + provinceTaxOn(taxable, province) - credits
+selfEmployedCpp = CPP or QPP base + second tier on business income
+// Tax Saver
+newTaxable = taxable - RRSP - FHSA; newTax = personalTaxOn(newTaxable)
+credits = min(newTax, donationCredit + medicalCredit); saving = personalTax - newTax + credits
+// Corporation
+corporateTax = SBD rate x min(active income, business limit) + general rate x remainder
+closingRetainedEarnings = opening + net income - corporateTax - dividends
+// Owner compensation
+salary route = gross salary - employee CPP/QPP - federal and provincial tax
+dividend route = gross-up x non-eligible dividend - federal and provincial dividend tax credits
+// Payroll
+employee CPP/QPP = base + second tier; employer CPP/QPP matches; EI = employee rate and 1.4x employer rate
+// Non-profit
+programShare = program costs / total costs; charity rebate = 50% of federal portion of GST/HST paid
+  </pre>
+  <ul>
+    <li>Federal tax, provincial tax and self-employed CPP/QPP are computed separately; RRSP/FHSA only reduce taxable income, donations and medical expenses become non-refundable credits, and TFSA is budgeted but not deducted.</li>
+    <li>CPP/QPP self-employed is computed on business income and is unchanged by RRSP; Quebec uses QPP and the federal abatement.</li>
+    <li>Corporate mode never uses personal savers; it uses the corporate estimate, the owner-compensation planner and the payroll tracker.</li>
+    <li>Non-profit mode computes allocation percentages and the charity GST/HST rebate estimate from the ledger; it never applies corporate or personal income tax.</li>
+  </ul>
+  <h3>8.5 Setup wizard and mode registry</h3>
+  <pre>
+// app/TaxPreparation.js - first-run and mode switching
+openSetupWizard() -> collect country, province, entityType, taxYear, displayName
+completeSetup() -> save profile, setupComplete = true, close wizard, updateModeUI()
+updateModeUI() -> set sidebar jurisdiction, titles, subtitles, nav labels, stat cards
+applyModeVisibility() -> show/hide sections and nav items by data-modes
+  </pre>
+  <ul>
+    <li>ENTITY_TYPES defines the four modes (personal, soleProp, corporation, nonprofit) and their flags (hasGst, hasSaver, hasCca, hasPayroll).</li>
+    <li>Mode-specific nav items carry data-modes; sections toggle through a mode-hidden class; the active page falls back to dashboard when the current page is hidden.</li>
+    <li>Settings reuses the same wizard fields; changing province or tax year re-renders tax figures and sales-tax labels immediately.</li>
+    <li>For legacy records without a profile, normalizeDB sets setupComplete true so the tool opens on the dashboard without forcing setup.</li>
+  </ul>
+  <h3>8.6 Country extension recipe</h3>
+  <ol>
+    <li>Add the country entry to COUNTRIES with code, name, currency, locales, default jurisdiction and the jurisdiction list.</li>
+    <li>Add TAX_YEARS tables for that country and year: personal brackets and credits, payroll rates, corporate rates, sales-tax map and deduction constants.</li>
+    <li>Add any country-specific categories or checklist labels; keep the same ledger and document model.</li>
+    <li>Add the country to the setup wizard list and to COUNTRY_CODES; no new app or UI fork is needed.</li>
+  </ol>
+  <h3>8.7 Caller contract table</h3>
+  <table>
+    <tr><th>Caller</th><th>Required change</th></tr>
+    <tr><td><code>renderDashboard</code></td><td>Renders the glance card from taxGlanceHtml() only; the card switches content by entity type.</td></tr>
+    <tr><td><code>renderSaver</code></td><td>Rebuilds inputs once (ensureSaverInputs) and refreshes results via renderSaverDynamic(); uses the active province and tax year.</td></tr>
+    <tr><td><code>uploadDocWithMeta</code></td><td>Stores meta as-is; never recomputes the kind.</td></tr>
+    <tr><td><code>completeSetup</code></td><td>Persists profile, sets setupComplete true, closes the wizard and calls updateModeUI().</td></tr>
+    <tr><td><code>updateModeUI</code></td><td>Updates jurisdiction label, page titles, nav labels and mode visibility; never mutates ledger rows.</td></tr>
+    <tr><td><code>taxConfigFor</code></td><td>Returns the closest supported year with an exact flag; every tax function reads it instead of a hard-coded year.</td></tr>
+  </table>
+
+  <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
+  <table>
+    <tr><th>Scenario</th><th>Outcome</th></tr>
+    <tr><td>Fresh record (no profile setupComplete)</td><td>The setup wizard is visible and the nav and sections are hidden until country, province or territory, filing type and tax year are saved.</td></tr>
+    <tr><td>Legacy record with no country or entity fields</td><td>normalizeDB fills CA, BC and soleProp (or the saved mode), sets setupComplete true, and opens on the dashboard.</td></tr>
+    <tr><td>Unsupported country code</td><td>The country falls back to CA, the wizard shows the supported country list, and no tax calculation is attempted for the unknown code.</td></tr>
+    <tr><td>Switching filing mode in Settings</td><td>The ledger and documents stay; updateModeUI hides mode-irrelevant nav and sections, switches checklist and categories, and validCat maps removed categories to a safe fallback.</td></tr>
+    <tr><td>Province changed to Quebec</td><td>CPP switches to QPP (base + second tier), the federal tax gets the 16.5% Quebec abatement, and sales tax shows GST 5% plus QST 9.975%.</td></tr>
+    <tr><td>Province changed to an HST province</td><td>Sales-tax labels and totals switch to HST (13%, 14% or 15%), with no separate PST.</td></tr>
+    <tr><td>Tax year outside 2025-2026</td><td>The nearest supported rate table is used and the estimate note names the year used and says no exact table exists for the selected year.</td></tr>
+    <tr><td>No documents uploaded yet</td><td>Each visible tab shows its empty-state row with its add button; totals show zero; readiness shows the Gather step incomplete.</td></tr>
+    <tr><td>AI channel disabled (allowAi off)</td><td>CSV parsing and manual entry still work; PDF analysis marks the document error with the AI message; chat and finder show a warning.</td></tr>
+    <tr><td>Upload or extraction fails</td><td>The document keeps status error with the failure note; nothing is added to the ledger; a toast is shown.</td></tr>
+    <tr><td>The same statement is uploaded twice</td><td>The second upload adds 0 transactions (txKey dedupe) and the document is still stored for provenance.</td></tr>
+    <tr><td>A receipt photo (image) has no extractable text</td><td>The document gets error status with the image-receipt guidance note (manual entry or PDF); no AI call and no retry loop.</td></tr>
+    <tr><td>Chat-session CRUD is not configured</td><td>The chat falls back to messages stored in the record value with a one-time notice; no data is lost.</td></tr>
+    <tr><td>Non-profit mode without a charity registration number</td><td>The non-profit summary shows the allocation and surplus but the charity rebate estimate is 0 and the checklist asks for the registration number before relying on the rebate.</td></tr>
+    <tr><td>Corporate mode with no income</td><td>Corporate tax is 0, opening retained earnings carries into the closing balance, and the planner still renders for a user-entered salary amount.</td></tr>
+    <tr><td>Read-only mode</td><td>All mutation controls are disabled via the is-ro class; viewing and exports keep working.</td></tr>
+  </table>
+
+  <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
+  <table>
+    <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
+    <tr><td>L-01</td><td>Rate tables cover 2025 and 2026 only for all 13 jurisdictions, corporate rates and sales taxes; other years use the nearest table with a note.</td><td>Future years need annual constant updates; the note prevents silent wrong-year math.</td><td>Partial - 2025/2026 supported; update yearly</td></tr>
+    <tr><td>L-02</td><td>Capital cost allowance (CCA) is a first-year estimator only; no multi-year UCC pools, dispositions or accelerated incentives.</td><td>Multi-year asset tracking is not modelled; users may need an accountant for later years.</td><td>First-year estimator shipped - D-PTP-14</td></tr>
+    <tr><td>L-03</td><td>One tax year per tool instance.</td><td>No year-over-year comparison or multi-year history.</td><td>Deferred to task T-11</td></tr>
+    <tr><td>L-04</td><td>GST/HST quick method (reduced ITC rate) is not modelled.</td><td>Quick-method filers see standard 5%/13%/15% math.</td><td>Deferred to task T-09</td></tr>
+    <tr><td>L-05</td><td>Corporate estimate and owner-compensation planner are simplified: no RDTOH, GRIP, passive-income SBD grind, provincial tax credits, schedule details or multi-year dividend tracking.</td><td>Corporate figures are planning estimates to discuss with an accountant, not a T2 preparation.</td><td>Planning-only - D-PTP-20, D-PTP-21</td></tr>
+    <tr><td>L-06</td><td>Image receipts without OCR text cannot be analyzed by the AI.</td><td>User must enter such expenses manually; the tool shows that guidance instead of retrying.</td><td>Guidance shipped - D-PTP-15</td></tr>
+    <tr><td>L-07</td><td>Provincial personal tax modeling covers brackets, basic credits and the major surtaxes/reductions (Ontario surtax, BC tax reduction, Manitoba BPA phase-out, Quebec abatement); smaller provincial credits such as Ontario Health Premium, PEI/Saskatchewan reductions and Quebec-specific credits are not fully modeled.</td><td>Provincial tax can differ modestly from the filed return; the estimate note tells users to verify with an accountant.</td><td>Planning-only - expand in a future round</td></tr>
+    <tr><td>L-08</td><td>Payroll tracker covers CPP/QPP and EI only; provincial payroll taxes and levies (for example Ontario EHT, Quebec HSF and CNT) are not included.</td><td>Remittance totals omit employer health and training levies; use the CRA and provincial remittance guides for filing.</td><td>Planning-only - D-PTP-22</td></tr>
+    <tr><td>L-09</td><td>Only Canada is implemented; the country pack structure is ready for more countries.</td><td>Non-Canadian users cannot select their country yet.</td><td>Canada only - D-PTP-18</td></tr>
+    <tr><td>L-10</td><td>Non-profit mode shows a T1044/T3010 checklist, allocation and charity GST/HST rebate estimate; it does not prepare or file the T1044 or T3010.</td><td>Charities still complete the official returns; the rebate estimate assumes the 50% federal portion of GST/HST paid.</td><td>Planning-only - D-PTP-23</td></tr>
+  </table>
+
+<h2 id="sec-decisions">11. Decision register</h2>
+  <!-- TEMPLATE: replace D-PTP below with the tool's unique prefix once,
+       then number rows 01, 02, 03... forever. Rows are APPEND-ONLY. -->
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
+    <tr>
+      <td>D-PTP-01</td><td>2026-09-21</td>
+      <td>Add dedicated document-kind areas to the Documents page: bank statements, invoices paid, invoices sent, and other documents. Each kind has its own upload button, guidance, count badge and filter entry; the AI extraction prompt receives the kind and its income/expense direction expectations; legacy kind values migrate automatically.</td>
+      <td>Bank statements, invoices paid and invoices sent drive opposite sides of the ledger and users keep them apart; separating them prevents direction mistakes and guides the AI correctly. Risk traded away: one more field per document - mitigated by automatic migration and auto-detection (CSV defaults to bank-statement).</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-02</td><td>2026-09-23</td>
+      <td>The public marketing "demo" is a screenshot gallery (5-10 captured views with a lightbox viewer), never a live or embedded tool. The webpage, help and social documents reuse the same captures.</td>
+      <td>The tool's HTML/CSS/JS must never reach a public page where a visitor, scraper or AI could copy it. Flat screenshots show the product without exposing the source; mock data only, never real customer data.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-03</td><td>2026-09-23</td>
+      <td>The test harness accepts a ?page=<view> query parameter to open a named view after load (dashboard, documents, transactions, finder, gst, assistant, reports, settings).</td>
+      <td>Powers the automated per-page screenshot capture (npm run screenshots) so every page of the tool gets its own marketing shot without manual clicks. Harness-only; no effect on the production tool.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-04</td><td>2026-09-27</td>
+      <td>The sidebar is reorganized as a guided five-step menu (Set up / Gather / Review / Find more / Results + Help). Badges show remaining work: documents loaded, transactions still to verify, pending deduction suggestions.</td>
+      <td>A regular person follows steps, not feature names. The automatic next-step pointer was later removed as not relevant enough (D-PTP-09); the step order and badges carry the guidance.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-05</td><td>2026-09-27</td>
+      <td>Add a standard-deductions panel: ten commonly accepted items that need no receipts (home-office flat rate, vehicle kilometre method, phone/internet portion, software, bank fees, insurance, dues, advertising, training, client meals). Each card states who it fits and how CRA treats it; days/km inputs compute the amount automatically.</td>
+      <td>Lets a non-expert claim the everyday deductions without hunting for receipts; the amounts land in the ledger flagged as estimates so they stay reviewable.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-06</td><td>2026-09-28</td>
+      <td>Documents page becomes six kind tabs (bank statements, invoices paid, invoices sent, receipts, T4 &amp; tax slips, other) with per-kind add popups. The bank popup asks bank, account type, statement month and year; invoice/receipt popups ask vendor/client/merchant and date; T4 popup asks employer and tax year. The list shows a Date/Period column and the AI prompt receives the metadata.</td>
+      <td>Different documents need different entry details; capturing them once keeps the file organized and makes AI extraction more accurate. Replaces the earlier four card areas (D-PTP-01).</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-07</td><td>2026-09-28</td>
+      <td>Add the what-you-will-pay card on the dashboard: total revenue, total expenses, net profit, income or corporate tax (with CPP), GST payable/refund, PST paid, and the estimated total to CRA, plus a full-breakdown modal.</td>
+      <td>The user asked to see the payable amounts in one place instead of scattered across pages. All figures remain planning estimates.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-08</td><td>2026-09-28</td>
+      <td>Add the Tax Saver page: today's taxable income and tax, contribution inputs for RRSP (capped $32,490 for 2025), FHSA ($8,000), TFSA, donations and medical expenses, a today-vs-plan result table, and an AI savings-plan button. Corporate tax is shown but not reduced by the personal savers.</td>
+      <td>The user wants to simulate tax-reduction options before deciding. RRSP/FHSA reduce personal taxable income; donations and medical expenses convert to credits; TFSA is budgeted but gives no deduction.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-09</td><td>2026-09-28</td>
+      <td>Remove the automatic next-step banner and sidebar button.</td>
+      <td>User feedback: the pointer was not complete/relevant enough. The guided step menu, badges and per-page empty states carry the guidance instead.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-10</td><td>2026-09-28</td>
+      <td>Remove the Email to Accountant button, the accountant-email settings field, the email function and the allowSendEmail/accountantEmail parameters. The Preparer Package PDF export remains and is the single handoff artifact.</td>
+      <td>Emailing can be done manually; keeping one less channel reduces setup and maintenance. The package already contains everything the accountant needs.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-11</td><td>2026-12-16</td>
+      <td>Rename the tool to Personal Tax Preparation and restrict it to Canadian personal (T1) and sole proprietor (T1 + T2125) returns. Remove the corporation entity option, corporate tax estimate, T2 references and fiscal-year-end field; migrate legacy corporation values to soleProp; fix the two corrupted dashboard card icons.</td>
+      <td>The old brand name was not understandable. Corporate T2 returns are a separate filing (different schedules, rates, deadlines and owner T1/T4/T5 consequences) and the old flat 11%/27% estimate could not prepare one - keeping it would mislead. A separate corporate tool can be built later if needed.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-12</td><td>2026-12-16</td>
+      <td>Replace the combined 2025 bracket table with a year-aware federal + BC engine (TAX_YEARS for 2025 and 2026): separate federal and BC brackets, federal basic personal amount with high-income phase-out, Canada employment amount, BC basic credit and BC tax reduction, self-employed CPP base + CPP2, RRSP/FHSA/TFSA limits, medical thresholds and donation credit rates. Unsupported years use the nearest supported table and say so in the note.</td>
+      <td>The old combined table missed the federal second bracket and used a flat $3,600 credit, so mid-income estimates were wrong. Official CRA and BC figures make the planning estimate understandable and year-correct; the fallback note prevents silent stale-year math (solves R-01).</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-13</td><td>2026-12-16</td>
+      <td>Replace the $2/day home-office flat-rate card with a business-use share calculator: yearly home costs × business-use percentage.</td>
+      <td>The $2/day flat rate is an employee temporary method (not available to sole proprietors claiming business-use-of-home); the share method matches the CRA business-use-of-home rule and lets the user enter real costs.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-14</td><td>2026-12-16</td>
+      <td>Add a first-year CCA estimator to the Expense Finder: seven common CRA classes, half-year rule (Class 12 at 100% without half-year), adds a removable estimated equipment ledger row.</td>
+      <td>Equipment was expensed at face value, which overstates the current-year deduction. A first-year estimate covers the common sole-proprietor need; multi-year UCC pools and accelerated incentives stay out of scope and the card says to confirm with an accountant.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-15</td><td>2026-12-16</td>
+      <td>Image receipts and empty-text files get error status with a clear manual-entry guidance note; analyzeDoc warns once instead of retrying extraction in a loop.</td>
+      <td>Image files cannot be read by the text extractor and empty extraction caused endless re-extraction. Guidance gives the user a next step and the guard removes the loop.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-16</td><td>2026-12-16</td>
+      <td>Reverse the personal-only scope restriction of D-PTP-11: one unified tool named Tax Preparation covers personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) and non-profit (T1044/T3010 checklist) for Canada, sharing one ledger and one document pipeline. The folder slug PersonalTaxPreparation stays.</td>
+      <td>The user asked for one tool with all shared functionality inside because separate apps caused side effects and duplicated work. One core avoids duplicate ledger, document, assistant and report logic while still giving each filing type a tailored UI.</td>
+      <td class="status-adopted">Adopted (folder-slug clause reversed by D-PTP-27)</td>
+    </tr>
+    <tr>
+      <td>D-PTP-17</td><td>2026-12-16</td>
+      <td>Add a first-run setup wizard that asks country, province or territory, filing type and tax year, then drives the navigation, page copy, categories, document tabs, checklist and dashboard through a mode registry. Settings reopens the same wizard.</td>
+      <td>The user asked for parameters at the beginning followed by a UI customized for that purpose only. A mode registry keeps the selection declarative and lets Settings change it without losing data.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-18</td><td>2026-12-16</td>
+      <td>Make countries additive rule packs: COUNTRIES holds country, currency, locales and jurisdiction lists; TAX_YEARS and SALES_TAX_BY_PROVINCE hold the rules; helper functions resolve the active pack. Implement Canada only for now.</td>
+      <td>The user wants flexibility to add more countries later without a rewrite. A rule-pack boundary keeps country-specific data out of the UI and tax functions.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-19</td><td>2026-12-16</td>
+      <td>Extend the personal tax engine to all 13 provinces and territories for 2025 and 2026, including federal and provincial brackets, basic personal amounts and phase-outs, Ontario surtax, BC tax reduction, Manitoba BPA phase-out, Quebec federal abatement, CPP/QPP, EI, RRSP/FHSA/TFSA, medical and donation credits, dividend gross-up and dividend tax credits.</td>
+      <td>The unified tool must work in every Canadian jurisdiction. The engine covers the major bracket and credit rules and labels remaining provincial credits as planning-only limitations.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-20</td><td>2026-12-16</td>
+      <td>Add a corporate tax estimator with federal and provincial general and SBD rates, business limit, CCPC/SBD eligibility, retained earnings, dividends paid and instalments.</td>
+      <td>Corporate mode needs a meaningful planning estimate; the old flat 11%/27% figure was not usable. Retained earnings and instalments make the summary useful for owner-managed companies, while RDTOH/GRIP stay out of scope.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-21</td><td>2026-12-16</td>
+      <td>Add an owner salary-versus-dividend planner comparing salary (CPP/QPP and personal tax) with a non-eligible dividend (gross-up and federal/provincial dividend tax credits).</td>
+      <td>Owner compensation is the most common corporate planning question; the planner gives side-by-side net cash without pretending to be a T2 or T1 filing.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-22</td><td>2026-12-16</td>
+      <td>Add a payroll and remittance tracker with CPP/QPP and EI employee and employer amounts (including second tier), auto-calculation from gross pay, records, totals and remittance summary.</td>
+      <td>Corporations, sole proprietors with staff and non-profits all need payroll tracking; the tracker covers the federal contributions and leaves provincial levies as a documented limitation.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-23</td><td>2026-12-16</td>
+      <td>Add a non-profit summary: donation, grant, program and fundraising revenue; program/admin/fundraising cost allocation; surplus; charity GST/HST rebate estimate (50% of federal portion of GST/HST paid); T1044/T3010 checklist.</td>
+      <td>Non-profits need different categories and a charity rebate estimate rather than income tax; the mode reuses the shared ledger and sales-tax engine.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-24</td><td>2026-12-16</td>
+      <td>Replace the BC-only sales-tax logic with a province-aware engine: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, GST-only territories; mode-aware labels.</td>
+      <td>The unified tool covers all provinces; a province map keeps sales-tax rates and labels consistent across ledger, dashboard and GST page.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-25</td><td>2026-12-16</td>
+      <td>Make navigation, sections, document kinds, ledger categories, checklist, dashboard cards and Settings mode-aware; add safe category fallback after a mode switch; enforce the reading scale and a 390px no-overflow layout in all four modes.</td>
+      <td>A single UI covering four entities must not show irrelevant controls or break on a phone. Mode flags and data-modes attributes keep the HTML declarative; validCat prevents orphan categories after switching modes.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-26</td><td>2026-12-16</td>
+      <td>Keep the folder and app file names PersonalTaxPreparation.* while using Tax Preparation as the user-facing brand. Scripts, docs, screenshots, harness and ship tooling continue to locate the tool by folder name.</td>
+      <td>Renaming the folder would require coordinated changes in scripts, docs, catalog and deployment; the display name gives users the unified brand without that churn.</td>
+      <td class="status-rejected">Reversed (2026-12-16) by D-PTP-27</td>
+    </tr>
+    <tr>
+      <td>D-PTP-27</td><td>2026-12-16</td>
+      <td>Rename the tool folder from PersonalTaxPreparation to TaxPreparation and rename the app files to TaxPreparation.html, TaxPreparation.css and TaxPreparation.js. Update docs links, harness references, catalog mapping (P-G-01-b), build stamp to 2026-12-16-2 and generated catalog exports. Keep the canonical hierarchy leaf Personal &gt; General &gt; Personal Finance &gt; Tax Preparation (code P-G-01-b).</td>
+      <td>The unified tool now covers personal, sole proprietor, corporation and non-profit files, so the old folder and file names were misleading. The existing P-G-01-b leaf is the canonical Tax Preparation category and avoids a taxonomy migration; all filing modes remain in the same app rather than a second business tool.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-28</td><td>2026-12-16</td>
+      <td>Expand the tax-year selector in the first setup page and Settings from the 2025-2026 rate-table years to the last 10 years plus the current year and next year, newest first, with last year / current year / next year labels. Keep the built-in rate tables at 2025-2026 and make every fallback note name the rate year used. Build bumped to 2026-12-16-3.</td>
+      <td>The user asked for the last 10 years and next year as options. The wider list supports historical and upcoming planning files without implying older or future rate tables exist; the estimate note makes the nearest-table fallback explicit.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-maintenance">12. Maintenance rules</h2>
+  <ol>
+    <li><strong>This document is the single source of truth for every decision
+    about this tool.</strong> Every decision is recorded in section 11 with
+    a date, and the affected section is updated in the same change as the
+    code. A decision that is not in the register did not happen.</li>
+    <li>Rollback of a decision = mark it "Reversed (date)" with reason; never
+    delete rows.</li>
+    <li><strong>Invariant checks:</strong> a document's kind and meta are
+    immutable after upload (DOC-KIND); no display path computes a total
+    outside the ledger (LEDGER-ONLY); every tax number carries the estimate
+    wording (ESTIMATE); mode changes never fork storage or math
+    (MODE-ISOLATION); country rules live in rule packs (COUNTRY-EXTENSIBLE).</li>
+    <li><strong>Tax data updates:</strong> before each filing season, update
+    TAX_YEARS (federal and all 13 jurisdictions, CPP/QPP/EI, RRSP/FHSA/TFSA,
+    donation/medical thresholds, dividend credits, corporate rates, sales
+    tax), CCA classes, mileage rates and the rate sources in section 8.3;
+    bump the SSOT version and add a release row when published.</li>
+    <li><strong>Country pack updates:</strong> new countries add a COUNTRIES
+    entry plus TAX_YEARS, sales-tax and label tables; never add a parallel
+    UI or a separate ledger.</li>
+    <li>Global naming rule: any update - code or documentation - MUST use
+    understandable, self-explanatory names. No cryptic abbreviations. Existing
+    misleading names are renamed when their code is touched.</li>
+  </ol>
+
+<h2 id="sec-checklist">13. Implementation checklist</h2>
+  <table>
+    <tr><th>#</th><th>Change</th><th>File</th></tr>
+    <tr><td>1</td><td>Six document kind tabs with per-kind add popups (bank/account/month/year, vendor/date, employer/year) and the Date/Period column</td><td><code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code> - DONE</td></tr>
+    <tr><td>2</td><td>Guided five-step sidebar with work-remaining badges; standard-deductions panel on the finder page</td><td><code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code> - DONE</td></tr>
+    <tr><td>3</td><td>What-you-will-pay glance card + breakdown modal on the dashboard</td><td><code>app/TaxPreparation.js</code> (taxGlanceHtml, openTaxDetail) - DONE</td></tr>
+    <tr><td>4</td><td>Tax Saver page: saver math, inputs, result table, AI plan</td><td><code>app/TaxPreparation.js</code> (saverBase, computeSaver, renderSaver, askSaverAI) - DONE</td></tr>
+    <tr><td>5</td><td>Remove next-step banner/button and email-to-accountant (function, field, params, bindings)</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>6</td><td>Tabs + saver styles and read-only handling</td><td><code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>7</td><td>Harness markup sync + sample docs with kind meta + mock AI saver branch</td><td><code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>8</td><td>SSOT catch-up: capabilities, decisions, tasks, ideas (this document)</td><td><code>docs/ssot.html</code> - DONE</td></tr>
+    <tr><td>9</td><td>Rename to Personal Tax Preparation; remove corporation entity, corporate tax estimate, T2 references and fiscal-year-end field; migrate legacy corporation values; fix corrupted dashboard icons</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>10</td><td>Year-aware federal + BC tax engine for 2025 and 2026 (brackets, credits, CPP + CPP2, RRSP/FHSA/TFSA limits, unsupported-year note)</td><td><code>app/TaxPreparation.js</code> (TAX_YEARS, taxConfigFor, bracketTax, federalTaxOn, bcTaxOn, personalTaxBreakdown, selfEmployedCpp, computeTaxEstimate, saverBase, computeSaver) - DONE</td></tr>
+    <tr><td>11</td><td>First-year CCA estimator: seven CRA classes, half-year rule, estimated equipment ledger row, removable asset list</td><td><code>app/TaxPreparation.js</code> (CCA_CLASSES, firstYearCcaAmount, renderCcaList, addCcaAsset, removeCcaAsset), <code>app/TaxPreparation.html</code> (cca-form, cca-list) - DONE</td></tr>
+    <tr><td>12</td><td>Home-office business-use share card replaces the $2/day flat rate</td><td><code>app/TaxPreparation.js</code> (homeOfficeShareAmount, addFlatDeduction) - DONE</td></tr>
+    <tr><td>13</td><td>Receipt image guidance and empty-extraction guard</td><td><code>app/TaxPreparation.js</code> (extractDoc, analyzeDoc, uploadDocWithMeta, analyzeAll) - DONE</td></tr>
+    <tr><td>14</td><td>Unified Tax Preparation brand, setup wizard and mode registry (personal, sole proprietor, corporation, non-profit); folder and file names renamed to TaxPreparation (D-PTP-27)</td><td><code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>15</td><td>Country pack structure + all 13 jurisdictions for 2025/2026 personal tax (brackets, BPA, surtax, BC reduction, MB phase-out, QC abatement, CPP/QPP, EI, credits, dividend DTC)</td><td><code>app/TaxPreparation.js</code> (COUNTRIES, TAX_YEARS, taxConfigFor, provinceConfigFor, personalTaxBreakdown) - DONE</td></tr>
+    <tr><td>16</td><td>Corporate tax estimator, retained earnings and instalments</td><td><code>app/TaxPreparation.js</code> (computeCorporateTaxOn, computeCorporateTaxEstimate, renderCorporate) - DONE</td></tr>
+    <tr><td>17</td><td>Owner salary-versus-dividend planner</td><td><code>app/TaxPreparation.js</code> (computeOwnerCompPlanner, renderPlanner) - DONE</td></tr>
+    <tr><td>18</td><td>Payroll and remittance tracker with CPP/QPP and EI auto-calculation</td><td><code>app/TaxPreparation.js</code> (payrollEstimatesFor, computePayrollTotals, estimatePayrollFromInputs, addPayrollRecord, renderPayroll) - DONE</td></tr>
+    <tr><td>19</td><td>Non-profit summary, allocation and charity GST/HST rebate estimate</td><td><code>app/TaxPreparation.js</code> (computeNpoSummary, renderNonprofit) - DONE</td></tr>
+    <tr><td>20</td><td>Province-aware sales-tax engine and labels (GST/HST/PST/RST/QST)</td><td><code>app/TaxPreparation.js</code> (SALES_TAX_BY_PROVINCE, salesTaxConfig, gstTotals, txGst, txPst, renderGst) - DONE</td></tr>
+    <tr><td>21</td><td>Mode-aware categories, document kinds, checklist, settings and navigation</td><td><code>app/TaxPreparation.js</code> (categoriesFor, validCat, docKindVisibleInMode, CHECKLIST_DEFS, updateModeUI, applyModeVisibility) - DONE</td></tr>
+    <tr><td>22</td><td>Harness sample data for personal, sole proprietor, corporation and non-profit modes</td><td><code>app/test-harness.html</code> (buildSampleData, ?sample=personal|1|corp|npo) - DONE</td></tr>
+    <tr><td>23</td><td>Mobile 390px no-overflow fix for all modes and typography pass</td><td><code>app/TaxPreparation.css</code> (minmax(0,1fr), min-width:0, nav/grid constraints) - DONE</td></tr>
+    <tr><td>24</td><td>Pure logic test (53 assertions), CDP end-to-end smoke test, mobile 390 audit and headless renders</td><td><code>scripts/.tmp-tax-prep/*</code> temporary test harness - DONE</td></tr>
+    <tr><td>25</td><td>Docs refresh: SSOT, help, webpage, presentation, social, screenshots and index payload</td><td><code>docs/*</code> - DONE</td></tr>
+    <tr><td>26</td><td>Rename folder and app files to TaxPreparation; update docs links, harness, catalog mapping and build stamp</td><td><code>app/TaxPreparation.*</code>, <code>app/test-harness.html</code>, <code>docs/*</code>, <code>scripts/build-catalog-page.js</code> - DONE</td></tr>
+    <tr><td>27</td><td>Expand the setup and Settings tax-year lists to the last 10 years plus the current year and next year; update fallback notes</td><td><code>app/TaxPreparation.js</code> (taxYearOptions, populateYearSelect, renderSettings), <code>app/TaxPreparation.html</code> - DONE</td></tr>
+  </table>
+
+  <h2 id="sec-questions">14. Open questions</h2>
+  <p>Decision points we resolve together before or during implementation.
+  Every answer becomes a dated row in section 11.</p>
+  <ol>
+    <li><strong>Corporate T2 tool (answered 2026-12-16).</strong> One unified tool now covers corporation and non-profit modes as planning estimates (D-PTP-16). A separate specialist T2 product with RDTOH/GRIP/schedules remains a future idea only.</li>
+    <li><strong>More countries (answered 2026-12-16).</strong> Canada only for now; the country pack interface is in place so a second country is additive (D-PTP-18). Which country next stays open.</li>
+    <li><strong>Provincial credit depth.</strong> Should the next round model smaller provincial credits such as Ontario Health Premium, PEI and Saskatchewan reductions and Quebec-specific credits? Needed before presenting the estimate as close to a filed return.</li>
+    <li><strong>Corporate depth.</strong> Should corporate mode add RDTOH/GRIP, passive-income SBD grind and province-specific credits? Needed for a T2-grade estimate.</li>
+    <li><strong>Payroll depth.</strong> Should payroll track provincial levies (Ontario EHT, Quebec HSF/CNT) and produce T4/T5 summaries for handoff?</li>
+    <li><strong>GST/HST quick method.</strong> Should quick-method filers get the reduced ITC-rate math? Task T-09.</li>
+    <li><strong>Year rollover and further tax years.</strong> One instance per year today; multi-year comparison (T-11) and adding 2027+ rate tables each year remain open.</li>
+  </ol>
+
+<h2 id="sec-tasklist">15. Development task list</h2>
+  <p>Ordered backlog, developed one by one. Tasks are grouped into
+  <strong>release groups</strong>: a group either ships in ONE push (the badge
+  says so) or is a related set that must not be broken across releases.
+  Click a task to expand its full details. Tick the checkbox when a task is
+  done - progress is remembered by the browser per document and shown in the
+  sidebar.</p>
+
+  <div class="dor-dod-grid">
+    <div class="dor-dod-box">
+      <strong>Definition of READY</strong> - a task starts only when:
+      <ul>
+        <li>Its requirement is written in section 6.</li>
+        <li>Options are evaluated and the decision is logged (section 11).</li>
+        <li>It belongs to exactly one release group.</li>
+      </ul>
+    </div>
+    <div class="dor-dod-box">
+      <strong>Definition of DONE</strong> - a group is done only when:
+      <ul>
+        <li>All its tasks are checked.</li>
+        <li>Its open risks are solved or accepted (section 18).</li>
+        <li>Tests you chose to track pass (if any).</li>
+        <li>The document version is bumped and PUSH READY shows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <ul>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the
+    core guarantee; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong
+    benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap
+    cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> -
+    unclear benefit or a product decision is required; see section 14.</li>
+  </ul>
+
+  <!-- Auto-updated by ssot.js: done / waiting percentages of ALL tasks below. -->
+  <div class="task-stats-bar">
+    <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
+    <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
+  </div>
+
+  <!-- TEMPLATE: copy one .task-group block per release group. The group name,
+       the "ships together" reason, and the tasks inside form one unit.
+       Badge variants: "ONE PUSH - do not split" for groups that must ship in
+       a single push, or "RELATED - do not split" for groups that must not be
+       broken across releases.
+       data-group-status: planned | in-progress | testing | pushed.
+       PUSH READY is computed automatically by ssot.js. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy a sample,
+       uncomment it, and edit).
+  <section class="task-group" data-release-group="[GROUP-KEY]" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: [Group name]</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="[GROUP-KEY]">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="[GROUP-KEY]"></div></div>
+    <p class="task-group-note">Why these belong together: [the shared dependency -
+    e.g. "T-01 changes the protocol; T-02 and T-03 adapt every caller.
+    Publishing T-01 alone breaks all writers."]</p>
+
+    TEMPLATE (inside the commented sample): one .task-item block per task.
+    data-task-id must be unique across the whole document; data-group matches
+    the group key above. data-task-status: not-started | in-progress | ignored.
+    Done is the checkbox. The status chip is rendered by ssot.js.
+    PERMANENT DONE: write data-task-status="done" on the task div (or
+    checked="checked" on the checkbox) to mark it done for every browser;
+    npm run rel does this for pushed groups.
+    <div class="task-item" data-task-id="T-01" data-group="[GROUP-KEY]" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">[Short task name - the main name]</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> [why this task exists]</p>
+          <p><strong>How we will solve it:</strong> [approach, files]</p>
+          <p><strong>Benefit:</strong> [what the user or system gains]</p>
+          <p><strong>Files:</strong> <code>[file paths]</code></p>
+          <p><strong>Status:</strong> [edit data-task-status above - the chip updates automatically]</p>
+        </div>
+      </details>
+    </div>
+
+    TEMPLATE (inside the commented sample): duplicate the .task-item block above for T-02, T-03, ...
+  </section>
+  END OF TEMPLATE SAMPLE -->
+
+  <section class="task-group" data-release-group="doc-kind-areas" data-group-status="pushed">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Document kind areas</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="doc-kind-areas">0/1</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="doc-kind-areas"></div></div>
+    <p class="task-group-note">Why these belong together: the four upload areas, the kind column/filter, the AI prompt direction expectations and the legacy migration are one feature - shipping only part of it would leave documents without a kind or the table without a filter.</p>
+
+    <div class="task-item" data-task-id="T-01" data-group="doc-kind-areas" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">Document kind areas - bank statements, invoices paid, invoices sent, other</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> bank statements, paid invoices and sent invoices were mixed in one list; the AI had no way to know whether a document holds income or expenses.</p>
+          <p><strong>How we will solve it:</strong> four kind areas in the Documents page (upload button + guidance + count each), a Kind column and filter, kind-aware AI prompt, and legacy kind migration in normalizeDB.</p>
+          <p><strong>Benefit:</strong> documents stay organized by their accounting side and the AI extracts each transaction with the right income/expense direction.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE - verified in the harness (legacy csv migrates to bank-statement, document migrates to other; counts and badges render).</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="public-screenshots" data-group-status="pushed">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Public screenshots and gallery</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="public-screenshots">0/1</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="public-screenshots"></div></div>
+    <p class="task-group-note">Why these belong together: the per-page harness navigation, the nine captured views and the gallery-based public demo are one feature - shipping only part of it would leave the public page with a broken or missing demo.</p>
+
+    <div class="task-item" data-task-id="T-02" data-group="public-screenshots" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-02</span>
+          <span class="task-title">Screenshot gallery demo: harness ?page navigation, nine captured views, gallery replaces the live demo</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-02 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> a live demo on a public page exposes the tool's code to visitors and scrapers; customers still need to see the product before buying.</p>
+          <p><strong>How we will solve it:</strong> the harness opens any named view via ?page=, npm run screenshots captures nine views (dashboard, documents, transactions, finder, GST, assistant, reports, settings + mobile), and the marketing page shows them as a gallery with a lightbox - images only.</p>
+          <p><strong>Benefit:</strong> the public page demonstrates the tool without shipping a single line of its code; the same captures feed the help figures, the social media strip and the docs index viewer.</p>
+          <p><strong>Files:</strong> <code>app/test-harness.html</code>, <code>docs/screenshots/*</code>, <code>docs/webpage.html</code>, <code>docs/help.html</code>, <code>docs/social.html</code>, <code>docs/index.html</code></p>
+          <p><strong>Status:</strong> DONE - nine unique shots captured and verified; gallery, help figures, social strip and index viewer render with the real captures.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="tax-round-2" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Guided docs, tax glance and saver round</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="tax-round-2">0/5</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="tax-round-2"></div></div>
+    <p class="task-group-note">Why these belong together: the six kind tabs, the glance card and the saver are one user-visible round; the two removals (next-step pointer, email) and the SSOT catch-up close the same round.</p>
+
+    <div class="task-item" data-task-id="T-03" data-group="tax-round-2" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-03</span>
+          <span class="task-title">Documents kind tabs with per-kind add popups and metadata</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-03 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> all documents were in one list; bank statements needed a bank and a month, invoices a vendor and a date - the list could not capture that.</p>
+          <p><strong>How we will solve it:</strong> six tabs (bank-statement, invoice-paid, invoice-sent, receipt, t4, other) with openUploadDocModal popups, doc meta stored on the document, Date/Period column, tab counts, and meta injected into the AI prompt.</p>
+          <p><strong>Benefit:</strong> each document keeps its identity and the AI reads statements with the right bank and period context.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE - verified in the harness (tabs switch, popups collect meta, Date/Period renders, sample docs show bank meta).</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-04" data-group="tax-round-2" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-04</span>
+          <span class="task-title">What-you-will-pay glance card with breakdown modal</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-04 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> tax, GST and PST lived in different pages; the user could not see the total owed.</p>
+          <p><strong>How we will solve it:</strong> taxGlanceHtml() renders six tiles plus the total-to-CRA line; openTaxDetail() shows the bracket and GST34 breakdown.</p>
+          <p><strong>Benefit:</strong> one place answers "what will I pay".</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE - smoke-tested and screenshot-verified.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-05" data-group="tax-round-2" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-05</span>
+          <span class="task-title">Tax Saver simulator - RRSP, FHSA, TFSA, donations, medical</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-05 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> no way to test how savings vehicles lower the tax bill.</p>
+          <p><strong>How we will solve it:</strong> saverBase + computeSaver recompute personal tax with RRSP/FHSA deductions and donation/medical credits; the result table shows today vs plan; askSaverAI builds a plan from the real numbers.</p>
+          <p><strong>Benefit:</strong> the user sees exactly how much each option saves before committing money.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE - smoke-tested (RRSP+FHSA drive taxable to zero and the saving equals the personal tax).</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-06" data-group="tax-round-2" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-06</span>
+          <span class="task-title">Remove next-step pointer and email-to-accountant</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-small">Very small thing</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-06 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> user feedback - the next-step pointer was not relevant enough; email can be done manually.</p>
+          <p><strong>How we will solve it:</strong> delete the banner, sidebar button, email function, settings field and the two parameters; keep the Preparer Package export as the handoff artifact.</p>
+          <p><strong>Benefit:</strong> cleaner UI and one less channel to configure and maintain.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE - leftover-reference grep clean, harness markup matches.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-07" data-group="tax-round-2" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-07</span>
+          <span class="task-title">SSOT catch-up - capabilities, decisions, tasks and ideas</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the SSOT only knew the 2026-09-21 state; the last two rounds were undocumented.</p>
+          <p><strong>How we will solve it:</strong> fill capabilities C-01..C-09, decisions D-PTP-04..D-PTP-10, task groups, ideas backlog, test plan and risks in this document.</p>
+          <p><strong>Benefit:</strong> the document again describes the whole tool and its roadmap.</p>
+          <p><strong>Files:</strong> <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE - this document.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="next-tax-tools" data-group-status="in-progress">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Next tax tools</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">RELATED - do not split</span>
+      <span class="task-group-progress" data-group-progress="next-tax-tools">0/5</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="next-tax-tools"></div></div>
+    <p class="task-group-note">Why these belong together: they close the remaining gaps between a planning estimate and a complete file (depreciation, quick-method GST, multi-year, receipts, year rollover).</p>
+
+    <div class="task-item" data-task-id="T-08" data-group="next-tax-tools" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-08</span>
+          <span class="task-title">CCA (capital cost allowance) calculator for equipment</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-08 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> equipment purchases are expensed at face value; CRA allows depreciation by class (half-year rule) which most users under-claim.</p>
+          <p><strong>How we will solve it:</strong> an asset list (class, cost, purchase date) plus a CCA table per CRA classes; the resulting deduction becomes an estimated ledger row.</p>
+          <p><strong>Benefit:</strong> bigger legal deductions on laptops, tools and vehicles.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - first-year estimator shipped on the Expense Finder page (seven classes, half-year rule, Class 12 no half-year, removable estimated ledger row; D-PTP-14). Multi-year UCC pools and accelerated incentives stay out of scope.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-09" data-group="next-tax-tools" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-09</span>
+          <span class="task-title">GST quick method option</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-09 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> quick-method filers (services ~3.6%/4.4% ITC rate) see standard 5% math today.</p>
+          <p><strong>How we will solve it:</strong> a profile toggle quickMethod with the rate select; gstTotals applies the quick rate to collected and drops ITCs.</p>
+          <p><strong>Benefit:</strong> correct GST34 numbers for quick-method users.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (gstTotals), settings HTML.</p>
+          <p><strong>Status:</strong> not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-10" data-group="next-tax-tools" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-10</span>
+          <span class="task-title">Year constants review - brackets, CPP, RRSP/FHSA limits per tax year</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-10 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> constants are hard-coded 2025 BC values; a 2026 or 2027 file would silently use stale limits.</p>
+          <p><strong>How we will solve it:</strong> a YEARS map (year -> brackets, CPP base/rate/max, RRSP/FHSA limits, donation/medical credits); computeTaxEstimate and computeSaver read the profile tax year.</p>
+          <p><strong>Benefit:</strong> correct estimates for any supported year.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (constants + both calculators).</p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - TAX_YEARS 2025 and 2026 with federal + BC brackets, credits, CPP/CPP2, RRSP/FHSA/TFSA limits and medical thresholds; unsupported years fall back to the nearest table with a note (D-PTP-12, solves R-01).</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-11" data-group="next-tax-tools" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-11</span>
+          <span class="task-title">Multi-year comparison view</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-optional">Optional - needs decision</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-11 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> one instance = one year; no year-over-year view.</p>
+          <p><strong>How we will solve it:</strong> decide the data shape first (separate instances vs one multi-year value); then a comparison table of revenue, expenses and tax per year.</p>
+          <p><strong>Benefit:</strong> see growth and tax trends.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, SSOT section 14 decision needed.</p>
+          <p><strong>Status:</strong> not started.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-12" data-group="next-tax-tools" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-12</span>
+          <span class="task-title">Receipt photo guidance - image files without OCR text</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-small">Very small thing</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-12 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> a photo of a receipt uploads but extracts no text; the user is not told what to do.</p>
+          <p><strong>How we will solve it:</strong> detect image mime types after a failed extraction and show a guided note (add manually or use a scanned PDF), plus a quick-add shortcut to the standard deductions panel.</p>
+          <p><strong>Benefit:</strong> no dead ends in the document flow.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (extractDoc), documents HTML.</p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - image receipts and empty-text files get error status with a clear guidance note; analyzeDoc warns once instead of retrying extraction in a loop (D-PTP-15). A quick-add shortcut button was not added; the guidance points to Add Transaction and the standard deductions panel.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="personal-scope-round" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Personal scope and rename round</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="personal-scope-round">0/2</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="personal-scope-round"></div></div>
+    <p class="task-group-note">Why these belong together: the rename, the personal + sole proprietor scope and the sole-proprietor home-office calculator are one user-visible round; shipping only part would leave the old brand or the wrong employee flat-rate guidance in place.</p>
+
+    <div class="task-item" data-task-id="T-13" data-group="personal-scope-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-13</span>
+          <span class="task-title">Rename to Personal Tax Preparation and restrict to Canadian personal + sole proprietor</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-13 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the old MapleBooks brand was not a plain description of the tool, and the half-built corporation mode (T2) misled users into thinking corporate returns were supported.</p>
+          <p><strong>How we will solve it:</strong> rename to Personal Tax Preparation everywhere (sidebar, dashboard, prompts, assistant, reports, harness, docs); remove the corporation entity option, the corporate tax estimate, T2 references and the fiscal-year-end field; migrate legacy corporation values to soleProp; fix the two corrupted dashboard icons.</p>
+          <p><strong>Benefit:</strong> the tool says what it is (Canadian personal T1 + sole proprietor T2125) and never promises corporate T2 support.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code>, <code>docs/*.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - verified with smoke tests (migration, labels, default tax year 2026) and headless render.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-14" data-group="personal-scope-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-14</span>
+          <span class="task-title">Home-office business-use share card replaces the $2/day employee flat rate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-14 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the $2/day home-office flat rate is an employee temporary method and is wrong for a sole proprietor's business-use-of-home claim.</p>
+          <p><strong>How we will solve it:</strong> replace the card with two inputs - yearly home costs and business-use percentage - and compute costs × percent as the estimated homeOffice expense.</p>
+          <p><strong>Benefit:</strong> the deduction matches the CRA business-use-of-home rule and uses the user's real costs.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (FLAT_DEDUCTIONS, homeOfficeShareAmount, addFlatDeduction, renderFinder)</p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - smoke-tested (24,000 × 25% = 6,000).</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="unified-tax-round" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Unified Tax Preparation - setup wizard, modes and all-province engine</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="unified-tax-round">0/11</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="unified-tax-round"></div></div>
+    <p class="task-group-note">Why these belong together: the setup wizard selects the mode, the mode drives which UI, categories, documents and summaries are shown, and all modes read the same ledger and tax-data core. Shipping only part would leave the tool with mismatched labels, modes without their calculations, or a layout that breaks in one mode.</p>
+
+    <div class="task-item" data-task-id="T-15" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-15</span>
+          <span class="task-title">Unified setup wizard, mode registry and country structure</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-15 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> separate tools per filing type duplicated the ledger, document pipeline, assistant and reports, and failed the user's request for one focused interface driven by initial parameters.</p>
+          <p><strong>How we will solve it:</strong> COUNTRIES and COUNTRY_CODES define country packs (CA only for now), ENTITY_TYPES defines personal, soleProp, corporation and nonprofit with flags, the setup wizard collects country, province or territory, filing type, tax year and display name, and updateModeUI/applyModeVisibility tailor the interface. The folder and app files are named TaxPreparation.</p>
+          <p><strong>Benefit:</strong> one app, one ledger, one core; the first screen asks who and where you are and the rest of the UI only shows what applies.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - verified by CDP smoke (fresh setup, ON corporation setup, Settings mode switches, reopen wizard) and headless renders.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-16" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-16</span>
+          <span class="task-title">All 13 jurisdictions personal tax engine for 2025 and 2026</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-16 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the old engine covered federal + BC only, so users in other provinces saw wrong estimates and wrong sales-tax labels.</p>
+          <p><strong>How we will solve it:</strong> TAX_YEARS[2025|2026] holds federal brackets, BPA phase-out, Canada employment amount, dividend gross-up and DTC, CPP/QPP (base + second tier), EI, RRSP/FHSA/TFSA, medical and donation thresholds, and all 13 provincial tables including Ontario surtax, BC reduction, Manitoba BPA phase-out and Quebec abatement.</p>
+          <p><strong>Benefit:</strong> province-correct planning estimates for every Canadian taxpayer, with unsupported years flagged.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (TAX_YEARS, taxConfigFor, provinceConfigFor, federalTaxOn, provinceTaxOn, personalTaxBreakdown, selfEmployedCpp)</p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - 53-assertion logic test checks finite, progressive tax for 13 jurisdictions x 2 years, QC abatement, year fallback, CPP/QPP maximums.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-17" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-17</span>
+          <span class="task-title">Corporate tax estimator, retained earnings and instalments</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-17 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the earlier flat corporate estimate could not support an owner-managed corporation.</p>
+          <p><strong>How we will solve it:</strong> computeCorporateTaxOn splits active income between SBD and general rates using federal and provincial tables and the business limit; computeCorporateTaxEstimate adds opening retained earnings, dividends paid and instalments to show closing retained earnings; renderCorporate shows the inputs and breakdown.</p>
+          <p><strong>Benefit:</strong> a useful planning estimate for CCPCs across provinces, with clear assumptions.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (computeCorporateTaxOn, computeCorporateTaxEstimate, renderCorporate), <code>app/TaxPreparation.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - logic test checks BC 100k/600k, ON 100k, AB general 100k and closing retained earnings; CDP smoke checked ON corporation dashboard.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-18" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-18</span>
+          <span class="task-title">Owner salary-versus-dividend planner</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-18 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> owner-managers need to compare salary and dividend routes without building a spreadsheet.</p>
+          <p><strong>How we will solve it:</strong> computeOwnerCompPlanner compares salary (gross, employer/employee CPP/QPP, federal and provincial tax) with a non-eligible dividend (gross-up and dividend tax credits) and reports net cash in both routes.</p>
+          <p><strong>Benefit:</strong> quick side-by-side planning, with a note to confirm with an accountant.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (computeOwnerCompPlanner, renderPlanner), <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - logic test checks salary + employer CPP equals pre-tax amount and both routes return positive net cash; CDP smoke verified the planner at 120k.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-19" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-19</span>
+          <span class="task-title">Payroll and remittance tracker</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-19 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> business and non-profit modes need to track employee payroll and source deductions without a separate spreadsheet.</p>
+          <p><strong>How we will solve it:</strong> payrollEstimatesFor computes CPP/QPP (base + second tier) and EI employee/employer amounts; estimatePayrollFromInputs fills the add form; addPayrollRecord stores entries; computePayrollTotals shows totals and remittance summaries.</p>
+          <p><strong>Benefit:</strong> one place for payroll records and remittances; provincial payroll levies are documented as a limitation.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (payrollEstimatesFor, computePayrollTotals, estimatePayrollFromInputs, addPayrollRecord, renderPayroll), <code>app/TaxPreparation.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - logic test checks CPP/QPP (+second tier) and EI amounts; CDP smoke checked auto-calc and add in ON corporation mode.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-20" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-20</span>
+          <span class="task-title">Non-profit summary, allocation and charity GST/HST rebate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-20 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> non-profits have different revenue, allocation and rebate needs than businesses or individuals.</p>
+          <p><strong>How we will solve it:</strong> add categories for donations received, grants, program revenue and fundraising; compute program/admin/fundraising shares; compute the 50% federal-portion charity GST/HST rebate estimate; show a T1044/T3010 checklist.</p>
+          <p><strong>Benefit:</strong> a mode-specific dashboard and summary that still uses the shared ledger and sales-tax engine.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (computeNpoSummary, renderNonprofit), <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - CDP smoke on nonprofit sample: revenue $41,000, expenses $20,600, surplus $20,400, program 83%, GST paid $600, charity rebate $300.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-21" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-21</span>
+          <span class="task-title">Province-aware sales-tax engine (GST, HST, PST, RST, QST)</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-21 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the old GST/PST page was BC-only and could not label or calculate sales tax in HST, QST or other PST provinces.</p>
+          <p><strong>How we will solve it:</strong> SALES_TAX_BY_PROVINCE maps each jurisdiction to GST/HST/PST/RST/QST rates and labels; gstTotals, txGst, txPst and renderGst use the active province and mode, with the charity rebate branch for non-profits.</p>
+          <p><strong>Benefit:</strong> correct sales-tax labels and totals for every province.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code> (SALES_TAX_BY_PROVINCE, salesTaxConfig, gstTotals, txGst, txPst, renderGst)</p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - logic test checks ON 13%, NS 14%, QC 9.975% and ON HST collected 1,300 / ITC 130 / net 1,170; CDP smoke confirmed ON HST labels.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-22" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-22</span>
+          <span class="task-title">Mode-aware categories, document kinds, checklist, navigation and settings</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-22 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> showing every category, document tab and checklist item in every mode would confuse users and let mode-irrelevant data in.</p>
+          <p><strong>How we will solve it:</strong> add modes arrays to categories and DOC_KINDS; categoriesFor(mode) and validCat fall back safely; CHECKLIST_DEFS is mode-aware; nav items and sections declare data-modes; updateModeUI adjusts titles, sidebar jurisdiction and stat cards; Settings exposes the four modes plus country, province and tax year.</p>
+          <p><strong>Benefit:</strong> the UI only shows what fits the selected filing type while preserving existing data.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - CDP smoke verified mode switches, nav filtering, checklist switching and data preservation; logic test checks validCat, categoriesFor and all four checklists.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-23" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-23</span>
+          <span class="task-title">Harness sample data for four modes and 390px mobile audit</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-23 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> manual testing of four modes and responsive layouts was slow and the non-profit mode overflowed at 390px.</p>
+          <p><strong>How we will solve it:</strong> the harness accepts ?sample=personal, ?sample=1 (sole prop), ?sample=corp and ?sample=npo; CSS constraints use minmax(0,1fr) and min-width:0 on grid and nav children so the 390px layout cannot be stretched by wide nav content.</p>
+          <p><strong>Benefit:</strong> repeatable QA for every mode and a layout that works on a phone.</p>
+          <p><strong>Files:</strong> <code>app/test-harness.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - mobile 390 test passes 23 of 23 pages across soleProp, corporation, non-profit and personal modes; headless renders verified for all four modes.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-24" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-24</span>
+          <span class="task-title">Pure logic test, CDP end-to-end smoke and headless validation</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-24 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> a unified tool with four modes has many cross-mode paths; manual spot checks miss regressions.</p>
+          <p><strong>How we will solve it:</strong> a vm-based logic test checks the tax core (53 assertions), a CDP script drives the harness through setup, transactions, GST/HST, corporate, payroll, non-profit, mode switches, exports and wizard reopen, and a mobile script checks horizontal overflow at 390px.</p>
+          <p><strong>Benefit:</strong> evidence that the tax math and the UI flows agree across modes.</p>
+          <p><strong>Files:</strong> <code>scripts/.tmp-tax-prep/test-tax-logic.cjs</code>, <code>scripts/.tmp-tax-prep/cdp-smoke.cjs</code>, <code>scripts/.tmp-tax-prep/cdp-mobile.cjs</code> (temporary test harness, removed after verification)</p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - 53 logic assertions pass; CDP smoke passes with zero runtime or console errors; mobile 390 passes 23/23 pages.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-25" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-25</span>
+          <span class="task-title">Documentation refresh for the unified tool</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-25 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the docs still described Personal Tax Preparation as a personal + sole proprietor-only tool with BC rates.</p>
+          <p><strong>How we will solve it:</strong> update the SSOT (version 0.6), help, webpage, presentation, social, screenshots and docs index payload to the unified Tax Preparation scope; run screenshots and docs index scripts.</p>
+          <p><strong>Benefit:</strong> docs agree with the code and the marketing/help material shows all four modes.</p>
+          <p><strong>Files:</strong> <code>docs/*</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - SSOT 0.6 and satellites updated; screenshots recaptured; index payload refreshed.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+<h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
+  <p>Future ideas live here until they are decided. We discuss each idea and
+  write the outcome inside its details. An agreed idea moves to the task list
+  (section 15) with a priority; a rejected idea is marked Ignored with the
+  reason. Tick the checkbox when an idea is done - progress is remembered by
+  the browser per document.</p>
+
+  <!-- Auto-updated by ssot.js: done / waiting / ignored percentages. -->
+  <div class="idea-stats-bar">
+    <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
+    <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
+  </div>
+
+  <!-- TEMPLATE: one .idea-item per idea. data-idea-id must be unique;
+       data-idea-status: new | discussing | ignored. Done = the checkbox. -->
+  <!-- TEMPLATE SAMPLE (commented out - fresh SSOTs start EMPTY; copy, uncomment and edit).
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-01</span>
+        <span class="idea-title">Dedicated corporate (T2) tax tool</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a separate tool for incorporated businesses: T2 schedules, RDTOH/GRIP concepts, dividends vs salary, instalments, and CCA at the corporate level.</p>
+        <p><strong>Why:</strong> the 11%/27% estimate in this tool cannot prepare a real corporate filing; corporate owners are a distinct audience.</p>
+        <p><strong>Discussion / outcome:</strong> superseded by D-PTP-16 (2026-12-16) - corporation mode is now inside the unified Tax Preparation tool as a planning estimate. A specialist T2 product with RDTOH/GRIP/schedules stays a future idea only.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-02" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-02</span>
+        <span class="idea-title">T4 / T4A box auto-entry</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-02 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> when a T4 PDF is uploaded, the AI reads the numbered boxes (14, 22, 24, 26...) and creates a structured income entry instead of a free-text transaction.</p>
+        <p><strong>Why:</strong> employment income is the most common personal income and box-level data feeds the T1.</p>
+        <p><strong>Discussion / outcome:</strong> new.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-03" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-03</span>
+        <span class="idea-title">Bank CSV column-mapping UI</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-03 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> before parsing a bank CSV, show the detected columns and let the user correct which column is date, description, debit and credit.</p>
+        <p><strong>Why:</strong> bank exports differ; a wrong column guess silently drops or misreads rows.</p>
+        <p><strong>Discussion / outcome:</strong> new - the current findCsvColumns heuristic is a stopgap.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-04" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-04</span>
+        <span class="idea-title">Donation and medical receipt batch entry</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-04 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a small table on the Tax Saver page to enter many donation/medical receipts, then feed the totals into the credits.</p>
+        <p><strong>Why:</strong> the saver currently takes one lump sum per category; real users have many receipts.</p>
+        <p><strong>Discussion / outcome:</strong> new.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-05" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-05</span>
+        <span class="idea-title">Ledger export for TurboTax / Wealthsimple</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-05 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> an export button that writes the ledger in the CSV format these tax products import.</p>
+        <p><strong>Why:</strong> users who file in real tax software could skip re-typing every transaction.</p>
+        <p><strong>Discussion / outcome:</strong> new - needs the exact import schema of each product.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-06" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-06</span>
+        <span class="idea-title">Accountant review mode</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-06 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a permitted-user (accountant) can open the record, annotate transactions and mark the file reviewed.</p>
+        <p><strong>Why:</strong> the handoff is currently a static PDF; a live review round-trip would be faster.</p>
+        <p><strong>Discussion / outcome:</strong> new - depends on CMS permission cascade and comment storage (chat sessions could carry notes).</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-07" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-07</span>
+        <span class="idea-title">Tax instalment reminder</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-07 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> based on the previous-year estimate, show the CRA instalment schedule (Mar 15 / Jun 15 / Sep 15 / Dec 15) and the suggested amounts.</p>
+        <p><strong>Why:</strong> self-employed filers often miss instalments and pay interest.</p>
+        <p><strong>Discussion / outcome:</strong> new - informational only, never filed by the tool.</p>
+      </div>
+    </details>
+  </div>
+  END OF TEMPLATE SAMPLE -->
+
+  <div class="idea-item" data-idea-id="I-08" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-08</span>
+        <span class="idea-title">Second country pack (United States)</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-08 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> add a US country pack with federal and state tax tables, FICA equivalents and sales-tax handling.</p>
+        <p><strong>Why:</strong> the user wants flexibility to add more countries later; the COUNTRY_CONFIGS structure already separates country rules from the UI.</p>
+        <p><strong>Discussion / outcome:</strong> new - wait for an explicit decision on which country comes next and which filing types it needs.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-09" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-09</span>
+        <span class="idea-title">Move yearly rate tables into CMS app-declared default objects</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-09 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> store TAX_YEARS and SALES_TAX_BY_PROVINCE in a CMS configuration object so yearly rate updates need no code deploy.</p>
+        <p><strong>Why:</strong> 13 jurisdictions x 2 years of brackets, credits and corporate rates change every year; a data object is easier to update than a 230KB app file.</p>
+        <p><strong>Discussion / outcome:</strong> new - depends on how the CMS exposes shared default objects to sandboxed tools.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-10" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-10</span>
+        <span class="idea-title">Full provincial credit and surtax modeling</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-10 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> add Ontario Health Premium, PEI and Saskatchewan tax reductions, Quebec-specific credits and other smaller provincial credits to the personal engine.</p>
+        <p><strong>Why:</strong> the current engine covers brackets, basic credits and the major surtaxes/reductions; smaller credits cause modest differences from a filed return.</p>
+        <p><strong>Discussion / outcome:</strong> new - candidate for the next tax-engine round.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-11" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-11</span>
+        <span class="idea-title">Corporate T2 specialist export (RDTOH, GRIP, schedules)</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-11 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a corporate detail pack that tallies RDTOH, GRIP, passive-income SBD grind and schedule-level figures for the accountant.</p>
+        <p><strong>Why:</strong> owner-managed corporations with investment income need more than the current planning estimate.</p>
+        <p><strong>Discussion / outcome:</strong> new - requires a decision on depth and provincial rules.</p>
+      </div>
+    </details>
+  </div>
+  <div class="idea-item" data-idea-id="I-12" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-12</span>
+        <span class="idea-title">Multi-year comparison dashboard</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-12 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> keep prior-year snapshots and show income, tax and sales-tax trends across years.</p>
+        <p><strong>Why:</strong> one tax year per instance is a known limitation (L-03, task T-11).</p>
+        <p><strong>Discussion / outcome:</strong> new - follows T-11.</p>
+      </div>
+    </details>
+  </div>
+
+  <h2 id="sec-testplan">17. Test plan - step by step</h2>
+  <p>Preparation: open <code>app/test-harness.html</code> in a browser with the
+  console open. The harness accepts <code>?sample=personal</code>,
+  <code>?sample=1</code> (sole proprietor), <code>?sample=corp</code> and
+  <code>?sample=npo</code> to load the four sample datasets, plus
+  <code>?page=</code> to open a named view and <code>?bare=1</code> for the
+  screenshot shell. Clear the tool's localStorage keys or use a fresh
+  browser profile for a true first-run test.</p>
+  <h3>17.1 Scenarios</h3>
+  <ol>
+    <li><strong>S-SETUP-1 - fresh setup.</strong> Steps: fresh profile, open the harness without a sample; choose Canada, Ontario, Corporation, 2026, enter a name, save. PASS if: the wizard closes, the dashboard opens, the sidebar jurisdiction reads Canada - Ontario, the corporate nav entry is visible and personal-only sections are hidden.</li>
+    <li><strong>S-MODE-1 - mode switching.</strong> Steps: Settings, switch personal -> sole proprietor -> corporation -> non-profit. PASS if: the title, subtitle, dashboard cards, nav items, document tabs and checklist change for each mode; existing ledger rows stay; no console errors.</li>
+    <li><strong>S-PROV-1 - province switching.</strong> Steps: change province through BC, ON, QC and an HST province. PASS if: personal tax changes by province (QC uses QPP and the 16.5% federal abatement; ON adds surtax), sales-tax labels switch between GST, HST, PST and QST, and no tax figure is NaN.</li>
+    <li><strong>S-PERSONAL-1 - personal sample.</strong> Steps: load ?sample=personal. PASS if: income $66,200, taxable $58,200 and tax estimate $8,079.06 (2026, BC).</li>
+    <li><strong>S-SOLE-1 - sole proprietor sample.</strong> Steps: load ?sample=1. PASS if: income $33,700, taxable $29,920.05, tax estimate $3,077.66 including CPP $1,001.99; GST $567.62 and PST $95.49.</li>
+    <li><strong>S-CORP-1 - corporation sample.</strong> Steps: load ?sample=corp. PASS if: active income $60,680.01, federal tax $5,461.20 (SBD 9%), BC tax $1,213.60 (SBD 2%), total $6,674.80, closing retained earnings $69,005.21; the salary-versus-dividend planner renders for 120k.</li>
+    <li><strong>S-ON-HST-1 - Ontario corporation with HST.</strong> Steps: set up ON corporation; add income 20,000 with HST included and an expense 1,000 with HST included. PASS if: HST is 13%, the sales-tax summary separates collected and ITC, and corporate tax is computed on the net profit.</li>
+    <li><strong>S-PAY-1 - payroll auto-calculation.</strong> Steps: corporation mode, Payroll, enter gross pay and calculate, add the record. PASS if: CPP/QPP employee and employer include the second tier where applicable, EI uses the employee and 1.4x employer rates, and totals update.</li>
+    <li><strong>S-NPO-1 - non-profit sample.</strong> Steps: load ?sample=npo. PASS if: revenue $41,000, expenses $20,600, surplus $20,400, program share 83%, GST paid $600 and charity rebate $300.</li>
+    <li><strong>S-SAV-1 - tax saver.</strong> Steps: personal mode, Tax Saver, enter RRSP 5,000 and FHSA 8,000, then donations and medical amounts. PASS if: taxable income falls by 13,000, tax falls accordingly, donations/medical become credits, and TFSA does not reduce taxable income.</li>
+    <li><strong>S-YEAR-1 - unsupported tax year.</strong> Steps: Settings, set tax year to 2027, open Overview. PASS if: the estimate note says no 2027 table exists and shows the nearest supported year (2026) is used.</li>
+    <li><strong>S-YEAR-2 - tax-year options.</strong> Steps: open first-run setup and Settings. PASS if: the tax-year select lists the last 10 years, the current year and next year newest first (2016-2027 for 2026), labels 2027 next year, 2026 current year and 2025 last year, and choosing 2016 shows the nearest supported rate year in the estimate note.</li>
+    <li><strong>S-AI-1 - no-AI fallback and exports.</strong> Steps: turn AI off in the mock harness, add a manual transaction, use CSV entry, then export the Preparer Package and GST summary. PASS if: manual and CSV entry work, exports open, and the AI-off warning appears where expected.</li>
+    <li><strong>S-CCA-1 - first-year CCA.</strong> Steps: Find more page, CCA class 8, description Laptop, cost 1,200, Add. PASS if: a $120 estimated equipment expense lands in the ledger with the CCA badge and removing the asset removes the row.</li>
+    <li><strong>S-IMG-1 - image receipt guidance.</strong> Steps: upload a JPG receipt. PASS if: the document shows error status with the image-receipt guidance note and no repeated extraction starts.</li>
+    <li><strong>S-MOBILE-1 - 390px audit.</strong> Steps: open each main page in all four modes at 390px width. PASS if: the page scroll width never exceeds the viewport width (23 checks pass).</li>
+    <li><strong>S-RO-1 - read-only.</strong> Steps: Ctrl+Shift+R. PASS if: tabs, add buttons, saver inputs and ledger actions stop responding while exports and viewing keep working.</li>
+  </ol>
+  <h3>17.2 Recording and publish gate</h3>
+  <table>
+    <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
+    <tr><td>Logic test (CPP/QPP, payroll, corporate, 13 jurisdictions x 2025/2026, QC abatement, year fallback, sales tax, retained earnings, planner, HST, categories, checklists)</td><td>PASS</td><td>2026-12-16 - 53 assertions, ALL LOGIC TESTS PASSED</td></tr>
+    <tr><td>S-SETUP-1, S-MODE-1, S-ON-HST-1, S-CORP-1, S-PAY-1, S-NPO-1, S-AI-1, S-SAV-1, S-YEAR-1</td><td>PASS</td><td>2026-12-16 - CDP end-to-end smoke test: fresh setup, ON corporation, transaction with HST, planner, payroll, quick scan, tax detail modal, export, non-profit switch and rebate, personal switch, wizard reopen; zero runtime or console errors</td></tr>
+    <tr><td>S-MOBILE-1</td><td>PASS</td><td>2026-12-16 - 23/23 pages across soleProp, corporation, non-profit and personal modes; page width equals 390px, no horizontal overflow</td></tr>
+    <tr><td>S-PERSONAL-1, S-SOLE-1, S-CORP-1, S-NPO-1</td><td>PASS</td><td>2026-12-16 - headless Edge renders and sample data checks for all four modes</td></tr>
+    <tr><td>S-YEAR-2</td><td>PASS</td><td>2026-12-16 - headless check: setup and Settings year selects list 2016-2027 (12 options, newest first) with next/current/last labels; 2016 estimate note names the 2025 fallback table</td></tr>
+    <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
+  </table>
+  <p><strong>Publish gate:</strong> publish only when every MUST scenario above
+  PASSES and the unified-tax-round group has no open risks. This round is
+  tested locally and not pushed; R-05 to R-10 are accepted planning-quality
+  risks with explicit mitigations.</p>
+  <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
+  2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
+  2026-12-16 (unified round) - Tax Preparation unified tool with four modes, 13 jurisdictions, corporate, payroll, non-profit and sales-tax engines verified with a 53-assertion logic test, CDP end-to-end smoke, 23-page 390px mobile audit and headless renders for all four modes.</p>
+
+<h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
+  <p>Every risk or side effect of a change that is NOT pushed yet lives here,
+  linked to its release group (section 15). <strong>Before every push</strong>
+  re-evaluate every OPEN risk of the groups being pushed: solve them one by
+  one (tick the checkbox), or mark the risk Accepted
+  (<code>data-risk-status="accepted"</code>) with a reason and the date, and
+  update the <code>Last re-evaluation</code> line inside the risk. A group is
+  push-ready when its tasks are done AND it has no OPEN risks - the task
+  panel shows a PUSH READY badge per group and the open-risk count.</p>
+
+  <!-- Auto-updated by ssot.js: open / solved / accepted counts. -->
+  <div class="risk-stats-bar">
+    <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
+    <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-01" data-group="tax-round-2" data-risk-level="medium" data-risk-status="solved">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">Hard-coded 2025 rates used beyond 2025</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" checked="checked" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-05 (saver), the glance card, computeTaxEstimate</p>
+        <p><strong>What can go wrong:</strong> a 2026 or 2027 file silently uses 2025 brackets, CPP and RRSP/FHSA limits - wrong planning numbers.</p>
+        <p><strong>Likelihood / impact:</strong> likely after 2025 / medium - planning-only but misleading.</p>
+        <p><strong>Mitigation:</strong> solved by T-10 - TAX_YEARS contains 2025 and 2026 tables and unsupported years fall back to the nearest table with an explicit note in the estimate.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - SOLVED by T-10 (D-PTP-12).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-02" data-group="tax-round-2" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-02</span>
+        <span class="risk-title">Saver suggests RRSP room above the user's actual room</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-05 (saver inputs)</p>
+        <p><strong>What can go wrong:</strong> the tool caps at the general limit for the selected year ($32,490 for 2025, $33,810 for 2026) but personal room can be lower; a user could over-plan a contribution.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the AI plan and the input hint tell the user to confirm room on the CRA notice of assessment.</p>
+        <p><strong>Mitigation:</strong> hint text on the RRSP row and in the AI prompt; no figure is filed anywhere.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - OPEN, accepted for this round (limit updated per tax year).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-03" data-group="next-tax-tools" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-03</span>
+        <span class="risk-title">CCA is a first-year estimate only</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-03 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> CCA card (T-08), equipment ledger rows</p>
+        <p><strong>What can go wrong:</strong> assuming no prior UCC pool and the plain half-year rule under-states or over-states CCA when there are prior assets, dispositions or accelerated incentives.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - planning-only and clearly labelled first-year estimate.</p>
+        <p><strong>Mitigation:</strong> card note says first-year estimate and to confirm with an accountant; the ledger row is flagged as an estimate.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted (planning quality).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-04" data-group="next-tax-tools" data-risk-level="medium" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-04</span>
+        <span class="risk-title">Rate tables need yearly updates for 2027 and later</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-04 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> TAX_YEARS, computeTaxEstimate, computeSaver</p>
+        <p><strong>What can go wrong:</strong> a user enters 2027+ and sees 2026 rates.</p>
+        <p><strong>Likelihood / impact:</strong> certain after 2026 / medium - estimates stay planning-only.</p>
+        <p><strong>Mitigation:</strong> the estimate note explicitly says no table exists for the selected year and names the nearest supported year; update TAX_YEARS yearly before filing season.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted until the 2027 tables are added.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-05" data-group="unified-tax-round" data-risk-level="medium" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-05</span>
+        <span class="risk-title">Provincial personal tax is simplified beyond the major brackets and credits</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-05 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> personal and sole proprietor modes in all 13 jurisdictions</p>
+        <p><strong>What can go wrong:</strong> smaller provincial credits and premiums (for example Ontario Health Premium, PEI and Saskatchewan reductions, Quebec-specific credits) are not fully modeled, so a provincial estimate can differ from the filed return.</p>
+        <p><strong>Likelihood / impact:</strong> possible / medium - every number is labelled a planning estimate and the limitations table names the gap.</p>
+        <p><strong>Mitigation:</strong> major brackets, basic credits, Ontario surtax, BC reduction, Manitoba BPA phase-out and Quebec abatement are included; the tool says to verify with an accountant; I-10 tracks full provincial modeling.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round (planning quality).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-06" data-group="unified-tax-round" data-risk-level="medium" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-06</span>
+        <span class="risk-title">Corporate estimate and owner-compensation planner are simplified</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-06 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> corporation mode - computeCorporateTaxOn, computeCorporateTaxEstimate, computeOwnerCompPlanner</p>
+        <p><strong>What can go wrong:</strong> RDTOH, GRIP, passive-income SBD grind, province-specific credits and multi-year dividend tracking are not modeled, so an owner-manager could treat a planning figure as a T2 result.</p>
+        <p><strong>Likelihood / impact:</strong> possible / medium - planning-only; the corporate panel labels the estimate and the planner shows its route assumptions.</p>
+        <p><strong>Mitigation:</strong> clear estimate labels, limitations L-05, and I-11 tracks a future T2 specialist export; confirm with an accountant before filing.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-07" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-07</span>
+        <span class="risk-title">Payroll tracker omits provincial payroll levies</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-07 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> payroll tracker in sole proprietor, corporation and non-profit modes</p>
+        <p><strong>What can go wrong:</strong> employer health tax and similar provincial levies (for example Ontario EHT, Quebec HSF/CNT) are not included in remittance totals.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the tracker covers CPP/QPP and EI and lists the omission as L-08.</p>
+        <p><strong>Mitigation:</strong> the UI labels the remittance figures as federal source deductions and points to the official remittance guides; open question 14.5 asks whether to add provincial levies.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-08" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-08</span>
+        <span class="risk-title">Only Canada is implemented in the country structure</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-08 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> setup wizard and country packs</p>
+        <p><strong>What can go wrong:</strong> a user outside Canada expects their country to appear in the setup list.</p>
+        <p><strong>Likelihood / impact:</strong> certain outside Canada / low - the scope explicitly says Canada only for now.</p>
+        <p><strong>Mitigation:</strong> the wizard lists supported countries only and the SSOT records D-PTP-18 and L-09; I-08 holds the US pack idea.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted (requested scope).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-09" data-group="unified-tax-round" data-risk-level="low" data-risk-status="solved">
+    <details>
+      <summary>
+        <span class="risk-id">R-09</span>
+        <span class="risk-title">Mode switch can reveal or hide data in a confusing way</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-09 as solved" checked="checked" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> updateModeUI, applyModeVisibility, categoriesFor, validCat, docKindVisibleInMode</p>
+        <p><strong>What can go wrong:</strong> switching from sole proprietor to non-profit or corporation leaves orphan categories, visible irrelevant tabs or empty totals.</p>
+        <p><strong>Likelihood / impact:</strong> likely if unguarded / medium - user confusion about missing transactions.</p>
+        <p><strong>Mitigation:</strong> solved by validCat fallback, categoriesFor, mode-filtered document kinds, mode-aware checklist and CDP smoke coverage of all four mode switches - ledger rows stay and mode-irrelevant UI hides.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - SOLVED; CDP smoke switched ON corporation -> non-profit -> personal with zero errors.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-10" data-group="unified-tax-round" data-risk-level="medium" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-10</span>
+        <span class="risk-title">Hard-coded rate tables need yearly updates across 13 jurisdictions</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-10 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> TAX_YEARS, SALES_TAX_BY_PROVINCE, corporate rates, CPP/QPP/EI and benefit limits</p>
+        <p><strong>What can go wrong:</strong> 2027+ rates, or a mid-year rate change, are not reflected until the tables are updated.</p>
+        <p><strong>Likelihood / impact:</strong> certain after 2026 / medium - planning-only estimates.</p>
+        <p><strong>Mitigation:</strong> the estimate note names the fallback year; maintenance rule 12.4 makes the yearly update explicit; I-09 proposes moving the tables to a CMS data object.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted until 2027 tables are added.</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and to
+  push the unified-tax-round group together with the earlier groups: the
+  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10) are
+  planning-quality issues, not data-loss issues, and every one carries an
+  explicit mitigation in the tool. R-01 and R-09 are solved by T-10 and
+  T-22 respectively. The unified round has zero open risks.</p>
+
+<h2 id="sec-releases">19. Release log</h2>
+  <p>One row per published release. The <code>npm run rel</code> script appends
+  a row here automatically after every successful push - do not edit or remove
+  the marker comment below.</p>
+  <table>
+    <tr><th>Date</th><th>Version</th><th>Commit</th><th>What shipped</th></tr>
+    <tbody id="release-log-rows">
+    <tr><td>2026-09-23</td><td>v0.1.3</td><td>5170b9e</td><td>Public picture tour: nine captured screenshots with a gallery viewer on the marketing page; help figures and the social media strip reuse the same shots; harness ?page= navigation powers the automated captures.</td></tr>
+    <tr><td>2026-09-21</td><td>v0.1.1</td><td>1e90dc1</td><td>Document kind areas: separate uploads for bank statements, invoices paid, invoices sent and other documents; kind-aware AI classification; automatic legacy migration.</td></tr>
+    <tr><td>2026-09-28</td><td>0.1.6</td><td>2c50d24</td><td>Tax Saver page, what-you-will-pay dashboard card, removed next-step banner and accountant email; Preparer Package PDF remains the handoff.</td></tr>
+    <!-- RELEASE-LOG-ROWS - release.js appends new rows before this marker -->
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Tax Preparation - single source of truth for all decisions about this
+    tool. Version 0.8, 2026-12-16.
+    Keep in sync with code; when in doubt, update this document in the same
+    change as the code.
+  </div>
+  </div><!-- /#view-document -->
+
+  <div id="view-tasks" class="view" style="display:none">
+    <h1>Task board</h1>
+    <p>Every task of every release group with full details, generated live
+    from section 15. Tick a checkbox here or in the Document view - both stay
+    in sync. Tasks stamped by <code>npm run rel</code> show the push version
+    they shipped in.</p>
+    <div id="task-board-view" class="task-board-view"></div>
+  </div>
+
+  <div id="view-push" class="view" style="display:none">
+    <h1>Push management</h1>
+    <p>Generated live from the task groups (section 15) and the risk register
+    (section 18). Gate rule: a group is PUSH READY when all tasks are done and
+    it has no open risks. Critical risks block every push until solved; high
+    risks block unless accepted; medium risks warn; low risks are reported
+    only.</p>
+    <div id="push-gate-summary" class="push-gate-summary"></div>
+    <div id="push-group-cards" class="push-group-cards"></div>
+  </div>
+
+  <div id="view-risks" class="view" style="display:none">
+    <h1>Risk dashboard</h1>
+    <p>All risks of this tool by level, with open / accepted / solved
+    state. Tick the checkbox here or in section 18 - both stay in sync.</p>
+    <div id="risk-dashboard" class="risk-dashboard"></div>
+  </div>
+
+  </div><!-- /#content -->
+</body>
+</html>
