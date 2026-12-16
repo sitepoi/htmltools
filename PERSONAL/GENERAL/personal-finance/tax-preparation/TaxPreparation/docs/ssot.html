@@ -148,7 +148,7 @@
     to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.8</td></tr>
+    <tr><th>Document version</th><td>0.10</td></tr>
     <tr><th>Last updated</th><td>2026-12-16</td></tr>
     <!-- TEMPLATE: pick one class - status-active (work in progress),
          status-implemented (shipped), status-proposal (plan not approved). -->
@@ -432,7 +432,7 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-3 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-5 appears in the console boot line, the visible build badge and the first line of each file.</td>
       <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
       <td>v0.6 (2026-12-16)</td>
       <td>D-PTP-25</td>
@@ -443,6 +443,20 @@
       <td><code>app/TaxPreparation.js</code> (TAX_YEAR_OPTION_YEARS_BACK, TAX_YEAR_OPTION_YEARS_FORWARD, taxYearOptions, populateYearSelect, renderSettings), <code>app/TaxPreparation.html</code> (setup-taxYear, set-taxYear)</td>
       <td>v0.8 (2026-12-16)</td>
       <td>D-PTP-28</td>
+    </tr>
+    <tr>
+      <td>C-25</td>
+      <td>Formatted CRA program account fields: the GST/HST and registered-charity numbers use separate inputs for the 9-digit Business Number, fixed program code (RT for GST/HST, RR for charities) and 4-digit account (default 0001), with digit-only input, live formatted preview, validation and formatted display. Stored values stay canonical (123456789RT0001) and legacy values parse into the parts.</td>
+      <td><code>app/TaxPreparation.js</code> (digitsOnly, parseBusinessAccountNumber, buildBusinessAccountNumber, formatBusinessAccountNumber, bindBusinessAccountInputs, renderSettings, saveSettings, renderNonprofit, saveNpoSettings, renderGst), <code>app/TaxPreparation.html</code> (set-gstBn, set-gstAcc, npo-regBn, npo-regAcc), <code>app/TaxPreparation.css</code> (.id-number-group)</td>
+      <td>v0.9 (2026-12-16)</td>
+      <td>D-PTP-29</td>
+    </tr>
+    <tr>
+      <td>C-26</td>
+      <td>Flexible bank statement periods and Excel sheet mapping: the bank statement form offers Full year (all 12 months), One month or Several months instead of requiring one month. Excel .xlsx bank statements are read in the browser as sheets; a mapping dialog auto-detects months from sheet names or dates, lets the user include or ignore each sheet and map it to a month or All months, excludes ignored sheets from stored text and AI prompts, parses selected sheets directly (Debit/Credit columns, single Amount with proper sign, Excel date serials and date styles), and falls back to plain text when Large-file Download is unavailable.</td>
+      <td><code>app/TaxPreparation.js</code> (uploadFieldsFor, collectUploadMeta, readXlsxWorkbookFromFile, parseXlsxWorkbookSheets, analyzeWorkbookSheetsForMapping, openSheetMappingModal, finishWorkbookUpload, parseTableTransactions, docMetaLine, docContextLine), <code>app/TaxPreparation.css</code> (.month-check-grid, .sheet-map-*), <code>app/test-harness.html</code> (requestFileBinary mock)</td>
+      <td>v0.10 (2026-12-16)</td>
+      <td>D-PTP-30</td>
     </tr>
   </table>
 
@@ -470,6 +484,9 @@
     <tr><td>HST / QST</td><td>Harmonized sales tax (a single combined federal and provincial tax in Ontario, New Brunswick, Newfoundland and Labrador, Nova Scotia and Prince Edward Island) and Quebec sales tax (QST at 9.975% on top of the 5% GST).</td></tr>
     <tr><td>QPP (Quebec Pension Plan)</td><td>The Quebec counterpart of CPP for employees and self-employed workers in Quebec; it has its own rates and maximums.</td></tr>
     <tr><td>T1044 / T3010</td><td>Non-profit information return and registered-charity information return; the non-profit mode shows a checklist, allocation summary and charity GST/HST rebate estimate, not a prepared filing.</td></tr>
+    <tr><td>Business Number (BN)</td><td>The 9-digit number the CRA assigns to a business or organization; every CRA program account starts with that 9-digit BN.</td></tr>
+    <tr><td>Program account (RT / RR)</td><td>The 2-letter program code and 4-digit account suffix added after the BN: RT is GST/HST (usually RT0001) and RR is a registered charity (usually RR0001).</td></tr>
+    <tr><td>Sheet mapping (Excel)</td><td>Per-sheet choice in an uploaded .xlsx bank statement: include or ignore the sheet and assign it to a month or All months. Ignored sheets are omitted from stored text, transaction parsing and AI context.</td></tr>
 
   </table>
 
@@ -564,6 +581,8 @@ emailAccountant() // email button that required an accountant email field
     <tr><th>Question</th><th>Answer</th></tr>
     <tr><td>Does corporate tax need its own tool?</td><td>No - reversed by D-PTP-16 (2026-12-16). One unified tool covers personal, sole proprietor, corporation and non-profit for Canada. Corporate mode produces a planning estimate plus salary-versus-dividend and payroll tools; a separate specialist T2 product remains a possible future idea, not a requirement.</td></tr>
     <tr><td>Why was the name changed?</td><td>The user-facing name is Tax Preparation, a plain description of the unified Canadian tool. The folder and app files are now named TaxPreparation as well (D-PTP-27).</td></tr>
+    <tr><td>How do I enter my GST/HST or charity number?</td><td>Enter the 9-digit Business Number, then the fixed program code shown (RT for GST/HST, RR for charity) and the 4-digit account, usually 0001. The field previews the complete number (for example 123456789 RT 0001) and stores it in CRA format (123456789RT0001) (D-PTP-29).</td></tr>
+    <tr><td>How do Excel bank statements with month sheets work?</td><td>Upload the .xlsx file as a bank statement and choose Full year, One month or Several months. The tool reads the workbook sheets and opens a mapping dialog: each sheet is checked or ignored, and each included sheet is mapped to a month or All months. Months are auto-detected from sheet names or dates and can be changed. Ignored sheets are not imported and are not sent to the AI. Sheet reading requires the field setting Large-file Download (allowFileFetch); without it the workbook falls back to plain extracted text (D-PTP-30).</td></tr>
     <tr><td>Should the tool email the accountant?</td><td>No - manual email with the exported Preparer Package (D-PTP-10, 2026-09-28).</td></tr>
     <tr><td>How are more countries added?</td><td>As a country rule pack: an entry in COUNTRIES with currency, locales and jurisdictions, plus TAX_YEARS, sales-tax and mode-label tables. No UI fork and no new tool (D-PTP-18).</td></tr>
     <tr><td>Does changing the filing mode wipe data?</td><td>No - the ledger and documents stay; categories fall back safely through validCat, mode-irrelevant nav sections hide, and the checklist switches to the new mode (D-PTP-25).</td></tr>
@@ -884,6 +903,18 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       <td>The user asked for the last 10 years and next year as options. The wider list supports historical and upcoming planning files without implying older or future rate tables exist; the estimate note makes the nearest-table fallback explicit.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-PTP-29</td><td>2026-12-16</td>
+      <td>Replace the single free-text GST/HST and charity number inputs with formatted CRA program account fields: 9-digit Business Number + RT/RR code + 4-digit account (default 0001), with digit-only input, live preview, validation, formatted display and canonical storage. Legacy stored values are parsed into the parts. Build bumped to 2026-12-16-4.</td>
+      <td>The user asked for specially formatted identifier fields that explain the 9-digit Business Number and the 0001 account part. Splitting the account into BN, program code and account makes the expected format obvious, prevents malformed entries, and keeps backward compatibility with existing stored values.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-30</td><td>2026-12-16</td>
+      <td>Make bank statement uploads flexible across periods: Statement covers becomes Full year (all 12 months), One month or Several months instead of requiring one month. For .xlsx bank statements, read the workbook sheets in the browser, open a mapping dialog with auto-detected months, allow selecting/ignoring each sheet and mapping it to a month or All months, exclude ignored sheets from extracted text and AI prompts, parse selected sheets directly (including Excel date serials and debit/credit or single-amount columns), and fall back to plain extracted text when Large-file Download (allowFileFetch) is unavailable. Build bumped to 2026-12-16-5.</td>
+      <td>The user has a full-year Excel bank statement, but the form required a single month; some workbooks use one sheet per month and include unrelated sheets. Sheet-level mapping makes the period explicit, prevents unrelated data from leaking into the ledger or AI, and keeps a safe fallback for deployments without the binary download channel.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -942,6 +973,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>25</td><td>Docs refresh: SSOT, help, webpage, presentation, social, screenshots and index payload</td><td><code>docs/*</code> - DONE</td></tr>
     <tr><td>26</td><td>Rename folder and app files to TaxPreparation; update docs links, harness, catalog mapping and build stamp</td><td><code>app/TaxPreparation.*</code>, <code>app/test-harness.html</code>, <code>docs/*</code>, <code>scripts/build-catalog-page.js</code> - DONE</td></tr>
     <tr><td>27</td><td>Expand the setup and Settings tax-year lists to the last 10 years plus the current year and next year; update fallback notes</td><td><code>app/TaxPreparation.js</code> (taxYearOptions, populateYearSelect, renderSettings), <code>app/TaxPreparation.html</code> - DONE</td></tr>
+    <tr><td>28</td><td>Formatted CRA program account inputs for GST/HST and charity numbers (9-digit BN + RT/RR + 4-digit account, live preview, validation, legacy parsing)</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>29</td><td>Flexible bank statement period (full year / one month / several months) and Excel sheet-to-month mapping with unrelated-sheet exclusion, direct workbook table parsing and fallback</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -1815,6 +1848,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>S-SAV-1 - tax saver.</strong> Steps: personal mode, Tax Saver, enter RRSP 5,000 and FHSA 8,000, then donations and medical amounts. PASS if: taxable income falls by 13,000, tax falls accordingly, donations/medical become credits, and TFSA does not reduce taxable income.</li>
     <li><strong>S-YEAR-1 - unsupported tax year.</strong> Steps: Settings, set tax year to 2027, open Overview. PASS if: the estimate note says no 2027 table exists and shows the nearest supported year (2026) is used.</li>
     <li><strong>S-YEAR-2 - tax-year options.</strong> Steps: open first-run setup and Settings. PASS if: the tax-year select lists the last 10 years, the current year and next year newest first (2016-2027 for 2026), labels 2027 next year, 2026 current year and 2025 last year, and choosing 2016 shows the nearest supported rate year in the estimate note.</li>
+    <li><strong>S-XLSX-1 - multi-sheet Excel bank statement.</strong> Steps: upload an .xlsx bank statement with sheets January 2026, February, March, Summary, Notes and a hidden sheet; keep the three month sheets and ignore the rest. PASS if: months are auto-detected, ignored/hidden sheets default off, mapping summary shows 3 of 6 sheets, confirming imports 6 transactions with Excel serial dates converted to 2026-01-05 etc., selected sheets map to months Jan-Mar and the document meta line shows Jan-Mar 2026 · 3 of 6 sheets; unselected sheets are absent from extracted text; a one-sheet full-year workbook defaults to All months and imports; clearing all blocks import; re-uploading skips duplicates without AI; binary failure falls back to plain text with a note; no console or runtime errors.</li>
+    <li><strong>S-ID-1 - formatted CRA account numbers.</strong> Steps: open Settings (sample data) and Non-profit settings. PASS if: the GST/HST field shows separate 9-digit Business Number, RT badge and 4-digit account (0001) with a live preview 123456789 RT 0001; partial BN or account-only saves are blocked; saving 123456789 and 2 stores 123456789RT0002 and the GST page displays BN 123456789 RT 0002; a legacy 9-digit value fills account 0001; charity 123456789 RR 0001 splits into BN 123456789, RR, 0001 and saves canonically; no console or runtime errors.</li>
     <li><strong>S-AI-1 - no-AI fallback and exports.</strong> Steps: turn AI off in the mock harness, add a manual transaction, use CSV entry, then export the Preparer Package and GST summary. PASS if: manual and CSV entry work, exports open, and the AI-off warning appears where expected.</li>
     <li><strong>S-CCA-1 - first-year CCA.</strong> Steps: Find more page, CCA class 8, description Laptop, cost 1,200, Add. PASS if: a $120 estimated equipment expense lands in the ledger with the CCA badge and removing the asset removes the row.</li>
     <li><strong>S-IMG-1 - image receipt guidance.</strong> Steps: upload a JPG receipt. PASS if: the document shows error status with the image-receipt guidance note and no repeated extraction starts.</li>
@@ -1829,6 +1864,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>S-MOBILE-1</td><td>PASS</td><td>2026-12-16 - 23/23 pages across soleProp, corporation, non-profit and personal modes; page width equals 390px, no horizontal overflow</td></tr>
     <tr><td>S-PERSONAL-1, S-SOLE-1, S-CORP-1, S-NPO-1</td><td>PASS</td><td>2026-12-16 - headless Edge renders and sample data checks for all four modes</td></tr>
     <tr><td>S-YEAR-2</td><td>PASS</td><td>2026-12-16 - headless check: setup and Settings year selects list 2016-2027 (12 options, newest first) with next/current/last labels; 2016 estimate note names the 2025 fallback table</td></tr>
+    <tr><td>S-ID-1</td><td>PASS</td><td>2026-12-16 - headless CDP check: GST and charity fields split legacy values, live preview works, partial entries are blocked, 0002 account saves as 123456789RT0002 and displays as BN 123456789 RT 0002; no console or runtime errors</td></tr>
+    <tr><td>S-XLSX-1</td><td>PASS</td><td>2026-12-16 - headless Edge check with generated .xlsx workbooks: 6-sheet monthly workbook auto-detected Jan/Feb/Mar, ignored Summary/Notes/hidden, imported 6 transactions with converted Excel dates; one-sheet full-year workbook defaulted to All months and imported 3; custom selection excluded January; duplicate re-upload skipped without AI; binary failure fell back to plain text with a note; 390px modal had no overflow; no console or runtime errors</td></tr>
     <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
   </table>
   <p><strong>Publish gate:</strong> publish only when every MUST scenario above
@@ -1837,7 +1874,9 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
   risks with explicit mitigations.</p>
   <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
   2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
-  2026-12-16 (unified round) - Tax Preparation unified tool with four modes, 13 jurisdictions, corporate, payroll, non-profit and sales-tax engines verified with a 53-assertion logic test, CDP end-to-end smoke, 23-page 390px mobile audit and headless renders for all four modes.</p>
+  2026-12-16 (unified round) - Tax Preparation unified tool with four modes, 13 jurisdictions, corporate, payroll, non-profit and sales-tax engines verified with a 53-assertion logic test, CDP end-to-end smoke, 23-page 390px mobile audit and headless renders for all four modes.
+  2026-12-16 (formatted account numbers) - GST/HST and charity registration fields split into 9-digit Business Number + RT/RR + 4-digit account with live preview, validation, legacy parsing and formatted display.
+  2026-12-16 (Excel bank statements) - bank statements accept full-year, multi-month or single-month periods; .xlsx workbooks are read sheet by sheet with auto-detected months, selectable/ignorable sheets, per-sheet month mapping, direct transaction parsing and plain-text fallback.</p>
 
 <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
   <p>Every risk or side effect of a change that is NOT pushed yet lives here,
@@ -2068,7 +2107,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
 
   <div class="footer">
     Tax Preparation - single source of truth for all decisions about this
-    tool. Version 0.8, 2026-12-16.
+    tool. Version 0.10, 2026-12-16.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

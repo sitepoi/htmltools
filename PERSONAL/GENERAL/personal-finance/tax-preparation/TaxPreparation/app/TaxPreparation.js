@@ -1,4 +1,4 @@
-/* js build 2026-12-16-3 */
+/* js build 2026-12-16-5 */
 /* ── Tax Preparation · Canada ──
    Unified Canadian tax preparation workbench for:
    personal (T1), sole proprietor (T1 + T2125), corporation (T2 prep) and
@@ -10,7 +10,7 @@
    countries can be added later without changing the shared workbench.
 ────────────────────────────────────────── */
 
-var TOOL_BUILD = '2026-12-16-3';
+var TOOL_BUILD = '2026-12-16-5';
 console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' ...');
 
 /* ══ Constants ══ */
@@ -21,6 +21,9 @@ var DEFAULT_TAX_YEAR = 2026;
 var SUPPORTED_TAX_YEARS = [2025, 2026];
 var TAX_YEAR_OPTION_YEARS_BACK = 10;      // option list includes the last 10 years
 var TAX_YEAR_OPTION_YEARS_FORWARD = 1;    // plus the next year
+var WORKBOOK_MAX_SHEETS = 40;
+var WORKBOOK_MAX_ROWS_PER_SHEET = 15000;
+var WORKBOOK_MAX_COLUMNS_PER_ROW = 80;
 
 /* ── Countries & jurisdictions (add a new country object + rule pack here) ── */
 var COUNTRIES = {
@@ -129,7 +132,7 @@ var NPO_ALLOCATIONS = { program: 'Program / charitable activities', admin: 'Admi
 
 /* ── Document kinds (mode-aware tabs) ── */
 var DOC_KINDS = {
-	bankStatement: { id: 'bank-statement', label: 'Bank statement', icon: '🏦', badgeClass: 'badge-bank', countId: 'bank', plural: 'Bank statements', addLabel: '+ Add bank statement', guidance: 'Every monthly bank and credit-card statement. The AI turns them into income and expense transactions.', modes: ALL_MODES },
+	bankStatement: { id: 'bank-statement', label: 'Bank statement', icon: '🏦', badgeClass: 'badge-bank', countId: 'bank', plural: 'Bank statements', addLabel: '+ Add bank statement', guidance: 'Every monthly, multi-month or full-year bank and credit-card statement. Excel workbooks can map each sheet to a month and skip unrelated sheets. The tool turns them into income and expense transactions.', modes: ALL_MODES },
 	invoicePaid: { id: 'invoice-paid', label: 'Invoice paid', icon: '🧾', badgeClass: 'badge-paid', countId: 'paid', plural: 'Invoices paid', addLabel: '+ Add invoice you paid', guidance: 'Vendor bills and invoices you paid - your expense side. They become deductible expenses.', modes: BUSINESS_MODES },
 	invoiceSent: { id: 'invoice-sent', label: 'Invoice sent', icon: '📄', badgeClass: 'badge-sent', countId: 'sent', plural: 'Invoices sent', addLabel: '+ Add invoice you sent', guidance: 'The sales invoices you issued - your income side. They become revenue entries.', modes: BUSINESS_MODES },
 	receipt: { id: 'receipt', label: 'Receipt', icon: '🧮', badgeClass: 'badge-paid', countId: 'receipt', plural: 'Receipts', addLabel: '+ Add receipt', guidance: 'Receipts for purchases - meals, supplies, fuel, medical or donations. PDF or CSV files are read automatically; photos must be entered by hand.', modes: ALL_MODES },
@@ -257,6 +260,97 @@ function fmtBytes(b) {
 	if (b < 1024) return b + ' B';
 	if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
 	return (b / 1048576).toFixed(1) + ' MB';
+}
+/* CRA program accounts: 9-digit Business Number + 2-letter program code (RT for GST/HST, RR for charities) + 4-digit account (usually 0001). */
+function digitsOnly(value, maxLength) {
+	var digits = String(value == null ? '' : value).replace(/\D/g, '');
+	return maxLength ? digits.slice(0, maxLength) : digits;
+}
+function parseBusinessAccountNumber(value, programCode) {
+	var code = programCode || 'RT';
+	var compact = String(value == null ? '' : value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+	var match = compact.match(new RegExp('^(\\d{9})' + code + '(\\d{1,4})$'));
+	if (match) return { businessNumber: match[1], programCode: code, accountNumber: match[2].padStart(4, '0') };
+	if (/^\d{9}$/.test(compact)) return { businessNumber: compact, programCode: code, accountNumber: '0001' };
+	var digits = compact.replace(/\D/g, '');
+	if (digits.length >= 13) return { businessNumber: digits.slice(0, 9), programCode: code, accountNumber: digits.slice(9, 13) };
+	if (digits.length > 9) return { businessNumber: digits.slice(0, 9), programCode: code, accountNumber: digits.slice(9).padStart(4, '0') };
+	if (digits.length === 9) return { businessNumber: digits, programCode: code, accountNumber: '0001' };
+	return { businessNumber: digits.slice(0, 9), programCode: code, accountNumber: '' };
+}
+function buildBusinessAccountNumber(businessNumber, accountNumber, programCode) {
+	var bn = digitsOnly(businessNumber, 9);
+	var code = programCode || 'RT';
+	var account = digitsOnly(accountNumber, 4);
+	if (bn.length !== 9) return '';
+	if (!account) account = '0001';
+	return bn + code + account.padStart(4, '0');
+}
+function formatBusinessAccountNumber(value, programCode) {
+	var parts = parseBusinessAccountNumber(value, programCode);
+	if (parts.businessNumber.length !== 9) return String(value == null ? '' : value);
+	return parts.businessNumber + ' ' + parts.programCode + ' ' + (parts.accountNumber || '0001');
+}
+function updateBusinessAccountPreview(bnId, accId, previewId, programCode, fieldLabel) {
+	var bnNode = el(bnId);
+	var accNode = el(accId);
+	var preview = el(previewId);
+	if (!bnNode || !accNode || !preview) return;
+	var bn = digitsOnly(bnNode.value, 9);
+	var account = digitsOnly(accNode.value, 4);
+	if (!bn && !account) { preview.textContent = ''; return; }
+	if (bn.length === 9) {
+		var normalizedAccount = (account || '0001').padStart(4, '0');
+		preview.textContent = fieldLabel + ': ' + bn + ' ' + (programCode || 'RT') + ' ' + normalizedAccount;
+	} else {
+		preview.textContent = 'Business Number: ' + bn.length + ' of 9 digits entered.';
+	}
+}
+function normalizeAccountInput(bnNode, accNode) {
+	var bn = digitsOnly(bnNode.value, 9);
+	var account = digitsOnly(accNode.value, 4);
+	if (bn.length === 9 && account.length > 0 && account.length < 4) {
+		account = account.padStart(4, '0');
+		accNode.value = account;
+	} else if (bn.length === 9 && !account) {
+		accNode.value = '0001';
+	}
+}
+function bindBusinessAccountInputs(bnId, accId, previewId, programCode, fieldLabel) {
+	var bnNode = el(bnId);
+	var accNode = el(accId);
+	if (!bnNode || !accNode) return;
+	function refreshPreview() { updateBusinessAccountPreview(bnId, accId, previewId, programCode, fieldLabel); }
+	bnNode.addEventListener('input', function () {
+		this.value = digitsOnly(this.value, 9);
+		refreshPreview();
+	});
+	bnNode.addEventListener('blur', function () {
+		this.value = digitsOnly(this.value, 9);
+		normalizeAccountInput(bnNode, accNode);
+		refreshPreview();
+	});
+	bnNode.addEventListener('paste', function (event) {
+		var pastedText = '';
+		try { pastedText = (event.clipboardData || window.clipboardData).getData('text') || ''; } catch (e) { pastedText = ''; }
+		if (!pastedText) return;
+		var parts = parseBusinessAccountNumber(pastedText, programCode);
+		if (parts.businessNumber.length === 9) {
+			event.preventDefault();
+			bnNode.value = parts.businessNumber;
+			accNode.value = parts.accountNumber || '0001';
+			refreshPreview();
+		}
+	});
+	accNode.addEventListener('input', function () {
+		this.value = digitsOnly(this.value, 4);
+		refreshPreview();
+	});
+	accNode.addEventListener('blur', function () {
+		this.value = digitsOnly(this.value, 4);
+		normalizeAccountInput(bnNode, accNode);
+		refreshPreview();
+	});
 }
 function relTime(iso) {
 	if (!iso) return '';
@@ -1421,7 +1515,27 @@ function parseCsvRows(text) {
 function isDateLike(v) {
 	return /^\d{1,4}[-\/.]\d{1,2}[-\/.]\d{1,2}/.test(v) || /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(v);
 }
-function normDate(v) {
+function monthNumberFromName(text) {
+	var lower = String(text || '').toLowerCase();
+	var monthNames = [['jan', 'january'], ['feb', 'february'], ['mar', 'march'], ['apr', 'april'], ['may'], ['jun', 'june'], ['jul', 'july'], ['aug', 'august'], ['sep', 'sept', 'september'], ['oct', 'october'], ['nov', 'november'], ['dec', 'december']];
+	for (var i = 0; i < monthNames.length; i++) {
+		for (var j = 0; j < monthNames[i].length; j++) {
+			if (new RegExp('\\b' + monthNames[i][j] + '\\b', 'i').test(lower)) return i + 1;
+		}
+	}
+	return 0;
+}
+function excelSerialToIsoDate(serial, date1904) {
+	var numericSerial = Number(serial);
+	if (!isFinite(numericSerial) || numericSerial <= 0) return '';
+	var wholeDays = Math.floor(numericSerial);
+	if (wholeDays < 1 || wholeDays > 2958465) return '';
+	var epochMs = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, 30);
+	var date = new Date(epochMs + wholeDays * 86400000);
+	if (isNaN(date.getTime())) return '';
+	return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0');
+}
+function normDate(v, fallbackYear, mappedMonth) {
 	var s = String(v || '').trim();
 	if (!s) return '';
 	var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -1430,11 +1544,55 @@ function normDate(v) {
 	if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
 	m = s.match(/^(\d{1,2})[\/.](\d{1,2})[\/.](\d{2})$/);
 	if (m) return '20' + m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+	if (fallbackYear) {
+		m = s.match(/^(\d{1,2})[\/-](\d{1,2})$/);
+		if (m) {
+			var firstNumber = parseInt(m[1], 10);
+			var secondNumber = parseInt(m[2], 10);
+			var monthNumber = 0;
+			var dayNumber = 0;
+			if (mappedMonth >= 1 && mappedMonth <= 12) {
+				if (firstNumber === mappedMonth) { monthNumber = firstNumber; dayNumber = secondNumber; }
+				else if (secondNumber === mappedMonth) { monthNumber = secondNumber; dayNumber = firstNumber; }
+			}
+			if (!monthNumber) {
+				if (firstNumber > 12) { dayNumber = firstNumber; monthNumber = secondNumber; }
+				else { monthNumber = firstNumber; dayNumber = secondNumber; }
+			}
+			if (monthNumber >= 1 && monthNumber <= 12 && dayNumber >= 1 && dayNumber <= 31) {
+				return String(fallbackYear) + '-' + String(monthNumber).padStart(2, '0') + '-' + String(dayNumber).padStart(2, '0');
+			}
+		}
+		m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3,9})$/);
+		if (m) {
+			var monthFromDayFirst = monthNumberFromName(m[2]);
+			var dayFromDayFirst = parseInt(m[1], 10);
+			if (monthFromDayFirst && dayFromDayFirst >= 1 && dayFromDayFirst <= 31) return String(fallbackYear) + '-' + String(monthFromDayFirst).padStart(2, '0') + '-' + String(dayFromDayFirst).padStart(2, '0');
+		}
+		m = s.match(/^([A-Za-z]{3,9})[\s-]+(\d{1,2})$/);
+		if (m) {
+			var monthFromMonthFirst = monthNumberFromName(m[1]);
+			var dayFromMonthFirst = parseInt(m[2], 10);
+			if (monthFromMonthFirst && dayFromMonthFirst >= 1 && dayFromMonthFirst <= 31) return String(fallbackYear) + '-' + String(monthFromMonthFirst).padStart(2, '0') + '-' + String(dayFromMonthFirst).padStart(2, '0');
+		}
+	}
 	var dt = new Date(s);
 	if (!isNaN(dt.getTime())) {
 		return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 	}
 	return '';
+}
+function normalizeStatementDate(value, options) {
+	var raw = String(value == null ? '' : value).trim();
+	if (!raw) return '';
+	if (/^\d{5}(\.\d+)?$/.test(raw)) {
+		var serialNumber = parseFloat(raw);
+		if (serialNumber >= 20000 && serialNumber <= 80000) {
+			var isoFromSerial = excelSerialToIsoDate(serialNumber, options && options.date1904);
+			if (isoFromSerial) return isoFromSerial;
+		}
+	}
+	return normDate(raw, options && options.fallbackYear, options && options.mappedMonth);
 }
 function parseMoney(v) {
 	var s = String(v || '').replace(/[$,\s]/g, '');
@@ -1444,46 +1602,129 @@ function parseMoney(v) {
 	if (isNaN(n)) return 0;
 	return neg ? -n : n;
 }
-function findCsvColumns(headers, rows) {
-	var h = headers.map(function (x) { return String(x).toLowerCase(); });
-	var idx = { date: -1, desc: -1, debit: -1, credit: -1 };
+function findStatementColumns(headers, rows) {
+	var h = (headers || []).map(function (x) { return String(x == null ? '' : x).toLowerCase().trim(); });
+	var idx = { date: -1, desc: -1, debit: -1, credit: -1, amount: -1, balance: -1, type: -1 };
 	h.forEach(function (x, i) {
-		if (idx.date < 0 && /date|posted/.test(x)) idx.date = i;
-		if (idx.desc < 0 && /desc|detail|narr|memo|payee|merchant|particular/.test(x)) idx.desc = i;
-		if (idx.debit < 0 && /debit|withdraw|money out|paid out/.test(x)) idx.debit = i;
-		if (idx.credit < 0 && /credit|deposit|money in|paid in/.test(x)) idx.credit = i;
+		if (!x) return;
+		if (idx.date < 0 && /date|posted|posting/.test(x)) { idx.date = i; return; }
+		if (idx.balance < 0 && /balance|running bal/.test(x)) { idx.balance = i; return; }
+		if (idx.type < 0 && /^(type|dr\/cr|debit\/credit|direction|transaction type)$/.test(x)) { idx.type = i; return; }
+		if (idx.debit < 0 && /debit|withdraw|money out|paid out/.test(x)) { idx.debit = i; return; }
+		if (idx.credit < 0 && /credit|deposit|money in|paid in/.test(x)) { idx.credit = i; return; }
+		if (idx.amount < 0 && /amount|amt|value/.test(x) && !/balance/.test(x)) { idx.amount = i; return; }
+		if (idx.desc < 0 && /desc|detail|narr|memo|payee|merchant|particular|transaction/.test(x)) { idx.desc = i; return; }
 	});
 	if (idx.date < 0) {
-		for (var i = 0; i < Math.min(20, rows.length); i++) {
-			for (var j = 0; j < rows[i].length; j++) {
-				if (isDateLike(rows[i][j])) { idx.date = j; break; }
+		for (var r = 0; r < Math.min(20, rows.length); r++) {
+			var scanRow = rows[r] || [];
+			for (var c = 0; c < scanRow.length; c++) {
+				if (isDateLike(scanRow[c])) { idx.date = c; break; }
 			}
 			if (idx.date > -1) break;
 		}
 	}
-	if (idx.debit < 0 && idx.credit < 0) {
-		var numericCols = [];
+	if (idx.debit > -1 && idx.credit > -1) {
+		idx.amount = -1;
+	} else if (idx.debit < 0 && idx.credit < 0 && idx.amount < 0) {
+		var numericColumns = [];
 		h.forEach(function (x, i) {
-			if (i === idx.date || i === idx.desc) return;
-			if (/amount|debit|credit|balance|value/i.test(x)) numericCols.push(i);
+			if (i === idx.date || i === idx.desc || i === idx.balance || i === idx.type) return;
+			if (/debit|credit|amount|value|withdraw|deposit/.test(x)) numericColumns.push(i);
 		});
-		if (!numericCols.length) {
-			for (var r = 0; r < Math.min(30, rows.length); r++) {
-				for (var c2 = 0; c2 < rows[r].length; c2++) {
-					if (c2 === idx.date || c2 === idx.desc) continue;
-					if (parseMoney(rows[r][c2]) !== 0 && numericCols.indexOf(c2) < 0) numericCols.push(c2);
+		if (!numericColumns.length) {
+			for (var rowIndex = 0; rowIndex < Math.min(30, rows.length); rowIndex++) {
+				var rowCells = rows[rowIndex] || [];
+				for (var cellIndex = 0; cellIndex < rowCells.length; cellIndex++) {
+					if (cellIndex === idx.date || cellIndex === idx.desc || cellIndex === idx.balance || cellIndex === idx.type) continue;
+					if (parseMoney(rowCells[cellIndex]) !== 0 && numericColumns.indexOf(cellIndex) < 0) numericColumns.push(cellIndex);
 				}
 			}
 		}
-		if (numericCols.length === 1) idx.debit = numericCols[0];
-		else if (numericCols.length >= 2) {
-			var db = numericCols.find(function (i) { return /debit|out/i.test(h[i]); });
-			var cr = numericCols.find(function (i) { return /credit|in/i.test(h[i]); });
-			if (db === undefined && cr === undefined) { idx.debit = numericCols[0]; idx.credit = numericCols[1]; }
-			else { idx.debit = db !== undefined ? db : -1; idx.credit = cr !== undefined ? cr : -1; }
+		if (numericColumns.length === 1) idx.amount = numericColumns[0];
+		else if (numericColumns.length >= 2) {
+			var debitColumn = numericColumns.find(function (i) { return /debit|withdraw|out/i.test(h[i] || ''); });
+			var creditColumn = numericColumns.find(function (i) { return /credit|deposit|in/i.test(h[i] || ''); });
+			if (debitColumn !== undefined || creditColumn !== undefined) {
+				idx.debit = debitColumn !== undefined ? debitColumn : -1;
+				idx.credit = creditColumn !== undefined ? creditColumn : -1;
+			} else {
+				idx.amount = numericColumns[0];
+			}
 		}
 	}
 	return idx;
+}
+function headerKeywordScore(cells) {
+	var lowerCells = (cells || []).map(function (x) { return String(x == null ? '' : x).toLowerCase().trim(); });
+	var score = 0;
+	if (lowerCells.some(function (x) { return /date|posted|posting/.test(x); })) score += 3;
+	if (lowerCells.some(function (x) { return /desc|detail|narr|memo|payee|merchant|particular|transaction/.test(x); })) score += 2;
+	if (lowerCells.some(function (x) { return /debit|withdraw|money out|paid out|credit|deposit|money in|paid in|amount|amt|value|balance/.test(x); })) score += 2;
+	if (lowerCells.some(function (x) { return /^(type|dr\/cr|debit\/credit|direction)$/.test(x); })) score += 1;
+	return score;
+}
+function detectTableHeaderRow(rows) {
+	var bestIndex = 0;
+	var bestScore = -1;
+	var scanLimit = Math.min((rows || []).length, 30);
+	for (var i = 0; i < scanLimit; i++) {
+		var score = headerKeywordScore(rows[i]);
+		if (score > bestScore) { bestScore = score; bestIndex = i; }
+	}
+	if (bestScore >= 4) return { headerIndex: bestIndex, headers: rows[bestIndex] };
+	for (var j = 0; j < Math.min((rows || []).length, 15); j++) {
+		var nonEmptyCells = (rows[j] || []).filter(function (cell) { return String(cell == null ? '' : cell).trim() !== ''; });
+		if (nonEmptyCells.length >= 2) return { headerIndex: j, headers: rows[j] };
+	}
+	return { headerIndex: (rows && rows.length) ? 0 : -1, headers: (rows && rows[0]) || [] };
+}
+function parseTableTransactions(headers, rows, options) {
+	var idx = findStatementColumns(headers, rows);
+	var statementRows = (rows || []).filter(function (cells) {
+		return cells && cells.some(function (cell) { return String(cell == null ? '' : cell).trim() !== ''; });
+	});
+	var creditCardAccount = options && options.accountType === 'Credit card';
+	var list = [];
+	statementRows.forEach(function (cells) {
+		var date = idx.date > -1 ? normalizeStatementDate(cells[idx.date], options) : '';
+		if (!date) return;
+		var desc = idx.desc > -1 ? String(cells[idx.desc] == null ? '' : cells[idx.desc]).trim() : '';
+		if (!desc) {
+			desc = cells.filter(function (cell, cellIndex) {
+				if (cellIndex === idx.date || cellIndex === idx.debit || cellIndex === idx.credit || cellIndex === idx.amount || cellIndex === idx.balance || cellIndex === idx.type) return false;
+				var text = String(cell == null ? '' : cell).trim();
+				return text && !isDateLike(text) && parseMoney(text) === 0;
+			}).join(' ').trim();
+		}
+		var amount = 0;
+		var direction = '';
+		if (idx.debit > -1 || idx.credit > -1) {
+			var debitAmount = idx.debit > -1 ? parseMoney(cells[idx.debit]) : 0;
+			var creditAmount = idx.credit > -1 ? parseMoney(cells[idx.credit]) : 0;
+			if (debitAmount > 0) { amount = debitAmount; direction = 'expense'; }
+			else if (creditAmount > 0) { amount = creditAmount; direction = 'income'; }
+			else if (debitAmount < 0) { amount = -debitAmount; direction = 'income'; }
+			else if (creditAmount < 0) { amount = -creditAmount; direction = 'expense'; }
+		} else if (idx.amount > -1) {
+			var rawAmount = parseMoney(cells[idx.amount]);
+			if (rawAmount !== 0) {
+				var typeText = idx.type > -1 ? String(cells[idx.type] == null ? '' : cells[idx.type]).toLowerCase() : '';
+				if (/debit|withdraw|dr\b|purchase|charge|money out/.test(typeText)) { amount = Math.abs(rawAmount); direction = 'expense'; }
+				else if (/credit|deposit|cr\b|refund|money in/.test(typeText)) { amount = Math.abs(rawAmount); direction = 'income'; }
+				else if (rawAmount < 0) { amount = -rawAmount; direction = creditCardAccount ? 'income' : 'expense'; }
+				else { amount = rawAmount; direction = creditCardAccount ? 'expense' : 'income'; }
+			}
+		}
+		if (!date || !amount || !direction) return;
+		var description = desc || 'Bank transaction';
+		list.push({
+			date: date, description: description.slice(0, 160), amount: amount,
+			direction: direction, category: classifyKeywords(description) || (direction === 'income' ? 'sales' : 'otherExpense'),
+			confidence: 'high', gstIncluded: false
+		});
+	});
+	return list;
 }
 function parseCsvDoc(docId) {
 	var doc = DB.docs.find(function (d) { return d.id === docId; });
@@ -1497,26 +1738,10 @@ function parseCsvDoc(docId) {
 		persist(); refreshAll(); setStatus('doc-status', '');
 		return;
 	}
-	var idx = findCsvColumns(parsed.headers, parsed.rows);
-	var list = [];
-	parsed.rows.forEach(function (cells) {
-		var date = idx.date > -1 ? normDate(cells[idx.date]) : '';
-		var desc = idx.desc > -1 ? cells[idx.desc] : cells.filter(function (c, i) {
-			return i !== idx.date && i !== idx.debit && i !== idx.credit && !isDateLike(c) && parseMoney(c) === 0;
-		}).join(' ');
-		var debit = idx.debit > -1 ? parseMoney(cells[idx.debit]) : 0;
-		var credit = idx.credit > -1 ? parseMoney(cells[idx.credit]) : 0;
-		var amount = 0, direction = '';
-		if (debit > 0) { amount = debit; direction = 'expense'; }
-		else if (credit > 0) { amount = credit; direction = 'income'; }
-		else if (debit < 0) { amount = -debit; direction = 'income'; }
-		else if (credit < 0) { amount = -credit; direction = 'expense'; }
-		if (!date || !amount || !direction) return;
-		list.push({
-			date: date, description: desc || 'Bank transaction', amount: amount,
-			direction: direction, category: classifyKeywords(desc) || (direction === 'income' ? 'sales' : 'otherExpense'),
-			confidence: 'high', gstIncluded: false
-		});
+	var meta = doc.meta || {};
+	var mappedMonth = meta.periodMonth || (meta.periodMonths && meta.periodMonths.length === 1 ? meta.periodMonths[0] : 0);
+	var list = parseTableTransactions(parsed.headers, parsed.rows, {
+		fallbackYear: meta.periodYear, mappedMonth: mappedMonth || 0, accountType: meta.accountType
 	});
 	var added = addTransactions(list, 'csv', docId);
 	doc.status = 'analyzed';
@@ -1528,9 +1753,689 @@ function parseCsvDoc(docId) {
 	notify(doc.name + ': ' + added + ' transactions imported', 'success');
 }
 
+/* ══ Excel workbooks (sheet-aware bank statements) ══ */
+var _pendingWorkbookUpload = null;
+function isXlsxFile(nameOrDoc) {
+	var fileName = typeof nameOrDoc === 'string' ? nameOrDoc : ((nameOrDoc && nameOrDoc.name) || '');
+	return /\.xlsx$/i.test(fileName);
+}
+function isLegacyXlsFile(name) { return /\.xls$/i.test(String(name || '')); }
+function decodeUtf8Bytes(bytes) {
+	if (typeof TextDecoder !== 'undefined') {
+		try { return new TextDecoder('utf-8').decode(bytes); } catch (error) { /* fall back below */ }
+	}
+	var text = '';
+	for (var index = 0; index < bytes.length; index++) text += String.fromCharCode(bytes[index]);
+	return text;
+}
+function base64BytesToUint8(base64Text) {
+	var cleanText = String(base64Text || '').replace(/\s+/g, '');
+	var binaryText = '';
+	if (typeof atob === 'function') binaryText = atob(cleanText);
+	else if (typeof Buffer !== 'undefined') binaryText = Buffer.from(cleanText, 'base64').toString('binary');
+	else throw new Error('Base64 decoding is not available in this browser.');
+	var resultBytes = new Uint8Array(binaryText.length);
+	for (var index = 0; index < binaryText.length; index++) resultBytes[index] = binaryText.charCodeAt(index);
+	return resultBytes;
+}
+function bytesFromBinaryResult(result) {
+	if (!result) return null;
+	try {
+		if (result.encoding === 'base64' && result.base64) return base64BytesToUint8(result.base64);
+		if (result.bytes) {
+			if (typeof result.bytes === 'string') return base64BytesToUint8(result.bytes);
+			if (result.bytes instanceof Uint8Array) return result.bytes;
+			if (typeof result.bytes.byteLength === 'number') return new Uint8Array(result.bytes);
+		}
+		if (result.dataUrl) {
+			var commaIndex = String(result.dataUrl).indexOf(',');
+			if (commaIndex !== -1) return base64BytesToUint8(String(result.dataUrl).slice(commaIndex + 1));
+		}
+	} catch (error) { /* unreadable payload */ }
+	return null;
+}
+function readZipEntries(arrayBuffer) {
+	var bytes = new Uint8Array(arrayBuffer);
+	if (bytes.length < 22) throw new Error('The file is too small to be an Excel workbook.');
+	var view = new DataView(arrayBuffer);
+	var endOffset = -1;
+	var searchStart = Math.max(0, bytes.length - 65558);
+	for (var scan = bytes.length - 22; scan >= searchStart; scan--) {
+		if (view.getUint32(scan, true) === 0x06054b50) { endOffset = scan; break; }
+	}
+	if (endOffset === -1) throw new Error('The workbook is not a valid .xlsx zip archive.');
+	var totalEntries = view.getUint16(endOffset + 10, true);
+	var centralSize = view.getUint32(endOffset + 12, true);
+	var centralOffset = view.getUint32(endOffset + 16, true);
+	if (totalEntries === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff) throw new Error('Zip64 workbooks are not supported.');
+	var entries = [];
+	var position = centralOffset;
+	for (var index = 0; index < totalEntries && position + 46 <= bytes.length; index++) {
+		if (view.getUint32(position, true) !== 0x02014b50) break;
+		var flags = view.getUint16(position + 8, true);
+		var method = view.getUint16(position + 10, true);
+		var compressedSize = view.getUint32(position + 20, true);
+		var uncompressedSize = view.getUint32(position + 24, true);
+		var nameLength = view.getUint16(position + 28, true);
+		var extraLength = view.getUint16(position + 30, true);
+		var commentLength = view.getUint16(position + 32, true);
+		var localOffset = view.getUint32(position + 42, true);
+		var entryName = decodeUtf8Bytes(bytes.subarray(position + 46, position + 46 + nameLength)).replace(/\\/g, '/');
+		entries.push({
+			name: entryName, method: method, compressedSize: compressedSize, uncompressedSize: uncompressedSize,
+			localOffset: localOffset, encrypted: !!(flags & 0x1), isDirectory: /\/$/.test(entryName)
+		});
+		position += 46 + nameLength + extraLength + commentLength;
+	}
+	if (!entries.length) throw new Error('The Excel workbook zip has no readable entries.');
+	return entries;
+}
+function inflateRawBytes(compressedBytes) {
+	return new Promise(function (resolve, reject) {
+		if (typeof DecompressionStream === 'undefined') { reject(new Error('This browser cannot decompress .xlsx entries.')); return; }
+		var stream;
+		try { stream = new DecompressionStream('deflate-raw'); } catch (error) { reject(error); return; }
+		var writer = stream.writable.getWriter();
+		writer.write(compressedBytes).then(function () { return writer.close(); }).catch(function () { /* reader reports the error */ });
+		var reader = stream.readable.getReader();
+		var chunks = [];
+		var totalLength = 0;
+		function pump() {
+			reader.read().then(function (step) {
+				if (step.done) {
+					var outputBytes = new Uint8Array(totalLength);
+					var offset = 0;
+					chunks.forEach(function (chunk) { outputBytes.set(chunk, offset); offset += chunk.length; });
+					resolve(outputBytes);
+					return;
+				}
+				chunks.push(step.value);
+				totalLength += step.value.length;
+				pump();
+			}, function (error) { reject(error); });
+		}
+		pump();
+	});
+}
+function extractZipEntryBytes(arrayBuffer, entry) {
+	var view = new DataView(arrayBuffer);
+	var bytes = new Uint8Array(arrayBuffer);
+	if (entry.localOffset + 30 > bytes.length || view.getUint32(entry.localOffset, true) !== 0x04034b50) return Promise.reject(new Error('Bad zip local header.'));
+	var nameLength = view.getUint16(entry.localOffset + 26, true);
+	var extraLength = view.getUint16(entry.localOffset + 28, true);
+	var dataStart = entry.localOffset + 30 + nameLength + extraLength;
+	var compressed = bytes.subarray(dataStart, dataStart + entry.compressedSize);
+	if (entry.method === 0) return Promise.resolve(new Uint8Array(compressed));
+	if (entry.method === 8) return inflateRawBytes(new Uint8Array(compressed));
+	return Promise.reject(new Error('Unsupported zip compression method ' + entry.method + '.'));
+}
+function xmlElementsByLocalName(root, localName) {
+	if (!root) return [];
+	if (root.getElementsByTagNameNS) {
+		var namespaced = root.getElementsByTagNameNS('*', localName);
+		if (namespaced && namespaced.length) return namespaced;
+	}
+	return root.getElementsByTagName ? root.getElementsByTagName(localName) : [];
+}
+function columnIndexFromCellReference(reference) {
+	var match = String(reference || '').match(/^([A-Z]+)/i);
+	if (!match) return -1;
+	var letters = match[1].toUpperCase();
+	var index = 0;
+	for (var letterIndex = 0; letterIndex < letters.length; letterIndex++) index = index * 26 + (letters.charCodeAt(letterIndex) - 64);
+	return index - 1;
+}
+function normalizeZipTargetPath(target) {
+	var value = String(target || '').replace(/\\/g, '/');
+	if (value.charAt(0) === '/') return value.slice(1);
+	if (value.indexOf('xl/') === 0) return value;
+	return 'xl/' + value.replace(/^\.\//, '');
+}
+function isBuiltInExcelDateFormatId(formatId) {
+	return (formatId >= 14 && formatId <= 22) || (formatId >= 27 && formatId <= 36) || (formatId >= 45 && formatId <= 47) || (formatId >= 50 && formatId <= 58);
+}
+function isExcelDateFormatCode(formatCode) {
+	var cleaned = String(formatCode || '').replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\\./g, '').trim().toLowerCase();
+	if (!cleaned || cleaned === 'general') return false;
+	return /[ymd]/.test(cleaned);
+}
+function parseXlsxDateStyles(stylesXml) {
+	var styleInfo = { xfIsDate: [] };
+	if (!stylesXml) return styleInfo;
+	try {
+		var stylesDoc = new DOMParser().parseFromString(stylesXml, 'text/xml');
+		var customDateFormats = {};
+		var numFmtNodes = xmlElementsByLocalName(stylesDoc, 'numFmt');
+		for (var numFmtIndex = 0; numFmtIndex < numFmtNodes.length; numFmtIndex++) {
+			var formatId = parseInt(numFmtNodes[numFmtIndex].getAttribute('numFmtId') || '', 10);
+			if (!isNaN(formatId)) customDateFormats[formatId] = isExcelDateFormatCode(numFmtNodes[numFmtIndex].getAttribute('formatCode') || '');
+		}
+		var cellXfsContainers = xmlElementsByLocalName(stylesDoc, 'cellXfs');
+		var xfNodes = cellXfsContainers.length ? xmlElementsByLocalName(cellXfsContainers[0], 'xf') : [];
+		for (var index = 0; index < xfNodes.length; index++) {
+			var numFmtId = parseInt(xfNodes[index].getAttribute('numFmtId') || '0', 10);
+			styleInfo.xfIsDate.push(isBuiltInExcelDateFormatId(numFmtId) || customDateFormats[numFmtId] === true);
+		}
+	} catch (error) { /* styles are optional */ }
+	return styleInfo;
+}
+function parseXlsxSheetRows(sheetXml, sharedStrings, styleInfo, date1904) {
+	if (!sheetXml) return [];
+	var sheetDoc = new DOMParser().parseFromString(sheetXml, 'text/xml');
+	var rowNodes = xmlElementsByLocalName(sheetDoc, 'row');
+	var rows = [];
+	for (var rowIndex = 0; rowIndex < rowNodes.length && rows.length < WORKBOOK_MAX_ROWS_PER_SHEET; rowIndex++) {
+		var rowNode = rowNodes[rowIndex];
+		var cells = [];
+		var sequentialColumn = 0;
+		var cellNodes = xmlElementsByLocalName(rowNode, 'c');
+		for (var cellIndex = 0; cellIndex < cellNodes.length && cells.length < WORKBOOK_MAX_COLUMNS_PER_ROW; cellIndex++) {
+			var cellNode = cellNodes[cellIndex];
+			var reference = cellNode.getAttribute('r') || '';
+			var columnIndex = columnIndexFromCellReference(reference);
+			if (columnIndex < 0) columnIndex = sequentialColumn;
+			sequentialColumn = columnIndex + 1;
+			var cellType = cellNode.getAttribute('t') || '';
+			var styleIndex = parseInt(cellNode.getAttribute('s') || '-1', 10);
+			var valueText = '';
+			if (cellType === 's') {
+				var sharedValueNode = xmlElementsByLocalName(cellNode, 'v')[0];
+				var sharedIndex = sharedValueNode ? parseInt(sharedValueNode.textContent, 10) : -1;
+				valueText = sharedIndex >= 0 && sharedIndex < sharedStrings.length ? sharedStrings[sharedIndex] : '';
+			} else if (cellType === 'inlineStr') {
+				var inlineTextNodes = xmlElementsByLocalName(cellNode, 't');
+				for (var inlineIndex = 0; inlineIndex < inlineTextNodes.length; inlineIndex++) valueText += inlineTextNodes[inlineIndex].textContent || '';
+			} else {
+				var valueNode = xmlElementsByLocalName(cellNode, 'v')[0];
+				valueText = valueNode ? (valueNode.textContent || '') : '';
+				if (cellType === 'b') valueText = valueText === '1' ? 'TRUE' : 'FALSE';
+				else if (valueText !== '' && (cellType === '' || cellType === 'n') && styleIndex >= 0 && styleInfo.xfIsDate[styleIndex] === true) {
+					var serialValue = parseFloat(valueText);
+					if (!isNaN(serialValue)) {
+						var isoDate = excelSerialToIsoDate(serialValue, date1904);
+						if (isoDate) valueText = isoDate;
+					}
+				}
+			}
+			while (cells.length <= columnIndex) cells.push('');
+			cells[columnIndex] = valueText;
+		}
+		while (cells.length && String(cells[cells.length - 1] == null ? '' : cells[cells.length - 1]).trim() === '') cells.pop();
+		if (cells.length) rows.push(cells);
+	}
+	return rows;
+}
+function parseXlsxWorkbookSheets(arrayBuffer) {
+	if (typeof DOMParser === 'undefined') return Promise.reject(new Error('This browser cannot parse Excel workbooks.'));
+	var entries;
+	try { entries = readZipEntries(arrayBuffer); } catch (error) { return Promise.reject(error); }
+	var entryByName = {};
+	entries.forEach(function (entry) { entryByName[entry.name] = entry; });
+	function readEntryText(entryPath) {
+		var entry = entryByName[entryPath];
+		if (!entry) return Promise.resolve('');
+		return extractZipEntryBytes(arrayBuffer, entry).then(function (bytes) { return decodeUtf8Bytes(bytes); });
+	}
+	return Promise.all([
+		readEntryText('xl/workbook.xml'),
+		readEntryText('xl/_rels/workbook.xml.rels'),
+		readEntryText('xl/sharedStrings.xml'),
+		readEntryText('xl/styles.xml')
+	]).then(function (parts) {
+		var workbookXml = parts[0];
+		var relationshipsXml = parts[1];
+		var sharedStringsXml = parts[2];
+		var stylesXml = parts[3];
+		var sharedStrings = [];
+		if (sharedStringsXml) {
+			var sharedDoc = new DOMParser().parseFromString(sharedStringsXml, 'text/xml');
+			var sharedNodes = xmlElementsByLocalName(sharedDoc, 'si');
+			for (var sharedIndex = 0; sharedIndex < sharedNodes.length; sharedIndex++) {
+				var textNodes = xmlElementsByLocalName(sharedNodes[sharedIndex], 't');
+				var joinedText = '';
+				for (var textIndex = 0; textIndex < textNodes.length; textIndex++) joinedText += textNodes[textIndex].textContent || '';
+				sharedStrings.push(joinedText);
+			}
+		}
+		var relationshipTargets = {};
+		if (relationshipsXml) {
+			var relationshipsDoc = new DOMParser().parseFromString(relationshipsXml, 'text/xml');
+			var relationshipNodes = xmlElementsByLocalName(relationshipsDoc, 'Relationship');
+			for (var relIndex = 0; relIndex < relationshipNodes.length; relIndex++) {
+				var relId = relationshipNodes[relIndex].getAttribute('Id') || relationshipNodes[relIndex].getAttribute('id') || '';
+				var target = relationshipNodes[relIndex].getAttribute('Target') || '';
+				if (relId && target) relationshipTargets[relId] = normalizeZipTargetPath(target);
+			}
+		}
+		var date1904 = false;
+		var sheetDefinitions = [];
+		if (workbookXml) {
+			var workbookDoc = new DOMParser().parseFromString(workbookXml, 'text/xml');
+			var workbookProperties = xmlElementsByLocalName(workbookDoc, 'workbookPr');
+			if (workbookProperties.length && /^(1|true)$/i.test(workbookProperties[0].getAttribute('date1904') || '')) date1904 = true;
+			var sheetNodes = xmlElementsByLocalName(workbookDoc, 'sheet');
+			for (var sheetIndex = 0; sheetIndex < sheetNodes.length && sheetDefinitions.length < WORKBOOK_MAX_SHEETS; sheetIndex++) {
+				var sheetNode = sheetNodes[sheetIndex];
+				var sheetName = sheetNode.getAttribute('name') || ('Sheet ' + (sheetIndex + 1));
+				var relationshipId = sheetNode.getAttribute('r:id') || sheetNode.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sheetNode.getAttribute('id') || '';
+				var sheetPath = relationshipTargets[relationshipId] || '';
+				if (!sheetPath) continue;
+				sheetDefinitions.push({ name: sheetName, path: sheetPath, hidden: /hidden/i.test(sheetNode.getAttribute('state') || '') });
+			}
+		}
+		if (!sheetDefinitions.length) {
+			entries.filter(function (entry) { return /^xl\/worksheets\/sheet\d+\.xml$/i.test(entry.name); })
+				.sort(function (left, right) { return left.name.localeCompare(right.name); })
+				.slice(0, WORKBOOK_MAX_SHEETS)
+				.forEach(function (entry, index) { sheetDefinitions.push({ name: 'Sheet ' + (index + 1), path: entry.name, hidden: false }); });
+		}
+		if (!sheetDefinitions.length) return [];
+		var styleInfo = parseXlsxDateStyles(stylesXml);
+		return Promise.all(sheetDefinitions.map(function (definition) {
+			return readEntryText(definition.path).then(function (sheetXml) {
+				var rows = parseXlsxSheetRows(sheetXml, sharedStrings, styleInfo, date1904);
+				return { name: definition.name, path: definition.path, hidden: definition.hidden, rows: rows, rowCount: rows.length, date1904: date1904 };
+			});
+		}));
+	});
+}
+function workbookReadErrorMessage(errorCode, result) {
+	var detail = result && result.detail ? ' ' + result.detail : '';
+	var messages = {
+		not_configured: 'Large-file download (allowFileFetch) is not enabled.',
+		blocked_host: 'The file host is not allowed for large-file download.',
+		invalid_url: 'The file URL is invalid.',
+		too_large: 'The Excel workbook is too large to read.',
+		http_error: 'The file download failed.',
+		timeout: 'The workbook download timed out.',
+		network: 'The browser could not download the workbook (the host may be unreachable or missing CORS).',
+		cancelled: 'The workbook download was cancelled.'
+	};
+	return (messages[errorCode] || ('Excel workbook could not be read (' + (errorCode || 'unknown') + ').')) + detail;
+}
+function readXlsxWorkbookFromFile(file, callback) {
+	if (typeof tool.requestFileBinary !== 'function') {
+		callback('Large-file download (allowFileFetch) is not enabled.');
+		return;
+	}
+	var requestHandle = tool.requestFileBinary({ url: file.url, maxBytes: 25 * 1024 * 1024, timeoutMs: 60000 }, function (errorCode, result) {
+		if (errorCode || !result) { callback(workbookReadErrorMessage(errorCode, result)); return; }
+		var bytes = bytesFromBinaryResult(result);
+		if (!bytes) { callback('The Excel download returned no bytes.'); return; }
+		var buffer = bytes.buffer.slice(bytes.byteOffset || 0, (bytes.byteOffset || 0) + bytes.byteLength);
+		parseXlsxWorkbookSheets(buffer).then(function (sheets) {
+			if (!sheets || !sheets.length) { callback('No sheets were found in the Excel workbook.'); return; }
+			callback(null, sheets);
+		}, function (parseError) {
+			callback('Excel workbook not readable: ' + (parseError && parseError.message ? parseError.message : 'invalid .xlsx') + '.');
+		});
+	});
+	return requestHandle;
+}
+function detectMonthInSheetName(sheetName) {
+	var text = String(sheetName || '').trim();
+	var namedMonth = monthNumberFromName(text);
+	if (namedMonth) return namedMonth;
+	var compactMonthYearMatch = text.match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s._-]*(?:20)?\d{2}$/i);
+	if (compactMonthYearMatch) return monthNumberFromName(compactMonthYearMatch[1]);
+	var yearMonthMatch = text.match(/\b(20\d{2})[-_.\/](0?[1-9]|1[0-2])\b/);
+	if (yearMonthMatch) return parseInt(yearMonthMatch[2], 10);
+	var monthYearMatch = text.match(/\b(0?[1-9]|1[0-2])[-_.\/](20\d{2})\b/);
+	if (monthYearMatch) return parseInt(monthYearMatch[1], 10);
+	if (/^(0?[1-9]|1[0-2])$/.test(text)) return parseInt(text, 10);
+	return 0;
+}
+function detectSheetMonthsFromRows(rows) {
+	var monthsFound = {};
+	var rowLimit = Math.min((rows || []).length, 300);
+	for (var rowIndex = 0; rowIndex < rowLimit; rowIndex++) {
+		var cells = rows[rowIndex] || [];
+		for (var cellIndex = 0; cellIndex < Math.min(cells.length, WORKBOOK_MAX_COLUMNS_PER_ROW); cellIndex++) {
+			var value = String(cells[cellIndex] == null ? '' : cells[cellIndex]).trim();
+			if (!value) continue;
+			if (/^\d{4}-\d{2}-\d{2}/.test(value)) {
+				var isoMonth = parseInt(value.slice(5, 7), 10);
+				if (isoMonth >= 1 && isoMonth <= 12) monthsFound[isoMonth] = true;
+			} else if (isDateLike(value)) {
+				var normalized = normDate(value);
+				if (normalized) {
+					var normalizedMonth = parseInt(normalized.slice(5, 7), 10);
+					if (normalizedMonth >= 1 && normalizedMonth <= 12) monthsFound[normalizedMonth] = true;
+				}
+			}
+		}
+	}
+	return Object.keys(monthsFound).map(Number).sort(function (left, right) { return left - right; });
+}
+function sheetNameLooksUnrelated(sheetName) {
+	var name = String(sheetName || '').trim();
+	if (!name) return true;
+	if (/^(summary|notes?|instructions?|readme|help|about|cover|index|toc|contents|lookup|categories|category|merchants|settings|config|template|example|sample|test|hidden|balance|totals?|dashboard|overview)\b/i.test(name)) return true;
+	return /(^|[\s_-])(summary|notes?|instructions?|readme|lookup|categories)([\s_-]|$)/i.test(name);
+}
+function sheetHasTableLikeRows(rows) {
+	var nonEmptyRowCount = 0;
+	var dataCellCount = 0;
+	var rowLimit = Math.min((rows || []).length, 200);
+	for (var rowIndex = 0; rowIndex < rowLimit; rowIndex++) {
+		var cells = rows[rowIndex] || [];
+		var rowHasValue = false;
+		for (var cellIndex = 0; cellIndex < cells.length; cellIndex++) {
+			var text = String(cells[cellIndex] == null ? '' : cells[cellIndex]).trim();
+			if (!text) continue;
+			rowHasValue = true;
+			if (/^\d{4}-\d{2}-\d{2}/.test(text) || isDateLike(text) || parseMoney(text) !== 0) dataCellCount++;
+		}
+		if (rowHasValue) nonEmptyRowCount++;
+	}
+	return nonEmptyRowCount >= 2 && dataCellCount >= 1;
+}
+function sheetPreviewText(rows) {
+	var fallback = '';
+	var rowLimit = Math.min((rows || []).length, 20);
+	for (var rowIndex = 0; rowIndex < rowLimit; rowIndex++) {
+		var cells = (rows[rowIndex] || []).map(function (cell) { return String(cell == null ? '' : cell).trim(); }).filter(Boolean);
+		if (cells.length >= 2) return cells.slice(0, 5).join(' · ').slice(0, 120);
+		if (!fallback && cells.length) fallback = cells.join(' · ').slice(0, 120);
+	}
+	return fallback || 'Empty sheet';
+}
+function analyzeWorkbookSheetsForMapping(sheets) {
+	return (sheets || []).map(function (sheet, index) {
+		var sheetName = sheet.name || ('Sheet ' + (index + 1));
+		var detectedFromName = detectMonthInSheetName(sheetName);
+		var monthsInRows = detectSheetMonthsFromRows(sheet.rows);
+		var detectedMonth = detectedFromName || (monthsInRows.length === 1 ? monthsInRows[0] : 0);
+		var hidden = !!sheet.hidden;
+		var unrelatedByName = sheetNameLooksUnrelated(sheetName);
+		var hasTableData = sheetHasTableLikeRows(sheet.rows);
+		var include = !hidden && !unrelatedByName && hasTableData;
+		var reasonParts = [];
+		if (hidden) reasonParts.push('hidden sheet');
+		else if (unrelatedByName) reasonParts.push('looks unrelated');
+		if (!hasTableData) reasonParts.push('no table data');
+		if (detectedFromName) reasonParts.push('month from sheet name: ' + MONTHS_FULL[detectedFromName - 1]);
+		else if (detectedMonth) reasonParts.push('month from dates: ' + MONTHS_FULL[detectedMonth - 1]);
+		else if (monthsInRows.length > 1) reasonParts.push('dates span multiple months');
+		else reasonParts.push('no month detected');
+		return {
+			name: sheetName, index: index, rows: sheet.rows, rowCount: sheet.rowCount != null ? sheet.rowCount : sheet.rows.length,
+			date1904: !!sheet.date1904, hidden: hidden, include: include, month: include ? detectedMonth : 0,
+			detectedMonth: detectedMonth, monthsInRows: monthsInRows, preview: sheetPreviewText(sheet.rows),
+			reason: reasonParts.join(' · ')
+		};
+	});
+}
+function sheetMonthOptionsHtml(selectedMonth) {
+	var html = '<option value="0"' + (!selectedMonth ? ' selected' : '') + '>All months / full year</option>';
+	MONTHS_FULL.forEach(function (monthName, index) {
+		html += '<option value="' + (index + 1) + '"' + (selectedMonth === index + 1 ? ' selected' : '') + '>' + esc(monthName) + '</option>';
+	});
+	return html;
+}
+function updateSheetMapSummary() {
+	var summaryNode = el('sheet-map-summary');
+	if (!summaryNode) return;
+	var checkboxes = qsa('.sheet-map-include');
+	var selectedCount = 0;
+	var mappedMonths = {};
+	var includesAllMonths = false;
+	checkboxes.forEach(function (checkbox) {
+		if (!checkbox.checked) return;
+		selectedCount++;
+		var sheetIndex = checkbox.getAttribute('data-sheet-index');
+		var monthSelect = document.querySelector('.sheet-map-month[data-sheet-index="' + sheetIndex + '"]');
+		var monthValue = monthSelect ? (parseInt(monthSelect.value, 10) || 0) : 0;
+		if (monthValue) mappedMonths[monthValue] = true;
+		else includesAllMonths = true;
+	});
+	var monthNumbers = Object.keys(mappedMonths).map(Number).sort(function (left, right) { return left - right; });
+	var summaryText = selectedCount + ' of ' + checkboxes.length + ' sheets selected';
+	if (selectedCount) {
+		if (includesAllMonths && !monthNumbers.length) summaryText += ' · full year';
+		else if (monthNumbers.length) summaryText += ' · ' + monthListLabel(monthNumbers) + (includesAllMonths ? ' + all months' : '');
+	}
+	summaryNode.textContent = summaryText;
+}
+function openSheetMappingModal(pending, analyzedSheets) {
+	_pendingWorkbookUpload = pending;
+	pending.analyzedSheets = analyzedSheets;
+	var rowsHtml = analyzedSheets.map(function (sheet) {
+		return '<div class="sheet-map-row' + (sheet.include ? '' : ' is-ignored') + '">' +
+			'<div class="sheet-map-main">' +
+				'<label class="sheet-map-check"><input type="checkbox" class="sheet-map-include" data-sheet-index="' + sheet.index + '"' + (sheet.include ? ' checked' : '') + '><span>' + esc(sheet.name) + '</span></label>' +
+				'<div class="sheet-map-meta">' + sheet.rowCount + ' row' + (sheet.rowCount === 1 ? '' : 's') + ' · ' + esc(sheet.reason) + '</div>' +
+				'<div class="sheet-map-preview">' + esc(sheet.preview) + '</div>' +
+			'</div>' +
+			'<label class="sheet-map-month-wrap"><span>Belongs to</span><select class="form-input sheet-map-month" data-sheet-index="' + sheet.index + '"' + (sheet.include ? '' : ' disabled') + '>' + sheetMonthOptionsHtml(sheet.month) + '</select></label>' +
+			'</div>';
+	}).join('');
+	openModal('<div class="modal-title">📊 Map Excel sheets to months</div>' +
+		'<p class="sheet-map-intro">Choose which sheets belong to this bank statement and which month each sheet covers. Unrelated sheets (notes, summaries, lookup lists) stay unselected and are <strong>not</strong> imported or sent to the AI.</p>' +
+		'<div class="sheet-map-toolbar"><span id="sheet-map-summary"></span><span class="sheet-map-toolbar-actions"><button class="btn btn-ghost btn-sm" type="button" id="sheet-map-select-all">Use all sheets</button><button class="btn btn-ghost btn-sm" type="button" id="sheet-map-clear-all">Ignore all</button></span></div>' +
+		'<div class="sheet-map-list" id="sheet-map-list">' + rowsHtml + '</div>' +
+		'<div class="modal-actions"><button class="btn" type="button" id="sheet-map-cancel">Cancel</button><button class="btn btn-primary" type="button" id="sheet-map-confirm">Import selected sheets</button></div>');
+	function refreshRowState(checkbox) {
+		var row = checkbox.closest('.sheet-map-row');
+		var monthSelect = row ? row.querySelector('.sheet-map-month') : null;
+		if (row) row.classList.toggle('is-ignored', !checkbox.checked);
+		if (monthSelect) monthSelect.disabled = !checkbox.checked;
+	}
+	qsa('.sheet-map-include').forEach(function (checkbox) {
+		checkbox.onchange = function () { refreshRowState(this); updateSheetMapSummary(); };
+	});
+	qsa('.sheet-map-month').forEach(function (selectNode) {
+		selectNode.onchange = updateSheetMapSummary;
+	});
+	if (el('sheet-map-select-all')) el('sheet-map-select-all').onclick = function () {
+		qsa('.sheet-map-include').forEach(function (checkbox) { checkbox.checked = true; refreshRowState(checkbox); });
+		updateSheetMapSummary();
+	};
+	if (el('sheet-map-clear-all')) el('sheet-map-clear-all').onclick = function () {
+		qsa('.sheet-map-include').forEach(function (checkbox) { checkbox.checked = false; refreshRowState(checkbox); });
+		updateSheetMapSummary();
+	};
+	if (el('sheet-map-cancel')) el('sheet-map-cancel').onclick = function () {
+		_pendingWorkbookUpload = null;
+		closeModal();
+	};
+	if (el('sheet-map-confirm')) el('sheet-map-confirm').onclick = function () {
+		var mappings = analyzedSheets.map(function (sheet) {
+			var checkbox = document.querySelector('.sheet-map-include[data-sheet-index="' + sheet.index + '"]');
+			var monthSelect = document.querySelector('.sheet-map-month[data-sheet-index="' + sheet.index + '"]');
+			var included = !!(checkbox && checkbox.checked);
+			return { sheetIndex: sheet.index, name: sheet.name, include: included, month: included && monthSelect ? (parseInt(monthSelect.value, 10) || 0) : 0 };
+		});
+		var selectedMappings = mappings.filter(function (mapping) { return mapping.include; });
+		if (!selectedMappings.length) { notify('Select at least one sheet to import, or press Cancel.', 'warning'); return; }
+		var activePending = _pendingWorkbookUpload;
+		_pendingWorkbookUpload = null;
+		closeModal();
+		if (activePending) finishWorkbookUpload(activePending, mappings);
+	};
+	updateSheetMapSummary();
+}
+function sheetRowsToTsv(rows, maxRows) {
+	var limit = Math.min((rows || []).length, maxRows || WORKBOOK_MAX_ROWS_PER_SHEET);
+	var lines = [];
+	for (var rowIndex = 0; rowIndex < limit; rowIndex++) {
+		var cells = rows[rowIndex] || [];
+		lines.push(cells.map(function (cell) {
+			var text = String(cell == null ? '' : cell).replace(/\s+/g, ' ').trim();
+			return /[\t\n"]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+		}).join('\t'));
+	}
+	return lines.join('\n');
+}
+function buildSelectedWorkbookSheetsExtractedText(analyzedSheets, mappings, meta) {
+	var mappingByIndex = {};
+	mappings.forEach(function (mapping) { mappingByIndex[mapping.sheetIndex] = mapping; });
+	var sections = [];
+	analyzedSheets.forEach(function (sheet) {
+		var mapping = mappingByIndex[sheet.index];
+		if (!mapping || !mapping.include) return;
+		var periodLabel = mapping.month ? MONTHS_FULL[mapping.month - 1] + ' ' + meta.periodYear : 'All months ' + meta.periodYear;
+		sections.push('### SHEET: ' + sheet.name + ' (mapped to ' + periodLabel + ')\n' + sheetRowsToTsv(sheet.rows, WORKBOOK_MAX_ROWS_PER_SHEET));
+	});
+	return sections.join('\n\n');
+}
+function deriveWorkbookPeriodMeta(mappings) {
+	var selectedMappings = mappings.filter(function (mapping) { return mapping.include; });
+	var monthsFound = {};
+	var includesAllMonths = false;
+	selectedMappings.forEach(function (mapping) {
+		if (mapping.month >= 1 && mapping.month <= 12) monthsFound[mapping.month] = true;
+		else includesAllMonths = true;
+	});
+	var monthNumbers = Object.keys(monthsFound).map(Number).sort(function (left, right) { return left - right; });
+	var periodType = 'fullYear';
+	if (!includesAllMonths && monthNumbers.length > 0 && monthNumbers.length < 12) periodType = monthNumbers.length === 1 ? 'singleMonth' : 'multiMonth';
+	else monthNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+	return {
+		periodType: periodType,
+		periodMonths: monthNumbers,
+		periodMonth: periodType === 'singleMonth' ? monthNumbers[0] : 0
+	};
+}
+function finishWorkbookUpload(pending, mappings) {
+	var analyzedSheets = pending.analyzedSheets || [];
+	var baseMeta = pending.baseMeta || {};
+	var mappingByIndex = {};
+	mappings.forEach(function (mapping) { mappingByIndex[mapping.sheetIndex] = mapping; });
+	var selectedSheets = analyzedSheets.filter(function (sheet) {
+		var mapping = mappingByIndex[sheet.index];
+		return mapping && mapping.include;
+	});
+	var periodMeta = deriveWorkbookPeriodMeta(mappings);
+	var meta = Object.assign({}, baseMeta, {
+		periodType: periodMeta.periodType,
+		periodMonths: periodMeta.periodMonths,
+		periodMonth: periodMeta.periodMonth,
+		periodYear: baseMeta.periodYear || DB.profile.taxYear,
+		sheetMonthMappings: mappings,
+		workbookSheetCount: analyzedSheets.length,
+		workbookSelectedSheetCount: selectedSheets.length
+	});
+	var file = pending.file;
+	var doc = {
+		id: genId(), name: file.name, url: file.url, size: file.size, type: file.type,
+		kind: 'bank-statement', meta: meta, status: 'extracted', extracted: '', analyzedAt: null, txCount: 0, notes: ''
+	};
+	doc.extracted = buildSelectedWorkbookSheetsExtractedText(analyzedSheets, mappings, meta).slice(0, EXTRACT_CAP);
+	DB.docs.push(doc);
+	pushActivity('doc', '📄 Uploaded ' + file.name + ' (Bank statement · ' + selectedSheets.length + ' of ' + analyzedSheets.length + ' sheets)');
+	persist(); refreshAll(); setStatus('doc-status', '');
+	var allTransactions = [];
+	selectedSheets.forEach(function (sheet) {
+		var mapping = mappingByIndex[sheet.index];
+		var headerInfo = detectTableHeaderRow(sheet.rows);
+		if (headerInfo.headerIndex < 0 || !headerInfo.headers.length) return;
+		var dataRows = sheet.rows.slice(headerInfo.headerIndex + 1);
+		var sheetTransactions = parseTableTransactions(headerInfo.headers, dataRows, {
+			fallbackYear: meta.periodYear,
+			mappedMonth: mapping.month || 0,
+			accountType: meta.accountType,
+			date1904: sheet.date1904
+		});
+		allTransactions = allTransactions.concat(sheetTransactions);
+	});
+	var detectedTransactionCount = allTransactions.length;
+	var added = allTransactions.length ? addTransactions(allTransactions, 'xlsx', doc.id) : 0;
+	doc.txCount = added;
+	if (detectedTransactionCount > 0) {
+		doc.status = 'analyzed';
+		doc.analyzedAt = nowIso();
+		doc.notes = 'Mapped ' + selectedSheets.length + ' of ' + analyzedSheets.length + ' sheet(s) · ' + added + ' new transactions' + (detectedTransactionCount > added ? ' (' + (detectedTransactionCount - added) + ' already in the ledger)' : '') + '. Dates come from each sheet; use "Re-classify with AI" to improve categories.';
+		pushActivity('xlsx', 'Parsed ' + file.name + ' → ' + added + ' transactions');
+		persist(); refreshAll();
+		notify(file.name + ': ' + added + ' new transaction(s) imported from ' + selectedSheets.length + ' sheet(s)', 'success');
+		return;
+	}
+	doc.status = 'extracted';
+	doc.notes = 'Mapped ' + selectedSheets.length + ' of ' + analyzedSheets.length + ' sheet(s). No standard table rows were detected automatically' + (typeof tool.requestAI === 'function' ? ' — running AI analysis.' : '. Open the document to review the selected sheet text or add transactions manually.');
+	persist(); refreshAll();
+	if (typeof tool.requestAI === 'function') {
+		analyzeDoc(doc.id);
+	} else {
+		notify(file.name + ': selected ' + selectedSheets.length + ' sheet(s), but no table rows were detected.', 'warning');
+	}
+}
+function uploadXlsxBankStatement(kind, meta, file) {
+	setStatus('doc-status', 'Reading Excel sheets from ' + file.name + '…');
+	readXlsxWorkbookFromFile(file, function (errorMessage, sheets) {
+		setStatus('doc-status', '');
+		if (errorMessage || !sheets || !sheets.length) {
+			var reason = errorMessage || 'no sheets were found';
+			notify('Sheet mapping unavailable: ' + reason + ' — importing as plain text.', 'warning');
+			saveUploadedDocument(kind, meta || {}, file, { notePrefix: 'Sheet mapping unavailable: ' + reason + '. ' });
+			return;
+		}
+		var analyzedSheets = analyzeWorkbookSheetsForMapping(sheets);
+		if (meta && meta.periodType === 'singleMonth' && meta.periodMonth >= 1 && meta.periodMonth <= 12) {
+			analyzedSheets.forEach(function (sheet) {
+				if (sheet.include && !sheet.month) sheet.month = meta.periodMonth;
+			});
+		}
+		openSheetMappingModal({ file: file, kind: kind, baseMeta: meta || {}, sheets: sheets, analyzedSheets: analyzedSheets }, analyzedSheets);
+	});
+}
+
 /* ══ Documents ══ */
 function kindOf(name) { return /\.csv$/i.test(name || '') ? 'bank-statement' : 'other'; }
 function isCsvFile(doc) { return /\.csv$/i.test(doc.name || ''); }
+function monthListLabel(months) {
+	var validMonths = (months || []).map(function (monthValue) { return parseInt(monthValue, 10); })
+		.filter(function (monthValue) { return monthValue >= 1 && monthValue <= 12; })
+		.sort(function (left, right) { return left - right; })
+		.filter(function (monthValue, index, list) { return list.indexOf(monthValue) === index; });
+	if (!validMonths.length) return '';
+	if (validMonths.length === 12) return 'Full year';
+	var ranges = [];
+	var rangeStart = validMonths[0];
+	var rangePrevious = validMonths[0];
+	for (var index = 1; index <= validMonths.length; index++) {
+		var currentMonth = validMonths[index];
+		if (currentMonth === rangePrevious + 1) { rangePrevious = currentMonth; continue; }
+		if (rangeStart === rangePrevious) ranges.push(MONTHS_SHORT[rangeStart - 1]);
+		else ranges.push(MONTHS_SHORT[rangeStart - 1] + '-' + MONTHS_SHORT[rangePrevious - 1]);
+		rangeStart = currentMonth;
+		rangePrevious = currentMonth;
+	}
+	return ranges.join(', ');
+}
+function statementPeriodLabel(meta) {
+	var m = meta || {};
+	var statementYear = parseInt(m.periodYear, 10) || 0;
+	if (!m.periodType) {
+		if (m.periodMonth >= 1 && m.periodMonth <= 12) return MONTHS_FULL[m.periodMonth - 1] + (statementYear ? ' ' + statementYear : '');
+		return statementYear ? String(statementYear) : '';
+	}
+	if (m.periodType === 'fullYear') return 'Full year' + (statementYear ? ' ' + statementYear : '');
+	if (m.periodType === 'singleMonth') {
+		var monthNumber = parseInt(m.periodMonth, 10) || (m.periodMonths && m.periodMonths.length === 1 ? parseInt(m.periodMonths[0], 10) : 0);
+		if (monthNumber >= 1 && monthNumber <= 12) return MONTHS_FULL[monthNumber - 1] + (statementYear ? ' ' + statementYear : '');
+		return statementYear ? String(statementYear) : '';
+	}
+	if (m.periodType === 'multiMonth') {
+		var periodLabel = monthListLabel(m.periodMonths || []);
+		if (!periodLabel) return statementYear ? String(statementYear) : '';
+		return periodLabel + (statementYear ? ' ' + statementYear : '');
+	}
+	return statementYear ? String(statementYear) : '';
+}
+function bindUploadPeriodFields(kind) {
+	if (kind !== 'bank-statement') return;
+	var periodSelect = el('uf-period');
+	if (!periodSelect) return;
+	function refreshPeriodFields() {
+		var singleMonthField = el('uf-month-field');
+		var multiMonthField = el('uf-months-field');
+		if (singleMonthField) singleMonthField.style.display = periodSelect.value === 'singleMonth' ? '' : 'none';
+		if (multiMonthField) multiMonthField.style.display = periodSelect.value === 'multiMonth' ? '' : 'none';
+	}
+	periodSelect.onchange = refreshPeriodFields;
+	refreshPeriodFields();
+}
 function openUploadDocModal(kind) {
 	if (isReadOnly) return;
 	kind = normalizeDocKind(kind || 'other');
@@ -1539,9 +2444,11 @@ function openUploadDocModal(kind) {
 		'<div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>' +
 		'<button class="btn btn-primary" id="uf-pick">📄 Choose file &amp; upload</button></div>';
 	openModal(html);
+	bindUploadPeriodFields(kind);
 	var pick = el('uf-pick');
 	if (pick) pick.onclick = function () {
 		var meta = collectUploadMeta(kind);
+		if (!validateUploadMeta(kind, meta)) return;
 		closeModal();
 		uploadDocWithMeta(kind, meta);
 	};
@@ -1549,15 +2456,23 @@ function openUploadDocModal(kind) {
 function uploadFieldsFor(kind) {
 	var yr = DB.profile.taxYear;
 	var bankOptions = BANK_NAMES.map(function (b) { return '<option value="' + esc(b) + '">' + esc(b) + '</option>'; }).join('');
-	var monthOptions = MONTHS_FULL.map(function (m, i) { return '<option value="' + (i + 1) + '">' + m + '</option>'; }).join('');
 	if (kind === 'bank-statement') {
+		var currentMonthNumber = new Date().getMonth() + 1;
+		var monthOptions = MONTHS_FULL.map(function (monthName, index) {
+			return '<option value="' + (index + 1) + '"' + (index + 1 === currentMonthNumber ? ' selected' : '') + '>' + esc(monthName) + '</option>';
+		}).join('');
+		var monthCheckboxes = MONTHS_SHORT.map(function (monthName, index) {
+			return '<label class="month-check"><input type="checkbox" class="uf-month-check" value="' + (index + 1) + '"><span>' + esc(monthName) + '</span></label>';
+		}).join('');
 		return '<div class="form-grid">' +
 			'<label class="field"><span>Bank</span><select class="form-input" id="uf-bank"><option value="">Select bank…</option>' + bankOptions + '</select></label>' +
 			'<label class="field"><span>Account type</span><select class="form-input" id="uf-acct"><option value="Chequing">Chequing</option><option value="Savings">Savings</option><option value="Credit card">Credit card</option></select></label>' +
-			'<label class="field"><span>Statement month</span><select class="form-input" id="uf-month"><option value="">Select month…</option>' + monthOptions + '</select></label>' +
-			'<label class="field"><span>Statement year</span><input type="number" class="form-input" id="uf-year" value="' + yr + '"></label>' +
+			'<label class="field"><span>Statement covers</span><select class="form-input" id="uf-period"><option value="fullYear" selected>Full year - all 12 months</option><option value="singleMonth">One month</option><option value="multiMonth">Several months</option></select></label>' +
+			'<label class="field"><span>Statement year</span><input type="number" min="2000" max="2100" class="form-input" id="uf-year" value="' + yr + '"></label>' +
+			'<label class="field" id="uf-month-field" style="display:none"><span>Statement month</span><select class="form-input" id="uf-month">' + monthOptions + '</select></label>' +
+			'<div class="field full" id="uf-months-field" style="display:none"><span>Months covered</span><div class="month-check-grid">' + monthCheckboxes + '</div></div>' +
 			'</div>' +
-			'<p class="muted" style="margin-top:10px;font-size:12px">Pick the bank, the account and the month this statement covers — the AI will use it when reading the transactions.</p>';
+			'<p class="muted" style="margin-top:10px;font-size:12.5px">Pick <strong>Full year</strong> for one annual statement. For Excel files, after you choose the file you can select which sheets belong to the statement and map each sheet to a month — unrelated sheets are skipped.</p>';
 	}
 	if (kind === 'invoice-paid' || kind === 'invoice-sent' || kind === 'receipt' || kind === 'donation-receipt') {
 		var vendorLabel = kind === 'invoice-paid' ? 'Vendor / supplier' : kind === 'invoice-sent' ? 'Client / customer' : kind === 'donation-receipt' ? 'Donor / grantor' : 'Merchant';
@@ -1582,14 +2497,43 @@ function uploadFieldsFor(kind) {
 		'<label class="field full"><span>Label (optional)</span><input type="text" class="form-input" id="uf-vendor" placeholder="e.g. Notice of assessment, contract…"></label>' +
 		'</div>';
 }
+function validateUploadMeta(kind, meta) {
+	if (kind === 'bank-statement') {
+		if (!meta.periodYear || meta.periodYear < 2000 || meta.periodYear > 2100) {
+			notify('Enter a valid statement year (e.g. 2026).', 'warning');
+			return false;
+		}
+		if (meta.periodType === 'singleMonth' && !(meta.periodMonth >= 1 && meta.periodMonth <= 12)) {
+			notify('Choose the statement month, or switch Statement covers to Full year.', 'warning');
+			return false;
+		}
+		if (meta.periodType === 'multiMonth' && (!meta.periodMonths || !meta.periodMonths.length)) {
+			notify('Tick at least one month, or switch Statement covers to Full year.', 'warning');
+			return false;
+		}
+	}
+	return true;
+}
 function collectUploadMeta(kind) {
 	var meta = {};
 	function v(id) { var n = el(id); return n ? String(n.value || '').trim() : ''; }
 	if (kind === 'bank-statement') {
 		meta.bankName = v('uf-bank');
 		meta.accountType = v('uf-acct');
-		meta.periodMonth = parseInt(v('uf-month'), 10) || 0;
+		meta.periodType = v('uf-period') || 'fullYear';
 		meta.periodYear = parseInt(v('uf-year'), 10) || DB.profile.taxYear;
+		if (meta.periodType === 'singleMonth') {
+			meta.periodMonth = parseInt(v('uf-month'), 10) || 0;
+			meta.periodMonths = meta.periodMonth ? [meta.periodMonth] : [];
+		} else if (meta.periodType === 'multiMonth') {
+			meta.periodMonth = 0;
+			meta.periodMonths = qsa('.uf-month-check:checked').map(function (checkbox) { return parseInt(checkbox.value, 10); })
+				.filter(function (monthNumber) { return monthNumber >= 1 && monthNumber <= 12; })
+				.sort(function (left, right) { return left - right; });
+		} else {
+			meta.periodMonth = 0;
+			meta.periodMonths = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+		}
 	} else if (kind === 'invoice-paid' || kind === 'invoice-sent' || kind === 'receipt' || kind === 'donation-receipt' || kind === 'payroll') {
 		meta.vendor = v('uf-vendor');
 		meta.date = v('uf-date');
@@ -1601,23 +2545,36 @@ function collectUploadMeta(kind) {
 	}
 	return meta;
 }
+function saveUploadedDocument(kind, meta, file, options) {
+	var doc = {
+		id: genId(), name: file.name, url: file.url, size: file.size, type: file.type,
+		kind: normalizeDocKind(kind || kindOf(file.name)), meta: meta || {}, status: 'uploaded', extracted: '', analyzedAt: null, txCount: 0, notes: ''
+	};
+	if (options && options.notePrefix) doc.notes = options.notePrefix;
+	DB.docs.push(doc);
+	persist(); refreshAll();
+	pushActivity('doc', '📄 Uploaded ' + file.name + ' (' + docKindInfo(doc.kind).label + ')');
+	notify('Uploaded: ' + file.name + (docMetaLine(doc) ? ' — ' + docMetaLine(doc) : ''), 'success');
+	if (isCsvFile(doc)) {
+		extractDoc(doc.id, function (extractErr) { if (!extractErr) parseCsvDoc(doc.id); });
+	} else {
+		extractDoc(doc.id, function (extractErr) { if (!extractErr) analyzeDoc(doc.id); });
+	}
+}
 function uploadDocWithMeta(kind, meta) {
 	setStatus('doc-status', 'Opening file picker…');
 	tool.requestUpload('.pdf,.docx,.xlsx,.csv,.txt,.jpg,.jpeg,.png,.heic', function (err, file) {
 		if (err) { setStatus('doc-status', ''); notify('Upload failed: ' + err, 'error'); return; }
-		var doc = {
-			id: genId(), name: file.name, url: file.url, size: file.size, type: file.type,
-			kind: normalizeDocKind(kind || kindOf(file.name)), meta: meta || {}, status: 'uploaded', extracted: '', analyzedAt: null, txCount: 0, notes: ''
-		};
-		DB.docs.push(doc);
-		persist(); refreshAll();
-		pushActivity('doc', '📄 Uploaded ' + file.name + ' (' + docKindInfo(doc.kind).label + ')');
-		notify('Uploaded: ' + file.name + (docMetaLine(doc) ? ' — ' + docMetaLine(doc) : ''), 'success');
-		if (isCsvFile(doc)) {
-			extractDoc(doc.id, function (extractErr) { if (!extractErr) parseCsvDoc(doc.id); });
-		} else {
-			extractDoc(doc.id, function (extractErr) { if (!extractErr) analyzeDoc(doc.id); });
+		var normalizedKind = normalizeDocKind(kind || kindOf(file.name));
+		if (normalizedKind === 'bank-statement' && isXlsxFile(file.name)) {
+			uploadXlsxBankStatement(normalizedKind, meta || {}, file);
+			return;
 		}
+		var notePrefix = '';
+		if (normalizedKind === 'bank-statement' && isLegacyXlsFile(file.name)) {
+			notePrefix = 'Legacy .xls files cannot be read sheet by sheet — save the workbook as .xlsx to map sheets to months. ';
+		}
+		saveUploadedDocument(normalizedKind, meta || {}, file, notePrefix ? { notePrefix: notePrefix } : null);
 	});
 }
 function docMetaLine(d) {
@@ -1626,7 +2583,9 @@ function docMetaLine(d) {
 		var parts = [];
 		if (m.bankName && m.bankName !== 'Other') parts.push(m.bankName);
 		if (m.accountType) parts.push(m.accountType);
-		if (m.periodMonth && m.periodYear) parts.push(MONTHS_FULL[m.periodMonth - 1] + ' ' + m.periodYear);
+		var periodText = statementPeriodLabel(m);
+		if (periodText) parts.push(periodText);
+		if (m.workbookSheetCount) parts.push(m.workbookSelectedSheetCount + ' of ' + m.workbookSheetCount + ' sheets');
 		return parts.join(' · ');
 	}
 	if (d.kind === 't4' && m.taxYear) return 'Tax year ' + m.taxYear + (m.vendor ? ' · ' + m.vendor : '');
@@ -1634,8 +2593,19 @@ function docMetaLine(d) {
 	return m.vendor || m.label || '';
 }
 function docContextLine(d) {
-	var ml = docMetaLine(d);
-	return ml ? 'Document details: ' + ml + '.' : '';
+	var contextParts = [];
+	var metaLine = docMetaLine(d);
+	if (metaLine) contextParts.push('Document details: ' + metaLine + '.');
+	var mappings = d.meta && d.meta.sheetMonthMappings;
+	if (mappings && mappings.length) {
+		var selectedSheets = mappings.filter(function (mapping) { return mapping.include; }).map(function (mapping) {
+			return mapping.name + ' (' + (mapping.month ? MONTHS_FULL[mapping.month - 1] : 'all months') + ')';
+		});
+		var ignoredSheets = mappings.filter(function (mapping) { return !mapping.include; }).map(function (mapping) { return mapping.name; });
+		if (selectedSheets.length) contextParts.push('Selected Excel sheets: ' + selectedSheets.join(', ') + '.');
+		if (ignoredSheets.length) contextParts.push('Ignored Excel sheets (not part of this statement): ' + ignoredSheets.join(', ') + '.');
+	}
+	return contextParts.join(' ');
 }
 function extractDoc(docId, cb) {
 	var doc = DB.docs.find(function (d) { return d.id === docId; });
@@ -1689,6 +2659,7 @@ function buildExtractPrompt(chunk, docName, docKindLabel, metaLine) {
 		'Extract income and expense transactions from this document chunk.',
 		'Document kind: ' + (docKindLabel || 'other') + '.',
 		(metaLine || ''),
+		/\.xlsx\b/i.test(String(docName || '')) ? 'This is an Excel bank statement. Only the selected sheets are included, each marked "### SHEET: name (mapped to month year)". Use the row dates for transaction dates; if a date has no year, use the mapped month and statement year.' : '',
 		'Kind expectations: bank statements hold BOTH income and expense transactions; invoices paid and receipts are EXPENSES (money the taxpayer paid); invoices sent are INCOME (money received); tax slips are income or credit support; donation receipts and grant letters support non-profit revenue or donation claims; payroll records support wages and remittances. Match each direction to the document kind.',
 		modeFocus,
 		'Income categories: ' + incIds + '.',
@@ -3270,6 +4241,7 @@ function renderTransactions() {
 }
 function sourceBadge(t) {
 	if (t.source === 'ai') return '<span class="badge src-ai">🤖 AI</span>';
+	if (t.source === 'xlsx') return '<span class="badge src-csv">XLSX</span>';
 	if (t.source === 'csv') return '<span class="badge src-csv">CSV</span>';
 	if (t.source === 'flat') return '<span class="badge src-flat">📋 Standard</span>';
 	if (t.source === 'cca') return '<span class="badge src-flat">🏗️ CCA</span>';
@@ -3350,7 +4322,7 @@ function renderGst() {
 			'<button class="btn btn-ghost btn-sm" onclick="navigate(\'settings\')">Edit in Settings</button></div>' +
 			'<div class="card-body">' +
 			'<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:14px">' +
-			'<span><strong>' + st.taxLabel + ':</strong> ' + (DB.profile.gstRegistered === 'yes' ? 'Registered ✓' : 'Not registered') + (DB.profile.gstNumber ? ' · ' + esc(DB.profile.gstNumber) : '') + '</span>' +
+			'<span><strong>' + st.taxLabel + ':</strong> ' + (DB.profile.gstRegistered === 'yes' ? 'Registered ✓' : 'Not registered') + (DB.profile.gstNumber ? ' · BN ' + esc(formatBusinessAccountNumber(DB.profile.gstNumber, 'RT')) : '') + '</span>' +
 			'<span><strong>Filing:</strong> ' + esc(DB.profile.gstFrequency) + '</span>' +
 			(st.provRate ? '<span><strong>' + esc(st.provName) + ':</strong> ' + (DB.profile.pstRegistered === 'yes' ? 'Registered' : 'Not registered') + '</span>' : '') +
 			'<span class="muted">' + st.taxLabel + ' ' + pctText(st.taxRate) + (st.provRate ? ' · ' + st.provLabel + ' ' + pctText(st.provRate) : '') + ' (' + currentProvince() + ')</span>' +
@@ -3517,13 +4489,20 @@ function renderNonprofitOutputs() {
 function renderNonprofit() {
 	var n = DB.npo || {};
 	if (el('npo-orgType') && document.activeElement !== el('npo-orgType')) el('npo-orgType').value = n.orgType || 'npo';
-	if (el('npo-regNumber') && document.activeElement !== el('npo-regNumber')) el('npo-regNumber').value = n.regNumber || '';
+	var regParts = parseBusinessAccountNumber(n.regNumber || '', 'RR');
+	if (el('npo-regBn') && document.activeElement !== el('npo-regBn')) el('npo-regBn').value = regParts.businessNumber || '';
+	if (el('npo-regAcc') && document.activeElement !== el('npo-regAcc')) el('npo-regAcc').value = regParts.accountNumber || (regParts.businessNumber.length === 9 ? '0001' : '');
+	updateBusinessAccountPreview('npo-regBn', 'npo-regAcc', 'npo-regNumber-preview', 'RR', 'Charity registration number');
 	renderNonprofitOutputs();
 }
 function saveNpoSettings() {
 	if (isReadOnly) return;
+	var regBn = el('npo-regBn') ? digitsOnly(el('npo-regBn').value, 9) : '';
+	var regAcc = el('npo-regAcc') ? digitsOnly(el('npo-regAcc').value, 4) : '';
+	if (regBn && regBn.length !== 9) { notify('Charity registration number needs the full 9-digit Business Number (example: 123456789 RR 0001).', 'warning'); return; }
+	if (!regBn && regAcc) { notify('Enter the 9-digit Business Number first, then the 4-digit charity account (usually 0001).', 'warning'); return; }
 	DB.npo.orgType = el('npo-orgType') ? el('npo-orgType').value : 'npo';
-	DB.npo.regNumber = el('npo-regNumber') ? el('npo-regNumber').value.trim().slice(0, 40) : '';
+	DB.npo.regNumber = regBn ? buildBusinessAccountNumber(regBn, regAcc || '0001', 'RR') : '';
 	pushActivity('settings', '🤝 Non-profit settings saved');
 	persist();
 	renderNonprofit();
@@ -3541,7 +4520,10 @@ function renderSettings() {
 	var set = function (id, val) { var n = el(id); if (n && document.activeElement !== n) n.value = val; };
 	set('set-businessName', pr.businessName || '');
 	set('set-gstRegistered', pr.gstRegistered);
-	set('set-gstNumber', pr.gstNumber || '');
+	var gstParts = parseBusinessAccountNumber(pr.gstNumber || '', 'RT');
+	set('set-gstBn', gstParts.businessNumber || '');
+	set('set-gstAcc', gstParts.accountNumber || (gstParts.businessNumber.length === 9 ? '0001' : ''));
+	updateBusinessAccountPreview('set-gstBn', 'set-gstAcc', 'set-gstNumber-preview', 'RT', 'GST/HST number');
 	set('set-gstFrequency', pr.gstFrequency);
 	set('set-pstRegistered', pr.pstRegistered);
 	set('set-industry', pr.industry);
@@ -3560,6 +4542,10 @@ function saveSettings() {
 	var radio = qsa('input[name="set-entityType"]').find(function (r) { return r.checked; });
 	var chosenEntity = radio ? radio.value : currentMode();
 	if (!ENTITY_TYPES[chosenEntity]) chosenEntity = 'soleProp';
+	var gstBn = el('set-gstBn') ? digitsOnly(el('set-gstBn').value, 9) : '';
+	var gstAcc = el('set-gstAcc') ? digitsOnly(el('set-gstAcc').value, 4) : '';
+	if (gstBn && gstBn.length !== 9) { notify('GST/HST Business Number must be exactly 9 digits (example: 123456789 RT 0001).', 'warning'); return; }
+	if (!gstBn && gstAcc) { notify('Enter the 9-digit Business Number first, then the 4-digit GST/HST account (usually 0001).', 'warning'); return; }
 	var oldMode = currentMode();
 	DB.profile.country = countryCode;
 	DB.profile.province = provinceCode;
@@ -3567,7 +4553,7 @@ function saveSettings() {
 	DB.profile.taxYear = ty;
 	DB.profile.businessName = el('set-businessName') ? el('set-businessName').value.trim().slice(0, 120) : '';
 	DB.profile.gstRegistered = el('set-gstRegistered') ? el('set-gstRegistered').value : 'no';
-	DB.profile.gstNumber = el('set-gstNumber') ? el('set-gstNumber').value.trim().slice(0, 20) : '';
+	DB.profile.gstNumber = gstBn ? buildBusinessAccountNumber(gstBn, gstAcc || '0001', 'RT') : '';
 	DB.profile.gstFrequency = el('set-gstFrequency') ? el('set-gstFrequency').value : 'annual';
 	DB.profile.pstRegistered = el('set-pstRegistered') ? el('set-pstRegistered').value : 'no';
 	DB.profile.industry = el('set-industry') ? el('set-industry').value : 'other';
@@ -3737,11 +4723,13 @@ function openModal(html) {
 	var box = el('modal-box');
 	if (!ov || !box) return;
 	box.innerHTML = html;
+	box.scrollTop = 0;
 	ov.style.display = 'flex';
 }
 function closeModal() {
 	var ov = el('modal-overlay');
 	if (ov) ov.style.display = 'none';
+	_pendingWorkbookUpload = null;
 }
 function modalConfirm(title, message, onYes) {
 	openModal('<div class="modal-title">' + esc(title) + '</div>' +
@@ -3860,6 +4848,9 @@ function bindEvents() {
 		populateProvinceSelect('set-province', this.value, null);
 		if (el('set-pstRegistered')) el('set-pstRegistered').value = 'no';
 	};
+	// Formatted CRA program account fields: 9-digit Business Number + RT/RR + 4-digit account
+	bindBusinessAccountInputs('set-gstBn', 'set-gstAcc', 'set-gstNumber-preview', 'RT', 'GST/HST number');
+	bindBusinessAccountInputs('npo-regBn', 'npo-regAcc', 'npo-regNumber-preview', 'RR', 'Charity registration number');
 	// New mode tabs
 	if (el('btn-save-corp')) el('btn-save-corp').onclick = saveCorpSettings;
 	if (el('planner-income')) el('planner-income').onchange = function () {
@@ -3908,6 +4899,7 @@ tool.onReady(function (val) {
 	tool.declareParams([
 		{ name: 'allowAi', label: 'Enable AI Prompt Relay', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Required for document analysis, expense/credit finder and the tax assistant chat.' },
 		{ name: 'allowUpload', label: 'Enable File Upload', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Required to load invoices, receipts and bank statements.' },
+		{ name: 'allowFileFetch', label: 'Enable Large-file Download', type: 'toggle', default: 'yes', severity: 'goodToHave', hint: 'Reads Excel (.xlsx) bank statements sheet by sheet so each sheet can be mapped to a month. Requires the field setting allowFileFetch; without it, Excel files fall back to plain extracted text.' },
 		{ name: 'allowFileContent', label: 'Enable File Content Extraction', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Extracts text from PDF/DOCX/XLSX/CSV files for AI analysis.' },
 		{ name: 'allowObjectCRUD', label: 'Enable CMS Object CRUD', type: 'toggle', default: 'yes', severity: 'mandatory', hint: 'Stores AI chat history in ai-chat-sessions-uniconbaseapps. Also add that type to allowedObjectTypes (role editor, scope instance).' },
 		{ name: 'allowExportPdf', label: 'Enable PDF Export', type: 'toggle', default: 'yes', severity: 'goodToHave', hint: 'Enables the Tax Preparation Package and GST/HST summary PDF export.' },

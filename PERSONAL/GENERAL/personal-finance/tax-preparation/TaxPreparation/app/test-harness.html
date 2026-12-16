@@ -39,7 +39,7 @@ body.th-bare #app { min-height: 100vh; }
 </div>
 
 <!-- ══ TOOL HTML MARKUP (inline) ══ -->
-<!-- html build 2026-12-16-3 -->
+<!-- html build 2026-12-16-4 -->
 <div id="app">
 	<aside class="sidebar">
 		<div class="sidebar-brand">
@@ -523,7 +523,15 @@ body.th-bare #app { min-height: 100vh; }
 							<option value="informal">Informal / unregistered group</option>
 						</select>
 					</label>
-					<label class="field"><span>Charity / business number (optional)</span><input class="form-input" id="npo-regNumber" placeholder="e.g. 123456789 RR0001"></label>
+					<label class="field"><span>Charity registration number (optional)</span>
+						<div class="id-number-group">
+							<input type="text" class="form-input id-number-bn" id="npo-regBn" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="123456789" aria-label="Charity Business Number - 9 digits">
+							<span class="id-number-sep" aria-hidden="true">RR</span>
+							<input type="text" class="form-input id-number-account" id="npo-regAcc" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0001" aria-label="Charity account - 4 digits, usually 0001">
+						</div>
+						<span class="field-hint"><strong>Business Number (9 digits)</strong> + <strong>RR</strong> + <strong>account (4 digits, usually 0001)</strong>. Example: <strong>123456789 RR 0001</strong>. Leave blank if not a registered charity.</span>
+						<span class="field-hint id-number-preview" id="npo-regNumber-preview"></span>
+					</label>
 					<span class="field-hint">Registered charities can claim a 50% rebate of the federal portion of GST/HST paid on eligible purchases. NPOs generally cannot; verify with an accountant.</span>
 				</div>
 			</div>
@@ -669,7 +677,15 @@ body.th-bare #app { min-height: 100vh; }
 								<option value="no">No — not registered</option>
 							</select>
 						</label>
-						<label class="field"><span>GST / HST number</span><input type="text" class="form-input" id="set-gstNumber" placeholder="9-digit BN (optional)"></label>
+						<label class="field"><span>GST / HST number</span>
+							<div class="id-number-group">
+								<input type="text" class="form-input id-number-bn" id="set-gstBn" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="123456789" aria-label="GST/HST Business Number - 9 digits">
+								<span class="id-number-sep" aria-hidden="true">RT</span>
+								<input type="text" class="form-input id-number-account" id="set-gstAcc" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0001" aria-label="GST/HST account - 4 digits, usually 0001">
+							</div>
+							<span class="field-hint"><strong>Business Number (9 digits)</strong> + <strong>RT</strong> + <strong>account (4 digits, usually 0001)</strong>. Example: <strong>123456789 RT 0001</strong>.</span>
+							<span class="field-hint id-number-preview" id="set-gstNumber-preview"></span>
+						</label>
 						<label class="field"><span>GST / HST filing frequency</span>
 							<select class="form-input" id="set-gstFrequency">
 								<option value="annual">Annual</option><option value="quarterly">Quarterly</option><option value="monthly">Monthly</option>
@@ -709,7 +725,7 @@ body.th-bare #app { min-height: 100vh; }
 	var listeners = { valueChange: [], fieldsChange: [], readonlyChange: [], userChange: [] };
 	var _readOnly = false, _user = null, _fields = {}, _value = null;
 	var _fileContent = {};
-
+    var _fileBinary = {};
 	function load() { try { var raw = localStorage.getItem(STORAGE_KEY); _value = raw ? JSON.parse(raw) : null; } catch (e) { _value = null; } }
 	function save(v) { _value = v; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(v)); } catch (e) {} }
 	function fire(evt, arg) { (listeners[evt] || []).forEach(function (cb) { try { cb(arg); } catch (e) {} }); }
@@ -836,6 +852,11 @@ body.th-bare #app { min-height: 100vh; }
 					reader.onload = function () { _fileContent[url] = String(reader.result || ''); finish(); };
 					reader.onerror = function () { _fileContent[url] = ''; finish(); };
 					reader.readAsText(f);
+				} else if (/\.xlsx$/i.test(f.name)) {
+					var binaryReader = new FileReader();
+					binaryReader.onload = function () { _fileBinary[url] = binaryReader.result; finish(); };
+					binaryReader.onerror = function () { _fileBinary[url] = null; finish(); };
+					binaryReader.readAsArrayBuffer(f);
 				} else {
 					_fileContent[url] = [
 						'RBC Royal Bank — Business Operating Account',
@@ -862,6 +883,25 @@ body.th-bare #app { min-height: 100vh; }
 				if (t === undefined) t = 'Mock extracted text for ' + url;
 				cb(null, t);
 			}, 250);
+		},
+		requestFileBinary: function (options, cb) {
+			setTimeout(function () {
+				var url = options && options.url;
+				var binary = _fileBinary[url];
+				if (!binary) {
+					cb('network', { detail: 'No binary workbook content available for ' + url + ' in the test harness.' });
+					return;
+				}
+				cb(null, {
+					status: 200,
+					contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+					fileName: '',
+					byteLength: binary.byteLength,
+					encoding: 'arraybuffer',
+					bytes: binary
+				});
+			}, 150);
+			return { cancel: function () {} };
 		},
 		requestExportPdf: function (options, cb) {
 			var html = options.html || document.body.innerHTML;

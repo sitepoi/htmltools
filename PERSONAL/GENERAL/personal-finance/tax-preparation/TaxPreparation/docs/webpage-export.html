@@ -374,7 +374,7 @@
     </div>
   </section>
 
-  <!-- GENERATED-START - updated 2026-12-16 for Tax Preparation v0.6 -->
+  <!-- GENERATED-START - updated 2026-12-16 for Tax Preparation v0.10 -->
   <!-- STATS - overlapping the hero edge -->
   <div class="wp-container">
     <div class="wp-stats">
@@ -431,6 +431,8 @@
           <ul class="wp-checklist">
             <li>Mode-aware navigation, checklist and document tabs</li>
             <li>Sales tax follows the province: GST, HST, PST, RST or QST</li>
+            <li>Formatted GST/HST and charity number fields (9-digit Business Number + RT/RR + 0001 account)</li>
+            <li>Full-year or multi-month bank statements; Excel sheets map to months and unrelated sheets are skipped</li>
             <li>Change everything later in Settings without losing data</li>
           </ul>
         </div>
@@ -529,6 +531,7 @@
         <details><summary>Who is this tool for?</summary><p>Canadian filers of personal (T1), sole proprietor (T1 + T2125), corporation (T2 planning estimate) and non-profit (T1044 / T3010 checklist) files. One tool covers all four; only Canada is supported in this version.</p></details>
         <details><summary>Does the AI file my taxes for me?</summary><p>No - it prepares your books, tax and sales-tax estimates, corporate and non-profit summaries and an accountant-ready package. Final filing numbers should be confirmed by an accountant.</p></details>
         <details><summary>Which provinces and tax years are supported?</summary><p>All 13 provinces and territories for 2025 and 2026, including federal and provincial brackets, basic credits, Ontario surtax, BC tax reduction, Manitoba BPA phase-out, Quebec abatement, CPP/QPP, EI and province-correct GST/HST/PST/RST/QST. The year selector covers the last 10 years, the current year and next year; other years use the nearest table and the note names the rate year used.</p></details>
+        <details><summary>Can I upload a full-year or sheet-based Excel bank statement?</summary><p>Yes. Bank statements let you choose Full year, One month or Several months. For .xlsx workbooks, a mapping dialog lists every sheet, auto-detects months from sheet names or dates, and lets you select or ignore each sheet and map it to a month or All months. Unrelated sheets are never imported or sent to the AI. Sheet reading requires the Large-file Download (allowFileFetch) field setting; without it the workbook falls back to plain extracted text.</p></details>
         <details><summary>Can I switch filing type or province later?</summary><p>Yes - Settings reopens the same setup fields. Your ledger and documents stay; mode-irrelevant screens and categories hide or fall back safely.</p></details>
         <details><summary>Does it cover corporate tax and the non-profit rebate?</summary><p>Yes, as planning estimates: corporate mode handles SBD and general rates, retained earnings, instalments, salary versus dividend and payroll CPP/QPP/EI; non-profit mode handles revenue, allocation, surplus and the 50% federal-portion charity GST/HST rebate. RDTOH/GRIP and filed T2/T1044/T3010 returns are out of scope.</p></details>
         <details><summary>Can I add another country?</summary><p>Not yet - the country rule-pack structure is in place but Canada is the only pack implemented. More countries are added as data packs, not new tools.</p></details>

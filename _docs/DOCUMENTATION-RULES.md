@@ -35,6 +35,22 @@ The seven core documents are created by `npm run docs:init`. The optional
 Profiles document is also created by `docs:init` when a tool has a `profiles/`
 folder, and can be refreshed independently.
 
+## Documentation update rule (code changes vs explicit docs update)
+
+- **Every code change:** update ONLY `docs/ssot.html` in that tool's `docs/`
+  folder, together with the app code, harness and tests required by the change.
+- **Do not touch the rest of `docs/` on normal code changes.** Leave
+  `index.html`, `help.html`, `webpage.html`, `webpage-export.html`,
+  `presentation.html`, `social.html`, `updates.html`, `profiles.html`,
+  `screenshots/` and screenshot manifests exactly as they are.
+- **Do not run docs or screenshot refresh scripts after a code change**
+  (`docs:index-code`, `docs:index-shots`, `docs:profiles`, `webpage:export`,
+  `screenshots`, `docs:generate`, `docs:init`) unless the user explicitly says
+  "update all docs for the tool" or directly asks for that specific refresh.
+- **Helper docs wait as-is until that explicit request.** At that point
+  regenerate/sync all helper docs and screenshots from the SSOT as usual.
+- This rule sits above the per-file maintenance notes in the table above.
+
 ## Authority order
 
 1. `docs/ssot.html` for decisions about one tool.

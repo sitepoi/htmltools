@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T10:20:49.495Z",
+  "generatedAt": "2026-12-16T10:48:52.315Z",
   "shots": [
     {
       "file": "01-dashboard-desktop.png",
@@ -8,7 +8,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:20:51.603Z"
+      "capturedAt": "2026-12-16T10:48:54.711Z"
     },
     {
       "file": "02-dashboard-mobile.png",
@@ -17,7 +17,7 @@
       "viewport": "390x844",
       "width": 390,
       "height": 844,
-      "capturedAt": "2026-12-16T10:20:53.564Z"
+      "capturedAt": "2026-12-16T10:48:57.452Z"
     },
     {
       "file": "10-setup-wizard-desktop.png",
@@ -26,7 +26,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:20:55.620Z"
+      "capturedAt": "2026-12-16T10:48:59.499Z"
     },
     {
       "file": "03-documents-desktop.png",
@@ -35,7 +35,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:20:57.835Z"
+      "capturedAt": "2026-12-16T10:49:01.650Z"
     },
     {
       "file": "04-transactions-desktop.png",
@@ -44,7 +44,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:00.106Z"
+      "capturedAt": "2026-12-16T10:49:03.729Z"
     },
     {
       "file": "05-expense-finder-desktop.png",
@@ -53,7 +53,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:02.345Z"
+      "capturedAt": "2026-12-16T10:49:05.961Z"
     },
     {
       "file": "06-gst-desktop.png",
@@ -62,7 +62,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:04.499Z"
+      "capturedAt": "2026-12-16T10:49:07.994Z"
     },
     {
       "file": "14-tax-saver-desktop.png",
@@ -71,7 +71,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:06.685Z"
+      "capturedAt": "2026-12-16T10:49:10.221Z"
     },
     {
       "file": "11-corporate-desktop.png",
@@ -80,7 +80,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:09.024Z"
+      "capturedAt": "2026-12-16T10:49:12.426Z"
     },
     {
       "file": "12-payroll-desktop.png",
@@ -89,7 +89,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:11.125Z"
+      "capturedAt": "2026-12-16T10:49:14.627Z"
     },
     {
       "file": "13-nonprofit-desktop.png",
@@ -98,7 +98,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:13.385Z"
+      "capturedAt": "2026-12-16T10:49:16.767Z"
     },
     {
       "file": "07-assistant-desktop.png",
@@ -107,7 +107,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:15.467Z"
+      "capturedAt": "2026-12-16T10:49:18.753Z"
     },
     {
       "file": "08-reports-desktop.png",
@@ -116,7 +116,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:17.530Z"
+      "capturedAt": "2026-12-16T10:49:20.811Z"
     },
     {
       "file": "09-settings-desktop.png",
@@ -125,7 +125,7 @@
       "viewport": "1440x900",
       "width": 1440,
       "height": 900,
-      "capturedAt": "2026-12-16T10:21:19.639Z"
+      "capturedAt": "2026-12-16T10:49:22.960Z"
     }
   ]
 }
