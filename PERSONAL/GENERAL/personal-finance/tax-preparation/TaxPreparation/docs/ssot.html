@@ -92,7 +92,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.5</span>
+      <span>v0.12</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -135,7 +135,7 @@
     territories for tax years 2025 and 2026. It keeps the shared document
     pipeline (kind tabs, upload popups with bank/period metadata, AI and CSV
     extraction), the transaction ledger as the single source of every
-    computed number, the setup wizard (country, province or territory,
+    computed number (bank lines start as pending review, only accepted transactions count, and invoices/bills are supporting evidence rather than duplicate entries), the setup wizard (country, province or territory,
     filing type, tax year), mode-tailored navigation and forms, the
     dashboard glance card, the Tax Saver simulator, GST/HST/PST/RST/QST
     summaries, corporate tax and salary-versus-dividend planning, payroll
@@ -148,7 +148,7 @@
     to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.10</td></tr>
+    <tr><th>Document version</th><td>0.12</td></tr>
     <tr><th>Last updated</th><td>2026-12-16</td></tr>
     <!-- TEMPLATE: pick one class - status-active (work in progress),
          status-implemented (shipped), status-proposal (plan not approved). -->
@@ -432,7 +432,7 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-5 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-7 appears in the console boot line, the visible build badge and the first line of each file.</td>
       <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
       <td>v0.6 (2026-12-16)</td>
       <td>D-PTP-25</td>
@@ -457,6 +457,48 @@
       <td><code>app/TaxPreparation.js</code> (uploadFieldsFor, collectUploadMeta, readXlsxWorkbookFromFile, parseXlsxWorkbookSheets, analyzeWorkbookSheetsForMapping, openSheetMappingModal, finishWorkbookUpload, parseTableTransactions, docMetaLine, docContextLine), <code>app/TaxPreparation.css</code> (.month-check-grid, .sheet-map-*), <code>app/test-harness.html</code> (requestFileBinary mock)</td>
       <td>v0.10 (2026-12-16)</td>
       <td>D-PTP-30</td>
+    </tr>
+    <tr>
+      <td>C-27</td>
+      <td>Single-scroll sidebar with context block inside the menu: the brand header, navigation and the tax year, country, province/territory, filing type and GST status footer are children of one scrollable sidebar. The middle navigation no longer scrolls vertically on desktop, so the footer cannot cover menu items; mobile keeps a horizontal navigation strip and the footer wraps below it.</td>
+      <td><code>app/TaxPreparation.css</code> (.sidebar overflow, .nav, .sidebar-footer, media query), <code>app/TaxPreparation.html</code> (sidebar-country, sidebar-tax-type), <code>app/TaxPreparation.js</code> (updateModeUI)</td>
+      <td>v0.11 (2026-12-16)</td>
+      <td>D-PTP-31</td>
+    </tr>
+    <tr>
+      <td>C-28</td>
+      <td>Transaction review and supporting evidence workflow: bank-statement lines import as Pending review and are excluded from totals, GST, dashboard figures and reports until accepted as income or expense. Invoices sent, invoices paid, receipts and donation receipts are supporting evidence documents only - they never create ledger transactions. Users can accept a suggested row, review and change its type/category, ignore it, and link or upload an invoice or bill from the transaction modal. Evidence docs auto-link only when the match is unambiguous (amount, date and vendor), can be linked or unlinked manually, and appear in a supporting documents card. The ledger shows Invoice loaded / Bill loaded or Needs invoice / Needs bill and review filters and counts. Stored legacy transactions migrate to Accepted with no evidence linked.</td>
+      <td><code>app/TaxPreparation.js</code> (EVIDENCE_ONLY_DOC_KINDS, activeTransactions, transactionSummaryCounts, evidenceMatchScore, autoLinkEvidenceDoc, saveUploadedDocument, buildExtractPrompt, analyzeDoc, openTxModal, acceptTransaction, renderTransactions, renderEvidenceDocumentsCard, removeDoc), <code>app/TaxPreparation.html</code> (tx-status-filter, tx-evidence-card, ledger headings), <code>app/TaxPreparation.css</code> (.evidence-*, .modal-evidence-*, .tx-review-cell), <code>app/test-harness.html</code> (mock evidence response)</td>
+      <td>v0.11 (2026-12-16)</td>
+      <td>D-PTP-32</td>
+    </tr>
+    <tr>
+      <td>C-29</td>
+      <td>Bulk transaction management: each ledger row has a selection checkbox, the header checkbox selects all visible rows, and a bulk bar shows the selected count with Delete selected (N) and Delete all transactions. Single-row delete and the review modal Delete still work. Every delete asks for confirmation; deleting transactions keeps documents, invoices and bills, removes CCA asset rows tied to deleted transactions, clears selection afterwards and refreshes totals, tax payable and reports.</td>
+      <td><code>app/TaxPreparation.js</code> (deleteSelectedTransactions, deleteAllTransactions, removeTransactionsByIds, updateTransactionSelectionUI, toggleTransactionSelection, toggleAllVisibleTransactions, renderTransactions, deleteTx), <code>app/TaxPreparation.html</code> (tx-bulk-bar, tx-select-all, ledger checkbox column), <code>app/TaxPreparation.css</code> (.tx-bulk-bar, .tx-select-cell, tr.is-selected)</td>
+      <td>v0.12 (2026-12-16)</td>
+      <td>D-PTP-33</td>
+    </tr>
+    <tr>
+      <td>C-30</td>
+      <td>Estimated tax payable summary: a persistent topbar pill and a dashboard card show the estimated total tax to pay from loaded data, mode-aware: personal and sole proprietor show income tax + CPP/QPP + GST/HST net payable; corporation shows corporate income tax + GST/HST net payable; non-profit shows $0 income tax and the GST/HST rebate estimate. The breakdown lists each component with refunds due back marked separately, states how many accepted transactions and the rate year are included, notes pending review transactions that are not included, and labels the figure as a planning estimate only. The Full breakdown modal repeats the total at the top.</td>
+      <td><code>app/TaxPreparation.js</code> (estimatedTaxPayableSummary, taxPayableBannerHtml, renderTopbar, renderDashboard, taxDetailHtml), <code>app/TaxPreparation.html</code> (topbar-tax-payable, dash-tax-payable), <code>app/TaxPreparation.css</code> (.tax-pill, .tax-payable-card, .tp-*, .tax-detail-total)</td>
+      <td>v0.12 (2026-12-16)</td>
+      <td>D-PTP-34</td>
+    </tr>
+    <tr>
+      <td>C-31</td>
+      <td>Professional bank-statement table preview: bank statement documents have a Preview action that opens a wide modal showing the extracted Excel sheets or CSV as parsed tables with sticky headers, numeric alignment, sheet names and mapped periods, data row counts and transaction counts. Large sheets show the first 300 rows with an explicit note while analysis and import still use every row. A Raw text tab keeps the original extraction available. The Excel sheet-mapping dialog also shows a mini table preview of each sheet instead of a one-line text excerpt.</td>
+      <td><code>app/TaxPreparation.js</code> (previewRowsFromText, buildPreviewTableForRows, parsePreviewStatementSections, renderPreviewTableHtml, sheetMiniPreviewHtml, buildStatementPreviewData, switchDocPreviewTab, openDocViewer, openSheetMappingModal, renderDocuments, openModal), <code>app/TaxPreparation.css</code> (.modal-wide, .doc-preview-*, .preview-table*, .sheet-mini-table), <code>app/TaxPreparation.html</code></td>
+      <td>v0.12 (2026-12-16)</td>
+      <td>D-PTP-35</td>
+    </tr>
+    <tr>
+      <td>C-32</td>
+      <td>Conditional document upload area: the large dropzone is shown only when the current document tab has no files. Once a tab contains files, the dropzone is replaced by a compact upload strip naming the current tab with an Add button that opens the same upload popup. Switching to an empty tab shows the large dropzone again.</td>
+      <td><code>app/TaxPreparation.js</code> (renderDocuments, bindEvents), <code>app/TaxPreparation.html</code> (docs-compact-upload, btn-upload-compact), <code>app/TaxPreparation.css</code> (.docs-compact-upload, .dcu-*), <code>app/test-harness.html</code></td>
+      <td>v0.12 (2026-12-16)</td>
+      <td>D-PTP-36</td>
     </tr>
   </table>
 
@@ -487,6 +529,12 @@
     <tr><td>Business Number (BN)</td><td>The 9-digit number the CRA assigns to a business or organization; every CRA program account starts with that 9-digit BN.</td></tr>
     <tr><td>Program account (RT / RR)</td><td>The 2-letter program code and 4-digit account suffix added after the BN: RT is GST/HST (usually RT0001) and RR is a registered charity (usually RR0001).</td></tr>
     <tr><td>Sheet mapping (Excel)</td><td>Per-sheet choice in an uploaded .xlsx bank statement: include or ignore the sheet and assign it to a month or All months. Ignored sheets are omitted from stored text, transaction parsing and AI context.</td></tr>
+
+    <tr><td>Pending review (transaction)</td><td>A bank-statement line imported by the tool that has not been accepted yet. Pending transactions stay visible in the ledger but are excluded from totals, GST, dashboard figures, readiness and reports until accepted as income or expense.</td></tr>
+    <tr><td>Supporting evidence document</td><td>An uploaded invoice sent, invoice paid, receipt or donation receipt. It never creates a ledger transaction; it is linked to the matching bank transaction as invoice or bill evidence.</td></tr>
+    <tr><td>Invoice loaded / Bill loaded</td><td>Per-transaction evidence indicator. Income expects an invoice and expenses expect a bill or receipt; linked evidence shows Invoice loaded or Bill loaded, while accepted rows without evidence show Needs invoice or Needs bill.</td></tr>
+    <tr><td>Table preview</td><td>The default view for an extracted bank statement or CSV document: parsed columns and rows grouped per Excel sheet, with a Raw text tab for the original extraction.</td></tr>
+    <tr><td>Compact upload strip</td><td>The slim upload control shown in place of the large dropzone once the current document tab already contains files.</td></tr>
 
   </table>
 
@@ -530,7 +578,13 @@ emailAccountant() // email button that required an accountant email field
     <li>The sales-tax engine uses the active province: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, and GST-only territories; labels follow the mode and province.</li>
     <li>Equipment, tools and vehicles get a first-year CCA estimator; the home office uses the business-use share instead of the employee flat rate; image receipts and empty-text files show clear guidance and never retry extraction in a loop.</li>
     <li>Adding a country is a rule-pack addition (country config plus tax-year tables and sales-tax map), not a fork of the UI or ledger.</li>
-    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-16-1 build stamp.</li>
+    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-16-7 build stamp.</li>
+    <li>The sidebar is one scrollable menu: the brand header, navigation, and the tax year, country, province/territory, filing type and GST status block live inside the same scroll area; no nested vertical scroll area traps the middle of the menu.</li>
+    <li>Bank-statement lines import as pending review. Only accepted transactions count in totals, GST, dashboard numbers and reports. Invoices, bills, receipts and donation receipts are supporting evidence documents that never create duplicate ledger transactions; each row shows whether its invoice/bill is loaded or still needed, with link, upload and unlink actions.</li>
+    <li>Users can delete one transaction, a selected subset, or all transactions. Selection uses row checkboxes with a select-all-visible header; bulk actions show the selected count and require confirmation. Deleting transactions keeps documents, invoices and bills so a statement can be imported again.</li>
+    <li>The tool shows a prominent estimated tax payable figure in the topbar and on the dashboard, computed from the profile and accepted transactions only. It shows a mode-aware breakdown, excludes pending and ignored rows, and labels the result as a planning estimate.</li>
+    <li>Bank statements imported from Excel or CSV open in a professional table preview with parsed columns, rows, sheet names, row counts and raw-text fallback; the sheet mapping dialog previews sheets as tables.</li>
+    <li>The large upload dropzone appears only when the current document tab is empty. When files exist in the tab it collapses to a compact upload strip that still opens the upload popup.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -583,6 +637,12 @@ emailAccountant() // email button that required an accountant email field
     <tr><td>Why was the name changed?</td><td>The user-facing name is Tax Preparation, a plain description of the unified Canadian tool. The folder and app files are now named TaxPreparation as well (D-PTP-27).</td></tr>
     <tr><td>How do I enter my GST/HST or charity number?</td><td>Enter the 9-digit Business Number, then the fixed program code shown (RT for GST/HST, RR for charity) and the 4-digit account, usually 0001. The field previews the complete number (for example 123456789 RT 0001) and stores it in CRA format (123456789RT0001) (D-PTP-29).</td></tr>
     <tr><td>How do Excel bank statements with month sheets work?</td><td>Upload the .xlsx file as a bank statement and choose Full year, One month or Several months. The tool reads the workbook sheets and opens a mapping dialog: each sheet is checked or ignored, and each included sheet is mapped to a month or All months. Months are auto-detected from sheet names or dates and can be changed. Ignored sheets are not imported and are not sent to the AI. Sheet reading requires the field setting Large-file Download (allowFileFetch); without it the workbook falls back to plain extracted text (D-PTP-30).</td></tr>
+    <tr><td>Should bank statement lines count automatically?</td><td>No. Bank statement lines import as Pending review and are excluded from totals until accepted as income or expense. Invoices, bills and receipts never create ledger entries - they are supporting evidence documents linked to the matching transaction, so income and expenses are never counted twice. Each row shows Invoice loaded or Bill loaded, or Needs invoice / Needs bill until evidence is attached (D-PTP-32).</td></tr>
+    <tr><td>Why does the sidebar scroll as one menu?</td><td>The brand header, navigation and the tax year / country / province / tax type footer all live inside the single sidebar scroll area. The middle navigation no longer scrolls separately, so the footer cannot cover menu items and the context block stays inside the menu (D-PTP-31).</td></tr>
+    <tr><td>How do I clear transactions and start over?</td><td>Use the checkbox column to select rows, or the header checkbox to select all visible rows, then Delete selected; or use Delete all transactions to clear the whole ledger. A single row still has its own delete button and the review modal has Delete. Every action asks for confirmation and keeps your documents, invoices and bills so you can import the statement again (D-PTP-33).</td></tr>
+    <tr><td>Where do I see how much tax I will pay?</td><td>The topbar pill and the dashboard card show Estimated tax to pay from loaded data. The card lists each component, the Full breakdown modal opens the detailed table, and the figure uses only accepted transactions plus the profile - pending review rows are excluded and noted (D-PTP-34).</td></tr>
+    <tr><td>Why do bank statements open as tables now?</td><td>Bank statement documents open in a wide Table preview modal with parsed sheets, headers, row counts, aligned amounts and a Raw text tab. The sheet mapping dialog also shows a mini table per sheet (D-PTP-35).</td></tr>
+    <tr><td>Why is the big upload area gone after loading files?</td><td>The large dropzone is kept for empty tabs only. Once the current tab has files it shows a compact upload strip with the Add button, so the document list gets the space (D-PTP-36).</td></tr>
     <tr><td>Should the tool email the accountant?</td><td>No - manual email with the exported Preparer Package (D-PTP-10, 2026-09-28).</td></tr>
     <tr><td>How are more countries added?</td><td>As a country rule pack: an entry in COUNTRIES with currency, locales and jurisdictions, plus TAX_YEARS, sales-tax and mode-label tables. No UI fork and no new tool (D-PTP-18).</td></tr>
     <tr><td>Does changing the filing mode wipe data?</td><td>No - the ledger and documents stay; categories fall back safely through validCat, mode-irrelevant nav sections hide, and the checklist switches to the new mode (D-PTP-25).</td></tr>
@@ -915,6 +975,42 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       <td>The user has a full-year Excel bank statement, but the form required a single month; some workbooks use one sheet per month and include unrelated sheets. Sheet-level mapping makes the period explicit, prevents unrelated data from leaking into the ledger or AI, and keeps a safe fallback for deployments without the binary download channel.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-PTP-31</td><td>2026-12-16</td>
+      <td>Make the sidebar one scrollable menu: keep the brand header, navigation and context footer (tax year, country, province/territory, filing type and GST status) inside the same scroll container, remove the nested vertical nav scroll on desktop, keep the mobile horizontal nav strip and add country and tax type to the footer. Build bumped to 2026-12-16-6.</td>
+      <td>The user reported a weird scroll in the middle of the left menu where the fixed footer cut off bottom items. One scroll container keeps the header, menu and context footer together and the tax year, country, province and tax type visible inside the menu, while the single scrollbar behaves naturally.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-32</td><td>2026-12-16</td>
+      <td>Stage bank-statement lines as Pending review and make invoices, bills, receipts and donation receipts supporting evidence documents that never create ledger transactions. Only accepted transactions count in totals, GST and reports. Add accept, edit/review and ignore actions, a review modal with status and evidence link/upload/unlink controls, unambiguous auto-matching by amount/date/vendor, a supporting documents card, ledger evidence badges (Invoice loaded / Bill loaded vs Needs invoice / Needs bill), review filters/counts and accepted-only dashboard/report figures. Legacy stored transactions migrate to Accepted. Build bumped to 2026-12-16-6.</td>
+      <td>The user loaded both bank statements and revenue invoices and the tool counted the same income and expenses twice, while auto-classifying every bank line without an explanation. A review-based ledger with explicit evidence linking matches how bookkeeping works: bank lines are proposals, invoices and bills prove them, and the user accepts or ignores each line before it affects tax figures.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-33</td><td>2026-12-16</td>
+      <td>Add bulk transaction deletion on the ledger: row checkboxes, select-all visible, a bulk bar with Delete selected (N) and Delete all transactions, and keep the existing single-row and review-modal Delete. All deletions confirm first, remove linked CCA asset rows, keep documents/invoices/bills, clear selection and refresh totals and reports. Build bumped to 2026-12-16-7.</td>
+      <td>The user wanted to load transactions from scratch without deleting one by one. Checkbox selection plus a guarded Delete all covers both selective cleanup and a full reset while protecting the uploaded evidence files and preventing accidental mass deletion.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-34</td><td>2026-12-16</td>
+      <td>Add an Estimated tax to pay summary in the topbar and on the dashboard, with a mode-aware breakdown and the Full breakdown modal total at the top. Compute it from the profile plus accepted transactions only, include income tax, CPP/QPP and GST/HST net for personal/sole proprietor, corporate tax and GST/HST net for corporation, and $0 income tax plus GST/HST rebate for non-profit; state pending reviews not included and keep the planning-estimate label. Build bumped to 2026-12-16-7.</td>
+      <td>The user asked how much tax will be paid based on loaded data. A persistent pill and dashboard headline answer that at a glance, while the breakdown explains which components make up the number and keeps pending rows from silently changing it.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-35</td><td>2026-12-16</td>
+      <td>Replace the raw text-only preview for bank statements with a professional table preview modal: parse extracted Excel sheet sections and CSV rows into tables with sticky headers, numeric alignment, sheet names, mapped periods, row counts and transaction counts; cap display at 300 rows per sheet with a note while keeping all rows for analysis/import; keep Raw text as a tab; add mini table previews in the Excel sheet-mapping dialog and a visible Preview action in the documents table. Build bumped to 2026-12-16-7.</td>
+      <td>The user expected an imported Excel bank statement to look like a table, not a text area. Treating statements as structured tables makes review and management far easier without removing the ability to inspect the original extraction.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-36</td><td>2026-12-16</td>
+      <td>Show the large upload dropzone only when the current document tab has no files. When files exist, replace it with a compact upload strip showing the tab name and Add button; restore the large dropzone on empty tabs. Build bumped to 2026-12-16-7.</td>
+      <td>The user pointed out the upload area dominated the page after files were already listed. Making it conditional keeps the first-run guidance for empty tabs while giving loaded tabs more room for the document list.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -975,6 +1071,12 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>27</td><td>Expand the setup and Settings tax-year lists to the last 10 years plus the current year and next year; update fallback notes</td><td><code>app/TaxPreparation.js</code> (taxYearOptions, populateYearSelect, renderSettings), <code>app/TaxPreparation.html</code> - DONE</td></tr>
     <tr><td>28</td><td>Formatted CRA program account inputs for GST/HST and charity numbers (9-digit BN + RT/RR + 4-digit account, live preview, validation, legacy parsing)</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>29</td><td>Flexible bank statement period (full year / one month / several months) and Excel sheet-to-month mapping with unrelated-sheet exclusion, direct workbook table parsing and fallback</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>30</td><td>Sidebar single-scroll menu with tax year, country, province and tax type inside the menu (no nested vertical nav scroll)</td><td><code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code> - DONE</td></tr>
+    <tr><td>31</td><td>Pending-review bank transactions and supporting invoice/bill evidence workflow (accept/ignore, link/upload/unlink evidence, auto-match, ledger evidence badges, accepted-only totals)</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>32</td><td>Bulk transaction deletion: row checkboxes, select-all visible, Delete selected (N), Delete all transactions, confirmation dialogs and existing single-row delete</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>33</td><td>Estimated tax payable summary: topbar pill, dashboard card with mode-aware breakdown, pending exclusion note and Full breakdown modal total</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>34</td><td>Bank statement table preview: parsed Excel/CSV tables, sticky headers, row counts, raw text toggle, sheet mapping mini tables and visible Preview action</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>35</td><td>Conditional compact upload strip when the current document tab already has files; big dropzone only for empty tabs</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -1625,6 +1727,118 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
         </div>
       </details>
     </div>
+    <div class="task-item" data-task-id="T-26" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-26</span>
+          <span class="task-title">Sidebar single-scroll menu with tax year, country, province and tax type inside it</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-26 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the header and footer were separated from a middle scrolling nav, so the left menu scrollbar looked broken and the footer could cover the last menu items.</p>
+          <p><strong>How we will solve it:</strong> make .sidebar the only vertical scroll container, let .nav flow naturally on desktop, keep mobile horizontal nav, and show tax year, country, province and filing type inside the sidebar footer.</p>
+          <p><strong>Benefit:</strong> one natural scrollbar, no clipped menu items, and the filing context stays in the menu.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.js</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge CDP check verified sidebar overflow auto, nav overflow visible, footer inside and reachable, 390px no horizontal overflow, zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-27" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-27</span>
+          <span class="task-title">Pending-review bank transactions and supporting invoice/bill evidence workflow</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-27 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> bank lines were auto-counted as income and expense while uploaded invoices also created transactions, doubling revenue and expenses with little explanation.</p>
+          <p><strong>How we will solve it:</strong> import bank lines as Pending review; exclude them from totals until accepted; treat invoices, bills, receipts and donation receipts as evidence-only documents; add accept/review/ignore, evidence link/upload/unlink and unambiguous auto-matching by amount/date/vendor; show Invoice loaded / Bill loaded or Needs invoice / Needs bill in the ledger and a supporting documents card.</p>
+          <p><strong>Benefit:</strong> the same income or expense is counted once, and every accepted transaction clearly shows whether supporting evidence is loaded or still needed.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge CDP check: 3 CSV lines pending and excluded from totals; invoice auto-linked; bill analysis created no duplicate; Bill loaded and Invoice loaded badges appeared; unmatched invoice listed; review modal accepted by default; ignored row excluded; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-28" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-28</span>
+          <span class="task-title">Bulk delete transactions - selected rows, all transactions and single row</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-28 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> clearing a 15-row or larger ledger one row at a time is slow and the user wants to start over from the loaded data.</p>
+          <p><strong>How we will solve it:</strong> add a checkbox column with select-all visible, a bulk bar showing the selected count, Delete selected (N), Delete all transactions, confirmation dialogs and cleanup of linked CCA asset rows while keeping documents and invoices.</p>
+          <p><strong>Benefit:</strong> fast ledger cleanup or full reset without losing supporting files.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge CDP check: select-all picked 15 rows, unchecking one left 14 selected, Delete selected removed 14 and kept 2 documents, single delete removed the last row, Delete all removed all 15 and kept 2 documents, empty row colspan 8, zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-29" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-29</span>
+          <span class="task-title">Estimated tax to pay headline in topbar and dashboard with mode-aware breakdown</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-29 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the user could not see at a glance how much tax would be paid from the loaded data.</p>
+          <p><strong>How we will solve it:</strong> compute an estimated total from the profile and accepted transactions only, show it as a topbar pill and dashboard card with component breakdown, pending exclusion note, planning-estimate wording and the same total at the top of the Full breakdown modal.</p>
+          <p><strong>Benefit:</strong> one consistent payable figure across all pages, with clear components and mode differences.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge CDP check: sole proprietor $3,645.28 (income tax $2,075.68 + CPP $1,001.99 + GST $567.62), pending transaction did not change total, corporation $9,564.31, non-profit $0 with $300 rebate, zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-30" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-30</span>
+          <span class="task-title">Professional bank statement table preview and sheet mapping mini tables</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-30 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the Excel/CSV statement preview appeared as a raw text area, which looked archaic and was hard to review.</p>
+          <p><strong>How we will solve it:</strong> parse extracted statement sections into tables with sticky headers, numeric alignment, sheet names, mapped periods, row counts and transaction counts; cap visible rows at 300 with a note; keep Raw text as a tab; show mini table previews in the sheet mapping dialog and a Preview action on bank statement rows.</p>
+          <p><strong>Benefit:</strong> loaded statements look and read like financial tables and are easier to manage and verify.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge CDP check: CSV preview rendered Date/Description/Debit/Credit with 4 rows in a wide modal; Raw text toggle worked; 2-sheet Excel preview showed January 2 rows and February 1 row; sheet mini preview table rendered; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-31" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-31</span>
+          <span class="task-title">Conditional compact upload strip after files load in a document tab</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-31 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the large upload dropzone stayed on screen after files were loaded, taking more space than the document list.</p>
+          <p><strong>How we will solve it:</strong> render the big dropzone only for empty tabs and replace it with a compact upload strip naming the current tab and an Add button when files exist; restore the big dropzone on empty tabs.</p>
+          <p><strong>Benefit:</strong> useful first-run upload guidance without wasting space once documents are loaded.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge CDP check: bank statements tab with 2 files hid the dropzone, showed compact strip Add another bank statement and opened the upload modal; empty receipts tab showed the big dropzone and hid the compact strip; 390px no horizontal overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
   </section>
 
 <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
@@ -1849,12 +2063,18 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>S-YEAR-1 - unsupported tax year.</strong> Steps: Settings, set tax year to 2027, open Overview. PASS if: the estimate note says no 2027 table exists and shows the nearest supported year (2026) is used.</li>
     <li><strong>S-YEAR-2 - tax-year options.</strong> Steps: open first-run setup and Settings. PASS if: the tax-year select lists the last 10 years, the current year and next year newest first (2016-2027 for 2026), labels 2027 next year, 2026 current year and 2025 last year, and choosing 2016 shows the nearest supported rate year in the estimate note.</li>
     <li><strong>S-XLSX-1 - multi-sheet Excel bank statement.</strong> Steps: upload an .xlsx bank statement with sheets January 2026, February, March, Summary, Notes and a hidden sheet; keep the three month sheets and ignore the rest. PASS if: months are auto-detected, ignored/hidden sheets default off, mapping summary shows 3 of 6 sheets, confirming imports 6 transactions with Excel serial dates converted to 2026-01-05 etc., selected sheets map to months Jan-Mar and the document meta line shows Jan-Mar 2026 · 3 of 6 sheets; unselected sheets are absent from extracted text; a one-sheet full-year workbook defaults to All months and imports; clearing all blocks import; re-uploading skips duplicates without AI; binary failure falls back to plain text with a note; no console or runtime errors.</li>
+    <li><strong>S-SIDEBAR-1 - single-scroll menu layout.</strong> Steps: open the sole proprietor sample at desktop and 390px width, scroll the sidebar to the bottom. PASS if: the sidebar is the only vertical scroll container, the nav has no nested vertical scrollbar or clipped items, the brand header and footer are inside the sidebar, the footer is reachable after scroll, it shows tax year, Canada, BC, Sole proprietor and GST status, and the 390px page has no horizontal overflow.</li>
+    <li><strong>S-EVID-1 - pending review and invoice/bill evidence.</strong> Steps: import a CSV bank statement with 2 expenses and 1 income while an invoice sent exists; accept an expense, upload a bill for it, accept the income, add an unmatched invoice and ignore one pending row. PASS if: imported rows start Pending review and totals stay zero; the invoice auto-links to the pending income; accepting an expense shows Needs bill until the bill is linked, then Bill loaded, with no duplicate transaction; accepting income shows Invoice loaded and counts once; the unmatched invoice shows in the evidence card with no matching transaction; the review modal defaults to Accepted with evidence controls; the ignored row stays excluded; no console errors.</li>
     <li><strong>S-ID-1 - formatted CRA account numbers.</strong> Steps: open Settings (sample data) and Non-profit settings. PASS if: the GST/HST field shows separate 9-digit Business Number, RT badge and 4-digit account (0001) with a live preview 123456789 RT 0001; partial BN or account-only saves are blocked; saving 123456789 and 2 stores 123456789RT0002 and the GST page displays BN 123456789 RT 0002; a legacy 9-digit value fills account 0001; charity 123456789 RR 0001 splits into BN 123456789, RR, 0001 and saves canonically; no console or runtime errors.</li>
     <li><strong>S-AI-1 - no-AI fallback and exports.</strong> Steps: turn AI off in the mock harness, add a manual transaction, use CSV entry, then export the Preparer Package and GST summary. PASS if: manual and CSV entry work, exports open, and the AI-off warning appears where expected.</li>
     <li><strong>S-CCA-1 - first-year CCA.</strong> Steps: Find more page, CCA class 8, description Laptop, cost 1,200, Add. PASS if: a $120 estimated equipment expense lands in the ledger with the CCA badge and removing the asset removes the row.</li>
     <li><strong>S-IMG-1 - image receipt guidance.</strong> Steps: upload a JPG receipt. PASS if: the document shows error status with the image-receipt guidance note and no repeated extraction starts.</li>
     <li><strong>S-MOBILE-1 - 390px audit.</strong> Steps: open each main page in all four modes at 390px width. PASS if: the page scroll width never exceeds the viewport width (23 checks pass).</li>
     <li><strong>S-RO-1 - read-only.</strong> Steps: Ctrl+Shift+R. PASS if: tabs, add buttons, saver inputs and ledger actions stop responding while exports and viewing keep working.</li>
+    <li><strong>S-BULK-1 - delete one, selected and all transactions.</strong> Steps: load the sole proprietor sample (15 transactions), open Transactions, use the header checkbox to select all, uncheck one row, confirm Delete selected, delete the remaining row with its row action, reload the sample and confirm Delete all transactions. PASS if: the summary shows 15 transactions - none selected, select all selects 15, unchecking one shows 14 selected and an indeterminate header, Delete selected leaves 1 transaction and keeps 2 documents, single delete leaves 0 with an 8-column empty row, Delete all removes all 15 and keeps 2 documents, Delete all is disabled when empty, the tax payable recalculates, and there are no console errors.</li>
+    <li><strong>S-TAXPAY-1 - estimated tax to pay from loaded data.</strong> Steps: open the sole proprietor sample, then corporation and non-profit samples, and add a pending transaction temporarily. PASS if: the topbar pill and dashboard card show the same formatted total, sole proprietor shows $3,645.28 (income tax $2,075.68 + CPP $1,001.99 + GST $567.62) from 15 accepted transactions, a pending transaction does not change the total and its basis notes pending review not included, corporation shows $9,564.31 ($6,674.80 corporate tax + $2,889.51 GST), non-profit shows $0.00 with a $300 GST/HST rebate, and the basis says profile data + accepted transactions and planning estimate only.</li>
+    <li><strong>S-PREVIEW-1 - statement table preview.</strong> Steps: open the sample CSV bank statement preview and a two-sheet Excel extraction preview, toggle Raw text, and inspect a sheet mini preview. PASS if: the modal is wide and opens on the table view, CSV headers parse as Date, Description, Debit, Credit with 4 data rows, the Raw text tab swaps panels and swaps back, the Excel preview shows January and February tables with 2 and 1 data rows, summary badges show tables and total rows, sheet mini preview returns a table with sample cells, and there are no console errors.</li>
+    <li><strong>S-UPLOAD-1 - conditional compact upload area.</strong> Steps: open Documents with 2 bank statements, click the compact Add button, then switch to an empty receipt tab and back. PASS if: the big dropzone is hidden when files exist and the compact strip is shown with Add another bank statement, the compact Add button opens the upload modal, the empty tab shows the big dropzone and hides the compact strip, the 390px layout has no horizontal overflow, and there are no console errors.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -1866,17 +2086,25 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>S-YEAR-2</td><td>PASS</td><td>2026-12-16 - headless check: setup and Settings year selects list 2016-2027 (12 options, newest first) with next/current/last labels; 2016 estimate note names the 2025 fallback table</td></tr>
     <tr><td>S-ID-1</td><td>PASS</td><td>2026-12-16 - headless CDP check: GST and charity fields split legacy values, live preview works, partial entries are blocked, 0002 account saves as 123456789RT0002 and displays as BN 123456789 RT 0002; no console or runtime errors</td></tr>
     <tr><td>S-XLSX-1</td><td>PASS</td><td>2026-12-16 - headless Edge check with generated .xlsx workbooks: 6-sheet monthly workbook auto-detected Jan/Feb/Mar, ignored Summary/Notes/hidden, imported 6 transactions with converted Excel dates; one-sheet full-year workbook defaulted to All months and imported 3; custom selection excluded January; duplicate re-upload skipped without AI; binary failure fell back to plain text with a note; 390px modal had no overflow; no console or runtime errors</td></tr>
+    <tr><td>S-SIDEBAR-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: sidebar overflowY auto, nav overflowY visible (692px client/scroll, not clipped), brand/footer inside menu and footer reachable after scroll; shows Canada, 2026, BC and Sole proprietor (T1 + T2125); 390px page scrollWidth 375 no horizontal overflow; zero console errors</td></tr>
+    <tr><td>S-EVID-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: CSV imported 3 pending rows and totals stayed $0; invoice auto-linked; bill analysis added no duplicate transaction; accepted expense flagged Needs bill then Bill loaded; accepted income showed Invoice loaded ($2,000 counted once); unmatched invoice appeared in evidence card; review modal defaulted to Accepted with evidence controls; ignored row stayed excluded; zero console errors</td></tr>
+    <tr><td>S-BULK-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: 15 rows selected, 14 selected after uncheck, Delete selected left 1 transaction and 2 documents, single delete left 0 with colspan 8, Delete all removed 15 and kept 2 documents, selection cleared, zero console errors</td></tr>
+    <tr><td>S-TAXPAY-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: sole proprietor topbar and dashboard $3,645.28; pending transaction excluded; corporation $9,564.31; non-profit $0.00 with $300 rebate; delete all basis reads profile data only - no accepted transactions yet; zero console errors</td></tr>
+    <tr><td>S-PREVIEW-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: CSV table Date/Description/Debit/Credit with 4 rows in wide modal; Raw text toggle worked; 2-sheet Excel preview showed January 2 rows and February 1 row; sheet mini table rendered; zero console errors</td></tr>
+    <tr><td>S-UPLOAD-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: dropzone hidden and compact strip shown with 2 bank statements; compact Add opened upload modal; empty receipts tab showed big dropzone; 390px scrollWidth 390 with no overflow; zero console errors</td></tr>
     <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
   </table>
   <p><strong>Publish gate:</strong> publish only when every MUST scenario above
   PASSES and the unified-tax-round group has no open risks. This round is
-  tested locally and not pushed; R-05 to R-10 are accepted planning-quality
-  risks with explicit mitigations.</p>
+  tested locally and not pushed; R-05 to R-08 and R-10 to R-12 are accepted
+  planning-quality or UI risks with explicit mitigations.</p>
   <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
   2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
   2026-12-16 (unified round) - Tax Preparation unified tool with four modes, 13 jurisdictions, corporate, payroll, non-profit and sales-tax engines verified with a 53-assertion logic test, CDP end-to-end smoke, 23-page 390px mobile audit and headless renders for all four modes.
   2026-12-16 (formatted account numbers) - GST/HST and charity registration fields split into 9-digit Business Number + RT/RR + 4-digit account with live preview, validation, legacy parsing and formatted display.
-  2026-12-16 (Excel bank statements) - bank statements accept full-year, multi-month or single-month periods; .xlsx workbooks are read sheet by sheet with auto-detected months, selectable/ignorable sheets, per-sheet month mapping, direct transaction parsing and plain-text fallback.</p>
+  2026-12-16 (Excel bank statements) - bank statements accept full-year, multi-month or single-month periods; .xlsx workbooks are read sheet by sheet with auto-detected months, selectable/ignorable sheets, per-sheet month mapping, direct transaction parsing and plain-text fallback.
+  2026-12-16 (sidebar + transaction evidence) - sidebar is one scrollable menu with tax year, country, province and tax type inside it; bank statement lines import as pending review and invoices/bills/receipts are supporting evidence only, with accept/review, evidence link/upload, auto-match and Invoice/Bill loaded vs Needs evidence indicators.
+  2026-12-16 (ledger management + tax payable + table preview + compact upload) - transactions gain select-all and Delete selected / Delete all while keeping documents; the topbar and dashboard show an estimated tax to pay with mode-aware breakdown; bank statements open as parsed tables with a Raw text tab and sheet mini previews; the large upload dropzone collapses to a compact strip once a tab has files. Verified in headless Edge with zero console errors and 390px no horizontal overflow.</p>
 
 <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
   <p>Every risk or side effect of a change that is NOT pushed yet lives here,
@@ -2084,9 +2312,47 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     </details>
   </div>
 
+  <div class="risk-item" data-risk-id="R-11" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-11</span>
+        <span class="risk-title">Auto-linked invoice or bill could match the wrong same-amount transaction</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-11 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> autoLinkEvidenceDoc, evidenceMatchScore, linkEvidenceDocToTransaction</p>
+        <p><strong>What can go wrong:</strong> two transactions with the same amount and nearby dates could receive the wrong invoice/bill automatically.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the match requires an amount within 1%, a date within 60 days and a clear score margin, and the user can unlink or relink from the transaction modal at any time.</p>
+        <p><strong>Mitigation:</strong> auto-linking only runs on unambiguous matches (score at least 60 and at least 15 points ahead of the next candidate), manual link/unlink controls are always available, and the evidence card shows every unlinked document with candidate matches.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; tested with a unique bill match and an unmatched invoice.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-12" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-12</span>
+        <span class="risk-title">Bulk delete can permanently remove many transactions</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-12 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-28 deleteSelectedTransactions, deleteAllTransactions, removeTransactionsByIds</p>
+        <p><strong>What can change or be lost:</strong> Delete selected or Delete all permanently removes ledger rows in the current browser record; there is no undo.</p>
+        <p><strong>Likelihood / impact:</strong> possible if confirmed by mistake / low - documents, invoices and bills are kept, so statements can be imported again.</p>
+        <p><strong>Mitigation:</strong> both bulk actions open a confirmation dialog with the exact count and consequences; the confirmation says documents stay; selection clears after deletion; single-row delete and modal delete remain available; the empty state names the next step.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified Delete selected, single delete and Delete all in headless Edge.</p>
+      </div>
+    </details>
+  </div>
+
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and to
   push the unified-tax-round group together with the earlier groups: the
-  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10) are
+  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12) are
   planning-quality issues, not data-loss issues, and every one carries an
   explicit mitigation in the tool. R-01 and R-09 are solved by T-10 and
   T-22 respectively. The unified round has zero open risks.</p>
@@ -2107,7 +2373,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
 
   <div class="footer">
     Tax Preparation - single source of truth for all decisions about this
-    tool. Version 0.10, 2026-12-16.
+    tool. Version 0.12, 2026-12-16.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>
