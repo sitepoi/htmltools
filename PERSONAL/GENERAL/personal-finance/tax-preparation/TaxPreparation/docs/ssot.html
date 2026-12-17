@@ -92,7 +92,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.12</span>
+      <span>v0.20</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -148,7 +148,7 @@
     to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.12</td></tr>
+    <tr><th>Document version</th><td>0.18</td></tr>
     <tr><th>Last updated</th><td>2026-12-16</td></tr>
     <!-- TEMPLATE: pick one class - status-active (work in progress),
          status-implemented (shipped), status-proposal (plan not approved). -->
@@ -432,7 +432,7 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-7 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-15 appears in the console boot line, the visible build badge and the first line of each file.</td>
       <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
       <td>v0.6 (2026-12-16)</td>
       <td>D-PTP-25</td>
@@ -500,6 +500,97 @@
       <td>v0.12 (2026-12-16)</td>
       <td>D-PTP-36</td>
     </tr>
+    <tr>
+      <td>C-33</td>
+      <td>Requirements-based readiness: readiness is a weighted checklist of required items - full-year bank statement coverage (25%), all transactions reviewed (20%), accepted income evidence (25%), required tax slips and documents (15%), profile and filing details (10%), expense and deduction opportunities reviewed (5%). A hard gate returns 0% until a bank statement for the tax year is loaded; coverage counts unique months across uploaded bank statements and partial months earn proportional credit. Accepted expense bills and receipts are shown separately as optional and never reduce the percentage. The dashboard shows the gate or weighting note, each item's weight and detail, and the optional section.</td>
+      <td><code>app/TaxPreparation.js</code> (bankStatementCoverage, statementCoveredMonths, transactionReviewProgress, acceptedIncomeEvidenceProgress, acceptedExpenseEvidenceProgress, requiredTaxDocumentsProgress, profileReadinessProgress, expenseOpportunityReviewProgress, readiness, renderDashboard), <code>app/TaxPreparation.css</code> (.readiness-gate, .readiness-note, .readiness-item .ri-*), <code>app/test-harness.html</code> (synced markup)</td>
+      <td>v0.13 (2026-12-16)</td>
+      <td>D-PTP-37</td>
+    </tr>
+    <tr>
+      <td>C-34</td>
+      <td>Built-in expense opportunity checks: deterministic mode-aware expense checks appear in the Expense Finder (home office and shared home bills, phone and internet business portion, vehicle kilometres, professional fees, software, bank and merchant fees, insurance, office supplies, subcontractors and personal credits where relevant). Each check explains who it fits and what evidence to keep, opens the matching calculator card instead of creating a fake transaction, and can be marked Not applicable. The home office card now asks for your share of shared home bills; new calculator cards cover professional fees, office supplies and subcontractors. Reviewed checks feed the 5% expense opportunity readiness item.</td>
+      <td><code>app/TaxPreparation.js</code> (BUILT_IN_EXPENSE_OPPORTUNITIES, BUILT_IN_EXPENSE_ORDER_BY_MODE, builtInExpenseCandidatesForMode, ensureBuiltInSuggestions, visibleSuggestionsForMode, acceptSuggestion, dismissSuggestion, FLAT_DEDUCTIONS, renderFinder), <code>app/TaxPreparation.html</code> (finder suggestions titles), <code>app/TaxPreparation.css</code> (.suggestion-card.built-in)</td>
+      <td>v0.13 (2026-12-16)</td>
+      <td>D-PTP-38</td>
+    </tr>
+    <tr>
+      <td>C-35</td>
+      <td>Investment loss guidance: the Expense Finder includes a plain-language note that a failed or sold investment (including crypto) is generally a capital loss, not a business expense - do not enter it as an operating expense; keep exchange and wallet records with purchase and sale records and confirm the treatment with an accountant. No expense category is created for investment or crypto losses.</td>
+      <td><code>app/TaxPreparation.html</code> (finder-investment-loss-note), <code>app/test-harness.html</code> (synced markup)</td>
+      <td>v0.13 (2026-12-16)</td>
+      <td>D-PTP-39</td>
+    </tr>
+    <tr>
+      <td>C-36</td>
+      <td>Simple transaction ledger and source details in edit modal: the table shows only directly necessary columns - selection, Date, Description, Category, Evidence, Amount / tax, Status and Actions. Source labels (XLSX, CSV, AI, Manual, Standard, CCA), estimate badges and notes are no longer shown in the table. Opening Edit details shows a Source details panel with a readable source label, the source document name and metadata, an Open source document button when the source file still exists, notes and estimate warning, plus the existing evidence controls.</td>
+      <td><code>app/TaxPreparation.js</code> (transactionSourceLabel, txSourceSectionHtml, openTxModal, renderTransactions), <code>app/TaxPreparation.html</code> (Status column heading), <code>app/TaxPreparation.css</code> (.modal-source-box, .modal-source-*), <code>app/test-harness.html</code> (synced markup)</td>
+      <td>v0.14 (2026-12-16)</td>
+      <td>D-PTP-40</td>
+    </tr>
+    <tr>
+      <td>C-37</td>
+      <td>Quick transaction classification: every row has a compact Accept / Review / Reject button group with the active status highlighted, plus a separate Edit and Delete tool group after a divider. Bulk actions classify selected rows as Accept selected, Review selected or Reject selected in their own group, separated from the Delete selected / Delete all danger group. Status changes update totals, GST, readiness and reports immediately; delete keeps its own confirmation and is not part of classification. The internal ignored status is labelled Rejected in the UI and filters.</td>
+      <td><code>app/TaxPreparation.js</code> (applyTransactionReviewStatus, setTransactionReviewStatus, setSelectedTransactionsReviewStatus, transactionRowActionsHtml, transactionStatusActionText, renderTransactions, updateTransactionSelectionUI, bindEvents), <code>app/TaxPreparation.html</code> (tx-bulk-classify, btn-classify-*, status filter labels), <code>app/TaxPreparation.css</code> (.tx-classify-*, .tx-row-tools, .tx-delete-btn, .tx-bulk-group), <code>app/test-harness.html</code></td>
+      <td>v0.14 (2026-12-16)</td>
+      <td>D-PTP-41</td>
+    </tr>
+    <tr>
+      <td>C-38</td>
+      <td>Safe AI classification proposals: AI suggest classifications works on selected transactions when any are selected, otherwise all non-rejected transactions. AI only returns proposals with type, category, confidence and reason; nothing changes on the ledger until the user applies selected proposals in a wide review modal. Invalid categories and ignored targets are skipped, high/medium confidence proposals start checked, low-confidence proposals start unchecked, Select all / Clear all are available, type changes warn that mismatched evidence links will be removed, and Cancel leaves data untouched. AI classification never changes Accept / Review / Reject status.</td>
+      <td><code>app/TaxPreparation.js</code> (buildAiClassificationPrompt, validateAiClassificationProposal, reclassifyAI, openAiClassificationReview, updateAiProposalSummary, applySelectedAiClassificationProposals), <code>app/TaxPreparation.html</code> (btn-reclassify-ai label, tx-ai-status), <code>app/TaxPreparation.css</code> (.ai-proposal-*), <code>app/test-harness.html</code> (mock proposals from TRANSACTIONS_JSON)</td>
+      <td>v0.14 (2026-12-16)</td>
+      <td>D-PTP-42</td>
+    </tr>
+    <tr>
+      <td>C-39</td>
+      <td>Document-to-transaction payment matching and auto-accept (one half of two-way matching; see C-40 for the transaction-first side): evidence documents show a Find match action in Documents, suggested payment buttons in the Invoices &amp; bills card on Transactions, and a wide matching modal listing strong matches (by amount, date, vendor score, with readable match reasons) and manual-pick options. Matching links the document and accepts a pending transaction so the pending list shrinks and the income counts once in totals; already accepted transactions are only linked, rejected or wrong-direction transactions are blocked, and transactions that already have evidence are excluded from suggestions. Unambiguous high-confidence income invoice matches (exact amount, score at least 60, clear margin over the next candidate) auto-accept a pending payment when an invoice is uploaded or a bank statement is imported; ambiguous same-amount matches and non-exact amounts are left for the user to pick. Auto-matched invoices show Matched and Matched &amp; accepted status, invoice links remain supporting evidence only, and no duplicate income transaction is created.</td>
+      <td><code>app/TaxPreparation.js</code> (isConfidentInvoicePaymentMatch, findInvoiceMatchCandidatesForDocument, findInvoiceMatchOptionsForDocument, autoLinkEvidenceDoc, autoMatchEvidenceDocuments, matchEvidenceDocumentToTransaction, openInvoiceMatchModal, invoiceMatchCandidateHtml, matchInvoiceFromModal, linkEvidenceFromCard, renderDocuments, renderEvidenceDocumentsCard, saveUploadedDocument, DOC_KINDS invoice guidance), <code>app/TaxPreparation.html</code> (invoice card title), <code>app/TaxPreparation.css</code> (.invoice-match-*), <code>app/test-harness.html</code> (synced markup)</td>
+      <td>v0.15 (2026-12-16)</td>
+      <td>D-PTP-43</td>
+    </tr>
+    <tr>
+      <td>C-40</td>
+      <td>Two-way matching with AI match assistance: there is no required starting side. Pending and accepted-without-evidence transaction rows show a Find invoice or Find bill action in the Evidence column; it opens a wide Match transaction to invoice / bill or receipt modal listing unlinked evidence documents for the transaction direction, sorted strong first, with match score, readable amount/date/name reasons and manual-pick rows when amount or date differs. Evidence-first matching remains available in Documents and the Invoices &amp; bills card. Both matching modals add an Ask AI to match button: the prompt sends the source item plus all same-direction unmatched candidates, the AI response is validated so only real candidate ids are accepted, and results appear as AI rows with confidence and reason ordered first - nothing is applied until the user clicks a match action. Matching links the document and accepts a pending transaction; already accepted transactions are linked without changing status; rejected, already-evidenced and wrong-direction rows are blocked. The UI copy no longer requires invoice-first or transaction-first.</td>
+      <td><code>app/TaxPreparation.js</code> (evidenceDocumentsAvailableForTransaction, findEvidenceMatchCandidatesForTransaction, findEvidenceMatchOptionsForTransaction, evidenceMatchReasonText, transactionMatchCandidateHtml, openTransactionMatchModal, matchTransactionFromModal, buildAiMatchPrompt, validateAiMatchSuggestions, orderMatchCandidatesWithAi, matchAiControlsHtml, requestAiMatchSuggestions, renderTransactions, DOC_KINDS guidance), <code>app/TaxPreparation.html</code> (transactions page copy, card title), <code>app/TaxPreparation.css</code> (.tx-match-btn, .invoice-match-toolbar, .invoice-match-ai-*), <code>app/test-harness.html</code> (mock AI match branch)</td>
+      <td>v0.16 (2026-12-16)</td>
+      <td>D-PTP-44</td>
+    </tr>
+    <tr>
+      <td>C-41</td>
+      <td>Match modal detail hierarchy and bulk-payment candidates: the invoice/bill/receipt summary shows date, customer or vendor and amount as prominent labelled fields; the file name is small secondary text along with kind and invoice number. Candidate transactions show amount and date large and bold, with the bank statement description smaller underneath and match score/reasons below. Candidate documents in the transaction-first modal show amount, date (or missing-value placeholder), customer/vendor and small file name. Candidates whose amount is clearly larger than the invoice are included, sorted ahead of other manual candidates and flagged with the difference as a possible bulk payment or customer balance; smaller amounts are flagged with the shortfall. In the transaction-first modal, documents smaller than the source payment are flagged as possible bulk-payment items. Matching rules and AI match suggestions keep user confirmation; see C-42 for the allocation split behavior when a larger payment or partial invoice is matched.</td>
+      <td><code>app/TaxPreparation.js</code> (evidenceDocumentMatchSummaryHtml, paymentAmountRelationHtml, isHigherAmountCandidate, evidenceDocumentAmountNoun, invoiceMatchCandidateHtml, transactionMatchCandidateHtml, findInvoiceMatchOptionsForDocument, findEvidenceMatchOptionsForTransaction, openInvoiceMatchModal, openTransactionMatchModal), <code>app/TaxPreparation.css</code> (.invoice-match-details, .invoice-match-file, .match-candidate-*, .match-relation), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
+      <td>v0.17 (2026-12-16)</td>
+      <td>D-PTP-45</td>
+    </tr>
+    <tr>
+      <td>C-42</td>
+      <td>Flexible invoice-payment allocations (many-to-many splitting): DB.evidenceLinks stores stable allocation records (id, transactionId, docId, amountApplied, amountSource, timestamps) instead of a single ownership array. Legacy transaction.evidenceDocIds links migrate automatically to allocation records with the default applied amount kept as a transaction mirror. One invoice can have several partial payments and one bulk payment can fund several invoices; the default allocation is the smaller of the invoice open balance and the payment available balance, so a larger payment keeps its unapplied remainder and a smaller payment leaves the invoice open. Matching or adding an allocation accepts a pending transaction and preserves accepted status. Fully paid invoices and fully allocated payments are guarded with a clear Split / allocations direction. A Split invoice across payments or Split payment across invoices modal is available from matching modals, transaction rows, transaction edit modal, documents table and evidence card: it shows total, paid/allocated and open/available balances, allows editing each applied amount, adding another payment/invoice and removing a link, validates that allocations never exceed the invoice total or payment total, and refreshes every balance. Transaction rows, documents, evidence card, edit modal and matching modals show partial/available/open balances; candidate scoring and relation labels use open and available amounts. Auto-match remains limited to fresh, unlinked exact income matches and never creates a split silently. Build bumped to 2026-12-16-13.</td>
+      <td><code>app/TaxPreparation.js</code> (evidenceLinks helpers, transactionAllocationSummary, evidenceDocumentAllocationSummary, linkEvidenceDocToTransaction, unlinkEvidenceDocFromTransaction, matchEvidenceDocumentToTransaction, openAllocationModal, renderTransactionAllocationModal, renderDocumentAllocationModal, saveAllocationInputs, addAllocationFromModal, removeAllocationLink, applyAllocationEdits, normalizeDB migration, candidate/modal allocation integration), <code>app/TaxPreparation.css</code> (.alloc-*, .invoice-match-allocation-note, .match-candidate-allocation)</td>
+      <td>v0.18 (2026-12-16)</td>
+      <td>D-PTP-46</td>
+    </tr>
+    <tr>
+      <td>C-43</td>
+      <td>Browser-side PDF page preview and PDF text-layer extraction: PDF documents open in a wide viewer with a PDF preview tab that renders pages as images using tool.pdf (requestFileBinary, pageCount, renderRange/renderPage; first 30 pages; Open PDF in new tab; graceful fallback when PDF tools are off) and an Extracted text tab; statement PDFs also keep the table preview tab when parsed. Text extraction for PDFs prefers tool.pdf.extractText on the PDF text layer before the fallback file-content extractor, stores page count and extraction mode, and avoids running the fallback extractor or OCR for text-based PDFs; scanned/no-text-layer PDFs are flagged and fall back to the standard extractor. The viewer shows page badges and Text layer - no OCR or No text layer status, and evidence PDFs keep paid/open badges and a Split / allocations button. The tool itself never performs OCR for text PDFs. Build bumped to 2026-12-16-13.</td>
+      <td><code>app/TaxPreparation.js</code> (isPdfDocument, pdfToolsAvailable, loadPdfSource, extractPdfTextLayer, finishDocumentExtraction, extractDoc, switchDocPreviewTab, renderDocPdfPreview, openDocInNewTab, openDocViewer, allowFileContent hint), <code>app/TaxPreparation.css</code> (.pdf-preview-*), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
+      <td>v0.18 (2026-12-16)</td>
+      <td>D-PTP-47</td>
+    </tr>
+    <tr>
+      <td>C-44</td>
+      <td>Layout-aware AI invoice extraction and structured evidence JSON: evidence PDFs are rendered in the browser and transcribed in reading order with tool.requestAIVision when AI Vision is enabled (first 8 pages), then normalized for letter-spaced headings, broken spacing and currency spacing before AI JSON extraction; when vision is off or unavailable extraction falls back to the PDF text layer. The structured evidence JSON separates issuerName from customerName (sales invoice customer) or vendorName/counterpartyName (bill vendor), and stores invoiceNumber, date, dueDate, currency, lineItems with description/quantity/unitPrice/amount, subtotal, taxes with label/rate/amount, taxTotal, total/amountDue, gstAmount, pstAmount, gstIncluded, optional contact details and confidence; amount is always the final grand total or amount due, never a subtotal, tax or line item. Matching uses the structured counterparty, invoice number, description and line items alongside amount/date, while the match modal and document viewer show the customer and grand total. The viewer exposes the extracted JSON and offers a Re-read PDF &amp; analyze action. Build bumped to 2026-12-16-14.</td>
+      <td><code>app/TaxPreparation.js</code> (normalizeAccountingExtractionText, aiVisionEnabled, renderPdfPagesForVision, transcribePdfWithAiVision, extractDoc, finishDocumentExtraction, buildExtractPrompt, extractEvidenceFromAI, evidenceDocVendor, evidenceDocMatchText, buildAiMatchPrompt, reprocessDocument, openDocViewer, allowAiVision param), <code>app/TaxPreparation.css</code> (.doc-structured-*), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
+      <td>v0.19 (2026-12-16)</td>
+      <td>D-PTP-48</td>
+    </tr>
+    <tr>
+      <td>C-45</td>
+      <td>Allocation save feedback and pending-add handling: clicking Save allocations with no edits no longer reports a dead-end No allocation changes to save message; it confirms the saved state with allocated/paid and unapplied/open balances (for example $7,875 allocated and $2,125 unapplied on a $10,000 payment matched to a $7,875 invoice). If an open invoice, bill or payment is selected in the Add another dropdown when Save allocations is clicked, the allocation is created with the default capped amount instead of ignoring the selection. Transaction and document allocation modals explain that applied amounts cannot exceed the invoice or payment total and that larger payments keep their unapplied remainder for other documents; editing an applied amount still validates and saves normally. Build bumped to 2026-12-16-15.</td>
+      <td><code>app/TaxPreparation.js</code> (saveAllocationInputs, allocationSaveStatusText, renderTransactionAllocationModal, renderDocumentAllocationModal)</td>
+      <td>v0.20 (2026-12-16)</td>
+      <td>D-PTP-49</td>
+    </tr>
   </table>
 
 <h2 id="sec-glossary">4. Glossary</h2>
@@ -535,6 +626,20 @@
     <tr><td>Invoice loaded / Bill loaded</td><td>Per-transaction evidence indicator. Income expects an invoice and expenses expect a bill or receipt; linked evidence shows Invoice loaded or Bill loaded, while accepted rows without evidence show Needs invoice or Needs bill.</td></tr>
     <tr><td>Table preview</td><td>The default view for an extracted bank statement or CSV document: parsed columns and rows grouped per Excel sheet, with a Raw text tab for the original extraction.</td></tr>
     <tr><td>Compact upload strip</td><td>The slim upload control shown in place of the large dropzone once the current document tab already contains files.</td></tr>
+    <tr><td>Readiness requirement</td><td>One of the six weighted checks that make up the required return readiness percentage: bank statement coverage, transaction review, accepted income evidence, required tax slips and documents, profile, and expense opportunities reviewed.</td></tr>
+    <tr><td>Expense opportunity check</td><td>A deterministic common expense or deduction suggestion for the active mode, shown until the matching ledger category exists or the user marks it reviewed/not applicable. It opens a calculator card and never books an amount by itself.</td></tr>
+    <tr><td>Capital loss</td><td>A loss on disposing of capital property such as stocks or crypto. In Canada it generally can only offset capital gains and is not an operating business expense unless the taxpayer was carrying on a trading business; special rules such as superficial loss can apply.</td></tr>
+    <tr><td>Classification status</td><td>The transaction review state: Accepted (counts in totals), Pending review (excluded until accepted) or Rejected (stored internally as ignored and excluded). Deleting is a separate action, not a classification status.</td></tr>
+    <tr><td>AI classification proposal</td><td>A suggested type and category from AI with confidence and reason, shown for review before applying. Proposals never change the ledger on their own and never change Accept / Review / Reject status.</td></tr>
+    <tr><td>Two-way matching</td><td>Matching that can start from either side: from a transaction (Find invoice / Find bill) or from an evidence document (Find match). Both sides rank candidates by amount, date and vendor/description, allow manual selection when details differ, and offer AI match suggestions; matching links the document and accepts a pending transaction so the payment counts once.</td></tr>
+    <tr><td>Auto-match</td><td>Automatic linking of an evidence document to an unambiguous transaction. For income invoices with an exact amount and a clear score margin over the next candidate, a pending transaction is also accepted automatically; ambiguous matches are left for manual selection.</td></tr>
+    <tr><td>AI match suggestion</td><td>A candidate pairing proposed by AI from the source item and the unmatched same-direction candidates, shown with confidence and reason. It is never applied automatically; the user must click Match &amp; accept or Link document, and the validator rejects any id that is not a real candidate.</td></tr>
+    <tr><td>Bulk-payment candidate</td><td>A candidate bank transaction whose amount is clearly larger than the invoice or bill being matched (or a candidate document smaller than the source payment). It is listed for manual review with the amount difference and a possible bulk payment or customer balance note; it is never auto-accepted and matching it is still an explicit user action.</td></tr>
+    <tr><td>Invoice-payment allocation (evidence link)</td><td>A stable record in DB.evidenceLinks linking one transaction to one evidence document with amountApplied and amountSource. The same invoice can have several allocation records from different payments, and the same payment can have several allocation records for different invoices.</td></tr>
+    <tr><td>Open invoice balance / unapplied payment balance</td><td>Open invoice balance is the document amount minus the sum of its allocations; unapplied payment balance is the absolute transaction amount minus the sum of its allocations. Matching applies the smaller open balance by default and keeps both balances visible until fully used.</td></tr>
+    <tr><td>PDF text layer</td><td>Selectable text embedded in a PDF. When browser-side PDF tools are available, extractDoc reads it with tool.pdf.extractText without OCR; scanned PDFs without a text layer are flagged and use the fallback extractor. Page previews are rendered as images by PDF.js in the browser.</td></tr>
+    <tr><td>AI Vision invoice transcription</td><td>Reading rendered invoice or bill PDF pages through tool.requestAIVision to transcribe every printed line in natural reading order, keeping labels with values such as customer, line items, taxes and grand total together. Enabled by the allowAiVision field setting; the tool falls back to the PDF text layer when it is off or unavailable.</td></tr>
+    <tr><td>Structured evidence JSON</td><td>The related invoice or bill fields stored in doc.evidence after AI extraction: separate issuerName and customerName/vendorName/counterpartyName, invoiceNumber, date, dueDate, currency, lineItems, subtotal, taxes, taxTotal, total/amountDue, gstAmount, pstAmount, gstIncluded and optional contact details. amount is always the final grand total or amount due, never a line item, subtotal or tax.</td></tr>
 
   </table>
 
@@ -546,6 +651,7 @@
     <li>2026-09-28: the user wanted documents grouped per kind with per-kind details (bank, month) instead of one mixed list.</li>
     <li>2026-12-16: the user asked to rename the tool away from MapleBooks to a plain descriptive name (Personal Tax Preparation), focus it on Canadian personal + sole proprietor (T2125) returns, and asked whether corporations belong in the same tool. That round removed the corporation mode (D-PTP-11).</li>
     <li>2026-12-16 (later): the user asked for one unified tool with all shared functionality inside and a first-run setup that asks for country, province or state, and tax type (personal, corporation, non-profit), then continues with a UI customized for that selection. The user approved covering all four Canadian filing types now, with the flexibility to add more countries later; code size is not a constraint because the CMS can split large apps across multiple Firestore documents.</li>
+    <li>2026-12-16 (invoice extraction): the user uploaded a text-based invoice PDF whose text layer came out with mixed reading order, spaced-out headings (I N V O I C E, P A Y M E N T  M E T H O D) and broken spacing, so the extracted evidence did not show the client name and grand total correctly and could not be compared reliably with bank transactions. The user asked for AI to read the PDF with full layout context, relate the fields correctly and convert the invoice into structured JSON for matching.</li>
   </ul>
   <h3>5.2 Current implementation (verified in code)</h3>
   <pre>
@@ -578,13 +684,26 @@ emailAccountant() // email button that required an accountant email field
     <li>The sales-tax engine uses the active province: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, and GST-only territories; labels follow the mode and province.</li>
     <li>Equipment, tools and vehicles get a first-year CCA estimator; the home office uses the business-use share instead of the employee flat rate; image receipts and empty-text files show clear guidance and never retry extraction in a loop.</li>
     <li>Adding a country is a rule-pack addition (country config plus tax-year tables and sales-tax map), not a fork of the UI or ledger.</li>
-    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-16-7 build stamp.</li>
+    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-16-15 build stamp.</li>
     <li>The sidebar is one scrollable menu: the brand header, navigation, and the tax year, country, province/territory, filing type and GST status block live inside the same scroll area; no nested vertical scroll area traps the middle of the menu.</li>
     <li>Bank-statement lines import as pending review. Only accepted transactions count in totals, GST, dashboard numbers and reports. Invoices, bills, receipts and donation receipts are supporting evidence documents that never create duplicate ledger transactions; each row shows whether its invoice/bill is loaded or still needed, with link, upload and unlink actions.</li>
     <li>Users can delete one transaction, a selected subset, or all transactions. Selection uses row checkboxes with a select-all-visible header; bulk actions show the selected count and require confirmation. Deleting transactions keeps documents, invoices and bills so a statement can be imported again.</li>
     <li>The tool shows a prominent estimated tax payable figure in the topbar and on the dashboard, computed from the profile and accepted transactions only. It shows a mode-aware breakdown, excludes pending and ignored rows, and labels the result as a planning estimate.</li>
     <li>Bank statements imported from Excel or CSV open in a professional table preview with parsed columns, rows, sheet names, row counts and raw-text fallback; the sheet mapping dialog previews sheets as tables.</li>
     <li>The large upload dropzone appears only when the current document tab is empty. When files exist in the tab it collapses to a compact upload strip that still opens the upload popup.</li>
+    <li>Readiness is defined before it is scored: full-year bank statement coverage, transaction review, accepted income evidence, required tax slips and documents, profile details, and expense opportunity review form a 100% weighted checklist. No bank statement for the tax year means 0% (hard gate); expense bills and receipts are shown as optional progress and do not block readiness. Every item shows its weight and current detail.</li>
+    <li>The Expense Finder suggests mode-aware common expenses and deductions, including home office and shared home bills (using only the user's share and business-use percentage), phone/internet business portion, vehicle kilometres, professional fees, software, bank fees, insurance, office supplies and other relevant items. Suggestions open their calculator card and never book a fabricated amount automatically.</li>
+    <li>Investment losses such as crypto are outside the operating expense ledger: the tool explains that they are generally capital losses, keeps no expense category for them, and points the user to records and accountant confirmation.</li>
+    <li>The transaction ledger stays simple: only directly necessary columns are shown. Source labels, estimate badges and notes are not placed in the table; the edit-details panel identifies the source and offers an Open source document link when the source file is available.</li>
+    <li>Every transaction row offers quick Accept, Review and Reject classification actions with the current status highlighted, and selected rows can be classified in bulk. Delete is visually and functionally separate from classification and keeps its confirmation.</li>
+    <li>AI classification is review-first: AI returns proposals only, validates type and category, skips invalid rows, starts low-confidence proposals unchecked, warns about type changes, and applies only the proposals the user selects. Cancel applies nothing.</li>
+    <li>Uploaded evidence documents can be matched to bank payments from Documents or from the Invoices &amp; bills card. Matching accepts the pending payment and links the invoice as evidence; high-confidence exact-amount income matches auto-accept a pending payment, while ambiguous or inexact matches require manual confirmation. Matched transactions remain in the ledger as accepted with Invoice loaded, and pending review shrinks accordingly.</li>
+    <li>Matching works from either side with no required starting point: pending and accepted-without-evidence transaction rows offer Find invoice / Find bill and open a ranked modal of unlinked documents, while evidence documents keep Find match. Both modals show strong matches, readable amount/date/name reasons and manual-pick rows. Each modal offers Ask AI to match; AI suggestions are validated against real candidate ids, displayed with confidence and reason, and never applied until the user clicks a match action.</li>
+    <li>The match modals prioritize readable accounting details over file names: invoice/bill date, customer or vendor and amount are prominent in the summary, candidate transaction amount and date are larger than the bank description, and larger candidate payments are included and flagged as possible bulk payments or customer balances when the amount differs from the invoice.</li>
+    <li>Invoice-payment relations are many-to-many and split in both directions: one invoice can have multiple partial payments and one bulk payment can be allocated across multiple invoices with an unapplied remainder. Allocations are stored as stable DB.evidenceLinks records with applied amounts, editable from either the invoice or the payment side, validated against invoice and payment totals, and migrated from legacy evidenceDocIds links. Partial, paid, available and unapplied balances are visible on transactions, documents, evidence cards, edit modals and matching modals.</li>
+    <li>PDF documents open with a browser-side page preview (PDF.js canvas images) plus an Extracted text tab and an Open PDF in new tab action. Text-based PDFs are read from their PDF text layer without running the fallback extractor or OCR; scanned PDFs without a text layer are clearly flagged. If PDF tools are not enabled the viewer degrades to an Open PDF action and extracted text.</li>
+    <li>Evidence invoice and bill PDFs are extracted with layout context: when AI Vision is enabled, up to 8 PDF pages are rendered and transcribed in reading order before structured AI extraction; letter-spaced headings, broken spacing and dollar spacing are normalized, and unavailable vision falls back to the text layer. Extraction returns related structured JSON that separates issuer from customer/vendor and stores line items, subtotal, taxes, grand total/amount due, currency, dates and invoice number; amount is always the grand total/amount due. The document viewer shows the extracted JSON and a Re-read PDF &amp; analyze action, and matching compares the counterparty, invoice number, description and line items with transactions.</li>
+    <li>Allocation Save feedback is explicit: saving an allocation modal without edits confirms the existing allocations and shows allocated/paid and unapplied/open balances instead of saying no changes; selecting an unlinked invoice, bill or payment in the Add another dropdown and clicking Save allocations creates that allocation; applied amounts cannot exceed the invoice or payment total and larger payments keep the remainder available for other documents.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -643,6 +762,24 @@ emailAccountant() // email button that required an accountant email field
     <tr><td>Where do I see how much tax I will pay?</td><td>The topbar pill and the dashboard card show Estimated tax to pay from loaded data. The card lists each component, the Full breakdown modal opens the detailed table, and the figure uses only accepted transactions plus the profile - pending review rows are excluded and noted (D-PTP-34).</td></tr>
     <tr><td>Why do bank statements open as tables now?</td><td>Bank statement documents open in a wide Table preview modal with parsed sheets, headers, row counts, aligned amounts and a Raw text tab. The sheet mapping dialog also shows a mini table per sheet (D-PTP-35).</td></tr>
     <tr><td>Why is the big upload area gone after loading files?</td><td>The large dropzone is kept for empty tabs only. Once the current tab has files it shows a compact upload strip with the Add button, so the document list gets the space (D-PTP-36).</td></tr>
+    <tr><td>How is return readiness calculated now?</td><td>Required readiness is a weighted checklist totaling 100%: full-year bank statement coverage 25%, all transactions reviewed 20%, accepted income evidence 25%, required tax slips and documents 15%, profile and filing details 10%, and expense and deduction opportunities reviewed 5%. A bank statement for the tax year is a hard gate - readiness is 0% until one is loaded. Partial statement months earn proportional coverage credit. Accepted expense bills and receipts are shown in a separate optional row and never reduce the percentage (D-PTP-37).</td></tr>
+    <tr><td>Why did readiness show 60% with no bank statement before?</td><td>The old calculation only gave small pass/fail checks to profile, documents, checklist and AI suggestions, so unrelated items inflated the score. The new readiness gate returns 0% until a bank statement exists and then shows exactly which required item is missing, its weight and what to do (D-PTP-37).</td></tr>
+    <tr><td>What if I do not have every bill for my expenses?</td><td>Expense evidence stays optional for readiness. Accepted expenses without bills show in the optional row with their coverage percentage and do not stop required readiness from reaching 100%. Collect receipts over time; income still requires its invoice/evidence (D-PTP-37).</td></tr>
+    <tr><td>How do I claim home office or shared home bills?</td><td>Use the Home office and shared home bills calculator card or the matching expense opportunity check. Enter your share of yearly home costs (rent, utilities, property tax, home insurance, maintenance - not mortgage principal) and the business-use percentage; in a shared home count only your share of each bill. Keep the lease or household bills and a floor plan (D-PTP-38).</td></tr>
+    <tr><td>Can I show a failed crypto or investment loss as an expense?</td><td>Generally no - a failed or sold crypto or stock investment is usually a capital loss, not a business expense, and should not be entered as an operating expense in the ledger. Capital losses can normally only offset capital gains (and unused losses can be carried forward); superficial loss rules and other special rules can apply, and theft or scam facts may need different analysis. Treat it as business income/loss only if you were carrying on a trading business. Keep exchange/wallet statements and purchase and sale records, and confirm the treatment with your accountant. The Expense Finder shows this note and the tool creates no crypto expense category (D-PTP-39).</td></tr>
+    <tr><td>Why is there no XLSX label on every ledger row?</td><td>The table now shows only what is needed to manage transactions: date, description, category, evidence, amount, status and actions. Source details moved into the Edit details modal, where a readable source label and an Open source document link appear when a source file exists (D-PTP-40).</td></tr>
+    <tr><td>How do I classify transactions faster?</td><td>Use the Accept / Review / Reject buttons on each row, or select multiple rows and use Accept selected, Review selected or Reject selected in the bulk bar. Rejected is the UI name for the old ignored state. Delete is a separate action with its own confirmation (D-PTP-41).</td></tr>
+    <tr><td>How do I use AI classification safely?</td><td>Select the rows you want (or select none to check all active rows), click AI suggest classifications, and review the proposal modal. Nothing changes until you press Apply selected. Low-confidence proposals start unticked, invalid categories are skipped, and type changes warn that incompatible evidence links will be removed. AI never changes Accept / Review / Reject status (D-PTP-42).</td></tr>
+    <tr><td>How do I match transactions with invoices or bills?</td><td>Start from either side. From a transaction, click Find invoice / Find bill in the Evidence column (pending and accepted-without-evidence rows show it) and choose the matching document. From an invoice, bill or receipt, click Find match in Documents or in the Invoices &amp; bills card on Transactions and choose the matching bank payment. Both modals rank candidates using amount, date and name, show readable match reasons and manual-pick rows, and let you ask AI to compare candidates (D-PTP-44).</td></tr>
+    <tr><td>What happens when a match is applied?</td><td>When you click Match &amp; accept or Link document, the document is linked as evidence. A pending transaction is accepted and counts once in totals; an already accepted transaction is only linked and keeps its accepted status. Auto-match still runs when documents and transactions are imported: an unambiguous income invoice with an exact amount, score at least 60 and a lead of at least 15 points over the next candidate accepts its pending payment automatically; ambiguous or inexact matches stay manual (D-PTP-43, D-PTP-44).</td></tr>
+    <tr><td>Why does the matched transaction still appear in my ledger?</td><td>Accepted transactions must remain in the ledger for accounting, tax totals and reports. Matching removes the payment from Pending review and marks it Accepted with Invoice loaded; use the Pending review filter to work only on unmatched items (D-PTP-43).</td></tr>
+    <tr><td>What if the payment amount or date differs from the invoice or bill?</td><td>Open Find match from the document or Find invoice / Find bill from the transaction. Manual-pick rows list candidates even when the amount or date differs, and Ask AI to match can compare wording and nearby dates across all unmatched same-direction candidates. Nothing is applied until you choose a row; matching still accepts a pending transaction once you confirm it. If it was linked by mistake, open the transaction and unlink the document in the evidence section (D-PTP-44).</td></tr>
+    <tr><td>How does AI help with matching?</td><td>In either matching modal click 🤖 Ask AI to match. The tool sends the source transaction or document and every unmatched candidate in the same direction to AI, accepts only candidate ids that actually exist, and shows suggestions as rows with confidence and reason at the top of the list. AI never changes the ledger or accepts a transaction by itself - you still click Match &amp; accept or Link document. If AI finds no plausible match, the manual rows remain available (D-PTP-44).</td></tr>
+    <tr><td>What if a customer pays one larger amount covering several invoices?</td><td>Larger payments are included and flagged with the difference. When you match an invoice to a larger payment, the default allocation applies only the invoice open balance and leaves the rest as unapplied balance on the payment, so you can add another invoice to the same payment later. Open Split / allocations on the payment or invoice to edit applied amounts, add or remove links, and keep the remaining customer balance visible. A bulk payment is never auto-split; you confirm each match or allocation (D-PTP-46).</td></tr>
+    <tr><td>Why do the matching modals show details instead of file names?</td><td>The summary now leads with the invoice date, customer or vendor and amount, while the file name, document kind and invoice number are shown as small secondary text. Candidate transactions lead with the amount and date in larger type, with the bank statement description smaller underneath, because bank descriptions are often hard to interpret. Match score and amount/date/name reasons stay below, and AI suggestions still appear with confidence and reason (D-PTP-45).</td></tr>
+    <tr><td>How are partial payments and split allocations managed?</td><td>Open Split / allocations from a transaction, a document, the evidence card or the matching modal. The allocation modal shows invoice total, paid, open balance, payment total, allocated and unapplied balance. You can enter a different applied amount, add another payment to an open invoice, add another invoice to a payment with available balance, or remove a link to release both balances. Amounts cannot exceed the invoice total or the payment total; pending transactions are accepted when an allocation is applied (D-PTP-46).</td></tr>
+    <tr><td>Can I preview an uploaded PDF invoice?</td><td>Yes. Open the document from Documents, the evidence card, a transaction evidence link or a matching modal. PDF documents open with a PDF preview tab that renders the pages in the browser, an Extracted text tab and an Open PDF in new tab button. Bank statement PDFs also keep the table preview tab when parsed. If browser-side PDF tools are disabled for the field, the viewer shows an Open PDF button and the extracted text instead (D-PTP-47).</td></tr>
+    <tr><td>Does the tool run OCR on PDFs?</td><td>Not for text-based PDFs. When browser-side PDF tools are available, PDF text is read directly from the PDF text layer with tool.pdf.extractText and the fallback file-content extractor is not called. The viewer labels this Text layer - no OCR. Scanned PDFs with no selectable text are flagged No text layer and fall back to the standard extractor; if PDF tools are off, the existing file-content extractor remains the fallback. The tool itself has no OCR step (D-PTP-47).</td></tr>
     <tr><td>Should the tool email the accountant?</td><td>No - manual email with the exported Preparer Package (D-PTP-10, 2026-09-28).</td></tr>
     <tr><td>How are more countries added?</td><td>As a country rule pack: an entry in COUNTRIES with currency, locales and jurisdictions, plus TAX_YEARS, sales-tax and mode-label tables. No UI fork and no new tool (D-PTP-18).</td></tr>
     <tr><td>Does changing the filing mode wipe data?</td><td>No - the ledger and documents stay; categories fall back safely through validCat, mode-irrelevant nav sections hide, and the checklist switches to the new mode (D-PTP-25).</td></tr>
@@ -677,7 +814,11 @@ emailAccountant() // email button that required an accountant email field
   <pre>
 // app/TaxPreparation.js - upload path
 openUploadDocModal(kind) -> collectUploadMeta(kind) -> uploadDocWithMeta(kind, meta)
-  -> extractDoc (requestFileContent) -> parseCsvDoc | analyzeDoc (requestAI, chunked)
+  -> extractDoc:
+       evidence PDF + AI Vision -> tool.pdf render pages (first 8) -> tool.requestAIVision reading-order transcription
+       PDF text fallback -> tool.pdf.extractText; other files -> requestFileContent
+  -> normalizeAccountingExtractionText (evidence docs) -> parseCsvDoc | analyzeDoc (requestAI, chunked)
+  -> analyzeDoc evidence branch -> structured doc.evidence JSON -> reconcile allocation links -> matching
   -> addTransactions (dedupe by date|amount|description key) -> ledger
   </pre>
   <ul>
@@ -685,6 +826,8 @@ openUploadDocModal(kind) -> collectUploadMeta(kind) -> uploadDocWithMeta(kind, m
     <li>Non-CSV files are chunked (50,000 chars) and analyzed sequentially with the kind-aware, mode-aware prompt.</li>
     <li>Duplicates are skipped by the txKey dedupe key, so re-uploading a statement adds nothing twice.</li>
     <li>Mode-specific kinds (donation receipts for non-profit, payroll records for business modes) are filtered through docKindVisibleInMode; legacy kinds still load.</li>
+    <li>Evidence PDFs: when tool.requestAIVision and the allowAiVision field setting are available, extractDoc renders the first 8 pages through tool.pdf and asks AI Vision for a complete reading-order transcription; finishDocumentExtraction normalizes it, then analyzeDoc requests structured JSON. When vision is off or fails, extraction falls back to tool.pdf.extractText on the PDF text layer and then requestFileContent. The viewer's Re-read PDF &amp; analyze action clears extracted text and reruns the vision + analysis pipeline.</li>
+    <li>Structured evidence JSON: extractEvidenceFromAI normalizes the AI response into doc.evidence with issuerName, customerName for sales invoices or vendorName/counterpartyName for bills, invoiceNumber, date, dueDate, currency, lineItems, subtotal, taxes, taxTotal, total/amountDue, gstAmount, pstAmount, gstIncluded, contact details and confidence. amount, total and amountDue use the grand total or amount due, never a line item, subtotal or tax. evidenceDocVendor resolves the counterparty for display, evidenceDocMatchText adds invoice number, description and line-item descriptions for matching, and buildAiMatchPrompt sends the same structured fields to AI match suggestions.</li>
   </ul>
   <h3>8.3 Tax data and rate matrices</h3>
   <ul>
@@ -788,6 +931,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>L-08</td><td>Payroll tracker covers CPP/QPP and EI only; provincial payroll taxes and levies (for example Ontario EHT, Quebec HSF and CNT) are not included.</td><td>Remittance totals omit employer health and training levies; use the CRA and provincial remittance guides for filing.</td><td>Planning-only - D-PTP-22</td></tr>
     <tr><td>L-09</td><td>Only Canada is implemented; the country pack structure is ready for more countries.</td><td>Non-Canadian users cannot select their country yet.</td><td>Canada only - D-PTP-18</td></tr>
     <tr><td>L-10</td><td>Non-profit mode shows a T1044/T3010 checklist, allocation and charity GST/HST rebate estimate; it does not prepare or file the T1044 or T3010.</td><td>Charities still complete the official returns; the rebate estimate assumes the 50% federal portion of GST/HST paid.</td><td>Planning-only - D-PTP-23</td></tr>
+    <tr><td>L-11</td><td>AI Vision invoice transcription processes at most 8 rendered PDF pages per document and depends on the field setting allowAiVision; scanned/image-only files without a text layer still rely on the vision-capable gateway, and unusual layouts may need manual review.</td><td>Invoices longer than 8 pages keep later pages out of the vision transcription; when vision is off or unavailable the text-layer fallback may still have jumbled reading order and the AI prompt asks the model to reconstruct it.</td><td>Partial - first 8 pages via AI Vision; text-layer fallback always available - D-PTP-48</td></tr>
   </table>
 
 <h2 id="sec-decisions">11. Decision register</h2>
@@ -1011,6 +1155,84 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       <td>The user pointed out the upload area dominated the page after files were already listed. Making it conditional keeps the first-run guidance for empty tabs while giving loaded tabs more room for the document list.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-PTP-37</td><td>2026-12-16</td>
+      <td>Replace the old pass/fail readiness check with a weighted requirements model totaling 100%: full-year bank statement coverage 25%, all transactions reviewed 20%, accepted income evidence 25%, required tax slips and documents 15%, profile and filing details 10%, expense and deduction opportunities reviewed 5%. Add a hard gate that returns 0% until a bank statement for the tax year is loaded; count unique covered months across statements; show accepted expense bills/receipts as optional progress outside the percentage. Build bumped to 2026-12-16-8.</td>
+      <td>The user saw 60% readiness with no bank statement and most invoices missing. A defined, weighted checklist with a bank-statement gate and optional expense receipts makes the number explainable and prevents unrelated checks from inflating it.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-38</td><td>2026-12-16</td>
+      <td>Add deterministic mode-aware built-in expense opportunity checks to the Expense Finder, including home office and shared home bills, phone/internet business portion, vehicle kilometres, professional fees, software, bank fees, insurance, office supplies, subcontractors and personal credits where relevant. Checks open the matching calculator card without creating a fake transaction and can be marked not applicable. Expand the home office card wording to shared home bills and add calculator cards for professional fees, office supplies and subcontractors. Build bumped to 2026-12-16-8.</td>
+      <td>The user asked for suggestions such as home office usage, shared home bills and other possible expenses. Deterministic checks work without AI, stay grounded in the active mode and ledger, and explain what evidence to keep without inflating deductions.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-39</td><td>2026-12-16</td>
+      <td>Do not add investment or crypto losses as an operating expense category. Add an Expense Finder guidance note explaining that a failed or sold investment is generally a capital loss, not a business expense, and that records and accountant confirmation are needed. Build bumped to 2026-12-16-8.</td>
+      <td>The user asked whether a failed crypto investment can be shown as an expense. Treating it as an operating expense would overstate business deductions; a visible note teaches the correct default while leaving room for accountant review of trading or theft facts.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-40</td><td>2026-12-16</td>
+      <td>Simplify the transaction ledger table by removing source labels (XLSX, CSV, AI, Manual, Standard, CCA), estimate badges and notes from rows, rename the Review column to Status, and move source identification and notes into a Source details panel in the Edit details modal with an Open source document button when the source doc still exists. Build bumped to 2026-12-16-9.</td>
+      <td>The user reported that a source label on every row was unnecessary detail making the ledger noisy. Moving it into edit details keeps provenance available without cluttering daily management.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-41</td><td>2026-12-16</td>
+      <td>Add row-level Accept / Review / Reject classification buttons with active-state highlighting and separate bulk classification actions for selected rows, grouped separately from Edit/Delete tools and from the bulk delete group. Label the stored ignored state as Rejected in the UI. Delete stays a separate confirmed action. Build bumped to 2026-12-16-9.</td>
+      <td>The user wanted clear classification actions without mixing delete into classification. Explicit status buttons and bulk actions reduce one-by-one work while keeping deletion a deliberate separate action.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-42</td><td>2026-12-16</td>
+      <td>Replace immediate AI reclassification with a proposal workflow: AI returns type/category/confidence/reason proposals for selected transactions or all active transactions, validates every category, opens a wide review modal with checkboxes (low confidence unchecked by default), Select all / Clear all, type-change evidence warning, and Apply selected only. Cancel applies nothing; review status is never changed by AI. Build bumped to 2026-12-16-9.</td>
+      <td>The user found AI classification buggy and wanted faster but secure use. Proposal review prevents silent wrong changes and lets the user keep control at batch speed.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-43</td><td>2026-12-16</td>
+      <td>Add invoice-first payment matching: Documents rows and the Invoices &amp; bills card offer Find match; the wide matching modal lists strong and manual-pick candidate transactions excluding rejected, wrong-direction and already-evidenced rows; matching links the document and accepts a pending transaction. Auto-match links unambiguous matches and auto-accepts an income invoice only when the amount matches within $0.02, the score is at least 60 and the lead over the next candidate is at least 15 points; ambiguous or inexact matches remain manual. Already accepted transactions are linked without changing status. Build bumped to 2026-12-16-10.</td>
+      <td>The user's own invoices are definite while bank descriptions are hard to read, so starting from invoices and finding the payment is faster and clearer. Accepting the matched payment removes it from pending review while keeping one counted income transaction; strict auto-accept conditions and manual selection keep ambiguous amounts safe.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-44</td><td>2026-12-16</td>
+      <td>Replace the invoice-first framing with two-way matching: transaction rows without evidence show Find invoice / Find bill opening a ranked transaction-to-document modal; evidence-first modals gain readable standard match reasons and both modals gain Ask AI to match. AI receives the source item and all unmatched same-direction candidates, its response is validated against real candidate ids, suggestions appear with confidence and reason, and nothing is applied until the user clicks a match action. Guards keep rejected, already-evidenced and wrong-direction rows blocked; accepted transactions link without changing status; pending transactions are accepted when matched. Build bumped to 2026-12-16-11.</td>
+      <td>The user should be able to start from either the bank transaction or the invoice/bill, and wants the tool to help using standard amount and date data or AI when descriptions differ. Two-way entry points plus explicit manual and AI suggestions remove the required starting side without weakening user confirmation.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-45</td><td>2026-12-16</td>
+      <td>Refine matching modal readability: show invoice/bill date, customer or vendor and amount as prominent summary fields with the filename as small secondary text; show candidate transaction amount and date large and the bank description smaller; show candidate document amount/date with customer/vendor and small filename; include larger-amount transaction candidates ahead of other manual candidates and flag amount differences as possible bulk payment or customer balance; sort manual candidates by name relevance after strong and bulk priorities. Matching semantics and AI confirmation stay unchanged. Build bumped to 2026-12-16-12.</td>
+      <td>The user could not see the invoice details in the match modal and found candidate bank descriptions hard to understand; they also need to see larger payments because some customers make bulk payments requiring balance management rather than direct invoice payment. Prominent dates/amounts and difference flags make the decision readable without weakening manual confirmation.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-46</td><td>2026-12-16</td>
+      <td>Introduce many-to-many invoice-payment allocations with split editing: store DB.evidenceLinks records with amountApplied, migrate legacy evidenceDocIds, default each link to min(open invoice, available payment), allow multiple payments per invoice and multiple invoices per payment with an unapplied remainder, expose Split / allocations modals from both sides, validate edits and releases, and use open/available balances in scoring, relation labels, statuses and matching modal copy. Build bumped to 2026-12-16-13.</td>
+      <td>The user needs flexible real-world payment handling - partial payments, bulk payments covering several invoices and residual balances that may apply to other invoices - without losing the audit trail or making the ledger count anything twice. Stable allocation records with explicit amounts make the relation stable and reversible.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-47</td><td>2026-12-16</td>
+      <td>Add browser-side PDF page preview via tool.pdf (images rendered from PDF bytes, Open PDF in new tab, Extracted text tab, first 30 pages) and switch PDF text extraction to tool.pdf.extractText on the PDF text layer before the fallback extractor; store pageCount and extractionMode, flag scanned PDFs, and show Text layer - no OCR or No text layer. Keep graceful fallback when PDF tools are off. Build bumped to 2026-12-16-13.</td>
+      <td>The user uploaded text-based invoice PDFs and could not see the original pages; the extraction looked like an OCR attempt even though the PDFs already had text. Rendering the real pages and reading the text layer directly solves both issues without adding OCR work.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-48</td><td>2026-12-16</td>
+      <td>Make invoice extraction layout-aware and structured: render evidence PDF pages and use tool.requestAIVision to transcribe them in reading order when allowAiVision is enabled (first 8 pages), normalize letter-spaced headings, spacing and currency, and ask requestAI for a structured JSON evidence object that separates issuerName from customerName/vendorName/counterpartyName, stores lineItems, subtotal, taxes, taxTotal, total/amountDue, currency, dates, invoice number and contacts, and treats grand total/amount due as amount. Improve matching to use structured counterparty, invoice number, description and line items, show the extracted JSON in the document viewer, add Re-read PDF &amp; analyze, and fall back to the PDF text layer when vision is unavailable. Build bumped to 2026-12-16-14.</td>
+      <td>The user's invoice PDF text layer came out in mixed order with spaced headings, so the customer name and grand total were missing or confused with issuer/subtotal and could not be compared reliably with bank transactions. Reading the rendered page with vision preserves layout context, normalization repairs spacing artifacts, and explicit issuer/customer and grand-total rules produce a related JSON model for matching. Fallback and manual confirmation keep the tool usable when vision is disabled.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-49</td><td>2026-12-16</td>
+      <td>Fix allocation Save UX for bulk payments and invoices: replace the dead-end No allocation changes to save message with a saved-state confirmation that reports allocated/unapplied or paid/open balances; when no edit values changed but an Add another dropdown has a selection, Save allocations creates the allocation via addAllocationFromModal; add inline hints that applied amounts cannot exceed the document or payment total and that larger payments keep an unapplied remainder. Editing allocation amounts keeps existing validation and update feedback. Build bumped to 2026-12-16-15.</td>
+      <td>A $10,000 payment matched to a $7,875 invoice already allocates $7,875 and leaves $2,125 unapplied, but clicking Save allocations without edits showed No allocation changes to save, making the relation look unsaved; selecting an invoice in the Add dropdown and clicking Save also did nothing. Clear saved-balance feedback and Save handling for the pending selection remove the false failure without changing allocation math.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -1077,6 +1299,17 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>33</td><td>Estimated tax payable summary: topbar pill, dashboard card with mode-aware breakdown, pending exclusion note and Full breakdown modal total</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
     <tr><td>34</td><td>Bank statement table preview: parsed Excel/CSV tables, sticky headers, row counts, raw text toggle, sheet mapping mini tables and visible Preview action</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
     <tr><td>35</td><td>Conditional compact upload strip when the current document tab already has files; big dropzone only for empty tabs</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>36</td><td>Weighted requirements-based readiness with bank statement coverage gate, income evidence requirement, required tax slips, profile and optional expense receipts</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code> - DONE</td></tr>
+    <tr><td>37</td><td>Built-in expense opportunity checks, shared home bills home office wording, new common expense calculator cards (professional fees, office supplies, subcontractors)</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>38</td><td>Investment loss guidance note in Expense Finder (capital loss is not an operating expense; no crypto expense category)</td><td><code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code> - DONE</td></tr>
+    <tr><td>39</td><td>Simplified ledger table and Source details panel in Edit details modal with Open source document link</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>40</td><td>Row and bulk Accept / Review / Reject classification actions separated from Edit/Delete</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>41</td><td>Safe AI classification proposal review modal with validation, confidence defaults, type-change warning and apply-selected only</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>42</td><td>Invoice-first payment matching: Documents Find match, evidence card Match &amp; accept, candidate modal, exact-amount auto-match with auto-accept, ambiguity guard and status badges</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>43</td><td>Two-way matching: transaction rows Find invoice / Find bill, transaction-to-evidence modal, match reasons, manual rows, Ask AI to match in both directions with candidate validation and no auto-apply until user click</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>44</td><td>Match modal detail hierarchy and bulk-payment flags: invoice date/customer/amount summary, small filename, large candidate date/amount, smaller bank description, larger-amount candidate ordering and difference badges</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>45</td><td>Many-to-many invoice-payment allocations with DB.evidenceLinks, legacy migration, partial/bulk splitting, allocation modals, edit/add/remove validation and balance displays</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>46</td><td>Browser-side PDF page preview, PDF text-layer extraction without OCR fallback for text PDFs, scanned PDF flags and graceful Open PDF fallback</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -1090,6 +1323,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>Payroll depth.</strong> Should payroll track provincial levies (Ontario EHT, Quebec HSF/CNT) and produce T4/T5 summaries for handoff?</li>
     <li><strong>GST/HST quick method.</strong> Should quick-method filers get the reduced ITC-rate math? Task T-09.</li>
     <li><strong>Year rollover and further tax years.</strong> One instance per year today; multi-year comparison (T-11) and adding 2027+ rate tables each year remain open.</li>
+    <li><strong>Invoice PDF layout-aware extraction (answered 2026-12-16).</strong> Evidence PDFs use AI Vision page transcription when allowAiVision is enabled, then normalized text is mapped to structured evidence JSON with explicit issuer/customer and grand-total rules (D-PTP-48). When vision is unavailable the PDF text-layer fallback remains active. Extending vision transcription beyond 8 pages stays open for very long invoices.</li>
   </ol>
 
 <h2 id="sec-tasklist">15. Development task list</h2>
@@ -1839,6 +2073,244 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
         </div>
       </details>
     </div>
+    <div class="task-item" data-task-id="T-32" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-32</span>
+          <span class="task-title">Weighted requirements-based readiness with bank statement gate and optional expense receipts</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-32 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the dashboard showed 60% ready with no bank statement and most invoices missing because unrelated checks added up without a defined gate.</p>
+          <p><strong>How we will solve it:</strong> score six weighted required items totaling 100% (statement coverage 25, transaction review 20, accepted income evidence 25, required slips 15, profile 10, expense opportunities 5), gate readiness to 0% without a bank statement, count covered statement months, and show expense bills/receipts separately as optional.</p>
+          <p><strong>Benefit:</strong> the percentage is explainable, starts at 0% when no statement is loaded, requires income evidence and tax slips, and does not punish missing expense bills.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: sample 34% (2/12 months, 0/5 income evidence, missing T4, 3 pending opportunities); no bank statement 0% with 5 waiting items; controlled complete state 100% with 0/1 expense bills optional; T4 missing 85% then 100% after upload; pending transaction 93%; missing income invoice 75%; 390px no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-33" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-33</span>
+          <span class="task-title">Built-in expense opportunity checks and shared home bills calculator wording</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-33 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the user wanted concrete expense suggestions such as home office usage, sharing home bills and other possible expenses instead of a blank ledger.</p>
+          <p><strong>How we will solve it:</strong> generate deterministic mode-aware common expense checks, open the matching calculator card on accept instead of booking a fake amount, let Not applicable dismiss a check, update the home office card to explain entering only your share of shared bills, and add calculator cards for professional fees, office supplies and subcontractors.</p>
+          <p><strong>Benefit:</strong> users get practical prompts without AI and without invented deductions; each amount is only added after the user enters real numbers.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: sample showed 3 applicable checks (home office and shared home bills, bank fees, insurance); accepting a check marked it accepted with no $0 transaction and exposed the calculator inputs; flat cards included accounting, office supplies and subcontractors; all four modes showed only their own built-ins with 6 required readiness items; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-34" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-34</span>
+          <span class="task-title">Investment loss guidance note - capital loss is not an operating expense</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-34 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the user asked whether a failed crypto investment can be shown as an expense.</p>
+          <p><strong>How we will solve it:</strong> add a plain-language guidance card in the Expense Finder explaining that a failed or sold investment is generally a capital loss, not a business expense, and should not be entered as an operating expense; keep records and confirm with an accountant. Do not add a crypto expense category.</p>
+          <p><strong>Benefit:</strong> the tool guides the user away from overstating business expenses while pointing to the separate capital-loss treatment.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check confirmed the guidance card exists on the Finder page and mentions capital loss and not a business expense; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-35" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-35</span>
+          <span class="task-title">Simplify ledger table and move source details plus source link into Edit details</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-35 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> source labels such as XLSX on every row and other non-essential metadata made the 15+ row ledger noisy.</p>
+          <p><strong>How we will solve it:</strong> remove source labels, estimate badges and notes from the table; keep only selection, date, description, category, evidence, amount, status and actions; show source label, source document link, metadata, notes and estimate warning in the Edit details modal.</p>
+          <p><strong>Benefit:</strong> the ledger reads cleanly while provenance stays one click away.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: no source/estimate badges in tbody, Status header shown, notes hidden from table, Source details panel and Open source document button present and opened the CSV preview; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-36" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-36</span>
+          <span class="task-title">Row and bulk Accept / Review / Reject classification actions separate from Delete</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-36 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> classification was slow one by one and the remove/delete control sat beside classification controls.</p>
+          <p><strong>How we will solve it:</strong> add per-row Accept / Review / Reject buttons with active highlight, bulk Accept/Review/Reject selected in its own group, separate Edit and Delete tools with Delete keeping confirmation, and label the ignored state Rejected in the UI.</p>
+          <p><strong>Benefit:</strong> batch status changes are fast and deletion cannot be mistaken for classification.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: 45 row classify buttons and 15 separate delete buttons; reject/review/accept changed statuses and totals; bulk reject/review/accept selected 3 rows; delete opened its own confirmation and removed only the target; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-37" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-37</span>
+          <span class="task-title">Review-first AI classification proposals with validation and cancel safety</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-37 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> AI classification changed categories immediately and could produce wrong types/categories without user review.</p>
+          <p><strong>How we will solve it:</strong> AI returns proposals only; validate type/category, show proposals in a wide review modal with confidence badges, default low confidence unchecked, warn on type changes, and apply only selected proposals. Selected rows scope the run; AI never changes review status.</p>
+          <p><strong>Benefit:</strong> AI speeds up classification without silently corrupting the ledger; users stay in control.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: 3 mock proposals (high/medium checked, low unchecked), no data changed before apply, applying changed only the 2 checked rows and left review statuses unchanged; selected scope returned 1 proposal; invalid category returned null; Cancel changed nothing; 390px modal fit; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-38" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-38</span>
+          <span class="task-title">Invoice-first payment matching with auto-accept for unambiguous income matches</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-38 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> bank statement descriptions are hard to understand, while uploaded sales invoices are definite. Matching was buried and matching an invoice did not accept the corresponding payment, so the pending list remained long.</p>
+          <p><strong>How we will solve it:</strong> add Find match on unlinked evidence documents in Documents, suggested Match &amp; accept payment buttons in the Transactions evidence card, a candidate modal with score and manual-pick rows, and matching that links evidence and accepts pending payments. Auto-match accepts pending income payments only on exact amount with score at least 60 and margin at least 15; ambiguous or inexact matches stay manual; rejected and wrong-direction rows are blocked.</p>
+          <p><strong>Benefit:</strong> invoice uploads directly clear matching payments from Pending review and keep the ledger counted once with Invoice loaded.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: Documents Find match modal matched Acme Foods invoice and accepted pending payment (pending 4 to 3, invoice evidence linked, document row Matched); evidence card Match &amp; accept accepted Beta payment; autoMatch linked Delta (auto-accepted) and Gamma (already accepted, linked only); ambiguous Omega same-amount rows stayed pending and unlinked; wrong-direction and rejected matches blocked; 390px modal fit; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-39" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-39</span>
+          <span class="task-title">Two-way transaction/evidence matching with AI match assistance</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-39 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> matching required starting from an evidence document; when a transaction was the clearer starting point, the user had to open the edit modal or guess which document to pick, and standard matching did not explain why candidates matched or help when details differed.</p>
+          <p><strong>How we will solve it:</strong> add Find invoice / Find bill to every pending or accepted-without-evidence transaction row, open a ranked transaction-to-document modal with amount/date/name reasons and manual rows, add reason text to the document-first modal, and add Ask AI to match to both modals. Validate AI suggestions against actual unmatched same-direction candidate ids, show them with confidence/reason, and apply nothing until the user clicks a match action. Update UI copy to remove invoice-first framing.</p>
+          <p><strong>Benefit:</strong> the user can start from whichever side is clearer and gets standard scoring plus AI help while keeping one counted ledger transaction.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.html</code>, <code>app/TaxPreparation.css</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: transaction-first strong match accepted Acme payment (pending 4 to 3) with amount/date/name reasons; expense transaction matched Rogers bill (pending 3 to 2); accepted Gamma transaction linked invoice without status change; AI match from transaction suggested Staples bill when amount differed and still kept transaction pending until clicked, then accepted it; AI match from evidence suggested Cascade payment when amount differed and accepted only after click; invalid AI id rejected; rejected/evidenced/wrong-direction guards passed; 390px no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-40" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-40</span>
+          <span class="task-title">Match modal details hierarchy and bulk-payment candidates</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-40 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the invoice match modal showed the file name instead of the invoice's date, customer and amount; candidate transaction descriptions dominated while dates and amounts were small; larger payments that may cover several invoices needed to be visible and labelled.</p>
+          <p><strong>How we will solve it:</strong> add a labelled summary of date, customer/vendor and amount with the file name as small secondary text; make candidate transaction amount and date large with the bank description smaller; show document candidates with amount/date/customer and small filename; include larger-amount candidates ahead of other manual rows with a difference badge noting possible bulk payment or customer balance; sort manual candidates by name relevance after strong and bulk priorities.</p>
+          <p><strong>Benefit:</strong> users recognize the invoice and the likely bank payment at a glance, and larger payments are visible and explained without changing matching safety.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: invoice summary showed Date Jan 19 2026, Customer Acme Foods and Invoice amount $2,800.00 at 15.5-20px with 12px filename; candidate transaction showed +$2,800.00 at 19px and Jan 20 2026 at 15px with 12.5px bank description; $3,200 bulk candidate shown and ordered ahead of lower manual row with "$400.00 more than this invoice - possible bulk payment or customer balance"; transaction-first modal showed payment amount/date large with small description and candidate invoice details; AI suggestions still rendered and applied nothing before click; 390px no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-41" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-41</span>
+          <span class="task-title">Flexible many-to-many invoice-payment allocations and split editing</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-41 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> a single evidence link assumed one payment per invoice and one invoice per payment, could not split a larger payment, could not add partial payments to one invoice and could not show remaining invoice or customer balance.</p>
+          <p><strong>How we will solve it:</strong> store stable DB.evidenceLinks allocation records with applied amounts, migrate legacy evidenceDocIds with default amounts, apply min(open invoice, available payment) on match, allow multiple links in both directions, expose Split / allocations modals from matching modals, transaction rows, edit modal, documents and evidence card, validate edits/adds/removes against totals, and surface paid/open/allocated/available balances everywhere.</p>
+          <p><strong>Benefit:</strong> bulk payments and partial payments match real customer behaviour; balances stay visible and adjustable while each bank transaction is still counted once.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: $3,200 bulk payment matched $2,800 invoice leaving $400 available; $400 applied to second $900 invoice leaving $500 open; fully allocated payment blocked further invoice; second $1,000 payment applied $500 to clear the open invoice and kept $500 available; allocation modal editable to $300 with $100 open/$100 available; over-allocation rejected; add allocation applied remaining $100; removing link released $2,800/$2,800; legacy evidenceDocIds migrated to $1,000 link; 390px allocation modal fit; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-42" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-42</span>
+          <span class="task-title">PDF page preview and text-layer extraction without OCR for text PDFs</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-42 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> uploaded invoice PDFs could not be previewed and extraction appeared to run an OCR-like fallback even when the PDF already contained selectable text.</p>
+          <p><strong>How we will solve it:</strong> add a PDF preview tab rendered in the browser with tool.pdf pages, keep Extracted text and Open PDF in new tab, and in extractDoc read PDF text with tool.pdf.extractText from the text layer before the fallback file-content extractor. Store pageCount/extractionMode, flag scanned pages and show Text layer - no OCR or No text layer badges; fall back gracefully when PDF tools are off.</p>
+          <p><strong>Benefit:</strong> users can verify the original invoice pages and text-based PDFs avoid unnecessary OCR/fallback extraction work.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: text PDF extracted through tool.pdf.extractText with 2 pages and zero fallback requestFileContent calls; viewer showed PDF preview tab with 2 rendered page images, Extracted text tab toggled correctly, Open PDF in new tab button, Text layer - no OCR badge and page count; PDF preview fit 390px with no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-43" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-43</span>
+          <span class="task-title">Layout-aware AI invoice extraction, text normalization and structured evidence JSON</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-43 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> PDF text-layer extraction returned columns out of order, spaced-out headings and broken spacing, so uploaded invoices lost the customer name and grand total or confused them with issuer, subtotal or tax lines, and the simple evidence fields could not be compared reliably with transactions.</p>
+          <p><strong>How we will solve it:</strong> render evidence PDF pages with tool.pdf and transcribe them in reading order with tool.requestAIVision when allowAiVision is enabled, normalize extracted text for letter-spaced headings, spacing and currency, ask requestAI for structured evidence JSON with separate issuer/customer or vendor, line items, subtotal, taxes, taxTotal, total/amountDue, currency, dates and invoice number, and make amount the final grand total. Use structured counterparty, invoice number, description and line items in matching, show the JSON and a Re-read PDF &amp; analyze action in the document viewer, and keep PDF text-layer fallback when vision is unavailable.</p>
+          <p><strong>Benefit:</strong> invoice data arrives in a clear related structure that preserves customer and grand total, supports line-item/tax review and gives amount/date/customer matching reliable inputs.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: letter-spaced INVOICE/PAYMENT METHOD normalized with word gap preserved and $7,500/$7,875 cleaned; structured mapping produced customer Client Technologies Inc., issuer separately, grand total 7875, subtotal 7500, GST 375, two line items and CAD; evidence PDF read via AI vision with 2 rendered pages and zero extractText/requestFileContent calls; analyzeDoc prompt received normalized text and explicit issuer/customer/grand-total rules; transaction match scored 76 with amount/date/customer reference reasons; viewer showed AI vision badge, customer, grand total and structured JSON; 390px no overflow; Re-read PDF reran vision and analysis; vision-off fallback used PDF text layer; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-44" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-44</span>
+          <span class="task-title">Clear allocation Save feedback and allocate a selected dropdown item on Save</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-44 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> after matching a $10,000 payment to a $7,875 invoice, the allocation was already saved at $7,875 with $2,125 unapplied, but clicking Save allocations without edits reported No allocation changes to save and looked like a failure; selecting an open invoice in the Add dropdown and clicking Save also did nothing.</p>
+          <p><strong>How we will solve it:</strong> replace the no-changes message with a saved-state confirmation showing allocated/unapplied or paid/open balances; let Save allocations create the allocation when an Add dropdown item is selected; keep edit validation and update feedback; add inline hints explaining that applied amounts cannot exceed the document or payment total and that larger payments keep an unapplied remainder.</p>
+          <p><strong>Benefit:</strong> users can see that the payment-invoice relation is saved, understand why $2,125 remains unapplied on a $10,000 payment against a $7,875 invoice, and complete an add-and-save action without a dead click.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-16 - headless Edge check: $10,000 payment matched $7,875 invoice with $7,875 allocated and $2,125 available; modal showed Payment total $10,000.00, Allocated $7,875.00 and Unapplied balance $2,125.00 plus cap hint; Save without edits showed Allocations are already saved. $7,875.00 is already allocated - $2,125.00 stays unapplied and available for other invoices; selecting the $2,125 invoice and clicking Save allocated it and fully used the payment; editing applied amount to $6,000 updated balances; document modal Save showed paid/open and fully-paid feedback; 390px no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
   </section>
 
 <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
@@ -2075,6 +2547,19 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>S-TAXPAY-1 - estimated tax to pay from loaded data.</strong> Steps: open the sole proprietor sample, then corporation and non-profit samples, and add a pending transaction temporarily. PASS if: the topbar pill and dashboard card show the same formatted total, sole proprietor shows $3,645.28 (income tax $2,075.68 + CPP $1,001.99 + GST $567.62) from 15 accepted transactions, a pending transaction does not change the total and its basis notes pending review not included, corporation shows $9,564.31 ($6,674.80 corporate tax + $2,889.51 GST), non-profit shows $0.00 with a $300 GST/HST rebate, and the basis says profile data + accepted transactions and planning estimate only.</li>
     <li><strong>S-PREVIEW-1 - statement table preview.</strong> Steps: open the sample CSV bank statement preview and a two-sheet Excel extraction preview, toggle Raw text, and inspect a sheet mini preview. PASS if: the modal is wide and opens on the table view, CSV headers parse as Date, Description, Debit, Credit with 4 data rows, the Raw text tab swaps panels and swaps back, the Excel preview shows January and February tables with 2 and 1 data rows, summary badges show tables and total rows, sheet mini preview returns a table with sample cells, and there are no console errors.</li>
     <li><strong>S-UPLOAD-1 - conditional compact upload area.</strong> Steps: open Documents with 2 bank statements, click the compact Add button, then switch to an empty receipt tab and back. PASS if: the big dropzone is hidden when files exist and the compact strip is shown with Add another bank statement, the compact Add button opens the upload modal, the empty tab shows the big dropzone and hides the compact strip, the 390px layout has no horizontal overflow, and there are no console errors.</li>
+    <li><strong>S-READY-1 - weighted requirements-based readiness.</strong> Steps: open the sole proprietor sample, remove all bank statements to test the gate, then use a controlled full-year statement with one accepted income linked to an invoice and one accepted expense without a bill; add employment income to trigger T4, add a pending transaction and unlink the income invoice. PASS if: six required items total 100%, no bank statement gives 0% blocked with five waiting items and the gate note, the sample shows 34% (2/12 months, 0/5 income evidence, missing T4, 3 pending opportunities), the controlled state reaches 100% while 0/1 expense bills stays optional and does not block, missing T4 gives 85% and uploading a T4 restores 100%, a pending transaction drops to 93%, missing income evidence drops to 75%, and 390px has no overflow.</li>
+    <li><strong>S-OPP-1 - built-in expense opportunity checks.</strong> Steps: open the sole proprietor sample finder; accept the home office and shared home bills check; inspect the flat cards; switch through all four modes. PASS if: the sample shows 3 built-in checks (home office and shared home bills, bank fees, insurance), accepting a check reduces pending checks from 3 to 2 without adding a $0 transaction and exposes the calculator inputs, the home office card mentions shared homes and Your share of yearly home costs, professional fees/office supplies/subcontractors cards render, each mode shows only its own built-ins, and there are no console errors.</li>
+    <li><strong>S-GUIDE-1 - investment loss guidance.</strong> Steps: open Expense Finder and inspect the investment loss card. PASS if: the card states a failed or sold investment is generally a capital loss, not a business expense, tells the user not to enter it as an operating expense and to keep records and confirm with an accountant; no crypto expense category exists; no console errors.</li>
+    <li><strong>S-LEDGER-1 - simple ledger and source details in edit modal.</strong> Steps: open the sole proprietor sample transactions page, inspect the table, add a note and source doc to a row, open Edit details, click Open source document. PASS if: the table headers are selection, Date, Description, Category, Evidence, Amount / tax, Status, Actions; no source or estimate badges and no notes appear in the table; the modal shows Source details, the readable source label, source document name/metadata and Open source document; clicking it opens the document preview; no console errors.</li>
+    <li><strong>S-CLASSIFY-1 - row and bulk Accept / Review / Reject actions.</strong> Steps: click Reject, Review and Accept on one row, then select 3 rows and use Reject selected, Review selected and Accept selected; click Delete on a temporary row. PASS if: status badge and totals change for each status, active button highlights, bulk actions enable with selection and apply to all selected, Delete is separate and still asks for confirmation, and no console errors.</li>
+    <li><strong>S-AIPROP-1 - safe AI classification proposals.</strong> Steps: clear selection and click AI suggest classifications on the sample; inspect the proposal modal; apply selected; then select one row and click AI again, inspect scope and Cancel; validate an invalid category. PASS if: no ledger change occurs before Apply selected, 3 proposals appear with 2 checked (low unchecked), Apply changes only checked rows and does not change review status, selected scope produces 1 proposal, Cancel changes nothing, invalid category is rejected, modal fits 390px, and no console errors.</li>
+    <li><strong>S-MATCH-1 - invoice-first payment matching and auto-accept.</strong> Steps: start with pending income transactions and an uploaded unlinked invoice; click Find match in Documents and choose the matching payment; use a suggested Match &amp; accept button in the Transactions evidence card; run autoMatch with an exact pending invoice, an already accepted transaction and two same-amount ambiguous payments; test wrong-direction and rejected guards; open the modal at 390px. PASS if: manual match links the invoice, accepts the pending payment and reduces pending count; the evidence card match does the same; exact auto-match accepts pending income and only links already accepted rows; ambiguous same-amount rows remain pending and unlinked; wrong-direction/rejected matches are blocked; the modal fits 390px; no duplicates or console errors.</li>
+    <li><strong>S-MATCH-2 - two-way matching with AI assistance.</strong> Steps: start from a pending income transaction row and use Find invoice to match an exact invoice; start from a pending expense row and use Find bill; link an accepted transaction without changing its status; open a transaction with amount/date different from its bill and use Ask AI to match; open an evidence document with amount/date different from its payment and use Ask AI to match; test wrong-direction, rejected and already-evidenced guards; test an AI response with an unknown id; open a modal at 390px. PASS if: both directions show strong matches, manual rows and readable amount/date/name reasons; matching accepts pending transactions and only links accepted ones; AI rows show confidence and reason at the top, nothing changes before clicking a suggestion, unknown ids are ignored, rejected/evidenced/wrong-direction rows are blocked, 390px has no overflow, and there are zero console errors.</li>
+    <li><strong>S-MATCH-3 - match modal details and bulk-payment candidates.</strong> Steps: open Match invoice to payment for an invoice with date, customer and amount; inspect the summary and candidate rows; include a candidate payment larger than the invoice and a smaller manual candidate; open a transaction-first match modal for a larger payment; inspect AI suggestions in the updated modal; open at 390px. PASS if: the invoice summary prominently shows date, customer/vendor and amount with the filename small; candidate transaction amount/date are larger than the description and font sizes confirm; larger payment is listed before other manual candidates with the amount difference and possible bulk payment or customer balance note; transaction-first modal shows amount/date large and document details; AI suggestions still render without applying anything; 390px has no overflow; zero console errors.</li>
+    <li><strong>S-SPLIT-1 - many-to-many invoice-payment allocations.</strong> Steps: match a $2,800 invoice to a $3,200 payment; allocate the $400 remainder to a $900 invoice; try a third invoice on the fully allocated payment; add a second $1,000 payment to the $900 invoice; edit allocation amounts in the Split invoice modal; test over-allocation validation; add an allocation from the Split payment modal; remove a link; migrate a legacy evidenceDocIds record; open allocation modals at 390px. PASS if: applied amounts use min(open invoice, available payment), balances update in both directions, guards and validation work, links are added/edited/removed, legacy data migrates, 390px has no overflow and zero console errors.</li>
+    <li><strong>S-PDF-1 - PDF page preview and text-layer extraction.</strong> Steps: extract text from a text-based PDF with tool.pdf mocked; open its document viewer; wait for rendered pages; toggle Extracted text and back; open at 390px; check fallback when PDF tools are off. PASS if: extractText is used once and fallback extractor is never called for a text PDF, extractionMode is pdf-text-layer, viewer renders two page images with PDF and page badges and Text layer - no OCR, tabs toggle correctly, Open PDF in new tab exists, 390px has no overflow and zero console errors.</li>
+    <li><strong>S-AIEXTRACT-1 - layout-aware invoice extraction and structured JSON.</strong> Steps: normalize a jumbled invoice text sample; map structured AI JSON; extract an evidence PDF with tool.pdf and tool.requestAIVision mocked; run analyzeDoc with prompt capture; match a transaction; open the document viewer; check 390px; click Re-read PDF; remove requestAIVision and extract another evidence PDF. PASS if: spaced headings collapse with word gaps preserved, currency spacing cleans, customer is stored as counterparty separate from issuer, grand total is amount/total/amountDue with subtotal/tax/lineItems mapped, vision extraction is pdf-ai-vision with zero fallback calls, analysis prompt includes normalized text and issuer/customer/grand-total rules, structured match scores by amount/date/customer/invoice reference, viewer shows AI vision badge, JSON and Re-read action, 390px has no overflow, reprocess reruns vision and analysis, vision-off falls back to pdf-text-layer, and zero console errors.</li>
+    <li><strong>S-ALLOC-1 - allocation Save feedback and pending add.</strong> Steps: match a $10,000 income payment to a $7,875 invoice; open Split payment across invoices; click Save allocations without edits; select a second open $2,125 invoice in the Add dropdown and click Save allocations; edit an applied amount; open a document Split invoice across payments modal and click Save without edits; open at 390px. PASS if: modal shows Payment total $10,000.00, Allocated $7,875.00, Unapplied balance $2,125.00 and the cap hint; Save without edits confirms allocations are already saved with $7,875.00 allocated and $2,125.00 unapplied instead of saying no changes; Save with the selected invoice allocates $2,125 and fully uses the payment; editing still updates balances; document Save reports paid/open or fully paid; 390px has no overflow and zero console errors.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -2092,19 +2577,40 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>S-TAXPAY-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: sole proprietor topbar and dashboard $3,645.28; pending transaction excluded; corporation $9,564.31; non-profit $0.00 with $300 rebate; delete all basis reads profile data only - no accepted transactions yet; zero console errors</td></tr>
     <tr><td>S-PREVIEW-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: CSV table Date/Description/Debit/Credit with 4 rows in wide modal; Raw text toggle worked; 2-sheet Excel preview showed January 2 rows and February 1 row; sheet mini table rendered; zero console errors</td></tr>
     <tr><td>S-UPLOAD-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: dropzone hidden and compact strip shown with 2 bank statements; compact Add opened upload modal; empty receipts tab showed big dropzone; 390px scrollWidth 390 with no overflow; zero console errors</td></tr>
+    <tr><td>S-READY-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: weights 25/20/25/15/10/5; sample 34%; no bank statement 0% blocked with 5 waiting items; controlled complete state 100% with optional 0/1 expense bill; T4 missing 85% then 100%; pending transaction 93%; missing income invoice 75%; 390px no overflow; zero console errors</td></tr>
+    <tr><td>S-OPP-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: sample built-in checks 3; accepting home office check marked accepted, no $0 transaction, calculator inputs present, pending 3 to 2; shared-home wording and new flat cards verified; all four modes valid; zero console errors</td></tr>
+    <tr><td>S-GUIDE-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: Expense Finder guidance card states capital loss and not a business expense; no crypto expense category; zero console errors</td></tr>
+    <tr><td>S-LEDGER-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: Status header, no source/estimate badges in tbody, notes hidden from table, Source details panel and Open source document button opened CSV preview; zero console errors</td></tr>
+    <tr><td>S-CLASSIFY-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: 45 row classification buttons and 15 separate delete buttons; row reject/review/accept and bulk actions updated statuses and totals; delete confirmation isolated; zero console errors</td></tr>
+    <tr><td>S-AIPROP-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: 3 proposals with 2 checked; apply changed only checked rows and statuses stayed accepted; selected scope 1 proposal; invalid category rejected; Cancel changed nothing; 390px modal fit; zero console errors</td></tr>
+    <tr><td>S-MATCH-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: Documents modal matched Acme invoice and accepted payment (pending 4 to 3); evidence card accepted Beta payment (pending 3 to 2); autoMatch linked Delta (accepted) and Gamma (accepted, linked only); ambiguous Omega rows stayed pending and unlinked; wrong-direction and rejected blocked; 390px modal fit; zero console errors</td></tr>
+    <tr><td>S-MATCH-2</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: transaction-first strong income match (score 86, amount/date/name reasons) accepted Acme payment (pending 4 to 3); expense transaction matched Rogers bill (pending 3 to 2); accepted Gamma transaction linked inv-beta with status unchanged; transaction AI suggested Staples bill on amount difference without changing status until click, then accepted (pending 2 to 1); evidence AI suggested Cascade payment on amount difference without changing status until click, then accepted (pending 1 to 0); invalid AI id ignored; rejected/evidenced/wrong-direction guards passed; 390px no overflow; zero console errors</td></tr>
+    <tr><td>S-MATCH-3</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: invoice summary Date Jan 19 2026 / Customer Acme Foods / Invoice amount $2,800.00 (20px) with 12px file line; candidate row +$2,800.00 (19px) Jan 20 2026 (15px) vs 12.5px description; $3,200 bulk candidate listed with $400.00 difference flag and ordered before lower manual row; transaction-first payment amount/date large with small description; candidate invoice amount/date large with small filename; AI suggested 2 matches and nothing applied before click; 390px details/row/relation no overflow; zero console errors</td></tr>
+    <tr><td>S-SPLIT-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: $3,200 bulk matched $2,800 invoice leaving $400 available; $400 allocated to $900 invoice leaving $500 open; full-allocation match and modal blocked; $1,000 second payment applied $500 leaving $500 available; allocation edit to $300 left $100 open/$100 available; $99,999 over-allocation rejected; add allocation used remaining $100; remove link released $2,800/$2,800; legacy evidenceDocIds migrated to $1,000 link; 390px fit; zero console errors</td></tr>
+    <tr><td>S-PDF-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: tool.pdf.extractText once, fallback requestFileContent zero calls, extractionMode pdf-text-layer, pageCount 2; viewer rendered 2 page images, PDF preview/Extracted text tabs toggled, Open PDF in new tab button, PDF + 2 pages + Text layer - no OCR badges; 390px no overflow; zero console errors</td></tr>
+    <tr><td>S-AIEXTRACT-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: normalization INVOICE/PAYMENT METHOD + $7,500/$7,875; mapped customer/issuer/grand total 7875/subtotal 7500/GST 375/2 line items/CAD; AI vision extracted 2-page PDF with zero extractText/requestFileContent calls; prompt normalized + structured rules; match score 76; viewer JSON + AI vision badge + Re-read button; 390px no overflow; reprocess reran vision and analysis; vision-off PDF text-layer fallback; zero console errors</td></tr>
+    <tr><td>S-ALLOC-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: $10,000 payment matched $7,875 invoice with $7,875 allocated and $2,125 available; modal showed Payment total/Allocated/Unapplied balance and cap hint; Save without edits showed Allocations are already saved with allocated and unapplied balances; Save with selected $2,125 invoice allocated it and exhausted payment; edit to $6,000 updated balances; document Save showed paid/open and fully paid; 390px no overflow; zero console errors</td></tr>
     <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
   </table>
   <p><strong>Publish gate:</strong> publish only when every MUST scenario above
   PASSES and the unified-tax-round group has no open risks. This round is
-  tested locally and not pushed; R-05 to R-08 and R-10 to R-12 are accepted
-  planning-quality or UI risks with explicit mitigations.</p>
+  tested locally and not pushed; R-05 to R-08 and R-10 to R-22 are accepted
+  planning-quality, UI or guidance risks with explicit mitigations.</p>
   <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
   2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
   2026-12-16 (unified round) - Tax Preparation unified tool with four modes, 13 jurisdictions, corporate, payroll, non-profit and sales-tax engines verified with a 53-assertion logic test, CDP end-to-end smoke, 23-page 390px mobile audit and headless renders for all four modes.
   2026-12-16 (formatted account numbers) - GST/HST and charity registration fields split into 9-digit Business Number + RT/RR + 4-digit account with live preview, validation, legacy parsing and formatted display.
   2026-12-16 (Excel bank statements) - bank statements accept full-year, multi-month or single-month periods; .xlsx workbooks are read sheet by sheet with auto-detected months, selectable/ignorable sheets, per-sheet month mapping, direct transaction parsing and plain-text fallback.
   2026-12-16 (sidebar + transaction evidence) - sidebar is one scrollable menu with tax year, country, province and tax type inside it; bank statement lines import as pending review and invoices/bills/receipts are supporting evidence only, with accept/review, evidence link/upload, auto-match and Invoice/Bill loaded vs Needs evidence indicators.
-  2026-12-16 (ledger management + tax payable + table preview + compact upload) - transactions gain select-all and Delete selected / Delete all while keeping documents; the topbar and dashboard show an estimated tax to pay with mode-aware breakdown; bank statements open as parsed tables with a Raw text tab and sheet mini previews; the large upload dropzone collapses to a compact strip once a tab has files. Verified in headless Edge with zero console errors and 390px no horizontal overflow.</p>
+  2026-12-16 (ledger management + tax payable + table preview + compact upload) - transactions gain select-all and Delete selected / Delete all while keeping documents; the topbar and dashboard show an estimated tax to pay with mode-aware breakdown; bank statements open as parsed tables with a Raw text tab and sheet mini previews; the large upload dropzone collapses to a compact strip once a tab has files. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (requirements readiness + expense opportunities + investment guidance) - readiness is now a weighted requirements checklist with a 0% bank-statement gate, required accepted-income evidence and required tax slips, profile, expense-opportunity review and separate optional expense receipts; built-in mode-aware expense checks include home office and shared home bills with new calculator cards; the Expense Finder explains that failed crypto or investments are generally capital losses, not business expenses. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (simple ledger + quick classification + safe AI proposals) - source labels, estimate badges and notes leave the ledger table and source details with an Open source document link move into Edit details; rows and selected rows gain Accept / Review / Reject classification actions with Delete kept separate; AI classification now produces validation-checked proposals for review and applies only user-selected changes. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (invoice-first payment matching) - uploaded sales invoices and other evidence documents can find their bank payment from Documents or the Transactions evidence card; matching links evidence and accepts a pending payment so it leaves Pending review and counts once in totals; exact high-confidence income matches auto-accept, while ambiguous or inexact matches remain manual. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (two-way matching + AI match assistance) - transactions can start matching with Find invoice / Find bill in the Evidence column and evidence documents keep Find match; both modals show readable amount/date/name reasons, manual-pick rows and an Ask AI to match action whose validated suggestions appear with confidence and reason and apply nothing until clicked. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (match modal details + bulk payment candidates) - matching modals lead with date, customer/vendor and amount and keep the filename small; candidate transactions show amount and date large with the bank description smaller; larger payment candidates are included ahead of other manual rows and flagged with the amount difference as possible bulk payment or customer balance. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (flexible allocations + PDF preview) - invoice-payment relations are now many-to-many DB.evidenceLinks allocation records with applied amounts: partial payments and bulk payments split in both directions, balances are editable and validated in Split / allocations modals, and legacy evidenceDocIds migrate automatically. PDF documents render real page previews through tool.pdf, keep an Extracted text tab and Open PDF action, and text-based PDFs are read from the PDF text layer without calling the fallback/OCR extractor. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (layout-aware invoice extraction + structured JSON) - evidence invoice/bill PDFs are transcribed in reading order through tool.requestAIVision when enabled, extracted text is normalized for letter-spaced headings and currency spacing, and AI extraction returns a related structured JSON model (issuer vs customer/vendor, line items, subtotal, taxes, grand total/amountDue, dates, currency, invoice number). Matching uses the structured counterparty, invoice reference and line items; the viewer shows the JSON and a Re-read PDF &amp; analyze action; PDF text-layer fallback remains when vision is unavailable. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-16 (allocation Save feedback) - allocating a $10,000 payment to a $7,875 invoice already saves $7,875 with $2,125 unapplied; Save allocations without edits now confirms the saved allocated/unapplied or paid/open balances instead of saying no changes, selecting an invoice in the Add dropdown and clicking Save allocates it, and allocation modals explain the document/payment total cap and remainder behavior. Verified in headless Edge with zero console errors and 390px no horizontal overflow.</p>
 
 <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
   <p>Every risk or side effect of a change that is NOT pushed yet lives here,
@@ -2350,9 +2856,195 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     </details>
   </div>
 
+  <div class="risk-item" data-risk-id="R-13" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-13</span>
+        <span class="risk-title">Bank-statement gate can show 0% for slip-only personal files</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-13 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-32 readiness gate, bankStatementCoverage</p>
+        <p><strong>What can go wrong:</strong> a personal taxpayer with only T4/T5 slips and no bank statement sees 0% readiness until a statement is uploaded.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the user explicitly asked for the bank statement to be the starting gate, and the gate note names the exact next step.</p>
+        <p><strong>Mitigation:</strong> the gate message says upload a full-year statement or monthly statements covering all 12 months; the requirement list shows every item and weight; a future option can add a slip-only personal readiness path if requested.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified 0% gate and 100% controlled completion.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-14" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-14</span>
+        <span class="risk-title">Built-in expense checks and investment guidance could be mistaken for confirmed tax advice</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-14 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-33 built-in expense opportunities, T-34 investment loss guidance</p>
+        <p><strong>What can go wrong:</strong> a user may assume every suggested expense applies or treat the capital-loss note as a final tax opinion.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - every suggestion is optional and no amount is booked until the user enters real numbers.</p>
+        <p><strong>Mitigation:</strong> checks open calculator cards with amount 0 and have a Not applicable action; wording says generally and asks for records and accountant confirmation; the investment note creates no expense category and explicitly says not a business expense.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified built-in accept/dismiss behavior and guidance card presence.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-15" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-15</span>
+        <span class="risk-title">AI classification proposals can still be wrong even after review</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-15 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-37 AI classification proposals, reclassifyAI, applySelectedAiClassificationProposals</p>
+        <p><strong>What can go wrong:</strong> AI may propose a plausible but incorrect type or category, or a type change may drop an incompatible evidence link.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - no proposal is applied without explicit user confirmation, low-confidence proposals start unchecked and category validation runs before applying.</p>
+        <p><strong>Mitigation:</strong> review modal shows current vs proposed type/category, confidence and reason; type changes show a warning and unlink mismatched evidence; invalid categories are skipped; Cancel applies nothing; review status is never changed by AI; the user can still edit any row manually.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; tested review-before-apply, low-confidence default, selected scope, Cancel and invalid category rejection.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-16" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-16</span>
+        <span class="risk-title">Auto-matched invoice could accept the wrong same-amount payment</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-16 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-38 invoice-first matching, autoLinkEvidenceDoc, isConfidentInvoicePaymentMatch</p>
+        <p><strong>What can go wrong:</strong> two similar payments could make an invoice auto-accept the wrong pending income transaction.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - auto-accept requires an exact amount within $0.02, score at least 60, lead over the next candidate at least 15 points, matching income direction, no existing evidence and a pending transaction.</p>
+        <p><strong>Mitigation:</strong> ambiguous or inexact matches are never auto-applied and appear in the Find match modal for manual choice; the user can unlink the document from the transaction evidence section or move the transaction back to Review; matching creates no duplicate ledger row; rejected and wrong-direction rows are blocked.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified manual modal matching, auto-accept exact match, ambiguous same-amount guard, already accepted link-only and rejected/direction guards.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-17" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-17</span>
+        <span class="risk-title">AI match suggestion could point to the wrong transaction or document</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-17 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-39 two-way matching, requestAiMatchSuggestions, validateAiMatchSuggestions, openTransactionMatchModal</p>
+        <p><strong>What can go wrong:</strong> AI could propose a plausible but wrong candidate, especially when dates or amounts differ, and a user might click it without checking.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - AI is advisory only, the candidate ids are restricted to unmatched same-direction rows, and nothing is linked or accepted until the user clicks a match action.</p>
+        <p><strong>Mitigation:</strong> AI responses with unknown ids are ignored; suggestions are shown as AI rows with confidence and reason and are sorted above standard rows but never auto-applied; standard manual-pick rows remain available; selected matching goes through the existing direction, rejected and existing-evidence guards; the user can unlink the document from the transaction evidence section.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified transaction-first and evidence-first AI suggestions, no data change before click, invalid AI id rejection, and guard coverage.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-18" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-18</span>
+        <span class="risk-title">Larger-amount candidate could be mistaken for an exact invoice payment</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-18 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-40 match modal details and bulk-payment candidates, paymentAmountRelationHtml, isHigherAmountCandidate</p>
+        <p><strong>What can go wrong:</strong> a larger payment shown near the top of the candidate list could be treated as an exact invoice payment without checking the difference or customer balance.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - larger payments are only manual candidates, never auto-accepted, and carry an explicit amount-difference warning.</p>
+        <p><strong>Mitigation:</strong> exact strong matches remain first; larger candidates are flagged with the difference and possible bulk payment or customer balance wording; smaller amounts show the shortfall; matching still requires the user to click Match &amp; accept or Link document; AI suggestions remain review-only and the existing unlink action can reverse a wrong choice.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified bulk candidate ordering, difference badge, manual confirmation and 390px fit.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-19" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-19</span>
+        <span class="risk-title">Split allocations could exceed an invoice or payment total or leave stale mirrors</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-19 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-41 allocations, DB.evidenceLinks, applyAllocationEdits, linkEvidenceDocToTransaction, normalizeDB migration</p>
+        <p><strong>What can go wrong:</strong> edited or added allocations could exceed document/payment totals, or legacy evidenceDocIds and DB.evidenceLinks could diverge.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - default allocations are capped by min(open, available), edits are validated against every affected invoice and payment total, and legacy mirrors are rebuilt from DB.evidenceLinks.</p>
+        <p><strong>Mitigation:</strong> validation rejects negative or over-total allocations; links are unique per transaction-document pair; removing a link or transaction releases balances; type changes remove incompatible links; migration runs in normalizeDB and tests cover bulk, partial, edit, over-allocation, add, remove and legacy migration.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified balance round trips and validation in headless Edge.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-20" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-20</span>
+        <span class="risk-title">PDF preview may be unavailable or a scanned PDF may have no selectable text layer</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-20 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-42 PDF preview and extractPdfTextLayer</p>
+        <p><strong>What can go wrong:</strong> browser-side PDF tools may be disabled, the file fetch may fail, or a scanned PDF may have no text layer, leaving preview blank or extraction empty.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - viewer shows an Open PDF in new tab action and Extracted text fallback; PDF tools off or request failures show a clear message instead of a blank panel; scanned PDFs are flagged and fall back to standard extraction.</p>
+        <p><strong>Mitigation:</strong> pdfToolsAvailable guard, binary fetch fallback to URL source, 30-page preview cap, clear fallback card with Open PDF, Text layer - no OCR / No text layer badges, extraction falls back to requestFileContent when the PDF text layer is unavailable, and errors never throw out of the viewer.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified text-layer extraction, rendered preview, tab switching and 390px fit with zero console errors.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-21" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-21</span>
+        <span class="risk-title">AI vision or structured extraction may misread invoice customer, totals or line items</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-21 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-43 AI vision transcription, normalizeAccountingExtractionText, buildExtractPrompt, extractEvidenceFromAI, structured matching</p>
+        <p><strong>What can go wrong:</strong> a vision transcription or AI JSON response may still miss a customer name, pick a line item or subtotal instead of the grand total, or group line items incorrectly; vision may be disabled or fail.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - extraction is reviewable in the viewer JSON, matching never auto-accepts ambiguous or inexact amounts, and the text-layer fallback keeps the document usable.</p>
+        <p><strong>Mitigation:</strong> explicit prompt rules for issuer/customer separation and grand total, numeric and field normalization in extractEvidenceFromAI, viewer JSON display and Re-read PDF &amp; analyze action, structured match scoring with manual confirmation, graceful PDF text-layer fallback, and the 8-page vision cap noted in L-11.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified normalized extraction, structured mapping, vision call, prompt rules, matching, viewer JSON, reprocess and fallback in headless Edge.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-22" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-22</span>
+        <span class="risk-title">Clicking Save allocations with an Add dropdown selection could create an unintended allocation</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-22 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-44 saveAllocationInputs pending-add handling and allocationSaveStatusText</p>
+        <p><strong>What can go wrong:</strong> a user who selected an invoice in the Add another dropdown but clicked Save allocations might create a link they did not expect; the new saved-state message might also be mistaken for an error if balances are not clear.</p>
+        <p><strong>Likelihood / impact:</strong> low / low - the dropdown selection is an explicit user action, the allocation uses the capped default amount, the toast confirms the applied amount, and every link has a remove action that releases both balances.</p>
+        <p><strong>Mitigation:</strong> only act on a non-empty Add dropdown when no edited input amounts changed; show the allocated/paid and unapplied/open balances in the confirmation; keep remove allocation and edit validation unchanged; inline hints explain the document/payment total cap.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-16 - accepted for the unified round; verified unchanged Save feedback, pending selection allocation, edit update and document saved-state messages in headless Edge.</p>
+      </div>
+    </details>
+  </div>
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and to
   push the unified-tax-round group together with the earlier groups: the
-  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12) are
+  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22) are
   planning-quality issues, not data-loss issues, and every one carries an
   explicit mitigation in the tool. R-01 and R-09 are solved by T-10 and
   T-22 respectively. The unified round has zero open risks.</p>
@@ -2373,7 +3065,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
 
   <div class="footer">
     Tax Preparation - single source of truth for all decisions about this
-    tool. Version 0.12, 2026-12-16.
+    tool. Version 0.20, 2026-12-16.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

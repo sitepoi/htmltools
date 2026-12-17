@@ -1,4 +1,4 @@
-<!-- html build 2026-12-16-7 -->
+<!-- html build 2026-12-16-15 -->
 <div id="app">
 	<aside class="sidebar">
 		<div class="sidebar-brand">
@@ -206,7 +206,7 @@
 		<section id="sec-transactions" class="section">
 			<div class="page-header">
 				<div class="page-title">⇄ Transaction Ledger</div>
-				<div class="page-sub">Bank statement lines arrive as pending review. Accept each line as income or expense, attach the matching invoice or bill, and only accepted lines count in totals and reports. Invoices, bills and receipts never create duplicate ledger entries.</div>
+				<div class="page-sub">Bank statement lines arrive as pending review. Accept each line as income or expense, attach the matching invoice or bill, and only accepted lines count in totals and reports. Match from either side: open Find invoice / Find bill on a transaction, or Find match on a document. Invoices, bills and receipts never create duplicate ledger entries.</div>
 				<div class="toolbar">
 					<button class="btn btn-primary" id="btn-add-tx">+ Add Transaction</button>
 					<select class="form-input form-inline" id="tx-type-filter">
@@ -215,12 +215,12 @@
 						<option value="expense">Expense</option>
 					</select>
 					<select class="form-input form-inline" id="tx-status-filter">
-						<option value="all">All review states</option>
+						<option value="all">All statuses</option>
 						<option value="pending">Pending review</option>
 						<option value="accepted-missing">Accepted · needs evidence</option>
 						<option value="accepted-evidence">Accepted · evidence loaded</option>
 						<option value="accepted">Accepted (all)</option>
-						<option value="ignored">Ignored</option>
+						<option value="ignored">Rejected</option>
 					</select>
 					<select class="form-input form-inline" id="tx-cat-filter"><option value="all">All categories</option></select>
 					<select class="form-input form-inline" id="tx-entity-filter">
@@ -229,15 +229,23 @@
 						<option value="personal">Personal</option>
 					</select>
 					<input type="text" class="form-input form-inline" id="tx-search" placeholder="Search description…" style="width:200px">
-					<button class="btn btn-ghost btn-sm" id="btn-reclassify-ai">🤖 Re-classify with AI</button>
+					<button class="btn btn-ghost btn-sm" id="btn-reclassify-ai" title="AI proposes type and category changes for your review - nothing is applied automatically">🤖 AI suggest classifications</button>
+					<span class="toolbar-status" id="tx-ai-status"></span>
 				</div>
 			</div>
 			<div class="chips-row" id="tx-chips"></div>
 			<div class="tx-bulk-bar" id="tx-bulk-bar">
 				<span class="tx-bulk-summary" id="tx-bulk-summary">No transactions loaded</span>
 				<div class="tx-bulk-actions">
-					<button class="btn btn-danger-ghost btn-sm" id="btn-delete-selected" disabled>🗑 Delete selected</button>
-					<button class="btn btn-danger-ghost btn-sm" id="btn-delete-all-tx">🗑 Delete all transactions</button>
+					<div class="tx-bulk-group tx-bulk-classify" role="group" aria-label="Classify selected transactions">
+						<button class="btn btn-outline btn-sm" id="btn-classify-accept" disabled>✓ Accept selected</button>
+						<button class="btn btn-outline btn-sm" id="btn-classify-review" disabled>⏳ Review selected</button>
+						<button class="btn btn-outline btn-sm" id="btn-classify-reject" disabled>🚫 Reject selected</button>
+					</div>
+					<div class="tx-bulk-group tx-bulk-delete" role="group" aria-label="Delete selected transactions">
+						<button class="btn btn-danger-ghost btn-sm" id="btn-delete-selected" disabled>🗑 Delete selected</button>
+						<button class="btn btn-danger-ghost btn-sm" id="btn-delete-all-tx">🗑 Delete all transactions</button>
+					</div>
 				</div>
 			</div>
 			<div class="card">
@@ -251,7 +259,7 @@
 								<th>Category</th>
 								<th>Evidence</th>
 								<th class="num">Amount / tax</th>
-								<th>Review</th>
+								<th>Status</th>
 								<th>Actions</th>
 							</tr>
 						</thead>
@@ -261,7 +269,7 @@
 			</div>
 			<div class="card" id="tx-evidence-card">
 				<div class="card-header">
-					<span class="card-title">📎 Invoices &amp; bills — supporting documents</span>
+					<span class="card-title">📎 Invoices &amp; bills — match to bank transactions</span>
 					<span class="card-sub" id="tx-evidence-sub"></span>
 				</div>
 				<div class="card-body" id="tx-evidence-body"></div>
@@ -295,6 +303,15 @@
 					<span class="card-sub" id="finder-flat-sub">Pick what fits — added as estimates</span>
 				</div>
 				<div class="card-body"><div class="flat-grid" id="finder-flat"></div></div>
+			</div>
+			<div class="card" id="finder-investment-loss-note">
+				<div class="card-header">
+					<span class="card-title">ℹ️ Investment losses (crypto, stocks)</span>
+					<span class="card-sub">Not a business expense - keep records</span>
+				</div>
+				<div class="card-body">
+					<div class="muted" style="font-size:13px;line-height:1.55">A failed or sold investment is generally a <strong>capital loss</strong>, not a business expense - do not add it as an operating expense in the transaction ledger. Capital losses can normally only offset capital gains, and special rules can apply (for example superficial loss and foreign-currency reporting). Keep exchange and wallet statements with purchase and sale records, and confirm the treatment with your accountant. Business-income treatment applies only if you were carrying on a trading business.</div>
+				</div>
 			</div>
 			<div class="card" id="cca-card" data-modes="soleProp,corporation,nonprofit">
 				<div class="card-header">
