@@ -1,4 +1,4 @@
-<!-- html build 2026-12-15-15 -->
+<!-- html build 2026-12-18-18 -->
 <div id="sred-app" class="sred-app">
 
   <header class="sred-topbar">
@@ -119,7 +119,7 @@
         <summary>How this works - the six steps</summary>
         <ol class="sred-guide-list">
           <li><strong>Set the claim.</strong> Project title and claim year.</li>
-          <li><strong>Load the task list.</strong> Upload JSON or Excel, or paste rows. The tool checks every task against the claim year.</li>
+          <li><strong>Load the task list.</strong> Upload JSON or Excel, or paste rows. When spreadsheet columns have unfamiliar names, AI identifies the task table and maps the columns, then the tool reads every row. The tool checks every task against the claim year.</li>
           <li><strong>Add code evidence (optional).</strong> A zipped source folder (public or private repository) or a GitHub or GitLab repository for the claim window (private repositories use the CMS OAuth connection).</li>
           <li><strong>Draft the narrative.</strong> Use AI on the task list and code evidence, or load an existing human-written narrative, then review lines 242, 244 and 246.</li>
           <li><strong>Review the scores.</strong> Themes, filing readiness, task relatedness and contradiction checks.</li>
@@ -147,13 +147,13 @@
 
     <section class="sred-card">
       <h2 class="sred-card-title">Load the task list</h2>
-      <p class="sred-card-text">Upload any JSON task export or an Excel/CSV sheet. The standard sprint export (sprints with tasks and subtasks) is read directly. Other JSON layouts and sheets with a Task, Title or Summary column are mapped automatically. For any other layout, AI reads the document content and extracts the tasks when AI is enabled.</p>
+      <p class="sred-card-text">Upload any JSON task export or an Excel/CSV sheet. The standard sprint export (sprints with tasks and subtasks) is read directly. Other JSON layouts and sheets with a Task, Title or Summary column are mapped automatically. When the column headers are unfamiliar, AI identifies the task table and maps each column (title, status, assignee, dates, time, group, description), then the tool reads every row using that mapping. Unstructured documents use AI extraction when AI is enabled.</p>
       <div class="sred-upload-row">
         <button type="button" class="sred-btn sred-btn-primary" id="sred-tasks-upload" data-action="upload-tasks" data-edit>Upload task file (JSON or Excel)</button>
-        <button type="button" class="sred-btn sred-btn-danger" id="sred-tasks-clear" data-action="clear-tasks" data-edit hidden>Clear task list</button>
+        <button type="button" class="sred-btn sred-btn-danger" id="sred-tasks-clear" data-action="clear-tasks" data-edit hidden>Remove all tasks</button>
         <span class="sred-inline-note" id="sred-tasks-source">No task export loaded.</span>
       </div>
-      <p class="sred-field-hint">Accepts .json, .xlsx, .xls, .csv, .tsv and .txt. Standard exports and mapped sheets work without AI. AI extraction needs <code>allowAi</code> on this field. Legacy .xls files read best after saving as .xlsx or .csv.</p>
+      <p class="sred-field-hint">Accepts .json, .xlsx, .xls, .csv, .tsv and .txt. Standard exports and mapped sheets work without AI. AI column mapping and AI extraction need <code>allowAi</code> on this field. Legacy .xls files read best after saving as .xlsx or .csv.</p>
       <details class="sred-details">
         <summary>Or paste JSON, CSV or Excel cells (tab separated)</summary>
         <label class="sred-field sred-field-wide">
@@ -187,6 +187,7 @@
 
     <section class="sred-card">
       <h2 class="sred-card-title">Task list preview</h2>
+      <p class="sred-card-text">Click any task row to open its full details in the side drawer, including the description, dates, assignees, time, group and any extra columns imported from the spreadsheet.</p>
       <div class="sred-toolbar-row">
         <input type="search" id="sred-task-search" class="sred-input" data-view-control="1" placeholder="Search task name, ID, group or status" aria-label="Search tasks">
         <span class="sred-inline-note" id="sred-task-list-count"></span>
@@ -548,5 +549,18 @@
   <footer class="sred-foot">
     <span id="sred-foot-text">Everything is kept in this CMS record. Use the CMS Save to store changes.</span>
   </footer>
+
+  <div class="sred-drawer-backdrop" id="sred-task-drawer-backdrop" data-action="close-task-detail" hidden></div>
+  <aside class="sred-drawer" id="sred-task-drawer" role="dialog" aria-modal="true" aria-labelledby="sred-task-drawer-title" aria-hidden="true" hidden>
+    <div class="sred-drawer-head">
+      <div class="sred-drawer-heading">
+        <p class="sred-drawer-kicker">Task details</p>
+        <h3 class="sred-drawer-title" id="sred-task-drawer-title">Task</h3>
+        <p class="sred-drawer-subtitle" id="sred-task-drawer-subtitle"></p>
+      </div>
+      <button type="button" class="sred-btn sred-btn-small" id="sred-task-drawer-close" data-action="close-task-detail">Close</button>
+    </div>
+    <div class="sred-drawer-body" id="sred-task-drawer-body"></div>
+  </aside>
 
 </div>

@@ -113,11 +113,12 @@
 <script type="application/json" id="th-sample-narrative-text">"242 - Scientific or Technological Uncertainties\n\nThe continued development of OpusChart was driven by the challenges of managing resource allocation, project profitability, and operational planning within a professional services environment. CPA firms operate with limited resources whose availability must be balanced across multiple projects while considering vacations, holidays, utilization targets, billing rates, budget constraints, and engagement deadlines. Existing project management and scheduling tools provided basic planning capabilities but could not dynamically combine resource allocation, financial forecasting, profitability tracking, and role-based workflow management in a way that satisfied our operational requirements. As a result, significant manual effort was still required to reconcile project capacity, resource availability, and financial performance. We could not identify an available solution that addressed these requirements within a single integrated platform.\n\nOne major uncertainty was whether resource availability, project budgets, hourly rates, utilization percentages, and profitability calculations could remain synchronized as projects evolved. Changes to assignments, project dates, vacations, company types, and billing rates often affected multiple calculations simultaneously. It was unclear whether a system could automatically recalculate budgets, remaining balances, project costs, and resource utilization without introducing inconsistencies or inaccurate forecasts.\n\nAnother uncertainty involved managing increasingly complex permission and workflow structures. The platform needed to support administrators, resource managers, project managers, financial managers, readonly users, and other role combinations, each with different responsibilities and access levels. The challenge was determining whether permissions could be enforced consistently across budgeting, resource allocation, billing, reporting, and project management functions without creating conflicts or unintended access to sensitive information.\n\nAdditional uncertainty arose from automating subscription management, licensing controls, invoice generation, refund approvals, and integration with external payment systems. We needed to determine whether billing events, company licensing status, resource usage statistics, and financial workflows could remain synchronized while reducing manual intervention.\n\nFinally, we began exploring AI-assisted project analysis and resource recommendations. It was uncertain whether AI-generated insights could provide meaningful and reliable assistance within a resource planning environment where project requirements, availability constraints, and utilization targets frequently change.\n\n244 - Work Performed (Systematic Investigation)\n\nTo address the uncertainty around resource allocation and financial forecasting, we investigated multiple approaches for synchronizing resource availability, project budgets, utilization percentages, and profitability calculations. Early implementations produced inconsistent results when project assignments changed, vacations were added, hourly rates were modified, or project timelines were adjusted. Budget consumption and remaining balances did not always recalculate correctly, particularly when resources had multiple assignments or changing billing rates over time. We tested alternative calculation models, revised database queries, and validated outputs against real project scenarios to determine how resource costs, utilization, and project profitability could be calculated accurately as project conditions changed. Additional testing was performed on group-based hourly rates, company-specific billing structures, and date-based rate changes to ensure calculations remained consistent across different engagement types.\n\nWe also investigated the challenges of maintaining synchronized resource planning data across multiple workflow components. Vacations, local holidays, resource availability, project assignments, and utilization dashboards all relied on interconnected calculations. During testing, changes in one area often produced unexpected results elsewhere, such as incorrect utilization percentages, missing resources, duplicated project records, or inaccurate dashboard totals. We evaluated different synchronization strategies, filtering methods, and update sequences to determine how changes could propagate throughout the system without creating conflicting information. Repeated validation was required to ensure project timelines, vacation schedules, and resource allocations remained consistent under changing conditions.\n\nAnother major area of investigation involved permission management and workflow controls. As the platform expanded, new roles including project managers, resource managers, financial managers, administrators, and readonly users required increasingly complex permission rules. Initial implementations exposed conflicts where users could access functions outside their responsibilities or were incorrectly restricted from performing required actions. We developed centralized permission controls and repeatedly tested role combinations across budgeting, resource allocation, billing, reporting, and project management functions. Additional investigation was required to determine how readonly restrictions, activation and deactivation controls, and license-based access limitations could be enforced consistently throughout the application.\n\nWe also investigated automation of billing and subscription workflows. Integration with Stripe introduced challenges involving invoice generation, refund approvals, payment events, company licensing, and resource usage tracking. Early testing revealed inconsistencies between subscription status, invoice records, refund requests, and license enforcement. We tested different synchronization methods between Stripe events and internal application records, refined approval workflows, and validated billing calculations against actual resource usage data. Automated invoice generation and refund processing were repeatedly tested to confirm financial records remained accurate under various edge cases.\n\nIn addition, we explored the feasibility of AI-assisted project analysis and resource recommendations. Initial prototype work focused on integrating OpenAI services and evaluating whether project information could be analyzed to generate useful recommendations. Early testing highlighted challenges around relevance, consistency, and reliability of generated outputs. We experimented with different integration approaches, prompt structures, and data inputs to assess whether meaningful recommendations could be produced within a professional services resource-planning environment.\n\nThroughout development, numerous issues involving budget calculations, utilization reporting, dashboard accuracy, licensing controls, project synchronization, resource visibility, and billing workflows served as validation checkpoints for the broader architecture. Each inconsistency, failed calculation, or synchronization issue provided insight that guided further refinement. Through repeated cycles of testing, debugging, and verification, we improved the reliability of resource planning, financial forecasting, permission management, and billing automation within OpusChart.\n\n246 - Scientific or Technological Advancements\n\nThe development work on OpusChart resulted in several advancements in resource planning, financial forecasting, and operational management for professional services organizations. One advancement was the creation of a more integrated resource management framework capable of combining project assignments, vacations, local holidays, utilization targets, hourly rates, and budget calculations within a single planning environment. By improving synchronization between these components, we established a more reliable method for forecasting resource capacity, project costs, and remaining budget balances while reducing inconsistencies caused by changing project conditions.\n\nAnother advancement was achieved in financial planning and profitability management. Through the introduction of project budgeting, group-based hourly rates, company-specific billing structures, and automated cost calculations, we developed a framework that more accurately estimated project spending and profitability as resource assignments evolved. This reduced the need for manual reconciliation between resource schedules and project budgets.\n\nWe also advanced permission management and workflow controls. Centralized permission logic, readonly access controls, role-specific functionality, and license-based restrictions provided a more scalable approach to managing administrators, project managers, resource managers, financial managers, and other user types while reducing risks associated with conflicting permissions and unauthorized actions.\n\nAdditional advancements were achieved in billing and subscription automation. Integration with Stripe, automated invoice generation, refund approval workflows, company licensing controls, and resource usage tracking created a more reliable process for managing subscription services and financial operations while reducing manual intervention.\n\nWe also initiated exploration of AI-assisted project analysis and resource recommendations. Early prototype integrations demonstrated the potential for AI-generated insights to support resource planning and project management decisions.\n\nWhile the platform became significantly more capable in resource planning, budgeting, permission management, and billing automation, uncertainties remain. Scalability of resource forecasting under larger workloads, synchronization of complex financial calculations across changing project conditions, and the reliability of AI-generated recommendations continue to present technical challenges that are still being investigated."</script>
 <script type="text/plain" id="th-sample-zip-base64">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</script>
 <script type="text/plain" id="th-sample-tasks-xlsx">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</script>
+<script type="text/plain" id="th-sample-tasks-xlsx-unknown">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</script>
 
 
 <template id="th-tool-html">
 <!-- TOOL-HTML-START -->
-<!-- html build 2026-12-15-15 -->
+<!-- html build 2026-12-18-18 -->
 <div id="sred-app" class="sred-app">
 
   <header class="sred-topbar">
@@ -238,7 +239,7 @@
         <summary>How this works - the six steps</summary>
         <ol class="sred-guide-list">
           <li><strong>Set the claim.</strong> Project title and claim year.</li>
-          <li><strong>Load the task list.</strong> Upload JSON or Excel, or paste rows. The tool checks every task against the claim year.</li>
+          <li><strong>Load the task list.</strong> Upload JSON or Excel, or paste rows. When spreadsheet columns have unfamiliar names, AI identifies the task table and maps the columns, then the tool reads every row. The tool checks every task against the claim year.</li>
           <li><strong>Add code evidence (optional).</strong> A zipped source folder (public or private repository) or a GitHub or GitLab repository for the claim window (private repositories use the CMS OAuth connection).</li>
           <li><strong>Draft the narrative.</strong> Use AI on the task list and code evidence, or load an existing human-written narrative, then review lines 242, 244 and 246.</li>
           <li><strong>Review the scores.</strong> Themes, filing readiness, task relatedness and contradiction checks.</li>
@@ -266,13 +267,13 @@
 
     <section class="sred-card">
       <h2 class="sred-card-title">Load the task list</h2>
-      <p class="sred-card-text">Upload any JSON task export or an Excel/CSV sheet. The standard sprint export (sprints with tasks and subtasks) is read directly. Other JSON layouts and sheets with a Task, Title or Summary column are mapped automatically. For any other layout, AI reads the document content and extracts the tasks when AI is enabled.</p>
+      <p class="sred-card-text">Upload any JSON task export or an Excel/CSV sheet. The standard sprint export (sprints with tasks and subtasks) is read directly. Other JSON layouts and sheets with a Task, Title or Summary column are mapped automatically. When the column headers are unfamiliar, AI identifies the task table and maps each column (title, status, assignee, dates, time, group, description), then the tool reads every row using that mapping. Unstructured documents use AI extraction when AI is enabled.</p>
       <div class="sred-upload-row">
         <button type="button" class="sred-btn sred-btn-primary" id="sred-tasks-upload" data-action="upload-tasks" data-edit>Upload task file (JSON or Excel)</button>
-        <button type="button" class="sred-btn sred-btn-danger" id="sred-tasks-clear" data-action="clear-tasks" data-edit hidden>Clear task list</button>
+        <button type="button" class="sred-btn sred-btn-danger" id="sred-tasks-clear" data-action="clear-tasks" data-edit hidden>Remove all tasks</button>
         <span class="sred-inline-note" id="sred-tasks-source">No task export loaded.</span>
       </div>
-      <p class="sred-field-hint">Accepts .json, .xlsx, .xls, .csv, .tsv and .txt. Standard exports and mapped sheets work without AI. AI extraction needs <code>allowAi</code> on this field. Legacy .xls files read best after saving as .xlsx or .csv.</p>
+      <p class="sred-field-hint">Accepts .json, .xlsx, .xls, .csv, .tsv and .txt. Standard exports and mapped sheets work without AI. AI column mapping and AI extraction need <code>allowAi</code> on this field. Legacy .xls files read best after saving as .xlsx or .csv.</p>
       <details class="sred-details">
         <summary>Or paste JSON, CSV or Excel cells (tab separated)</summary>
         <label class="sred-field sred-field-wide">
@@ -306,6 +307,7 @@
 
     <section class="sred-card">
       <h2 class="sred-card-title">Task list preview</h2>
+      <p class="sred-card-text">Click any task row to open its full details in the side drawer, including the description, dates, assignees, time, group and any extra columns imported from the spreadsheet.</p>
       <div class="sred-toolbar-row">
         <input type="search" id="sred-task-search" class="sred-input" data-view-control="1" placeholder="Search task name, ID, group or status" aria-label="Search tasks">
         <span class="sred-inline-note" id="sred-task-list-count"></span>
@@ -668,6 +670,19 @@
     <span id="sred-foot-text">Everything is kept in this CMS record. Use the CMS Save to store changes.</span>
   </footer>
 
+  <div class="sred-drawer-backdrop" id="sred-task-drawer-backdrop" data-action="close-task-detail" hidden></div>
+  <aside class="sred-drawer" id="sred-task-drawer" role="dialog" aria-modal="true" aria-labelledby="sred-task-drawer-title" aria-hidden="true" hidden>
+    <div class="sred-drawer-head">
+      <div class="sred-drawer-heading">
+        <p class="sred-drawer-kicker">Task details</p>
+        <h3 class="sred-drawer-title" id="sred-task-drawer-title">Task</h3>
+        <p class="sred-drawer-subtitle" id="sred-task-drawer-subtitle"></p>
+      </div>
+      <button type="button" class="sred-btn sred-btn-small" id="sred-task-drawer-close" data-action="close-task-detail">Close</button>
+    </div>
+    <div class="sred-drawer-body" id="sred-task-drawer-body"></div>
+  </aside>
+
 </div>
 <!-- TOOL-HTML-END -->
 </template>
@@ -753,6 +768,14 @@ function installMockTool() {
 
   function sampleTasksXlsxArrayBuffer() {
     var base64 = sampleTextFromDom('th-sample-tasks-xlsx').replace(/\s+/g, '');
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return bytes.buffer;
+  }
+
+  function sampleUnknownColumnsXlsxArrayBuffer() {
+    var base64 = sampleTextFromDom('th-sample-tasks-xlsx-unknown').replace(/\s+/g, '');
     var binary = atob(base64);
     var bytes = new Uint8Array(binary.length);
     for (var index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
@@ -926,7 +949,7 @@ function installMockTool() {
           callback(null, { name: 'SRED(24-25)OpusChart_Version.docx', url: 'mock://narrative', size: 17464, type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
         } else {
           var taskUploadMode = harnessState.taskUploadMode || 'export';
-          if (taskUploadMode === 'xlsx-table' || taskUploadMode === 'xlsx-binary' || taskUploadMode === 'xlsx-ai') {
+          if (taskUploadMode === 'xlsx-table' || taskUploadMode === 'xlsx-binary' || taskUploadMode === 'xlsx-ai' || taskUploadMode === 'xlsx-ai-columns') {
             callback(null, { name: 'project-tasks.xlsx', url: 'mock://tasks-' + taskUploadMode, size: 4096, type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
           } else if (taskUploadMode === 'json-generic') {
             callback(null, { name: 'jira-export.json', url: 'mock://tasks-generic-json', size: 4096, type: 'application/json' });
@@ -971,6 +994,7 @@ function installMockTool() {
         }
         if (String(url).indexOf('narrative') !== -1) callback(null, sampleNarrativeFromDom());
         else if (String(url).indexOf('tasks-xlsx-table') !== -1) callback(null, sampleXlsxSheetText());
+        else if (String(url).indexOf('tasks-xlsx-ai-columns') !== -1) callback('allowFileContent is not enabled in this test field.', null);
         else if (String(url).indexOf('tasks-xlsx-ai') !== -1) callback(null, sampleUnstructuredSheetText());
         else if (String(url).indexOf('tasks-xlsx-binary') !== -1) callback('allowFileContent is not enabled in this test field.', null);
         else if (String(url).indexOf('tasks-generic-json') !== -1) callback(null, sampleGenericTaskJsonText());
@@ -998,6 +1022,11 @@ function installMockTool() {
           callback(null, { status: 200, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', fileName: 'project-tasks.xlsx', byteLength: workbookBuffer.byteLength, encoding: 'arraybuffer', bytes: workbookBuffer });
           return;
         }
+        if (url.indexOf('mock://tasks-xlsx-ai-columns') !== -1) {
+          var unknownWorkbookBuffer = sampleUnknownColumnsXlsxArrayBuffer();
+          callback(null, { status: 200, contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', fileName: 'project-tasks.xlsx', byteLength: unknownWorkbookBuffer.byteLength, encoding: 'arraybuffer', bytes: unknownWorkbookBuffer });
+          return;
+        }
         if (url.indexOf('api.github.com') !== -1) {
           var payload = JSON.stringify(sampleGithubPayload(url));
           var bytes = new Uint8Array(payload.length);
@@ -1013,6 +1042,14 @@ function installMockTool() {
       setTimeout(function () {
         if (params.get('aiError') === '1') {
           callback('ai_not_enabled', null);
+          return;
+        }
+        if (String(prompt || '').indexOf('spreadsheet column analyst') !== -1) {
+          callback(null, JSON.stringify({ tables: [{
+            sheet: 'Work Log',
+            headerRow: 3,
+            columns: { id: 1, name: 2, status: 3, assignees: 4, created: 5, done: 6, timeSpent: 7, sprint: 8, description: 9, priority: null, tags: null, parent: null }
+          }] }));
           return;
         }
         if (String(prompt || '').indexOf('data extraction assistant') !== -1) {
@@ -1394,6 +1431,34 @@ function startInlineMode() {
       if (window.__sredHarness.aiCalls[aiIndex].prompt.indexOf('data extraction assistant') !== -1) taskAiPrompt = window.__sredHarness.aiCalls[aiIndex].prompt;
     }
     check('AI extracts tasks from an unstructured Excel sheet', byId('sred-tasks-status').textContent.indexOf('AI extracted') !== -1 && byId('sred-task-table').querySelectorAll('tbody tr').length === 3 && taskAiPrompt.indexOf('Weekly notes export') !== -1, byId('sred-tasks-status').textContent.slice(0, 180));
+    window.__sredHarness.taskUploadMode = 'xlsx-ai-columns';
+    byId('sred-tasks-upload').click();
+    await wait(900);
+    var columnMappingPrompt = '';
+    for (var mappingIndex = 0; mappingIndex < window.__sredHarness.aiCalls.length; mappingIndex += 1) {
+      if (window.__sredHarness.aiCalls[mappingIndex].prompt.indexOf('spreadsheet column analyst') !== -1) columnMappingPrompt = window.__sredHarness.aiCalls[mappingIndex].prompt;
+    }
+    var mappedTaskStatus = byId('sred-tasks-status').textContent;
+    check('AI maps unknown Excel columns and reads the rows', mappedTaskStatus.indexOf('AI matched the task columns') !== -1 && mappedTaskStatus.indexOf('sheet "Work Log"') !== -1 && byId('sred-task-table').querySelectorAll('tbody tr').length === 4 && columnMappingPrompt.indexOf('Work Log') !== -1 && columnMappingPrompt.indexOf('Ref Code') !== -1 && columnMappingPrompt.indexOf('Activity Title') !== -1, mappedTaskStatus.slice(0, 220));
+    var mappedYearCheck = byId('sred-year-check').textContent;
+    check('AI-mapped Excel dates populate the claim-year check', mappedYearCheck.indexOf('All 4 tasks fall inside the claim year') !== -1 && mappedYearCheck.indexOf('no dates') === -1, mappedYearCheck.slice(0, 220));
+    var firstTaskRow = byId('sred-task-table').querySelector('tr.sred-task-row');
+    firstTaskRow.click();
+    await wait(120);
+    var taskDrawer = byId('sred-task-drawer');
+    var taskDrawerBody = byId('sred-task-drawer-body');
+    check('clicking a task row opens the detail drawer with description and extra fields', taskDrawer.hidden === false && byId('sred-task-drawer-title').textContent === 'Recalculate project spending totals' && taskDrawerBody.textContent.indexOf('Spending totals are recalculated') !== -1 && taskDrawerBody.textContent.indexOf('Workstream') !== -1 && taskDrawerBody.textContent.indexOf('Finance') !== -1 && taskDrawerBody.textContent.indexOf('Ulugbek Atakhanov') !== -1, taskDrawerBody.textContent.slice(0, 220));
+    var cleanedDrawerText = taskDrawerBody.textContent;
+    check('task drawer shows HTML descriptions as clean text', cleanedDrawerText.indexOf('<strong') === -1 && cleanedDrawerText.indexOf('<li') === -1 && cleanedDrawerText.indexOf('Spending totals are recalculated when assignments & dated rates change.') !== -1 && cleanedDrawerText.indexOf('- Recheck rate versions') !== -1 && cleanedDrawerText.indexOf('- Recalculate totals') !== -1, cleanedDrawerText.slice(0, 240));
+    byId('sred-task-drawer-close').click();
+    await wait(80);
+    check('task detail drawer closes with the close button', taskDrawer.hidden === true && byId('sred-task-drawer-backdrop').hidden === true, 'drawer closed');
+    byId('sred-tasks-clear').click();
+    await wait(80);
+    var clearArmedText = byId('sred-tasks-clear').textContent;
+    byId('sred-tasks-clear').click();
+    await wait(250);
+    check('Remove all tasks clears the task list and allows a fresh import', clearArmedText.indexOf('Click again to remove all 4 tasks') !== -1 && byId('sred-task-table').textContent.indexOf('No tasks loaded') !== -1 && byId('sred-tasks-status').textContent.indexOf('tasks removed') !== -1 && byId('sred-tasks-clear').hidden === true, byId('sred-tasks-status').textContent.slice(0, 220));
 
     check('AI draft prompt includes the code evidence digests', lastPrompt.indexOf('CODE AND REPOSITORY EVIDENCE') !== -1 && lastPrompt.indexOf('GITHUB REPOSITORY: opusorg/opuschart') !== -1 && lastPrompt.indexOf('ZIP SOURCE: opus-source.zip') !== -1 && lastPrompt.indexOf('KEY SOURCE FILES READ') !== -1 && lastPrompt.indexOf('TODO: verify rounding rule') !== -1, lastPrompt.length);
     var docWidth = document.documentElement.clientWidth;

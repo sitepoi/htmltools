@@ -92,7 +92,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.20</span>
+      <span>v0.23</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -432,7 +432,7 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-16-15 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-18-3 appears in the console boot line, the visible build badge and the first line of each file.</td>
       <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
       <td>v0.6 (2026-12-16)</td>
       <td>D-PTP-25</td>
@@ -591,6 +591,27 @@
       <td>v0.20 (2026-12-16)</td>
       <td>D-PTP-49</td>
     </tr>
+    <tr>
+      <td>C-46</td>
+      <td>Sales invoice revenue counted once with matched payment settlements and difference warnings: invoice-sent documents with an amount contribute their total once to income revenue, sales category totals and GST revenue; income transactions linked by allocation to a sales invoice are payment settlements excluded from revenue and GST so invoice plus bank payment cannot double count the same sale; clicking match again does not duplicate links or revenue. Payment-versus-invoice differences show warnings: overpayment/unapplied payment balance, underpayment/open invoice balance, and bulk payment remainder; warnings appear in match toasts, transaction rows, documents rows, evidence card and allocation modals. Unmatched accepted income transactions remain income until linked. Build bumped to 2026-12-18-1.</td>
+      <td><code>app/TaxPreparation.js</code> (isInvoiceRevenueDocument, invoiceRevenueDocuments, invoiceRevenueTotal, invoiceDocumentGstAmount, transactionIsInvoicePayment, transactionPaymentVarianceWarning, evidenceDocumentVarianceWarning, paymentVarianceWarnings, businessIncomeSourceCountLabel, ledgerTotals, txCategorySum, byCategory, gstTotals, matchEvidenceDocumentToTransaction, transaction/document allocation modals, renderTransactions, renderDocuments, renderEvidenceDocumentsCard, buildPackageHtml)</td>
+      <td>v0.21 (2026-12-18)</td>
+      <td>D-PTP-50</td>
+    </tr>
+    <tr>
+      <td>C-47</td>
+      <td>Extraction-first evidence upload and editable review form: invoice/receipt/donation-receipt upload modals no longer ask for client/vendor, date, amount or invoice number before choosing the file; the user picks the file and AI extracts the client/vendor, date, invoice/reference number, regular pre-tax amount, GST/HST amount (and PST where applicable), total and gstIncluded. A review modal then opens prefilled with the extracted fields, highlights missing values, allows corrections and manual fill, auto-calculates total from regular amount + taxes, and saves to doc.evidence and doc.meta (updating revenue, GST and matching). Extraction failure or empty text opens the same form blank with a clear message; Edit details actions in Documents, the evidence card and the document viewer reopen the form later. Build bumped to 2026-12-18-2.</td>
+      <td><code>app/TaxPreparation.js</code> (openUploadDocModal, saveUploadedDocument, evidenceReviewPartyLabel, evidenceReviewPrefill, evidenceFormAmountValue, syncEvidenceReviewTotal, openPendingEvidenceReview, openEvidenceDetailsModal, saveEvidenceDetails, analyzeDoc, reprocessDocument, renderDocuments, renderEvidenceDocumentsCard, openDocViewer, buildExtractPrompt rule 6b), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
+      <td>v0.22 (2026-12-18)</td>
+      <td>D-PTP-51</td>
+    </tr>
+    <tr>
+      <td>C-48</td>
+      <td>Finance-first document listing: evidence tabs (invoice sent, invoice paid, receipt and donation receipt) render invoice/receipt date, customer or vendor, regular pre-tax amount, tax total with GST/PST breakdown, grand total and payment/revenue status as prominent main data, with actions beside them; invoice reference, notes and file name are secondary and the file name is small muted text. The file Size column is removed from every documents tab. Bank statement, T4, payroll and other tabs use their period/metadata line as the primary label and keep the file name small; missing customer or date shows an explicit placeholder instead of the file name. Build bumped to 2026-12-18-3.</td>
+      <td><code>app/TaxPreparation.js</code> (evidenceListPartyName, evidenceDocumentTaxInfo, evidenceDocumentTaxCellHtml, renderDocuments), <code>app/TaxPreparation.css</code> (.docs-finance-table, .doc-fin-*, .doc-actions), <code>app/TaxPreparation.html</code> (docs-table, docs-thead), <code>app/test-harness.html</code></td>
+      <td>v0.23 (2026-12-18)</td>
+      <td>D-PTP-52</td>
+    </tr>
   </table>
 
 <h2 id="sec-glossary">4. Glossary</h2>
@@ -640,6 +661,9 @@
     <tr><td>PDF text layer</td><td>Selectable text embedded in a PDF. When browser-side PDF tools are available, extractDoc reads it with tool.pdf.extractText without OCR; scanned PDFs without a text layer are flagged and use the fallback extractor. Page previews are rendered as images by PDF.js in the browser.</td></tr>
     <tr><td>AI Vision invoice transcription</td><td>Reading rendered invoice or bill PDF pages through tool.requestAIVision to transcribe every printed line in natural reading order, keeping labels with values such as customer, line items, taxes and grand total together. Enabled by the allowAiVision field setting; the tool falls back to the PDF text layer when it is off or unavailable.</td></tr>
     <tr><td>Structured evidence JSON</td><td>The related invoice or bill fields stored in doc.evidence after AI extraction: separate issuerName and customerName/vendorName/counterpartyName, invoiceNumber, date, dueDate, currency, lineItems, subtotal, taxes, taxTotal, total/amountDue, gstAmount, pstAmount, gstIncluded and optional contact details. amount is always the final grand total or amount due, never a line item, subtotal or tax.</td></tr>
+    <tr><td>Invoice revenue</td><td>A sales invoice (kind invoice-sent) with an amount greater than zero contributes its invoice total once to income and sales category totals. This is accrual-style revenue recognition for uploaded sales invoices and applies whether or not a payment has been matched yet.</td></tr>
+    <tr><td>Payment settlement (matched bank payment)</td><td>An income bank transaction linked by an allocation record to a sales invoice. It is a real payment record that tracks cash received, allocations, unapplied balances and review status, but its amount is excluded from revenue and GST totals so the invoice plus its payment are never counted twice. If the payment total differs from the invoice total, a warning shows the overpayment or shortfall.</td></tr>
+    <tr><td>Extraction-first upload and review form</td><td>Evidence-only uploads (invoice sent, invoice paid, receipt, donation receipt) choose the file before asking for any details; AI extracts client/vendor, date, invoice/reference number, regular pre-tax amount, GST/HST (and PST where applicable) and total, then opens an editable review modal prefilled with those values so the user can correct or fill missing fields. If extraction fails, the same form opens blank for manual entry.</td></tr>
 
   </table>
 
@@ -652,6 +676,8 @@
     <li>2026-12-16: the user asked to rename the tool away from MapleBooks to a plain descriptive name (Personal Tax Preparation), focus it on Canadian personal + sole proprietor (T2125) returns, and asked whether corporations belong in the same tool. That round removed the corporation mode (D-PTP-11).</li>
     <li>2026-12-16 (later): the user asked for one unified tool with all shared functionality inside and a first-run setup that asks for country, province or state, and tax type (personal, corporation, non-profit), then continues with a UI customized for that selection. The user approved covering all four Canadian filing types now, with the flexibility to add more countries later; code size is not a constraint because the CMS can split large apps across multiple Firestore documents.</li>
     <li>2026-12-16 (invoice extraction): the user uploaded a text-based invoice PDF whose text layer came out with mixed reading order, spaced-out headings (I N V O I C E, P A Y M E N T  M E T H O D) and broken spacing, so the extracted evidence did not show the client name and grand total correctly and could not be compared reliably with bank transactions. The user asked for AI to read the PDF with full layout context, relate the fields correctly and convert the invoice into structured JSON for matching.</li>
+    <li>2026-12-18 (revenue double count): while matching a $10,000 bank payment with an invoice, the user clicked twice and saw $20,000 as revenue. The user clarified that only the invoice should be revenue and the matched bank payment is a real payment used for matching; the tool must not add the bank payment as additional revenue and must warn when payments are more or less than invoices, otherwise bank plus invoice can be double counted for the same sale.</li>
+    <li>2026-12-18 (invoice upload form): the upload popup asked the user for the client name, amount, date and invoice number before loading the file. The user asked to load the invoice directly and have AI extract it instead, only ask when extraction is impossible, or show the form after loading prefilled with the extracted values so wrong or missing fields can be corrected; the regular pre-tax part and GST/HST part should be extracted too.</li>
   </ul>
   <h3>5.2 Current implementation (verified in code)</h3>
   <pre>
@@ -684,7 +710,7 @@ emailAccountant() // email button that required an accountant email field
     <li>The sales-tax engine uses the active province: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, and GST-only territories; labels follow the mode and province.</li>
     <li>Equipment, tools and vehicles get a first-year CCA estimator; the home office uses the business-use share instead of the employee flat rate; image receipts and empty-text files show clear guidance and never retry extraction in a loop.</li>
     <li>Adding a country is a rule-pack addition (country config plus tax-year tables and sales-tax map), not a fork of the UI or ledger.</li>
-    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-16-15 build stamp.</li>
+    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-18-3 build stamp.</li>
     <li>The sidebar is one scrollable menu: the brand header, navigation, and the tax year, country, province/territory, filing type and GST status block live inside the same scroll area; no nested vertical scroll area traps the middle of the menu.</li>
     <li>Bank-statement lines import as pending review. Only accepted transactions count in totals, GST, dashboard numbers and reports. Invoices, bills, receipts and donation receipts are supporting evidence documents that never create duplicate ledger transactions; each row shows whether its invoice/bill is loaded or still needed, with link, upload and unlink actions.</li>
     <li>Users can delete one transaction, a selected subset, or all transactions. Selection uses row checkboxes with a select-all-visible header; bulk actions show the selected count and require confirmation. Deleting transactions keeps documents, invoices and bills so a statement can be imported again.</li>
@@ -704,6 +730,9 @@ emailAccountant() // email button that required an accountant email field
     <li>PDF documents open with a browser-side page preview (PDF.js canvas images) plus an Extracted text tab and an Open PDF in new tab action. Text-based PDFs are read from their PDF text layer without running the fallback extractor or OCR; scanned PDFs without a text layer are clearly flagged. If PDF tools are not enabled the viewer degrades to an Open PDF action and extracted text.</li>
     <li>Evidence invoice and bill PDFs are extracted with layout context: when AI Vision is enabled, up to 8 PDF pages are rendered and transcribed in reading order before structured AI extraction; letter-spaced headings, broken spacing and dollar spacing are normalized, and unavailable vision falls back to the text layer. Extraction returns related structured JSON that separates issuer from customer/vendor and stores line items, subtotal, taxes, grand total/amount due, currency, dates and invoice number; amount is always the grand total/amount due. The document viewer shows the extracted JSON and a Re-read PDF &amp; analyze action, and matching compares the counterparty, invoice number, description and line items with transactions.</li>
     <li>Allocation Save feedback is explicit: saving an allocation modal without edits confirms the existing allocations and shows allocated/paid and unapplied/open balances instead of saying no changes; selecting an unlinked invoice, bill or payment in the Add another dropdown and clicking Save allocations creates that allocation; applied amounts cannot exceed the invoice or payment total and larger payments keep the remainder available for other documents.</li>
+    <li>Sales invoice revenue is counted once: invoice-sent documents with an amount count as income revenue (including sales category totals and GST revenue) and matched bank income transactions linked to a sales invoice are payment settlements excluded from revenue and GST. Matching or clicking match twice cannot add the payment on top of the invoice; if a payment is more or less than its matched invoice(s), a warning shows the overpayment/unapplied amount or shortfall/open balance in the match toast, transaction row, evidence card, documents row and allocation modals.</li>
+    <li>Evidence-only invoice and receipt uploads are extraction-first: no client/vendor, date, amount or reference is required before choosing the file; after loading, a review form opens prefilled with the extracted client/vendor, date, invoice/reference number, regular pre-tax amount, GST/HST amount (and PST where applicable) and total. The user can correct wrong values or fill missing fields, the form auto-calculates total from regular amount plus taxes, and saving updates the document evidence/meta, revenue, GST and matching. If extraction fails, the same form opens blank for manual entry; Edit details actions reopen the form later.</li>
+    <li>The document listing is finance-first rather than file-manager-first: evidence document tabs show invoice/receipt date, customer or vendor, regular pre-tax amount, tax (with GST/PST breakdown where present), grand total and payment/revenue status as large main data; invoice reference, notes and file name are secondary, file name is small muted text, and file size is not displayed anywhere in the documents listing. Missing customer or date shows an explicit placeholder instead of using the file name as the main label. Bank statement, T4, payroll and other tabs show their period/metadata as the primary label with the file name small and secondary.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -810,6 +839,13 @@ emailAccountant() // email button that required an accountant email field
   country code, province code and tax year. The UI reads the country pack
   through helper functions (taxConfigFor, provinceConfigFor,
   salesTaxConfig) and never hard-codes a province outside those tables.</p>
+  <p class="note"><strong>Invariant REVENUE-ONCE.</strong> A sales invoice
+  (invoice-sent) with a captured amount counts its total once in ledgerTotals,
+  sales category totals and GST revenue. Income transactions linked by an
+  allocation to a sales invoice are payment settlements and are excluded from
+  revenue and GST, so the invoice and its bank payment are never both counted
+  as the same sale. Unmatched accepted income transactions remain income until
+  they are linked; payment-versus-invoice differences always produce a warning.</p>
   <h3>8.2 Document pipeline</h3>
   <pre>
 // app/TaxPreparation.js - upload path
@@ -828,6 +864,8 @@ openUploadDocModal(kind) -> collectUploadMeta(kind) -> uploadDocWithMeta(kind, m
     <li>Mode-specific kinds (donation receipts for non-profit, payroll records for business modes) are filtered through docKindVisibleInMode; legacy kinds still load.</li>
     <li>Evidence PDFs: when tool.requestAIVision and the allowAiVision field setting are available, extractDoc renders the first 8 pages through tool.pdf and asks AI Vision for a complete reading-order transcription; finishDocumentExtraction normalizes it, then analyzeDoc requests structured JSON. When vision is off or fails, extraction falls back to tool.pdf.extractText on the PDF text layer and then requestFileContent. The viewer's Re-read PDF &amp; analyze action clears extracted text and reruns the vision + analysis pipeline.</li>
     <li>Structured evidence JSON: extractEvidenceFromAI normalizes the AI response into doc.evidence with issuerName, customerName for sales invoices or vendorName/counterpartyName for bills, invoiceNumber, date, dueDate, currency, lineItems, subtotal, taxes, taxTotal, total/amountDue, gstAmount, pstAmount, gstIncluded, contact details and confidence. amount, total and amountDue use the grand total or amount due, never a line item, subtotal or tax. evidenceDocVendor resolves the counterparty for display, evidenceDocMatchText adds invoice number, description and line-item descriptions for matching, and buildAiMatchPrompt sends the same structured fields to AI match suggestions.</li>
+    <li>Revenue recognition and payment settlement: transactionIsInvoicePayment detects income transactions linked to an invoice-sent document with an amount. ledgerTotals, txCategorySum, byCategory and gstTotals add invoiceRevenueTotal / invoiceRevenueDocuments once and skip those linked payment transactions; gstTotals uses the invoice structured gstAmount (or gstIncluded) when available. transactionPaymentVarianceWarning reports unapplied balance on a payment, evidenceDocumentVarianceWarning reports open balance or linked-payment overage on an invoice, and paymentVarianceWarnings feeds row/card/modal warnings. The package ledger table lists invoice revenue rows and marks matched payment rows as settlement records excluded from revenue.</li>
+    <li>Extraction-first evidence upload and review: openUploadDocModal for evidence kinds shows only the file picker and extraction hint; saveUploadedDocument sets doc.pendingEvidenceReview and runs extractDoc/analyzeDoc. On analysis completion, extraction failure or empty text, openPendingEvidenceReview opens openEvidenceDetailsModal with evidenceReviewPrefill values (client/vendor, date, invoiceNumber, subtotal, gst/pst, total, gstIncluded). syncEvidenceReviewTotal keeps total = regular amount + taxes while editing; saveEvidenceDetails writes the reviewed values to doc.evidence and doc.meta, rebuilds tax lines, reconciles allocation defaults and attempts silent auto-link. Edit details buttons in Documents, the evidence card and the document viewer reopen the form for any evidence document.</li>
   </ul>
   <h3>8.3 Tax data and rate matrices</h3>
   <ul>
@@ -932,6 +970,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>L-09</td><td>Only Canada is implemented; the country pack structure is ready for more countries.</td><td>Non-Canadian users cannot select their country yet.</td><td>Canada only - D-PTP-18</td></tr>
     <tr><td>L-10</td><td>Non-profit mode shows a T1044/T3010 checklist, allocation and charity GST/HST rebate estimate; it does not prepare or file the T1044 or T3010.</td><td>Charities still complete the official returns; the rebate estimate assumes the 50% federal portion of GST/HST paid.</td><td>Planning-only - D-PTP-23</td></tr>
     <tr><td>L-11</td><td>AI Vision invoice transcription processes at most 8 rendered PDF pages per document and depends on the field setting allowAiVision; scanned/image-only files without a text layer still rely on the vision-capable gateway, and unusual layouts may need manual review.</td><td>Invoices longer than 8 pages keep later pages out of the vision transcription; when vision is off or unavailable the text-layer fallback may still have jumbled reading order and the AI prompt asks the model to reconstruct it.</td><td>Partial - first 8 pages via AI Vision; text-layer fallback always available - D-PTP-48</td></tr>
+    <tr><td>L-12</td><td>Sales invoice revenue is recognized at the invoice total (accrual-style) as soon as the invoice has an amount, while unmatched accepted income bank transactions still count as income until linked. An invoice and an accepted bank payment that are both uploaded but not yet matched can temporarily appear in both counts; matching or allocating the payment removes the bank payment from revenue and leaves the invoice counted once.</td><td>Users should match uploaded invoices to their bank payments so the same sale is not counted as both invoice revenue and unmatched bank income; unmatched bank deposits remain cash-basis income by design for interest, grants and other income that has no sales invoice.</td><td>Known behavior - invoice revenue once, matched payment excluded; variance warnings and matching guidance - D-PTP-50</td></tr>
   </table>
 
 <h2 id="sec-decisions">11. Decision register</h2>
@@ -1233,6 +1272,24 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       <td>A $10,000 payment matched to a $7,875 invoice already allocates $7,875 and leaves $2,125 unapplied, but clicking Save allocations without edits showed No allocation changes to save, making the relation look unsaved; selecting an invoice in the Add dropdown and clicking Save also did nothing. Clear saved-balance feedback and Save handling for the pending selection remove the false failure without changing allocation math.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-PTP-50</td><td>2026-12-18</td>
+      <td>Change income revenue recognition so sales invoices are the revenue and matched bank payments are settlements: invoice-sent documents with an amount count once in ledgerTotals, sales category sums and GST totals; income transactions linked by an allocation to a sales invoice are excluded from revenue and GST; matching remains idempotent and never creates duplicate income; payment-versus-invoice differences show warnings for overpayment (unapplied balance) or underpayment (open invoice balance) in match toasts, transaction rows, evidence card, documents rows and allocation modals; package ledger rows include invoice revenue and mark payment settlements excluded from revenue. Build bumped to 2026-12-18-1.</td>
+      <td>The user matched a $10,000 bank payment to an invoice, clicked twice and saw $20,000 as revenue; they clarified that only the invoice is revenue and payments are real matching records, so bank plus invoice must not be double counted. Counting invoice totals once and excluding matched payment settlements fixes the double count and makes payment amount differences explicit warnings. Unmatched accepted bank income still counts until linked (L-12), so unmatched deposits like interest remain supported.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-51</td><td>2026-12-18</td>
+      <td>Make evidence upload extraction-first with an editable review form: invoice sent, invoice paid, receipt and donation receipt upload modals choose the file without asking for metadata first; after extraction a modal opens prefilled with client/vendor, date, invoice/reference number, regular pre-tax amount, GST/HST (and PST where applicable), total and gstIncluded. Users can fix wrong or fill missing values; total auto-calculates from regular + taxes; saving writes doc.evidence and doc.meta, updates revenue/GST/matching and reconciles links. Extraction failure opens the same form blank; Edit details buttons reopen it later. Build bumped to 2026-12-18-2.</td>
+      <td>The upload popup forced the user to type client name, amount, date and invoice number that already existed on the invoice, and extraction could not be corrected afterwards. Loading the file first, extracting the regular and GST/HST parts, and presenting a prefilled editable review form removes duplicate typing while keeping manual fallback and corrections available.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-52</td><td>2026-12-18</td>
+      <td>Redesign the Documents listing around tax and finance data instead of the file system: evidence tabs render invoice/receipt date, customer or vendor, regular (before tax) amount, tax total with breakdown, grand total, payment/revenue status and actions as prominent cells; invoice reference and notes appear with a small muted file name as secondary text. Non-evidence tabs use period/metadata as the primary label with a small file name. Remove the Size column from every documents tab. Add evidenceDocumentTaxInfo, evidenceDocumentTaxCellHtml and evidenceListPartyName so missing party/date never falls back to the filename and tax regular amounts can be derived from structured evidence when absent. Build bumped to 2026-12-18-3.</td>
+      <td>The user asked for an effective finance listing that surfaces invoice date, customer, regular amount, tax, grand total and other valuable information enlarged as the main data, while the file name stays smaller and file size is not relevant because they are not managing a file system - these documents are for tax and finance work. Leading with the accounting facts makes invoices, receipts and bills scannable and keeps file details available without crowding the screen.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -1310,6 +1367,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>44</td><td>Match modal detail hierarchy and bulk-payment flags: invoice date/customer/amount summary, small filename, large candidate date/amount, smaller bank description, larger-amount candidate ordering and difference badges</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>45</td><td>Many-to-many invoice-payment allocations with DB.evidenceLinks, legacy migration, partial/bulk splitting, allocation modals, edit/add/remove validation and balance displays</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>46</td><td>Browser-side PDF page preview, PDF text-layer extraction without OCR fallback for text PDFs, scanned PDF flags and graceful Open PDF fallback</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>47</td><td>Finance-first document listing: evidence tabs show invoice date, customer/vendor, regular pre-tax amount, tax breakdown, grand total, status and actions; file name small secondary; remove Size column from all document tabs; non-evidence tabs prioritize period metadata; 390px fit</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -1324,6 +1382,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>GST/HST quick method.</strong> Should quick-method filers get the reduced ITC-rate math? Task T-09.</li>
     <li><strong>Year rollover and further tax years.</strong> One instance per year today; multi-year comparison (T-11) and adding 2027+ rate tables each year remain open.</li>
     <li><strong>Invoice PDF layout-aware extraction (answered 2026-12-16).</strong> Evidence PDFs use AI Vision page transcription when allowAiVision is enabled, then normalized text is mapped to structured evidence JSON with explicit issuer/customer and grand-total rules (D-PTP-48). When vision is unavailable the PDF text-layer fallback remains active. Extending vision transcription beyond 8 pages stays open for very long invoices.</li>
+    <li><strong>Revenue recognition for matched invoices (answered 2026-12-18).</strong> Sales invoices count once as revenue; matched bank payments are settlement records excluded from revenue, and payment/invoice differences show warnings (D-PTP-50). Unmatched accepted bank income still counts as income until linked (for interest, grants and other non-invoice income) - whether every business deposit must be invoice-backed remains open.</li>
+    <li><strong>Finance-first document listing (answered 2026-12-18).</strong> Evidence document tabs now lead with date, customer/vendor, regular pre-tax amount, tax, grand total, status and actions while the file name is small secondary and the file Size column is removed from every documents tab (D-PTP-52). Whether to add sortable listing columns or a spreadsheet-style export remains open.</li>
   </ol>
 
 <h2 id="sec-tasklist">15. Development task list</h2>
@@ -2311,6 +2371,60 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
         </div>
       </details>
     </div>
+    <div class="task-item" data-task-id="T-45" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-45</span>
+          <span class="task-title">Count sales invoices once as revenue, exclude matched bank payments and warn on payment differences</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-45 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> matching a $10,000 bank payment to an invoice could show $20,000 revenue after repeated clicks because the bank payment was accepted as income while the invoice also represented the sale; the user wants only the invoice to be revenue and payments to be real matching records with warnings when they differ.</p>
+          <p><strong>How we will solve it:</strong> count invoice-sent document totals once in ledgerTotals, sales category totals and GST totals; detect income transactions linked to sales invoices as payment settlements and exclude them from revenue and GST; keep matching idempotent; add over/underpayment variance warnings from transaction available balance and invoice open balance across match toasts, rows, evidence card, documents table and allocation modals; mark payment settlements in the package ledger report.</p>
+          <p><strong>Benefit:</strong> invoice revenue is never double counted by bank payments, clicking match twice cannot duplicate revenue, and users get explicit warnings when a payment covers more or less than its invoice.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-18 - headless Edge check: $7,875 invoice alone and $7,875 invoice matched with $10,000 pending payment both reported $7,875 revenue (GST revenue $7,875, collected $375, sales category $7,875); second match click returned false, kept one link and $7,875 revenue; match toast warned $2,125 payment over; transaction row, evidence card, documents row, transaction/document allocation modals showed revenue-once and overpayment warnings; allocating $2,125 to a second invoice gave $10,000 revenue and cleared warnings; $600 payment against $1,000 invoice counted $1,000 revenue and warned short $400; unmatched accepted income $500 and unmatched invoice $2,000 both still count; matching modal explained invoice revenue, settlement and warnings; 390px no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-46" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-46</span>
+          <span class="task-title">Extraction-first invoice upload with prefilled editable review form and regular/GST-HST fields</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-46 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the upload popup asked the user for client name, amount, date and invoice number before loading the file, forcing manual typing even though the invoice contained them; extracted values could not be reviewed or corrected afterwards and the regular pre-tax amount and GST/HST part were not visible for editing.</p>
+          <p><strong>How we will solve it:</strong> make evidence uploads choose the file first with no metadata fields; let existing PDF/text extraction and AI structured extraction fill client/vendor, date, reference, regular amount, GST/HST, PST where applicable and total; open a prefilled review modal after analysis (or blank manual form when extraction fails); auto-calculate total from regular + taxes while editing; save corrections to evidence/meta/revenue/GST/matching; add Edit details actions in Documents, evidence card and viewer.</p>
+          <p><strong>Benefit:</strong> loading an invoice is one file pick, extracted details are easy to verify and fix, and regular amount plus GST/HST are clearly separated for reconciliation.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-18 - headless Edge check: invoice-sent upload modal had no vendor/date/amount/reference inputs and a Choose invoice &amp; extract button; PDF text extraction plus AI produced prefilled review form with Review Client Inc., 2026-04-12, INV-9001, regular 7500.00, HST 375.00, total 7875.00; editing to Corrected Client Ltd., 2026-04-13, INV-9001-A, regular 8000 + HST 400 auto-calculated 8400 and manual total 8450 saved to evidence, meta, revenue 8450 and GST 400; failed extraction opened blank Needs details form and manual save created analyzed bill details with total 1050; Edit buttons in Documents and viewer reopened prefilled form; 390px no overflow; bank statement modal still asks period fields; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-47" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-47</span>
+          <span class="task-title">Finance-first document listing with prominent date, customer, regular amount, tax and grand total</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-47 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the Documents listing led with file names and a file Size column, hiding the invoice date, customer, regular pre-tax amount, tax and grand total that matter for tax and finance work.</p>
+          <p><strong>How we will solve it:</strong> render evidence tabs with finance-first columns (date, customer/vendor, regular before tax, tax, grand total, status, actions), derive tax breakdown and regular amount from structured evidence, show invoice reference and notes with a small muted file name as secondary text, remove the Size column globally, use period/metadata as the primary label for non-evidence tabs, and keep the table responsive at 390px.</p>
+          <p><strong>Benefit:</strong> users can scan invoices and receipts like a finance register - who, when, pre-tax, tax, total and payment status are prominent - while file details stay available but quiet.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-18 - headless Edge check: invoice-sent headers Invoice date/Client customer/Regular (before tax)/Tax/Grand total/Status/Actions; date 15.5px, customer 16px, amounts 15.5px, grand total 20px and filename 11.5px muted; no Size column; GST/PST breakdown and partial paid/open balances; missing party placeholder did not use filename; bank statement tab trimmed to Statement/Status/Tx link/Actions; 390px page scrollWidth 390 with no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
   </section>
 
 <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
@@ -2560,6 +2674,9 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>S-PDF-1 - PDF page preview and text-layer extraction.</strong> Steps: extract text from a text-based PDF with tool.pdf mocked; open its document viewer; wait for rendered pages; toggle Extracted text and back; open at 390px; check fallback when PDF tools are off. PASS if: extractText is used once and fallback extractor is never called for a text PDF, extractionMode is pdf-text-layer, viewer renders two page images with PDF and page badges and Text layer - no OCR, tabs toggle correctly, Open PDF in new tab exists, 390px has no overflow and zero console errors.</li>
     <li><strong>S-AIEXTRACT-1 - layout-aware invoice extraction and structured JSON.</strong> Steps: normalize a jumbled invoice text sample; map structured AI JSON; extract an evidence PDF with tool.pdf and tool.requestAIVision mocked; run analyzeDoc with prompt capture; match a transaction; open the document viewer; check 390px; click Re-read PDF; remove requestAIVision and extract another evidence PDF. PASS if: spaced headings collapse with word gaps preserved, currency spacing cleans, customer is stored as counterparty separate from issuer, grand total is amount/total/amountDue with subtotal/tax/lineItems mapped, vision extraction is pdf-ai-vision with zero fallback calls, analysis prompt includes normalized text and issuer/customer/grand-total rules, structured match scores by amount/date/customer/invoice reference, viewer shows AI vision badge, JSON and Re-read action, 390px has no overflow, reprocess reruns vision and analysis, vision-off falls back to pdf-text-layer, and zero console errors.</li>
     <li><strong>S-ALLOC-1 - allocation Save feedback and pending add.</strong> Steps: match a $10,000 income payment to a $7,875 invoice; open Split payment across invoices; click Save allocations without edits; select a second open $2,125 invoice in the Add dropdown and click Save allocations; edit an applied amount; open a document Split invoice across payments modal and click Save without edits; open at 390px. PASS if: modal shows Payment total $10,000.00, Allocated $7,875.00, Unapplied balance $2,125.00 and the cap hint; Save without edits confirms allocations are already saved with $7,875.00 allocated and $2,125.00 unapplied instead of saying no changes; Save with the selected invoice allocates $2,125 and fully uses the payment; editing still updates balances; document Save reports paid/open or fully paid; 390px has no overflow and zero console errors.</li>
+    <li><strong>S-REV-1 - invoice revenue once, matched payment excluded and difference warnings.</strong> Steps: upload an invoice with an amount and match a $10,000 income payment to a $7,875 invoice; click match a second time; check totals, GST and sales category; open transaction row, documents row, evidence card, transaction/document allocation modals and matching modal; allocate the $2,125 remainder to a second $2,125 invoice; test a $600 payment against a $1,000 invoice; test unmatched accepted income and an unmatched invoice; open at 390px. PASS if: invoice counts once as revenue; matched payment is excluded from revenue and GST; second click creates no duplicate link or revenue; overpayment ($2,125) and shortfall ($400) warnings appear in toast, rows, card and modals; full allocation clears warnings and keeps $10,000 invoice revenue; unmatched accepted income and unmatched invoice still count; matching modal explains invoice revenue/settlement and warnings; 390px has no overflow and zero console errors.</li>
+    <li><strong>S-EXTRACTFORM-1 - extraction-first invoice upload and editable review form.</strong> Steps: open invoice-sent upload modal; choose a PDF file with mocked text extraction and AI; inspect prefilled review form; edit client/date/reference/regular amount/HST/total; save and verify evidence, meta, revenue and GST; test an empty PDF extraction failure to see blank manual form; save manual details; reopen Edit details from Documents and viewer; check 390px; open bank statement upload modal. PASS if: no metadata inputs appear before upload; PDF/AI extraction opens prefilled form with client, date, reference, regular amount, HST and total; editing auto-calculates total and saves all fields plus revenue/GST/meta; failed extraction opens blank Needs details form and manual save works; Edit details buttons reopen prefilled form; 390px has no overflow; bank statement modal still shows period fields; zero console errors.</li>
+    <li><strong>S-DOCLIST-1 - finance-first document listing.</strong> Steps: seed invoices with customer, date, reference, regular amount, GST/PST, total and a partial payment; seed an invoice with missing customer and date; switch to bank statements; open at 390px. PASS if: invoice headers are Invoice date, Client / customer, Regular (before tax), Tax, Grand total, Status and Actions; date/customer/regular/tax/total are large (15.5-20px) and file name is 11.5px muted with no Size column; GST/PST breakdown and paid/open amounts show; missing party/date shows clear placeholders rather than the file name; bank statements show Statement/Status/Tx link/Actions without Size; 390px page has no horizontal overflow; zero console errors.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -2590,11 +2707,14 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>S-PDF-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: tool.pdf.extractText once, fallback requestFileContent zero calls, extractionMode pdf-text-layer, pageCount 2; viewer rendered 2 page images, PDF preview/Extracted text tabs toggled, Open PDF in new tab button, PDF + 2 pages + Text layer - no OCR badges; 390px no overflow; zero console errors</td></tr>
     <tr><td>S-AIEXTRACT-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: normalization INVOICE/PAYMENT METHOD + $7,500/$7,875; mapped customer/issuer/grand total 7875/subtotal 7500/GST 375/2 line items/CAD; AI vision extracted 2-page PDF with zero extractText/requestFileContent calls; prompt normalized + structured rules; match score 76; viewer JSON + AI vision badge + Re-read button; 390px no overflow; reprocess reran vision and analysis; vision-off PDF text-layer fallback; zero console errors</td></tr>
     <tr><td>S-ALLOC-1</td><td>PASS</td><td>2026-12-16 - headless Edge CDP check: $10,000 payment matched $7,875 invoice with $7,875 allocated and $2,125 available; modal showed Payment total/Allocated/Unapplied balance and cap hint; Save without edits showed Allocations are already saved with allocated and unapplied balances; Save with selected $2,125 invoice allocated it and exhausted payment; edit to $6,000 updated balances; document Save showed paid/open and fully paid; 390px no overflow; zero console errors</td></tr>
+    <tr><td>S-REV-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: $7,875 invoice counted once before and after matching $10,000 payment; revenue $7,875, GST revenue $7,875 and collected $375, sales category $7,875; second match click false with one link and unchanged revenue; match toast and UI rows/card/modals warned $2,125 payment over; $2,125 remainder allocated to second invoice gave $10,000 revenue and cleared warnings; $600 vs $1,000 invoice counted $1,000 and warned short $400; unmatched income and unmatched invoice still count; matching modal copy and 390px fit verified; zero console errors</td></tr>
+    <tr><td>S-EXTRACTFORM-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: no metadata inputs before invoice upload; PDF text + AI produced prefilled review with Review Client Inc., 2026-04-12, INV-9001, 7500.00 regular, 375.00 HST, 7875.00 total; edited Corrected Client Ltd./2026-04-13/INV-9001-A, regular 8000 + HST 400 auto total 8400 and manual 8450 saved to evidence/meta/revenue/GST; empty PDF extraction opened blank Needs details manual form and saved bill 1000 + 50 HST = 1050; Edit details reopened prefilled form; 390px no overflow; bank statement modal unchanged; zero console errors</td></tr>
+    <tr><td>S-DOCLIST-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: invoice headers Invoice date/Client customer/Regular (before tax)/Tax/Grand total/Status/Actions; computed fonts date 15.5px, customer 16px, amounts 15.5px, grand total 20px, filename 11.5px; no Size column; GST/PST tax breakdown, partial $6,200.00 open / $5,000.00 paid and Short warning; missing-party row showed Client / customer not captured rather than filename; bank headers Statement/Status/Tx link/Actions; 390px page scrollWidth 390 with no horizontal overflow; zero console errors</td></tr>
     <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
   </table>
   <p><strong>Publish gate:</strong> publish only when every MUST scenario above
   PASSES and the unified-tax-round group has no open risks. This round is
-  tested locally and not pushed; R-05 to R-08 and R-10 to R-22 are accepted
+  tested locally and not pushed; R-05 to R-08 and R-10 to R-25 are accepted
   planning-quality, UI or guidance risks with explicit mitigations.</p>
   <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
   2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
@@ -2610,7 +2730,11 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
   2026-12-16 (match modal details + bulk payment candidates) - matching modals lead with date, customer/vendor and amount and keep the filename small; candidate transactions show amount and date large with the bank description smaller; larger payment candidates are included ahead of other manual rows and flagged with the amount difference as possible bulk payment or customer balance. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
   2026-12-16 (flexible allocations + PDF preview) - invoice-payment relations are now many-to-many DB.evidenceLinks allocation records with applied amounts: partial payments and bulk payments split in both directions, balances are editable and validated in Split / allocations modals, and legacy evidenceDocIds migrate automatically. PDF documents render real page previews through tool.pdf, keep an Extracted text tab and Open PDF action, and text-based PDFs are read from the PDF text layer without calling the fallback/OCR extractor. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
   2026-12-16 (layout-aware invoice extraction + structured JSON) - evidence invoice/bill PDFs are transcribed in reading order through tool.requestAIVision when enabled, extracted text is normalized for letter-spaced headings and currency spacing, and AI extraction returns a related structured JSON model (issuer vs customer/vendor, line items, subtotal, taxes, grand total/amountDue, dates, currency, invoice number). Matching uses the structured counterparty, invoice reference and line items; the viewer shows the JSON and a Re-read PDF &amp; analyze action; PDF text-layer fallback remains when vision is unavailable. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
-  2026-12-16 (allocation Save feedback) - allocating a $10,000 payment to a $7,875 invoice already saves $7,875 with $2,125 unapplied; Save allocations without edits now confirms the saved allocated/unapplied or paid/open balances instead of saying no changes, selecting an invoice in the Add dropdown and clicking Save allocates it, and allocation modals explain the document/payment total cap and remainder behavior. Verified in headless Edge with zero console errors and 390px no horizontal overflow.</p>
+  2026-12-16 (allocation Save feedback) - allocating a $10,000 payment to a $7,875 invoice already saves $7,875 with $2,125 unapplied; Save allocations without edits now confirms the saved allocated/unapplied or paid/open balances instead of saying no changes, selecting an invoice in the Add dropdown and clicking Save allocates it, and allocation modals explain the document/payment total cap and remainder behavior. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-18 (invoice revenue once + payment difference warnings) - sales invoices now count once as revenue while matched bank income payments are settlement records excluded from revenue and GST; repeated match clicks cannot duplicate links or revenue, and payment-versus-invoice over/under differences show warnings in toasts, transaction/document rows, evidence card and allocation modals. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-18 (extraction-first invoice upload + review form) - invoice/receipt uploads choose the file first and AI extracts the client, date, reference, regular amount, GST/HST and total into an editable prefilled review form; saving corrections updates evidence, meta, revenue and GST, and extraction failure opens the same form blank for manual entry. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+  2026-12-18 (finance-first document listing) - documents tabs lead with invoice date, customer/vendor, regular pre-tax amount, tax breakdown, grand total and payment/revenue status while the file name stays small secondary and the Size column is removed; missing party/date shows clear placeholders and bank/T4/payroll tabs prioritize period metadata. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+</p>
 
 <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
   <p>Every risk or side effect of a change that is NOT pushed yet lives here,
@@ -3042,9 +3166,63 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       </div>
     </details>
   </div>
+  <div class="risk-item" data-risk-id="R-23" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-23</span>
+        <span class="risk-title">Revenue model changes could confuse users or double count unmatched bank income and uploaded invoices</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-23 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-45 invoice revenue counting, transactionIsInvoicePayment, ledgerTotals, byCategory, txCategorySum, gstTotals, variance warnings and package report</p>
+        <p><strong>What can go wrong:</strong> an accepted bank deposit without a linked invoice still counts as income while its uploaded invoice also counts as revenue until the two are matched (L-12); users may expect the bank payment amount to be revenue instead of the invoice amount; GST/package figures could confuse if the payment settlement note is missed.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - matched pairs are counted once (invoice revenue, payment excluded), the UI labels payment rows as settlement not extra revenue, and over/short differences show warnings in rows, cards and modals; unmatched deposits remain intentional cash-basis income for interest, grants and other income.</p>
+        <p><strong>Mitigation:</strong> matching modal and evidence card explain invoice revenue once and payment settlement; matched payment rows are marked excluded from revenue; variance warnings show overpayment/shortfall in toasts, rows, documents table and allocation modals; package report includes invoice revenue rows and marks payment settlements; L-12 documents unmatched behavior and matching removes the duplicate.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-18 - accepted for the unified round; verified invoice-once revenue, payment exclusion, double-click idempotence, over/short warnings, full allocation clearing warnings, unmatched income/invoice counting and 390px fit in headless Edge.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-24" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-24</span>
+        <span class="risk-title">Auto-extracted invoice fields may be wrong or the review modal may interrupt a fast upload flow</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-24 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-46 extraction-first evidence upload, evidenceReviewPrefill, openEvidenceDetailsModal, saveEvidenceDetails, openPendingEvidenceReview</p>
+        <p><strong>What can go wrong:</strong> AI may extract an incorrect client, date, regular amount, GST/HST or total, or extraction may fail; the review modal opening after upload adds one confirmation step before the document is ready for matching.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - every extracted value is visible and editable before matching, revenue totals update only after saving the reviewed evidence, and extraction failure still opens the manual form instead of blocking the document.</p>
+        <p><strong>Mitigation:</strong> prefilled review form with extraction badge, total auto-calculation from regular + taxes, manual fallback on failure, Save details validation, Edit details actions in Documents/evidence card/viewer, and existing revenue/matching warning checks after edits.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-18 - accepted for the unified round; verified extraction prefill, edits to client/date/reference/regular/HST/total, revenue and GST updates, extraction failure manual form, Edit details reopening and 390px fit in headless Edge.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-25" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-25</span>
+        <span class="risk-title">Finance-first document listing may show missing or derived tax/subtotal values</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-25 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-47 finance-first document listing, evidenceDocumentTaxInfo, evidenceDocumentTaxCellHtml, evidenceListPartyName, renderDocuments</p>
+        <p><strong>What can go wrong:</strong> older documents without structured taxes or subtotal may show a derived regular amount or a generic Tax label, and missing customer/vendor data shows a placeholder instead of a guessed name.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the listing is read-only and every value remains editable through the existing review modal and source document.</p>
+        <p><strong>Mitigation:</strong> tax breakdown uses structured taxes first, falls back to GST/PST or taxTotal, regular amount derives only from total minus tax when subtotal is absent, missing party/date uses explicit placeholders rather than the filename, and Edit opens the prefilled review form for correction.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-18 - accepted for the unified round; verified finance headers, regular/tax/total values, GST/PST breakdown, missing-party placeholder, small filename, removed Size column and 390px fit in headless Edge.</p>
+      </div>
+    </details>
+  </div>
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and to
   push the unified-tax-round group together with the earlier groups: the
-  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22) are
+  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22, R-23, R-24, R-25) are
   planning-quality issues, not data-loss issues, and every one carries an
   explicit mitigation in the tool. R-01 and R-09 are solved by T-10 and
   T-22 respectively. The unified round has zero open risks.</p>
@@ -3065,7 +3243,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
 
   <div class="footer">
     Tax Preparation - single source of truth for all decisions about this
-    tool. Version 0.20, 2026-12-16.
+    tool. Version 0.23, 2026-12-18.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

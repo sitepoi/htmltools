@@ -1,10 +1,10 @@
-/* js build 2026-12-15-15 */
+/* js build 2026-12-18-19 */
 /*
   SREDDocumentationBuilder
   One CMS record = one SR&ED project claim file.
 
-  Load the task export (any JSON layout, Excel/CSV sheet, or AI-
-  extracted from an arbitrary document layout) and optionally a reference
+  Load the task export (any JSON layout, Excel/CSV sheet with AI column
+  mapping for unfamiliar headers, or AI-extracted from an arbitrary document layout) and optionally a reference
   narrative. When no
   human-written narrative exists, the AI draft builds lines 242, 244 and 246
   from the task list plus code evidence: a zipped source folder or a
@@ -22,7 +22,7 @@
 (function () {
   'use strict';
 
-  var TOOL_BUILD = '2026-12-15-15';
+  var TOOL_BUILD = '2026-12-18-19';
   var SCHEMA = 'uniconhub-sred-documentation';
   var VALUE_VERSION = 1;
   var SAVE_DEBOUNCE_MS = 600;
@@ -171,7 +171,9 @@
     wired: false,
     refreshTimer: null,
     summaryTimer: null,
-    themeEditor: null
+    themeEditor: null,
+    taskDetailId: '',
+    documentKeydownWired: false
   };
 
   /* ── Small helpers ───────────────────────────────── */
@@ -423,6 +425,86 @@
     return result;
   }
 
+  function normalizeTaskExtraFields(rawExtraFields) {
+    var extraFields = [];
+    var totalChars = 0;
+    (Array.isArray(rawExtraFields) ? rawExtraFields : []).forEach(function (entry) {
+      if (!entry || typeof entry !== 'object') return;
+      if (extraFields.length >= TASK_EXTRA_FIELD_MAX_COUNT || totalChars >= TASK_EXTRA_FIELD_TOTAL_CHARS) return;
+      var label = truncate(String(entry.label == null ? '' : entry.label).trim(), 120);
+      var value = truncate(String(entry.value == null ? '' : entry.value).trim(), TASK_EXTRA_FIELD_VALUE_CHARS);
+      if (!label || !value) return;
+      var remainingChars = TASK_EXTRA_FIELD_TOTAL_CHARS - totalChars;
+      if (value.length > remainingChars) value = truncate(value, remainingChars);
+      if (!value) return;
+      extraFields.push({ label: label, value: value });
+      totalChars += label.length + value.length;
+    });
+    return extraFields;
+  }
+
+  var TASK_HTML_ENTITY_MAP = {
+    amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+    ndash: '-', mdash: '-', hellip: '...', bull: '-', middot: '-',
+    lsquo: "'", rsquo: "'", ldquo: '"', rdquo: '"', copy: '(c)', reg: '(R)', trade: 'TM'
+  };
+
+  function taskCodePointToText(codePoint) {
+    if (codePoint <= 0xffff) return String.fromCharCode(codePoint);
+    var adjusted = codePoint - 0x10000;
+    return String.fromCharCode(0xd800 + (adjusted >> 10), 0xdc00 + (adjusted & 0x3ff));
+  }
+
+  function decodeTaskHtmlEntities(rawText) {
+    return String(rawText == null ? '' : rawText).replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]+);/gi, function (match, entity) {
+      if (entity.charAt(0) === '#') {
+        var isHex = entity.charAt(1).toLowerCase() === 'x';
+        var codePoint = parseInt(isHex ? entity.slice(2) : entity.slice(1), isHex ? 16 : 10);
+        if (isFinite(codePoint) && codePoint > 0 && codePoint <= 0x10ffff) return taskCodePointToText(codePoint);
+        return match;
+      }
+      var key = entity.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(TASK_HTML_ENTITY_MAP, key) ? TASK_HTML_ENTITY_MAP[key] : match;
+    });
+  }
+
+  function looksLikeHtmlTaskText(rawText) {
+    var text = String(rawText || '');
+    if (!text) return false;
+    if (/<\/[a-z][a-z0-9]*\s*>/i.test(text)) return true;
+    return /<(p|div|br|hr|ul|ol|li|strong|em|span|table|thead|tbody|tfoot|tr|td|th|h[1-6]|a|img|section|article|header|footer|blockquote|pre|code|style|script)\b[^>]*>/i.test(text);
+  }
+
+  function cleanTaskDescription(rawDescription) {
+    var original = String(rawDescription == null ? '' : rawDescription).trim();
+    if (!original) return '';
+    var decodedText = decodeTaskHtmlEntities(original);
+    var containsEncodedHtml = decodedText !== original && looksLikeHtmlTaskText(decodedText);
+    if (!looksLikeHtmlTaskText(original) && !containsEncodedHtml) return original;
+    var text = containsEncodedHtml ? decodedText : original;
+    text = text.replace(/<!--[\s\S]*?-->/g, ' ');
+    text = text.replace(/<(script|style|noscript|head|title)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, ' ');
+    text = text.replace(/<(script|style|noscript|head|title)\b[^>]*\/?>/gi, ' ');
+    text = text.replace(/<br\s*\/?>/gi, '\n');
+    text = text.replace(/<hr\s*\/?>/gi, '\n');
+    text = text.replace(/<li\b[^>]*>/gi, '\n- ');
+    text = text.replace(/<\/li\s*>/gi, '\n');
+    text = text.replace(/<\/?(p|div|section|article|header|footer|h[1-6]|blockquote|pre|ul|ol|table|thead|tbody|tfoot|tr|dl|dt|dd)\b[^>]*>/gi, '\n');
+    text = text.replace(/<\/?(td|th)\b[^>]*>/gi, ' ');
+    text = text.replace(/<[^>]*>/g, '');
+    text = decodeTaskHtmlEntities(text);
+    text = text.replace(/\u00a0/g, ' ');
+    text = text.replace(/\r\n?/g, '\n');
+    text = text.replace(/[ \t]+\n/g, '\n');
+    text = text.replace(/\n[ \t]+/g, '\n');
+    text = text.replace(/[ \t]{2,}/g, ' ');
+    text = text.replace(/\n- \n/g, '\n');
+    text = text.replace(/\n{3,}/g, '\n\n');
+    text = text.replace(/\n\n(?=- )/g, '\n');
+    text = text.replace(/\n{2,}$/g, '\n');
+    return text.trim();
+  }
+
   function normalizeTaskRow(raw) {
     var assignees = [];
     if (Array.isArray(raw.assignees)) {
@@ -439,7 +521,7 @@
       id: String(raw.id != null ? raw.id : (raw.taskId != null ? raw.taskId : '')).trim(),
       name: String(raw.name != null ? raw.name : (raw.title || '')).trim(),
       status: String(raw.status == null ? '' : raw.status).trim(),
-      description: raw.description == null ? '' : String(raw.description),
+      description: cleanTaskDescription(raw.description == null ? '' : raw.description),
       assignees: assignees,
       created: isoDateOnly(raw.created != null ? raw.created : raw.date_created),
       done: isoDateOnly(raw.done != null ? raw.done : raw.date_done),
@@ -447,7 +529,8 @@
       tags: tags,
       timeSpent: rawTime == null ? '' : String(rawTime).trim(),
       sprint: raw.sprint == null ? '' : String(raw.sprint),
-      parent: raw.parent == null ? '' : String(raw.parent)
+      parent: raw.parent == null ? '' : String(raw.parent),
+      extraFields: normalizeTaskExtraFields(raw.extraFields)
     };
   }
 
@@ -686,6 +769,27 @@
 
   var TASK_IMPORT_MAX_ROWS = 5000;
   var TASK_AI_MAX_INPUT_CHARS = 36000;
+  var TASK_EXTRA_FIELD_MAX_COUNT = 20;
+  var TASK_EXTRA_FIELD_VALUE_CHARS = 1000;
+  var TASK_EXTRA_FIELD_TOTAL_CHARS = 3000;
+  var TASK_AI_COLUMN_PREVIEW_ROWS = 26;
+  var TASK_AI_COLUMN_PREVIEW_COLUMNS = 50;
+  var TASK_AI_COLUMN_PREVIEW_CHARS = 28000;
+  var TASK_AI_COLUMN_CELL_CHARS = 90;
+  var TASK_AI_COLUMN_FIELD_ALIASES = {
+    id: 'id', taskid: 'id', key: 'id', issuekey: 'id', ticket: 'id', ticketid: 'id', ref: 'id', reference: 'id', code: 'id', number: 'id', itemid: 'id',
+    name: 'name', title: 'name', task: 'name', taskname: 'name', summary: 'name', subject: 'name', workitem: 'name', activity: 'name', activitytitle: 'name', deliverable: 'name',
+    status: 'status', state: 'status', stage: 'status', workflowstatus: 'status', progress: 'status', completionstatus: 'status',
+    description: 'description', detail: 'description', details: 'description', notes: 'description', note: 'description', body: 'description', comment: 'description', comments: 'description', workdetails: 'description', longnote: 'description',
+    assignees: 'assignees', assignee: 'assignees', assignedto: 'assignees', owner: 'assignees', owners: 'assignees', developer: 'assignees', developers: 'assignees', resources: 'assignees', member: 'assignees', members: 'assignees', user: 'assignees', users: 'assignees', leadperson: 'assignees',
+    created: 'created', createdat: 'created', createdon: 'created', date: 'created', taskdate: 'created', datacreated: 'created', datecreated: 'created', createddate: 'created', creationdate: 'created', start: 'created', starton: 'created', startdate: 'created', started: 'created', startedon: 'created', starteddate: 'created', opened: 'created', openedat: 'created', openedon: 'created', openeddate: 'created', opendate: 'created', dateopened: 'created', begin: 'created', begindate: 'created', introduceddate: 'created', reporteddate: 'created',
+    done: 'done', datedone: 'done', completed: 'done', completedon: 'done', completedat: 'done', datecompleted: 'done', completeddate: 'done', completiondate: 'done', finished: 'done', finishedon: 'done', finishedat: 'done', finisheddate: 'done', datefinished: 'done', finishdate: 'done', closed: 'done', closedon: 'done', closedat: 'done', closeddate: 'done', dateclosed: 'done', closeon: 'done', end: 'done', endon: 'done', endedon: 'done', enddate: 'done', resolutiondate: 'done', resolveddate: 'done', resolvedon: 'done', due: 'done', duedate: 'done',
+    timespent: 'timeSpent', time: 'timeSpent', hours: 'timeSpent', hourslogged: 'timeSpent', duration: 'timeSpent', effort: 'timeSpent', trackedtime: 'timeSpent', timetracked: 'timeSpent', timeestimate: 'timeSpent',
+    sprint: 'sprint', sprintname: 'sprint', group: 'sprint', list: 'sprint', listname: 'sprint', epic: 'sprint', iteration: 'sprint', cycle: 'sprint', cyclelabel: 'sprint', milestone: 'sprint', project: 'sprint', phase: 'sprint', release: 'sprint', category: 'sprint', component: 'sprint', board: 'sprint',
+    priority: 'priority', urgency: 'priority', importance: 'priority',
+    tags: 'tags', tag: 'tags', labels: 'tags', label: 'tags',
+    parent: 'parent', parentid: 'parent', parenttask: 'parent', parentkey: 'parent'
+  };
 
   var TASK_FIELD_KEYS = {
     id: ['id', 'task id', 'taskid', 'key', 'issue key', 'issuekey', 'ticket', 'ticket id', 'ticketid', 'number', 'no', 'ref', 'reference', 'uid', 'code', 'item id', 'itemid'],
@@ -798,7 +902,108 @@
     return date.getUTCFullYear() + '-' + pad2(date.getUTCMonth() + 1) + '-' + pad2(date.getUTCDate());
   }
 
-  function dateFieldToIso(value) {
+  var DATE_MONTH_NAME_NUMBERS = {
+    jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3, apr: 4, april: 4, may: 5, jun: 6, june: 6,
+    jul: 7, july: 7, aug: 8, august: 8, sep: 9, sept: 9, september: 9, oct: 10, october: 10,
+    nov: 11, november: 11, dec: 12, december: 12,
+    ocak: 1, oca: 1, subat: 2, sub: 2, mart: 3, nisan: 4, nis: 4, mayis: 5, haziran: 6, haz: 6,
+    temmuz: 7, tem: 7, agustos: 8, agu: 8, eylul: 9, eyl: 9, ekim: 10, eki: 10, kasim: 11, kas: 11, aralik: 12, ara: 12
+  };
+
+  function normalizeMonthName(rawName) {
+    var key = String(rawName || '').toLowerCase().replace(/\./g, '').trim();
+    key = key
+      .replace(/\u0131/g, 'i')
+      .replace(/\u0130/g, 'i')
+      .replace(/\u015f/g, 's')
+      .replace(/\u011f/g, 'g')
+      .replace(/\u00fc/g, 'u')
+      .replace(/\u00f6/g, 'o')
+      .replace(/\u00e7/g, 'c');
+    if (key.normalize) key = key.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    return key;
+  }
+
+  function monthNumberFromName(rawName) {
+    var key = normalizeMonthName(rawName);
+    return DATE_MONTH_NAME_NUMBERS[key] || 0;
+  }
+
+  function normalizeShortYear(yearValue) {
+    var year = Number(yearValue);
+    if (!isFinite(year)) return 0;
+    if (year < 100) year += year < 70 ? 2000 : 1900;
+    return year;
+  }
+
+  function buildValidatedDateIso(yearValue, monthValue, dayValue) {
+    var year = normalizeShortYear(yearValue);
+    var month = Number(monthValue);
+    var day = Number(dayValue);
+    if (!year || !month || !day || month < 1 || month > 12 || day < 1 || day > 31) return '';
+    var iso = ('0000' + year).slice(-4) + '-' + pad2(month) + '-' + pad2(day);
+    return validIsoDate(iso) ? iso : '';
+  }
+
+  function resolveDayMonthDateIso(firstValue, secondValue, yearValue, preferredDateOrder) {
+    var first = Number(firstValue);
+    var second = Number(secondValue);
+    var year = normalizeShortYear(yearValue);
+    var dayFirstIso = buildValidatedDateIso(year, second, first);
+    var monthFirstIso = buildValidatedDateIso(year, first, second);
+    if (!dayFirstIso && !monthFirstIso) return '';
+    if (!monthFirstIso) return dayFirstIso;
+    if (!dayFirstIso) return monthFirstIso;
+    if (preferredDateOrder === 'dmy') return dayFirstIso;
+    if (preferredDateOrder === 'mdy') return monthFirstIso;
+    var period = claimPeriodInfo();
+    if (period.configured) {
+      var dayFirstInside = dayFirstIso >= period.start && dayFirstIso <= period.end;
+      var monthFirstInside = monthFirstIso >= period.start && monthFirstIso <= period.end;
+      if (dayFirstInside && !monthFirstInside) return dayFirstIso;
+      if (monthFirstInside && !dayFirstInside) return monthFirstIso;
+    }
+    return monthFirstIso;
+  }
+
+  function inferDateOrderFromColumnValues(rawValues) {
+    var dayFirstSignals = 0;
+    var monthFirstSignals = 0;
+    var ambiguousDates = [];
+    (rawValues || []).slice(0, 400).forEach(function (value) {
+      if (value === null || value === undefined || value === '') return;
+      if (typeof value === 'number') return;
+      var text = String(value).trim();
+      var numericMatch = text.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:[T\s].*)?$/);
+      if (!numericMatch) return;
+      var first = Number(numericMatch[1]);
+      var second = Number(numericMatch[2]);
+      var year = normalizeShortYear(numericMatch[3]);
+      var dayFirstIso = buildValidatedDateIso(year, second, first);
+      var monthFirstIso = buildValidatedDateIso(year, first, second);
+      if (dayFirstIso && !monthFirstIso) dayFirstSignals += 1;
+      else if (monthFirstIso && !dayFirstIso) monthFirstSignals += 1;
+      else if (dayFirstIso && monthFirstIso) ambiguousDates.push({ dayFirstIso: dayFirstIso, monthFirstIso: monthFirstIso });
+    });
+    if (dayFirstSignals && !monthFirstSignals) return 'dmy';
+    if (monthFirstSignals && !dayFirstSignals) return 'mdy';
+    if (ambiguousDates.length) {
+      var period = claimPeriodInfo();
+      if (period.configured) {
+        var dayFirstInside = 0;
+        var monthFirstInside = 0;
+        ambiguousDates.forEach(function (pair) {
+          if (pair.dayFirstIso >= period.start && pair.dayFirstIso <= period.end) dayFirstInside += 1;
+          if (pair.monthFirstIso >= period.start && pair.monthFirstIso <= period.end) monthFirstInside += 1;
+        });
+        if (dayFirstInside > monthFirstInside) return 'dmy';
+        if (monthFirstInside > dayFirstInside) return 'mdy';
+      }
+    }
+    return '';
+  }
+
+  function dateFieldToIso(value, preferredDateOrder) {
     if (value === null || value === undefined || value === '') return '';
     if (typeof value === 'number' && isFinite(value)) {
       if (value >= 20000 && value <= 80000) {
@@ -810,30 +1015,42 @@
       if (!isNaN(epochDate.getTime())) return epochDate.getUTCFullYear() + '-' + pad2(epochDate.getUTCMonth() + 1) + '-' + pad2(epochDate.getUTCDate());
       return '';
     }
+    if (Object.prototype.toString.call(value) === '[object Date]') {
+      return isNaN(value.getTime()) ? '' : isoDateFromDate(value);
+    }
     if (typeof value === 'object') {
       var nestedValue = value.date || value.iso || value.timestamp || value.value || value.created_at || value.date_done || '';
-      return nestedValue ? dateFieldToIso(nestedValue) : '';
+      return nestedValue ? dateFieldToIso(nestedValue, preferredDateOrder) : '';
     }
-    var text = String(value).trim();
+    var text = String(value).trim().replace(/^["']|["']$/g, '');
     if (!text) return '';
-    if (/^\d{10,13}$/.test(text)) return dateFieldToIso(Number(text));
-    if (/^\d{4,5}$/.test(text)) {
-      var numericSerial = Number(text);
-      if (numericSerial >= 20000 && numericSerial <= 80000) return excelSerialToIso(numericSerial);
-      return '';
+    if (/^\d{10,13}$/.test(text)) return dateFieldToIso(Number(text), preferredDateOrder);
+    if (/^\d{4,5}(?:[.,]\d+)?$/.test(text)) {
+      var serialCandidate = Number(text.replace(',', '.'));
+      if (serialCandidate >= 20000 && serialCandidate <= 80000) return excelSerialToIso(serialCandidate);
     }
-    var isoMatch = text.match(/(\d{4})-(\d{2})-(\d{2})/);
-    if (isoMatch) return validIsoDate(isoMatch[0]) ? isoMatch[0] : '';
-    var slashMatch = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-    if (slashMatch) {
-      var month = Number(slashMatch[1]);
-      var day = Number(slashMatch[2]);
-      var year = Number(slashMatch[3]);
-      if (year < 100) year += year < 70 ? 2000 : 1900;
-      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-        var slashIso = year + '-' + pad2(month) + '-' + pad2(day);
-        if (validIsoDate(slashIso)) return slashIso;
-      }
+    var compactIsoMatch = text.match(/^(\d{4})(\d{2})(\d{2})$/);
+    if (compactIsoMatch) return buildValidatedDateIso(compactIsoMatch[1], compactIsoMatch[2], compactIsoMatch[3]);
+    var yearFirstMatch = text.match(/^(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})(?:[T\s].*)?$/);
+    if (yearFirstMatch) return buildValidatedDateIso(yearFirstMatch[1], yearFirstMatch[2], yearFirstMatch[3]);
+    var embeddedIsoMatch = text.match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (embeddedIsoMatch && validIsoDate(embeddedIsoMatch[0])) return embeddedIsoMatch[0];
+    var dayMonthFirstMatch = text.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})(?:[T\s].*)?$/);
+    if (dayMonthFirstMatch) return resolveDayMonthDateIso(dayMonthFirstMatch[1], dayMonthFirstMatch[2], dayMonthFirstMatch[3], preferredDateOrder);
+    var monthDayNameMatch = text.match(/^([A-Za-z\u00C0-\u024F]+)\.?[\s./\-]+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+|[./\-]+)(\d{2,4})(?:\s+.*)?$/);
+    if (monthDayNameMatch) {
+      var monthDayNameMonth = monthNumberFromName(monthDayNameMatch[1]);
+      if (monthDayNameMonth) return buildValidatedDateIso(monthDayNameMatch[3], monthDayNameMonth, monthDayNameMatch[2]);
+    }
+    var dayMonthNameMatch = text.match(/^(\d{1,2})(?:st|nd|rd|th)?[\s.\/\-]+([A-Za-z\u00C0-\u024F]+)\.?[\s,\/\-]+(\d{2,4})(?:\s+.*)?$/);
+    if (dayMonthNameMatch) {
+      var dayNameMonth = monthNumberFromName(dayMonthNameMatch[2]);
+      if (dayNameMonth) return buildValidatedDateIso(dayMonthNameMatch[3], dayNameMonth, dayMonthNameMatch[1]);
+    }
+    var yearMonthNameMatch = text.match(/^(\d{4})[\/.\-\s]+([A-Za-z\u00C0-\u024F]+)\.?[\/.\-\s]+(\d{1,2})(?:\s+.*)?$/);
+    if (yearMonthNameMatch) {
+      var yearNameMonth = monthNumberFromName(yearMonthNameMatch[2]);
+      if (yearNameMonth) return buildValidatedDateIso(yearMonthNameMatch[1], yearNameMonth, yearMonthNameMatch[3]);
     }
     if (text.length > 5) {
       var parsedDate = new Date(text);
@@ -904,7 +1121,7 @@
     var source = mergedTaskSource(raw);
     var keyMap = lowerKeyMap(source);
     var nameValue = scalarText(valueByKeys(source, keyMap, TASK_FIELD_KEYS.name));
-    var descriptionValue = scalarText(valueByKeys(source, keyMap, TASK_FIELD_KEYS.description));
+    var descriptionValue = cleanTaskDescription(scalarText(valueByKeys(source, keyMap, TASK_FIELD_KEYS.description)));
     if (!nameValue && descriptionValue) nameValue = truncate(descriptionValue.split('\n')[0].trim(), 120);
     if (!nameValue) return null;
     var idValue = scalarText(valueByKeys(source, keyMap, TASK_FIELD_KEYS.id));
@@ -1055,7 +1272,8 @@
           tags: draft.tags,
           timeSpent: draft.timeSpent,
           sprint: draft.sprint || 'Tasks',
-          parent: parentId || draft.parent || ''
+          parent: parentId || draft.parent || '',
+          extraFields: draft.extraFields
         });
         if (!normalized.id || !normalized.name) return;
         if (seenIds[normalized.id]) return;
@@ -1134,8 +1352,66 @@
     return lookup;
   }
 
+  function countDelimitedCellsInLine(lineText, delimiter) {
+    var inQuotes = false;
+    var fieldHasContent = false;
+    var cellCount = 1;
+    for (var charIndex = 0; charIndex < lineText.length; charIndex += 1) {
+      var lineCharacter = lineText.charAt(charIndex);
+      if (inQuotes) {
+        if (lineCharacter === '"') {
+          if (lineText.charAt(charIndex + 1) === '"') { charIndex += 1; fieldHasContent = true; }
+          else inQuotes = false;
+        } else {
+          fieldHasContent = true;
+        }
+      } else if (lineCharacter === '"' && !fieldHasContent) {
+        inQuotes = true;
+      } else if (lineCharacter === delimiter) {
+        cellCount += 1;
+        fieldHasContent = false;
+      } else {
+        fieldHasContent = true;
+      }
+    }
+    return cellCount;
+  }
+
   function detectTableDelimiter(text) {
-    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').slice(0, 12);
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n').filter(function (line) {
+      return line.trim() !== '';
+    }).slice(0, 12);
+    if (!lines.length) return '\t';
+    var candidates = ['\t', ',', ';'];
+    var bestCandidate = null;
+    candidates.forEach(function (delimiter) {
+      var cellCounts = lines.map(function (line) { return countDelimitedCellsInLine(line, delimiter); });
+      var countFrequency = {};
+      cellCounts.forEach(function (cellCount) { countFrequency[cellCount] = (countFrequency[cellCount] || 0) + 1; });
+      var dominantCellCount = 0;
+      var dominantLineCount = 0;
+      Object.keys(countFrequency).forEach(function (cellCountKey) {
+        var lineCount = countFrequency[cellCountKey];
+        if (lineCount > dominantLineCount) {
+          dominantLineCount = lineCount;
+          dominantCellCount = Number(cellCountKey);
+        }
+      });
+      var candidate = {
+        delimiter: delimiter,
+        dominantCellCount: dominantCellCount,
+        dominantLineCount: dominantLineCount,
+        headerMatches: cellCounts[0] === dominantCellCount,
+        consistent: dominantCellCount >= 2 && dominantLineCount >= Math.max(2, Math.ceil(lines.length * 0.7))
+      };
+      if (!bestCandidate ||
+          (candidate.consistent && !bestCandidate.consistent) ||
+          (candidate.consistent === bestCandidate.consistent && candidate.headerMatches && !bestCandidate.headerMatches) ||
+          (candidate.consistent === bestCandidate.consistent && candidate.headerMatches === bestCandidate.headerMatches && candidate.dominantLineCount > bestCandidate.dominantLineCount)) {
+        bestCandidate = candidate;
+      }
+    });
+    if (bestCandidate && bestCandidate.consistent) return bestCandidate.delimiter;
     var tabs = 0;
     var commas = 0;
     var semicolons = 0;
@@ -1227,6 +1503,17 @@
     var headerNameKey = normalizeColumnKey(rows[bestHeaderIndex][columns.name]);
     var drafts = [];
     var truncated = false;
+    var createdRawValues = [];
+    var doneRawValues = [];
+    if (columns.created !== undefined || columns.done !== undefined) {
+      for (var dateScanIndex = bestHeaderIndex + 1; dateScanIndex < rows.length; dateScanIndex += 1) {
+        var dateScanRow = rows[dateScanIndex] || [];
+        if (columns.created !== undefined) createdRawValues.push(dateScanRow[columns.created]);
+        if (columns.done !== undefined) doneRawValues.push(dateScanRow[columns.done]);
+      }
+    }
+    var createdDateOrder = inferDateOrderFromColumnValues(createdRawValues);
+    var doneDateOrder = inferDateOrderFromColumnValues(doneRawValues);
     for (var dataIndex = bestHeaderIndex + 1; dataIndex < rows.length; dataIndex += 1) {
       if (drafts.length >= TASK_IMPORT_MAX_ROWS) { truncated = true; break; }
       var row = rows[dataIndex] || [];
@@ -1240,15 +1527,16 @@
         id: scalarText(values.id).replace(/^#\s*/, ''),
         name: name.replace(/\s+/g, ' ').trim(),
         status: scalarText(values.status),
-        description: scalarText(values.description).slice(0, 4000),
+        description: cleanTaskDescription(scalarText(values.description)).slice(0, 4000),
         assignees: assigneeNamesFromValue(values.assignees),
-        created: dateFieldToIso(values.created),
-        done: dateFieldToIso(values.done),
+        created: dateFieldToIso(values.created, createdDateOrder),
+        done: dateFieldToIso(values.done, doneDateOrder),
         priority: scalarText(values.priority),
         tags: tagValuesFromValue(values.tags),
         timeSpent: timeSpentValueToText(values.timeSpent),
         sprint: scalarText(values.sprint) || fallbackSprint || 'Tasks',
         parent: scalarText(values.parent),
+        extraFields: collectUnmappedTaskRowFields(row, rows[bestHeaderIndex], columns),
         subtasks: []
       });
     }
@@ -1431,6 +1719,321 @@
     return best;
   }
 
+  function taskTableFilledCellCount(row) {
+    var filledCount = 0;
+    (row || []).forEach(function (cell) {
+      if (String(cell == null ? '' : cell).trim() !== '') filledCount += 1;
+    });
+    return filledCount;
+  }
+
+  function likelyDelimitedTaskTableRows(rows) {
+    if (!rows || rows.length < 2) return null;
+    var sampleRows = rows.slice(0, 12);
+    var countFrequency = {};
+    var multiColumnRowCount = 0;
+    sampleRows.forEach(function (row) {
+      var filledCells = taskTableFilledCellCount(row);
+      if (filledCells < 2) return;
+      multiColumnRowCount += 1;
+      countFrequency[filledCells] = (countFrequency[filledCells] || 0) + 1;
+    });
+    if (multiColumnRowCount < 2) return null;
+    var dominantCount = 0;
+    Object.keys(countFrequency).forEach(function (countKey) {
+      if (countFrequency[countKey] > dominantCount) dominantCount = countFrequency[countKey];
+    });
+    if (dominantCount < 2 || dominantCount / multiColumnRowCount < 0.7) return null;
+    return rows;
+  }
+
+  function normalizeAiTaskFieldName(rawFieldName) {
+    var fieldKey = String(rawFieldName || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+    return TASK_AI_COLUMN_FIELD_ALIASES[fieldKey] || '';
+  }
+
+  function taskSheetPreviewText(sheet, sheetIndex, remainingChars) {
+    var rows = sheet && Array.isArray(sheet.rows) ? sheet.rows : [];
+    var maximumColumns = 0;
+    rows.forEach(function (row) {
+      if (Array.isArray(row) && row.length > maximumColumns) maximumColumns = row.length;
+    });
+    maximumColumns = Math.min(maximumColumns, TASK_AI_COLUMN_PREVIEW_COLUMNS);
+    var sheetName = String(sheet && sheet.name ? sheet.name : ('Sheet ' + (sheetIndex + 1)));
+    var lines = ['SHEET ' + (sheetIndex + 1) + ': "' + sheetName + '" (rows ' + rows.length + ', columns ' + maximumColumns + ')'];
+    var usedChars = lines[0].length;
+    var rowLimit = Math.min(rows.length, TASK_AI_COLUMN_PREVIEW_ROWS);
+    for (var rowIndex = 0; rowIndex < rowLimit; rowIndex += 1) {
+      var row = Array.isArray(rows[rowIndex]) ? rows[rowIndex] : [];
+      var cellParts = [];
+      for (var columnIndex = 0; columnIndex < maximumColumns; columnIndex += 1) {
+        var rawCell = String(row[columnIndex] == null ? '' : row[columnIndex]).replace(/\s+/g, ' ').trim();
+        cellParts.push('[' + (columnIndex + 1) + '] ' + (rawCell ? truncate(rawCell, TASK_AI_COLUMN_CELL_CHARS) : '""'));
+      }
+      var line = 'Row ' + (rowIndex + 1) + ': ' + cellParts.join(' | ');
+      if (line.length > 1400) line = line.slice(0, 1400) + '...';
+      if (usedChars + line.length + 1 > remainingChars) {
+        lines.push('... (preview truncated)');
+        break;
+      }
+      lines.push(line);
+      usedChars += line.length + 1;
+    }
+    if (rows.length > rowLimit && usedChars + 40 <= remainingChars) {
+      lines.push('... (' + (rows.length - rowLimit) + ' more rows not shown)');
+    }
+    return { text: lines.join('\n'), usedChars: usedChars + lines.length };
+  }
+
+  function buildTaskColumnMappingPrompt(sheets, sourceName, formatLabel) {
+    var previewBlocks = [];
+    var usedChars = 0;
+    (sheets || []).slice(0, 8).forEach(function (sheet, sheetIndex) {
+      if (usedChars >= TASK_AI_COLUMN_PREVIEW_CHARS) return;
+      var preview = taskSheetPreviewText(sheet, sheetIndex, TASK_AI_COLUMN_PREVIEW_CHARS - usedChars);
+      previewBlocks.push(preview.text);
+      usedChars += preview.usedChars + 2;
+    });
+    var previewText = previewBlocks.join('\n\n') || '(no sheet rows)';
+    return [
+      'You are a spreadsheet column analyst for an SR&ED claim preparation tool.',
+      'The uploaded ' + (formatLabel || 'file') + ' (' + (sourceName || 'upload') + ') lists project work, but its column headers do not match the tool aliases.',
+      'Identify the task table or tables and explain which column holds each task field. Do not extract the task rows; return only the column mapping.',
+      'Return ONLY a JSON object with this exact shape: {"tables":[{"sheet":"Sheet name","headerRow":2,"columns":{"id":1,"name":2,"status":3,"description":4,"assignees":5,"created":6,"done":7,"timeSpent":8,"sprint":9,"priority":10,"tags":11,"parent":12}}]}',
+      '',
+      'RULES:',
+      '- sheet is the exact sheet name or 1-based sheet number.',
+      '- headerRow is the 1-based row number that contains the column headers.',
+      '- Column numbers are 1-based (column A = 1, column B = 2). Use null when a field has no column.',
+      '- name is required: map it to the column that holds the task or work-item title, not the longer description.',
+      '- description is the longer detail column. status, assignees, created, done, timeSpent, sprint, id, priority, tags and parent map the matching columns.',
+      '- created is the start, opened or created date column; done is the completed, finished, closed or end date column. Dates may be Excel serial numbers or text dates in day/month/year, month/day/year, ISO or month-name formats; return only the column mapping.',
+      '- Include one table per sheet that lists real tasks. Ignore cover, instructions, summary or metrics sheets.',
+      '- Never invent a sheet or column that is not visible in the preview below.',
+      '- When metadata rows appear above the table, set headerRow to the row with the real column labels.',
+      '',
+      'SHEET PREVIEWS (each cell shows [column number] value):',
+      previewText
+    ].join('\n');
+  }
+
+  function requestTaskColumnMapping(sheets, sourceName, formatLabel) {
+    return new Promise(function (resolve, reject) {
+      if (!aiAvailable()) { reject(new Error('AI is not enabled for this field (allowAi).')); return; }
+      var prompt = buildTaskColumnMappingPrompt(sheets, sourceName, formatLabel);
+      tool.requestAI(prompt, '', function (error, response) {
+        if (error && !response) {
+          if (/allow|not enabled|permission|not configured/i.test(String(error))) ui.aiBlocked = true;
+          reject(new Error(String(error)));
+          return;
+        }
+        var parsed = parseAiJsonTolerant(response);
+        var mappings = normalizeAiTaskTableMappings(parsed, sheets);
+        if (!mappings.length) { reject(new Error('The AI response had no usable column mapping.')); return; }
+        resolve(mappings);
+      });
+    });
+  }
+
+  function resolveTaskAiMappingSheet(sheetReference, sheets) {
+    var sheetList = sheets || [];
+    if (typeof sheetReference === 'number' && isFinite(sheetReference)) {
+      var oneBasedIndex = Math.floor(sheetReference);
+      return oneBasedIndex >= 1 && oneBasedIndex <= sheetList.length ? sheetList[oneBasedIndex - 1] : null;
+    }
+    var sheetText = String(sheetReference == null ? '' : sheetReference).trim().replace(/^['"]|['"]$/g, '');
+    if (!sheetText) return sheetList.length === 1 ? sheetList[0] : null;
+    if (/^\d+$/.test(sheetText)) {
+      var numericIndex = parseInt(sheetText, 10);
+      return numericIndex >= 1 && numericIndex <= sheetList.length ? sheetList[numericIndex - 1] : null;
+    }
+    var lowerTarget = sheetText.toLowerCase();
+    for (var exactIndex = 0; exactIndex < sheetList.length; exactIndex += 1) {
+      if (String(sheetList[exactIndex] && sheetList[exactIndex].name || '').trim().toLowerCase() === lowerTarget) return sheetList[exactIndex];
+    }
+    for (var partialIndex = 0; partialIndex < sheetList.length; partialIndex += 1) {
+      var candidateName = String(sheetList[partialIndex] && sheetList[partialIndex].name || '').trim().toLowerCase();
+      if (candidateName && (candidateName.indexOf(lowerTarget) !== -1 || lowerTarget.indexOf(candidateName) !== -1)) return sheetList[partialIndex];
+    }
+    return null;
+  }
+
+  function taskAiMappingPositiveInteger(value) {
+    if (typeof value === 'number' && isFinite(value) && Math.floor(value) >= 1) return Math.floor(value);
+    var valueMatch = String(value == null ? '' : value).match(/\d+/);
+    if (!valueMatch) return 0;
+    var parsedValue = parseInt(valueMatch[0], 10);
+    return parsedValue >= 1 ? parsedValue : 0;
+  }
+
+  function taskColumnIndexFromAiValue(value, headerRowValues) {
+    if (typeof value === 'number' && isFinite(value)) {
+      var numericColumn = Math.floor(value);
+      return numericColumn >= 1 && numericColumn <= 200 ? numericColumn - 1 : -1;
+    }
+    var text = String(value == null ? '' : value).trim();
+    if (!text) return -1;
+    var columnNumberMatch = text.match(/^(?:column\s*)?(\d+)$/i);
+    if (columnNumberMatch) {
+      var parsedColumn = parseInt(columnNumberMatch[1], 10);
+      return parsedColumn >= 1 && parsedColumn <= 200 ? parsedColumn - 1 : -1;
+    }
+    if (/^[A-Za-z]{1,2}$/.test(text)) {
+      var letterColumn = columnIndexFromCellReference(text.toUpperCase() + '1');
+      return letterColumn >= 0 && letterColumn <= 200 ? letterColumn : -1;
+    }
+    var normalizedTarget = normalizeColumnKey(text);
+    for (var headerIndex = 0; headerIndex < (headerRowValues || []).length; headerIndex += 1) {
+      if (normalizeColumnKey(headerRowValues[headerIndex]) === normalizedTarget) return headerIndex;
+    }
+    return -1;
+  }
+
+  function normalizeAiTaskTableMapping(rawMapping, sheets) {
+    if (!rawMapping || typeof rawMapping !== 'object') return null;
+    var sheet = resolveTaskAiMappingSheet(rawMapping.sheet != null ? rawMapping.sheet : rawMapping.sheetName, sheets);
+    if (!sheet || !Array.isArray(sheet.rows)) return null;
+    var headerRowNumber = taskAiMappingPositiveInteger(rawMapping.headerRow != null ? rawMapping.headerRow : rawMapping.header_row);
+    if (!headerRowNumber || headerRowNumber > sheet.rows.length) return null;
+    var headerRowIndex = headerRowNumber - 1;
+    var headerRowValues = sheet.rows[headerRowIndex] || [];
+    if (taskTableFilledCellCount(headerRowValues) < 2) return null;
+    var rawColumns = rawMapping.columns && typeof rawMapping.columns === 'object' ? rawMapping.columns : rawMapping;
+    var columns = {};
+    Object.keys(rawColumns).forEach(function (rawFieldName) {
+      if (rawFieldName === 'sheet' || rawFieldName === 'sheetName' || rawFieldName === 'headerRow' || rawFieldName === 'header_row') return;
+      var canonicalField = normalizeAiTaskFieldName(rawFieldName);
+      if (!canonicalField || columns[canonicalField] !== undefined) return;
+      var columnIndex = taskColumnIndexFromAiValue(rawColumns[rawFieldName], headerRowValues);
+      if (columnIndex >= 0 && columnIndex <= 200) columns[canonicalField] = columnIndex;
+    });
+    if (columns.name === undefined) return null;
+    return {
+      sheet: sheet,
+      sheetName: String(sheet.name || ''),
+      headerRowIndex: headerRowIndex,
+      columns: columns
+    };
+  }
+
+  function normalizeAiTaskTableMappings(parsed, sheets) {
+    if (!parsed || typeof parsed !== 'object') return [];
+    var rawTables = [];
+    if (Array.isArray(parsed)) rawTables = parsed;
+    else if (Array.isArray(parsed.tables)) rawTables = parsed.tables;
+    else if (parsed.tables && typeof parsed.tables === 'object') rawTables = [parsed.tables];
+    else if (parsed.columns || parsed.sheet || parsed.sheetName) rawTables = [parsed];
+    var mappings = [];
+    var seenMappings = {};
+    rawTables.forEach(function (rawTable) {
+      var mapping = normalizeAiTaskTableMapping(rawTable, sheets);
+      if (!mapping) return;
+      var mappingKey = mapping.sheetName + '|' + mapping.headerRowIndex + '|' + signatureOf(mapping.columns);
+      if (seenMappings[mappingKey]) return;
+      seenMappings[mappingKey] = true;
+      mappings.push(mapping);
+    });
+    return mappings;
+  }
+
+  function collectUnmappedTaskRowFields(row, headerRowValues, mappedColumns) {
+    var mappedIndexes = {};
+    Object.keys(mappedColumns || {}).forEach(function (fieldName) {
+      var mappedIndex = mappedColumns[fieldName];
+      if (typeof mappedIndex === 'number' && mappedIndex >= 0) mappedIndexes[mappedIndex] = true;
+    });
+    var rowCells = row || [];
+    var headerCells = headerRowValues || [];
+    var columnCount = Math.max(headerCells.length, rowCells.length);
+    var extraFields = [];
+    for (var columnIndex = 0; columnIndex < columnCount && extraFields.length < TASK_EXTRA_FIELD_MAX_COUNT; columnIndex += 1) {
+      if (mappedIndexes[columnIndex]) continue;
+      var value = scalarText(rowCells[columnIndex]);
+      if (!value) continue;
+      var label = scalarText(headerCells[columnIndex]) || ('Column ' + (columnIndex + 1));
+      extraFields.push({ label: truncate(label, 120), value: truncate(value, TASK_EXTRA_FIELD_VALUE_CHARS) });
+    }
+    return normalizeTaskExtraFields(extraFields);
+  }
+
+  function draftsFromAiMappedTable(mapping) {
+    var rows = mapping.sheet && Array.isArray(mapping.sheet.rows) ? mapping.sheet.rows : [];
+    var columns = mapping.columns || {};
+    var headerRowValues = rows[mapping.headerRowIndex] || [];
+    var headerNameKey = columns.name !== undefined ? normalizeColumnKey(headerRowValues[columns.name]) : '';
+    var drafts = [];
+    var truncated = false;
+    var createdRawValues = [];
+    var doneRawValues = [];
+    for (var dateScanIndex = mapping.headerRowIndex + 1; dateScanIndex < rows.length; dateScanIndex += 1) {
+      var dateScanRow = rows[dateScanIndex] || [];
+      if (columns.created !== undefined) createdRawValues.push(dateScanRow[columns.created]);
+      if (columns.done !== undefined) doneRawValues.push(dateScanRow[columns.done]);
+    }
+    var createdDateOrder = inferDateOrderFromColumnValues(createdRawValues);
+    var doneDateOrder = inferDateOrderFromColumnValues(doneRawValues);
+    for (var rowIndex = mapping.headerRowIndex + 1; rowIndex < rows.length; rowIndex += 1) {
+      if (drafts.length >= TASK_IMPORT_MAX_ROWS) { truncated = true; break; }
+      var row = rows[rowIndex] || [];
+      var values = {};
+      Object.keys(columns).forEach(function (fieldName) { values[fieldName] = row[columns[fieldName]]; });
+      var name = scalarText(values.name);
+      var description = cleanTaskDescription(scalarText(values.description));
+      if (!name && description) name = truncate(description.split(/\r?\n/)[0].trim(), 120);
+      if (!name) continue;
+      if (headerNameKey && normalizeColumnKey(name) === headerNameKey) continue;
+      if (/^(total|totals|grand total|subtotal|sum|average|avg)\b/i.test(name)) continue;
+      drafts.push({
+        id: scalarText(values.id).replace(/^#\s*/, ''),
+        name: name.replace(/\s+/g, ' ').trim(),
+        status: scalarText(values.status),
+        description: description.slice(0, 4000),
+        assignees: assigneeNamesFromValue(values.assignees),
+        created: dateFieldToIso(values.created, createdDateOrder),
+        done: dateFieldToIso(values.done, doneDateOrder),
+        priority: scalarText(values.priority),
+        tags: tagValuesFromValue(values.tags),
+        timeSpent: timeSpentValueToText(values.timeSpent),
+        sprint: scalarText(values.sprint) || mapping.sheetName || 'Tasks',
+        parent: scalarText(values.parent),
+        extraFields: collectUnmappedTaskRowFields(row, headerRowValues, columns),
+        subtasks: []
+      });
+    }
+    return { drafts: drafts, truncated: truncated, sheetName: String(mapping.sheetName || '') };
+  }
+
+  function extractTaskListFromAiMappedTables(mappings) {
+    var drafts = [];
+    var truncated = false;
+    var sheetNames = [];
+    (mappings || []).forEach(function (mapping) {
+      var mappedTable = draftsFromAiMappedTable(mapping);
+      if (!mappedTable.drafts.length) return;
+      if (mappedTable.truncated || drafts.length + mappedTable.drafts.length > TASK_IMPORT_MAX_ROWS) truncated = true;
+      var remainingRoom = Math.max(0, TASK_IMPORT_MAX_ROWS - drafts.length);
+      mappedTable.drafts.slice(0, remainingRoom).forEach(function (draft) { drafts.push(draft); });
+      if (mappedTable.sheetName && sheetNames.indexOf(mappedTable.sheetName) === -1) sheetNames.push(mappedTable.sheetName);
+    });
+    if (!drafts.length) return null;
+    var finalized = finalizeImportedDrafts(drafts, {});
+    if (!finalized) return null;
+    return {
+      parsed: finalized.parsed,
+      generatedIdCount: finalized.generatedIdCount,
+      truncated: truncated,
+      sheetName: sheetNames.join(', ')
+    };
+  }
+
+  function extractTasksWithAiColumnMapping(sheets, sourceName, formatLabel) {
+    return requestTaskColumnMapping(sheets, sourceName, formatLabel).then(function (mappings) {
+      var mappedResult = extractTaskListFromAiMappedTables(mappings);
+      if (!mappedResult) throw new Error('The AI column mapping did not match any task rows.');
+      return mappedResult;
+    });
+  }
+
   /* ── Task import with AI for arbitrary document layouts ── */
 
   function buildTaskAiPrompt(documentText, fileName, formatLabel) {
@@ -1497,7 +2100,7 @@
   }
 
   function taskImportFormatHint() {
-    return 'Supported inputs: ClickUp sprint JSON or any JSON array of task objects; an Excel/CSV sheet with a Task, Title or Summary column plus optional ID, Status, Assignee, Created, Done, Time spent and Sprint. Enable AI on this field (allowAi) to extract tasks from other layouts.';
+    return 'Supported inputs: ClickUp sprint JSON or any JSON array of task objects; an Excel/CSV sheet with a Task, Title or Summary column plus optional ID, Status, Assignee, Created, Done, Time spent and Sprint. Enable AI on this field (allowAi) to match unknown spreadsheet columns and read the rows, or extract tasks from other layouts.';
   }
 
   function taskImportSummary(parsed, info) {
@@ -1506,6 +2109,7 @@
     if (details.method === 'standard-json') parts.push('standard task export');
     else if (details.method === 'generic-json') parts.push('mapped from the JSON structure');
     else if (details.method === 'table') parts.push('mapped from ' + (details.formatLabel || 'the sheet') + (details.sheetName ? ' sheet "' + details.sheetName + '"' : '') + ' column headers');
+    else if (details.method === 'ai-columns') parts.push('AI matched the task columns' + (details.sheetName ? ' in sheet "' + details.sheetName + '"' : '') + ' and read the rows');
     else if (details.method === 'ai') parts.push('AI extracted from ' + (details.formatLabel || 'the document') + (details.sheetName ? ' sheet "' + details.sheetName + '"' : ''));
     if (details.generatedIdCount) parts.push(formatNumber(details.generatedIdCount) + ' task ID(s) assigned because the file had none');
     if (details.truncated) parts.push('only the first ' + formatNumber(parsed.tasks.length) + ' rows were loaded');
@@ -1564,7 +2168,7 @@
       });
       return;
     }
-    if (aiAvailable() && text.length >= 8) {
+    function runGenericDocumentAi(mappingError) {
       extractTasksWithAi(text, sourceName, formatLabel).then(function (aiResult) {
         if (!aiResult || !aiResult.parsed.tasks.length) {
           callback('No tasks were recognised. ' + taskImportFormatHint());
@@ -1577,8 +2181,28 @@
           generatedIdCount: aiResult.generatedIdCount
         });
       }, function (aiError) {
-        callback('AI could not read the document: ' + (aiError && aiError.message ? aiError.message : 'unknown error') + '. ' + taskImportFormatHint());
+        var mappingNote = mappingError ? ' (AI column mapping: ' + (mappingError.message || 'no mapping') + ')' : '';
+        callback('AI could not read the document: ' + (aiError && aiError.message ? aiError.message : 'unknown error') + mappingNote + '. ' + taskImportFormatHint());
       });
+    }
+    if (aiAvailable() && text.length >= 8) {
+      var tableRows = likelyDelimitedTaskTableRows(parseDelimitedText(text));
+      if (tableRows) {
+        extractTasksWithAiColumnMapping([{ name: sourceName, rows: tableRows }], sourceName, formatLabel).then(function (mappedResult) {
+          callback(null, mappedResult.parsed, {
+            method: 'ai-columns',
+            sourceName: sourceName,
+            formatLabel: formatLabel,
+            generatedIdCount: mappedResult.generatedIdCount,
+            truncated: mappedResult.truncated,
+            sheetName: ''
+          });
+        }, function (mappingError) {
+          runGenericDocumentAi(mappingError);
+        });
+        return;
+      }
+      runGenericDocumentAi(null);
       return;
     }
     callback('No tasks were recognised. ' + taskImportFormatHint());
@@ -1657,7 +2281,12 @@
       return;
     }
     var workbookText = workbookSheetsToText(sheets);
-    if (aiAvailable() && workbookText.trim()) {
+    function extractWorkbookWithDocumentAi(mappingError) {
+      if (!aiAvailable() || !workbookText.trim()) {
+        var mappingNote = mappingError ? (mappingError.message || 'no usable mapping') : 'no readable rows';
+        done('AI could not map the workbook columns: ' + mappingNote + '. ' + taskImportFormatHint());
+        return;
+      }
       extractTasksWithAi(workbookText, fileName, formatLabel + ' workbook').then(function (aiResult) {
         done(null, aiResult.parsed, {
           method: 'ai',
@@ -1666,7 +2295,22 @@
           generatedIdCount: aiResult.generatedIdCount
         });
       }, function (aiError) {
-        done('No task table was recognised and AI could not read the workbook: ' + (aiError && aiError.message ? aiError.message : 'unknown error') + '. ' + taskImportFormatHint());
+        var mappingNote = mappingError ? ' (AI column mapping: ' + (mappingError.message || 'no mapping') + ')' : '';
+        done('AI could not map the workbook columns or read the rows: ' + (aiError && aiError.message ? aiError.message : 'unknown error') + mappingNote + '. ' + taskImportFormatHint());
+      });
+    }
+    if (aiAvailable() && (sheets || []).length) {
+      extractTasksWithAiColumnMapping(sheets, fileName, formatLabel + ' workbook').then(function (mappedResult) {
+        done(null, mappedResult.parsed, {
+          method: 'ai-columns',
+          sourceName: fileName,
+          formatLabel: formatLabel,
+          generatedIdCount: mappedResult.generatedIdCount,
+          truncated: mappedResult.truncated,
+          sheetName: mappedResult.sheetName
+        });
+      }, function (mappingError) {
+        extractWorkbookWithDocumentAi(mappingError);
       });
       return;
     }
@@ -2088,7 +2732,8 @@
   }
 
   function taskSearchText(task) {
-    return [task.name, task.description, (task.tags || []).join(' '), task.sprint, task.status].join(' ').toLowerCase();
+    var extraText = (task.extraFields || []).map(function (field) { return field.label + ' ' + field.value; }).join(' ');
+    return [task.name, task.description, (task.tags || []).join(' '), task.sprint, task.status, extraText].join(' ').toLowerCase();
   }
 
   function suggestedThemeScore(matchedTasks) {
@@ -2627,7 +3272,11 @@
         var reviewNote = profile.reviewTasks.length
           ? ' ' + profile.reviewTasks.length + ' task(s) need review: created before the start with no completion date (IDs ' + profile.reviewTasks.slice(0, 12).map(function (task) { return task.id; }).join(', ') + ').'
           : '';
-        rows.push({ location: 'Task export', says: 'All ' + profile.taskCount + ' tasks are described as in-year work.', checkedAgainst: 'Claim year ' + period.start + ' to ' + period.end, sourceShows: profile.inYearCount + ' of ' + profile.taskCount + ' task(s) have a date inside the claim year' + (profile.completedInsideFromBefore ? ' (' + profile.completedInsideFromBefore + ' created before the start and completed inside).' : '.') + reviewNote, status: profile.reviewTasks.length ? 'To confirm' : 'Verified' });
+        var undatedNote = profile.undatedCount
+          ? ' ' + profile.undatedCount + ' task(s) have no readable created or completed date.'
+          : '';
+        var taskDateStatus = profile.inYearCount === 0 ? 'Needs fix' : ((profile.reviewTasks.length || profile.undatedCount) ? 'To confirm' : 'Verified');
+        rows.push({ location: 'Task export', says: profile.inYearCount === 0 ? 'Task dates were not read for ' + profile.taskCount + ' task(s).' : 'All ' + profile.taskCount + ' tasks are described as in-year work.', checkedAgainst: 'Claim year ' + period.start + ' to ' + period.end, sourceShows: profile.inYearCount + ' of ' + profile.taskCount + ' task(s) have a date inside the claim year' + (profile.completedInsideFromBefore ? ' (' + profile.completedInsideFromBefore + ' created before the start and completed inside).' : '.') + reviewNote + undatedNote, status: taskDateStatus });
       }
     } else {
       rows.push({ location: 'Project setup', says: 'Claim year dates are not set.', checkedAgainst: 'Project settings', sourceShows: 'Set the claim year start and end so dates and tasks can be checked.', status: 'To decide' });
@@ -4557,7 +5206,7 @@
     parts.push('<tr><td>Record detail</td><td>' + profile.tasksWithDescription + ' of ' + profile.taskCount + ' task(s) have a description</td></tr>');
     var reportEvidenceStats = evidenceSummaryStats();
     parts.push('<tr><td>Code and repository evidence</td><td>' + (reportEvidenceStats.sourceCount ? escapeHtml(describeEvidenceStats(reportEvidenceStats)) : 'None added') + '</td></tr>');
-    parts.push('<tr><td>Fiscal year</td><td>' + escapeHtml(claimYearLabel()) + (period.configured ? (profile.outOfYear.length ? ' (' + profile.outOfYear.length + ' task(s) outside the claim year)' : (profile.reviewTasks.length ? ' (' + profile.inYearCount + ' of ' + profile.taskCount + ' tasks dated inside the claim year; ' + profile.reviewTasks.length + ' need review)' : ' (all ' + profile.taskCount + ' tasks fall inside the claim year)')) : ' (not configured)') + '</td></tr>');
+    parts.push('<tr><td>Fiscal year</td><td>' + escapeHtml(claimYearLabel()) + (period.configured ? (profile.outOfYear.length ? ' (' + profile.outOfYear.length + ' task(s) outside the claim year)' : (profile.reviewTasks.length ? ' (' + profile.inYearCount + ' of ' + profile.taskCount + ' tasks dated inside the claim year; ' + profile.reviewTasks.length + ' need review)' : (profile.inYearCount === 0 ? ' (no task dates could be read)' : (profile.undatedCount ? ' (' + profile.inYearCount + ' of ' + profile.taskCount + ' task(s) have a date inside the claim year; ' + profile.undatedCount + ' have no readable date)' : ' (all ' + profile.taskCount + ' tasks fall inside the claim year)')))) : ' (not configured)') + '</td></tr>');
     var gapParts = [];
     if (profile.undatedCount) gapParts.push(profile.undatedCount + ' task(s) have no created or completed date');
     var missingDescriptionsInReport = profile.taskCount - profile.tasksWithDescription;
@@ -4569,6 +5218,10 @@
         parts.push('<div class="bad-box">' + profile.outOfYear.length + ' task(s) fall outside the claim year. Review task IDs ' + escapeHtml(profile.outOfYear.slice(0, 15).map(function (task) { return task.id; }).join(', ')) + ' before filing.</div>');
       } else if (profile.reviewTasks.length) {
         parts.push('<div class="warn-box">' + profile.reviewTasks.length + ' task(s) were created before the claim year with no completion date: ' + escapeHtml(profile.reviewTasks.slice(0, 15).map(function (task) { return '#' + task.id; }).join(', ')) + '. Confirm their work dates before filing.' + (profile.completedInsideFromBefore ? ' ' + profile.completedInsideFromBefore + ' other task(s) were created before the start and completed inside the year.' : '') + '</div>');
+      } else if (profile.inYearCount === 0 && profile.undatedCount) {
+        parts.push('<div class="warn-box">No task dates could be read for these ' + profile.taskCount + ' task(s). Check the workbook date columns and date formats before relying on the claim-year check.</div>');
+      } else if (profile.undatedCount) {
+        parts.push('<div class="warn-box">' + profile.inYearCount + ' of ' + profile.taskCount + ' task(s) have a date inside the claim year (' + escapeHtml(claimYearLabel()) + '); ' + profile.undatedCount + ' task(s) have no readable date.</div>');
       } else {
         parts.push('<div class="good-box">All ' + profile.taskCount + ' tasks fall inside the claim year (' + escapeHtml(claimYearLabel()) + ')' + (profile.completedInsideFromBefore ? '; ' + profile.completedInsideFromBefore + ' task(s) were created before the start and completed inside the year.' : '.') + '</div>');
       }
@@ -4742,7 +5395,11 @@
     var fixedItems = [];
     if (claimPeriodInfo().configured) fixedItems.push('Claim year confirmed as ' + claimYearLabel() + '.');
     if (analysis.profile.taskCount) {
-      if (claimPeriodInfo().configured && !analysis.profile.outOfYear.length && !analysis.profile.reviewTasks.length) fixedItems.push('All ' + analysis.profile.taskCount + ' tasks fall inside the claim year.');
+      if (claimPeriodInfo().configured && !analysis.profile.outOfYear.length && !analysis.profile.reviewTasks.length) {
+        if (analysis.profile.inYearCount === 0 && analysis.profile.undatedCount) fixedItems.push('No task dates could be read for ' + analysis.profile.taskCount + ' task(s); check the workbook date columns.');
+        else if (analysis.profile.undatedCount) fixedItems.push(analysis.profile.inYearCount + ' of ' + analysis.profile.taskCount + ' tasks fall inside the claim year; ' + analysis.profile.undatedCount + ' have no readable date.');
+        else fixedItems.push('All ' + analysis.profile.taskCount + ' tasks fall inside the claim year.');
+      }
       else if (analysis.profile.outOfYear.length) fixedItems.push(analysis.profile.outOfYear.length + ' task(s) fall outside the claim year and need review.');
       else if (analysis.profile.reviewTasks.length) fixedItems.push(analysis.profile.reviewTasks.length + ' task(s) were created before the claim year with no completion date and need confirmation.');
     }
@@ -5016,6 +5673,9 @@
     ui.dirty = false;
     ui.pendingExternal = null;
     ui.themeEditor = null;
+    ui.clearTasksArmed = false;
+    if (ui.clearTasksTimer) { clearTimeout(ui.clearTasksTimer); ui.clearTasksTimer = null; }
+    closeTaskDetailDrawer();
     closePreview();
     showExternalBanner(false);
     invalidateAnalysis();
@@ -5242,8 +5902,10 @@
   function updateClearTasksButton() {
     var button = byId('sred-tasks-clear');
     if (!button) return;
-    button.hidden = !state.tasks;
-    if (!ui.clearTasksArmed) button.textContent = 'Clear task list';
+    var taskCount = getTaskList().length;
+    button.hidden = !state.tasks || !taskCount;
+    if (ui.clearTasksArmed) button.textContent = 'Click again to remove all ' + formatNumber(taskCount) + ' tasks';
+    else button.textContent = taskCount ? 'Remove all tasks (' + formatNumber(taskCount) + ')' : 'Remove all tasks';
   }
 
   function renderTasksTab() {
@@ -5320,11 +5982,18 @@
         '<p>Confirm their work dates or completion status before filing.</p></div>';
       return;
     }
+    if (profile.undatedCount >= profile.taskCount) {
+      container.innerHTML = '<div class="sred-check-box is-warn"><p><strong>No task dates could be read for these ' + profile.taskCount + ' task(s).</strong></p><p>Check the workbook date columns and date formats. The claim-year check needs at least one readable created or completed date on each task.</p></div>';
+      return;
+    }
+    if (profile.undatedCount > 0) {
+      container.innerHTML = '<div class="sred-check-box is-warn"><p><strong>' + profile.inYearCount + ' of ' + profile.taskCount + ' tasks have a date inside the claim year (' + escapeHtml(claimYearLabel()) + ').</strong></p><p>' + profile.undatedCount + ' task(s) have no created or completed date.</p></div>';
+      return;
+    }
     var extra = profile.completedInsideFromBefore
       ? ' ' + profile.completedInsideFromBefore + ' task(s) were created before the start and completed inside the year.'
       : '';
-    var undated = profile.undatedCount ? ' ' + profile.undatedCount + ' task(s) have no dates.' : '';
-    container.innerHTML = '<div class="sred-check-box is-good"><p><strong>All ' + profile.taskCount + ' tasks fall inside the claim year (' + escapeHtml(claimYearLabel()) + ').</strong>' + escapeHtml(extra + undated) + '</p></div>';
+    container.innerHTML = '<div class="sred-check-box is-good"><p><strong>All ' + profile.taskCount + ' tasks fall inside the claim year (' + escapeHtml(claimYearLabel()) + ').</strong>' + escapeHtml(extra) + '</p></div>';
   }
 
   function renderStatusTable(profile) {
@@ -5379,9 +6048,104 @@
     }
     var shown = filtered.slice(0, 400);
     var rows = shown.map(function (task) {
-      return '<tr><td>' + escapeHtml(task.id) + '</td><td class="sred-task-name">' + escapeHtml(task.name) + '</td><td>' + escapeHtml(task.sprint) + '</td><td>' + escapeHtml(task.status) + '</td><td>' + escapeHtml(task.done) + '</td><td>' + escapeHtml(task.timeSpent) + '</td></tr>';
+      var descriptionPreview = task.description ? truncate(cleanTaskDescription(task.description).replace(/\s+/g, ' ').trim(), 110) : '';
+      return '<tr class="sred-task-row" data-action="open-task-detail" data-task-id="' + escapeHtml(task.id) + '" tabindex="0">' +
+        '<td>' + escapeHtml(task.id) + '</td>' +
+        '<td class="sred-task-name"><span class="sred-task-name-text">' + escapeHtml(task.name) + '</span>' + (descriptionPreview ? '<span class="sred-task-row-note">' + escapeHtml(descriptionPreview) + '</span>' : '') + '</td>' +
+        '<td>' + escapeHtml(task.sprint) + '</td><td>' + escapeHtml(task.status) + '</td><td>' + escapeHtml(task.done) + '</td><td>' + escapeHtml(task.timeSpent) + '</td>' +
+        '<td class="sred-task-open-cell">View details</td></tr>';
     }).join('');
-    container.innerHTML = '<table class="sred-table"><thead><tr><th>ID</th><th>Task</th><th>Group</th><th>Status</th><th>Completed</th><th>Time tracked</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    container.innerHTML = '<table class="sred-table sred-task-table"><thead><tr><th>ID</th><th>Task</th><th>Group</th><th>Status</th><th>Completed</th><th>Time tracked</th><th>Details</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function findTaskById(taskId) {
+    var targetId = String(taskId == null ? '' : taskId);
+    var tasks = getTaskList();
+    for (var index = 0; index < tasks.length; index += 1) {
+      if (String(tasks[index].id) === targetId) return tasks[index];
+    }
+    return null;
+  }
+
+  function taskDateDetailText(iso) {
+    if (!iso) return 'Not set';
+    return validIsoDate(iso) ? formatDisplayDate(iso) + ' (' + iso + ')' : String(iso);
+  }
+
+  function renderTaskDetailDrawer() {
+    var body = byId('sred-task-drawer-body');
+    if (!body) return;
+    var task = findTaskById(ui.taskDetailId);
+    if (!task) { closeTaskDetailDrawer(); return; }
+    var title = byId('sred-task-drawer-title');
+    var subtitle = byId('sred-task-drawer-subtitle');
+    if (title) title.textContent = task.name || ('Task ' + task.id);
+    if (subtitle) subtitle.textContent = 'Task ' + (task.id || '(no ID)') + (task.sprint ? ' - ' + task.sprint : '');
+    var description = cleanTaskDescription(task.description || '').trim();
+    var status = String(task.status || '').trim();
+    var statusHtml = status
+      ? '<span class="sred-badge ' + (statusLooksCompleted(status) ? 'sred-badge-good' : 'sred-badge-info') + '">' + escapeHtml(status) + '</span>'
+      : 'Not set';
+    var fields = [
+      { label: 'Task ID', value: task.id || 'Not set' },
+      { label: 'Status', html: statusHtml },
+      { label: 'Assignees', value: task.assignees && task.assignees.length ? task.assignees.join(', ') : 'Not assigned' },
+      { label: 'Created', value: taskDateDetailText(task.created) },
+      { label: 'Completed', value: taskDateDetailText(task.done) },
+      { label: 'Time tracked', value: task.timeSpent || 'Not set' },
+      { label: 'Sprint / group', value: task.sprint || 'Not set' },
+      { label: 'Priority', value: task.priority || 'Not set' },
+      { label: 'Tags', value: task.tags && task.tags.length ? task.tags.join(', ') : 'None' },
+      { label: 'Parent task', value: task.parent || 'None' }
+    ];
+    var html = '';
+    html += '<section class="sred-drawer-section"><h4 class="sred-drawer-section-title">Description</h4>';
+    if (description) html += '<p class="sred-drawer-description">' + escapeHtml(description) + '</p>';
+    else html += '<p class="sred-empty">No description is stored for this task row.</p>';
+    html += '</section>';
+    html += '<section class="sred-drawer-section"><h4 class="sred-drawer-section-title">Task fields</h4><dl class="sred-drawer-fields">';
+    fields.forEach(function (field) {
+      html += '<div class="sred-drawer-field"><dt>' + escapeHtml(field.label) + '</dt><dd>' + (field.html != null ? field.html : escapeHtml(field.value)) + '</dd></div>';
+    });
+    html += '</dl></section>';
+    var extraFields = task.extraFields || [];
+    if (extraFields.length) {
+      html += '<section class="sred-drawer-section"><h4 class="sred-drawer-section-title">Imported row fields</h4><dl class="sred-drawer-fields">';
+      extraFields.forEach(function (field) {
+        html += '<div class="sred-drawer-field"><dt>' + escapeHtml(field.label) + '</dt><dd>' + escapeHtml(field.value) + '</dd></div>';
+      });
+      html += '</dl></section>';
+    }
+    body.innerHTML = html;
+  }
+
+  function openTaskDetailDrawer(taskId) {
+    var task = findTaskById(taskId);
+    if (!task) return;
+    ui.taskDetailId = String(task.id);
+    renderTaskDetailDrawer();
+    var backdrop = byId('sred-task-drawer-backdrop');
+    var drawer = byId('sred-task-drawer');
+    if (backdrop) backdrop.hidden = false;
+    if (drawer) {
+      drawer.hidden = false;
+      drawer.setAttribute('aria-hidden', 'false');
+    }
+    var closeButton = byId('sred-task-drawer-close');
+    if (closeButton && typeof closeButton.focus === 'function') {
+      try { closeButton.focus(); } catch (error) { /* ignore focus on old engines */ }
+    }
+  }
+
+  function closeTaskDetailDrawer() {
+    ui.taskDetailId = '';
+    var backdrop = byId('sred-task-drawer-backdrop');
+    var drawer = byId('sred-task-drawer');
+    if (backdrop) backdrop.hidden = true;
+    if (drawer) {
+      drawer.hidden = true;
+      drawer.setAttribute('aria-hidden', 'true');
+    }
   }
 
   /* ── Narrative tab rendering ─────────────────────── */
@@ -6082,6 +6846,7 @@
 
   function switchTab(tab) {
     if (TAB_NAMES.indexOf(tab) === -1) tab = 'project';
+    closeTaskDetailDrawer();
     ui.activeTab = tab;
     TAB_NAMES.forEach(function (name) {
       var button = byId('sred-tab-' + name);
@@ -6121,6 +6886,12 @@
 
   function applyLoadedTaskCollection(parsed, sourceName, statusText, notifyText) {
     parsed.sourceName = sourceName || parsed.sourceName || 'imported tasks';
+    if (ui.clearTasksTimer) {
+      clearTimeout(ui.clearTasksTimer);
+      ui.clearTasksTimer = null;
+    }
+    ui.clearTasksArmed = false;
+    closeTaskDetailDrawer();
     state.tasks = parsed;
     if (!state.themes.length) {
       state.themes = defaultThemesForNewProject();
@@ -6132,6 +6903,7 @@
     renderHeader();
     syncProjectFields();
     if (ui.activeTab === 'tasks') renderTasksTab();
+    updateClearTasksButton();
     applyReadOnly(ui.readOnly);
     renderStepUi();
     notify(notifyText || statusText || ('Loaded ' + formatNumber(parsed.tasks.length) + ' tasks from ' + parsed.sourceName + '.'), 'success');
@@ -6154,7 +6926,9 @@
     var sourceName = (info && info.sourceName) || parsed.sourceName || 'imported tasks';
     var notifyText = info && info.method === 'ai'
       ? 'AI extracted ' + formatNumber(parsed.tasks.length) + ' task(s) from ' + sourceName + '. Review the list before citing.'
-      : summary;
+      : (info && info.method === 'ai-columns'
+        ? 'AI matched the spreadsheet columns and loaded ' + formatNumber(parsed.tasks.length) + ' task(s) from ' + sourceName + '. Review the list before citing.'
+        : summary);
     applyLoadedTaskCollection(parsed, sourceName, summary, notifyText);
   }
 
@@ -6189,31 +6963,42 @@
       var formatLabel = extension === '.xlsx' || extension === '.xls' ? 'Excel file' : (extension === '.csv' || extension === '.tsv' ? 'CSV/TSV sheet' : (extension === '.json' ? 'JSON file' : 'text file'));
       setTasksStatus('Reading ' + fileName + '...');
       if (extension === '.xlsx') {
-        function readSheetsFromBinary(binaryFallbackError) {
+        function readFromExtractedSheetText(binaryFailureMessage) {
+          if (typeof tool.requestFileContent !== 'function') {
+            finishTaskUpload(binaryFailureMessage || 'File content extraction is not enabled on this field (allowFileContent).');
+            return;
+          }
+          setTasksStatus('Reading the extracted sheet content from ' + fileName + '...');
+          tool.requestFileContent(file.url, function (contentError, content) {
+            var cleanedContent = !contentError && typeof content === 'string' ? content.replace(/\u0000/g, '') : '';
+            if (!cleanedContent.trim()) {
+              var contentFailure = contentError ? ('Could not read the Excel file: ' + contentError) : 'The Excel content was empty.';
+              finishTaskUpload(binaryFailureMessage ? (binaryFailureMessage + ' ' + contentFailure) : contentFailure);
+              return;
+            }
+            setTasksStatus('Reading the sheet content from ' + fileName + '...');
+            extractTasksFromInputText(cleanedContent, { sourceName: fileName, formatLabel: formatLabel }, function (textError, parsed, info) {
+              if (!textError && parsed) { finishTaskUpload(null, parsed, info); return; }
+              var textFailure = textError || 'No tasks were recognised.';
+              finishTaskUpload(binaryFailureMessage ? (binaryFailureMessage + ' ' + textFailure) : textFailure);
+            });
+          });
+        }
+        function readFromWorkbookBinary() {
+          if (typeof tool.requestFileBinary !== 'function') {
+            readFromExtractedSheetText('Reading an Excel workbook in the browser needs the CMS large-file download channel (allowFileFetch).');
+            return;
+          }
           readXlsxWorkbookBinary(file, function (binaryError, sheets) {
             if (binaryError || !sheets) {
-              finishTaskUpload(binaryFallbackError || binaryError || 'The Excel workbook could not be read.');
+              readFromExtractedSheetText(binaryError || 'The Excel workbook could not be read.');
               return;
             }
             setTasksStatus('Reading the workbook sheets from ' + fileName + '...');
             processWorkbookTaskImport(sheets, fileName, formatLabel, finishTaskUpload);
           });
         }
-        if (typeof tool.requestFileContent === 'function') {
-          tool.requestFileContent(file.url, function (contentError, content) {
-            if (!contentError && typeof content === 'string' && content.replace(/\u0000/g, '').trim()) {
-              setTasksStatus('Reading the sheet content from ' + fileName + '...');
-              extractTasksFromInputText(content.replace(/\u0000/g, ''), { sourceName: fileName, formatLabel: formatLabel }, function (textError, parsed, info) {
-                if (!textError && parsed) { finishTaskUpload(null, parsed, info); return; }
-                readSheetsFromBinary(textError);
-              });
-              return;
-            }
-            readSheetsFromBinary(contentError ? ('Could not read the Excel file: ' + contentError) : 'The Excel content was empty.');
-          });
-          return;
-        }
-        readSheetsFromBinary(null);
+        readFromWorkbookBinary();
         return;
       }
       readTextTaskUpload(file, extension, function (readError, text) {
@@ -6249,27 +7034,32 @@
 
   function handleClearTasks() {
     if (ui.readOnly || !state.tasks) return;
-    var button = byId('sred-tasks-clear');
     if (!ui.clearTasksArmed) {
       ui.clearTasksArmed = true;
-      if (button) button.textContent = 'Click again to clear';
+      updateClearTasksButton();
       ui.clearTasksTimer = setTimeout(function () {
+        ui.clearTasksTimer = null;
         ui.clearTasksArmed = false;
-        if (button) button.textContent = 'Clear task list';
+        updateClearTasksButton();
       }, 4000);
       return;
     }
     if (ui.clearTasksTimer) clearTimeout(ui.clearTasksTimer);
+    ui.clearTasksTimer = null;
     ui.clearTasksArmed = false;
+    var removedCount = getTaskList().length;
     state.tasks = null;
-    if (button) button.textContent = 'Clear task list';
+    var searchInput = byId('sred-task-search');
+    if (searchInput) searchInput.value = '';
+    closeTaskDetailDrawer();
     invalidateAnalysis();
     markDirty();
-    setTasksStatus('Task list cleared.');
+    setTasksStatus('All ' + formatNumber(removedCount) + ' tasks removed. Load a task list when ready.');
     renderHeader();
     if (ui.activeTab === 'tasks') renderTasksTab();
+    updateClearTasksButton();
     applyReadOnly(ui.readOnly);
-    notify('Task list cleared.', 'info');
+    notify('Removed all ' + formatNumber(removedCount) + ' tasks. The task list is empty and ready for a new import.', 'success');
   }
 
   function htmlToStructuredText(html) {
@@ -6596,6 +7386,8 @@
       loadExternalValue();
       return;
     }
+    if (action === 'open-task-detail') { openTaskDetailDrawer(actionElement.getAttribute('data-task-id')); return; }
+    if (action === 'close-task-detail') { closeTaskDetailDrawer(); return; }
     if (actionElement.disabled) return;
     if (ui.readOnly && EDIT_ACTIONS[action]) return;
 
@@ -6898,6 +7690,21 @@
 
   /* ── Wiring and boot ─────────────────────────────── */
 
+  function handleTaskDocumentKeydown(event) {
+    if (!event) return;
+    if (event.key === 'Escape' && ui.taskDetailId) {
+      closeTaskDetailDrawer();
+      return;
+    }
+    if ((event.key === 'Enter' || event.key === ' ') && event.target && typeof event.target.closest === 'function') {
+      var taskRow = event.target.closest('[data-action="open-task-detail"]');
+      if (taskRow) {
+        event.preventDefault();
+        openTaskDetailDrawer(taskRow.getAttribute('data-task-id'));
+      }
+    }
+  }
+
   function wireEvents() {
     if (ui.wired) return;
     var app = byId('sred-app');
@@ -6905,6 +7712,10 @@
     app.addEventListener('click', handleAppClick);
     app.addEventListener('input', handleAppInput);
     app.addEventListener('change', handleAppChange);
+    if (!ui.documentKeydownWired && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('keydown', handleTaskDocumentKeydown);
+      ui.documentKeydownWired = true;
+    }
     var referenceDetails = byId('sred-reference-details');
     if (referenceDetails && referenceDetails.addEventListener) {
       referenceDetails.addEventListener('toggle', function () {
@@ -6939,6 +7750,7 @@
     renderHeader();
     renderActiveTab();
     updateClearTasksButton();
+    closeTaskDetailDrawer();
     ui.booted = true;
     setSaveState(rawValue == null ? 'idle' : 'saved');
 
@@ -6991,18 +7803,18 @@
   if (typeof tool.declareOutput === 'function') {
     tool.declareOutput({
       type: 'object',
-      description: 'One SR&ED claim documentation file: project details, task export, narrative lines 242/244/246 in original, cited and pasteable versions, themes, scores, report notes and evidence text.',
+      description: 'One SR&ED claim documentation file: project details, task export with HTML stripped from task descriptions, narrative lines 242/244/246 in original, cited and pasteable versions, themes, scores, report notes and evidence text.',
       properties: {
         schema: { type: 'string' },
         version: { type: 'number' },
         project: { type: 'object', description: 'Project title, claim year and repository input settings.' },
-        tasks: { type: 'object', description: 'Normalised task export: sprints and unique tasks with id, name, status, dates, assignees, time and sprint.' },
+        tasks: { type: 'object', description: 'Normalised task export: sprints and unique tasks with id, name, status, dates, assignees, time, sprint and extra imported row fields.' },
         narrative: { type: 'object', description: 'Original, cited and pasteable paragraphs for lines 242, 244 and 246.' },
         themes: { type: 'array', description: 'Theme list with weight, keywords and optional evidence score override.' },
         scoring: { type: 'object', description: 'Manual score overrides for filing readiness, task relatedness and investigation quality.' },
         report: { type: 'object', description: 'Report analysis notes and manual contradiction-check rows.' },
         evidence: { type: 'object', description: 'Custom evidence checklist text for T661 lines 271 to 277.' },
-        evidenceSources: { type: 'array', description: 'Code and repository evidence digests: zipped source folder or public GitHub/GitLab repository.' },
+        evidenceSources: { type: 'array', description: 'Code and repository evidence digests: zipped source folder or GitHub/GitLab repository read through CMS external connections.' },
         updatedAt: { type: 'string' }
       }
     });

@@ -1,4 +1,4 @@
-/* js build 2026-12-16-15 */
+/* js build 2026-12-18-4 */
 /* ── Tax Preparation · Canada ──
    Unified Canadian tax preparation workbench for:
    personal (T1), sole proprietor (T1 + T2125), corporation (T2 prep) and
@@ -10,7 +10,7 @@
    countries can be added later without changing the shared workbench.
 ────────────────────────────────────────── */
 
-var TOOL_BUILD = '2026-12-16-15';
+var TOOL_BUILD = '2026-12-18-4';
 console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' ...');
 
 /* ══ Constants ══ */
@@ -134,7 +134,7 @@ var NPO_ALLOCATIONS = { program: 'Program / charitable activities', admin: 'Admi
 var DOC_KINDS = {
 	bankStatement: { id: 'bank-statement', label: 'Bank statement', icon: '🏦', badgeClass: 'badge-bank', countId: 'bank', plural: 'Bank statements', addLabel: '+ Add bank statement', guidance: 'Every monthly, multi-month or full-year bank and credit-card statement. Excel workbooks can map each sheet to a month and skip unrelated sheets. The tool turns them into income and expense transactions.', modes: ALL_MODES },
 	invoicePaid: { id: 'invoice-paid', label: 'Invoice paid', icon: '🧾', badgeClass: 'badge-paid', countId: 'paid', plural: 'Invoices paid', addLabel: '+ Add invoice you paid', guidance: 'Vendor bills and invoices you paid - your expense side. Match them to bank transactions from this tab or from the transaction; standard matches use amount, date and name, and AI can suggest matches when details differ.', modes: BUSINESS_MODES },
-	invoiceSent: { id: 'invoice-sent', label: 'Invoice sent', icon: '📄', badgeClass: 'badge-sent', countId: 'sent', plural: 'Invoices sent', addLabel: '+ Add invoice you sent', guidance: 'The sales invoices you issued - your income side. Match them to bank deposits from this tab or from a transaction; standard matches use amount, date and name, and AI can suggest matches when details differ. Matching an invoice accepts that income payment so it counts once in totals.', modes: BUSINESS_MODES },
+	invoiceSent: { id: 'invoice-sent', label: 'Invoice sent', icon: '📄', badgeClass: 'badge-sent', countId: 'sent', plural: 'Invoices sent', addLabel: '+ Add invoice you sent', guidance: 'The sales invoices you issued - your income side. Upload the invoice file and AI extracts the client, date, invoice number, regular amount, GST/HST and total for you to review or fix. Each invoice counts once as revenue. Match it to bank deposits from this tab or from a transaction; the matched bank payment is recorded as the settlement and is not added to revenue again. A payment more or less than the invoice shows a warning.', modes: BUSINESS_MODES },
 	receipt: { id: 'receipt', label: 'Receipt', icon: '🧮', badgeClass: 'badge-paid', countId: 'receipt', plural: 'Receipts', addLabel: '+ Add receipt', guidance: 'Receipts for purchases - meals, supplies, fuel, medical or donations. PDF or CSV files are read automatically; photos must be entered by hand.', modes: ALL_MODES },
 	t4: { id: 't4', label: 'Tax slip', icon: '📋', badgeClass: 'badge-sent', countId: 't4', plural: 'Tax slips & notices', addLabel: '+ Add tax slip / notice', guidance: 'T4, T4A, T5 slips, notices of assessment, T2 schedules, T3010/T1044 notices and other tax forms.', modes: ALL_MODES },
 	donationReceipt: { id: 'donation-receipt', label: 'Donation receipt', icon: '🎗️', badgeClass: 'badge-sent', countId: 'donation', plural: 'Donation receipts', addLabel: '+ Add donation receipt', guidance: 'Official donation receipts, grant letters, funding agreements and fundraising records.', modes: ['nonprofit'] },
@@ -309,6 +309,103 @@ function evidenceDocumentAllocationSummary(doc) {
 		isFullyPaid: links.length > 0 && total > 0 && open <= 0.02
 	};
 }
+function isInvoiceRevenueDocument(doc) {
+	return !!doc && normalizeDocKind(doc.kind) === 'invoice-sent' && evidenceDocAmount(doc) > 0;
+}
+function invoiceRevenueDocuments() {
+	return (DB.docs || []).filter(isInvoiceRevenueDocument);
+}
+function invoiceRevenueTotal() {
+	return round2(invoiceRevenueDocuments().reduce(function (sum, doc) { return sum + evidenceDocAmount(doc); }, 0));
+}
+function invoiceDocumentGstAmount(doc) {
+	if (DB.profile.gstRegistered !== 'yes') return 0;
+	var evidence = doc && doc.evidence || {};
+	var explicitGst = numOrNull(evidence.gstAmount);
+	if (explicitGst != null) return round2(Math.abs(explicitGst));
+	if (evidence.gstIncluded === true) {
+		var st = salesTaxConfig();
+		return round2(evidenceDocAmount(doc) * st.taxRate / (1 + st.taxRate));
+	}
+	return 0;
+}
+function transactionIsInvoicePayment(transaction) {
+	if (!transaction || transaction.type !== 'income') return false;
+	ensureEvidenceLinkData();
+	var links = evidenceLinksForTransaction(transaction);
+	for (var i = 0; i < links.length; i++) {
+		var linkedDocId = links[i].docId;
+		var linkedDoc = DB.docs.find(function (item) { return item.id === linkedDocId; });
+		if (isInvoiceRevenueDocument(linkedDoc)) return true;
+	}
+	return false;
+}
+function transactionPaymentVarianceWarning(transaction) {
+	if (!transaction) return null;
+	var summary = transactionAllocationSummary(transaction);
+	if (!summary.hasLinks || !summary.amountKnown || summary.available <= 0.02) return null;
+	var linkedDocs = [];
+	evidenceLinksForTransaction(transaction).forEach(function (link) {
+		var doc = DB.docs.find(function (item) { return item.id === link.docId; });
+		if (doc) linkedDocs.push(doc);
+	});
+	var hasInvoiceDoc = linkedDocs.some(isInvoiceRevenueDocument);
+	var documentLabel = hasInvoiceDoc ? 'invoice' : (transaction.type === 'income' ? 'invoice' : 'bill');
+	var pluralSuffix = linkedDocs.length === 1 ? '' : 's';
+	return {
+		direction: 'over', amount: summary.available,
+		badge: money(summary.available) + ' over matched ' + documentLabel + pluralSuffix,
+		message: 'Payment is ' + money(summary.available) + ' more than the matched ' + documentLabel + pluralSuffix + ' - the remainder stays unapplied.'
+	};
+}
+function evidenceDocumentVarianceWarning(doc) {
+	if (!isInvoiceRevenueDocument(doc)) return null;
+	var summary = evidenceDocumentAllocationSummary(doc);
+	if (!summary.hasLinks || !summary.amountKnown) return null;
+	if (summary.open > 0.02) {
+		return {
+			direction: 'short', amount: summary.open,
+			badge: 'Short ' + money(summary.open),
+			message: 'Payments are ' + money(summary.open) + ' less than this invoice total - ' + money(summary.open) + ' remains open.'
+		};
+	}
+	var linkedUnapplied = 0;
+	transactionsLinkedToDoc(doc.id).forEach(function (transaction) {
+		var transactionSummary = transactionAllocationSummary(transaction);
+		if (transactionSummary.amountKnown && transactionSummary.available > 0.02) linkedUnapplied += transactionSummary.available;
+	});
+	linkedUnapplied = round2(linkedUnapplied);
+	if (linkedUnapplied > 0.02) {
+		return {
+			direction: 'over', amount: linkedUnapplied,
+			badge: 'Payment over by ' + money(linkedUnapplied),
+			message: 'Linked payment is ' + money(linkedUnapplied) + ' more than this invoice - the remainder stays unapplied.'
+		};
+	}
+	return null;
+}
+function paymentVarianceWarnings() {
+	var warnings = [];
+	activeTransactions().forEach(function (transaction) {
+		var warning = transactionPaymentVarianceWarning(transaction);
+		if (warning) warnings.push({ source: 'transaction', id: transaction.id, message: warning.message, badge: warning.badge, direction: warning.direction, amount: warning.amount });
+	});
+	(DB.docs || []).forEach(function (doc) {
+		if (!isInvoiceRevenueDocument(doc)) return;
+		var summary = evidenceDocumentAllocationSummary(doc);
+		if (!summary.hasLinks || !summary.amountKnown || summary.open <= 0.02) return;
+		var warning = evidenceDocumentVarianceWarning(doc);
+		if (warning) warnings.push({ source: 'document', id: doc.id, message: warning.message, badge: warning.badge, direction: warning.direction, amount: warning.amount });
+	});
+	return warnings;
+}
+function businessIncomeSourceCountLabel() {
+	var incomeTransactionCount = activeTransactions().filter(function (transaction) {
+		return transaction.type === 'income' && !transactionIsInvoicePayment(transaction) && !isPersonalIncomeCategory(transaction.category);
+	}).length;
+	var invoiceCount = invoiceRevenueDocuments().length;
+	return incomeTransactionCount + ' income tx' + (invoiceCount ? ' + ' + invoiceCount + ' invoice' + (invoiceCount === 1 ? '' : 's') : '');
+}
 function transactionCanTakeMoreAllocation(transaction) {
 	if (!transaction || transactionReviewStatus(transaction) === 'ignored') return false;
 	var total = Math.abs(num(transaction.amount));
@@ -431,6 +528,58 @@ function evidenceDocVendor(doc) {
 		if (value) return value.slice(0, 160);
 	}
 	return '';
+}
+function evidenceListPartyName(doc) {
+	if (!doc) return '';
+	var evidence = doc.evidence || {};
+	var meta = doc.meta || {};
+	var direction = evidenceDirectionForDoc(doc);
+	var candidates = direction === 'income'
+		? [evidence.counterpartyName, evidence.customerName, evidence.vendor, evidence.vendorName, evidence.description, meta.vendor]
+		: [evidence.counterpartyName, evidence.vendor, evidence.vendorName, evidence.issuerName, evidence.customerName, evidence.description, meta.vendor];
+	for (var i = 0; i < candidates.length; i++) {
+		var value = String(candidates[i] == null ? '' : candidates[i]).trim();
+		if (value) return value.slice(0, 160);
+	}
+	return '';
+}
+function evidenceDocumentTaxInfo(doc) {
+	var evidence = doc && doc.evidence || {};
+	var st = salesTaxConfig();
+	var parts = [];
+	var seenLabels = {};
+	function addPart(label, amount) {
+		var numericAmount = numOrNull(amount);
+		if (numericAmount == null) return;
+		numericAmount = round2(Math.abs(numericAmount));
+		if (!(numericAmount > 0)) return;
+		var cleanLabel = String(label || 'Tax').trim() || 'Tax';
+		var labelKey = cleanLabel.toLowerCase();
+		if (seenLabels[labelKey]) return;
+		seenLabels[labelKey] = true;
+		parts.push({ label: cleanLabel, amount: numericAmount });
+	}
+	if (Array.isArray(evidence.taxes)) {
+		evidence.taxes.forEach(function (tax) {
+			if (!tax) return;
+			addPart(tax.label || 'Tax', tax.amount);
+		});
+	}
+	if (!parts.length && evidence.gstAmount != null && evidence.gstAmount !== '') addPart(st.taxLabel || 'GST/HST', evidence.gstAmount);
+	if (!parts.length && evidence.pstAmount != null && evidence.pstAmount !== '') addPart(st.provRate ? (st.provLabel || 'PST') : 'PST', evidence.pstAmount);
+	if (!parts.length && evidence.taxTotal != null && evidence.taxTotal !== '') addPart('Tax', evidence.taxTotal);
+	var taxTotal = round2(parts.reduce(function (sum, part) { return sum + part.amount; }, 0));
+	return { hasTax: parts.length > 0 && taxTotal > 0, total: taxTotal, parts: parts };
+}
+function evidenceDocumentTaxCellHtml(doc) {
+	var taxInfo = evidenceDocumentTaxInfo(doc);
+	if (!taxInfo.hasTax) return '<span class="muted">—</span>';
+	if (taxInfo.parts.length > 1) {
+		var breakdown = taxInfo.parts.map(function (part) { return esc(part.label) + ' ' + money(part.amount); }).join(' · ');
+		return '<div class="doc-fin-amount">' + money(taxInfo.total) + '</div><div class="doc-fin-sub">' + breakdown + '</div>';
+	}
+	var singlePart = taxInfo.parts[0];
+	return '<div class="doc-fin-amount">' + money(singlePart.amount) + '</div><div class="doc-fin-sub">' + esc(singlePart.label) + '</div>';
 }
 function evidenceDocMatchText(doc) {
 	if (!doc) return '';
@@ -1015,6 +1164,7 @@ function matchEvidenceDocumentToTransaction(documentId, transactionId, options) 
 	}
 	if (!options || !options.silent) {
 		var isIncomeDocument = evidenceDirectionForDoc(doc) === 'income';
+		var isIncomeInvoice = isInvoiceRevenueDocument(doc);
 		var documentNoun = isIncomeDocument ? 'Invoice' : 'Supporting document';
 		var updatedTransactionSummary = transactionAllocationSummary(transaction);
 		var updatedDocumentSummary = evidenceDocumentAllocationSummary(doc);
@@ -1023,9 +1173,22 @@ function matchEvidenceDocumentToTransaction(documentId, transactionId, options) 
 		if (updatedTransactionSummary.amountKnown && updatedTransactionSummary.available > 0.02) balanceParts.push(money(updatedTransactionSummary.available) + ' unapplied on payment');
 		if (updatedDocumentSummary.amountKnown && updatedDocumentSummary.open > 0.02) balanceParts.push(money(updatedDocumentSummary.open) + ' still open on ' + evidenceDocumentAmountNoun(doc));
 		var balanceText = balanceParts.length ? ' ' + balanceParts.join(' · ') + '.' : '';
-		pushActivity('evidence', (accepted ? '✅ Matched ' + doc.name + ' and accepted payment: ' : '📎 Linked ' + doc.name + ' to ') + transaction.description + appliedText + balanceText);
+		var varianceText = '';
+		if (updatedDocumentSummary.amountKnown && updatedDocumentSummary.open > 0.02) {
+			varianceText = ' ⚠ Payment is ' + money(updatedDocumentSummary.open) + ' less than this invoice.';
+		} else if (isIncomeInvoice && updatedTransactionSummary.amountKnown && updatedTransactionSummary.available > 0.02) {
+			varianceText = ' ⚠ Payment is ' + money(updatedTransactionSummary.available) + ' more than this invoice - the remainder stays unapplied.';
+		}
+		var successMessage;
+		if (isIncomeInvoice) {
+			successMessage = (accepted ? 'Invoice matched and bank payment recorded as settlement. ' : 'Invoice linked to payment. ') +
+				'Invoice revenue counted once (' + money(evidenceDocAmount(doc)) + '); the payment is not added to revenue again.';
+		} else {
+			successMessage = accepted ? documentNoun + ' matched, payment accepted, and transaction counted in totals.' : documentNoun + ' linked to transaction.';
+		}
+		pushActivity('evidence', (accepted ? '✅ Matched ' + doc.name + ' and accepted payment: ' : '📎 Linked ' + doc.name + ' to ') + transaction.description + appliedText + balanceText + varianceText);
 		persist(); refreshAll();
-		notify((accepted ? documentNoun + ' matched, payment accepted, and transaction counted in totals.' : documentNoun + ' linked to transaction.') + appliedText + balanceText, 'success');
+		notify(successMessage + appliedText + balanceText + varianceText, varianceText ? 'warning' : 'success');
 	}
 	return { transaction: transaction, accepted: accepted, link: linkResult };
 }
@@ -2513,9 +2676,11 @@ function ledgerTotals() {
 	var inc = 0, exp = 0, bizInc = 0, bizExp = 0, personal = 0, personalDed = 0, deductible = 0;
 	var mode = currentMode();
 	var isPersonalMode = mode === 'personal' || mode === 'soleProp';
+	var invoiceRevenue = invoiceRevenueTotal();
 	activeTransactions().forEach(function (t) {
 		var amount = num(t.amount);
 		if (t.type === 'income') {
+			if (transactionIsInvoicePayment(t)) return;
 			inc += amount;
 			if (isPersonalMode && isPersonalIncomeCategory(t.category)) personal += amount;
 			else bizInc += amount;
@@ -2526,22 +2691,32 @@ function ledgerTotals() {
 			deductible += txDeductible(t);
 		}
 	});
+	if (invoiceRevenue > 0) {
+		inc += invoiceRevenue;
+		bizInc += invoiceRevenue;
+	}
 	return { inc: inc, exp: exp, bizInc: bizInc, bizExp: bizExp, bizNet: bizInc - bizExp, personal: personal, personalDed: personalDed, deductible: deductible };
 }
 function txCategorySum(type, cats) {
-	return activeTransactions().reduce(function (s, t) {
-		if (t.type === type && cats.indexOf(t.category) > -1) return s + num(t.amount);
-		return s;
+	var categoryTotal = activeTransactions().reduce(function (sum, transaction) {
+		if (transaction.type !== type) return sum;
+		if (type === 'income' && transactionIsInvoicePayment(transaction)) return sum;
+		if (cats.indexOf(transaction.category) > -1) return sum + num(transaction.amount);
+		return sum;
 	}, 0);
+	if (type === 'income' && cats.indexOf('sales') > -1) categoryTotal += invoiceRevenueTotal();
+	return round2(categoryTotal);
 }
 function byCategory(type) {
 	var map = {};
-	activeTransactions().forEach(function (t) {
-		if (t.type !== type) return;
-		map[t.category] = (map[t.category] || 0) + num(t.amount);
+	activeTransactions().forEach(function (transaction) {
+		if (transaction.type !== type) return;
+		if (type === 'income' && transactionIsInvoicePayment(transaction)) return;
+		map[transaction.category] = (map[transaction.category] || 0) + num(transaction.amount);
 	});
-	return allCategories(type).map(function (c) { return { id: c.id, label: c.label, amount: map[c.id] || 0 }; })
-		.filter(function (x) { return x.amount > 0; });
+	if (type === 'income') map.sales = (map.sales || 0) + invoiceRevenueTotal();
+	return allCategories(type).map(function (category) { return { id: category.id, label: category.label, amount: map[category.id] || 0 }; })
+		.filter(function (row) { return row.amount > 0; });
 }
 function gstTotals() {
 	var collected = 0, itc = 0, pstPaid = 0, revenue = 0;
@@ -2549,20 +2724,35 @@ function gstTotals() {
 	for (var m = 1; m <= 12; m++) monthly[m] = { rev: 0, col: 0, itc: 0 };
 	activeTransactions().forEach(function (t) {
 		if (!t.date || !isInTaxYear(t.date)) return;
-		var m = parseInt(String(t.date).slice(5, 7), 10);
-		if (!monthly[m]) return;
+		var monthNumber = parseInt(String(t.date).slice(5, 7), 10);
+		if (!monthly[monthNumber]) return;
 		if (t.type === 'income') {
+			if (transactionIsInvoicePayment(t)) return;
 			if (gstExemptIncomeCategory(t.category)) return;
-			monthly[m].rev += num(t.amount);
+			monthly[monthNumber].rev += num(t.amount);
 			var g = txGst(t);
-			monthly[m].col += g;
+			monthly[monthNumber].col += g;
 			collected += g;
 			revenue += num(t.amount);
 		} else {
 			var it = DB.profile.gstRegistered === 'yes' ? txGst(t) : 0;
-			monthly[m].itc += it;
+			monthly[monthNumber].itc += it;
 			itc += it;
 			pstPaid += txPst(t);
+		}
+	});
+	invoiceRevenueDocuments().forEach(function (doc) {
+		var invoiceDate = evidenceDocDate(doc);
+		if (!invoiceDate || !isInTaxYear(invoiceDate)) return;
+		var monthNumber = parseInt(String(invoiceDate).slice(5, 7), 10);
+		if (!monthly[monthNumber]) return;
+		var invoiceAmount = evidenceDocAmount(doc);
+		monthly[monthNumber].rev += invoiceAmount;
+		revenue += invoiceAmount;
+		if (DB.profile.gstRegistered === 'yes') {
+			var invoiceGst = invoiceDocumentGstAmount(doc);
+			monthly[monthNumber].col += invoiceGst;
+			collected += invoiceGst;
 		}
 	});
 	var adj = DB.gstAdj || { debits: 0, credits: 0 };
@@ -3706,6 +3896,25 @@ function openUploadDocModal(kind) {
 	if (isReadOnly) return;
 	kind = normalizeDocKind(kind || 'other');
 	var ki = docKindInfo(kind);
+	if (isEvidenceOnlyDocKind(kind)) {
+		var uploadNoun = (kind === 'invoice-sent' || kind === 'invoice-paid') ? 'invoice' : (kind === 'receipt' ? 'receipt' : 'donation receipt');
+		var partyLabel = evidenceReviewPartyLabel(kind);
+		var taxLabel = salesTaxConfig().taxLabel;
+		var evidenceHtml = '<div class="modal-title">' + ki.icon + ' ' + ki.addLabel.replace(/^\+ /, '') + '</div>' +
+			'<div class="invoice-match-summary">' +
+				'<div class="invoice-match-doc-name">Choose the ' + esc(uploadNoun) + ' file</div>' +
+				'<div class="invoice-match-hint">AI will read the ' + esc(uploadNoun) + ' and extract the ' + esc(partyLabel.toLowerCase()) + ', date, invoice or reference number, regular amount before tax, ' + esc(taxLabel) + ' amount and total. After loading you can review the extracted values, fix anything wrong and fill any missing fields before saving - no details are required before choosing the file.</div>' +
+			'</div>' +
+			'<div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>' +
+			'<button class="btn btn-primary" id="uf-pick">📄 Choose ' + esc(uploadNoun) + ' &amp; extract</button></div>';
+		openModal(evidenceHtml);
+		var pickEvidence = el('uf-pick');
+		if (pickEvidence) pickEvidence.onclick = function () {
+			closeModal();
+			uploadDocWithMeta(kind, {});
+		};
+		return;
+	}
 	var html = '<div class="modal-title">' + ki.icon + ' ' + ki.addLabel.replace(/^\+ /, '') + '</div>' + uploadFieldsFor(kind) +
 		'<div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>' +
 		'<button class="btn btn-primary" id="uf-pick">📄 Choose file &amp; upload</button></div>';
@@ -3825,6 +4034,7 @@ function saveUploadedDocument(kind, meta, file, options) {
 		kind: normalizeDocKind(kind || kindOf(file.name)), meta: meta || {}, status: 'uploaded', extracted: '', analyzedAt: null, txCount: 0, notes: ''
 	};
 	if (options && options.notePrefix) doc.notes = options.notePrefix;
+	if (isEvidenceOnlyDocKind(doc.kind) && !(options && options.skipReview)) doc.pendingEvidenceReview = true;
 	DB.docs.push(doc);
 	var autoMatchedPayment = null;
 	if (options && options.linkToTransactionId) {
@@ -3838,7 +4048,12 @@ function saveUploadedDocument(kind, meta, file, options) {
 	if (isCsvFile(doc) && normalizeDocKind(doc.kind) === 'bank-statement') {
 		extractDoc(doc.id, function (extractErr) { if (!extractErr) parseCsvDoc(doc.id); });
 	} else {
-		extractDoc(doc.id, function (extractErr) { if (!extractErr) analyzeDoc(doc.id); });
+		extractDoc(doc.id, function (extractErr) {
+			if (!extractErr) analyzeDoc(doc.id);
+			else if (isEvidenceOnlyDocKind(doc.kind) && doc.pendingEvidenceReview) {
+				openPendingEvidenceReview(doc.id, { message: 'Automatic extraction could not read this file. Fill in the ' + evidenceDocumentAmountNoun(doc) + ' details below.' });
+			}
+		});
 	}
 }
 function uploadDocWithMeta(kind, meta) {
@@ -3856,6 +4071,181 @@ function uploadDocWithMeta(kind, meta) {
 		}
 		saveUploadedDocument(normalizedKind, meta || {}, file, notePrefix ? { notePrefix: notePrefix } : null);
 	});
+}
+function evidenceReviewPartyLabel(kind) {
+	var normalizedKind = normalizeDocKind(kind);
+	if (normalizedKind === 'invoice-paid') return 'Vendor / supplier';
+	if (normalizedKind === 'invoice-sent') return 'Client / customer';
+	if (normalizedKind === 'donation-receipt') return 'Donor / grantor';
+	if (normalizedKind === 'receipt') return 'Merchant / store';
+	return 'Name';
+}
+function evidenceFormAmountValue(value) {
+	return round2(num(value)).toFixed(2);
+}
+function evidenceReviewPrefill(doc) {
+	var evidence = doc && doc.evidence || {};
+	var meta = doc && doc.meta || {};
+	var gstAmount = evidence.gstAmount != null && evidence.gstAmount !== '' ? evidence.gstAmount : null;
+	if (gstAmount == null && Array.isArray(evidence.taxes)) {
+		evidence.taxes.forEach(function (tax) {
+			if (gstAmount == null && /gst|hst|tps/i.test(String(tax && tax.label || ''))) gstAmount = tax.amount != null ? tax.amount : null;
+		});
+	}
+	var pstAmount = evidence.pstAmount != null && evidence.pstAmount !== '' ? evidence.pstAmount : null;
+	if (pstAmount == null && Array.isArray(evidence.taxes)) {
+		evidence.taxes.forEach(function (tax) {
+			if (pstAmount == null && /pst|rst|qst|tvq/i.test(String(tax && tax.label || ''))) pstAmount = tax.amount != null ? tax.amount : null;
+		});
+	}
+	var totalAmount = evidenceDocAmount(doc);
+	if (!(totalAmount > 0) && meta.amount) totalAmount = Math.abs(num(meta.amount));
+	var subtotal = evidence.subtotal != null && evidence.subtotal !== '' ? num(evidence.subtotal) : null;
+	if (subtotal == null && totalAmount > 0 && (gstAmount != null || pstAmount != null)) {
+		subtotal = round2(totalAmount - (gstAmount != null ? Math.abs(num(gstAmount)) : 0) - (pstAmount != null ? Math.abs(num(pstAmount)) : 0));
+		if (subtotal < 0) subtotal = 0;
+	}
+	var rawDate = evidence.date || meta.date || '';
+	var dateValue = rawDate ? normalizeStatementDate(rawDate, { fallbackYear: DB.profile.taxYear }) : '';
+	if (!dateValue && rawDate) dateValue = String(rawDate).slice(0, 10);
+	return {
+		vendor: evidence.vendor || evidence.counterpartyName || evidence.customerName || evidence.vendorName || meta.vendor || '',
+		date: dateValue,
+		reference: evidence.invoiceNumber || meta.reference || '',
+		subtotal: subtotal != null ? evidenceFormAmountValue(subtotal) : '',
+		gst: gstAmount != null ? evidenceFormAmountValue(gstAmount) : '',
+		pst: pstAmount != null ? evidenceFormAmountValue(pstAmount) : '',
+		total: totalAmount > 0 ? evidenceFormAmountValue(totalAmount) : '',
+		gstIncluded: evidence.gstIncluded != null ? !!evidence.gstIncluded : (gstAmount != null && num(gstAmount) > 0)
+	};
+}
+function syncEvidenceReviewTotal() {
+	var subtotalInput = el('evf-subtotal');
+	var gstInput = el('evf-gst');
+	var pstInput = el('evf-pst');
+	var totalInput = el('evf-total');
+	if (!totalInput) return;
+	var hasSubtotal = subtotalInput && String(subtotalInput.value).trim() !== '';
+	var hasGst = gstInput && String(gstInput.value).trim() !== '';
+	var hasPst = pstInput && String(pstInput.value).trim() !== '';
+	if (!hasSubtotal && !hasGst && !hasPst) return;
+	var computedTotal = round2(num(hasSubtotal ? subtotalInput.value : 0) + num(hasGst ? gstInput.value : 0) + num(hasPst ? pstInput.value : 0));
+	if (computedTotal > 0) totalInput.value = computedTotal.toFixed(2);
+	var gstIncludedInput = el('evf-gstinc');
+	if (gstIncludedInput && hasGst && num(gstInput.value) > 0) gstIncludedInput.checked = true;
+}
+function openPendingEvidenceReview(docId, options) {
+	var doc = DB.docs.find(function (item) { return item.id === docId; });
+	if (!doc) return;
+	doc.pendingEvidenceReview = false;
+	persist(); refreshAll();
+	openEvidenceDetailsModal(docId, options || {});
+}
+function openEvidenceDetailsModal(docId, options) {
+	var doc = DB.docs.find(function (item) { return item.id === docId; });
+	if (!doc || !isEvidenceOnlyDocKind(doc.kind)) return;
+	options = options || {};
+	var st = salesTaxConfig();
+	var kindInfo = docKindInfo(doc.kind);
+	var normalizedKind = normalizeDocKind(doc.kind);
+	var partyLabel = evidenceReviewPartyLabel(doc.kind);
+	var prefill = evidenceReviewPrefill(doc);
+	var hasExtractedFields = !!(prefill.vendor || prefill.date || prefill.reference || prefill.subtotal || prefill.gst || prefill.total);
+	var statusMessage = options.message || (hasExtractedFields
+		? 'Extracted details are filled in below. Review or correct anything that is wrong, fill any missing fields, then save.'
+		: 'Extraction did not return enough details. Fill in the fields below, then save.');
+	var titleVerb = (normalizedKind === 'invoice-sent' || normalizedKind === 'invoice-paid') ? 'Review invoice details' : 'Review ' + kindInfo.label.toLowerCase() + ' details';
+	var pstFieldHtml = st.provRate
+		? '<label class="field"><span>' + esc(st.provLabel) + ' amount</span><input type="number" step="0.01" min="0" class="form-input" id="evf-pst" value="' + esc(prefill.pst) + '" placeholder="0.00" oninput="syncEvidenceReviewTotal()"></label>'
+		: '';
+	var html = '<div class="modal-title">' + kindInfo.icon + ' ' + esc(titleVerb) + '</div>' +
+		'<div class="invoice-match-summary">' +
+			'<div class="invoice-match-doc-name">' + esc(doc.name) + '</div>' +
+			'<div class="invoice-match-hint">' + esc(statusMessage) + '</div>' +
+			'<div class="invoice-match-hint"><span class="badge ' + (hasExtractedFields ? 'ok' : 'warn') + '">' + (hasExtractedFields ? '✓ Extracted from file' : '⚠ Needs details') + '</span></div>' +
+		'</div>' +
+		'<div class="form-grid">' +
+			'<label class="field"><span>' + esc(partyLabel) + '</span><input type="text" class="form-input" id="evf-vendor" value="' + esc(prefill.vendor) + '" placeholder="' + esc(partyLabel) + ' name"></label>' +
+			'<label class="field"><span>Invoice / document date</span><input type="date" class="form-input" id="evf-date" value="' + esc(prefill.date) + '"></label>' +
+			'<label class="field"><span>Invoice / reference number</span><input type="text" class="form-input" id="evf-ref" value="' + esc(prefill.reference) + '" placeholder="e.g. INV-1042"></label>' +
+			'<label class="field"><span>Regular amount (before tax)</span><input type="number" step="0.01" min="0" class="form-input" id="evf-subtotal" value="' + esc(prefill.subtotal) + '" placeholder="e.g. 7500.00" oninput="syncEvidenceReviewTotal()"></label>' +
+			'<label class="field"><span>' + esc(st.taxLabel) + ' amount</span><input type="number" step="0.01" min="0" class="form-input" id="evf-gst" value="' + esc(prefill.gst) + '" placeholder="e.g. 375.00" oninput="syncEvidenceReviewTotal()"></label>' +
+			pstFieldHtml +
+			'<label class="field"><span>Total amount (grand total)</span><input type="number" step="0.01" min="0" class="form-input" id="evf-total" value="' + esc(prefill.total) + '" placeholder="e.g. 7875.00"></label>' +
+			'<label class="inline-check full" style="grid-column:1/-1"><input type="checkbox" id="evf-gstinc"' + (prefill.gstIncluded ? ' checked' : '') + '><span>Total includes ' + esc(st.taxLabel) + '</span></label>' +
+		'</div>' +
+		'<div class="invoice-match-hint">Regular amount + ' + esc(st.taxLabel) + (st.provRate ? ' + ' + esc(st.provLabel) : '') + ' = total. Saving updates revenue and matching for this ' + esc(evidenceDocumentAmountNoun(doc)) + '.</div>' +
+		'<div class="modal-actions"><button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+		'<button type="button" class="btn btn-primary" id="evf-save" onclick="saveEvidenceDetails(\'' + doc.id + '\')">💾 Save details</button></div>';
+	openModal(html, 'modal-wide');
+}
+function saveEvidenceDetails(docId) {
+	if (isReadOnly) return;
+	var doc = DB.docs.find(function (item) { return item.id === docId; });
+	if (!doc || !isEvidenceOnlyDocKind(doc.kind)) return;
+	function inputValue(id) { var node = el(id); return node ? String(node.value || '').trim() : ''; }
+	var vendorValue = inputValue('evf-vendor');
+	var dateValue = inputValue('evf-date');
+	var referenceValue = inputValue('evf-ref');
+	var subtotalRaw = inputValue('evf-subtotal');
+	var gstRaw = inputValue('evf-gst');
+	var pstRaw = inputValue('evf-pst');
+	var totalRaw = inputValue('evf-total');
+	var subtotalValue = subtotalRaw !== '' ? round2(Math.max(0, num(subtotalRaw))) : null;
+	var gstValue = gstRaw !== '' ? round2(Math.max(0, num(gstRaw))) : null;
+	var pstValue = pstRaw !== '' ? round2(Math.max(0, num(pstRaw))) : null;
+	var totalValue = totalRaw !== '' ? round2(Math.max(0, num(totalRaw))) : 0;
+	if (!totalValue && (subtotalValue != null || gstValue != null || pstValue != null)) {
+		totalValue = round2((subtotalValue || 0) + (gstValue || 0) + (pstValue || 0));
+	}
+	if (!(totalValue > 0)) {
+		notify('Enter the total amount (or the regular amount and taxes so the total can be calculated).', 'warning');
+		return;
+	}
+	var st = salesTaxConfig();
+	var evidence = doc.evidence || {};
+	var normalizedKind = normalizeDocKind(doc.kind);
+	var incomeInvoice = normalizedKind === 'invoice-sent';
+	var wasError = doc.status === 'error' || !doc.analyzedAt;
+	var taxLines = [];
+	if (gstValue != null) taxLines.push({ label: st.taxLabel || 'GST/HST', rate: st.taxRate ? Math.round(st.taxRate * 10000) / 100 : null, amount: gstValue });
+	if (pstValue != null) taxLines.push({ label: st.provRate ? (st.provLabel || 'PST') : 'PST', rate: st.provRate ? Math.round(st.provRate * 10000) / 100 : null, amount: pstValue });
+	var taxTotal = (gstValue != null || pstValue != null) ? round2((gstValue || 0) + (pstValue || 0)) : null;
+	evidence.issuerName = evidence.issuerName || '';
+	evidence.customerName = incomeInvoice ? vendorValue : (evidence.customerName || '');
+	evidence.vendorName = incomeInvoice ? (evidence.vendorName || '') : vendorValue;
+	evidence.counterpartyName = vendorValue;
+	evidence.vendor = vendorValue;
+	evidence.date = dateValue;
+	evidence.invoiceNumber = referenceValue;
+	evidence.subtotal = subtotalValue;
+	evidence.gstAmount = gstValue;
+	evidence.pstAmount = pstValue;
+	evidence.taxTotal = taxTotal;
+	evidence.taxes = taxLines;
+	evidence.total = totalValue;
+	evidence.amount = totalValue;
+	evidence.amountDue = totalValue;
+	evidence.gstIncluded = !!(el('evf-gstinc') && el('evf-gstinc').checked);
+	evidence.direction = evidence.direction || evidenceDirectionForDoc(doc) || 'expense';
+	if (!evidence.description) evidence.description = vendorValue || doc.name;
+	doc.evidence = evidence;
+	doc.meta = doc.meta || {};
+	doc.meta.vendor = vendorValue;
+	doc.meta.date = dateValue;
+	doc.meta.amount = totalValue;
+	doc.meta.reference = referenceValue;
+	doc.status = 'analyzed';
+	doc.analyzedAt = doc.analyzedAt || nowIso();
+	doc.pendingEvidenceReview = false;
+	if (wasError || !doc.notes) doc.notes = 'Details reviewed manually.';
+	reconcileDefaultEvidenceLinkAmountsForDocument(doc);
+	syncAllEvidenceDocIds();
+	var autoLinked = autoLinkEvidenceDoc(doc, { silent: true });
+	pushActivity('doc', '✏️ Updated ' + doc.name + ' details: ' + (vendorValue || 'no name') + ' · ' + money(totalValue));
+	persist(); refreshAll();
+	closeModal();
+	notify('Details saved for ' + doc.name + (autoLinked ? (autoLinked.accepted ? ' · matched to payment and accepted' : ' · linked to payment') : '') + '.', 'success');
 }
 function docMetaLine(d) {
 	var m = d.meta || {};
@@ -4154,6 +4544,7 @@ function buildExtractPrompt(chunk, docName, docKindLabel, metaLine, docKindId) {
 			'4. Parse every line item into lineItems with description, quantity, unitPrice and amount. Join wrapped description lines that belong to the same item.',
 			'5. Use YYYY-MM-DD for date (invoice date) and dueDate; invoiceNumber is the exact invoice number; currency is a 3-letter code such as CAD.',
 			'6. taxes is an array of every tax line {label, rate, amount}; taxTotal is the sum of taxes; extract gstAmount and pstAmount when present; gstIncluded is true when the grand total includes tax.',
+			'6b. subtotal is the regular amount before taxes (the line item total before tax); gstAmount is the GST/HST part; pstAmount is the provincial tax part; total and amountDue are subtotal plus taxes.',
 			'7. Keep issuerName, issuerAddress, customerName, customerAddress, vendorName, contactEmail, contactPhone and gstNumber when visible. Ignore redacted placeholder values for matching.',
 			'8. description is a short summary of the goods/services; combine line item descriptions when useful (for example "Project management - February and March 2024").',
 			'Return ONLY valid JSON with this exact structure:',
@@ -4353,8 +4744,18 @@ function extractEvidenceFromAI(json, doc) {
 function analyzeDoc(docId) {
 	var doc = DB.docs.find(function (d) { return d.id === docId; });
 	if (!doc) return;
-	if (doc.status === 'error' && !doc.extracted) { notify(doc.notes || 'This document has no readable text.', 'warning'); return; }
-	if (!doc.extracted) { extractDoc(docId, function (extractErr) { if (!extractErr) analyzeDoc(docId); }); return; }
+	if (doc.status === 'error' && !doc.extracted) {
+		notify(doc.notes || 'This document has no readable text.', 'warning');
+		if (isEvidenceOnlyDocKind(doc.kind) && doc.pendingEvidenceReview) openPendingEvidenceReview(docId, { message: 'No readable text was found. Fill in the ' + evidenceDocumentAmountNoun(doc) + ' details below.' });
+		return;
+	}
+	if (!doc.extracted) {
+		extractDoc(docId, function (extractErr) {
+			if (!extractErr) analyzeDoc(docId);
+			else if (isEvidenceOnlyDocKind(doc.kind) && doc.pendingEvidenceReview) openPendingEvidenceReview(docId, { message: 'Automatic extraction could not read this file. Fill in the ' + evidenceDocumentAmountNoun(doc) + ' details below.' });
+		});
+		return;
+	}
 	setStatus('doc-status', '🤖 AI analyzing ' + doc.name + '…');
 	if (isEvidenceOnlyDocKind(doc.kind)) {
 		var normalizedEvidenceText = normalizeAccountingExtractionText(doc.extracted);
@@ -4370,6 +4771,12 @@ function analyzeDoc(docId) {
 			pushActivity('ai', '🤖 Analyzed ' + doc.name + ' (' + doc.txCount + ' tx)');
 			persist(); refreshAll(); setStatus('doc-status', '');
 			notify('Analysis complete: ' + doc.name, 'success');
+			if (isEvidenceOnlyDocKind(doc.kind) && doc.pendingEvidenceReview) {
+				var extractedAny = !!(doc.evidence && (evidenceDocAmount(doc) > 0 || doc.evidence.vendor || doc.evidence.customerName || doc.evidence.vendorName || doc.evidence.date || doc.evidence.invoiceNumber || doc.evidence.subtotal != null || doc.evidence.gstAmount != null));
+				openPendingEvidenceReview(docId, { message: extractedAny
+					? 'Extracted details from the document. Review or fix the fields below, fill any missing fields, then save.'
+					: 'The document was analyzed but details could not be extracted automatically. Fill in the fields below.' });
+			}
 			return;
 		}
 		var part = chunks[i]; i++;
@@ -4378,6 +4785,7 @@ function analyzeDoc(docId) {
 				doc.status = 'error';
 				doc.notes = 'AI analysis error: ' + err;
 				persist(); refreshAll(); setStatus('doc-status', '');
+				if (isEvidenceOnlyDocKind(doc.kind) && doc.pendingEvidenceReview) openPendingEvidenceReview(docId, { message: 'AI analysis failed (' + err + '). Fill in the ' + evidenceDocumentAmountNoun(doc) + ' details below.' });
 				return;
 			}
 			var json = parseJsonAI(resp);
@@ -4416,6 +4824,7 @@ function reprocessDocument(docId) {
 	doc.pageCount = 0;
 	doc.visionPageCount = 0;
 	doc.analyzedAt = null;
+	if (isEvidenceOnlyDocKind(doc.kind)) doc.pendingEvidenceReview = true;
 	persist(); refreshAll(); setStatus('doc-status', '');
 	extractDoc(docId, function (extractErr) { if (!extractErr) analyzeDoc(docId); });
 }
@@ -5438,6 +5847,8 @@ function txEvidenceSectionHtml(transaction, direction) {
 	var linkedDocs = linkedEvidenceDocsForTransaction(transaction);
 	var linkedIds = evidenceDocIdsForTransaction(transaction);
 	var transactionSummary = transactionAllocationSummary(transaction);
+	var paymentVarianceWarning = transactionPaymentVarianceWarning(transaction);
+	var invoicePaymentNote = transactionIsInvoicePayment(transaction) ? '<div class="invoice-match-hint">Sales invoice revenue is counted once. This matched bank payment is recorded as its settlement and is not added to revenue again.</div>' : '';
 	var candidateDocs = allEvidenceDocumentsForDirection(direction).filter(function (doc) {
 		if (linkedIds.indexOf(doc.id) > -1) return false;
 		return documentCanTakeMorePayment(doc);
@@ -5451,8 +5862,9 @@ function txEvidenceSectionHtml(transaction, direction) {
 				var link = evidenceLinkBetween(transaction.id, doc.id);
 				var docSummary = evidenceDocumentAllocationSummary(doc);
 				var appliedAmount = link ? num(link.amountApplied) : 0;
+				var docVarianceWarning = evidenceDocumentVarianceWarning(doc);
 				var balanceText = docSummary.amountKnown ? ' · ' + money(appliedAmount) + ' applied · ' + (docSummary.open > 0.02 ? money(docSummary.open) + ' open' : 'fully paid') : '';
-				return '<div class="modal-evidence-linked-item"><span>📄 ' + esc(doc.name) + (docSummary.amountKnown ? ' <span class="muted">· ' + money(docSummary.total) + ' total' + balanceText + '</span>' : '') + '</span>' +
+				return '<div class="modal-evidence-linked-item"><span>📄 ' + esc(doc.name) + (docSummary.amountKnown ? ' <span class="muted">· ' + money(docSummary.total) + ' total' + balanceText + '</span>' : '') + (docVarianceWarning ? ' <span class="badge warn">⚠ ' + esc(docVarianceWarning.badge) + '</span>' : '') + '</span>' +
 					'<button type="button" class="icon-btn danger" title="Remove allocation" onclick="unlinkEvidenceFromTxModal(\'' + transaction.id + '\',\'' + doc.id + '\')">✕</button></div>';
 			}).join('') + '</div>'
 		: '<div class="evidence-empty">' + (isIncomeDirection ? 'No invoice linked yet — this transaction stays flagged Needs invoice until you link one.' : 'No bill or receipt linked yet — this transaction stays flagged Needs bill until you link one.') + '</div>';
@@ -5473,8 +5885,8 @@ function txEvidenceSectionHtml(transaction, direction) {
 		? '<div class="modal-evidence-row"><button type="button" class="btn btn-outline btn-sm" id="tx-ev-split">⚖️ Split / allocations</button><span class="muted" style="font-size:12.5px">Adjust applied amounts, split a bulk payment or add another invoice.</span></div>'
 		: '';
 	return '<div class="modal-evidence-title">📎 Supporting ' + (isIncomeDirection ? 'invoice' : 'bill / receipt') + '</div>' +
-		'<div class="modal-evidence-hint">Link the invoice for income or the bill/receipt for expenses so the row changes from Needs evidence to loaded. A payment can cover several documents and one document can have several partial payments; supporting documents never create a duplicate transaction.</div>' +
-		linkedHtml + splitHtml + existingHtml +
+		'<div class="modal-evidence-hint">Link the invoice for income or the bill/receipt for expenses so the row changes from Needs evidence to loaded. Sales invoice totals count once as revenue; matched bank payments are settlements and are not added to revenue again. Differences between a payment and an invoice show a warning. A payment can cover several documents and one document can have several partial payments.</div>' +
+		linkedHtml + (paymentVarianceWarning ? '<div class="invoice-match-allocation-note">⚠ ' + esc(paymentVarianceWarning.message) + '</div>' : '') + invoicePaymentNote + splitHtml + existingHtml +
 		'<div class="modal-evidence-row">' +
 		'<select class="form-input" id="tx-ev-kind">' + kindOptions + '</select>' +
 		'<button type="button" class="btn btn-sm btn-primary" id="tx-ev-upload">⬆ Upload &amp; link</button>' +
@@ -5621,7 +6033,7 @@ function openInvoiceMatchModal(documentId, options) {
 	var isIncome = direction === 'income';
 	var kindInfo = docKindInfo(doc.kind);
 	var intro = isIncome
-		? 'Choose the bank payment for this invoice, or ask AI to compare the candidates. Matching links the invoice and accepts a pending income transaction so it counts once in totals.'
+		? 'Choose the bank payment for this invoice, or ask AI to compare the candidates. Matching counts the invoice once as revenue and records the bank payment as its settlement - the payment is not added to revenue again. A payment more or less than the invoice shows a warning.'
 		: 'Choose the matching bank transaction for this bill or receipt, or ask AI to compare the candidates. Matching links the document and accepts a pending transaction so it counts once in totals.';
 	if (docSummary.hasLinks && docSummary.amountKnown) intro += ' This ' + documentNoun + ' has ' + money(docSummary.open) + ' open - matching applies up to the available payment balance.';
 	var hasHigherCandidate = orderedCandidates.some(function (candidate) { return isHigherAmountCandidate(doc, candidate.transaction); });
@@ -5665,10 +6077,15 @@ function openTransactionMatchModal(transactionId, options) {
 	var isIncome = transaction.type === 'income';
 	var isPending = transactionReviewStatus(transaction) === 'pending';
 	var title = '🔍 Match transaction to ' + (isIncome ? 'invoice' : 'bill or receipt');
-	var intro = isPending
-		? 'Choose the matching document, or ask AI to compare the candidates. Matching links it and accepts this pending transaction so it counts once in totals.'
-		: 'Choose the matching document, or ask AI to compare the candidates. Matching links it to this accepted transaction so its income or expense is supported.';
+	var intro = isIncome
+		? (isPending
+			? 'Choose the matching invoice, or ask AI to compare the candidates. Matching counts the invoice once as revenue and records this bank payment as its settlement, not extra revenue. Pending payments are accepted for review.'
+			: 'Choose the matching invoice, or ask AI to compare the candidates. Matching counts the invoice once as revenue and records this bank payment as its settlement, not extra revenue.')
+		: (isPending
+			? 'Choose the matching document, or ask AI to compare the candidates. Matching links it and accepts this pending transaction so it counts once in totals.'
+			: 'Choose the matching document, or ask AI to compare the candidates. Matching links it to this accepted transaction so its income or expense is supported.');
 	intro += ' Standard matches use amount, date and name; manual rows and AI can help when details differ.';
+	if (isIncome) intro += ' A payment more or less than the invoice shows a warning.';
 	if (transactionSummary.hasLinks && transactionSummary.amountKnown) intro += ' This payment has ' + money(transactionSummary.available) + ' available to apply.';
 	var hasBulkInvoiceCandidate = orderedCandidates.some(function (candidate) { return isHigherAmountCandidate(candidate.doc, transaction); });
 	if (hasBulkInvoiceCandidate) intro += ' Documents smaller than this payment are flagged as possible bulk-payment items.';
@@ -5777,6 +6194,8 @@ function renderTransactionAllocationModal(transactionId) {
 	var isIncome = transaction.type === 'income';
 	var noun = isIncome ? 'invoice' : 'bill';
 	var statusBadge = transactionReviewStatus(transaction) === 'pending' ? '<span class="badge warn">⏳ Pending review</span>' : '<span class="badge ok">✓ Accepted</span>';
+	var paymentVarianceWarning = transactionPaymentVarianceWarning(transaction);
+	var invoicePaymentNote = transactionIsInvoicePayment(transaction) ? 'This bank payment is recorded as a settlement for invoice revenue and is not counted as additional revenue.' : '';
 	var linkedRowsHtml = summary.links.map(function (link) {
 		var doc = DB.docs.find(function (item) { return item.id === link.docId; });
 		if (!doc) return '';
@@ -5822,6 +6241,8 @@ function renderTransactionAllocationModal(transactionId) {
 				'<div class="invoice-match-detail is-amount"><span class="invoice-match-detail-label">Unapplied balance</span><span class="invoice-match-detail-value">' + money(summary.available) + '</span></div>' +
 			'</div>' +
 			'<div class="invoice-match-hint">Applied amounts cannot exceed the ' + noun + ' total. A larger payment keeps its remainder in Unapplied balance for other ' + noun + 's.</div>' +
+			(paymentVarianceWarning ? '<div class="invoice-match-allocation-note">⚠ ' + esc(paymentVarianceWarning.message) + '</div>' : '') +
+			(invoicePaymentNote ? '<div class="invoice-match-hint">' + esc(invoicePaymentNote) + '</div>' : '') +
 		'</div>' +
 		'<div class="alloc-section-title">Allocated ' + noun + 's</div>' +
 		'<div class="alloc-list">' + (linkedRowsHtml || '<div class="invoice-match-empty">Nothing allocated yet. Add an open ' + noun + ' below.</div>') + '</div>' +
@@ -5836,6 +6257,8 @@ function renderDocumentAllocationModal(docId) {
 	var summary = evidenceDocumentAllocationSummary(doc);
 	var direction = evidenceDirectionForDoc(doc) || 'expense';
 	var noun = evidenceDocumentAmountNoun(doc);
+	var documentVarianceWarning = evidenceDocumentVarianceWarning(doc);
+	var invoiceRevenueNote = isInvoiceRevenueDocument(doc) ? 'This invoice total counts once as revenue; linked payments are settlements and are not added to revenue again.' : '';
 	var linkedRowsHtml = summary.links.map(function (link) {
 		var transaction = DB.transactions.find(function (item) { return item.id === link.transactionId; });
 		if (!transaction) return '';
@@ -5881,6 +6304,8 @@ function renderDocumentAllocationModal(docId) {
 		'<div class="invoice-match-summary">' +
 			evidenceDocumentMatchSummaryHtml(doc) +
 			detailsHtml +
+			(documentVarianceWarning ? '<div class="invoice-match-allocation-note">⚠ ' + esc(documentVarianceWarning.message) + '</div>' : '') +
+			(invoiceRevenueNote ? '<div class="invoice-match-hint">' + esc(invoiceRevenueNote) + '</div>' : '') +
 		'</div>' +
 		'<div class="alloc-section-title">Linked payments</div>' +
 		'<div class="alloc-list">' + (linkedRowsHtml || '<div class="invoice-match-empty">No payments linked yet. Add a payment below.</div>') + '</div>' +
@@ -6024,10 +6449,12 @@ function addAllocationFromModal(contextType, contextId) {
 	var balanceText = '';
 	if (txSummary.amountKnown && txSummary.available > 0.02) balanceText += ' · ' + money(txSummary.available) + ' still available on the payment';
 	if (docSummary.amountKnown && docSummary.open > 0.02) balanceText += ' · ' + money(docSummary.open) + ' still open on the ' + evidenceDocumentAmountNoun(doc);
-	pushActivity('evidence', '⚖️ Allocated ' + money(linkResult.amountApplied) + ' of ' + (doc ? doc.name : 'document') + ' to ' + (transaction ? transaction.description : 'transaction'));
+	var varianceWarning = transactionPaymentVarianceWarning(transaction) || evidenceDocumentVarianceWarning(doc);
+	var varianceText = varianceWarning ? ' ⚠ ' + varianceWarning.message : '';
+	pushActivity('evidence', '⚖️ Allocated ' + money(linkResult.amountApplied) + ' of ' + (doc ? doc.name : 'document') + ' to ' + (transaction ? transaction.description : 'transaction') + varianceText);
 	persist(); refreshAll();
 	openAllocationModal(contextType, contextId);
-	notify('Allocated ' + money(linkResult.amountApplied) + (accepted ? ' · payment accepted' : '') + balanceText + '.', 'success');
+	notify('Allocated ' + money(linkResult.amountApplied) + (accepted ? ' · payment accepted' : '') + balanceText + '.' + varianceText, varianceText ? 'warning' : 'success');
 }
 function acceptTransaction(id, directionOverride) {
 	if (isReadOnly) return;
@@ -6203,10 +6630,12 @@ function updateTransactionSelectionUI() {
 	});
 	var totalCount = DB.transactions.length;
 	var selectedCount = selectedTransactionCount();
+	var filteredVisibleCount = visibleIds.length;
+	var visibleSuffix = totalCount && filteredVisibleCount !== totalCount ? ' · ' + filteredVisibleCount + ' visible' : '';
 	var summary = el('tx-bulk-summary');
 	if (summary) {
 		summary.textContent = totalCount
-			? (selectedCount ? selectedCount + ' of ' + totalCount + ' transaction' + (totalCount === 1 ? '' : 's') + ' selected' : totalCount + ' transaction' + (totalCount === 1 ? '' : 's') + ' - none selected')
+			? (selectedCount ? selectedCount + ' of ' + totalCount + ' transaction' + (totalCount === 1 ? '' : 's') + ' selected' + visibleSuffix : totalCount + ' transaction' + (totalCount === 1 ? '' : 's') + ' - none selected' + visibleSuffix)
 			: 'No transactions loaded';
 	}
 	var deleteSelectedButton = el('btn-delete-selected');
@@ -6639,7 +7068,7 @@ function dashboardStatsHtml() {
 			statCard('Items found', acceptedSuggestionCount, 'accepted suggestions', '');
 	}
 	if (mode === 'corporation') {
-		return statCard('Revenue', money(totals.bizInc), acceptedTransactions.filter(function (t) { return t.type === 'income'; }).length + ' income tx', 'inc') +
+		return statCard('Revenue', money(totals.bizInc), businessIncomeSourceCountLabel(), 'inc') +
 			statCard('Expenses', money(totals.bizExp), acceptedTransactions.filter(function (t) { return t.type === 'expense'; }).length + ' expense tx', 'exp') +
 			statCard('Net income', money(totals.bizNet), 'accounting profit', 'net') +
 			statCard('Corporate tax (est.)', money(summary.amount), 'effective ' + pctText(summary.effectiveRate), 'exp') +
@@ -6655,7 +7084,7 @@ function dashboardStatsHtml() {
 			statCard('Payroll records', DB.payroll.length, 'employee remittance summary', '');
 	}
 	// sole prop / default
-	return statCard('Revenue', money(totals.bizInc), acceptedTransactions.filter(function (t) { return t.type === 'income' && !isPersonalIncomeCategory(t.category); }).length + ' income tx', 'inc') +
+	return statCard('Revenue', money(totals.bizInc), businessIncomeSourceCountLabel(), 'inc') +
 		statCard('Expenses', money(totals.bizExp), acceptedTransactions.filter(function (t) { return t.type === 'expense'; }).length + ' expense tx', 'exp') +
 		statCard('Net profit', money(totals.bizNet), summary.label + ': ' + money(summary.amount + (summary.cpp || 0)), 'net') +
 		statCard((st.hst ? 'HST' : 'GST') + ' net', money(gst.net), gst.net >= 0 ? 'you remit to CRA' : 'refund due back', gst.net >= 0 ? 'exp' : 'inc') +
@@ -7083,6 +7512,31 @@ function renderDocuments() {
 	var dzSub = el('doc-dropzone-sub');
 	if (dzSub) dzSub.textContent = 'Dropped files are added to ' + ki.plural.toLowerCase();
 	updateDocTabCounts();
+	var isEvidenceTab = isEvidenceOnlyDocKind(_docsTab);
+	var docsTable = el('docs-table');
+	if (docsTable) docsTable.className = 'data-table' + (isEvidenceTab ? ' docs-finance-table' : '');
+	var docsHead = el('docs-thead');
+	if (docsHead) {
+		if (isEvidenceTab) {
+			var dateHeader = (_docsTab === 'invoice-sent' || _docsTab === 'invoice-paid') ? 'Invoice date' : (_docsTab === 'receipt' ? 'Receipt date' : (_docsTab === 'donation-receipt' ? 'Donation date' : 'Document date'));
+			docsHead.innerHTML = '<tr>' +
+				'<th>' + esc(dateHeader) + '</th>' +
+				'<th>' + esc(evidenceReviewPartyLabel(_docsTab)) + '</th>' +
+				'<th class="num">Regular (before tax)</th>' +
+				'<th class="num">Tax</th>' +
+				'<th class="num">Grand total</th>' +
+				'<th>Status</th>' +
+				'<th>Actions</th>' +
+			'</tr>';
+		} else {
+			docsHead.innerHTML = '<tr>' +
+				'<th>' + (normalizeDocKind(_docsTab) === 'bank-statement' ? 'Statement' : 'Document') + '</th>' +
+				'<th>Status</th>' +
+				'<th class="num">Tx / link</th>' +
+				'<th>Actions</th>' +
+			'</tr>';
+		}
+	}
 	var rows = DB.docs.filter(function (d) { return normalizeDocKind(d.kind) === _docsTab; });
 	var hasRows = rows.length > 0;
 	var dropzoneNode = el('doc-dropzone');
@@ -7097,28 +7551,69 @@ function renderDocuments() {
 		var isEvidenceDoc = isEvidenceOnlyDocKind(d.kind);
 		var linkedTransactions = isEvidenceDoc ? transactionsLinkedToDoc(d.id) : [];
 		var docSummary = isEvidenceDoc ? evidenceDocumentAllocationSummary(d) : null;
+		var varianceWarning = isEvidenceDoc ? evidenceDocumentVarianceWarning(d) : null;
 		var evidenceStatus = '';
 		if (isEvidenceDoc) {
-			if (!linkedTransactions.length) evidenceStatus = ' <span class="badge warn">Awaiting match</span>';
-			else if (docSummary.isPartial) evidenceStatus = ' <span class="badge warn">◐ Partial' + (docSummary.amountKnown ? ' · ' + money(docSummary.open) + ' open' : '') + '</span>';
-			else evidenceStatus = ' <span class="badge ok">🔗 Matched</span>';
+			if (!linkedTransactions.length) evidenceStatus = '<span class="badge warn">Awaiting match</span>';
+			else if (docSummary.isPartial) evidenceStatus = '<span class="badge warn">◐ Partial' + (docSummary.amountKnown ? ' · ' + money(docSummary.open) + ' open' : '') + '</span>';
+			else evidenceStatus = '<span class="badge ok">🔗 Matched</span>';
+			if (varianceWarning) evidenceStatus += ' <span class="badge warn">⚠ ' + esc(varianceWarning.badge) + '</span>';
+			if (isInvoiceRevenueDocument(d)) evidenceStatus += ' <span class="badge ok" title="Counted once as revenue; matched payments are settlements and are not added again.">💰 Revenue counted</span>';
 		}
+		var actionsHtml = '';
+		if (isEvidenceDoc) {
+			if (!linkedTransactions.length) actionsHtml += '<button class="btn btn-outline btn-sm doc-match-btn" title="Find the matching bank transaction" onclick="openInvoiceMatchModal(\'' + d.id + '\')">🔍 Find match</button>';
+			if (linkedTransactions.length && docSummary.isPartial) actionsHtml += '<button class="btn btn-outline btn-sm doc-match-btn" title="Add another partial payment to this open balance" onclick="openInvoiceMatchModal(\'' + d.id + '\')">➕ Add payment</button>';
+			if (linkedTransactions.length) actionsHtml += '<button class="btn btn-ghost btn-sm" title="Split or adjust invoice and payment allocations" onclick="openAllocationModal(\'document\',\'' + d.id + '\')">⚖️ Split</button>';
+			actionsHtml += '<button class="btn btn-ghost btn-sm" title="Review or fix extracted invoice details" onclick="openEvidenceDetailsModal(\'' + d.id + '\')">✏️ Edit</button>';
+		}
+		if (normalizeDocKind(d.kind) === 'bank-statement' && d.extracted) actionsHtml += '<button class="btn btn-ghost btn-sm doc-preview-btn" title="Preview statement as a table" onclick="openDocViewer(\'' + d.id + '\')">📊 Preview</button>';
+		else if (d.extracted || /\.pdf$/i.test(d.name || '') || /application\/pdf/i.test(d.type || '')) actionsHtml += '<button class="icon-btn" title="View document" onclick="openDocViewer(\'' + d.id + '\')">👁</button>';
+		if (d.status !== 'analyzed') actionsHtml += '<button class="icon-btn" title="Analyze with AI" onclick="analyzeDoc(\'' + d.id + '\')">🤖</button>';
+		actionsHtml += '<button class="icon-btn danger" title="Remove" onclick="removeDoc(\'' + d.id + '\')">✕</button>';
+		if (isEvidenceDoc) {
+			var evidence = d.evidence || {};
+			var docDate = evidenceDocDate(d);
+			var partyName = evidenceListPartyName(d);
+			var partyLabel = evidenceReviewPartyLabel(d.kind);
+			var reference = evidence.invoiceNumber || (d.meta && d.meta.reference) || '';
+			var amountTotal = evidenceDocAmount(d);
+			var taxInfo = evidenceDocumentTaxInfo(d);
+			var subtotalValue = evidence.subtotal != null && evidence.subtotal !== '' ? numOrNull(evidence.subtotal) : null;
+			if (subtotalValue == null && amountTotal > 0) subtotalValue = taxInfo.hasTax ? Math.max(0, round2(amountTotal - taxInfo.total)) : amountTotal;
+			var paymentSub = '';
+			if (docSummary && docSummary.hasLinks && docSummary.amountKnown) {
+				paymentSub = docSummary.isPartial ? money(docSummary.open) + ' open · ' + money(docSummary.paid) + ' paid' : 'Fully paid · ' + money(docSummary.paid) + ' paid';
+			} else if (!linkedTransactions.length) {
+				paymentSub = 'No payment matched yet';
+			}
+			var partyMetaParts = [];
+			if (reference) partyMetaParts.push('#' + esc(reference));
+			partyMetaParts.push('<span class="doc-fin-file">📄 ' + esc(d.name) + '</span>');
+			var evidenceStatusHtml = (d.status !== 'analyzed' ? statusBadge + ' ' : '') + evidenceStatus;
+			return '<tr>' +
+				'<td class="doc-fin-date-cell"><div class="doc-fin-date">' + (docDate ? esc(fmtDate(docDate)) : '<span class="muted">—</span>') + '</div>' + (!docDate ? '<div class="doc-fin-warn">Date missing</div>' : '') + '</td>' +
+				'<td class="doc-fin-party-cell"><div class="doc-fin-party">' + (partyName ? esc(partyName) : '<span class="muted">' + esc(partyLabel) + ' not captured</span>') + '</div>' +
+					'<div class="doc-fin-sub">' + partyMetaParts.join(' · ') + '</div>' +
+					(d.notes ? '<div class="doc-fin-note">' + esc(d.notes) + '</div>' : '') + '</td>' +
+				'<td class="num doc-fin-money-cell"><div class="doc-fin-amount">' + (subtotalValue != null ? money(subtotalValue) : '<span class="muted">—</span>') + '</div></td>' +
+				'<td class="num doc-fin-money-cell">' + evidenceDocumentTaxCellHtml(d) + '</td>' +
+				'<td class="num doc-fin-total-cell"><div class="doc-fin-total">' + (amountTotal > 0 ? money(amountTotal) : '<span class="muted">—</span>') + '</div>' + (paymentSub ? '<div class="doc-fin-sub">' + esc(paymentSub) + '</div>' : '') + '</td>' +
+				'<td class="doc-fin-status-cell">' + evidenceStatusHtml + '</td>' +
+				'<td><div class="doc-actions">' + actionsHtml + '</div></td>' +
+			'</tr>';
+		}
+		var docMetaText = docMetaLine(d);
+		var documentPrimary = docMetaText || d.name;
 		return '<tr>' +
-			'<td><div style="font-weight:700">' + esc(d.name) + '</div>' +
-			(d.notes ? '<div class="muted" style="font-size:12px">' + esc(d.notes) + '</div>' : '') + '</td>' +
-			'<td style="white-space:nowrap">' + (docMetaLine(d) ? esc(docMetaLine(d)) : '<span class="muted">—</span>') + '</td>' +
-			'<td>' + fmtBytes(d.size) + '</td>' +
-			'<td>' + statusBadge + evidenceStatus + '</td>' +
-			'<td class="num">' + (isEvidenceDoc ? (linkedTransactions.length ? '🔗 ' + linkedTransactions.length : '—') : (d.txCount || 0)) + '</td>' +
-			'<td style="white-space:nowrap">' +
-			(isEvidenceDoc && !linkedTransactions.length ? '<button class="btn btn-outline btn-sm doc-match-btn" title="Find the matching bank transaction" onclick="openInvoiceMatchModal(\'' + d.id + '\')">🔍 Find match</button>' : '') +
-			(isEvidenceDoc && linkedTransactions.length && docSummary.isPartial ? '<button class="btn btn-outline btn-sm doc-match-btn" title="Add another partial payment to this open balance" onclick="openInvoiceMatchModal(\'' + d.id + '\')">➕ Add payment</button>' : '') +
-			(isEvidenceDoc && linkedTransactions.length ? '<button class="btn btn-ghost btn-sm" title="Split or adjust invoice and payment allocations" onclick="openAllocationModal(\'document\',\'' + d.id + '\')">⚖️ Split</button>' : '') +
-			(normalizeDocKind(d.kind) === 'bank-statement' && d.extracted ? '<button class="btn btn-ghost btn-sm doc-preview-btn" title="Preview statement as a table" onclick="openDocViewer(\'' + d.id + '\')">📊 Preview</button>' : ((d.extracted || /\.pdf$/i.test(d.name || '') || /application\/pdf/i.test(d.type || '')) ? '<button class="icon-btn" title="View document" onclick="openDocViewer(\'' + d.id + '\')">👁</button>' : '')) +
-			(d.status !== 'analyzed' ? '<button class="icon-btn" title="Analyze with AI" onclick="analyzeDoc(\'' + d.id + '\')">🤖</button>' : '') +
-			'<button class="icon-btn danger" title="Remove" onclick="removeDoc(\'' + d.id + '\')">✕</button>' +
-			'</td></tr>';
-	}).join('') : '<tr class="empty-row"><td colspan="6">No ' + ki.plural.toLowerCase() + ' yet — click "' + ki.addLabel + '" to add your first file.</td></tr>';
+			'<td><div class="doc-fin-party">' + esc(documentPrimary) + '</div>' +
+				(docMetaText ? '<div class="doc-fin-sub"><span class="doc-fin-file">📄 ' + esc(d.name) + '</span></div>' : '') +
+				(d.notes ? '<div class="doc-fin-note">' + esc(d.notes) + '</div>' : '') + '</td>' +
+			'<td>' + statusBadge + '</td>' +
+			'<td class="num">' + (d.txCount || 0) + '</td>' +
+			'<td><div class="doc-actions">' + actionsHtml + '</div></td>' +
+		'</tr>';
+	}).join('') : '<tr class="empty-row"><td colspan="' + (isEvidenceTab ? 7 : 4) + '">No ' + ki.plural.toLowerCase() + ' yet — click "' + ki.addLabel + '" to add your first file.</td></tr>';
 }
 function updateDocTabCounts() {
 	Object.keys(DOC_KINDS).forEach(function (key) {
@@ -7299,6 +7794,7 @@ function openDocViewer(id) {
 		'<div class="modal-actions">' +
 			(isStatement ? '<button class="btn btn-outline" onclick="closeModal();navigate(\'transactions\')">Review transactions</button>' : '') +
 			(isEvidenceDoc ? '<button class="btn btn-outline" onclick="closeModal();openAllocationModal(\'document\',\'' + doc.id + '\')">⚖️ Split / allocations</button>' : '') +
+			(isEvidenceDoc ? '<button class="btn btn-outline" onclick="closeModal();openEvidenceDetailsModal(\'' + doc.id + '\')">✏️ Edit details</button>' : '') +
 			(isPdf ? '<button class="btn btn-outline" onclick="reprocessDocument(\'' + doc.id + '\')">🔄 Re-read PDF &amp; analyze</button>' : '') +
 			'<button class="btn" onclick="closeModal()">Close</button>' +
 			'<button class="btn btn-primary" onclick="closeModal();analyzeDoc(\'' + doc.id + '\')">🤖 Analyze with AI</button>' +
@@ -7328,6 +7824,96 @@ function matchesTransactionStatusFilter(transaction, statusFilter) {
 	if (statusFilter === 'accepted-evidence') return status === 'accepted' && transactionHasEvidence(transaction);
 	return true;
 }
+function transactionMatchInfo(transaction) {
+	var linkedDocs = linkedEvidenceDocsForTransaction(transaction);
+	var docSummaries = linkedDocs.map(function (doc) {
+		return { doc: doc, summary: evidenceDocumentAllocationSummary(doc) };
+	});
+	var allocation = transactionAllocationSummary(transaction);
+	var hasLinks = linkedDocs.length > 0;
+	var hasUnappliedPayment = hasLinks && allocation.amountKnown && allocation.available > 0.02;
+	var openDocs = docSummaries.filter(function (item) { return item.summary.amountKnown && item.summary.open > 0.02; });
+	var hasOpenDocument = openDocs.length > 0;
+	var openDocumentTotal = round2(openDocs.reduce(function (sum, item) { return sum + item.summary.open; }, 0));
+	var isPartial = hasLinks && (hasUnappliedPayment || hasOpenDocument);
+	var state = !hasLinks ? 'unmatched' : (isPartial ? 'partial' : 'matched');
+	return {
+		state: state, linkedDocs: linkedDocs, docSummaries: docSummaries, allocation: allocation,
+		hasLinks: hasLinks, hasUnappliedPayment: hasUnappliedPayment, hasOpenDocument: hasOpenDocument,
+		openDocs: openDocs, openDocumentTotal: openDocumentTotal,
+		isPartial: isPartial, isMatched: state === 'matched'
+	};
+}
+function matchesTransactionMatchFilter(transaction, matchFilter, matchInfo) {
+	if (!matchFilter || matchFilter === 'all') return true;
+	var info = matchInfo || transactionMatchInfo(transaction);
+	return info.state === matchFilter;
+}
+function transactionEvidenceCellHtml(transaction, matchInfo, status, isIncome) {
+	if (status === 'ignored') return '<span class="muted">—</span>';
+	var locateLabel = isIncome ? 'Find invoice' : 'Find bill';
+	var attachLabel = isIncome ? 'Attach invoice' : 'Attach bill';
+	if (!matchInfo.hasLinks) {
+		var stateDetail = status === 'pending' ? 'Review first' : (isIncome ? 'Needs invoice' : 'Needs bill');
+		var attachCall = status === 'pending'
+			? 'openTxModal(\'' + transaction.id + '\',{acceptPending:true})'
+			: 'openTxModal(\'' + transaction.id + '\')';
+		return '<div class="tx-match-cell">' +
+			'<div class="tx-match-primary"><span class="badge warn">⚠ Not matched</span><span class="tx-match-note">' + stateDetail + '</span></div>' +
+			'<div class="tx-match-actions">' +
+				'<button type="button" class="btn btn-outline btn-sm tx-match-btn" title="Find the matching document using amount, date, name or AI" onclick="openTransactionMatchModal(\'' + transaction.id + '\')">🔍 ' + locateLabel + '</button>' +
+				'<button type="button" class="evidence-file-link" onclick="' + attachCall + '">📎 ' + attachLabel + '</button>' +
+			'</div>' +
+		'</div>';
+	}
+	var transactionSummary = matchInfo.allocation;
+	var invoicePayment = transactionIsInvoicePayment(transaction);
+	var transactionWarning = transactionPaymentVarianceWarning(transaction);
+	var documentWarnings = matchInfo.docSummaries.map(function (item) { return evidenceDocumentVarianceWarning(item.doc); }).filter(function (warning) { return warning && (!transactionWarning || warning.direction !== 'over'); });
+	var warningBadges = '';
+	if (transactionWarning) warningBadges += '<span class="badge warn">⚠ ' + esc(transactionWarning.badge) + '</span>';
+	documentWarnings.forEach(function (warning) { warningBadges += '<span class="badge warn">⚠ ' + esc(warning.badge) + '</span>'; });
+	var hasWarning = !!(transactionWarning || documentWarnings.length);
+	var detailText = '';
+	var openDocumentNoun = matchInfo.openDocs.length === 1
+		? (invoicePayment ? 'invoice' : 'document')
+		: (invoicePayment ? 'invoices' : 'documents');
+	if (matchInfo.isPartial) {
+		var partialParts = [];
+		if (matchInfo.hasUnappliedPayment) partialParts.push(money(transactionSummary.available) + ' available to split');
+		if (matchInfo.openDocumentTotal > 0.02) partialParts.push(money(matchInfo.openDocumentTotal) + ' open on linked ' + openDocumentNoun);
+		detailText = partialParts.join(' · ');
+	} else {
+		detailText = invoicePayment ? 'Invoice loaded · revenue counted' : (isIncome ? 'Invoice loaded' : 'Bill loaded');
+	}
+	var badgeClass = (matchInfo.isPartial || hasWarning) ? 'warn' : 'ok';
+	var badgeLabel = matchInfo.isPartial ? '◐ Semi-matched' : '✓ Matched';
+	var html = '<div class="tx-match-cell">' +
+		'<div class="tx-match-primary"><span class="badge ' + badgeClass + '">' + badgeLabel + '</span>' +
+			(detailText ? '<span class="tx-match-detail">' + esc(detailText) + '</span>' : '') +
+		'</div>';
+	if (invoicePayment) html += '<div class="tx-match-note">Payment settlement - not extra revenue</div>';
+	if (hasWarning) html += '<div class="tx-match-warnings">' + warningBadges + '</div>';
+	html += '<div class="tx-evidence-links">' + matchInfo.docSummaries.map(function (item) {
+		var openText = item.summary.amountKnown && item.summary.open > 0.02 ? ' · ' + money(item.summary.open) + ' open' : '';
+		return '<button type="button" class="evidence-file-link" title="Open document preview" onclick="openDocViewer(\'' + item.doc.id + '\')">📄 ' + esc(item.doc.name) + openText + '</button>';
+	}).join('') + '</div>';
+	html += '<div class="tx-match-actions">' +
+		'<button type="button" class="btn ' + (matchInfo.isPartial ? 'btn-outline' : 'btn-ghost') + ' btn-sm tx-split-btn" title="Split or adjust invoice and payment allocations" onclick="openAllocationModal(\'transaction\',\'' + transaction.id + '\')">⚖️ Split / allocations</button>' +
+	'</div>';
+	return html + '</div>';
+}
+function clearTransactionFilters() {
+	['tx-type-filter', 'tx-status-filter', 'tx-match-filter', 'tx-cat-filter', 'tx-entity-filter'].forEach(function (id) {
+		var node = el(id);
+		if (node) node.value = 'all';
+	});
+	var sortNode = el('tx-sort');
+	if (sortNode) sortNode.value = 'date-desc';
+	var searchNode = el('tx-search');
+	if (searchNode) searchNode.value = '';
+	renderTransactions();
+}
 function renderEvidenceDocumentsCard() {
 	var evidenceBody = el('tx-evidence-body');
 	if (!evidenceBody) return;
@@ -7344,6 +7930,7 @@ function renderEvidenceDocumentsCard() {
 		var isIncome = direction === 'income';
 		var kindInfo = docKindInfo(doc.kind);
 		var metaLabel = evidenceDocMetaLabel(doc);
+		var varianceWarning = evidenceDocumentVarianceWarning(doc);
 		var statusHtml;
 		var actionsHtml;
 		var paymentsMeta = '';
@@ -7354,6 +7941,7 @@ function renderEvidenceDocumentsCard() {
 			} else {
 				statusHtml = '<span class="badge ' + (allAccepted ? 'ok' : 'warn') + '">' + (allAccepted ? '✓ Matched & accepted' : '⏳ Linked - pending acceptance') + '</span>';
 			}
+			if (varianceWarning) statusHtml += ' <span class="badge warn">⚠ ' + esc(varianceWarning.badge) + '</span>';
 			paymentsMeta = ' · Payments: ' + linkedTransactions.map(function (transaction) {
 				var link = evidenceLinkBetween(transaction.id, doc.id);
 				return esc(transaction.description) + ' (' + money(link ? link.amountApplied : 0) + ')';
@@ -7361,6 +7949,7 @@ function renderEvidenceDocumentsCard() {
 			actionsHtml = '<button class="btn btn-outline btn-sm" onclick="openAllocationModal(\'document\',\'' + doc.id + '\')">⚖️ Split / allocations</button>' +
 				(docSummary.isPartial ? '<button class="btn btn-outline btn-sm" onclick="openInvoiceMatchModal(\'' + doc.id + '\')">➕ Add payment</button>' : '') +
 				'<button class="btn btn-ghost btn-sm" onclick="openTxModal(\'' + linkedTransactions[0].id + '\')">Open payment</button>' +
+				'<button class="btn btn-ghost btn-sm" onclick="openEvidenceDetailsModal(\'' + doc.id + '\')">✏️ Edit</button>' +
 				'<button class="btn btn-ghost btn-sm" onclick="openDocViewer(\'' + doc.id + '\')">👁 View</button>';
 		} else {
 			statusHtml = '<span class="badge warn">⚠ Awaiting match</span>';
@@ -7373,6 +7962,7 @@ function renderEvidenceDocumentsCard() {
 				}).join('')
 				: '<span class="muted" style="font-size:12px">No matching ' + (isIncome ? 'income payment' : 'expense transaction') + ' yet.</span>';
 			actionsHtml = suggestionHtml + '<button class="btn btn-outline btn-sm" onclick="openInvoiceMatchModal(\'' + doc.id + '\')">🔍 Find match</button>' +
+				'<button class="btn btn-ghost btn-sm" onclick="openEvidenceDetailsModal(\'' + doc.id + '\')">✏️ Edit</button>' +
 				'<button class="btn btn-ghost btn-sm" onclick="openDocViewer(\'' + doc.id + '\')">👁 View</button>';
 		}
 		return '<div class="evidence-row' + (isLinked ? ' is-linked' : '') + '">' +
@@ -7383,11 +7973,12 @@ function renderEvidenceDocumentsCard() {
 			'<div class="evidence-row-actions">' + actionsHtml + '</div>' +
 			'</div>';
 	}).join('');
+	var varianceWarningCount = paymentVarianceWarnings().length;
 	var sub = el('tx-evidence-sub');
-	if (sub) sub.textContent = evidenceDocs.length ? (linkedCount + ' with payments' + (partialCount ? ' · ' + partialCount + ' partial' : '') + ' · ' + awaitingCount + ' awaiting match') : 'Supporting documents only — never duplicate ledger entries';
+	if (sub) sub.textContent = evidenceDocs.length ? (linkedCount + ' with payments' + (partialCount ? ' · ' + partialCount + ' partial' : '') + ' · ' + awaitingCount + ' awaiting match' + (varianceWarningCount ? ' · ⚠ ' + varianceWarningCount + ' payment/invoice difference' + (varianceWarningCount === 1 ? '' : 's') : '')) : 'Supporting documents only — invoices count once as revenue; matched payments are settlements';
 	evidenceBody.innerHTML = evidenceDocs.length
 		? '<div class="evidence-list">' + rowsHtml + '</div>'
-		: '<div class="evidence-empty">Upload or import either side - bank transactions or supporting documents. Each unmatched invoice, bill or receipt can find its bank transaction by amount, date and name, or ask AI for suggestions. You can also start from a transaction and click Find invoice / Find bill in the Evidence column. Matching links the document and accepts a pending transaction so it counts once in totals. Payments and invoices can be split many ways - one payment can cover several invoices, one invoice can have several partial payments, and any remaining balance stays visible for later matching.</div>';
+		: '<div class="evidence-empty">Upload or import either side - bank transactions or supporting documents. Sales invoices count once as revenue; matched bank payments are recorded as settlements and do not add revenue again. Differences between a payment and an invoice show a warning. Each unmatched invoice, bill or receipt can find its bank transaction by amount, date and name, or ask AI for suggestions. You can also start from a transaction and click Find invoice / Find bill in the Evidence column. One payment can cover several invoices and one invoice can have several partial payments; any remaining balance stays visible for later matching.</div>';
 }
 function renderTransactions() {
 	var tbody = el('tx-tbody');
@@ -7397,20 +7988,16 @@ function renderTransactions() {
 	var st = salesTaxConfig();
 	var typeF = el('tx-type-filter') ? el('tx-type-filter').value : 'all';
 	var statusF = el('tx-status-filter') ? el('tx-status-filter').value : 'all';
+	var matchF = el('tx-match-filter') ? el('tx-match-filter').value : 'all';
 	var catF = el('tx-cat-filter') ? el('tx-cat-filter').value : 'all';
+	var sortF = el('tx-sort') ? el('tx-sort').value : 'date-desc';
+	if (['date-desc', 'date-asc', 'amount-desc', 'amount-asc'].indexOf(sortF) < 0) sortF = 'date-desc';
 	var entF = mode === 'soleProp' && el('tx-entity-filter') ? el('tx-entity-filter').value : 'all';
 	var entFilter = el('tx-entity-filter');
 	if (entFilter) entFilter.classList.toggle('mode-hidden', mode !== 'soleProp');
-	var search = el('tx-search') ? el('tx-search').value.toLowerCase() : '';
-	var rows = DB.transactions.filter(function (t) {
-		if (typeF !== 'all' && t.type !== typeF) return false;
-		if (catF !== 'all' && t.category !== catF) return false;
-		if (entF !== 'all' && t.entity !== entF) return false;
-		if (!matchesTransactionStatusFilter(t, statusF)) return false;
-		if (search && String(t.description).toLowerCase().indexOf(search) < 0) return false;
-		return true;
-	}).sort(function (a, b) { return String(b.date) > String(a.date) ? 1 : -1; });
-	_visibleTransactionIds = rows.map(function (transaction) { return transaction.id; });
+	var entField = el('tx-entity-filter-wrap');
+	if (entField) entField.classList.toggle('mode-hidden', mode !== 'soleProp');
+	var search = el('tx-search') ? el('tx-search').value.trim().toLowerCase() : '';
 	var catSel = el('tx-cat-filter');
 	if (catSel) {
 		var catList = categoriesFor('income', mode).concat(categoriesFor('expense', mode));
@@ -7418,16 +8005,77 @@ function renderTransactions() {
 			if (!catList.some(function (c) { return c.id === t.category; })) catList.push({ id: t.category, label: catLabel(t.category) });
 		});
 		var seen = {};
-		var html = '<option value="all">All categories</option>';
+		var categoryOptions = '<option value="all">All categories</option>';
 		catList.forEach(function (c) {
 			if (seen[c.id]) return;
 			seen[c.id] = 1;
-			html += '<option value="' + c.id + '">' + esc(c.label) + '</option>';
+			categoryOptions += '<option value="' + c.id + '">' + esc(c.label) + '</option>';
 		});
-		catSel.innerHTML = html;
+		catSel.innerHTML = categoryOptions;
 		if (catList.some(function (c) { return c.id === catF; })) catSel.value = catF;
 		else { catSel.value = 'all'; catF = 'all'; }
 	}
+	var matchInfoById = {};
+	(DB.transactions || []).forEach(function (transaction) { matchInfoById[transaction.id] = transactionMatchInfo(transaction); });
+	var baseRows = DB.transactions.filter(function (t) {
+		if (typeF !== 'all' && t.type !== typeF) return false;
+		if (catF !== 'all' && t.category !== catF) return false;
+		if (entF !== 'all' && t.entity !== entF) return false;
+		if (!matchesTransactionStatusFilter(t, statusF)) return false;
+		if (search) {
+			var searchableText = [
+				t.description || '', catLabel(t.category), fmtDate(t.date), t.date || '',
+				String(t.amount == null ? '' : t.amount), money(num(t.amount)), t.notes || ''
+			].join(' ').toLowerCase();
+			if (searchableText.indexOf(search) < 0) return false;
+		}
+		return true;
+	});
+	var matchCounts = { matched: 0, partial: 0, unmatched: 0 };
+	baseRows.forEach(function (t) {
+		var info = matchInfoById[t.id];
+		if (info && Object.prototype.hasOwnProperty.call(matchCounts, info.state)) matchCounts[info.state]++;
+	});
+	if (['all', 'matched', 'partial', 'unmatched'].indexOf(matchF) < 0) matchF = 'all';
+	var matchSelect = el('tx-match-filter');
+	if (matchSelect) {
+		matchSelect.innerHTML =
+			'<option value="all">All match states (' + baseRows.length + ')</option>' +
+			'<option value="matched">✓ Matched (' + matchCounts.matched + ')</option>' +
+			'<option value="partial">◐ Semi-matched / split (' + matchCounts.partial + ')</option>' +
+			'<option value="unmatched">⚠ Not matched (' + matchCounts.unmatched + ')</option>';
+		matchSelect.value = matchF;
+	}
+	var rows = baseRows.filter(function (t) { return matchesTransactionMatchFilter(t, matchF, matchInfoById[t.id]); });
+	rows.sort(function (a, b) {
+		var aDate = String(a.date || '');
+		var bDate = String(b.date || '');
+		var aAmount = Math.abs(num(a.amount));
+		var bAmount = Math.abs(num(b.amount));
+		if (sortF === 'date-asc') {
+			var ascendingDate = aDate.localeCompare(bDate);
+			return ascendingDate || (aAmount - bAmount);
+		}
+		if (sortF === 'amount-desc') return (bAmount - aAmount) || bDate.localeCompare(aDate);
+		if (sortF === 'amount-asc') return (aAmount - bAmount) || bDate.localeCompare(aDate);
+		return bDate.localeCompare(aDate) || (bAmount - aAmount);
+	});
+	_visibleTransactionIds = rows.map(function (transaction) { return transaction.id; });
+	var filtersActive = typeF !== 'all' || statusF !== 'all' || matchF !== 'all' || catF !== 'all' || entF !== 'all' || !!search;
+	var sortChanged = sortF !== 'date-desc';
+	var summaryNode = el('tx-filter-summary');
+	if (summaryNode) {
+		var visibleMatchCounts = { matched: 0, partial: 0, unmatched: 0 };
+		rows.forEach(function (t) {
+			var info = matchInfoById[t.id];
+			if (info && Object.prototype.hasOwnProperty.call(visibleMatchCounts, info.state)) visibleMatchCounts[info.state]++;
+		});
+		var summaryText = 'Showing ' + rows.length + ' of ' + DB.transactions.length + ' transaction' + (DB.transactions.length === 1 ? '' : 's');
+		if (rows.length) summaryText += ' · ' + visibleMatchCounts.matched + ' matched · ' + visibleMatchCounts.partial + ' semi-matched · ' + visibleMatchCounts.unmatched + ' not matched';
+		summaryNode.textContent = summaryText;
+	}
+	var clearFiltersButton = el('btn-tx-clear-filters');
+	if (clearFiltersButton) clearFiltersButton.style.display = (filtersActive || sortChanged) ? '' : 'none';
 	var totals = ledgerTotals();
 	var counts = transactionSummaryCounts();
 	var chips = el('tx-chips');
@@ -7460,10 +8108,13 @@ function renderTransactions() {
 			'<div class="chip-stat ok"><span>Evidence loaded</span>' + counts.withEvidence + '</div>' +
 			'<div class="chip-stat warn"><span>Needs evidence</span>' + counts.needsEvidence + '</div>';
 	}
+	var emptyMessage = DB.transactions.length
+		? 'No transactions match these filters. <button type="button" class="btn btn-outline btn-sm" onclick="clearTransactionFilters()">Clear filters</button>'
+		: 'No transactions yet — upload a bank statement or add one manually.';
 	tbody.innerHTML = rows.length ? rows.map(function (t) {
 		var status = transactionReviewStatus(t);
 		var isIncome = t.type === 'income';
-		var evidenceDocs = linkedEvidenceDocsForTransaction(t);
+		var matchInfo = matchInfoById[t.id] || transactionMatchInfo(t);
 		var gstTxt = '';
 		if (t.type === 'expense' || DB.profile.gstRegistered === 'yes') {
 			var g = txGst(t);
@@ -7479,47 +8130,24 @@ function renderTransactions() {
 		var reviewBadge = status === 'pending'
 			? '<span class="badge warn">⏳ Pending review</span>'
 			: status === 'accepted' ? '<span class="badge ok">✓ Accepted</span>' : '<span class="badge other">🚫 Rejected</span>';
-		var evidenceCell;
-		if (status === 'ignored') {
-			evidenceCell = '<span class="muted">—</span>';
-		} else if (evidenceDocs.length) {
-			var transactionSummary = transactionAllocationSummary(t);
-			var anyPartialDocument = evidenceDocs.some(function (doc) {
-				var docSummary = evidenceDocumentAllocationSummary(doc);
-				return docSummary.amountKnown && docSummary.open > 0.02;
-			});
-			var hasAvailableBalance = transactionSummary.amountKnown && transactionSummary.available > 0.02;
-			var loadedLabel = (isIncome ? 'Invoice loaded' : 'Bill loaded') + (hasAvailableBalance ? ' · ' + money(transactionSummary.available) + ' available' : '');
-			evidenceCell = '<span class="badge ' + ((anyPartialDocument || hasAvailableBalance) ? 'warn' : 'ok') + '">' + ((anyPartialDocument || hasAvailableBalance) ? '◐ ' : '✓ ') + esc(loadedLabel) + '</span>' +
-				evidenceDocs.map(function (doc) {
-					var docSummary = evidenceDocumentAllocationSummary(doc);
-					var openText = docSummary.amountKnown && docSummary.open > 0.02 ? ' · ' + money(docSummary.open) + ' open' : '';
-					return '<button class="evidence-file-link" title="Open document preview" onclick="openDocViewer(\'' + doc.id + '\')">📄 ' + esc(doc.name) + openText + '</button>';
-				}).join('') +
-				'<button class="evidence-file-link" title="Split or adjust invoice and payment allocations" onclick="openAllocationModal(\'transaction\',\'' + t.id + '\')">⚖️ Split / allocations</button>';
-		} else if (status === 'pending') {
-			evidenceCell = '<span class="muted" style="font-size:12px">Review first</span>' +
-				'<button type="button" class="btn btn-outline btn-sm tx-match-btn" title="Find the matching document using amount, date, name or AI" onclick="openTransactionMatchModal(\'' + t.id + '\')">🔍 Find ' + (isIncome ? 'invoice' : 'bill') + '</button>' +
-				'<button class="evidence-file-link" onclick="openTxModal(\'' + t.id + '\',{acceptPending:true})">📎 Add ' + (isIncome ? 'invoice' : 'bill') + '</button>';
-		} else {
-			evidenceCell = '<span class="badge warn">⚠ ' + (isIncome ? 'Needs invoice' : 'Needs bill') + '</span>' +
-				'<button type="button" class="btn btn-outline btn-sm tx-match-btn" title="Find the matching document using amount, date, name or AI" onclick="openTransactionMatchModal(\'' + t.id + '\')">🔍 Find ' + (isIncome ? 'invoice' : 'bill') + '</button>' +
-				'<button class="evidence-file-link" onclick="openTxModal(\'' + t.id + '\')">📎 Attach ' + (isIncome ? 'invoice' : 'bill') + '</button>';
-		}
+		var evidenceCell = transactionEvidenceCellHtml(t, matchInfo, status, isIncome);
 		var actionButtons = transactionRowActionsHtml(t, status);
 		var isSelectedRow = !!_selectedTransactionIds[t.id];
-		return '<tr' + (isSelectedRow ? ' class="is-selected"' : '') + '>' +
+		var rowClasses = ['tx-row', 'tx-row-' + matchInfo.state];
+		if (isSelectedRow) rowClasses.push('is-selected');
+		return '<tr class="' + rowClasses.join(' ') + '" data-match-state="' + matchInfo.state + '">' +
 			'<td class="tx-select-cell"><input type="checkbox" class="tx-row-select" data-tx-id="' + t.id + '"' + (isSelectedRow ? ' checked' : '') + ' aria-label="Select transaction" onchange="toggleTransactionSelection(\'' + t.id + '\', this.checked)"></td>' +
-			'<td style="white-space:nowrap">' + fmtDate(t.date) + '</td>' +
-			'<td><div style="font-weight:600">' + esc(t.description) + '</div>' +
+			'<td><div class="tx-date">' + fmtDate(t.date) + '</div></td>' +
+			'<td><div class="tx-desc">' + esc(t.description) + '</div>' +
 			(entityBadge ? '<div class="tx-inline-meta">' + entityBadge + '</div>' : '') + '</td>' +
 			'<td><span class="badge ' + (isIncome ? 'inc' : 'exp') + '">' + esc(catLabel(t.category)) + '</span>' + allocationBadge + '</td>' +
 			'<td><div class="evidence-cell">' + evidenceCell + '</div></td>' +
-			'<td class="num ' + (isIncome ? 'amt-in' : 'amt-out') + '">' + (isIncome ? '+' : '−') + money(t.amount) +
-			(gstTxt ? '<div class="muted" style="font-size:11.5px;font-weight:500">' + gstTxt + '</div>' : '') + '</td>' +
+			'<td class="num ' + (isIncome ? 'amt-in' : 'amt-out') + '"><div class="tx-amount-value">' + (isIncome ? '+' : '−') + money(t.amount) + '</div>' +
+			(gstTxt ? '<div class="tx-tax">' + gstTxt + '</div>' : '') + '</td>' +
 			'<td>' + reviewBadge + '</td>' +
-			'<td>' + actionButtons + '</td></tr>';
-	}).join('') : '<tr class="empty-row"><td colspan="8">No transactions match these filters yet — upload a bank statement or add one manually.</td></tr>';
+			'<td class="tx-actions-cell">' + actionButtons + '</td>' +
+		'</tr>';
+	}).join('') : '<tr class="empty-row"><td colspan="8">' + emptyMessage + '</td></tr>';
 	updateTransactionSelectionUI();
 	renderEvidenceDocumentsCard();
 }
@@ -7914,20 +8542,36 @@ function buildPackageHtml() {
 				return '<tr><td style="padding:4px 6px;border-bottom:1px solid #e5e7eb">' + esc(c.label) + '</td><td style="text-align:right;padding:4px 6px;border-bottom:1px solid #e5e7eb">' + money(c.amount) + '</td></tr>';
 			}).join('') + '</table>';
 	}
-	function txTable() {
-		var rows = activeTransactions().slice().sort(function (a, b) { return String(b.date) > String(a.date) ? 1 : -1; });
-		if (!rows.length) return '<p style="font-size:12.5px;color:#6b7280">No accepted transactions loaded.</p>';
+		function txTable() {
+		var transactionRows = activeTransactions().map(function (transaction) {
+			return {
+				rowType: 'transaction', date: transaction.date, description: transaction.description, category: catLabel(transaction.category),
+				amount: num(transaction.amount), type: transaction.type, gstAmount: txGst(transaction), isInvoicePayment: transactionIsInvoicePayment(transaction)
+			};
+		});
+		var invoiceRows = invoiceRevenueDocuments().map(function (doc) {
+			var invoiceNumber = doc.evidence && doc.evidence.invoiceNumber ? ' #' + doc.evidence.invoiceNumber : '';
+			return {
+				rowType: 'invoice', date: evidenceDocDate(doc), description: 'Invoice revenue - ' + (evidenceDocVendor(doc) || doc.name) + invoiceNumber,
+				category: catLabel('sales'), amount: evidenceDocAmount(doc), type: 'income', gstAmount: invoiceDocumentGstAmount(doc), isInvoicePayment: false
+			};
+		});
+		var rows = transactionRows.concat(invoiceRows).sort(function (left, right) { return String(right.date) > String(left.date) ? 1 : -1; });
+		if (!rows.length) return '<p style="font-size:12.5px;color:#6b7280">No accepted transactions or invoice revenue loaded.</p>';
 		return '<table style="width:100%;border-collapse:collapse;font-size:11px">' +
 			'<tr style="background:#f3f4f6"><th style="text-align:left;padding:4px 6px">Date</th><th style="text-align:left;padding:4px 6px">Description</th><th style="text-align:left;padding:4px 6px">Category</th><th style="text-align:right;padding:4px 6px">' + st.taxLabel + '</th><th style="text-align:right;padding:4px 6px">Amount</th></tr>' +
-			rows.map(function (x) {
-				return '<tr><td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + fmtDate(x.date) + '</td>' +
-					'<td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + esc(x.description) + '</td>' +
-					'<td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + esc(catLabel(x.category)) + '</td>' +
-					'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + (txGst(x) ? money(txGst(x)) : '') + '</td>' +
-					'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + (x.type === 'income' ? '+' : '−') + money(x.amount) + '</td></tr>';
+			rows.map(function (row) {
+				var descriptionText = esc(row.description) + (row.isInvoicePayment ? ' <span style="color:#b45309;font-weight:600">(payment settlement - excluded from revenue)</span>' : '') + (row.rowType === 'invoice' ? ' <span style="color:#166534;font-weight:600">(revenue)</span>' : '');
+				var gstText = row.isInvoicePayment ? '' : (row.gstAmount ? money(row.gstAmount) : '');
+				var amountPrefix = row.isInvoicePayment ? '' : (row.type === 'income' ? '+' : '−');
+				return '<tr><td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + (row.date ? fmtDate(row.date) : '—') + '</td>' +
+					'<td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + descriptionText + '</td>' +
+					'<td style="padding:3px 6px;border-bottom:1px solid #f0f1f4">' + esc(row.category) + '</td>' +
+					'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + gstText + '</td>' +
+					'<td style="text-align:right;padding:3px 6px;border-bottom:1px solid #f0f1f4">' + amountPrefix + money(row.amount) + '</td></tr>';
 			}).join('') + '</table>';
 	}
-	function summaryRows() {
+function summaryRows() {
 		var rows = [];
 		if (mode === 'corporation') {
 			rows = [
@@ -8136,6 +8780,9 @@ function bindEvents() {
 	el('tx-cat-filter').onchange = function () { renderTransactions(); };
 	if (el('tx-entity-filter')) el('tx-entity-filter').onchange = function () { renderTransactions(); };
 	el('tx-search').oninput = function () { renderTransactions(); };
+	if (el('tx-match-filter')) el('tx-match-filter').onchange = function () { renderTransactions(); };
+	if (el('tx-sort')) el('tx-sort').onchange = function () { renderTransactions(); };
+	if (el('btn-tx-clear-filters')) el('btn-tx-clear-filters').onclick = clearTransactionFilters;
 	el('btn-reclassify-ai').onclick = reclassifyAI;
 	el('btn-finder-interview').onclick = startInterview;
 	el('btn-finder-scan').onclick = quickScan;
