@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Flyer Builder — Test Harness</title>
+<link rel="stylesheet" href="AIFlyerBuilder.css">
+<style>
+body { padding-top: 32px !important; }
+body #fl-app { height: calc(100vh - 32px); min-height: 420px; }
+#th-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #0f172a; color: #e6edf5; font-family: system-ui; font-size: 11px; padding: 6px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#th-bar strong { color: #a5b4fc; letter-spacing: .5px; }
+#th-bar .sep { color: #475569; }
+#th-bar button { border: none; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; font-family: system-ui; font-weight: 600; }
+#th-bar .btn-load { background: #4f46e5; color: #fff; }
+#th-bar .btn-clear { background: #dc2626; color: #fff; }
+#th-bar .btn-reload { background: #16a34a; color: #fff; }
+#th-bar .hint { color: #94a3b8; font-size: 10px; }
+/* bare mode (?bare=1): screenshots show the REAL app only - no harness bar */
+body.th-bare { padding-top: 0 !important; }
+body.th-bare #th-bar { display: none !important; }
+body.th-bare #fl-app { height: 100vh; }
+</style>
+</head>
+<body>
+<div id="th-bar">
+  <strong>TEST HARNESS — AI Flyer Builder</strong><span class="sep">|</span>
+  <button class="btn-load" id="th-load-sample">Load sample flyer</button>
+  <button class="btn-clear" id="th-clear">Clear all</button>
+  <button class="btn-reload" id="th-reload">Reload</button>
+  <span class="sep">|</span>
+  <span class="hint">Ctrl+Shift+R = Read-Only</span>
+  <span class="sep">|</span>
+  <span class="hint">Ctrl+Shift+D = Dump value</span>
+  <span class="sep">|</span>
+  <span class="hint">Mock AI + mock storage are active</span>
+  <span class="sep">|</span>
+  <a class="hint" id="th-inline-link" href="?inlinejs=1" style="color:#a5b4fc;">Inline JS mode</a>
+</div>
+
+<!-- ══ TOOL HTML MARKUP (inline, identical to AIFlyerBuilder.html) ══ -->
+<!-- TOOL HTML START -->
+<!-- html build 2026-12-21-03 -->
+<div id="fl-app" class="fl-app">
+	<header class="fl-topbar">
+		<div class="fl-brand">
+			<div class="fl-brand-mark" aria-hidden="true">
+				<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="18" rx="2.5"></rect><path d="M7.5 8.2h9M7.5 12h6.5M7.5 15.8h4"></path><circle cx="16.5" cy="15.8" r="1.6"></circle></svg>
+			</div>
+			<div class="fl-brand-text">
+				<div class="fl-brand-name">AI Flyer Builder</div><details class="fl-help"><summary aria-label="About this tool" title="About this tool">?</summary><div class="fl-help-body">Pick a format, describe the flyer in the chat and the AI designs it. Upload a photo, or upload an old PDF or image flyer as a style template for the AI to read. The CMS shares memory and photos with objects in the same folder or application. Save versions and create alternatives to compare designs. Export as PDF with live links, PNG or HTML.</div></details>
+			</div>
+		</div>
+		<div class="fl-topbar-right">
+			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-shared" title="Shared photos, memory and previous flyers">Shared <span class="fl-count" id="fl-shared-count">0</span></button>
+			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-brief" title="View the exact system prompt the AI receives">AI brief</button>
+			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-history" title="Save, restore and manage versions of this flyer">Versions <span class="fl-count" id="fl-history-count">0</span></button>
+			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-alternatives" title="Create and switch between alternative flyer designs">Alternatives <span class="fl-count" id="fl-alternatives-count">0</span></button>
+			<span class="tool-build-badge" id="build-badge">tool build</span>
+		</div>
+	</header>
+
+	<section class="fl-formatbar" aria-label="Flyer target format">
+		<div class="fl-formatbar-head">
+			<div class="fl-formatbar-title">Target format</div>
+			<div class="fl-format-picker" id="fl-format-picker">
+				<button type="button" class="fl-format-trigger" id="fl-format-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-formats" title="Choose the target format">
+					<span class="fl-format-glyph" id="fl-format-glyph" aria-hidden="true"><i style="width:10px;height:18px"></i></span>
+					<span class="fl-format-trigger-text">
+						<span class="fl-format-trigger-name" id="fl-format-current-name">WhatsApp Status</span>
+						<span class="fl-format-trigger-hint" id="fl-format-current-hint">9:16 · 1080 × 1920</span>
+					</span>
+					<span class="fl-chev" aria-hidden="true">▾</span>
+				</button>
+				<div class="fl-format-menu" id="fl-formats" role="listbox" aria-label="Target format" hidden></div>
+			</div>
+			<details class="fl-help"><summary aria-label="About target formats" title="About target formats">?</summary><div class="fl-help-body">The AI designs for the exact size, safe area and reading distance of the chosen target. WhatsApp Status is the default for stories; switch to a post or a print format any time.</div></details>
+		</div>
+	</section>
+
+	<div class="fl-ro-banner" id="fl-ro-banner" style="display:none">Read-only — preview and export only.</div>
+
+	<main class="fl-workspace">
+		<section class="fl-panel fl-chat-panel" aria-label="Flyer brief chat">
+			<div class="fl-panel-head">
+				<div class="fl-panel-title">Flyer brief</div>
+				<div style="display:flex;align-items:center;gap:4px">
+					<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm fl-attach-btn" id="btn-reference" title="Upload an old flyer as PDF or image — AI reads its layout and colours for the next flyer">Template</button>
+					<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-new-chat" title="New flyer — the current one stays in History">+ New</button>
+				</div>
+			</div>
+			<div class="fl-chat-scroll" id="fl-chat-scroll">
+				<div class="fl-chat-messages" id="fl-chat-messages"></div>
+				<div class="fl-starters" id="fl-starters"></div>
+			</div>
+			<div class="fl-attach-card" id="fl-attach-card" style="display:none">
+				<img class="fl-attach-thumb" id="fl-attach-thumb" alt="Attached image preview">
+				<div class="fl-attach-info">
+					<div class="fl-attach-name" id="fl-attach-name"></div>
+					<div class="fl-attach-hint" id="fl-attach-hint">Will be used in the flyer</div>
+				</div>
+				<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-attach-clear" aria-label="Remove attached image" title="Remove attached image">✕</button>
+			</div>
+			<div class="fl-attach-card" id="fl-ref-card" style="display:none">
+				<img class="fl-attach-thumb" id="fl-ref-thumb" alt="Reference template preview">
+				<div class="fl-attach-info">
+					<div class="fl-attach-name" id="fl-ref-name"></div>
+					<div class="fl-attach-hint" id="fl-ref-hint">AI-read style reference</div>
+				</div>
+				<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-ref-clear" aria-label="Remove reference template" title="Remove reference template">✕</button>
+			</div>
+			<div class="fl-chat-compose">
+				<button type="button" class="fl-btn fl-btn-outline fl-btn-xs fl-attach-btn" id="btn-attach" title="Pick or upload a flyer photo (image search is in the Images tab on the right)">Photo</button>
+				<textarea id="fl-chat-input" class="fl-chat-input" rows="3" placeholder="Describe the flyer: what, when, where, price, contact…"></textarea>
+				<button type="button" class="fl-btn fl-btn-primary fl-btn-xs fl-send-btn" id="btn-chat-send" title="Design the flyer from this brief">Design</button>
+			</div>
+			<div class="fl-chat-status" id="fl-chat-status" role="status" aria-live="polite"></div>
+		</section>
+
+		<section class="fl-panel fl-preview-panel" aria-label="Flyer preview and export">
+			<div class="fl-panel-head">
+				<div class="fl-panel-title">Live preview</div>
+				<div class="fl-preview-tools">
+					<div class="fl-menu-wrap" id="fl-style-picker">
+						<button type="button" class="fl-tool-btn" id="fl-style-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-style-menu" title="Flyer style — Auto lets the AI pick one for the subject">
+							<span class="fl-tool-label">Style</span>
+							<span class="fl-tool-value" id="fl-style-current">Auto</span>
+							<span class="fl-chev" aria-hidden="true">▾</span>
+						</button>
+						<div class="fl-style-menu" id="fl-style-menu" role="listbox" aria-label="Flyer style" hidden></div>
+					</div>
+					<div class="fl-menu-wrap" id="fl-palette-picker">
+						<button type="button" class="fl-palette-dot" id="fl-palette-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-palette-menu" title="Colour set — click to choose" aria-label="Colour set">
+							<span class="fl-palette-dot-inner" id="fl-palette-dot-inner"></span>
+						</button>
+						<div class="fl-palette-menu" id="fl-palette-menu" role="listbox" aria-label="Colour set" hidden></div>
+					</div>
+					<button type="button" class="fl-btn fl-btn-outline fl-btn-sm fl-mode-btn" id="btn-free-mode" aria-pressed="false" title="Free design mode: the AI writes custom HTML/CSS for a unique look. Off: structured JSON design with components.">Free design</button>
+					<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-fit-format" style="display:none">Fit format</button>
+				</div>
+			</div>
+			<div class="fl-preview-body">
+				<div class="fl-stage-wrap" id="fl-stage-wrap">
+				<div class="fl-stage" id="fl-stage"></div>
+				<div class="fl-preview-empty" id="fl-preview-empty">
+					
+					<div class="fl-empty-title">Your flyer appears here</div>
+					<div class="fl-empty-sub">Describe the flyer in the chat to start.</div>
+				</div>
+				<span class="fl-overflow-flag" id="fl-overflow-flag" style="display:none">Content is taller than the frame</span>
+				<div class="fl-element-bar" id="fl-element-bar" role="region" aria-label="Selected flyer element actions" hidden></div>
+			</div>
+				<aside class="fl-preview-side" aria-label="Flyer details, exports, checks and image search">
+					<div class="fl-preview-meta" id="fl-preview-meta"></div>
+			<div class="fl-export-row">
+				<button type="button" class="fl-btn fl-btn-primary fl-btn-sm" id="btn-export-pdf" title="Print-ready PDF with clickable links">Export PDF</button>
+				<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-export-png" title="Download a PNG image">PNG</button>
+				<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-download-html" title="Download standalone HTML">HTML</button>
+				<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-copy-html" title="Copy standalone HTML">Copy HTML</button>
+			</div>
+			<div class="fl-side-tabs" role="tablist" aria-label="Preview side panel">
+				<button type="button" class="fl-side-tab active" id="fl-side-tab-checks" role="tab" aria-selected="true" aria-controls="fl-side-checks" data-side-tab="checks">Checks</button>
+				<button type="button" class="fl-side-tab" id="fl-side-tab-images" role="tab" aria-selected="false" aria-controls="fl-side-images" data-side-tab="images" title="Search free images and attach one to the flyer">Images</button>
+			</div>
+			<div class="fl-side-panel" id="fl-side-checks" role="tabpanel" aria-labelledby="fl-side-tab-checks">
+			<div class="fl-result-grid">
+				<div class="fl-card">
+					<div class="fl-card-head">
+						<span>Checks</span>
+						<span class="fl-check-score" id="fl-check-score"></span>
+					</div>
+					<div class="fl-checks" id="fl-checks"></div>
+				</div>
+				<details class="fl-card fl-caption-card" id="fl-caption-card">
+					<summary class="fl-card-head fl-caption-summary" title="Ready-to-send message to post with the flyer when you share it">
+						<span class="fl-caption-title">Post message</span>
+						<span class="fl-caption-tag">send with flyer</span>
+						<span class="fl-chev" aria-hidden="true">&#9662;</span>
+					</summary>
+					<div class="fl-caption-body">
+						<div class="fl-caption-hint">Message to paste when you share the flyer. <strong>Bold</strong>, <em>italic</em> and emojis stay ready for WhatsApp.</div>
+						<div class="fl-caption" id="fl-caption"></div>
+						<div class="fl-caption-actions">
+							<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-copy-caption" title="Copy the ready-to-send message and hashtags">Copy message</button>
+						</div>
+					</div>
+				</details>
+				</div>
+			</div>
+			<div class="fl-side-panel" id="fl-side-images" role="tabpanel" aria-labelledby="fl-side-tab-images" hidden></div>
+				</aside>
+			</div>
+		</section>
+	</main>
+
+	<div class="fl-modal-overlay" id="fl-modal-overlay" style="display:none">
+		<div class="fl-modal" id="fl-modal" role="dialog" aria-modal="true"></div>
+	</div>
+	<div class="fl-toast" id="fl-toast" role="status" aria-live="polite" style="display:none"></div>
+</div>
+
+<!-- TOOL HTML END -->
+
+<script>
+/* ── Harness QA seeding: runs BEFORE the mock SDK + tool script ──
+   ?sample=1                    load the sample flyer
+   ?template=photo&palette=gold override the sample template / palette
+   ?format=a4-poster            override the sample format
+   ?folder=1                    enable CMS folder-scope sharing and seed shared memory + 2 photos
+   ?appshare=1                  enable CMS application-scope sharing and seed the same data
+   ?noshare=1                   remove tool.requestSharedData to test the local-only fallback
+   ?openfolder=photos|flyers|memory  open the Shared modal (optionally on a tab) after load
+   ?openfolder=library|images or ?side=images  switch the right panel to the Images tab
+                                (openfolder=library kept as an alias for old QA links)
+   ?ro=1                        start in read-only mode
+   ?bare=1                      hide the harness bar (screenshots) */
+(function () {
+	var STORAGE_KEY = 'aiflyer_test_db';
+	var OBJECT_KEY = 'aiflyer_test_objects';
+	var SHARED_KEY = 'aiflyer_test_shared';
+	var params = new URLSearchParams(window.location.search);
+	var samplePhoto = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234f7d8c'/%3E%3Cstop offset='1' stop-color='%23d8b98f'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1200' height='800' fill='url(%23g)'/%3E%3C/svg%3E";
+	var samplePhoto2 = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect width='800' height='600' fill='%23f59e0b'/%3E%3Ccircle cx='620' cy='120' r='140' fill='%23fbbf24'/%3E%3Ctext x='56' y='340' font-size='72' font-family='Arial' font-weight='700' fill='%233b1d00'%3EPaint table%3C/text%3E%3C/svg%3E";
+	var sampleCompanyLogo = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='120'%3E%3Crect width='320' height='120' rx='18' fill='%230369a1'/%3E%3Ctext x='160' y='74' text-anchor='middle' font-family='Arial' font-size='42' font-weight='700' fill='%23ffffff'%3ERS%3C/text%3E%3C/svg%3E";
+	var samplePartnerLogo = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='120'%3E%3Crect width='320' height='120' rx='18' fill='%2315803d'/%3E%3Ctext x='160' y='72' text-anchor='middle' font-family='Arial' font-size='30' font-weight='700' fill='%23ffffff'%3EPARTNER%3C/text%3E%3C/svg%3E";
+
+	function buildSampleFlyer(overrides) {
+		var flyer = {
+			template: overrides.template || 'bold',
+			palette: overrides.palette || 'sunrise',
+			accent: '',
+			kicker: 'SATURDAY WORKSHOP',
+			badge: '12 spots only',
+			headline: 'Learn watercolour in one day',
+			highlight: 'watercolour',
+			subheadline: 'A hands-on beginner studio for adults — all materials included.',
+			points: ['No experience needed', 'All supplies provided', 'Small group of 12', 'Take your painting home'],
+			facts: [
+				{ label: 'When', value: 'Sat 17 Jan · 10am–4pm' },
+				{ label: 'Where', value: 'Riverside Studio, 14 Mill Lane' },
+				{ label: 'Price', value: '$99' }
+			],
+			offer: { label: 'Early bird', value: '$89', note: 'until 10 January' },
+			cta: { label: 'Register today', detail: 'example.com/watercolour', url: 'https://example.com/watercolour' },
+			links: [{ label: 'Studio website', url: 'https://example.com/studio' }],
+			contact: [{ label: 'Call', value: '555-0142' }, { label: 'Email', value: 'hello@example.com' }],
+			image: { url: '', alt: '' },
+			footer: 'Riverside Studio · 14 Mill Lane · Cancel up to 48 hours before',
+			caption: '🎨 *Learn watercolour in one day*\n📅 Saturday 17 January · Riverside Studio\n✨ Only 12 spots - _all materials included_\n👉 Register at example.com/watercolour',
+			hashtags: ['watercolour', 'workshop', 'artclass'],
+			summary: 'Designed a bold workshop flyer with the early-bird price, key facts and a register link.',
+			suggestions: ['Switch the flyer style to Ticket', 'Make the headline shorter and bolder', 'Add a photo to the flyer']
+		};
+		if (flyer.template === 'photo' || params.get('image') === '1') {
+			flyer.image = { url: samplePhoto, alt: 'Watercolour paint on paper' };
+		}
+		if (['facebook-post', 'linkedin-post', 'x-post', 'a4-landscape'].indexOf(overrides.format || '') > -1) {
+			flyer.points = flyer.points.slice(0, 3);
+			flyer.facts = flyer.facts.slice(0, 2);
+			flyer.links = [];
+			flyer.contact = flyer.contact.slice(0, 1);
+			flyer.subheadline = 'Beginner watercolour workshop for adults — all materials included.';
+			flyer.footer = 'Riverside Studio · 14 Mill Lane';
+		}
+		return flyer;
+	}
+	function buildCompanyProfileSeed() {
+		var now = new Date().toISOString();
+		return {
+			id: 'obj_company_profile_1',
+			name: 'Riverside Studio Ltd.',
+			cmsObjectType: 'company-profile-uniconbaseapps',
+			version: 1,
+			_qaSeed: true,
+			created: now,
+			updated: now,
+			productData: {
+				data_categoriesBased: {
+					companyProfileField: {
+						basicInfo: { legalName: 'Riverside Studio Ltd.', tradeName: 'Riverside Studio', companyType: 'business', yearEstablished: '2018', numEmployees: '6', businessNumber: '123456789' },
+						mission: { mission: 'Make art accessible to every beginner.', vision: '', values: '', about: 'Beginner-friendly watercolour and craft workshops in a welcoming studio.', targets: '' },
+						salesTaxDefinitions: [],
+						headquarters: { name: 'Riverside Studio', address: '14 Mill Lane', city: 'Riverside', state: 'ON', postal: 'N1A 2B3', country: 'Canada', email: 'hello@example.com', phone: '555-0142', website: 'https://example.com/studio' },
+						weblinks: { website: 'https://example.com/studio', email: 'hello@example.com', linkedin: 'https://linkedin.com/company/riverside-studio', facebook: '', instagram: 'https://instagram.com/riversidestudio', twitter: '', youtube: '', tiktok: '', whatsapp: '' },
+						brandAssets: [
+							{ id: 'ba_company', kind: 'Company logo', name: 'Riverside Studio logo', url: sampleCompanyLogo, caption: '' },
+							{ id: 'ba_partner', kind: 'Logo variant', name: 'Partner studio mark', url: samplePartnerLogo, caption: '' }
+						],
+						invoicing: {
+							logos: [{ id: 'inv_logo_1', brandAssetId: 'ba_company', name: 'Riverside Studio logo', url: sampleCompanyLogo, role: 'company', placement: 'header-left', enabled: true }],
+							logoUrl: sampleCompanyLogo,
+							logoName: 'Riverside Studio logo'
+						}
+					}
+				}
+			}
+		};
+	}
+	function buildSampleDB(overrides) {
+		var formatId = overrides.format || 'whatsapp-status';
+		var flyer = buildSampleFlyer(overrides);
+		return {
+			version: 1,
+			format: formatId,
+			flyerFormat: formatId,
+			flyer: flyer,
+			history: [{ id: 'hist_sample_1', at: new Date().toISOString(), label: flyer.headline, format: formatId, flyer: flyer }],
+			activeSessionId: '',
+			chatCache: {
+				sessionId: '',
+				messages: [
+					{ role: 'user', text: 'Workshop flyer: watercolour for beginners, Saturday 17 January, 10am–4pm, Riverside Studio, $99 including materials, 12 spots, register at example.com/watercolour.', time: new Date().toISOString(), userId: 'u1', userName: 'Alex Carter' },
+					{ role: 'ai', text: flyer.summary, time: new Date().toISOString(), userId: 'ai', userName: 'FlyerDirector', kind: 'build', suggestions: flyer.suggestions, meta: { template: flyer.template, palette: flyer.palette } }
+				]
+			},
+			_instanceId: '',
+			_parentRecordId: ''
+		};
+	}
+	function buildSharedSeed() {
+		var previousFlyer = buildSampleFlyer({ template: 'split', palette: 'forest', format: 'instagram-post' });
+		previousFlyer.headline = 'Spring painting evening';
+		previousFlyer.summary = 'A split-band evening workshop flyer in the forest palette.';
+		return {
+			version: 1,
+			updatedAt: '2026-12-19T09:00:00.000Z',
+			updatedBy: { userId: 'u0', userName: 'Studio Admin' },
+			data: {
+				schema: 1,
+				memory: {
+					subject: 'Riverside Studio workshops',
+					summary: 'Beginner art and craft workshops run by Riverside Studio. Friendly tone; always state the date, venue and what is included.',
+					facts: [
+						{ label: 'Venue', value: 'Riverside Studio, 14 Mill Lane' },
+						{ label: 'Phone', value: '555-0142' }
+					],
+					houseStyle: { template: 'split', palette: 'forest', accent: '' },
+					flyers: [
+						{ headline: 'Spring painting evening', format: 'instagram-post', template: 'split', palette: 'forest', accent: '', at: '2026-11-02T10:00:00.000Z', source: 'Spring painting evening' }
+					],
+					updatedAt: '2026-11-02T10:00:00.000Z',
+					updatedBy: { userId: 'u0', userName: 'Studio Admin' }
+				},
+				media: [
+					{ id: 'media_studio_room', url: samplePhoto, name: 'studio-room.svg', size: 1820, type: 'image/svg+xml', alt: 'Watercolour paint on paper', at: '2026-12-18T09:00:00.000Z', by: 'Studio Admin' },
+					{ id: 'media_paint_table', url: samplePhoto2, name: 'paint-table.svg', size: 1460, type: 'image/svg+xml', alt: 'Paint table in the studio', at: '2026-12-19T09:00:00.000Z', by: 'Studio Admin' }
+				]
+			}
+		};
+	}
+	window.__aiflyerHarness = { STORAGE_KEY: STORAGE_KEY, SHARED_KEY: SHARED_KEY, samplePhoto: samplePhoto, samplePhoto2: samplePhoto2, buildSampleFlyer: buildSampleFlyer, buildSampleDB: buildSampleDB, buildSharedSeed: buildSharedSeed, buildCompanyProfileSeed: buildCompanyProfileSeed };
+
+	try {
+		if (params.get('bare') === '1') document.body.classList.add('th-bare');
+		if (params.get('fresh') === '1') {
+			localStorage.removeItem(STORAGE_KEY);
+			localStorage.removeItem(OBJECT_KEY);
+			localStorage.removeItem(SHARED_KEY);
+		}
+		var wantsCompanySeed = params.get('company') !== '0';
+		var wantsSharedSeed = params.get('folder') === '1' || params.get('appshare') === '1';
+		if (wantsCompanySeed) {
+			var existingObjects = [];
+			try { existingObjects = JSON.parse(localStorage.getItem(OBJECT_KEY) || '[]'); } catch (e) { existingObjects = []; }
+			var keptObjects = existingObjects.filter(function (item) { return !item._qaSeed; });
+			localStorage.setItem(OBJECT_KEY, JSON.stringify(keptObjects.concat(buildCompanyProfileSeed())));
+		}
+		if (wantsSharedSeed) {
+			var sharedScopeName = params.get('appshare') === '1' ? 'application' : 'folder';
+			var sharedStore = {};
+			try { sharedStore = JSON.parse(localStorage.getItem(SHARED_KEY) || '{}') || {}; } catch (e) { sharedStore = {}; }
+			sharedStore[sharedScopeName + ':ai-flyer-builder'] = buildSharedSeed();
+			localStorage.setItem(SHARED_KEY, JSON.stringify(sharedStore));
+		}
+		if (params.get('sample') === '1') {
+			var db = buildSampleDB({
+				template: params.get('template') || '',
+				palette: params.get('palette') || '',
+				format: params.get('format') || ''
+			});
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+		}
+	} catch (e) {}
+})();
+</script>
+
+<script>
+/* ── Mock tool SDK (localStorage backed) ── */
+(function () {
+	var STORAGE_KEY = 'aiflyer_test_db';
+	var OBJ_KEY = 'aiflyer_test_objects';
+	var SHARED_KEY = 'aiflyer_test_shared';
+	var params = new URLSearchParams(window.location.search);
+	window.__aiflyerSharedCalls = [];
+	var listeners = { valueChange: [], fieldsChange: [], readonlyChange: [], userChange: [] };
+	var _readOnly = params.get('ro') === '1';
+	var _fields = { id: 'rec_demo_1', name: 'Demo Flyer Record', cmsObjectType: 'demo-record', typeId: 'folder_demo_1' };
+	var _value = null;
+	var _user = null;
+
+	function load() { try { var raw = localStorage.getItem(STORAGE_KEY); _value = raw ? JSON.parse(raw) : null; } catch (e) { _value = null; } }
+	function save(v) { _value = v; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(v)); } catch (e) {} }
+	function fire(evt, arg) { (listeners[evt] || []).forEach(function (cb) { try { cb(arg); } catch (e) { console.warn('[harness] listener error', e); } }); }
+	function loadObjs() { try { var raw = localStorage.getItem(OBJ_KEY); return raw ? JSON.parse(raw) : []; } catch (e) { return []; } }
+	function saveObjs(list) { try { localStorage.setItem(OBJ_KEY, JSON.stringify(list)); } catch (e) {} }
+	function loadSharedStore() { try { var raw = localStorage.getItem(SHARED_KEY); return raw ? JSON.parse(raw) : {}; } catch (e) { return {}; } }
+	function saveSharedStore(store) { try { localStorage.setItem(SHARED_KEY, JSON.stringify(store)); } catch (e) {} }
+
+	var DEFAULTS = { allowAi: 'yes', allowAiVision: 'yes', allowObjectCRUD: 'yes', allowExportPdf: 'yes', allowUpload: 'yes', allowFileFetch: 'yes', allowImageLibrary: 'yes', allowBinaryUpload: 'yes', defaultFormat: 'whatsapp-status', brandProfile: '', systemPromptExtra: '', shareScope: 'none', objectId: 'rec_demo_1' };
+	if (params.get('folder') === '1') DEFAULTS.shareScope = 'folder';
+	if (params.get('appshare') === '1') DEFAULTS.shareScope = 'application';
+
+	function extractCurrentFlyer(prompt) {
+		var marker = '=== CURRENT FLYER (JSON)';
+		var index = prompt.indexOf(marker);
+		if (index === -1) return null;
+		var afterMarker = prompt.slice(index);
+		var lineBreak = afterMarker.indexOf('\n');
+		if (lineBreak === -1) return null;
+		var rest = afterMarker.slice(lineBreak + 1);
+		var end = rest.indexOf('\n=== ');
+		if (end === -1) return null;
+		var jsonText = rest.slice(0, end).trim();
+		if (!jsonText || jsonText === 'null') return null;
+		try { return JSON.parse(jsonText); } catch (e) { return null; }
+	}
+	function extractUserRequest(prompt) {
+		var marker = '=== USER REQUEST ===';
+		var index = prompt.indexOf(marker);
+		if (index === -1) return '';
+		var rest = prompt.slice(index + marker.length);
+		var end = rest.indexOf('Return ONLY the single JSON object');
+		return (end === -1 ? rest : rest.slice(0, end)).trim();
+	}
+	function mockAiResponse(prompt) {
+		var request = extractUserRequest(prompt);
+		var lowerRequest = request.toLowerCase();
+		var current = extractCurrentFlyer(prompt);
+		var attachedMatch = prompt.match(/Set image\.url to exactly: (\S+)/);
+		var formatMatch = prompt.match(/TARGET FORMAT\n- id: ([a-z0-9-]+)/);
+		var promptFormat = formatMatch ? formatMatch[1] : '';
+		if (prompt.indexOf('FREE DESIGN MODE - CUSTOM HTML + CSS') > -1) {
+			var freeBase = current ? JSON.parse(JSON.stringify(current)) : JSON.parse(JSON.stringify(window.__aiflyerHarness.buildSampleFlyer({ template: '', palette: '', format: promptFormat })));
+			var freeHeadline = freeBase.headline || 'Free design headline';
+			return JSON.stringify({
+				action: 'build', template: 'bold', palette: freeBase.palette || 'sunrise', accent: '',
+				headline: freeHeadline, highlight: freeBase.highlight || '', subheadline: freeBase.subheadline || '',
+				kicker: freeBase.kicker || '', badge: freeBase.badge || '', points: freeBase.points || [], facts: freeBase.facts || [],
+				offer: freeBase.offer, cta: freeBase.cta, contact: freeBase.contact, footer: freeBase.footer || '',
+				image: freeBase.image || undefined, caption: freeBase.caption || '', hashtags: freeBase.hashtags || [],
+				summary: 'Designed a free HTML/CSS flyer for "' + freeHeadline + '".',
+				suggestions: ['Make the headline bigger in the free design', 'Add a diagonal colour band behind the headline', 'Switch the free design to a centred editorial layout'],
+				freeHtml: '<div class="free-wrap"><div class="free-badge">SATURDAY WORKSHOP</div><h1 class="free-title">Learn <em>watercolour</em> in one day</h1><p class="free-sub">A hands-on beginner studio for adults - all materials included.</p><div class="free-band"><span>Sat 17 Jan</span><span>Riverside Studio</span><span>$99</span></div><a class="free-cta" href="https://example.com/watercolour">Register today</a></div>',
+				freeCss: '.free-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2.8); padding: calc(var(--u) * 9); background: linear-gradient(155deg, var(--bg) 0 58%, var(--soft) 58%); }\n.free-badge { align-self: flex-start; background: var(--accent2); color: var(--on-accent2); padding: calc(var(--u) * .8) calc(var(--u) * 1.8); border-radius: 999px; font-size: calc(var(--u) * 3.2); font-weight: 800; letter-spacing: .08em; }\n.free-title { margin: 0; color: var(--accent); font-family: Georgia, serif; font-size: calc(var(--u) * 11); line-height: 1; }\n.free-sub { margin: 0; color: var(--muted); font-size: calc(var(--u) * 3.8); line-height: 1.3; }\n.free-band { display: flex; gap: calc(var(--u) * 3); padding: calc(var(--u) * 2); background: var(--ink); color: var(--bg); border-radius: calc(var(--u) * 2); font-size: calc(var(--u) * 3.2); font-weight: 700; }\n.free-cta { align-self: flex-start; background: var(--accent); color: var(--on-accent); padding: calc(var(--u) * 2) calc(var(--u) * 3); border-radius: 999px; font-size: calc(var(--u) * 3.8); font-weight: 800; text-decoration: none; }'
+			});
+		}
+		var flyer = current ? JSON.parse(JSON.stringify(current)) : JSON.parse(JSON.stringify(window.__aiflyerHarness.buildSampleFlyer({ template: '', palette: '', format: promptFormat })));
+		if (prompt.indexOf('=== ALTERNATIVE DESIGN REQUEST ===') > -1) {
+			var sameDataAlternative = prompt.indexOf('Data rule: SAME DATA') > -1;
+			if (sameDataAlternative) {
+				flyer.headline = 'AI tried to change the headline';
+				flyer.template = 'bento';
+				flyer.palette = 'gold';
+				flyer.accent = '#0F766E';
+				flyer.blocks = [];
+				flyer.layout = 'auto';
+				flyer.summary = 'Designed a same-data alternative in a bento layout with a gold palette.';
+				flyer.suggestions = ['Try a darker variant', 'Make the offer more prominent'];
+			} else {
+				flyer.headline = 'Watercolour masterclass - early bird $89';
+				flyer.template = 'diagonal';
+				flyer.palette = 'berry';
+				flyer.accent = '';
+				flyer.blocks = [];
+				flyer.layout = 'auto';
+				flyer.offer = { label: 'Early bird', value: '$89', note: 'until 10 January' };
+				flyer.summary = 'Designed a data-adjusted alternative with an $89 early-bird offer.';
+				flyer.suggestions = ['Try a softer colour set', 'Make the headline shorter'];
+			}
+			return JSON.stringify(flyer);
+		}
+		if (attachedMatch) {
+			flyer.image = { url: attachedMatch[1], alt: flyer.headline };
+		}
+		var folderPhotos = [];
+		var sharedPhotosHeader = prompt.indexOf('Shared photos in this');
+		if (sharedPhotosHeader === -1) sharedPhotosHeader = prompt.indexOf('Photos saved in this record');
+		if (sharedPhotosHeader > -1) {
+			var folderPhotosBlock = prompt.slice(sharedPhotosHeader);
+			var folderPhotosEnd = folderPhotosBlock.indexOf('\n=== ');
+			if (folderPhotosEnd > -1) folderPhotosBlock = folderPhotosBlock.slice(0, folderPhotosEnd);
+			folderPhotosBlock.split('\n').forEach(function (line) {
+				var photoMatch = line.match(/^- (.+?) - (\S+)$/);
+				if (photoMatch) folderPhotos.push({ name: photoMatch[1], url: photoMatch[2] });
+			});
+		}
+		if (!attachedMatch && folderPhotos.length && (lowerRequest.indexOf('folder photo') > -1 || lowerRequest.indexOf('shared photo') > -1)) {
+			flyer.image = { url: folderPhotos[0].url, alt: folderPhotos[0].name };
+		}
+		if (!current) {
+			flyer.summary = 'Designed a bold flyer for "' + flyer.headline + '".';
+			flyer.suggestions = ['Switch the flyer style to Ticket', 'Make the headline shorter and bolder', 'Add a photo to the flyer'];
+		} else {
+			if (lowerRequest.indexOf('ticket') > -1) flyer.template = 'ticket';
+			if (lowerRequest.indexOf('editorial') > -1) flyer.template = 'editorial';
+			if (lowerRequest.indexOf('photo') > -1) flyer.template = 'photo';
+			if (lowerRequest.indexOf('agenda') > -1) flyer.template = 'agenda';
+			if (lowerRequest.indexOf('notice') > -1) flyer.template = 'notice';
+			if (lowerRequest.indexOf('split') > -1) flyer.template = 'split';
+			if (lowerRequest.indexOf('bold') > -1) flyer.template = 'bold';
+			if (lowerRequest.indexOf('dark') > -1 || lowerRequest.indexOf('premium') > -1) flyer.palette = 'gold';
+			var selectedTargetMatch = request.match(/Selected target id:\s*"([^"]+)"/);
+			if (selectedTargetMatch) {
+				var selectedTargetId = selectedTargetMatch[1];
+				var allOverrides = Object.assign({}, flyer.overrides || {});
+				var selectedOverride = Object.assign({}, allOverrides[selectedTargetId] || {});
+				if (lowerRequest.indexOf('sizestep to "large"') > -1) selectedOverride.sizeStep = 'large';
+				if (lowerRequest.indexOf('sizestep to "small"') > -1) selectedOverride.sizeStep = 'small';
+				if (lowerRequest.indexOf('textcolor to "accent"') > -1) selectedOverride.textColor = 'accent';
+				var blockStyleRequestMatch = request.match(/blockStyle to "([^"]+)"/);
+				if (blockStyleRequestMatch) selectedOverride.blockStyle = blockStyleRequestMatch[1];
+				if (lowerRequest.indexOf('clear the override') > -1) delete allOverrides[selectedTargetId];
+				else if (Object.keys(selectedOverride).length) allOverrides[selectedTargetId] = selectedOverride;
+				flyer.overrides = allOverrides;
+			}
+			if (lowerRequest.indexOf('shorter') > -1) {
+				var words = String(flyer.headline || '').split(/\s+/).slice(0, 4);
+				flyer.headline = words.join(' ');
+				if (flyer.highlight && flyer.headline.toLowerCase().indexOf(flyer.highlight.toLowerCase()) === -1) flyer.highlight = '';
+			}
+			if (lowerRequest.indexOf('refit') > -1) {
+				flyer.subheadline = 'Now fitted for the new target format — same offer, same facts.';
+			}
+			flyer.summary = 'Updated the flyer: ' + (request.length > 90 ? request.slice(0, 90) + '…' : request);
+			flyer.suggestions = ['Switch the flyer style to Ticket', 'Make the headline shorter and bolder', 'Add a photo to the flyer'];
+		}
+		if (lowerRequest.indexOf('logo') > -1 && window._companyProfile && window._companyProfile.logos && window._companyProfile.logos.length) {
+			var chosenLogo = window._companyProfile.logos[0];
+			flyer.logo = {
+				key: chosenLogo.key,
+				alt: chosenLogo.name || 'Company logo',
+				placement: (lowerRequest.indexOf('footer') > -1 || lowerRequest.indexOf('bottom') > -1) ? 'footer' : 'header',
+				size: lowerRequest.indexOf('large') > -1 ? 'large' : 'small',
+				align: 'left'
+			};
+			flyer.summary = 'Added the company logo to the ' + flyer.logo.placement + ' of the flyer.';
+		}
+		if (lowerRequest.indexOf('remember') > -1 && lowerRequest.indexOf('phone') > -1) {
+			flyer.remember = { facts: [{ label: 'Phone', value: '555-0199' }], note: '' };
+		}
+		if (prompt.indexOf('=== REFERENCE DESIGN TEMPLATE') > -1) {
+			if (/#EA580C/i.test(prompt)) flyer.accent = '#EA580C';
+			if (flyer.blocks && flyer.blocks.length) flyer.layout = 'split';
+			flyer.summary = 'Rebuilt the flyer in the reference template style' + (flyer.accent ? ' with accent ' + flyer.accent : '') + '.';
+		}
+		if (lowerRequest.indexOf('bento') > -1) {
+			flyer.layout = 'bento';
+			flyer.template = 'bold';
+			flyer.headline = flyer.headline || 'Open studio day';
+			flyer.kicker = flyer.kicker || 'CREATIVE LAB';
+			flyer.badge = flyer.badge || '12 spots';
+			flyer.subheadline = flyer.subheadline || 'A hands-on beginner workshop for adults.';
+			flyer.points = (flyer.points && flyer.points.length ? flyer.points : ['No experience needed', 'All supplies provided', 'Small group']).slice(0, 3);
+			flyer.facts = (flyer.facts && flyer.facts.length ? flyer.facts : [{ label: 'When', value: 'Sat 17 Jan' }, { label: 'Where', value: 'Riverside Studio' }]).slice(0, 2);
+			flyer.offer = flyer.offer || { label: 'Early bird', value: '$89' };
+			flyer.cta = flyer.cta || { label: 'Book now', url: 'https://example.com/book' };
+			flyer.blocks = [
+				{ type: 'hero', headline: flyer.headline, highlight: flyer.highlight || '', kicker: flyer.kicker, badge: flyer.badge, subheadline: flyer.subheadline, style: 'band' },
+				{ type: 'points', items: flyer.points, style: 'checks' },
+				{ type: 'facts', items: flyer.facts, style: 'chips' },
+				{ type: 'offer', label: flyer.offer.label, value: flyer.offer.value, style: 'ribbon' },
+				{ type: 'cta', label: flyer.cta.label, detail: flyer.cta.detail || '', url: flyer.cta.url || '', style: 'pill' },
+				{ type: 'footer', text: flyer.footer || 'Riverside Studio', style: 'line' }
+			];
+			flyer.summary = 'Recomposed the flyer with a bento grid layout.';
+		}
+		return JSON.stringify(flyer);
+	}
+
+	window.tool = {
+		onReady: function (cb) { load(); cb(_value, _fields); },
+		getValue: function () { return _value; },
+		setValue: function (data) { save(data); fire('valueChange', data); },
+		onValueChange: function (cb) { listeners.valueChange.push(cb); },
+		getFields: function () { return Object.assign({}, _fields); },
+		setField: function (id, v) { _fields[id] = v; },
+		setFields: function (o) { Object.assign(_fields, o); },
+		watchField: function (id, cb) { listeners.fieldsChange.push(cb); },
+		onFieldsChange: function (cb) { listeners.fieldsChange.push(cb); },
+		param: function (name, fallback) {
+			try {
+				var q = params.get(name);
+				if (q !== null && q !== '') return q;
+			} catch (e) {}
+			return DEFAULTS[name] !== undefined ? DEFAULTS[name] : fallback;
+		},
+		isReadOnly: function () { return _readOnly; },
+		onReadonlyChange: function (cb) { listeners.readonlyChange.push(cb); },
+		_setReadOnly: function (v) { _readOnly = v; fire('readonlyChange', v); },
+		_toggleReadOnly: function () { this._setReadOnly(!_readOnly); },
+		getUser: function () { return _user || { id: 'u1', name: 'Alex Carter', email: 'alex@example.com', roles: ['admin', 'editor'], effectiveAccess: { isViewer: true, isEditor: true, isManager: true }, locale: 'en-CA' }; },
+		onUserChange: function (cb) { listeners.userChange.push(cb); },
+		getPermittedUsers: function () { return [{ id: 'u1', name: 'Alex Carter', email: 'alex@example.com', roles: ['admin', 'editor'] }]; },
+		reportValid: function () {},
+		notify: function (message, severity) {
+			severity = severity || 'info';
+			var colors = { info: '#4f46e5', success: '#15803d', warning: '#b45309', error: '#b91c1c' };
+			var t = document.createElement('div');
+			t.className = 'th-notify';
+			t.style.cssText = 'position:fixed;bottom:20px;left:20px;z-index:99999;background:' + (colors[severity] || '#333') + ';color:#fff;padding:10px 18px;border-radius:8px;font-family:system-ui;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.35);max-width:380px';
+			t.textContent = '[CMS] ' + message;
+			document.body.appendChild(t);
+			setTimeout(function () { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; setTimeout(function () { t.remove(); }, 300); }, 3000);
+		},
+		resize: function () {},
+		openUrl: function (url) { if (/[?&]autotest=1/.test(window.location.search)) { window.__aiflyerLastOpenedUrl = url; return; } try { window.open(url, '_blank'); } catch (e) {} },
+		openObjectDetail: function () {},
+		declareOutput: function () {},
+		declareParams: function (list) { console.log('[harness] declareParams:', list.map(function (x) { return x.name; }).join(', ')); },
+		reportMissingParams: function (missing, msg) { console.warn('[harness] reportMissingParams:', missing, msg); },
+		requestAI: function (prompt, context, callback) {
+			console.log('[harness] requestAI — prompt length:', prompt.length, 'context length:', (context || '').length);
+			setTimeout(function () { callback(null, mockAiResponse(prompt)); }, 250);
+		},
+		requestAIStream: function (prompt, context, callbacks) {
+			var full = mockAiResponse(prompt);
+			var index = 0;
+			var interval = setInterval(function () {
+				if (index >= full.length) {
+					clearInterval(interval);
+					if (callbacks.onComplete) callbacks.onComplete(full);
+					return;
+				}
+				var token = full.slice(index, index + 80);
+				index += 80;
+				if (callbacks.onToken) callbacks.onToken(token);
+			}, 5);
+		},
+		requestAIVision: function (options, callback) {
+			var pages = (options && options.pages) || [];
+			window.__aiflyerVisionCalls = window.__aiflyerVisionCalls || [];
+			window.__aiflyerVisionCalls.push({
+				instruction: (options && options.instruction) || '',
+				pageCount: pages.length,
+				dataUrlPrefix: pages[0] && pages[0].dataUrl ? String(pages[0].dataUrl).slice(0, 30) : '',
+				options: (options && options.options) || null
+			});
+			setTimeout(function () {
+				if (window.__aiflyerVisionFailure) {
+					callback(String(window.__aiflyerVisionFailure), { message: 'mock vision failure', blocked: false, retryable: false });
+					return;
+				}
+				callback(null, {
+					ok: true, provider: 'mock', model: 'mock-vision',
+					pages: [{
+						pageIndex: 1, isScan: true, hasTextLayer: false,
+						summary: 'Two-column workshop flyer with a deep navy header band across the top, a large bold white uppercase headline, a warm orange price badge on the right, cream body area with two content columns and a dark footer strip with contact details.',
+						language: 'en',
+						regions: [
+							{ id: 'r1', kind: 'illustration', box: { x: 0, y: 0, width: 1, height: 0.24 }, confidence: 0.95, caption: 'deep navy header band', text: '', dominantColors: ['#0B2540'] },
+							{ id: 'r2', kind: 'text-block', box: { x: 0.06, y: 0.05, width: 0.64, height: 0.13 }, confidence: 0.95, caption: 'large bold white uppercase sans-serif headline on the navy band', text: 'WATERCOLOUR FOR BEGINNERS', dominantColors: ['#FFFFFF', '#0B2540'] },
+							{ id: 'r3', kind: 'logo', box: { x: 0.76, y: 0.06, width: 0.16, height: 0.08 }, confidence: 0.9, caption: 'small white logo mark top right', text: 'RIVERSIDE STUDIO', dominantColors: ['#FFFFFF'] },
+							{ id: 'r4', kind: 'text-block', box: { x: 0.06, y: 0.30, width: 0.52, height: 0.12 }, confidence: 0.92, caption: 'dark serif subheadline on cream background', text: 'One-day beginner painting workshop', dominantColors: ['#0B2540', '#FFF8EF'] },
+							{ id: 'r5', kind: 'illustration', box: { x: 0.64, y: 0.28, width: 0.30, height: 0.18 }, confidence: 0.9, caption: 'rounded orange price badge with bold white price', text: '$99', dominantColors: ['#EA580C', '#FFFFFF'] },
+							{ id: 'r6', kind: 'text-block', box: { x: 0.06, y: 0.48, width: 0.42, height: 0.22 }, confidence: 0.9, caption: 'two-column dark body text list on cream', text: 'No experience needed. All materials included.', dominantColors: ['#0B2540', '#FFF8EF'] },
+							{ id: 'r7', kind: 'text-block', box: { x: 0.54, y: 0.48, width: 0.40, height: 0.22 }, confidence: 0.9, caption: 'fact rows with orange labels', text: 'Saturday 17 January - 10am-4pm', dominantColors: ['#EA580C', '#0B2540'] },
+							{ id: 'r8', kind: 'text-block', box: { x: 0.06, y: 0.82, width: 0.88, height: 0.12 }, confidence: 0.93, caption: 'bold white call to action on dark footer strip', text: 'Register at example.com/watercolour', dominantColors: ['#0B2540', '#FFFFFF'] }
+						],
+						text: 'WATERCOLOUR FOR BEGINNERS One-day beginner painting workshop $99 Saturday 17 January Register at example.com/watercolour'
+					}],
+					usage: { images: 1, inputTokens: 100, outputTokens: 120, estimatedCostUsd: 0 },
+					requestIds: ['mock-vision-1'], warnings: []
+				});
+			}, 40);
+		},
+		pdf: {
+			available: function () { return window.__aiflyerPdfToolsAvailable === false ? false : true; },
+			pageCount: function (source, cb) { setTimeout(function () { cb(null, 2); }, 10); },
+			extractText: function (source, range, cb) {
+				setTimeout(function () {
+					if (window.__aiflyerPdfTextFailure) { cb(String(window.__aiflyerPdfTextFailure), null); return; }
+					cb(null, { pageCount: 2, pages: [{ pageNumber: 1, text: 'WATERCOLOUR FOR BEGINNERS One-day beginner painting workshop $99 Saturday 17 January Register at example.com/watercolour', hasText: true }] });
+				}, 10);
+			},
+			renderPage: function (source, pageNumber, opts, cb) {
+				setTimeout(function () {
+					var dataUrl = '';
+					try {
+						var c = document.createElement('canvas'); c.width = 600; c.height = 840;
+						var x = c.getContext('2d');
+						x.fillStyle = '#FFF8EF'; x.fillRect(0, 0, 600, 840);
+						x.fillStyle = '#0B2540'; x.fillRect(0, 0, 600, 200);
+						x.fillStyle = '#EA580C'; x.fillRect(390, 235, 160, 110);
+						x.fillStyle = '#0B2540'; x.fillRect(0, 700, 600, 140);
+						x.fillStyle = '#FFFFFF'; x.font = 'bold 34px Arial'; x.fillText('WATERCOLOUR', 36, 96); x.fillText('FOR BEGINNERS', 36, 142);
+						x.fillStyle = '#FFFFFF'; x.font = 'bold 30px Arial'; x.fillText('$99', 420, 304);
+						x.fillStyle = '#FFF8EF'; x.font = 'bold 24px Arial'; x.fillText('Register at example.com/watercolour', 36, 780);
+						dataUrl = c.toDataURL('image/png');
+					} catch (e) { dataUrl = ''; }
+					if (!dataUrl) { cb('internal_error', null); return; }
+					cb(null, { pageNumber: pageNumber || 1, width: 600, height: 840, mimeType: 'image/png', dataUrl: dataUrl });
+				}, 20);
+			}
+		},
+		requestUpload: function (accept, cb) {
+			if (window.__aiflyerNextUpload) {
+				var queuedUpload = window.__aiflyerNextUpload;
+				window.__aiflyerNextUpload = null;
+				setTimeout(function () { cb(null, queuedUpload); }, 15);
+				return;
+			}
+			var input = document.createElement('input');
+			input.type = 'file';
+			input.accept = accept || '';
+			input.style.display = 'none';
+			document.body.appendChild(input);
+			input.onchange = function () {
+				var file = input.files[0];
+				input.remove();
+				if (!file) { cb('No file selected', null); return; }
+				var finishUpload = function (url) {
+					cb(null, { name: file.name, url: url, size: file.size, type: file.type || 'image/jpeg' });
+				};
+				try {
+					if (file.type && file.type.indexOf('image/') === 0 && window.FileReader) {
+						var reader = new FileReader();
+						reader.onload = function () { finishUpload(String(reader.result || '')); };
+						reader.onerror = function () { finishUpload('mock://' + encodeURIComponent(file.name)); };
+						reader.readAsDataURL(file);
+						return;
+					}
+				} catch (e) {}
+				finishUpload('mock://' + encodeURIComponent(file.name));
+			};
+			input.click();
+		},
+		requestFileContent: function (url, cb) { setTimeout(function () { cb(null, 'Mock extracted text for ' + url); }, 100); },
+		requestUploadBinary: function (options, cb) {
+			window.__aiflyerUploadBinaryCalls = (window.__aiflyerUploadBinaryCalls || 0) + 1;
+			setTimeout(function () {
+				if (!options || !options.dataUrl || options.dataUrl.indexOf('data:image/') !== 0) { cb('invalid_input', null); return; }
+				var fileName = options.name || 'library-image.jpg';
+				cb(null, { url: 'https://storage.example.test/' + fileName, name: fileName, sizeKb: Math.max(1, Math.round((options.dataUrl.length * 0.75) / 1024)) });
+			}, 30);
+		},
+		requestFileBinary: function (options, cb) {
+			var url = (options && options.url) || '';
+			if (!url || url.indexOf('data:') === 0) { setTimeout(function () { cb('invalid_url', null); }, 10); return { cancel: function () {} }; }
+			var tinyGif = new Uint8Array([71, 73, 70, 56, 57, 97, 1, 0, 1, 0, 128, 0, 0, 255, 255, 255, 0, 0, 0, 33, 249, 4, 1, 0, 0, 0, 0, 44, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 68, 1, 0, 59]);
+			function jsonBytes(value) {
+				var text = JSON.stringify(value);
+				if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text);
+				var out = new Uint8Array(text.length);
+				for (var i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 255;
+				return out;
+			}
+			var libraryBlocked = window.location.search.indexOf('libblocked=1') > -1;
+			if (libraryBlocked && (url.indexOf('commons.wikimedia.org') > -1 || url.indexOf('upload.wikimedia.org') > -1 || url.indexOf('api.openverse.org') > -1)) {
+				setTimeout(function () { cb('blocked_host', { detail: 'harness: blocked host simulation' }); }, 20);
+				return { cancel: function () {} };
+			}
+			if (url.indexOf('https://storage.example.test/') === 0) {
+				if (/\.pdf(\?|$)/i.test(url)) {
+					var pdfText = '%PDF-1.4\n% AI Flyer Builder mock template\n';
+					var pdfBytes = new Uint8Array(pdfText.length);
+					for (var pdfIndex = 0; pdfIndex < pdfText.length; pdfIndex++) pdfBytes[pdfIndex] = pdfText.charCodeAt(pdfIndex) & 255;
+					setTimeout(function () { cb(null, { status: 200, contentType: 'application/pdf', byteLength: pdfBytes.length, bytes: pdfBytes }); }, 20);
+					return { cancel: function () {} };
+				}
+				setTimeout(function () { cb(null, { status: 200, contentType: 'image/gif', byteLength: tinyGif.length, bytes: tinyGif }); }, 20);
+				return { cancel: function () {} };
+			}
+			if (url.indexOf('commons.wikimedia.org/w/api.php') > -1) {
+				var commonsOffsetMatch = url.match(/[?&]gsroffset=(\d+)/);
+				var commonsOffset = commonsOffsetMatch ? parseInt(commonsOffsetMatch[1], 10) : 0;
+				var commonsFirstPage = {
+					'continue': { gsroffset: 12, continue: 'gsroffset||' },
+					query: {
+						pages: {
+							'101': {
+								pageid: 101, index: 1, title: 'File:Watercolour palette.jpg',
+								imageinfo: [{
+									url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/Watercolour_palette.jpg',
+									thumburl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Watercolour_palette.jpg/480px-Watercolour_palette.jpg',
+									descriptionurl: 'https://commons.wikimedia.org/wiki/File:Watercolour_palette.jpg',
+									mime: 'image/jpeg', width: 1600, height: 1067,
+									extmetadata: { Artist: { value: 'Jane Painter' }, LicenseShortName: { value: 'CC BY-SA 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by-sa/4.0/' } }
+								}]
+							},
+							'102': {
+								pageid: 102, index: 2, title: 'File:Studio table.jpg',
+								imageinfo: [{
+									url: 'https://upload.wikimedia.org/wikipedia/commons/c/cd/Studio_table.jpg',
+									thumburl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Studio_table.jpg/480px-Studio_table.jpg',
+									descriptionurl: 'https://commons.wikimedia.org/wiki/File:Studio_table.jpg',
+									mime: 'image/jpeg', width: 1200, height: 800,
+									extmetadata: { Artist: { value: 'Sam Studio' }, LicenseShortName: { value: 'CC0' }, LicenseUrl: { value: 'https://creativecommons.org/publicdomain/zero/1.0/' } }
+								}]
+							}
+						}
+					}
+				};
+				var commonsSecondPage = {
+					query: {
+						pages: {
+							'103': {
+								pageid: 103, index: 1, title: 'File:Brush jar.jpg',
+								imageinfo: [{
+									url: 'https://upload.wikimedia.org/wikipedia/commons/e/ef/Brush_jar.jpg',
+									thumburl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Brush_jar.jpg/480px-Brush_jar.jpg',
+									descriptionurl: 'https://commons.wikimedia.org/wiki/File:Brush_jar.jpg',
+									mime: 'image/jpeg', width: 1400, height: 933,
+									extmetadata: { Artist: { value: 'Mira Maker' }, LicenseShortName: { value: 'CC0' }, LicenseUrl: { value: 'https://creativecommons.org/publicdomain/zero/1.0/' } }
+								}]
+							},
+							'104': {
+								pageid: 104, index: 2, title: 'File:Studio window.jpg',
+								imageinfo: [{
+									url: 'https://upload.wikimedia.org/wikipedia/commons/f/fa/Studio_window.jpg',
+									thumburl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/fa/Studio_window.jpg/480px-Studio_window.jpg',
+									descriptionurl: 'https://commons.wikimedia.org/wiki/File:Studio_window.jpg',
+									mime: 'image/jpeg', width: 1600, height: 1067,
+									extmetadata: { Artist: { value: 'Lee Light' }, LicenseShortName: { value: 'CC BY 4.0' }, LicenseUrl: { value: 'https://creativecommons.org/licenses/by/4.0/' } }
+								}]
+							}
+						}
+					}
+				};
+				var commonsPayload = commonsOffset > 0 ? commonsSecondPage : commonsFirstPage;
+				var commonsBytes = jsonBytes(commonsPayload);
+				setTimeout(function () { cb(null, { status: 200, contentType: 'application/json', byteLength: commonsBytes.length, bytes: commonsBytes }); }, 20);
+				return { cancel: function () {} };
+			}
+			if (url.indexOf('api.openverse.org/v1/images/') > -1 && url.indexOf('/thumb') === -1) {
+				var openversePageMatch = url.match(/[?&]page=(\d+)/);
+				var openversePage = openversePageMatch ? parseInt(openversePageMatch[1], 10) : 1;
+				var openverseResults = openversePage > 1 ? [
+					{ id: 'ov-2', title: 'Evening pottery studio', creator: 'Clay Studio', license: 'cc0', license_version: '1.0', license_url: 'https://creativecommons.org/publicdomain/zero/1.0/', foreign_landing_url: 'https://openverse.example/photo/2', thumbnail: 'https://api.openverse.org/v1/images/ov-2/thumb/', url: 'https://cdn.example.org/evening-pottery.jpg', width: 1200, height: 800, source: 'Flickr', provider: 'flickr' }
+				] : [
+					{ id: 'ov-1', title: 'Sunlit art studio', creator: 'Open Lens', license: 'by', license_version: '4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/', foreign_landing_url: 'https://openverse.example/photo/1', thumbnail: 'https://api.openverse.org/v1/images/ov-1/thumb/', url: 'https://cdn.example.org/sunlit-studio.jpg', width: 1400, height: 933, source: 'Flickr', provider: 'flickr' }
+				];
+				var openversePayload = { page_count: 2, page: openversePage, results: openverseResults };
+				var openverseBytes = jsonBytes(openversePayload);
+				setTimeout(function () { cb(null, { status: 200, contentType: 'application/json', byteLength: openverseBytes.length, bytes: openverseBytes }); }, 20);
+				return { cancel: function () {} };
+			}
+			if (url.indexOf('upload.wikimedia.org/') > -1 || url.indexOf('api.openverse.org/') > -1 || url.indexOf('cdn.example.org/') > -1) {
+				setTimeout(function () { cb(null, { status: 200, contentType: 'image/gif', byteLength: tinyGif.length, bytes: tinyGif }); }, 20);
+				return { cancel: function () {} };
+			}
+			if (url.indexOf('mock://') === 0) {
+				setTimeout(function () { cb(null, { status: 200, contentType: 'image/gif', byteLength: tinyGif.length, bytes: tinyGif }); }, 20);
+				return { cancel: function () {} };
+			}
+			setTimeout(function () { cb('network', { detail: 'harness: no binary available for ' + url }); }, 20);
+			return { cancel: function () {} };
+		},
+		requestExportPdf: function (options, cb) {
+			window.__aiflyerLastExportHtml = options.html || document.body.innerHTML;
+			window.__aiflyerLastExportFilename = options.filename || 'export';
+			var blob = new Blob([window.__aiflyerLastExportHtml], { type: 'text/html' });
+			var url = URL.createObjectURL(blob);
+			cb(null, { name: (options.filename || 'export') + '.html', url: url, size: window.__aiflyerLastExportHtml.length, type: 'text/html' });
+		},
+		requestSave: function (cb) { setTimeout(function () { if (cb) cb(null, true); }, 20); },
+		requestSendEmail: function (options, cb) { console.log('[harness] requestSendEmail →', options.to); cb(null, { ok: true }); },
+		requestObjects: function (action, requestParams, cb) {
+			setTimeout(function () {
+				var objects = loadObjs();
+				if (action === 'query') {
+					var list = objects.filter(function (o) { return o.cmsObjectType === requestParams.mainObjectType; });
+					cb(null, { objects: list });
+				} else if (action === 'create') {
+					var object = {
+						id: 'obj_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+						name: requestParams.name || '',
+						cmsObjectType: requestParams.mainObjectType,
+						_parentObjectId: 'rec_demo_1',
+						version: 1,
+						productData: requestParams.productData || { data_categoriesBased: {} },
+						created: new Date().toISOString(),
+						updated: new Date().toISOString()
+					};
+					objects.push(object);
+					saveObjs(objects);
+					cb(null, { object: object });
+				} else if (action === 'update') {
+					var found = null;
+					objects.forEach(function (o) { if (o.id === requestParams.objectId) found = o; });
+					if (found) {
+						if (requestParams.baseVersion !== undefined && found.version !== undefined && requestParams.baseVersion !== found.version) {
+							cb('Object version conflict - the object was modified elsewhere', null);
+							return;
+						}
+						if (requestParams.name) found.name = requestParams.name;
+						if (requestParams.productData) {
+							var current = (found.productData && found.productData.data_categoriesBased) || {};
+							var patch = requestParams.productData.data_categoriesBased || {};
+							Object.keys(patch).forEach(function (key) {
+								if (patch[key] === null || patch[key] === undefined) delete current[key];
+								else current[key] = patch[key];
+							});
+							found.productData = { data_categoriesBased: current };
+						}
+						found.version = (found.version || 0) + 1;
+						found.updated = new Date().toISOString();
+						saveObjs(objects);
+					}
+					cb(null, { ok: true });
+				} else if (action === 'delete') {
+					objects = objects.filter(function (o) { return o.id !== requestParams.objectId; });
+					saveObjs(objects);
+					cb(null, { ok: true });
+				} else if (action === 'get') {
+					var one = null;
+					objects.forEach(function (o) { if (o.id === requestParams.objectId) one = o; });
+					cb(null, { object: one });
+				} else {
+					cb('Unknown action: ' + action, null);
+				}
+			}, 30);
+		},
+		requestSharedData: function (action, requestParams, cb) {
+			setTimeout(function () {
+				var scopeName = requestParams && requestParams.scope === 'application' ? 'application' : 'folder';
+				var namespace = (requestParams && requestParams.namespace) || '';
+				var key = scopeName + ':' + namespace;
+				window.__aiflyerSharedCalls.push({
+					action: action,
+					scope: scopeName,
+					namespace: namespace,
+					baseVersion: requestParams ? requestParams.baseVersion : undefined,
+					hasData: !!(requestParams && requestParams.data)
+				});
+				if (window.__aiflyerSharedFailure) { cb(String(window.__aiflyerSharedFailure), null); return; }
+				var store = loadSharedStore();
+				var record = store[key] || null;
+				if (action === 'get') {
+					cb(null, {
+						data: record ? record.data : null,
+						version: record ? record.version : 1,
+						updatedAt: record ? record.updatedAt : '',
+						updatedBy: record ? record.updatedBy : null
+					});
+					return;
+				}
+				if (action === 'update') {
+					var currentVersion = record ? record.version : 1;
+					if (requestParams && requestParams.baseVersion !== undefined && Number(requestParams.baseVersion) !== Number(currentVersion)) {
+						cb('conflict: version mismatch', null);
+						return;
+					}
+					var nextRecord = {
+						version: currentVersion + 1,
+						data: (requestParams && requestParams.data) || {},
+						updatedAt: new Date().toISOString(),
+						updatedBy: { userId: 'u1', userName: 'Alex Carter' }
+					};
+					store[key] = nextRecord;
+					saveSharedStore(store);
+					cb(null, { ok: true, data: nextRecord.data, version: nextRecord.version, updatedAt: nextRecord.updatedAt, updatedBy: nextRecord.updatedBy });
+					return;
+				}
+				cb('Unknown action: ' + action, null);
+			}, 20);
+		},
+		_loadSample: function (data) { save(data); fire('valueChange', data); },
+		_clearData: function () { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(OBJ_KEY); window.location.reload(); },
+		_dump: function () { console.log('AI Flyer Builder value:', JSON.parse(JSON.stringify(_value))); }
+	};
+	if (params.get('noshare') === '1') delete window.tool.requestSharedData;
+})();
+</script>
+
+<script>
+/* Normal mode writes an external script tag (synchronous).
+   ?inlinejs=1 fetches the JS and CSS and parses them inline in this document,
+   like the CMS does (needs http/https; file:// falls back to external). */
+(function () {
+	var inlineMode = /[?&]inlinejs=1/.test(window.location.search);
+	var inlineLink = document.getElementById('th-inline-link');
+	if (inlineMode && inlineLink) inlineLink.style.display = 'none';
+	function writeExternalScript() {
+		document.write('<scr' + 'ipt src="AIFlyerBuilder.js"></scr' + 'ipt>');
+	}
+	if (!inlineMode || window.location.protocol === 'file:') {
+		writeExternalScript();
+		return;
+	}
+	try {
+		var cssRequest = new XMLHttpRequest();
+		cssRequest.open('GET', 'AIFlyerBuilder.css', false);
+		cssRequest.send(null);
+		if ((cssRequest.status === 200 || cssRequest.status === 0) && cssRequest.responseText) {
+			var styleNode = document.createElement('style');
+			styleNode.textContent = cssRequest.responseText;
+			document.head.appendChild(styleNode);
+		}
+		var jsRequest = new XMLHttpRequest();
+		jsRequest.open('GET', 'AIFlyerBuilder.js', false);
+		jsRequest.send(null);
+		if (jsRequest.status !== 200 && jsRequest.status !== 0) throw new Error('JS HTTP ' + jsRequest.status);
+		var scriptNode = document.createElement('script');
+		scriptNode.textContent = jsRequest.responseText;
+		document.body.appendChild(scriptNode);
+	} catch (error) {
+		console.warn('[harness] inline JS mode failed, falling back to external script:', error && error.message);
+		writeExternalScript();
+	}
+})();
+</script>
+
+<script>
+/* Harness toolbar */
+(function () {
+	var STORAGE_KEY = 'aiflyer_test_db';
+	document.getElementById('th-load-sample').addEventListener('click', function () {
+		var sample = window.__aiflyerHarness.buildSampleDB({ template: '', palette: '', format: '' });
+		try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sample)); } catch (e) {}
+		window.tool._loadSample(sample);
+	});
+	document.getElementById('th-clear').addEventListener('click', function () { window.tool._clearData(); });
+	document.getElementById('th-reload').addEventListener('click', function () { window.location.reload(); });
+	document.addEventListener('keydown', function (event) {
+		if (event.ctrlKey && event.shiftKey && (event.key === 'R' || event.key === 'r')) { event.preventDefault(); window.tool._toggleReadOnly(); }
+		if (event.ctrlKey && event.shiftKey && (event.key === 'D' || event.key === 'd')) { event.preventDefault(); window.tool._dump(); }
+	});
+	var openFolderTab = new URLSearchParams(window.location.search).get('openfolder');
+	var sideTabParam = new URLSearchParams(window.location.search).get('side');
+	if (sideTabParam === 'images' || openFolderTab === 'library' || openFolderTab === 'images') {
+		setTimeout(function () {
+			var imagesTab = document.getElementById('fl-side-tab-images');
+			if (imagesTab) imagesTab.click();
+		}, 500);
+	}
+	if (openFolderTab && openFolderTab !== 'library' && openFolderTab !== 'images') {
+		setTimeout(function () {
+			var folderButton = document.getElementById('btn-open-shared');
+			if (folderButton) folderButton.click();
+			if (openFolderTab === 'photos' || openFolderTab === 'flyers' || openFolderTab === 'memory') {
+				setTimeout(function () {
+					var tabButton = document.querySelector('#fl-modal [data-modal-act="folder-tab"][data-tab="' + openFolderTab + '"]');
+					if (tabButton) tabButton.click();
+				}, 450);
+			}
+		}, 800);
+	}
+})();
+</script>
+
+<script>
+/* Automated end-to-end check: open with ?autotest=1.
+   Results render in a fixed overlay and in document.title. */
+(function () {
+	if (!/[?&]autotest=1/.test(window.location.search)) return;
+	var applicationShareMode = /[?&]appshare=1/.test(window.location.search);
+	var folderMode = /[?&]folder=1/.test(window.location.search) || applicationShareMode;
+	var inlineMode = /[?&]inlinejs=1/.test(window.location.search);
+	var shareScopeName = applicationShareMode ? 'application' : 'folder';
+	var results = [];
+	function pass(name, condition) {
+		results.push((condition ? 'PASS ' : 'FAIL ') + name);
+		var box = document.getElementById('th-autotest');
+		if (!box) {
+			box = document.createElement('div');
+			box.id = 'th-autotest';
+			box.style.cssText = 'position:fixed;left:8px;top:38px;z-index:100000;background:#ffffff;color:#0f172a;border:2px solid #0f172a;border-radius:8px;padding:8px 12px;font:13px/1.45 monospace;max-width:560px;white-space:pre-wrap;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+			document.body.appendChild(box);
+		}
+		box.textContent = results.join('\n');
+		document.title = results.filter(function (r) { return r.indexOf('PASS') === 0; }).length + '/' + results.length + ' PASS';
+	}
+	function step(delay, fn) { setTimeout(fn, delay); }
+	function folderObjects() {
+		try { return JSON.parse(localStorage.getItem('aiflyer_test_objects') || '[]'); } catch (e) { return []; }
+	}
+	function sharedStore() {
+		try { return JSON.parse(localStorage.getItem('aiflyer_test_shared') || '{}') || {}; } catch (e) { return {}; }
+	}
+	function sharedRecordForCurrentScope() {
+		return sharedStore()[shareScopeName + ':ai-flyer-builder'] || null;
+	}
+	function usesHelperObjectTypes() {
+		return folderObjects().some(function (o) { return /ai-flyer-(folder-memory|media|builder)-uniconbaseapps/.test(String(o.cmsObjectType || '')); });
+	}
+	function finishBeacon() {
+		setTimeout(function () {
+			if (/^https?:/.test(window.location.protocol) && typeof fetch === 'function') {
+				try { fetch('/__aiflyer_autotest?r=' + encodeURIComponent(document.title + ' mode=' + (inlineMode ? 'inline' : 'external') + ' folder=' + (folderMode ? '1' : '0') + ' share=' + (folderMode ? shareScopeName : 'none'))); } catch (e) {}
+			}
+		}, 150);
+	}
+	step(350, function () {
+		var input = document.getElementById('fl-chat-input');
+		pass('empty state visible', document.getElementById('fl-preview-empty').style.display !== 'none');
+		pass('format bar has 9 formats', document.querySelectorAll('#fl-formats [data-format]').length === 9 && document.getElementById('fl-format-current-name').textContent === 'WhatsApp Status');
+		pass('starters visible', document.querySelectorAll('#fl-starters [data-starter]').length === 4);
+		var firstStarter = document.querySelector('#fl-starters [data-starter]');
+		if (firstStarter) firstStarter.click();
+		pass('starter fills chat box without sending', input.value.indexOf('Watercolour for Beginners') > -1 && document.querySelectorAll('#fl-chat-messages .fl-msg-user').length === 0);
+		pass('question-like suggestions dropped', window.normalizeSuggestions(['Add a QR code block with the registration link', 'QR kodu ayrı bir alanda eklensin mi?']).length === 1);
+		var designPrompt = window.buildAiPrompt('test');
+		pass('prompt has design dictionary and block contract', designPrompt.indexOf('DESIGN DICTIONARY') > -1 && designPrompt.indexOf('CUSTOM BLOCK LAYOUT') > -1 && designPrompt.indexOf('design.font') > -1 && designPrompt.indexOf('- hero') > -1 && designPrompt.indexOf('DESIGN MODE: STRUCTURED JSON') > -1);
+		pass('prompt teaches table, timetable, list and mobile readability', designPrompt.indexOf('- table') > -1 && designPrompt.indexOf('- timetable') > -1 && designPrompt.indexOf('- list') > -1 && designPrompt.indexOf('MOBILE READABILITY') > -1 && designPrompt.indexOf('3.5u') > -1);
+		pass('prompt lists block layout recipes, overrides and recent designs', designPrompt.indexOf('BLOCK LAYOUT RECIPES') > -1 && designPrompt.indexOf('Stacked poster') > -1 && designPrompt.indexOf('Timeline agenda') > -1 && designPrompt.indexOf('SELECTED ELEMENT AND STYLE OVERRIDES') > -1 && designPrompt.indexOf('"overrides"') > -1 && designPrompt.indexOf('RECENT DESIGNS THIS SESSION') > -1);
+		pass('prompt lists block compositions, layout field and expanded recipes', designPrompt.indexOf('BLOCK COMPOSITIONS') > -1 && designPrompt.indexOf('"layout": "auto"') > -1 && designPrompt.indexOf('Bento grid') > -1 && designPrompt.indexOf('Diagonal energy') > -1 && designPrompt.indexOf('Spotlight centre') > -1 && designPrompt.indexOf('[layout: bento]') > -1 && designPrompt.indexOf('Spotlight gala') > -1 && designPrompt.indexOf('Minimal consult') > -1);
+		pass('layout library and recipes use valid unique composition ids', window.BLOCK_LAYOUTS.length === 21 && window.BLOCK_LAYOUT_IDS.length === 21 && window.BLOCK_LAYOUT_IDS.filter(function (id, i, arr) { return arr.indexOf(id) === i; }).length === 21 && window.BLOCK_LAYOUT_RECIPES.length === 36 && window.BLOCK_LAYOUT_RECIPES.every(function (recipe) { return window.BLOCK_LAYOUT_IDS.indexOf(recipe.layout) > -1; }));
+		var layoutSpec = window.normalizeFlyerSpec({ headline: 'Bento test', template: 'bold', palette: 'ocean', layout: 'bento', blocks: [{ type: 'hero', headline: 'Bento test' }, { type: 'points', items: ['One', 'Two'], style: 'checks' }] }, 'whatsapp-status');
+		var layoutHtml = window.renderFlyerHtml(layoutSpec, window.formatById('whatsapp-status'));
+		var badLayoutSpec = window.normalizeFlyerSpec({ headline: 'Bad layout', template: 'bold', palette: 'ocean', layout: 'not-a-layout', blocks: [{ type: 'hero', headline: 'Bad layout' }] }, 'whatsapp-status');
+		pass('block layout validates, falls back and renders layout class', layoutSpec.layout === 'bento' && layoutHtml.indexOf('layout-bento') > -1 && badLayoutSpec.layout === 'auto' && window.renderFlyerHtml(badLayoutSpec, window.formatById('whatsapp-status')).indexOf('layout-auto') > -1 && window.FLYER_CSS.indexOf('.fl-flyer.layout-ticket .flb-image { grid-column: span 5; }') > -1);
+		pass('layout is stored in summaries and new template skins are present', window.flyerSummaryFromSpec(layoutSpec, 'whatsapp-status', { at: '', source: '' }).layout === 'bento' && window.normalizeFlyerSummary({ headline: 'X', layout: 'bento' }).layout === 'bento' && ['bento', 'diagonal', 'gallery', 'newspaper', 'ribbon', 'luxe', 'sticker', 'band'].every(function (id) { return window.FLYER_CSS.indexOf('.fl-flyer.tpl-' + id + ' ') > -1; }));
+		pass('20 layout templates are registered and render', window.TEMPLATES.length === 20 && ['magazine', 'poster', 'sidebar', 'brutal', 'spotlight', 'bento', 'diagonal', 'gallery', 'newspaper', 'ribbon', 'luxe', 'sticker', 'band'].every(function (id) { var sample = window.normalizeFlyerSpec(Object.assign({}, window.__aiflyerHarness.buildSampleFlyer({}), { template: id }), 'whatsapp-status'); return window.renderFlyerHtml(sample, window.formatById('whatsapp-status')).indexOf('tpl-' + id) > -1; }));
+		var companyPrompt = window.buildAiPrompt('test');
+		pass('prompt includes company profile and logo assets', !!(window._companyProfile && window._companyProfile.logos && window._companyProfile.logos.length >= 2) && companyPrompt.indexOf('=== COMPANY PROFILE') > -1 && companyPrompt.indexOf('Riverside Studio') > -1 && companyPrompt.indexOf('logo-1') > -1 && companyPrompt.indexOf('Company logo') > -1 && companyPrompt.indexOf('14 Mill Lane') > -1 && companyPrompt.indexOf('"logo":') > -1);
+		var companyLogoSpec = window.normalizeFlyerSpec({ headline: 'Company logo test', palette: 'ocean', accent: '', logo: { key: 'logo-1', placement: 'header', size: 'small', align: 'left', alt: 'Riverside Studio logo' }, blocks: [{ type: 'hero', headline: 'Company logo test' }] }, 'whatsapp-status');
+		var companyLogoHtml = window.renderFlyerHtml(companyLogoSpec, window.formatById('whatsapp-status'));
+		pass('company logo key resolves and renders as a brand row', !!companyLogoSpec.logo && companyLogoSpec.logo.url.indexOf('data:image/svg+xml') === 0 && companyLogoSpec.logo.placement === 'header' && companyLogoHtml.indexOf('fl-logo-row') > -1 && companyLogoHtml.indexOf('fl-logo-size-small') > -1 && companyLogoHtml.indexOf('fl-logo-align-left') > -1 && companyLogoHtml.indexOf('Riverside Studio logo') > -1);
+		var footerLogoSpec = window.normalizeFlyerSpec({ headline: 'Footer logo', palette: 'ocean', logo: { key: 'logo-2', placement: 'footer', size: 'medium', align: 'right' }, blocks: [{ type: 'hero', headline: 'Footer logo' }] }, 'whatsapp-status');
+		var footerLogoHtml = window.renderFlyerHtml(footerLogoSpec, window.formatById('whatsapp-status'));
+		pass('company logo placement, size and align are validated', footerLogoSpec.logo.key === 'logo-2' && footerLogoSpec.logo.placement === 'footer' && footerLogoSpec.logo.size === 'medium' && footerLogoSpec.logo.align === 'right' && footerLogoHtml.indexOf('fl-logo-footer') > -1 && footerLogoHtml.indexOf('fl-logo-size-medium') > -1 && footerLogoHtml.indexOf('fl-logo-align-right') > -1);
+		var freeLogoSpec = window.normalizeFlyerSpec({ headline: 'Free logo', palette: 'ocean', logo: { key: 'logo-1', placement: 'header', size: 'small' }, freeHtml: '<div class="free-wrap"><h1>Free logo</h1></div>', freeCss: '.free-wrap { position: absolute; inset: 0; padding: calc(var(--u) * 8); }' }, 'whatsapp-status');
+		var freeLogoHtml = window.renderFlyerHtml(freeLogoSpec, window.formatById('whatsapp-status'));
+		pass('company logo overlay renders on free designs', !!freeLogoSpec.logo && freeLogoHtml.indexOf('fl-free-logo') > -1 && freeLogoHtml.indexOf('fl-logo-size-small') > -1 && freeLogoHtml.indexOf('fl-free-root') > -1);
+		var badLogoSpec = window.normalizeFlyerSpec({ headline: 'Bad logo', logo: { key: 'missing-logo' } }, 'whatsapp-status');
+		pass('unknown company logo key is dropped safely', !badLogoSpec.logo);
+		var fallbackLogoSpec = window.normalizeFlyerSpec({ headline: 'Fallback logo', logo: { key: 'logo-1', placement: 'sideways', size: 'huge', align: 'diagonal' } }, 'whatsapp-status');
+		pass('invalid logo placement, size and align fall back safely', !!fallbackLogoSpec.logo && fallbackLogoSpec.logo.placement === 'header' && fallbackLogoSpec.logo.size === 'small' && fallbackLogoSpec.logo.align === 'left');
+		var richRaw = {
+			headline: 'Block layout test', template: 'bold', palette: 'ocean', accent: '',
+			design: { font: 'condensed', bg: 'stripes', decor: 'confetti', radius: 'round', imageStyle: 'arch' },
+			kicker: 'SATURDAY WORKSHOP', subheadline: 'A block-based flyer', caption: 'Test caption', hashtags: ['test'], summary: 'Block test.', suggestions: ['Make it bolder'],
+			blocks: [
+				{ type: 'hero', headline: 'Block layout test', highlight: 'Block', kicker: 'WORKSHOP', badge: '12 spots', style: 'band' },
+				{ type: 'points', items: ['One point', 'Two point'], style: 'checks' },
+				{ type: 'facts', items: [{ label: 'When', value: 'Sat 17 Jan' }, { label: 'Where', value: 'Riverside' }], style: 'chips' },
+				{ type: 'offer', value: '$49', style: 'ribbon' },
+				{ type: 'cta', label: 'Book now', url: 'https://example.com/book', style: 'pill' },
+				{ type: 'footer', text: 'Block footer', style: 'line' }
+			]
+		};
+		var richSpec = window.normalizeFlyerSpec(richRaw, 'whatsapp-status');
+		var richHtml = window.renderFlyerHtml(richSpec, window.formatById('whatsapp-status'));
+		pass('rich JSON block layout renders', richHtml.indexOf('fl-blocks') > -1 && richHtml.indexOf('flb-hero') > -1 && richHtml.indexOf('bstyle-band') > -1 && richHtml.indexOf('flb-facts') > -1 && richHtml.indexOf('bstyle-chips') > -1 && richHtml.indexOf('flb-offer') > -1 && richHtml.indexOf('flb-cta') > -1 && richHtml.indexOf('flb-footer') > -1);
+		pass('design dictionary modifiers render', richHtml.indexOf('font-condensed') > -1 && richHtml.indexOf('bg-stripes') > -1 && richHtml.indexOf('decor-confetti') > -1 && richHtml.indexOf('rad-round') > -1 && richSpec.design.imageStyle === 'arch');
+		pass('invalid design and blocks fall back', (function () { var fallback = window.normalizeFlyerSpec({ headline: 'Fallback', design: { font: 'nope', bg: 'bad', decor: 'bad', radius: 'bad', imageStyle: 'bad' }, blocks: [{ type: 'unknown' }] }, 'whatsapp-status'); return fallback.design.font === 'auto' && fallback.design.bg === 'plain' && fallback.design.decor === 'orbs' && fallback.design.radius === 'soft' && fallback.blocks.length === 0; })());
+		var overrideSpec = window.normalizeFlyerSpec({ headline: 'Override validation', template: 'bold', palette: 'ocean', blocks: richRaw.blocks, overrides: { 'block:hero:0': { blockStyle: 'boxed', align: 'right' }, 'block:facts:0': { blockStyle: 'not-a-style', align: 'center', textColor: '#112233', sizeStep: 'huge' }, 'block:unknown:9': { align: 'left' }, 'block:points:0': { textColor: 'not-a-colour' } } }, 'whatsapp-status');
+		var overrideHtml = window.renderFlyerHtml(overrideSpec, window.formatById('whatsapp-status'));
+		pass('overrides validate style, align, colour and size step', !!overrideSpec.overrides && overrideSpec.overrides['block:hero:0'].blockStyle === 'boxed' && overrideSpec.overrides['block:hero:0'].align === 'right' && overrideSpec.overrides['block:facts:0'].blockStyle === undefined && overrideSpec.overrides['block:facts:0'].align === 'center' && overrideSpec.overrides['block:facts:0'].textColor === '#112233' && overrideSpec.overrides['block:facts:0'].sizeStep === undefined && !overrideSpec.overrides['block:unknown:9'] && !overrideSpec.overrides['block:points:0']);
+		pass('validated overrides render into target markup', overrideHtml.indexOf('data-fl-target="block:hero:0"') > -1 && overrideHtml.indexOf('bstyle-boxed') > -1 && overrideHtml.indexOf('data-fl-target="block:facts:0"') > -1 && overrideHtml.indexOf('fl-ov-color') > -1 && overrideHtml.indexOf('fl-ov-align-center') > -1 && overrideHtml.indexOf('--fl-ov-text:#112233') > -1);
+		var legacySpecForTargets = window.normalizeFlyerSpec(window.__aiflyerHarness.buildSampleFlyer({}), 'whatsapp-status');
+		var legacyTargetIds = window.selectableTargetsForSpec(legacySpecForTargets).map(function (item) { return item.id; });
+		pass('legacy structured elements are selectable targets', legacyTargetIds.indexOf('legacy:headline') > -1 && legacyTargetIds.indexOf('legacy:facts') > -1 && legacyTargetIds.indexOf('legacy:cta') > -1 && legacyTargetIds.indexOf('legacy:footer') > -1);
+		var dataBlocksRaw = {
+			headline: 'Timetable test', template: 'bold', palette: 'ocean', accent: '',
+			design: { font: 'auto', bg: 'plain', decor: 'orbs', radius: 'soft', imageStyle: 'rounded' },
+			blocks: [
+				{ type: 'hero', headline: 'Timetable test', style: 'plain' },
+				{ type: 'table', title: 'Prices', columns: ['Class', 'Time', 'Price'], rows: [['Kids', '10:00', '$20'], ['Adults', '12:00', '$30', 'ignored']], style: 'striped' },
+				{ type: 'timetable', title: 'Week grid', cornerLabel: 'Time', columns: ['Mon', 'Tue'], slots: [{ time: '09:00', cells: ['Math', 'Art'] }, { time: '10:00', cells: ['Music', ''] }], style: 'grid' },
+				{ type: 'list', title: 'What to bring', items: [{ text: 'Apron', note: 'Old clothes advised' }, 'Water bottle'], style: 'checks' },
+				{ type: 'points', items: ['First', 'Second'], style: 'two-col' }
+			]
+		};
+		var dataSpec = window.normalizeFlyerSpec(dataBlocksRaw, 'whatsapp-status');
+		var dataHtml = window.renderFlyerHtml(dataSpec, window.formatById('whatsapp-status'));
+		pass('table, timetable, list and two-col points render', dataSpec.blocks.length === 5 && dataHtml.indexOf('flb-table') > -1 && dataHtml.indexOf('>Class</th>') > -1 && dataHtml.indexOf('flb-tt') > -1 && dataHtml.indexOf('flb-list') > -1 && dataHtml.indexOf('Apron') > -1 && dataHtml.indexOf('flb-points bstyle-two-col') > -1);
+		pass('table rows clip extra cells and invalid timetable is dropped', (function () { var tableBlock = dataSpec.blocks[1]; var tooShort = window.normalizeBlock({ type: 'timetable', columns: ['Mon'], slots: [{ time: '9', cells: ['x'] }] }); return tableBlock.rows[1].length === 3 && tooShort === null; })());
+		pass('free html sanitizer keeps table structure', window.sanitizeFreeHtml('<table><thead><tr><th>Class</th></tr></thead><tbody><tr><td>Math</td></tr></tbody></table>').indexOf('<td>Math</td>') > -1);
+		var creditRaw = { headline: 'Credit test', palette: 'ocean', accent: '', image: { url: window.__aiflyerHarness.samplePhoto, alt: 'Paint sample', credit: 'Jane Painter, CC BY-SA 4.0', sourceUrl: 'https://commons.wikimedia.org/wiki/File:Test.jpg' }, blocks: [{ type: 'hero', headline: 'Credit test' }] };
+		var creditSpec = window.normalizeFlyerSpec(creditRaw, 'whatsapp-status');
+		var creditHtml = window.renderFlyerHtml(creditSpec, window.formatById('whatsapp-status'));
+		pass('image credit renders on the flyer', !!creditSpec.image && creditSpec.image.credit === 'Jane Painter, CC BY-SA 4.0' && creditSpec.image.creditRequired === true && creditSpec.image.creditUrl.indexOf('commons.wikimedia.org') > -1 && creditHtml.indexOf('Photo: Jane Painter') > -1 && creditHtml.indexOf('flb-credit-line') > -1 && creditHtml.indexOf('fl-credit-inline') === -1);
+		pass('image library exposes both free sources', window.imageLibrarySourceById('commons').name === 'Wikimedia Commons' && window.imageLibrarySourceById('openverse').name === 'Openverse');
+		pass('block word count includes table, timetable and list text', window.displayWordCount(dataSpec) > 10);
+		var svgClean = window.sanitizeFreeHtml('<svg viewBox="0 0 10 10" onload="x()"><path d="M0 0L10 10" fill="url(javascript:x)"></path></svg><span onclick="y()">ok</span>');
+		pass('sanitizer keeps svg shapes and strips handlers', svgClean.indexOf('<svg') > -1 && svgClean.indexOf('<path') > -1 && svgClean.indexOf('onload') === -1 && svgClean.indexOf('onclick') === -1 && svgClean.indexOf('javascript') === -1 && svgClean.indexOf('ok') > -1);
+		pass('shared button present', !!document.getElementById('btn-open-shared') && !!document.getElementById('fl-shared-count'));
+		pass('versions and alternatives buttons present', !!document.getElementById('btn-open-history') && !!document.getElementById('btn-open-alternatives') && !!document.getElementById('fl-alternatives-count'));
+		input.value = 'Workshop flyer: Watercolour for Beginners, Saturday 17 January, 10am-4pm, Riverside Studio, $99, register at example.com/watercolour.';
+		document.getElementById('btn-chat-send').click();
+		pass('user message rendered', document.getElementById('fl-chat-messages').textContent.indexOf('Watercolour for Beginners') > -1);
+	});
+	step(450, function () {
+		pass('thinking bubble shown', !!document.getElementById('fl-thinking'));
+	});
+	step(1500, function () {
+		var flyerEl = document.querySelector('#fl-stage .fl-flyer');
+		pass('flyer rendered after AI response', !!flyerEl);
+		pass('flyer sized 1080 x 1920 (WhatsApp default)', !!flyerEl && flyerEl.getAttribute('style').indexOf('width:1080px') > -1 && flyerEl.getAttribute('style').indexOf('height:1920px') > -1);
+		pass('AI build message tagged', document.querySelectorAll('.fl-msg-build-tag').length >= 1);
+		pass('caption rendered', document.getElementById('fl-caption').textContent.indexOf('watercolour') > -1);
+		pass('post message collapsed by default', !!document.getElementById('fl-caption-card') && document.getElementById('fl-caption-card').tagName === 'DETAILS' && !document.getElementById('fl-caption-card').open);
+		pass('post message explains purpose', document.getElementById('fl-caption-card').textContent.indexOf('send with flyer') > -1 && document.getElementById('fl-caption-card').textContent.indexOf('WhatsApp') > -1);
+		pass('post message formatted bold italic line breaks', document.querySelectorAll('#fl-caption strong').length >= 1 && document.querySelectorAll('#fl-caption em').length >= 1 && document.getElementById('fl-caption').innerHTML.indexOf('<br>') > -1);
+		pass('post message has emoji and copy button', document.getElementById('fl-caption').textContent.indexOf('🎨') > -1 && !!document.getElementById('btn-copy-caption'));
+		pass('message formatter handles strike and escapes html', window.formatMessageHtml('~old~ <b>x</b>').indexOf('<del>old</del>') > -1 && window.formatMessageHtml('<b>x</b>').indexOf('&lt;b&gt;') > -1);
+		pass('checks rendered', document.querySelectorAll('#fl-checks .fl-check').length >= 5);
+		pass('saved version and alternative counters start at zero', document.getElementById('fl-history-count').textContent === '0' && document.getElementById('fl-alternatives-count').textContent === '0');
+		pass('chat session stored', (localStorage.getItem('aiflyer_test_objects') || '').indexOf('ai-chat-sessions-uniconbaseapps') > -1);
+		pass('no overflow flag', document.getElementById('fl-overflow-flag').style.display === 'none');
+		pass('mobile readability check reported', document.getElementById('fl-checks').textContent.indexOf('Mobile text') > -1);
+		pass('CTA anchor has href', !!document.querySelector('#fl-stage .fl-cta[href]'));
+		pass('shared scope workspace ready', !!(window._sharedScope && window._sharedScope.loaded === true));
+		pass('no helper object types are created for sharing', !usesHelperObjectTypes());
+		if (folderMode) {
+			var scopeCalls = (window.__aiflyerSharedCalls || []).filter(function (call) { return call.namespace === 'ai-flyer-builder'; });
+			pass('CMS share scope matches the selected scope', window.sharedScopeActive() === true && window.shareScopeParam() === shareScopeName && scopeCalls.length >= 1 && scopeCalls.every(function (call) { return call.scope === shareScopeName; }));
+			pass('shared memory loaded from the CMS scope', !!(window._sharedScope.memory && window._sharedScope.memory.subject === 'Riverside Studio workshops'));
+			pass('shared facts loaded from the CMS scope', !!(window._sharedScope.memory && window._sharedScope.memory.facts.length >= 2));
+			pass('shared photos listed from the CMS scope', window.sharedScopeImages().length >= 2);
+			pass('previous flyers loaded from shared memory', (window._sharedScope.flyers || []).length >= 1);
+			var sharedPrompt = window.buildAiPrompt('test');
+			pass('prompt has shared memory block with scope name', sharedPrompt.indexOf('=== SHARED MEMORY (' + shareScopeName + ' scope') > -1);
+			pass('prompt has remembered facts', sharedPrompt.indexOf('Riverside Studio, 14 Mill Lane') > -1 && sharedPrompt.indexOf('555-0142') > -1);
+			pass('prompt has house style', sharedPrompt.indexOf('template: split') > -1 && sharedPrompt.indexOf('palette: forest') > -1);
+			pass('prompt has previous flyers', sharedPrompt.indexOf('Previous flyers in this shared memory') > -1 && sharedPrompt.indexOf('Spring painting evening') > -1);
+			pass('prompt lists shared photos', sharedPrompt.indexOf('Shared photos in this ' + shareScopeName) > -1 && sharedPrompt.indexOf('studio-room.svg') > -1);
+			pass('shared button count shows photos', document.getElementById('fl-shared-count').textContent === String(window.sharedScopeImages().length));
+			var sharedRecord = sharedRecordForCurrentScope();
+			var sharedBag = (sharedRecord && sharedRecord.data) || {};
+			pass('flyer build saved to shared memory', (sharedBag.memory && sharedBag.memory.flyers || []).length >= 1 && sharedBag.memory.flyers[0].headline === 'Learn watercolour in one day');
+			pass('house style kept from shared memory', !!(sharedBag.memory && sharedBag.memory.houseStyle && sharedBag.memory.houseStyle.template === 'split' && sharedBag.memory.houseStyle.palette === 'forest'));
+			pass('shared document stores no helper objectType fields', Object.keys(sharedBag.memory || {}).every(function (key) { return key.indexOf('folderObjectType') === -1 && key.indexOf('folderTypeId') === -1; }));
+		} else {
+			var localBrief = window.buildSharedMemoryBrief();
+			pass('local mode labels memory as this record only', window.sharedScopeActive() === false && localBrief.indexOf('THIS FLYER\'S MEMORY') > -1 && localBrief.indexOf('SHARED MEMORY') === -1);
+		}
+		var chip = document.querySelector('#fl-chat-messages [data-suggest]');
+		pass('suggestion chip shown', !!chip);
+		pass('suggestion chip is an imperative prompt', !!chip && chip.getAttribute('data-suggest').indexOf('?') === -1 && /ticket/i.test(chip.getAttribute('data-suggest')));
+		pass('suggestion chip has edit hint and icon', !!chip && chip.getAttribute('title').indexOf('edit') > -1 && !!chip.querySelector('.fl-chip-icon'));
+		var suggestionTexts = Array.prototype.map.call(document.querySelectorAll('#fl-chat-messages [data-suggest]'), function (node) { return node.getAttribute('data-suggest') || ''; });
+		pass('company logo suggestion offered in chat when no logo', suggestionTexts.length <= 4 && suggestionTexts.some(function (text) { return /company logo/i.test(text); }));
+		if (chip) chip.click();
+	});
+	step(1700, function () {
+		var chipNode = document.querySelector('#fl-chat-messages [data-suggest]');
+		var chipText = chipNode ? chipNode.getAttribute('data-suggest') : '';
+		pass('chip fills chat box without sending', !!chipText && document.getElementById('fl-chat-input').value === chipText);
+		pass('no build started from chip click', document.querySelectorAll('.fl-msg-build-tag').length === 1 && !document.getElementById('fl-thinking'));
+		document.getElementById('btn-chat-send').click();
+	});
+	step(2600, function () {
+		pass('edit build added second AI message', document.querySelectorAll('.fl-msg-build-tag').length >= 2);
+		pass('ticket template applied by mock edit', !!document.querySelector('#fl-stage .fl-flyer.tpl-ticket') && document.querySelectorAll('#fl-style-menu [data-style-choice]').length === 21 && document.querySelectorAll('#fl-palette-menu [data-palette-choice]').length === 10 && !!document.getElementById('fl-palette-trigger'));
+		pass('style menu lists the expanded layout templates', document.getElementById('fl-style-menu').textContent.indexOf('Framed poster') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Sidebar') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Brutal') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Spotlight') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Magazine') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Bento cards') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Diagonal split') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Broadsheet') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Luxe minimal') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Sticker pop') > -1 && document.getElementById('fl-style-menu').textContent.indexOf('Band stack') > -1);
+		var legacyHeadlineTarget = document.querySelector('#fl-stage [data-fl-target="legacy:headline"]');
+		if (legacyHeadlineTarget) legacyHeadlineTarget.click();
+		pass('legacy template elements open the element editor', document.getElementById('fl-element-bar').hidden === false && document.getElementById('fl-element-bar').textContent.indexOf('Headline') > -1 && !!document.querySelector('#fl-el-inspector') && !!document.getElementById('fl-el-style-send'));
+		var closeLegacyBar = document.querySelector('#fl-element-bar [data-el-act="close"]');
+		if (closeLegacyBar) closeLegacyBar.click();
+		document.querySelector('#fl-formats [data-format="a4-poster"]').click();
+		pass('format switched to A4', document.getElementById('fl-format-trigger').textContent.indexOf('A4 poster') > -1);
+		pass('fit button visible after format change', document.getElementById('btn-fit-format').style.display !== 'none');
+		document.getElementById('btn-open-brief').click();
+		var briefNode = document.getElementById('fl-brief-text');
+		pass('brief modal shows FlyerDirector prompt', !!briefNode && briefNode.textContent.indexOf('FlyerDirector') > -1);
+		pass('brief modal includes selected format brief', !!briefNode && briefNode.textContent.indexOf('a4-poster') > -1);
+		var closeBtn = document.querySelector('#fl-modal [data-modal-act="close"]');
+		if (closeBtn) closeBtn.click();
+		pass('modal closed', document.getElementById('fl-modal-overlay').style.display === 'none');
+		document.getElementById('btn-open-history').click();
+		pass('versions modal opens with versions and alternatives tabs', document.querySelectorAll('#fl-modal .fl-design-tab').length === 2 && !!document.querySelector('#fl-modal .fl-design-tab[data-tab="versions"]') && !!document.querySelector('#fl-modal .fl-design-tab[data-tab="alternatives"]'));
+		pass('versions modal lists recent auto-saves and save form', document.querySelectorAll('#fl-modal .fl-history-item').length >= 2 && !!document.getElementById('ver-name') && !!document.querySelector('#fl-modal [data-modal-act="save-version"]'));
+		var closeBtn2 = document.querySelector('#fl-modal [data-modal-act="close"]');
+		if (closeBtn2) closeBtn2.click();
+		document.getElementById('btn-open-shared').click();
+		pass('shared modal has photos, flyers and memory tabs', document.querySelectorAll('#fl-modal .fl-folder-tab').length === 3 && !!document.querySelector('#fl-modal .fl-folder-tab[data-tab="photos"]') && !document.querySelector('#fl-modal .fl-folder-tab[data-tab="library"]'));
+		pass('shared modal title names shared memory', document.querySelector('#fl-modal .fl-modal-title').textContent.indexOf('Photos & shared memory') > -1);
+		if (folderMode) {
+			pass('shared modal lists shared photos', document.querySelectorAll('#fl-modal .fl-photo-item').length >= 2);
+			var firstPhotoItem = document.querySelector('#fl-modal .fl-photo-item');
+			if (firstPhotoItem) firstPhotoItem.click();
+			pass('picking a shared photo attaches it', document.getElementById('fl-attach-card').style.display !== 'none' && document.getElementById('fl-attach-name').textContent === 'paint-table.svg');
+			pass('shared modal closed after picking photo', document.getElementById('fl-modal-overlay').style.display === 'none');
+			var clearAttach = document.getElementById('btn-attach-clear');
+			if (clearAttach) clearAttach.click();
+			document.getElementById('btn-open-shared').click();
+			var memoryTab = document.querySelector('#fl-modal [data-modal-act="folder-tab"][data-tab="memory"]');
+			if (memoryTab) memoryTab.click();
+			var subjectInput = document.getElementById('fl-mem-subject');
+			pass('shared memory form shows subject', !!subjectInput && subjectInput.value === 'Riverside Studio workshops');
+			pass('shared memory form lists facts', document.querySelectorAll('#fl-modal [data-fact-row]').length >= 2);
+			var flyersTab = document.querySelector('#fl-modal [data-modal-act="folder-tab"][data-tab="flyers"]');
+			if (flyersTab) flyersTab.click();
+			pass('shared flyers tab lists flyers', document.querySelectorAll('#fl-modal .fl-folder-flyer').length >= 1);
+			var closeBtn3 = document.querySelector('#fl-modal [data-modal-act="close"]');
+			if (closeBtn3) closeBtn3.click();
+		} else {
+			pass('shared modal shows local-only status when sharing is off', !!document.querySelector('#fl-modal .fl-folder-statusline') && document.querySelector('#fl-modal .fl-folder-statusline').textContent.indexOf('Sharing off') > -1);
+			var closeBtn4 = document.querySelector('#fl-modal [data-modal-act="close"]');
+			if (closeBtn4) closeBtn4.click();
+		}
+		document.getElementById('btn-attach').click();
+		pass('photo button opens the Photos tab without image search', !!document.querySelector('#fl-modal .fl-folder-tab.active[data-tab="photos"]') && !document.querySelector('#fl-modal #fl-library-query'));
+		var modalClose = document.querySelector('#fl-modal [data-modal-act="close"]');
+		if (modalClose) modalClose.click();
+		var sideImagesTab = document.getElementById('fl-side-tab-images');
+		pass('right panel has Checks and Images tabs', document.getElementById('fl-side-tab-checks').classList.contains('active') && document.getElementById('fl-side-checks').hidden === false && !!sideImagesTab && document.getElementById('fl-side-images').hidden === true);
+		if (sideImagesTab) sideImagesTab.click();
+		pass('Images tab shows free image search in the right panel', document.getElementById('fl-side-images').hidden === false && document.getElementById('fl-side-checks').hidden === true && !!document.getElementById('fl-side-images').querySelector('#fl-library-query') && !!document.getElementById('fl-side-images').querySelector('#fl-library-source') && !!document.getElementById('fl-side-images').querySelector('#fl-library-url'));
+		document.getElementById('fl-library-query').value = 'watercolour';
+		var searchButton = document.querySelector('#fl-side-images [data-side-act="search-images"]');
+		if (searchButton) searchButton.click();
+		document.getElementById('btn-export-pdf').click();
+	});
+	step(2800, function () {
+		var sideImagesPanel = document.getElementById('fl-side-images');
+		var libraryItems = sideImagesPanel.querySelectorAll('.fl-library-item');
+		var imageSearchGrid = sideImagesPanel.querySelector('.fl-library-grid');
+		var firstLibraryThumb = libraryItems[0] ? libraryItems[0].querySelector('img.fl-photo-thumb') : null;
+		pass('image search in right panel shows only larger image tiles', libraryItems.length === 2 && !sideImagesPanel.querySelector('.fl-library-item .fl-photo-name, .fl-library-item .fl-photo-meta, .fl-library-meta-line') && libraryItems[0].getAttribute('title') === null && (libraryItems[0].textContent || '').trim() === '' && (libraryItems[0].textContent || '').indexOf('Jane Painter') === -1 && !!firstLibraryThumb && firstLibraryThumb.getBoundingClientRect().width >= 150 && window.getComputedStyle(imageSearchGrid).gridTemplateColumns.split(' ').length === 1);
+		var firstThumb = sideImagesPanel.querySelector('[data-library-thumb="0"]');
+		pass('image thumbnails load through the CMS relay', !!firstThumb && firstThumb.src.indexOf('data:image/') === 0);
+		var loadMoreButton = sideImagesPanel.querySelector('[data-side-act="load-more-images"]');
+		pass('Load more button appears below the image list', !!loadMoreButton && loadMoreButton.textContent.indexOf('Load more') > -1);
+		if (loadMoreButton) loadMoreButton.click();
+	});
+	step(2900, function () {
+		var sideImagesPanel = document.getElementById('fl-side-images');
+		var loadedItems = sideImagesPanel.querySelectorAll('.fl-library-item');
+		pass('Load more appends the next page of images', loadedItems.length === 4 && !!sideImagesPanel.querySelector('.fl-library-item img[alt="Brush jar"]') && sideImagesPanel.textContent.indexOf('Brush jar') === -1);
+		pass('Load more removes itself and shows all results loaded', !sideImagesPanel.querySelector('[data-side-act="load-more-images"]') && sideImagesPanel.textContent.indexOf('All results loaded') > -1);
+		var appendedThumb = sideImagesPanel.querySelector('[data-library-thumb="2"]');
+		pass('appended image thumbnail loads through the relay', !!appendedThumb && appendedThumb.src.indexOf('data:image/') === 0);
+		if (loadedItems[0]) loadedItems[0].click();
+	});
+	step(3000, function () {
+		pass('library image attaches with its credit line', document.getElementById('fl-attach-card').style.display !== 'none' && document.getElementById('fl-attach-hint').textContent.indexOf('CC BY-SA 4.0') > -1 && window._pendingImage && window._pendingImage.creditRequired === true);
+		pass('library image copied to CMS storage and saved with credit', (window.__aiflyerUploadBinaryCalls || 0) >= 1 && !!window._pendingImage && window._pendingImage.url.indexOf('https://storage.example.test/') === 0 && (window.DB.savedImages || []).some(function (img) { return img.credit && img.credit.indexOf('CC BY-SA') > -1 && img.creditRequired === true && img.url.indexOf('https://storage.example.test/') === 0; }));
+		var cc0Result = window._imageLibrary.results[1];
+		var cc0Spec = window.normalizeFlyerSpec({ headline: 'CC0 test', template: 'bold', palette: 'ocean', image: { url: window.__aiflyerHarness.samplePhoto, alt: 'Studio table', credit: cc0Result ? cc0Result.credit : '', license: cc0Result ? cc0Result.license : '', creditRequired: cc0Result ? cc0Result.creditRequired : false } }, 'whatsapp-status');
+		var cc0Html = window.renderFlyerHtml(cc0Spec, window.formatById('whatsapp-status'));
+		pass('CC0 image result does not require a credit', !!cc0Result && cc0Result.license === 'CC0' && cc0Result.creditRequired === false);
+		pass('CC0 image renders with no credit line', cc0Spec.image.creditRequired === false && cc0Html.indexOf('fl-credit') === -1 && cc0Html.indexOf('Sam Studio') === -1);
+		var requiredCreditSpec = window.normalizeFlyerSpec({ headline: 'Credit small print', template: 'bold', palette: 'ocean', image: { url: window.__aiflyerHarness.samplePhoto, alt: 'Paint sample', credit: 'Jane Painter, CC BY-SA 4.0', license: 'CC BY-SA 4.0', creditRequired: true } }, 'whatsapp-status');
+		var requiredCreditHtml = window.renderFlyerHtml(requiredCreditSpec, window.formatById('whatsapp-status'));
+		pass('required credit renders tiny at the bottom only', requiredCreditSpec.image.creditRequired === true && requiredCreditHtml.indexOf('fl-credit-line') > -1 && requiredCreditHtml.indexOf('fl-credit-inline') === -1 && requiredCreditHtml.indexOf('Photo: Jane Painter') > -1);
+		var urlInput = document.querySelector('#fl-side-images #fl-library-url');
+		pass('Images tab offers an image URL field and upload button', !!urlInput && !!document.querySelector('#fl-side-images [data-side-act="upload-image"]') && !!document.querySelector('#fl-side-images .fl-library-url-details'));
+		if (urlInput) urlInput.value = 'https://example.com/pasted-photo.jpg';
+		var useUrlButton = document.querySelector('#fl-side-images [data-side-act="use-image-url"]');
+		if (useUrlButton) useUrlButton.click();
+		pass('image URL attaches from the Images tab', document.getElementById('fl-attach-card').style.display !== 'none' && document.getElementById('fl-attach-name').textContent === 'pasted-photo.jpg');
+		var clearAttached = document.getElementById('btn-attach-clear');
+		if (clearAttached) clearAttached.click();
+	});
+	step(3100, function () {
+		pass('attached image cleared after image search tests', document.getElementById('fl-attach-card').style.display === 'none');
+		document.getElementById('fl-side-tab-checks').click();
+		pass('Checks tab restores checks and hides Images tab content', document.getElementById('fl-side-checks').hidden === false && document.getElementById('fl-side-images').hidden === true);
+		document.getElementById('fl-side-tab-images').click();
+		pass('switching back keeps image search results', document.getElementById('fl-side-images').hidden === false && document.querySelectorAll('#fl-side-images .fl-library-item').length === 4);
+	});
+	step(3150, function () {
+		var sourceSelect = document.getElementById('fl-library-source');
+		if (sourceSelect) sourceSelect.value = 'openverse';
+		var queryInput = document.getElementById('fl-library-query');
+		if (queryInput) queryInput.value = 'studio';
+		var searchButton = document.querySelector('#fl-side-images [data-side-act="search-images"]');
+		if (searchButton) searchButton.click();
+	});
+	step(3250, function () {
+		var sideImagesPanel = document.getElementById('fl-side-images');
+		var items = sideImagesPanel.querySelectorAll('.fl-library-item');
+		pass('Openverse search lists the first page with Load more', items.length === 1 && !!sideImagesPanel.querySelector('.fl-library-item img[alt="Sunlit art studio"]') && sideImagesPanel.textContent.indexOf('Open Lens') === -1 && !!sideImagesPanel.querySelector('[data-side-act="load-more-images"]'));
+		var loadMore = sideImagesPanel.querySelector('[data-side-act="load-more-images"]');
+		if (loadMore) loadMore.click();
+	});
+	step(3350, function () {
+		var sideImagesPanel = document.getElementById('fl-side-images');
+		var items = sideImagesPanel.querySelectorAll('.fl-library-item');
+		pass('Openverse Load more appends page 2', items.length === 2 && !!sideImagesPanel.querySelector('.fl-library-item img[alt="Evening pottery studio"]') && sideImagesPanel.textContent.indexOf('Clay Studio') === -1 && !sideImagesPanel.querySelector('[data-side-act="load-more-images"]'));
+	});
+	step(3200, function () {
+		var html = window.__aiflyerLastExportHtml || '';
+		pass('export PDF html captured', html.length > 1000);
+		pass('export has @page rule', html.indexOf('@page') > -1);
+		pass('export has clickable CTA link', html.indexOf('href="https://example.com/watercolour"') > -1);
+		pass('export has fl-export-frame', html.indexOf('fl-export-frame') > -1);
+		pass('export includes flyer design css', html.indexOf('.fl-flyer') > -1);
+		document.getElementById('btn-export-png').click();
+	});
+	step(4300, function () {
+		pass('PNG export saved', document.getElementById('fl-toast').textContent.indexOf('PNG image saved') > -1);
+		var freeBtn = document.getElementById('btn-free-mode');
+		pass('free design mode button present', !!freeBtn && freeBtn.getAttribute('aria-pressed') === 'false');
+		if (freeBtn) freeBtn.click();
+		var freePrompt = window.buildAiPrompt('test');
+		pass('free design mode toggles state and prompt', window.DB.designMode === 'free' && freeBtn.getAttribute('aria-pressed') === 'true' && document.getElementById('fl-app').classList.contains('fl-free-mode') && freePrompt.indexOf('FREE DESIGN MODE - CUSTOM HTML + CSS') > -1 && freePrompt.indexOf('freeHtml') > -1 && freePrompt.indexOf('DESIGN MODE: STRUCTURED JSON') === -1);
+		var freeRaw = {
+			template: 'bold', palette: 'ocean', accent: '',
+			headline: 'Free design headline', subheadline: 'Custom CSS layout', caption: '🎨 *Free design* is ready', hashtags: ['free', 'design'],
+			summary: 'Free design created.', suggestions: ['Make the headline bigger'],
+			freeHtml: '<div class="free-wrap"><div class="free-chip">FREE DESIGN</div><h1 class="free-title">Free design headline</h1><p class="free-sub">Custom CSS layout</p><a class="free-cta" href="https://example.com/book">Book now</a><scr' + 'ipt>window.__freeXss = 1;</scr' + 'ipt><img src="javascript:alert(1)" alt="bad"></div>',
+			freeCss: '.free-wrap { position: absolute; inset: 0; padding: calc(var(--u) * 8); background: linear-gradient(160deg, var(--bg), var(--soft)); display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 2); } .free-title { color: var(--accent); font-size: calc(var(--u) * 11); line-height: 1; } .free-cta { color: var(--on-accent); background: var(--accent); padding: calc(var(--u) * 2); border-radius: calc(var(--u) * 2); } .bad { position: fixed; background: url(http://evil.example/x.png); } @import url(http://evil.example/y.css);'
+		};
+		var freeSpec = window.normalizeFlyerSpec(freeRaw, 'whatsapp-status');
+		window.applyFlyerBuild(freeSpec, freeSpec.summary, freeSpec.suggestions, null);
+		var freeStageHtml = document.getElementById('fl-stage').innerHTML;
+		pass('free design renders sanitised html and scoped css', !!document.querySelector('#fl-stage .fl-free-flyer') && !!document.querySelector('#fl-stage .fl-free-root .free-title') && !document.querySelector('#fl-stage .fl-free-root script') && !document.querySelector('#fl-stage .fl-free-root img') && freeStageHtml.indexOf('.fl-free-root .free-title') > -1 && freeStageHtml.indexOf('url(http') === -1 && freeStageHtml.indexOf('position: fixed') === -1 && freeStageHtml.indexOf('@import') === -1 && !window.__freeXss);
+		pass('free design keeps content, checks and meta', window.DB.flyer.palette === 'ocean' && !!window.DB.flyer.freeDesign && document.getElementById('fl-caption').textContent.indexOf('Free design') > -1 && document.getElementById('fl-preview-meta').textContent.indexOf('Free HTML/CSS') > -1 && document.getElementById('fl-stage').innerHTML.indexOf('background:linear-gradient') > -1);
+		var freeTitleNode = document.querySelector('#fl-stage .fl-free-root .free-title');
+		if (freeTitleNode) freeTitleNode.click();
+		var freeElementBar = document.getElementById('fl-element-bar');
+		pass('free design elements open quick actions without the structured inspector', !!freeElementBar && freeElementBar.hidden === false && freeElementBar.querySelectorAll('[data-el-ai]').length === 5 && !freeElementBar.querySelector('#fl-el-inspector') && !!freeElementBar.querySelector('#fl-el-style-send') && !!freeTitleNode && freeTitleNode.classList.contains('fl-picked'));
+		var freeCapturedInstruction = '';
+		var originalFreeSend = window.sendChatMessage;
+		window.sendChatMessage = function (text) { freeCapturedInstruction = text; };
+		var freeBiggerButton = document.querySelector('#fl-element-bar [data-el-ai="bigger"]');
+		if (freeBiggerButton) freeBiggerButton.click();
+		window.sendChatMessage = originalFreeSend;
+		pass('free element quick action sends the exact selector to the AI', freeCapturedInstruction.indexOf('.fl-free-root >') > -1 && freeCapturedInstruction.indexOf('free-title') > -1 && freeCapturedInstruction.indexOf('freeCss') > -1 && freeCapturedInstruction.indexOf('bigger') > -1 && document.getElementById('fl-element-bar').hidden === true);
+		window.selectPaletteChoice('forest');
+		pass('colour set applies to free design instantly', !!document.querySelector('#fl-stage .fl-free-flyer.pal-forest') && window.DB.flyer.palette === 'forest' && !window.DB.flyer.accent);
+		pass('free design survives normalize round-trip', (function () { var loaded = window.normalizeDB(JSON.parse(JSON.stringify(window.DB))); return !!loaded.flyer && !!loaded.flyer.freeDesign && loaded.flyer.freeDesign.html.indexOf('free-wrap') > -1 && loaded.designMode === 'free'; })());
+		var freeExportHtml = window.buildExportHtml(window.DB.flyer, window.formatById('whatsapp-status'), '');
+		pass('free design export includes scoped css and content', freeExportHtml.indexOf('.fl-free-root .free-title') > -1 && freeExportHtml.indexOf('fl-free-root') > -1 && freeExportHtml.indexOf('free-wrap') > -1 && freeExportHtml.indexOf('url(http') === -1);
+		if (freeBtn) freeBtn.click();
+		pass('free design mode toggles off', window.DB.designMode === 'json' && freeBtn.getAttribute('aria-pressed') === 'false' && !document.getElementById('fl-app').classList.contains('fl-free-mode') && window.buildAiPrompt('test').indexOf('FREE DESIGN MODE - CUSTOM HTML + CSS') === -1);
+
+		var editBlockRaw = {
+			template: 'bold', palette: 'ocean', accent: '',
+			kicker: 'SATURDAY WORKSHOP', badge: '12 spots',
+			headline: 'Learn watercolour in one day', highlight: 'watercolour',
+			subheadline: 'A hands-on beginner studio for adults — all materials included.',
+			points: ['No experience needed', 'All supplies provided', 'Small group of 12'],
+			facts: [{ label: 'When', value: 'Sat 17 Jan · 10am–4pm' }, { label: 'Where', value: 'Riverside Studio' }, { label: 'Price', value: '$99' }],
+			offer: { label: 'Early bird', value: '$89', note: 'until 10 January' },
+			cta: { label: 'Register today', detail: 'example.com/watercolour', url: 'https://example.com/watercolour' },
+			footer: 'Riverside Studio · 14 Mill Lane',
+			caption: 'Test *caption*', hashtags: ['test'],
+			design: { font: 'auto', bg: 'plain', decor: 'orbs', radius: 'soft', imageStyle: 'rounded' },
+			blocks: [
+				{ type: 'hero', headline: 'Learn watercolour in one day', highlight: 'watercolour', kicker: 'SATURDAY WORKSHOP', style: 'band' },
+				{ type: 'points', items: ['No experience needed', 'All supplies provided', 'Small group of 12'], style: 'checks' },
+				{ type: 'facts', items: [{ label: 'When', value: 'Sat 17 Jan · 10am–4pm' }, { label: 'Where', value: 'Riverside Studio' }, { label: 'Price', value: '$99' }], style: 'chips' },
+				{ type: 'offer', label: 'Early bird', value: '$89', style: 'ribbon' },
+				{ type: 'cta', label: 'Register today', url: 'https://example.com/watercolour', style: 'pill' },
+				{ type: 'footer', text: 'Riverside Studio · 14 Mill Lane', style: 'line' }
+			]
+		};
+		window.applyFlyerBuild(window.normalizeFlyerSpec(editBlockRaw, 'whatsapp-status'), 'Block edit test', [], null);
+		var factsTargetNode = document.querySelector('#fl-stage [data-fl-target="block:facts:0"]');
+		pass('structured blocks expose selectable targets', !!factsTargetNode && !!document.querySelector('#fl-stage [data-fl-target="block:hero:0"]') && !!document.querySelector('#fl-stage [data-fl-target="block:cta:0"]') && !!document.querySelector('#fl-stage [data-fl-target="block:offer:0"]'));
+		if (factsTargetNode) factsTargetNode.click();
+		var editBar = document.getElementById('fl-element-bar');
+		pass('clicking a block shows quick AI actions and the style inspector', !!editBar && editBar.hidden === false && editBar.textContent.indexOf('Block 3 · Facts') > -1 && editBar.querySelectorAll('[data-el-ai]').length === 5 && !!editBar.querySelector('#fl-el-style-send') && !!editBar.querySelector('#fl-el-inspector') && !!editBar.querySelector('#fl-el-ov-style') && editBar.querySelectorAll('[data-el-align]').length === 4 && editBar.querySelectorAll('[data-el-color]').length === 4 && editBar.querySelectorAll('[data-el-size]').length === 3 && !!document.querySelector('#fl-stage .fl-picked'));
+		var variantSelect = document.getElementById('fl-el-ov-style');
+		if (variantSelect) { variantSelect.value = 'grid'; variantSelect.dispatchEvent(new Event('change', { bubbles: true })); }
+		var factsAfterStyle = document.querySelector('#fl-stage [data-fl-target="block:facts:0"]');
+		pass('style variant override applies and reruns checks', !!window.DB.flyer.overrides && window.DB.flyer.overrides['block:facts:0'].blockStyle === 'grid' && !!factsAfterStyle && factsAfterStyle.className.indexOf('bstyle-grid') > -1 && document.getElementById('fl-checks').textContent.indexOf('Style overrides active: 1') > -1);
+		var centerAlignButton = document.querySelector('#fl-element-bar [data-el-align="center"]');
+		if (centerAlignButton) centerAlignButton.click();
+		pass('alignment override applies', window.DB.flyer.overrides['block:facts:0'].align === 'center' && document.querySelector('#fl-stage [data-fl-target="block:facts:0"]').className.indexOf('fl-ov-align-center') > -1);
+		var accentColourButton = document.querySelector('#fl-element-bar [data-el-color="accent"]');
+		if (accentColourButton) accentColourButton.click();
+		var factsAccentNode = document.querySelector('#fl-stage [data-fl-target="block:facts:0"]');
+		pass('accent text colour override renders with contrast check', window.DB.flyer.overrides['block:facts:0'].textColor === 'accent' && factsAccentNode.className.indexOf('fl-ov-color') > -1 && factsAccentNode.getAttribute('style').indexOf('--fl-ov-text:var(--accent)') > -1 && document.getElementById('fl-checks').textContent.indexOf('Text colour contrast on Block 3 · Facts') > -1);
+		var customColorInput = document.getElementById('fl-el-ov-color-custom');
+		if (customColorInput) { customColorInput.value = '#112233'; customColorInput.dispatchEvent(new Event('change', { bubbles: true })); }
+		var largeSizeButton = document.querySelector('#fl-element-bar [data-el-size="large"]');
+		if (largeSizeButton) largeSizeButton.click();
+		var factsLargeNode = document.querySelector('#fl-stage [data-fl-target="block:facts:0"]');
+		pass('custom colour and size step overrides are validated and applied', window.DB.flyer.overrides['block:facts:0'].textColor === '#112233' && window.DB.flyer.overrides['block:facts:0'].sizeStep === 'large' && factsLargeNode.className.indexOf('fl-ov-size-large') > -1 && factsLargeNode.getAttribute('style').indexOf('--fl-ov-text:#112233') > -1 && document.getElementById('fl-checks').textContent.indexOf('Text colour contrast on Block 3 · Facts') > -1);
+		var originalSendForBlocks = window.sendChatMessage;
+		var capturedBlockInstruction = '';
+		window.sendChatMessage = function (text) { capturedBlockInstruction = text; };
+		var biggerBlockButton = document.querySelector('#fl-element-bar [data-el-ai="bigger"]');
+		if (biggerBlockButton) biggerBlockButton.click();
+		window.sendChatMessage = originalSendForBlocks;
+		pass('block quick action sends a precise instruction to the AI', capturedBlockInstruction.indexOf('Selected target id: "block:facts:0"') > -1 && capturedBlockInstruction.indexOf('sizeStep to "large"') > -1 && capturedBlockInstruction.indexOf('"Facts" block at position 3 of 6') > -1 && document.getElementById('fl-element-bar').hidden === true);
+		var updatedEditSpec = window.normalizeFlyerSpec(Object.assign({}, editBlockRaw, { headline: 'Learn watercolour fast', subheadline: 'Shorter studio invite for adults.' }), 'whatsapp-status');
+		window.applyFlyerBuild(updatedEditSpec, 'Updated block edit', [], null);
+		var factsPreservedNode = document.querySelector('#fl-stage [data-fl-target="block:facts:0"]');
+		pass('manual overrides survive later AI edits', !!window.DB.flyer.overrides && window.DB.flyer.overrides['block:facts:0'] && window.DB.flyer.overrides['block:facts:0'].blockStyle === 'grid' && window.DB.flyer.overrides['block:facts:0'].align === 'center' && window.DB.flyer.overrides['block:facts:0'].textColor === '#112233' && window.DB.flyer.overrides['block:facts:0'].sizeStep === 'large' && !!factsPreservedNode && factsPreservedNode.className.indexOf('fl-ov-size-large') > -1 && window.DB.flyer.headline === 'Learn watercolour fast');
+		if (factsPreservedNode) factsPreservedNode.click();
+		var resetStyleButton = document.querySelector('#fl-element-bar [data-el-act="reset-override"]');
+		pass('reset style is enabled when an override exists', !!resetStyleButton && resetStyleButton.disabled === false);
+		if (resetStyleButton) resetStyleButton.click();
+		var factsResetNode = document.querySelector('#fl-stage [data-fl-target="block:facts:0"]');
+		pass('reset style clears the target override and reruns checks', !window.DB.flyer.overrides && !!factsResetNode && factsResetNode.className.indexOf('fl-ov-color') === -1 && factsResetNode.className.indexOf('bstyle-chips') > -1 && document.getElementById('fl-checks').textContent.indexOf('Style overrides active') === -1);
+		var accentAgainButton = document.querySelector('#fl-element-bar [data-el-color="accent"]');
+		if (accentAgainButton) accentAgainButton.click();
+		var capturedResetInstruction = '';
+		window.sendChatMessage = function (text) { capturedResetInstruction = text; };
+		var resetAiButton = document.querySelector('#fl-element-bar [data-el-ai="reset-ai"]');
+		if (resetAiButton) resetAiButton.click();
+		window.sendChatMessage = originalSendForBlocks;
+		pass('Reset to AI design clears the local override and sends a reset instruction', !window.DB.flyer.overrides && capturedResetInstruction.indexOf('Selected target id: "block:facts:0"') > -1 && capturedResetInstruction.indexOf('clear the override') > -1 && document.getElementById('fl-element-bar').hidden === true);
+		var aiOverrideSpec = window.normalizeFlyerSpec(Object.assign({}, editBlockRaw, { headline: 'AI override headline', overrides: { 'block:hero:0': { align: 'right', textColor: 'accent' } } }), 'whatsapp-status');
+		window.applyFlyerBuild(aiOverrideSpec, 'AI override edit', [], null);
+		var heroAiOverrideNode = document.querySelector('#fl-stage [data-fl-target="block:hero:0"]');
+		pass('AI-returned overrides apply to the selected target', !!window.DB.flyer.overrides && window.DB.flyer.overrides['block:hero:0'] && window.DB.flyer.overrides['block:hero:0'].align === 'right' && window.DB.flyer.overrides['block:hero:0'].textColor === 'accent' && !!heroAiOverrideNode && heroAiOverrideNode.className.indexOf('fl-ov-align-right') > -1 && heroAiOverrideNode.className.indexOf('fl-ov-color') > -1);
+
+		window.tool._toggleReadOnly();
+		pass('read-only class applied', document.getElementById('fl-app').classList.contains('fl-readonly'));
+		window.tool._toggleReadOnly();
+		document.getElementById('btn-new-chat').click();
+		pass('new flyer confirm shown', document.getElementById('fl-modal').textContent.indexOf('Start a new flyer') > -1);
+		var confirmBtn = document.querySelector('#fl-modal [data-modal-act="confirm"]');
+		if (confirmBtn) confirmBtn.click();
+		pass('new flyer cleared canvas', !document.querySelector('#fl-stage .fl-flyer'));
+		pass('auto history kept after new flyer', window.DB.history.length >= 1);
+		pass('saved versions counter is separate from auto history', document.getElementById('fl-history-count').textContent === '0');
+		if (!folderMode) {
+			return;
+		}
+		window.registerSharedScopeMedia({
+			id: 'img_test_upload',
+			url: 'https://example.com/test-upload.jpg',
+			name: 'test-upload.jpg',
+			size: 2048,
+			type: 'image/jpeg',
+			at: new Date().toISOString()
+		}, function (savedImage) {
+			window.__aiflyerUploadedImage = savedImage;
+		});
+	});
+	step(5200, function () {
+		if (!folderMode) return;
+		var sharedRecord = sharedRecordForCurrentScope();
+		var sharedBag = (sharedRecord && sharedRecord.data) || {};
+		var uploadedMedia = (sharedBag.media || []).filter(function (item) { return item.name === 'test-upload.jpg'; });
+		pass('uploaded photo metadata saved in shared scope data', uploadedMedia.length === 1 && uploadedMedia[0].url === 'https://example.com/test-upload.jpg');
+		pass('shared media has no helper folder fields', uploadedMedia.length === 1 && !uploadedMedia[0].folderObjectType && !uploadedMedia[0].folderTypeId);
+		pass('no helper object types after shared photo upload', !usesHelperObjectTypes());
+		pass('new photo appears in shared photo library', window.sharedScopeImages().length >= 3 && !!window.__aiflyerUploadedImage);
+		var input = document.getElementById('fl-chat-input');
+		input.value = 'New evening class flyer - use the folder photo and remember our phone is 555-0199.';
+		document.getElementById('btn-chat-send').click();
+	});
+	step(6300, function () {
+		if (!folderMode) return;
+		var sharedRecord = sharedRecordForCurrentScope();
+		var sharedBag = (sharedRecord && sharedRecord.data) || {};
+		var memoryBag = sharedBag.memory || {};
+		var phoneFact = (memoryBag.facts || []).filter(function (fact) { return fact.label === 'Phone'; })[0];
+		pass('remember updated shared memory fact', !!phoneFact && phoneFact.value === '555-0199');
+		pass('remember kept the other facts', (memoryBag.facts || []).length >= 2);
+		pass('shared memory has no helper folder fields', !memoryBag.folderObjectType && !memoryBag.folderTypeId);
+		pass('shared memory lists newest flyer', (memoryBag.flyers || []).length >= 1 && memoryBag.flyers[0].headline === 'Learn watercolour in one day');
+		pass('flyer used the shared photo', !!(window.DB && window.DB.flyer && window.DB.flyer.image && window.DB.flyer.image.url === 'https://example.com/test-upload.jpg'));
+		pass('prompt after remember includes new phone', window.buildAiPrompt('test').indexOf('555-0199') > -1);
+		pass('prompt after remember still uses shared memory', window.buildAiPrompt('test').indexOf('=== SHARED MEMORY (' + shareScopeName + ' scope') > -1);
+	});
+	step(7000, function () {
+		window.sendChatMessage('Add the company logo to the header');
+	});
+	step(7600, function () {
+		var logoFlyer = window.DB && window.DB.flyer;
+		pass('company logo chat request adds logo to the flyer', !!logoFlyer && !!logoFlyer.logo && logoFlyer.logo.key === 'logo-1' && logoFlyer.logo.placement === 'header' && logoFlyer.logo.url.indexOf('data:image/svg+xml') === 0 && !!document.querySelector('#fl-stage .fl-logo-row.fl-logo-header') && !!document.querySelector('#fl-stage .fl-logo-row .fl-logo'));
+		pass('company logo adds a logo check without overflow', document.getElementById('fl-checks').textContent.indexOf('Company logo included') > -1 && document.getElementById('fl-overflow-flag').style.display === 'none');
+		window.sendChatMessage('Use a bento grid layout for this flyer');
+	});
+	step(8300, function () {
+		var bentoFlyer = window.DB && window.DB.flyer;
+		pass('bento chat request composes blocks and renders the layout', !!bentoFlyer && bentoFlyer.layout === 'bento' && !!bentoFlyer.blocks && bentoFlyer.blocks.length >= 5 && !!document.querySelector('#fl-stage .fl-flyer.layout-bento') && document.querySelectorAll('#fl-stage .fl-flyer.layout-bento .flb').length >= 5);
+		pass('bento layout appears in preview meta and recent designs without overflow', document.getElementById('fl-preview-meta').textContent.indexOf('Bento grid') > -1 && window.recentDesignsBrief().indexOf('layout bento') > -1 && document.getElementById('fl-overflow-flag').style.display === 'none');
+	});
+	step(8500, function () {
+		var auditSpec = window.normalizeFlyerSpec({
+			headline: 'PNG logo audit', palette: 'ocean',
+			logo: { key: 'logo-1', placement: 'header', size: 'small', align: 'left' },
+			image: { url: 'https://storage.example.test/flyer-photo.png', alt: 'Flyer photo' },
+			blocks: [
+				{ type: 'hero', headline: 'PNG logo audit', style: 'band' },
+				{ type: 'image', url: 'https://storage.example.test/flyer-photo.png', alt: 'Flyer photo', style: 'rounded' },
+				{ type: 'timetable', title: 'Grid', cornerLabel: 'Time', columns: ['Mon'], slots: [{ time: '09:00', cells: [''] }], style: 'grid' }
+			]
+		}, 'whatsapp-status');
+		window.applyFlyerBuild(auditSpec, 'PNG logo audit', [], null);
+		window.__aiflyerPngAudit = {};
+		window.buildFlyerSvgForPng(auditSpec, window.formatById('whatsapp-status'), function (err, built) {
+			window.__aiflyerPngAudit.structured = { err: err, svg: built && built.svg, warnings: built && built.warnings ? built.warnings.slice() : [] };
+		});
+		var freeSvgSpec = window.normalizeFlyerSpec({
+			headline: 'Free XML audit', palette: 'ocean',
+			freeHtml: '<div class="f">Line one<br>Line&nbsp;two &ndash; ok<img src="https://storage.example.test/free-photo.png" alt="Free photo"></div>',
+			freeCss: '.f { position: absolute; inset: 0; padding: calc(var(--u) * 8); background: var(--bg); }'
+		}, 'whatsapp-status');
+		window.buildFlyerSvgForPng(freeSvgSpec, window.formatById('whatsapp-status'), function (err, built) {
+			window.__aiflyerPngAudit.free = { err: err, svg: built && built.svg, warnings: built && built.warnings ? built.warnings.slice() : [] };
+		});
+		document.getElementById('btn-export-png').click();
+	});
+	step(9600, function () {
+		var pngToast = document.getElementById('fl-toast').textContent;
+		pass('PNG export with logo, image and timetable succeeds', pngToast.indexOf('PNG image saved') > -1 && pngToast.indexOf('failed') === -1);
+		var structuredAudit = window.__aiflyerPngAudit && window.__aiflyerPngAudit.structured;
+		var structuredDoc = structuredAudit && structuredAudit.svg ? new DOMParser().parseFromString(structuredAudit.svg, 'image/svg+xml') : null;
+		pass('PNG SVG is valid XML with inlined images and self-closed tags', !!structuredDoc && !structuredDoc.querySelector('parsererror') && !!structuredAudit.svg && structuredAudit.svg.indexOf('<img ') > -1 && structuredAudit.svg.indexOf('data:image/') > -1 && structuredAudit.svg.indexOf('&ndash;') === -1 && (structuredAudit.warnings || []).length === 0);
+		var freeAudit = window.__aiflyerPngAudit && window.__aiflyerPngAudit.free;
+		var freeDoc = freeAudit && freeAudit.svg ? new DOMParser().parseFromString(freeAudit.svg, 'image/svg+xml') : null;
+		pass('free design PNG SVG handles br, entities, tables and images as XML', !!freeDoc && !freeDoc.querySelector('parsererror') && !!freeAudit.svg && freeAudit.svg.indexOf('<br />') > -1 && freeAudit.svg.indexOf('&amp;nbsp;') === -1 && freeAudit.svg.indexOf('<img ') > -1);
+		window.__aiflyerVisionCalls = [];
+		window.__aiflyerNextUpload = { name: 'old-workshop-flyer.pdf', url: 'https://storage.example.test/old-workshop-flyer.pdf', size: 42000, type: 'application/pdf' };
+		document.getElementById('btn-reference').click();
+	});
+	step(10500, function () {
+		var ref = window.DB && window.DB.referenceTemplate;
+		pass('PDF reference template uploaded and read by AI Vision', !!ref && ref.kind === 'pdf' && ref.name === 'old-workshop-flyer.pdf' && ref.pageCount === 2 && ref.regionCount >= 6 && /^data:image\/jpeg/.test(ref.thumbnail || ''));
+		function colorClose(palette, target) {
+			if (!palette || !palette.length) return false;
+			var tr = parseInt(target.slice(1, 3), 16), tg = parseInt(target.slice(3, 5), 16), tb = parseInt(target.slice(5, 7), 16);
+			return palette.some(function (hex) {
+				if (!/^#[0-9A-F]{6}$/i.test(hex)) return false;
+				var dr = parseInt(hex.slice(1, 3), 16) - tr, dg = parseInt(hex.slice(3, 5), 16) - tg, db = parseInt(hex.slice(5, 7), 16) - tb;
+				return Math.sqrt(dr * dr + dg * dg + db * db) < 40;
+			});
+		}
+		window.__aiflyerColorClose = colorClose;
+		pass('reference analysis captures palette, layout regions and text', !!ref && colorClose(ref.palette, '#0B2540') && colorClose(ref.palette, '#EA580C') && ref.analysisText.indexOf('Layout regions') > -1 && ref.analysisText.indexOf('WATERCOLOUR FOR BEGINNERS') > -1 && ref.analysisText.indexOf('deep navy header band') > -1);
+		var refPrompt = window.buildAiPrompt('test');
+		pass('AI prompt includes reference template brief and style rules', refPrompt.indexOf('=== REFERENCE DESIGN TEMPLATE') > -1 && refPrompt.indexOf('Reference colours') > -1 && refPrompt.indexOf('#EA580C') > -1 && refPrompt.indexOf('How to apply it') > -1 && refPrompt.indexOf('REFERENCE DESIGN TEMPLATE - user-uploaded sample flyer') > -1);
+		pass('reference card and vision call are recorded', document.getElementById('fl-ref-card').style.display !== 'none' && document.getElementById('fl-ref-name').textContent === 'old-workshop-flyer.pdf' && document.getElementById('fl-ref-hint').textContent.indexOf('PDF') > -1 && (window.__aiflyerVisionCalls || []).length === 1 && window.__aiflyerVisionCalls[0].instruction.indexOf('reference flyer') > -1 && window.__aiflyerVisionCalls[0].dataUrlPrefix.indexOf('data:image/jpeg') === 0);
+		pass('reference template round-trips through persistence', (function () { var loaded = window.normalizeDB(JSON.parse(JSON.stringify(window.DB))); return !!loaded.referenceTemplate && loaded.referenceTemplate.kind === 'pdf' && loaded.referenceTemplate.analysisText.indexOf('Layout regions') > -1; })());
+		window.sendChatMessage('Create a new flyer in the reference template style for a spring painting evening.');
+	});
+	step(11400, function () {
+		var refFlyer = window.DB && window.DB.flyer;
+		pass('AI build uses the reference accent and layout', !!refFlyer && refFlyer.accent === '#EA580C' && refFlyer.layout === 'split' && (refFlyer.blocks || []).length >= 2);
+		var refCanvas = document.createElement('canvas');
+		refCanvas.width = 200; refCanvas.height = 280;
+		var rc = refCanvas.getContext('2d');
+		rc.fillStyle = '#102030'; rc.fillRect(0, 0, 200, 60);
+		rc.fillStyle = '#F0E0C0'; rc.fillRect(0, 60, 200, 220);
+		rc.fillStyle = '#D9480F'; rc.fillRect(120, 82, 58, 46);
+		window.__aiflyerNextUpload = { name: 'old-flyer.png', url: refCanvas.toDataURL('image/png'), size: 2400, type: 'image/png' };
+		document.getElementById('btn-reference').click();
+	});
+	step(12300, function () {
+		var imageRef = window.DB && window.DB.referenceTemplate;
+		var close = window.__aiflyerColorClose;
+		pass('image reference upload replaces the template and detects its colours', !!imageRef && imageRef.kind === 'image' && imageRef.name === 'old-flyer.png' && close(imageRef.palette, '#102030') && close(imageRef.palette, '#D9480F') && imageRef.regionCount >= 6);
+		document.getElementById('btn-ref-clear').click();
+		pass('clearing the reference removes it from state, card and prompt', !window.DB.referenceTemplate && document.getElementById('fl-ref-card').style.display === 'none' && window.buildAiPrompt('test').indexOf('=== REFERENCE DESIGN TEMPLATE') === -1);
+		window.__aiflyerVisionFailure = 'not_configured';
+		window.__aiflyerNextUpload = { name: 'bad-template.png', url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', size: 90, type: 'image/png' };
+		document.getElementById('btn-reference').click();
+	});
+	step(13100, function () {
+		pass('vision failure shows a clear message and keeps no template', !window.DB.referenceTemplate && document.getElementById('fl-toast').textContent.indexOf('AI Vision is not enabled') > -1 && !window._referenceBusy);
+		window.__aiflyerVisionFailure = '';
+		var baseSpec = window.normalizeFlyerSpec(window.__aiflyerHarness.buildSampleFlyer({ template: 'ticket', palette: 'ocean', format: 'whatsapp-status' }), 'whatsapp-status');
+		window.__aiflyerAltBase = JSON.parse(JSON.stringify(baseSpec));
+		window.applyFlyerBuild(baseSpec, 'Version base', [], null);
+
+		// Saved versions: save one through the UI, change the flyer, restore the version.
+		document.getElementById('btn-open-history').click();
+		var verNameInput = document.getElementById('ver-name');
+		if (verNameInput) verNameInput.value = 'Client review v1';
+		var saveVersionBtn = document.querySelector('#fl-modal [data-modal-act="save-version"]');
+		if (saveVersionBtn) saveVersionBtn.click();
+		pass('save version form preserves a named version', window.DB.savedVersions.length === 1 && window.DB.savedVersions[0].name === 'Client review v1' && window.DB.savedVersions[0].flyer.template === 'ticket' && window.DB.savedVersions[0].flyer.headline === baseSpec.headline && document.getElementById('fl-history-count').textContent === '1');
+		pass('saved version appears in versions list', document.querySelectorAll('#fl-modal .fl-version-item').length === 1 && document.getElementById('fl-modal').textContent.indexOf('Client review v1') > -1);
+		var changedSpec = window.normalizeFlyerSpec(Object.assign({}, baseSpec, { template: 'notice', palette: 'forest', headline: 'Changed after version save' }), 'whatsapp-status');
+		window.applyFlyerBuild(changedSpec, 'Changed after version save', [], null);
+		var restoreVersionBtn = document.querySelector('#fl-modal [data-modal-act="restore-version"]');
+		if (restoreVersionBtn) restoreVersionBtn.click();
+		pass('restoring a saved version returns to that design', window.DB.flyer.headline === baseSpec.headline && window.DB.flyer.template === 'ticket' && window.DB.flyer.palette === 'ocean' && window.DB.activeAlternativeId === '');
+		pass('restoring a saved version closes the modal', document.getElementById('fl-modal-overlay').style.display === 'none');
+
+		// Alternatives: saved versions are visible in the alternatives tab and can become an alternative.
+		document.getElementById('btn-open-alternatives').click();
+		pass('alternatives modal opens with design tabs and active summary', document.querySelectorAll('#fl-modal .fl-design-tab').length === 2 && !!document.querySelector('#fl-modal .fl-design-tab.active[data-tab="alternatives"]') && document.getElementById('fl-modal').textContent.indexOf('On the canvas now') > -1 && document.getElementById('fl-modal').textContent.indexOf('Working design') > -1);
+		pass('saved versions are visible in the alternatives tab', document.querySelectorAll('#fl-modal .fl-version-item').length >= 1 && !!document.querySelector('#fl-modal [data-modal-act="version-as-alternative"]'));
+		var useVersionAltBtn = document.querySelector('#fl-modal [data-modal-act="version-as-alternative"]');
+		if (useVersionAltBtn) useVersionAltBtn.click();
+		var altsAfterVersion = window.DB.alternatives;
+		var versionAlt = window.activeAlternative();
+		pass('saved version opens as an alternative', altsAfterVersion.length === 2 && !!versionAlt && versionAlt.name === 'Client review v1' && versionAlt.source === 'version' && altsAfterVersion.some(function (alt) { return alt.name === 'Main design' && alt.source === 'current'; }));
+		pass('alternative rows show active state and actions', document.querySelectorAll('#fl-modal .fl-alt-item').length === 2 && !!document.querySelector('#fl-modal .fl-alt-item.is-current') && document.querySelector('#fl-modal .fl-alt-item.is-current').textContent.indexOf('Client review v1') > -1 && document.querySelectorAll('#fl-modal [data-modal-act="alt-select"]').length === 1);
+
+		// Alternative prompt rules (same data).
+		var altPrompt = window.buildAiPrompt('Create an alternative design named "Bold same-data alternative".', { alternative: { name: 'Bold same-data alternative', dataMode: 'same', instructions: 'Bento layout with a gold palette' } });
+		pass('alternative prompt block enforces same data and ignores style locks', altPrompt.indexOf('=== ALTERNATIVE DESIGN REQUEST ===') > -1 && altPrompt.indexOf('Data rule: SAME DATA') > -1 && altPrompt.indexOf('Alternative design mode: the toolbar style and colour locks are ignored') > -1 && altPrompt.indexOf('Bento layout with a gold palette') > -1);
+
+		// Create a same-data alternative with AI through the modal.
+		var altNameInput = document.getElementById('alt-name');
+		if (altNameInput) altNameInput.value = 'Bold same-data alternative';
+		var altModeSelect = document.getElementById('alt-data-mode');
+		if (altModeSelect) altModeSelect.value = 'same';
+		var altInstructionsInput = document.getElementById('alt-instructions');
+		if (altInstructionsInput) altInstructionsInput.value = 'Bento layout with a gold palette';
+		var createAltBtn = document.querySelector('#fl-modal [data-modal-act="alt-create-ai"]');
+		if (createAltBtn) createAltBtn.click();
+	});
+	step(13600, function () {
+		var activeAlt = window.activeAlternative();
+		var base = window.__aiflyerAltBase;
+		pass('AI alternative created and activated with a distinct design', window.DB.alternatives.length === 3 && !!activeAlt && activeAlt.name === 'Bold same-data alternative' && activeAlt.source === 'ai' && activeAlt.flyer.template === 'bento' && activeAlt.flyer.palette === 'gold' && window.DB.flyer.template === 'bento' && window.DB.flyer.palette === 'gold');
+		pass('same-data alternative keeps every flyer data field identical', !!activeAlt && window.DB.flyer.headline === base.headline && window.DB.flyer.subheadline === base.subheadline && JSON.stringify(window.DB.flyer.points) === JSON.stringify(base.points) && JSON.stringify(window.DB.flyer.facts) === JSON.stringify(base.facts) && JSON.stringify(window.DB.flyer.offer) === JSON.stringify(base.offer) && JSON.stringify(window.DB.flyer.cta) === JSON.stringify(base.cta) && JSON.stringify(window.DB.flyer.contact) === JSON.stringify(base.contact) && window.DB.flyer.footer === base.footer && window.DB.flyer.caption === base.caption);
+		pass('active alternative name appears in preview meta', document.getElementById('fl-preview-meta').textContent.indexOf('Bold same-data alternative') > -1 && document.getElementById('fl-preview-meta').textContent.indexOf('alternative') > -1);
+		pass('alternative is pushed to auto history and normalized safely', window.DB.history[0].label === 'Bold same-data alternative' && (function () { var loaded = window.normalizeDB(JSON.parse(JSON.stringify(window.DB))); return loaded.savedVersions.length === 1 && loaded.savedVersions[0].name === 'Client review v1' && loaded.alternatives.length === 3 && loaded.activeAlternativeId === window.DB.activeAlternativeId && loaded.alternatives.some(function (alt) { return alt.name === 'Bold same-data alternative' && alt.flyer.template === 'bento'; }); })());
+
+		// Create a small-data-change alternative through the modal.
+		document.getElementById('btn-open-alternatives').click();
+		var nextAltName = document.getElementById('alt-name');
+		if (nextAltName) nextAltName.value = 'Price variant';
+		var nextAltMode = document.getElementById('alt-data-mode');
+		if (nextAltMode) nextAltMode.value = 'adjust';
+		var nextAltInstructions = document.getElementById('alt-instructions');
+		if (nextAltInstructions) nextAltInstructions.value = 'Update the offer to $89 early bird and make it diagonal';
+		var createAdjustBtn = document.querySelector('#fl-modal [data-modal-act="alt-create-ai"]');
+		if (createAdjustBtn) createAdjustBtn.click();
+	});
+	step(14100, function () {
+		var activeAlt = window.activeAlternative();
+		var priceAlt = null;
+		window.DB.alternatives.forEach(function (alt) { if (alt.name === 'Price variant') priceAlt = alt; });
+		pass('data-change alternative applies requested content changes', !!activeAlt && activeAlt.name === 'Price variant' && activeAlt.source === 'ai' && window.DB.flyer.headline.indexOf('$89') > -1 && window.DB.flyer.offer && window.DB.flyer.offer.value === '$89' && window.DB.flyer.template === 'diagonal' && window.DB.flyer.palette === 'berry');
+		pass('other alternatives keep their own designs and data', !!priceAlt && priceAlt.flyer.template === 'diagonal' && window.DB.alternatives.some(function (alt) { return alt.name === 'Bold same-data alternative' && alt.flyer.template === 'bento' && alt.flyer.headline === window.__aiflyerAltBase.headline; }) && window.DB.alternatives.some(function (alt) { return alt.name === 'Main design' && alt.flyer.template === 'ticket'; }));
+
+		// Switch back to the same-data alternative through the modal.
+		document.getElementById('btn-open-alternatives').click();
+		var altRows = Array.prototype.slice.call(document.querySelectorAll('#fl-modal .fl-alt-item'));
+		var boldRow = altRows.filter(function (row) { return row.textContent.indexOf('Bold same-data alternative') > -1; })[0];
+		var useBoldBtn = boldRow ? boldRow.querySelector('[data-modal-act="alt-select"]') : null;
+		if (useBoldBtn) useBoldBtn.click();
+		pass('selecting an alternative switches the canvas and preserves the previous one', !!window.activeAlternative() && window.activeAlternative().name === 'Bold same-data alternative' && window.DB.flyer.template === 'bento' && window.DB.flyer.palette === 'gold' && window.DB.alternatives.some(function (alt) { return alt.name === 'Price variant' && alt.flyer.template === 'diagonal' && alt.flyer.offer && alt.flyer.offer.value === '$89'; }));
+
+		// Duplicate the current design as a copy and rename it through the modal.
+		document.getElementById('btn-open-alternatives').click();
+		var copyNameInput = document.getElementById('alt-name');
+		if (copyNameInput) copyNameInput.value = 'Copy option';
+		var duplicateBtn = document.querySelector('#fl-modal [data-modal-act="alt-duplicate"]');
+		if (duplicateBtn) duplicateBtn.click();
+		var copyAlt = window.activeAlternative();
+		pass('save a copy creates a new active alternative from the current design', window.DB.alternatives.length === 5 && !!copyAlt && copyAlt.name === 'Copy option' && copyAlt.source === 'copy' && copyAlt.flyer.template === 'bento' && copyAlt.flyer.palette === 'gold' && document.getElementById('fl-modal').textContent.indexOf('Copy option') > -1);
+		pass('alternative limit is enforced', window.DB.alternatives.length <= 6);
+		var currentRow = document.querySelector('#fl-modal .fl-alt-item.is-current');
+		var renameBtn = currentRow ? currentRow.querySelector('[data-modal-act="alt-rename"]') : null;
+		if (renameBtn) renameBtn.click();
+		var renameInput = document.getElementById('alt-rename-input');
+		if (renameInput) renameInput.value = 'Copy option renamed';
+		var renameSaveBtn = document.querySelector('#fl-modal [data-modal-act="alt-rename-save"]');
+		if (renameSaveBtn) renameSaveBtn.click();
+		pass('alternative rename updates the active design', !!window.activeAlternative() && window.activeAlternative().name === 'Copy option renamed' && document.getElementById('fl-modal').textContent.indexOf('Copy option renamed') > -1);
+		pass('versions and alternatives survive persistence round-trip', (function () { var loaded = window.normalizeDB(JSON.parse(JSON.stringify(window.DB))); var active = null; loaded.alternatives.forEach(function (alt) { if (alt.id === loaded.activeAlternativeId) active = alt; }); return loaded.savedVersions.length === 1 && loaded.alternatives.length === 5 && !!active && active.name === 'Copy option renamed' && active.flyer.template === 'bento'; })());
+		window.__aiflyerVisionFailure = '';
+		finishBeacon();
+	});
+})();
+</script>
+</body>
+</html>

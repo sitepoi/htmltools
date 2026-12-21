@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webmail Client - Test Harness</title>
+<link rel="stylesheet" href="WebmailClient.css">
+<style>
+body { margin: 0; padding-top: 40px; background: #0f172a; font-family: system-ui, sans-serif; }
+body #wmc-app { height: calc(100vh - 40px); min-height: 420px; }
+body.th-bare { padding-top: 0; }
+body.th-bare #th-bar { display: none; }
+body.th-bare #wmc-app { height: 100vh; }
+#th-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #0f172a; color: #e2e8f0; font-size: 12px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 40px; box-sizing: border-box; }
+#th-bar strong { color: #93c5fd; letter-spacing: .4px; font-size: 12px; }
+#th-bar .th-btn { border: 0; padding: 4px 10px; border-radius: 5px; cursor: pointer; font-size: 11.5px; font-weight: 600; background: #334155; color: #f1f5f9; }
+#th-bar .th-btn-danger { background: #b91c1c; }
+#th-bar label { display: inline-flex; align-items: center; gap: 4px; }
+#th-bar select { font-size: 11.5px; border-radius: 4px; border: 0; padding: 3px 5px; }
+#th-bar .th-hint { color: #94a3b8; font-size: 11px; }
+#th-bar .th-sep { color: #475569; }
+#th-bar a.th-hint { color: #93c5fd; text-decoration: underline; }
+</style>
+<script>
+(function () {
+  window.__wmcConsoleLines = [];
+  window.__wmcPageErrors = [];
+  window.addEventListener('error', function (event) {
+    try { window.__wmcPageErrors.push(String(event.message || (event.error && event.error.message) || 'error')); } catch (error) { /* ignore */ }
+  });
+  if (window.console && console.log) {
+    var originalLog = console.log.bind(console);
+    console.log = function () {
+      try { window.__wmcConsoleLines.push(Array.prototype.slice.call(arguments).join(' ')); } catch (error) { /* ignore */ }
+      originalLog.apply(null, arguments);
+    };
+  }
+})();
+</script>
+</head>
+<body>
+<div id="th-bar">
+  <strong>TEST HARNESS - Webmail Client</strong>
+  <button class="th-btn" id="th-reload" type="button">Reload</button>
+  <button class="th-btn th-btn-danger" id="th-clear" type="button">Clear data</button>
+  <button class="th-btn" id="th-dump" type="button">Dump value</button>
+  <span class="th-sep">|</span>
+  <label>Role <select id="th-role"><option value="admin">admin</option><option value="editor">editor</option><option value="viewer">viewer</option></select></label>
+  <label><input type="checkbox" id="th-readonly" /> read-only</label>
+  <span class="th-sep">|</span>
+  <span class="th-hint">Ctrl+Shift+R = read-only, Ctrl+Shift+D = dump</span>
+  <span class="th-sep">|</span>
+  <a class="th-hint" id="th-inline-link" href="?inlinejs=1">Inline JS mode</a>
+  <span class="th-hint">URL options: ?role=admin|editor|viewer, ?ro=1, ?conn=default|none|error|disconnected|not-configured-connector, ?storage=off, ?bare=1, ?autotest=1, ?inlinejs=1</span>
+</div>
+
+<!-- html build 2026-12-21-1 -->
+<div class="wmc-app" id="wmc-app" data-theme="light">
+  <div class="wmc-banner wmc-banner-ro" id="wmc-readonly-banner" hidden>Read-only - editing, sending and admin are disabled for this session.</div>
+  <div class="wmc-banner wmc-banner-error" id="wmc-error-banner" hidden>
+    <span id="wmc-error-banner-text"></span>
+    <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-error-banner-dismiss">Dismiss</button>
+  </div>
+
+  <header class="wmc-topbar">
+    <button type="button" class="wmc-icon-btn wmc-nav-toggle" id="wmc-sidebar-toggle" aria-label="Show or hide folders" title="Folders">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+    </button>
+    <div class="wmc-brand">
+      <span class="wmc-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg>
+      </span>
+      <span class="wmc-brand-name">Webmail</span>
+    </div>
+    <div class="wmc-topbar-mid">
+      <label class="wmc-sr-only" for="wmc-profile-select">Mailbox profile</label>
+      <select id="wmc-profile-select" class="wmc-select wmc-profile-select" title="Switch mailbox profile"></select>
+      <span class="wmc-chip" id="wmc-provider-chip">mock</span>
+    </div>
+    <div class="wmc-topbar-right">
+      <span class="wmc-meta" id="wmc-last-updated">Not refreshed yet</span>
+      <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-refresh-btn" title="Refresh folders and messages">Refresh</button>
+      <button type="button" class="wmc-icon-btn" id="wmc-theme-btn" aria-label="Toggle light or dark theme" title="Light / dark theme">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.2 8.2 0 0 1 9.8 3.5a8.4 8.4 0 1 0 10.7 10.7z"></path></svg>
+      </button>
+      <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-admin-btn" title="Mailbox administration area">Admin</button>
+      <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-settings-btn" title="Settings, signatures, templates">Settings</button>
+      <button type="button" class="wmc-btn wmc-btn-primary wmc-btn-sm wmc-compose-btn-top" id="wmc-compose-btn-top" title="New message">Compose</button>
+      <span class="wmc-build-badge" id="wmc-build-badge">build</span>
+    </div>
+  </header>
+
+  <div class="wmc-body">
+    <aside class="wmc-sidebar" id="wmc-sidebar" aria-label="Mailbox folders">
+      <div class="wmc-sidebar-head">
+        <button type="button" class="wmc-btn wmc-btn-primary wmc-compose-btn" id="wmc-compose-btn" title="New message">Compose</button>
+      </div>
+      <nav class="wmc-folder-list" id="wmc-folder-list" aria-label="Folders"></nav>
+      <div class="wmc-sidebar-tools">
+        <button type="button" class="wmc-side-link" id="wmc-contacts-btn">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="3.4"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
+          <span>Contacts</span>
+        </button>
+      </div>
+      <div class="wmc-storage">
+        <div class="wmc-storage-head"><span>Mailbox storage</span><span id="wmc-storage-value">-</span></div>
+        <div class="wmc-storage-bar"><div class="wmc-storage-fill" id="wmc-storage-fill"></div></div>
+      </div>
+    </aside>
+    <div class="wmc-sidebar-overlay" id="wmc-sidebar-overlay" hidden></div>
+
+    <main class="wmc-main" id="wmc-main">
+      <section class="wmc-list-pane" id="wmc-list-pane" aria-label="Message list">
+        <div class="wmc-list-head">
+          <div class="wmc-list-title-row">
+            <h2 class="wmc-list-title" id="wmc-folder-title">Inbox</h2>
+            <span class="wmc-count" id="wmc-folder-count">0</span>
+          </div>
+          <div class="wmc-list-actions">
+            <input type="search" class="wmc-input wmc-search-input" id="wmc-search-input" placeholder="Search this folder" aria-label="Search messages in this folder" />
+            <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-search-clear-btn" hidden>Clear</button>
+          </div>
+          <div class="wmc-list-bulk" id="wmc-list-bulk" hidden>
+            <label class="wmc-check-label"><input type="checkbox" id="wmc-select-all" /> Select all</label>
+            <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-xs" id="wmc-bulk-toggle-read-btn">Mark read</button>
+            <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-xs" id="wmc-bulk-toggle-flag-btn">Flag</button>
+            <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-xs" id="wmc-bulk-move-btn">Move to</button>
+            <button type="button" class="wmc-btn wmc-btn-danger-ghost wmc-btn-xs" id="wmc-bulk-delete-btn">Delete</button>
+          </div>
+        </div>
+        <div class="wmc-list" id="wmc-message-list" role="listbox" aria-label="Messages"></div>
+        <div class="wmc-list-more"><button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-load-more-btn" hidden>Load more</button></div>
+      </section>
+
+      <section class="wmc-reader-pane" id="wmc-reader-pane" aria-label="Message reader">
+        <div class="wmc-reader-empty" id="wmc-reader-empty">
+          <div class="wmc-empty-art" aria-hidden="true">
+            <svg viewBox="0 0 64 48" width="72" height="54" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="56" height="36" rx="5"></rect><path d="M6 12l26 20 26-20"></path><path d="M6 42l18-14M58 42L40 28"></path></svg>
+          </div>
+          <div class="wmc-empty-title" id="wmc-reader-empty-title">No message selected</div>
+          <div class="wmc-empty-hint" id="wmc-reader-empty-hint">Choose a message from the list to read it here.</div>
+        </div>
+        <div class="wmc-reader-loading" id="wmc-reader-loading" hidden>
+          <div class="wmc-skel" style="height:22px;width:62%"></div>
+          <div class="wmc-skel" style="height:12px;width:44%"></div>
+          <div class="wmc-skel" style="height:12px;width:30%"></div>
+          <div class="wmc-skel" style="flex:1 1 auto;min-height:140px;border-radius:12px"></div>
+        </div>
+        <div class="wmc-reader-content" id="wmc-reader-content" hidden>
+          <div class="wmc-reader-head">
+            <div class="wmc-reader-subject-row">
+              <h2 class="wmc-reader-subject" id="wmc-reader-subject"></h2>
+              <div class="wmc-reader-actions">
+                <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm wmc-back-btn" id="wmc-back-to-list-btn" title="Back to the message list">Back</button>
+                <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-reply-btn">Reply</button>
+                <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-reply-all-btn">Reply all</button>
+                <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-forward-btn">Forward</button>
+                <button type="button" class="wmc-icon-btn" id="wmc-star-btn" aria-label="Flag message" title="Flag / unflag">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.6l2.6 5.3 5.9.8-4.3 4.1 1.1 5.8L12 16.9l-5.3 2.7 1.1-5.8L3.5 9.7l5.9-.8z"></path></svg>
+                </button>
+                <button type="button" class="wmc-icon-btn" id="wmc-unread-btn" aria-label="Mark unread" title="Mark as unread">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"></rect><path d="M3.5 7l8.5 6 8.5-6"></path><circle cx="18.5" cy="6" r="2.2" fill="currentColor" stroke="none"></circle></svg>
+                </button>
+                <button type="button" class="wmc-icon-btn" id="wmc-move-btn" aria-label="Move message" title="Move to folder">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><path d="M9.5 13h5M12 10.5L14.5 13 12 15.5"></path></svg>
+                </button>
+                <button type="button" class="wmc-icon-btn" id="wmc-delete-btn" aria-label="Delete message" title="Delete">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 12h9l1-12M10 11v5M14 11v5"></path></svg>
+                </button>
+                <button type="button" class="wmc-icon-btn" id="wmc-print-btn" aria-label="Print or export PDF" title="Print / export PDF">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"></path></svg>
+                </button>
+              </div>
+            </div>
+            <div class="wmc-reader-meta">
+              <div class="wmc-avatar wmc-avatar-lg" id="wmc-reader-avatar" aria-hidden="true"></div>
+              <div class="wmc-reader-from">
+                <div class="wmc-reader-from-line"><span class="wmc-reader-from-name" id="wmc-reader-from-name"></span><span class="wmc-reader-from-email" id="wmc-reader-from-email"></span></div>
+                <div class="wmc-reader-to-line" id="wmc-reader-to-line"></div>
+              </div>
+              <div class="wmc-reader-date" id="wmc-reader-date"></div>
+            </div>
+            <div class="wmc-reader-capability-note" id="wmc-reader-capability-note" hidden></div>
+          </div>
+          <div class="wmc-remote-banner" id="wmc-remote-banner" hidden>
+            <span>Remote images are blocked to protect your privacy.</span>
+            <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-load-remote-btn">Load remote images</button>
+          </div>
+          <div class="wmc-frame-wrap">
+            <iframe class="wmc-email-frame" id="wmc-email-frame" title="Message body" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>
+          </div>
+          <div class="wmc-attachments" id="wmc-attachments" hidden>
+            <div class="wmc-attachments-title">Attachments</div>
+            <div class="wmc-attachment-list" id="wmc-attachment-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="wmc-modal-overlay" id="wmc-compose-overlay" hidden>
+    <section class="wmc-modal wmc-compose-modal" role="dialog" aria-modal="true" aria-labelledby="wmc-compose-title">
+      <header class="wmc-modal-head">
+        <h2 class="wmc-modal-title" id="wmc-compose-title">New message</h2>
+        <button type="button" class="wmc-icon-btn" id="wmc-compose-close-btn" aria-label="Close compose" title="Close (saves a draft)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </header>
+      <div class="wmc-compose-body">
+        <div class="wmc-field-row">
+          <label class="wmc-field-label" for="wmc-compose-to">To</label>
+          <div class="wmc-field-control">
+            <input type="text" class="wmc-input" id="wmc-compose-to" placeholder="name@example.com, second@example.com" autocomplete="off" />
+            <div class="wmc-suggestions" id="wmc-to-suggestions" hidden></div>
+          </div>
+        </div>
+        <div class="wmc-field-row">
+          <label class="wmc-field-label" for="wmc-compose-cc">Cc</label>
+          <div class="wmc-field-control">
+            <input type="text" class="wmc-input" id="wmc-compose-cc" placeholder="Optional" autocomplete="off" />
+            <div class="wmc-suggestions" id="wmc-cc-suggestions" hidden></div>
+          </div>
+        </div>
+        <div class="wmc-field-row">
+          <label class="wmc-field-label" for="wmc-compose-bcc">Bcc</label>
+          <div class="wmc-field-control">
+            <input type="text" class="wmc-input" id="wmc-compose-bcc" placeholder="Optional" autocomplete="off" />
+            <div class="wmc-suggestions" id="wmc-bcc-suggestions" hidden></div>
+          </div>
+        </div>
+        <div class="wmc-field-row">
+          <label class="wmc-field-label" for="wmc-compose-subject">Subject</label>
+          <div class="wmc-field-control">
+            <input type="text" class="wmc-input" id="wmc-compose-subject" placeholder="Subject" autocomplete="off" />
+          </div>
+        </div>
+        <div class="wmc-compose-toolbar" role="toolbar" aria-label="Message formatting">
+          <button type="button" class="wmc-tool-btn" id="wmc-format-bold-btn" title="Bold"><strong>B</strong></button>
+          <button type="button" class="wmc-tool-btn" id="wmc-format-italic-btn" title="Italic"><em>I</em></button>
+          <button type="button" class="wmc-tool-btn" id="wmc-format-underline-btn" title="Underline"><span style="text-decoration:underline">U</span></button>
+          <span class="wmc-tool-sep"></span>
+          <button type="button" class="wmc-tool-btn" id="wmc-format-ul-btn" title="Bulleted list">List</button>
+          <button type="button" class="wmc-tool-btn" id="wmc-format-ol-btn" title="Numbered list">1. List</button>
+          <span class="wmc-tool-sep"></span>
+          <button type="button" class="wmc-tool-btn" id="wmc-format-link-btn" title="Insert link">Link</button>
+          <button type="button" class="wmc-tool-btn" id="wmc-format-clear-btn" title="Clear formatting">Clear</button>
+          <span class="wmc-tool-spacer"></span>
+          <label class="wmc-inline-label" for="wmc-compose-signature-select">Signature</label>
+          <select class="wmc-select wmc-select-sm" id="wmc-compose-signature-select"></select>
+          <label class="wmc-inline-label" for="wmc-compose-template-select">Template</label>
+          <select class="wmc-select wmc-select-sm" id="wmc-compose-template-select"></select>
+        </div>
+        <div class="wmc-editor" id="wmc-compose-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message body" data-placeholder="Write your message"></div>
+        <div id="wmc-compose-attachments" hidden>
+          <div class="wmc-attachment-list" id="wmc-compose-attachment-list"></div>
+        </div>
+        <div class="wmc-compose-note" id="wmc-compose-note" hidden></div>
+      </div>
+      <footer class="wmc-modal-foot wmc-compose-foot">
+        <div class="wmc-compose-foot-left">
+          <button type="button" class="wmc-btn wmc-btn-ghost wmc-btn-sm" id="wmc-compose-attach-btn" title="Attach files through CMS storage">Attach</button>
+          <span class="wmc-hint" id="wmc-compose-draft-status">Not saved yet</span>
+        </div>
+        <div class="wmc-compose-foot-right">
+          <button type="button" class="wmc-btn wmc-btn-ghost" id="wmc-compose-discard-btn">Discard</button>
+          <button type="button" class="wmc-btn wmc-btn-ghost" id="wmc-compose-save-btn">Save draft</button>
+          <button type="button" class="wmc-btn wmc-btn-primary" id="wmc-compose-send-btn">Send</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <div class="wmc-modal-overlay" id="wmc-modal-overlay" hidden>
+    <section class="wmc-modal" id="wmc-modal" role="dialog" aria-modal="true" aria-labelledby="wmc-modal-title">
+      <header class="wmc-modal-head">
+        <h2 class="wmc-modal-title" id="wmc-modal-title">Dialog</h2>
+        <button type="button" class="wmc-icon-btn" id="wmc-modal-close-btn" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </header>
+      <div class="wmc-modal-body" id="wmc-modal-body"></div>
+      <footer class="wmc-modal-foot" id="wmc-modal-foot"></footer>
+    </section>
+  </div>
+
+  <div class="wmc-toast-stack" id="wmc-toast-stack" aria-live="polite"></div>
+</div>
+
+<script>
+/* Mock window.tool SDK - the same surface the CMS injects into an html-tool iframe. */
+(function () {
+  var STORAGE_KEY = 'wmc_test_db';
+  var searchParams = new URLSearchParams(window.location.search);
+  var storageEnabled = searchParams.get('storage') !== 'off';
+  var connectionMode = searchParams.get('conn') || 'default';
+  var _value = null;
+  var _fields = {};
+  var _readOnly = searchParams.get('ro') === '1';
+  var listeners = { valueChange: [], readonlyChange: [], userChange: [], fieldsChange: [] };
+
+  function fire(eventName, payload) {
+    (listeners[eventName] || []).forEach(function (callback) {
+      try { callback(payload); } catch (error) { console.warn('[harness] listener error', error); }
+    });
+  }
+  function load() {
+    if (!storageEnabled) { _value = null; return; }
+    try {
+      var rawValue = localStorage.getItem(STORAGE_KEY);
+      _value = rawValue ? JSON.parse(rawValue) : null;
+    } catch (error) { _value = null; }
+  }
+  function save(data) {
+    if (!storageEnabled) return;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (error) { console.warn('[harness] storage save failed', error); }
+  }
+  function buildUser(role) {
+    if (role === 'viewer') {
+      return { id: 'u-viewer', name: 'Violet Viewer', email: 'viewer@example.com', roles: ['viewer'], effectiveAccess: { isViewer: true, isEditor: false, isManager: false }, locale: 'en' };
+    }
+    if (role === 'editor') {
+      return { id: 'u-editor', name: 'Eddie Editor', email: 'editor@example.com', roles: ['editor'], effectiveAccess: { isViewer: false, isEditor: true, isManager: false }, locale: 'en' };
+    }
+    return { id: 'u-admin', name: 'Alex Carter', email: 'alex@example.com', roles: ['admin', 'editor'], effectiveAccess: { isViewer: true, isEditor: true, isManager: true }, locale: 'en' };
+  }
+  var initialRole = searchParams.get('role') || 'admin';
+  var _user = buildUser(initialRole);
+  var defaultConnections = [
+    { connectionId: 'mock-connection-1', provider: 'mock', label: 'Demo mailbox (mock)', accountName: 'alex@example.com', status: 'connected', scopes: [] },
+    { connectionId: 'mock-connection-2', provider: 'mock', label: 'Team mailbox (mock)', accountName: 'team@example.com', status: 'connected', scopes: [] }
+  ];
+
+  window.tool = {
+    onReady: function (callback) { load(); callback(_value, _fields); },
+    getValue: function () { return _value; },
+    setValue: function (data) { _value = data; save(data); fire('valueChange', data); },
+    onValueChange: function (callback) { listeners.valueChange.push(callback); },
+    getFields: function () { return Object.assign({}, _fields); },
+    setField: function (id, value) { _fields[id] = value; },
+    setFields: function (values) { Object.assign(_fields, values); },
+    watchField: function (id, callback) { listeners.fieldsChange.push(callback); },
+    onFieldsChange: function (callback) { listeners.fieldsChange.push(callback); },
+    param: function (name, fallbackValue) {
+      var requested = searchParams.get(name);
+      if (requested !== null && requested !== '') return requested;
+      return fallbackValue;
+    },
+    isReadOnly: function () { return _readOnly; },
+    onReadonlyChange: function (callback) { listeners.readonlyChange.push(callback); },
+    _setReadOnly: function (value) {
+      _readOnly = !!value;
+      fire('readonlyChange', _readOnly);
+      var box = document.getElementById('th-readonly');
+      if (box) box.checked = _readOnly;
+    },
+    _toggleReadOnly: function () { window.tool._setReadOnly(!_readOnly); },
+    getUser: function () { return _user; },
+    onUserChange: function (callback) { listeners.userChange.push(callback); },
+    _setRole: function (role) {
+      _user = buildUser(role);
+      var select = document.getElementById('th-role');
+      if (select) select.value = role;
+      fire('userChange', _user);
+    },
+    getPermittedUsers: function () { return [buildUser('admin'), buildUser('editor'), buildUser('viewer')]; },
+    reportValid: function () {},
+    notify: function (message, severity) {
+      var colors = { info: '#1e293b', success: '#166534', warning: '#92400e', error: '#991b1b' };
+      var notice = document.createElement('div');
+      notice.className = 'th-notify';
+      notice.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:99999;background:' + (colors[severity] || '#1e293b') + ';color:#fff;padding:9px 14px;border-radius:8px;font-family:system-ui;font-size:12px;max-width:360px;box-shadow:0 4px 12px rgba(0,0,0,.35)';
+      notice.textContent = '[CMS] ' + message;
+      document.body.appendChild(notice);
+      setTimeout(function () {
+        notice.style.opacity = '0';
+        notice.style.transition = 'opacity .3s';
+        setTimeout(function () { notice.remove(); }, 320);
+      }, 2600);
+    },
+    resize: function () {},
+    openUrl: function (url) {
+      window.__wmcLastOpenedUrl = url;
+      if (/[?&]autotest=1/.test(window.location.search)) return;
+      try { window.open(url, '_blank', 'noopener'); } catch (error) { /* ignore */ }
+    },
+    openObjectDetail: function () {},
+    declareOutput: function () {},
+    declareParams: function (list) { console.log('[harness] declareParams:', (list || []).map(function (item) { return item.name; }).join(', ')); },
+    reportMissingParams: function (missing, message) { console.warn('[harness] reportMissingParams:', missing, message); },
+    requestConnections: function (callback) {
+      setTimeout(function () {
+        if (connectionMode === 'error') { callback('not_configured', null); return; }
+        if (connectionMode === 'none' || connectionMode === 'empty') { callback(null, []); return; }
+        if (connectionMode === 'disconnected') {
+          callback(null, [{ connectionId: 'mock-connection-1', provider: 'mock', label: 'Demo mailbox (mock)', accountName: 'alex@example.com', status: 'disconnected', scopes: [] }]);
+          return;
+        }
+        if (connectionMode === 'not-configured-connector') {
+          callback(null, [{ connectionId: 'opensrs-conn-1', provider: 'opensrs-mail', label: 'OpenSRS Mail API', accountName: 'admin@example.com', status: 'connected', scopes: [] }]);
+          return;
+        }
+        callback(null, JSON.parse(JSON.stringify(defaultConnections)));
+      }, 15);
+    },
+    requestConnection: function (requestParams, callback) {
+      window.__wmcRequestConnectionCalls = window.__wmcRequestConnectionCalls || [];
+      window.__wmcRequestConnectionCalls.push(requestParams);
+      setTimeout(function () { callback('not_configured', null); }, 15);
+    },
+    requestUpload: function (accept, callback) {
+      if (window.__wmcUploadFailure) { callback(String(window.__wmcUploadFailure), null); return; }
+      setTimeout(function () {
+        var uploadedFile = window.__wmcUploadOverride || {
+          name: 'sample-attachment.txt',
+          url: 'https://files.example.test/attachments/sample-attachment.txt',
+          size: 64,
+          type: 'text/plain'
+        };
+        callback(null, uploadedFile);
+      }, 20);
+    },
+    requestExportPdf: function (options, callback) {
+      window.__wmcLastExportPdfOptions = options;
+      setTimeout(function () {
+        var exportName = ((options && options.filename) || 'export') + '.pdf';
+        callback(null, { name: exportName, url: 'https://files.example.test/exports/' + exportName, size: 12345, type: 'application/pdf' });
+      }, 25);
+    },
+    requestSave: function (callback) { if (typeof callback === 'function') setTimeout(function () { callback(null, { ok: true }); }, 10); },
+    _clearData: function () { try { localStorage.removeItem(STORAGE_KEY); } catch (error) { /* ignore */ } window.location.reload(); },
+    _dump: function () { console.log('Webmail Client value:', JSON.parse(JSON.stringify(_value))); }
+  };
+})();
+</script>
+
+<script>
+/* Normal mode writes an external script tag (synchronous).
+   ?inlinejs=1 fetches the JS and CSS and parses them inline in this document,
+   like the CMS does (needs http/https; file:// falls back to external). */
+(function () {
+  var inlineMode = /[?&]inlinejs=1/.test(window.location.search);
+  var inlineLink = document.getElementById('th-inline-link');
+  if (inlineMode && inlineLink) inlineLink.style.display = 'none';
+  function writeExternalScript() {
+    document.write('<scr' + 'ipt src="WebmailClient.js"></scr' + 'ipt>');
+  }
+  if (!inlineMode || window.location.protocol === 'file:') {
+    writeExternalScript();
+    return;
+  }
+  try {
+    var cssRequest = new XMLHttpRequest();
+    cssRequest.open('GET', 'WebmailClient.css', false);
+    cssRequest.send(null);
+    if ((cssRequest.status === 200 || cssRequest.status === 0) && cssRequest.responseText) {
+      var styleNode = document.createElement('style');
+      styleNode.textContent = cssRequest.responseText;
+      document.head.appendChild(styleNode);
+    }
+    var jsRequest = new XMLHttpRequest();
+    jsRequest.open('GET', 'WebmailClient.js', false);
+    jsRequest.send(null);
+    if (jsRequest.status !== 200 && jsRequest.status !== 0) throw new Error('JS HTTP ' + jsRequest.status);
+    var scriptNode = document.createElement('script');
+    scriptNode.textContent = jsRequest.responseText;
+    document.body.appendChild(scriptNode);
+  } catch (error) {
+    console.warn('[harness] inline JS mode failed, falling back to external script:', error && error.message);
+    writeExternalScript();
+  }
+})();
+</script>
+
+<script>
+/* Harness toolbar */
+(function () {
+  var roleSelect = document.getElementById('th-role');
+  var readonlyBox = document.getElementById('th-readonly');
+  var searchParams = new URLSearchParams(window.location.search);
+  roleSelect.value = searchParams.get('role') || 'admin';
+  readonlyBox.checked = searchParams.get('ro') === '1';
+  roleSelect.addEventListener('change', function () { window.tool._setRole(roleSelect.value); });
+  readonlyBox.addEventListener('change', function () { window.tool._setReadOnly(readonlyBox.checked); });
+  document.getElementById('th-reload').addEventListener('click', function () { window.location.reload(); });
+  document.getElementById('th-clear').addEventListener('click', function () { window.tool._clearData(); });
+  document.getElementById('th-dump').addEventListener('click', function () { window.tool._dump(); });
+  document.addEventListener('keydown', function (event) {
+    if (event.ctrlKey && event.shiftKey && (event.key === 'R' || event.key === 'r')) { event.preventDefault(); window.tool._toggleReadOnly(); }
+    if (event.ctrlKey && event.shiftKey && (event.key === 'D' || event.key === 'd')) { event.preventDefault(); window.tool._dump(); }
+  });
+  if (searchParams.get('bare') === '1') document.body.classList.add('th-bare');
+  /* Screenshot / manual QA helpers: ?open=<uid> selects a message, ?compose=1 opens the composer after boot. */
+  var openUid = searchParams.get('open');
+  if (openUid) {
+    var openAttempts = 0;
+    var openTimer = setInterval(function () {
+      openAttempts += 1;
+      var messageRow = document.querySelector('#wmc-message-list [data-message-uid="' + openUid + '"]');
+      if (messageRow) { clearInterval(openTimer); messageRow.click(); }
+      if (openAttempts > 100) clearInterval(openTimer);
+    }, 100);
+  }
+  if (searchParams.get('compose') === '1') {
+    var composeAttempts = 0;
+    var composeTimer = setInterval(function () {
+      composeAttempts += 1;
+      var composeButton = document.getElementById('wmc-compose-btn');
+      if (composeButton && !composeButton.disabled) { clearInterval(composeTimer); composeButton.click(); }
+      if (composeAttempts > 100) clearInterval(composeTimer);
+    }, 120);
+  }
+})();
+</script>
+
+<script>
+/* Automated end-to-end check: open with ?autotest=1.
+   Results are rendered in a fixed overlay and summarized in document.title. */
+(function () {
+  if (!/[?&]autotest=1/.test(window.location.search)) return;
+  var isMobileMode = /[?&]mobile=1/.test(window.location.search);
+  var results = [];
+  var passedCount = 0;
+  function report(name, isPass, detail) {
+    results.push((isPass ? 'PASS ' : 'FAIL ') + name + (detail ? ' [' + detail + ']' : ''));
+    if (isPass) passedCount += 1;
+    var box = document.getElementById('th-autotest');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'th-autotest';
+      box.style.cssText = 'position:fixed;left:8px;top:46px;z-index:100000;background:#ffffff;color:#0f172a;border:2px solid #0f172a;border-radius:8px;padding:8px 12px;font:12px/1.45 monospace;max-width:640px;max-height:62vh;overflow:auto;white-space:pre-wrap;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+      document.body.appendChild(box);
+    }
+    box.textContent = results.join('\n');
+    document.title = passedCount + '/' + results.length + ' PASS ' + (passedCount === results.length ? 'ALL_OK' : 'HAS_FAILURES');
+  }
+  function byId(id) { return document.getElementById(id); }
+  function api() { return window.WMC_TEST_API; }
+  function rows() { return Array.prototype.slice.call(document.querySelectorAll('#wmc-message-list [data-message-uid]')); }
+  function findRow(uid) { return document.querySelector('#wmc-message-list [data-message-uid="' + uid + '"]'); }
+  function waitFor(conditionFunction, timeoutMs, callback) {
+    var startTime = Date.now();
+    (function poll() {
+      var matched = false;
+      try { matched = !!conditionFunction(); } catch (error) { matched = false; }
+      if (matched) { callback(true); return; }
+      if (Date.now() - startTime >= timeoutMs) { callback(false); return; }
+      setTimeout(poll, 40);
+    })();
+  }
+  function setInputValue(elementId, valueText) {
+    var input = byId(elementId);
+    if (!input) return false;
+    input.value = valueText;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+  var steps = [];
+  function step(stepFunction) { steps.push(stepFunction); }
+
+  /* 1. Sanitizer and workspace logic through the test API */
+  step(function (done) {
+    var maliciousHtml = '<h2>Security test</h2><p>Safe text remains.</p>' +
+      '<' + 'script>window.__wmcXssProbe="script";<' + '/script>' +
+      '<img src="x" onerror="window.__wmcXssProbe=\'img\'" alt="Broken">' +
+      '<a href="javascript:alert(1)">bad link</a>' +
+      '<a href="data:text/html,<b>x</b>">data link</a>' +
+      '<iframe src="https://evil.example/"></iframe>' +
+      '<form action="https://evil.example"><input name="x"></form>' +
+      '<div style="position:fixed;background:url(https://evil.example/x)">overlay</div>' +
+      '<p><a href="https://example.com/good">Good link</a></p>';
+    var sanitized = api().sanitizeEmailHtml(maliciousHtml, { allowRemoteImages: false });
+    var sanitizedHtml = sanitized.html;
+    var dangerousClean = sanitizedHtml.indexOf('<' + 'script') === -1 && sanitizedHtml.indexOf('onerror') === -1 &&
+      sanitizedHtml.indexOf('javascript:') === -1 && sanitizedHtml.indexOf('data:text/html') === -1 &&
+      sanitizedHtml.indexOf('<iframe') === -1 && sanitizedHtml.indexOf('<form') === -1 &&
+      sanitizedHtml.indexOf('position:fixed') === -1 && sanitizedHtml.indexOf('url(') === -1;
+    report('sanitizer strips script/onerror/bad URLs/iframe/form/fixed/url()', dangerousClean, 'strippedElements=' + sanitized.counters.strippedElements + ' strippedAttributes=' + sanitized.counters.strippedAttributes);
+    report('sanitizer keeps safe text and https links', sanitizedHtml.indexOf('Safe text remains.') !== -1 && sanitizedHtml.indexOf('href="https://example.com/good"') !== -1);
+    report('sanitizer counters', sanitized.counters.strippedElements >= 2 && sanitized.counters.strippedAttributes >= 3);
+    report('inline style allowlist', api().sanitizeInlineStyle('position:fixed;color:red;background:url(https://evil.example/x);font-weight:bold') === 'color: red; font-weight: bold');
+    report('link scheme checks', api().isSafeLinkUrl('https://example.com/a') && api().isSafeLinkUrl('mailto:a@example.com') && api().isSafeLinkUrl('tel:+15550100') && !api().isSafeLinkUrl('javascript:alert(1)') && !api().isSafeLinkUrl('data:text/html,x'));
+    var remoteCheck = api().classifyEmailImageSource('https://images.example.com/a.png', false);
+    var remoteAllowed = api().classifyEmailImageSource('https://images.example.com/a.png', true);
+    report('remote image classification', remoteCheck.allowed === false && remoteCheck.remote === true && remoteAllowed.allowed === true && api().classifyEmailImageSource('data:image/png;base64,AAAA', false).allowed === true);
+    var frameDoc = api().buildEmailFrameDocument('<p>Hello</p>', { allowRemoteImages: false });
+    var frameDocRemote = api().buildEmailFrameDocument('<p>Hello</p>', { allowRemoteImages: true });
+    report('frame CSP blocks scripts and remote images by default', frameDoc.indexOf('Content-Security-Policy') !== -1 && frameDoc.indexOf("script-src 'none'") !== -1 && frameDoc.indexOf('default-src') !== -1 && frameDoc.indexOf('img-src data: blob:;') !== -1 && frameDocRemote.indexOf('img-src data: blob: https:;') !== -1);
+    var cidResult = api().sanitizeEmailHtml('<p><img src="cid:logo@example.com" alt="Logo"></p>', { allowRemoteImages: false, inlineImageMap: { 'logo@example.com': 'data:image/png;base64,AAAA' } });
+    report('cid image rewritten to inline data URL', cidResult.html.indexOf('src="data:image/png;base64,AAAA"') !== -1 && cidResult.counters.rewrittenInlineImages === 1);
+    var defaultWorkspace = api().normalizeWorkspace(null);
+    var manyContacts = [];
+    for (var contactIndex = 0; contactIndex < 600; contactIndex += 1) {
+      manyContacts.push({ id: 'c' + contactIndex, displayName: 'Contact ' + contactIndex, emails: ['contact' + contactIndex + '@example.com'] });
+    }
+    var clampedWorkspace = api().normalizeWorkspace({ contacts: manyContacts, unknownKey: 'x' });
+    report('workspace normalization defaults and caps', defaultWorkspace.version === 1 && defaultWorkspace.mailboxProfiles.length === 1 && clampedWorkspace.contacts.length === 500 && clampedWorkspace.unknownKey === undefined);
+    done();
+  });
+
+  /* 2. Boot, build identity and layout */
+  step(function (done) {
+    waitFor(function () {
+      var badge = byId('wmc-build-badge');
+      return badge && badge.textContent === 'build 2026-12-21-1' && api() && api().getWorkspace();
+    }, 4000, function (ok) {
+      report('boot: build badge equals TOOL_BUILD', ok);
+      var firstLine = (window.__wmcConsoleLines[0] || '');
+      report('boot: first console line is TOOL:BOOT build', firstLine.indexOf('[TOOL:BOOT] build 2026-12-21-1') === 0, firstLine.slice(0, 60));
+      waitFor(function () { return rows().length === 5; }, 4000, function (rowsOk) {
+        if (isMobileMode) {
+          var mobileSidebarStyle = getComputedStyle(byId('wmc-sidebar'));
+          report('layout: mobile single column shows the list, off-canvas sidebar and folder toggle', rowsOk && byId('wmc-list-pane').offsetWidth > 0 && mobileSidebarStyle.position === 'absolute' && byId('wmc-sidebar-toggle').offsetWidth > 0);
+        } else {
+          report('layout: three panes rendered and mock inbox loaded (5 messages)', rowsOk && byId('wmc-sidebar').offsetWidth > 0 && byId('wmc-list-pane').offsetWidth > 0 && byId('wmc-reader-pane').offsetWidth > 0);
+        }
+        report('layout: no horizontal overflow at this viewport', document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1, document.documentElement.scrollWidth + ' vs ' + document.documentElement.clientWidth);
+        report('typography: app body font is 15px', getComputedStyle(byId('wmc-app')).fontSize === '15px');
+        report('permissions: admin role can edit and sees admin area', api().getPermissions().canEdit === true && api().getPermissions().isAdmin === true && byId('wmc-admin-btn').hidden === false);
+        done();
+      });
+    });
+  });
+
+  /* 3. Mock inbox flow: select a message, frame, attachments */
+  step(function (done) {
+    var firstRow = findRow('101');
+    report('list: first row exists for message 101', !!firstRow);
+    if (firstRow) firstRow.click();
+    waitFor(function () { return api().getSelectedMessage() && api().getSelectedMessage().headers.uid === '101' && byId('wmc-reader-content').hidden === false; }, 3000, function (selected) {
+      report('reader: selecting a message loads it', selected && byId('wmc-reader-subject').textContent.indexOf('Q1 hosting renewal') !== -1);
+      if (isMobileMode) {
+        report('mobile: selecting a message switches to the single-column reader', selected && byId('wmc-app').classList.contains('wmc-reading') && byId('wmc-reader-pane').offsetWidth > 0);
+      }
+      var frame = byId('wmc-email-frame');
+      var frameSource = frame.getAttribute('srcdoc') || frame.srcdoc || '';
+      report('reader: frame is sandboxed without scripts', frame.getAttribute('sandbox') === 'allow-same-origin' && frame.getAttribute('referrerpolicy') === 'no-referrer');
+      report('reader: frame document has CSP and message HTML', frameSource.indexOf('Content-Security-Policy') !== -1 && frameSource.indexOf('Q1 hosting renewal') !== -1);
+      var attachmentChips = document.querySelectorAll('#wmc-attachment-list .wmc-attachment-chip');
+      report('attachments: three attachment chips listed', attachmentChips.length === 3);
+      var previewButton = document.querySelector('#wmc-attachment-list .wmc-attachment-chip button');
+      if (previewButton) previewButton.click();
+      waitFor(function () { return byId('wmc-modal-overlay').hidden === false && document.querySelector('#wmc-modal-body .wmc-preview-text'); }, 2000, function (previewOpen) {
+        var previewText = document.querySelector('#wmc-modal-body .wmc-preview-text');
+        report('attachments: text preview opens in a modal', previewOpen && previewText && previewText.textContent.indexOf('Renewal summary') !== -1);
+        var closeButton = document.querySelector('#wmc-modal-foot [data-modal-info-close]');
+        if (closeButton) closeButton.click();
+        done();
+      });
+    });
+  });
+
+  /* 4. Malicious message rendering security */
+  step(function (done) {
+    var securityRow = findRow('103');
+    if (securityRow) securityRow.click();
+    waitFor(function () { return api().getSelectedMessage() && api().getSelectedMessage().headers.uid === '103'; }, 3000, function (selected) {
+      setTimeout(function () {
+        var frame = byId('wmc-email-frame');
+        var frameSource = frame.getAttribute('srcdoc') || frame.srcdoc || '';
+        var probeUnset = typeof window.__wmcXssProbe === 'undefined';
+        var unsafeAbsent = frameSource.indexOf('<' + 'script') === -1 && frameSource.indexOf('onerror') === -1 &&
+          frameSource.indexOf('javascript:') === -1 && frameSource.indexOf('data:text/html') === -1 &&
+          frameSource.indexOf('<iframe') === -1 && frameSource.indexOf('<object') === -1 &&
+          frameSource.indexOf('<embed') === -1 && frameSource.indexOf('<form') === -1 &&
+          frameSource.indexOf('position:fixed') === -1 && frameSource.indexOf('url(') === -1;
+        var safePresent = frameSource.indexOf('This is a sanitizer test message') !== -1 && frameSource.indexOf('Security guide') !== -1;
+        var bodyText = '';
+        try { bodyText = frame.contentDocument && frame.contentDocument.body ? frame.contentDocument.body.textContent : ''; } catch (error) { bodyText = ''; }
+        report('security: malicious message renders without scripts or handlers', selected && probeUnset && unsafeAbsent, 'probe=' + (probeUnset ? 'unset' : 'SET'));
+        report('security: safe text and safe link remain visible in the frame', safePresent && bodyText.indexOf('This is a sanitizer test message') !== -1);
+        done();
+      }, 350);
+    });
+  });
+
+  /* 5. Remote image consent */
+  step(function (done) {
+    var newsletterRow = findRow('102');
+    if (newsletterRow) newsletterRow.click();
+    waitFor(function () { return api().getSelectedMessage() && api().getSelectedMessage().headers.uid === '102'; }, 3000, function () {
+      setTimeout(function () {
+        var frame = byId('wmc-email-frame');
+        var blockedSource = frame.getAttribute('srcdoc') || frame.srcdoc || '';
+        var blockedOk = byId('wmc-remote-banner').hidden === false && blockedSource.indexOf('data-wmc-blocked-image') !== -1 && blockedSource.indexOf('https://images.example.com') === -1;
+        report('remote images: blocked with placeholder before consent', blockedOk);
+        byId('wmc-load-remote-btn').click();
+        setTimeout(function () {
+          var allowedSource = frame.getAttribute('srcdoc') || frame.srcdoc || '';
+          var allowedOk = byId('wmc-remote-banner').hidden === true && allowedSource.indexOf('https://images.example.com/product-update.png') !== -1 && allowedSource.indexOf('img-src data: blob: https:;') !== -1;
+          report('remote images: consent loads https images for this message only', allowedOk);
+          var otherRow = findRow('101');
+          if (otherRow) otherRow.click();
+          waitFor(function () { return api().getSelectedMessage() && api().getSelectedMessage().headers.uid === '101'; }, 3000, function () {
+            setTimeout(function () {
+              var nextSource = byId('wmc-email-frame').getAttribute('srcdoc') || '';
+              report('remote images: consent resets for the next message', nextSource.indexOf('product-update.png') === -1);
+              done();
+            }, 300);
+          });
+        }, 300);
+      }, 350);
+    });
+  });
+
+  /* 6. Link interception */
+  step(function (done) {
+    waitFor(function () {
+      var frame = byId('wmc-email-frame');
+      var doc = frame.contentDocument;
+      return doc && doc.querySelector('a[href="https://example.com/renewals"]');
+    }, 2500, function (anchorReady) {
+      if (!anchorReady) { report('link safety: https link exists in frame', false); done(); return; }
+      var frame = byId('wmc-email-frame');
+      var anchor = frame.contentDocument.querySelector('a[href="https://example.com/renewals"]');
+      anchor.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      waitFor(function () { return byId('wmc-modal-overlay').hidden === false; }, 1500, function (modalOpen) {
+        var modalTitle = byId('wmc-modal-title').textContent;
+        var modalBody = byId('wmc-modal-body').textContent;
+        report('link safety: click shows destination confirmation first', modalOpen && modalTitle === 'Open link?' && modalBody.indexOf('https://example.com/renewals') !== -1);
+        var confirmButton = document.querySelector('#wmc-modal-foot [data-modal-confirm]');
+        if (confirmButton) confirmButton.click();
+        setTimeout(function () {
+          report('link safety: confirmed link opens through tool.openUrl', window.__wmcLastOpenedUrl === 'https://example.com/renewals', String(window.__wmcLastOpenedUrl));
+          done();
+        }, 80);
+      });
+    });
+  });
+
+  /* 7. Reply compose, autosave draft, save and discard */
+  step(function (done) {
+    byId('wmc-reply-btn').click();
+    waitFor(function () { return byId('wmc-compose-overlay').hidden === false; }, 1500, function (composeOpen) {
+      var toValue = byId('wmc-compose-to').value;
+      var subjectValue = byId('wmc-compose-subject').value;
+      report('compose: reply pre-fills recipient and subject', composeOpen && toValue.indexOf('jordan.lee@example.com') !== -1 && subjectValue.indexOf('Re:') === 0);
+      setInputValue('wmc-compose-subject', 'Re: Q1 hosting renewal - draft test');
+      var editor = byId('wmc-compose-editor');
+      editor.innerHTML = editor.innerHTML + '<p>Draft body text for the autotest.</p>';
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      waitFor(function () { return api().getWorkspace().drafts.length === 1 && byId('wmc-compose-draft-status').textContent.indexOf('Draft saved') === 0; }, 3500, function (autosaved) {
+        var draftRecord = api().getWorkspace().drafts[0] || {};
+        report('compose: autosave stores one draft in the workspace', autosaved && draftRecord.mailboxProfileId === api().getActiveProfile().id && (draftRecord.bodyText || '').indexOf('Draft body text') !== -1);
+        byId('wmc-compose-save-btn').click();
+        setTimeout(function () {
+          report('compose: save draft keeps a single draft (no duplicate)', api().getWorkspace().drafts.length === 1);
+          byId('wmc-compose-discard-btn').click();
+          waitFor(function () { return byId('wmc-modal-overlay').hidden === false; }, 1500, function () {
+            var confirmButton = document.querySelector('#wmc-modal-foot [data-modal-confirm]');
+            if (confirmButton) confirmButton.click();
+            waitFor(function () { return byId('wmc-compose-overlay').hidden === true; }, 1500, function (closed) {
+              report('compose: discard removes the draft and closes', closed && api().getWorkspace().drafts.length === 0);
+              done();
+            });
+          });
+        }, 150);
+      });
+    });
+  });
+
+  /* 8. New compose with attachment and send */
+  step(function (done) {
+    byId('wmc-compose-btn').click();
+    waitFor(function () { return byId('wmc-compose-overlay').hidden === false; }, 1500, function (opened) {
+      setInputValue('wmc-compose-to', 'new.recipient@example.com');
+      setInputValue('wmc-compose-subject', 'WMC autotest send');
+      var editor = byId('wmc-compose-editor');
+      editor.innerHTML = '<p>Sent from the autotest.</p>';
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      byId('wmc-compose-attach-btn').click();
+      waitFor(function () { return api().getComposeState() && api().getComposeState().attachments.length === 1; }, 1500, function (attached) {
+        var attachment = attached ? api().getComposeState().attachments[0] : {};
+        report('compose: attachment uploaded as URL-only row', attached && attachment.url.indexOf('https://files.example.test/') === 0 && attachment.name === 'sample-attachment.txt');
+        byId('wmc-compose-send-btn').click();
+        waitFor(function () { return byId('wmc-compose-overlay').hidden === true; }, 3000, function (sent) {
+          report('compose: send closes the composer and clears drafts', opened && sent && api().getWorkspace().drafts.length === 0);
+          var sentFolderButton = document.querySelector('#wmc-folder-list [data-folder-path="Sent"]');
+          if (sentFolderButton) sentFolderButton.click();
+          waitFor(function () {
+            var listText = byId('wmc-message-list').textContent || '';
+            return byId('wmc-folder-title').textContent === 'Sent' && listText.indexOf('WMC autotest send') !== -1;
+          }, 2500, function (sentVisible) {
+            report('compose: sent message appears in the Sent folder', sentVisible);
+            done();
+          });
+        });
+      });
+    });
+  });
+
+  /* 9. Search and clear */
+  step(function (done) {
+    var inboxButton = document.querySelector('#wmc-folder-list [data-folder-path="INBOX"]');
+    if (inboxButton) inboxButton.click();
+    waitFor(function () { return byId('wmc-folder-title').textContent === 'Inbox' && rows().length === 5; }, 2500, function (inboxReady) {
+      setInputValue('wmc-search-input', 'renewal');
+      waitFor(function () { return byId('wmc-folder-title').textContent === 'Search results' && rows().length === 1; }, 2500, function (searched) {
+        report('search: provider search filters the inbox to one renewal message', inboxReady && searched && byId('wmc-message-list').textContent.indexOf('Q1 hosting renewal') !== -1);
+        byId('wmc-search-clear-btn').click();
+        waitFor(function () { return byId('wmc-folder-title').textContent === 'Inbox' && rows().length === 5; }, 2500, function (cleared) {
+          report('search: clearing restores the full folder', cleared);
+          done();
+        });
+      });
+    });
+  });
+
+  /* 10. Print / PDF export */
+  step(function (done) {
+    var row = findRow('101');
+    if (row) row.click();
+    waitFor(function () { return api().getSelectedMessage() && api().getSelectedMessage().headers.uid === '101'; }, 2500, function () {
+      byId('wmc-print-btn').click();
+      waitFor(function () {
+        return !!window.__wmcLastExportPdfOptions && (window.__wmcLastOpenedUrl || '').indexOf('https://files.example.test/exports/') === 0;
+      }, 1500, function (exported) {
+        var exportHtml = exported ? (window.__wmcLastExportPdfOptions.html || '') : '';
+        var exportOk = exported && exportHtml.indexOf('Q1 hosting renewal') !== -1 && exportHtml.indexOf('Remote images are not included') !== -1 &&
+          (window.__wmcLastOpenedUrl || '').indexOf('https://files.example.test/exports/') === 0;
+        report('print/PDF: sanitized print document exported through requestExportPdf', exportOk);
+        done();
+      });
+    });
+  });
+
+  /* 11. Contacts CSV import and export */
+  step(function (done) {
+    api().openContactsModal();
+    waitFor(function () { return byId('wmc-modal-overlay').hidden === false && byId('wmc-contact-import-btn'); }, 1500, function () {
+      byId('wmc-contact-import-btn').click();
+      waitFor(function () { return !!byId('wmc-contact-import-text'); }, 1500, function () {
+        byId('wmc-contact-import-text').value = 'displayName,emails,company\nAvery Stone,avery.stone@example.com,Stone Labs\nBroken Row,not-an-email,Broken Co';
+        document.querySelector('#wmc-modal-foot [data-contact-import-run]').click();
+        waitFor(function () { return api().getWorkspace().contacts.length === 4 && !!byId('wmc-contact-export-btn'); }, 2000, function (imported) {
+          var avery = api().getWorkspace().contacts.find(function (contact) { return contact.displayName === 'Avery Stone'; });
+          report('contacts: CSV import adds valid rows and skips invalid ones', imported && !!avery && avery.emails[0] === 'avery.stone@example.com');
+          byId('wmc-contact-export-btn').click();
+          waitFor(function () { return !!byId('wmc-contact-export-text'); }, 1500, function () {
+            var exportText = byId('wmc-contact-export-text').value;
+            report('contacts: CSV export contains the imported contact', exportText.indexOf('displayName,firstName,lastName,emails,phone,company,jobTitle,notes') === 0 && exportText.indexOf('Avery Stone') !== -1);
+            document.querySelector('#wmc-modal-foot [data-contact-back]').click();
+            waitFor(function () { return !!byId('wmc-contacts-search'); }, 1500, function () {
+              document.querySelector('#wmc-modal-foot [data-modal-cancel]').click();
+              done();
+            });
+          });
+        });
+      });
+    });
+  });
+
+  /* 12. Admin area (capability-gated) */
+  step(function (done) {
+    api().openAdminModal();
+    waitFor(function () { return byId('wmc-modal-overlay').hidden === false; }, 1500, function () {
+      var modalTitle = byId('wmc-modal-title').textContent;
+      var modalText = byId('wmc-modal-body').textContent || '';
+      var adminOk = modalTitle === 'Mailbox administration' &&
+        modalText.indexOf('Discovered external connections') !== -1 &&
+        modalText.indexOf('Provisioning capabilities') !== -1 &&
+        modalText.indexOf('connector is not configured') !== -1;
+      report('admin: admin area shows connections and capability reasons', adminOk);
+      var closeButton = document.querySelector('#wmc-modal-foot [data-modal-info-close]');
+      if (closeButton) closeButton.click();
+      done();
+    });
+  });
+
+  /* 13. Capability honesty (provider descriptors and providerCall errors) */
+  step(function (done) {
+    var mockSend = api().getProviderCapability('mock', 'sendMessage');
+    var mockProvision = api().getProviderCapability('mock', 'provisionDomains');
+    var unregistered = api().getProviderDescriptor('opensrs');
+    report('capabilities: mock advertises send via mock, provisioning unsupported with reason', mockSend.supported === true && mockSend.via === 'mock' && mockProvision.supported === false && mockProvision.reason === 'connector-not-configured' && unregistered === null);
+    var collectedErrors = {};
+    api().providerCall('mock', 'provisionDomains', {}, function (errorCode) {
+      collectedErrors.provision = errorCode;
+      api().providerCall('opensrs', 'listFolders', { connectionId: 'x' }, function (secondErrorCode) {
+        collectedErrors.opensrs = secondErrorCode;
+        api().providerCall('mock', 'listFolders', { connectionId: 'mock-connection-1' }, function (thirdErrorCode, result) {
+          collectedErrors.listFolders = thirdErrorCode;
+          collectedErrors.folderCount = result && result.folders ? result.folders.length : 0;
+          report('capabilities: unsupported and unregistered providers return honest errors', collectedErrors.provision === 'capability_unsupported' && collectedErrors.opensrs === 'not_configured' && collectedErrors.listFolders === null && collectedErrors.folderCount === 7, JSON.stringify(collectedErrors));
+          done();
+        });
+      });
+    });
+  });
+
+  /* 14. Role gating and read-only mode */
+  step(function (done) {
+    window.tool._setRole('viewer');
+    setTimeout(function () {
+      var viewerGated = api().getPermissions().canEdit === false && api().getPermissions().isAdmin === false &&
+        byId('wmc-compose-btn').disabled === true && byId('wmc-readonly-banner').hidden === false &&
+        byId('wmc-admin-btn').hidden === true && document.querySelector('#wmc-message-list [data-row-check]') === null;
+      report('roles: viewer is read-only, no admin area, no row checkboxes', viewerGated);
+      window.tool._setRole('editor');
+      setTimeout(function () {
+        var editorGated = api().getPermissions().canEdit === true && api().getPermissions().isAdmin === false && byId('wmc-admin-btn').hidden === true;
+        report('roles: editor can edit but does not see the admin area', editorGated);
+        window.tool._setRole('admin');
+        window.tool._setReadOnly(true);
+        setTimeout(function () {
+          var readOnlyGated = api().getPermissions().canEdit === false && byId('wmc-readonly-banner').hidden === false;
+          report('roles: read-only mode disables editing for an admin', readOnlyGated);
+          window.tool._setReadOnly(false);
+          setTimeout(function () {
+            report('roles: restoring admin restores editing', api().getPermissions().canEdit === true && api().getPermissions().isAdmin === true);
+            done();
+          }, 120);
+        }, 120);
+      }, 120);
+    }, 120);
+  });
+
+  /* 15. Theme toggle */
+  step(function (done) {
+    var appRoot = byId('wmc-app');
+    var beforeTheme = appRoot.getAttribute('data-theme');
+    byId('wmc-theme-btn').click();
+    setTimeout(function () {
+      var afterTheme = appRoot.getAttribute('data-theme');
+      var toggled = beforeTheme !== afterTheme && (afterTheme === 'dark' || afterTheme === 'light');
+      byId('wmc-theme-btn').click();
+      setTimeout(function () {
+        var restoredTheme = appRoot.getAttribute('data-theme');
+        report('theme: toggle switches light/dark and restores on second click', toggled && restoredTheme === beforeTheme, beforeTheme + ' -> ' + afterTheme + ' -> ' + restoredTheme);
+        done();
+      }, 100);
+    }, 100);
+  });
+
+  /* 16. Multi-mailbox profiles and draft isolation */
+  step(function (done) {
+    api().openSettingsModal();
+    waitFor(function () { return byId('wmc-modal-overlay').hidden === false && !!document.querySelector('[data-profile-add-connection="mock-connection-2"]'); }, 2000, function (settingsOpen) {
+      var addButton = document.querySelector('[data-profile-add-connection="mock-connection-2"]');
+      if (addButton) addButton.click();
+      waitFor(function () { return api().getWorkspace().mailboxProfiles.length === 2; }, 2000, function (profileAdded) {
+        var secondProfile = api().getWorkspace().mailboxProfiles.find(function (profile) { return profile.id !== 'profile-demo'; });
+        report('profiles: link a discovered connection adds a profile without secrets', profileAdded && !!secondProfile && secondProfile.connectionId === 'mock-connection-2' && !('password' in secondProfile));
+        var settingsCloseButton = document.querySelector('#wmc-modal-foot [data-modal-cancel]');
+        if (settingsCloseButton) settingsCloseButton.click();
+        var profileSelect = byId('wmc-profile-select');
+        profileSelect.value = secondProfile.id;
+        profileSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        waitFor(function () { return api().getActiveProfile() && api().getActiveProfile().id === secondProfile.id && byId('wmc-folder-title').textContent === 'Inbox' && rows().length === 5; }, 3000, function (switched) {
+          report('profiles: switching the mailbox profile reloads its folders', switched);
+          byId('wmc-compose-btn').click();
+          waitFor(function () { return byId('wmc-compose-overlay').hidden === false; }, 1500, function () {
+            setInputValue('wmc-compose-to', 'team.contact@example.com');
+            setInputValue('wmc-compose-subject', 'Profile B draft');
+            var editor = byId('wmc-compose-editor');
+            editor.innerHTML = '<p>Only visible in the second profile.</p>';
+            editor.dispatchEvent(new Event('input', { bubbles: true }));
+            byId('wmc-compose-save-btn').click();
+            waitFor(function () { return api().getWorkspace().drafts.length === 1; }, 2000, function (draftSaved) {
+              var savedDraft = api().getWorkspace().drafts[0] || {};
+              byId('wmc-compose-close-btn').click();
+              waitFor(function () { return byId('wmc-compose-overlay').hidden === true; }, 1500, function () {
+                report('profiles: draft is stored against the active profile only', draftSaved && savedDraft.mailboxProfileId === secondProfile.id);
+                profileSelect.value = 'profile-demo';
+                profileSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                waitFor(function () { return api().getActiveProfile() && api().getActiveProfile().id === 'profile-demo' && byId('wmc-folder-title').textContent === 'Inbox' && rows().length === 5; }, 3000, function () {
+                  var draftsFolderButton = document.querySelector('#wmc-folder-list [data-folder-path="Drafts"]');
+                  if (draftsFolderButton) draftsFolderButton.click();
+                  setTimeout(function () {
+                    var profileAHasNoDraft = rows().length === 0;
+                    profileSelect.value = secondProfile.id;
+                    profileSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                    waitFor(function () { return api().getActiveProfile() && api().getActiveProfile().id === secondProfile.id; }, 2500, function () {
+                      setTimeout(function () {
+                        var profileBShowsDraft = rows().length === 1 && (byId('wmc-message-list').textContent || '').indexOf('Profile B draft') !== -1;
+                        report('profiles: drafts are isolated per mailbox profile', profileAHasNoDraft && profileBShowsDraft, 'A rows empty=' + profileAHasNoDraft + ', B rows=' + rows().length);
+                        profileSelect.value = 'profile-demo';
+                        profileSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                        waitFor(function () { return api().getActiveProfile() && api().getActiveProfile().id === 'profile-demo' && rows().length === 5; }, 3000, function () {
+                          if (byId('wmc-folder-title').textContent !== 'Inbox') {
+                            var inboxButton = document.querySelector('#wmc-folder-list [data-folder-path="INBOX"]');
+                            if (inboxButton) inboxButton.click();
+                          }
+                          done();
+                        });
+                      }, 900);
+                    });
+                  }, 600);
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  });
+
+  /* 17. Workspace budget guard */
+  step(function (done) {
+    var beforeBytes = api().estimateWorkspaceBytes();
+    var oversizedNote = new Array(1100001).join('x');
+    var changeSaved = api().runWorkspaceTransaction(function () {
+      api().getWorkspace().contacts[0].notes = oversizedNote;
+    });
+    var afterBytes = api().estimateWorkspaceBytes();
+    report('budget: 1 MiB overflow is blocked and rolled back', changeSaved === false && afterBytes === beforeBytes && api().getWorkspace().contacts[0].notes !== oversizedNote && byId('wmc-error-banner').hidden === false, beforeBytes + ' -> ' + afterBytes);
+    byId('wmc-error-banner-dismiss').click();
+    report('budget: error banner dismisses', byId('wmc-error-banner').hidden === true);
+    done();
+  });
+
+  function runNext(stepIndex) {
+    if (stepIndex >= steps.length) {
+      var pageErrors = window.__wmcPageErrors || [];
+      report('page errors: none during the autotest', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
+      document.title = passedCount + '/' + results.length + ' PASS ' + (passedCount === results.length ? 'ALL_OK' : 'HAS_FAILURES');
+      return;
+    }
+    var stepGuard = setTimeout(function () {
+      report('autotest step ' + stepIndex + ' finished before timeout', false);
+      runNext(stepIndex + 1);
+    }, 8000);
+    try {
+      steps[stepIndex](function () {
+        clearTimeout(stepGuard);
+        setTimeout(function () { runNext(stepIndex + 1); }, 60);
+      });
+    } catch (error) {
+      clearTimeout(stepGuard);
+      report('autotest step ' + stepIndex + ' threw: ' + (error && error.message ? error.message : error), false);
+      setTimeout(function () { runNext(stepIndex + 1); }, 60);
+    }
+  }
+  setTimeout(function () { runNext(0); }, 250);
+})();
+</script>
+</body>
+</html>

@@ -92,7 +92,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.23</span>
+      <span>v0.24</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -432,7 +432,7 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-18-3 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-18-4 appears in the console boot line, the visible build badge and the first line of each file.</td>
       <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
       <td>v0.6 (2026-12-16)</td>
       <td>D-PTP-25</td>
@@ -612,6 +612,13 @@
       <td>v0.23 (2026-12-18)</td>
       <td>D-PTP-52</td>
     </tr>
+    <tr>
+      <td>C-49</td>
+      <td>Transaction-ledger match filters and optimized list: a dedicated Match filter classifies every transaction as Matched (linked evidence fully settled), Semi-matched / split (linked evidence with an unapplied payment balance or an open linked document balance) or Not matched, with live counts in the options and a result summary. Status, Type, Category, Entity, Sort (newest, oldest, highest/lowest amount) and expanded search (description, category, date, amount, notes) sit in a labeled filter bar with Clear filters. Rows keep the simplified eight-column ledger with clear match badges, split-ready balances, small document links, warnings/revenue notes, larger amount/description hierarchy, a left accent on semi-matched rows and a prominent Split / allocations button for semi-matched items; the selection summary notes the visible filtered count. Build bumped to 2026-12-18-4.</td>
+      <td><code>app/TaxPreparation.js</code> (transactionMatchInfo, matchesTransactionMatchFilter, transactionEvidenceCellHtml, clearTransactionFilters, renderTransactions, updateTransactionSelectionUI), <code>app/TaxPreparation.css</code> (.tx-filter-bar, .tx-filter-field, .tx-table, .tx-match-*, .tx-row-partial), <code>app/TaxPreparation.html</code> (tx-match-filter, tx-sort, tx-filter-bar, tx-table), <code>app/test-harness.html</code></td>
+      <td>v0.24 (2026-12-18)</td>
+      <td>D-PTP-53</td>
+    </tr>
   </table>
 
 <h2 id="sec-glossary">4. Glossary</h2>
@@ -710,7 +717,7 @@ emailAccountant() // email button that required an accountant email field
     <li>The sales-tax engine uses the active province: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, and GST-only territories; labels follow the mode and province.</li>
     <li>Equipment, tools and vehicles get a first-year CCA estimator; the home office uses the business-use share instead of the employee flat rate; image receipts and empty-text files show clear guidance and never retry extraction in a loop.</li>
     <li>Adding a country is a rule-pack addition (country config plus tax-year tables and sales-tax map), not a fork of the UI or ledger.</li>
-    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-18-3 build stamp.</li>
+    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-18-4 build stamp.</li>
     <li>The sidebar is one scrollable menu: the brand header, navigation, and the tax year, country, province/territory, filing type and GST status block live inside the same scroll area; no nested vertical scroll area traps the middle of the menu.</li>
     <li>Bank-statement lines import as pending review. Only accepted transactions count in totals, GST, dashboard numbers and reports. Invoices, bills, receipts and donation receipts are supporting evidence documents that never create duplicate ledger transactions; each row shows whether its invoice/bill is loaded or still needed, with link, upload and unlink actions.</li>
     <li>Users can delete one transaction, a selected subset, or all transactions. Selection uses row checkboxes with a select-all-visible header; bulk actions show the selected count and require confirmation. Deleting transactions keeps documents, invoices and bills so a statement can be imported again.</li>
@@ -733,6 +740,7 @@ emailAccountant() // email button that required an accountant email field
     <li>Sales invoice revenue is counted once: invoice-sent documents with an amount count as income revenue (including sales category totals and GST revenue) and matched bank income transactions linked to a sales invoice are payment settlements excluded from revenue and GST. Matching or clicking match twice cannot add the payment on top of the invoice; if a payment is more or less than its matched invoice(s), a warning shows the overpayment/unapplied amount or shortfall/open balance in the match toast, transaction row, evidence card, documents row and allocation modals.</li>
     <li>Evidence-only invoice and receipt uploads are extraction-first: no client/vendor, date, amount or reference is required before choosing the file; after loading, a review form opens prefilled with the extracted client/vendor, date, invoice/reference number, regular pre-tax amount, GST/HST amount (and PST where applicable) and total. The user can correct wrong values or fill missing fields, the form auto-calculates total from regular amount plus taxes, and saving updates the document evidence/meta, revenue, GST and matching. If extraction fails, the same form opens blank for manual entry; Edit details actions reopen the form later.</li>
     <li>The document listing is finance-first rather than file-manager-first: evidence document tabs show invoice/receipt date, customer or vendor, regular pre-tax amount, tax (with GST/PST breakdown where present), grand total and payment/revenue status as large main data; invoice reference, notes and file name are secondary, file name is small muted text, and file size is not displayed anywhere in the documents listing. Missing customer or date shows an explicit placeholder instead of using the file name as the main label. Bank statement, T4, payroll and other tabs show their period/metadata as the primary label with the file name small and secondary.</li>
+    <li>The transaction ledger filters by document match state so users can find matched, non-matched and semi-matched lines: matched means linked evidence is fully settled; semi-matched / split means linked evidence still has an unapplied payment balance or an open document balance ready to split; not matched means no evidence is linked. Match options show live counts, the filter bar groups Match, Status, Type, Category, Entity and Sort with Clear filters and a visible result summary, search covers description, category, date, amount and notes, semi-matched rows carry a clear accent and split action, and the ledger keeps its simple eight-column table with more scannable amount, description and match hierarchy.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -1290,6 +1298,12 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       <td>The user asked for an effective finance listing that surfaces invoice date, customer, regular amount, tax, grand total and other valuable information enlarged as the main data, while the file name stays smaller and file size is not relevant because they are not managing a file system - these documents are for tax and finance work. Leading with the accounting facts makes invoices, receipts and bills scannable and keeps file details available without crowding the screen.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-PTP-53</td><td>2026-12-18</td>
+      <td>Add matched, non-matched and semi-matched filters to the transaction ledger and optimize the list for finance scanning: add transactionMatchInfo (state matched / partial / unmatched based on linked evidence, transaction available balance and linked document open balance), a labeled filter bar with live match counts, status/type/category/entity filters, sort (newest, oldest, highest/lowest amount), expanded search, clear filters and result summary; render clear Matched, Semi-matched and Not matched badges, split-ready amounts and a prominent Split / allocations action for semi-matched rows, keep small document links and warning/revenue notes, and improve amount/description/date typography and semi-matched row accent. Build bumped to 2026-12-18-4.</td>
+      <td>The user could not find semi-matched items (partially applied payments or open documents that need splitting) in the transaction ledger and asked to filter matched/non-matched lines and optimize the list for best value. Defining the three match states explicitly, showing counts in the filter, marking semi-matched rows and making split action prominent turns the ledger into a practical reconciliation worklist without removing existing classification, edit or delete controls.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -1368,6 +1382,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>45</td><td>Many-to-many invoice-payment allocations with DB.evidenceLinks, legacy migration, partial/bulk splitting, allocation modals, edit/add/remove validation and balance displays</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>46</td><td>Browser-side PDF page preview, PDF text-layer extraction without OCR fallback for text PDFs, scanned PDF flags and graceful Open PDF fallback</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>47</td><td>Finance-first document listing: evidence tabs show invoice date, customer/vendor, regular pre-tax amount, tax breakdown, grand total, status and actions; file name small secondary; remove Size column from all document tabs; non-evidence tabs prioritize period metadata; 390px fit</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>48</td><td>Transaction ledger match filters (Matched, Semi-matched / split, Not matched) with live counts, labeled filter bar, sort, expanded search, clear filters, result summary and optimized match-focused rows with split accent/action</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -1384,6 +1399,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>Invoice PDF layout-aware extraction (answered 2026-12-16).</strong> Evidence PDFs use AI Vision page transcription when allowAiVision is enabled, then normalized text is mapped to structured evidence JSON with explicit issuer/customer and grand-total rules (D-PTP-48). When vision is unavailable the PDF text-layer fallback remains active. Extending vision transcription beyond 8 pages stays open for very long invoices.</li>
     <li><strong>Revenue recognition for matched invoices (answered 2026-12-18).</strong> Sales invoices count once as revenue; matched bank payments are settlement records excluded from revenue, and payment/invoice differences show warnings (D-PTP-50). Unmatched accepted bank income still counts as income until linked (for interest, grants and other non-invoice income) - whether every business deposit must be invoice-backed remains open.</li>
     <li><strong>Finance-first document listing (answered 2026-12-18).</strong> Evidence document tabs now lead with date, customer/vendor, regular pre-tax amount, tax, grand total, status and actions while the file name is small secondary and the file Size column is removed from every documents tab (D-PTP-52). Whether to add sortable listing columns or a spreadsheet-style export remains open.</li>
+    <li><strong>Transaction ledger match filters and list optimization (answered 2026-12-18).</strong> The ledger now filters Matched, Semi-matched / split and Not matched with live counts, sort and expanded search, and marks semi-matched rows with split-ready balances and a prominent split action (D-PTP-53). Whether to add saved filter presets or a dedicated reconciliation worklist view remains open.</li>
   </ol>
 
 <h2 id="sec-tasklist">15. Development task list</h2>
@@ -2425,6 +2441,24 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
         </div>
       </details>
     </div>
+    <div class="task-item" data-task-id="T-48" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-48</span>
+          <span class="task-title">Filter matched, non-matched and semi-matched transactions and optimize the ledger list</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-48 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the transaction ledger had no way to filter by document match state, so semi-matched items (partially applied payments or open linked documents that need splitting) were hard to find, and the table crowded evidence details, file names and actions without a clear hierarchy.</p>
+          <p><strong>How we will solve it:</strong> classify each transaction as Matched, Semi-matched / split or Not matched from linked evidence, unapplied transaction balance and open document balance; add a Match filter with live counts, Status/Type/Category/Entity/Sort controls, expanded search, Clear filters and a result summary; render explicit match badges, split-ready amounts, compact document links, warnings/revenue notes and a prominent Split / allocations action on semi-matched rows; improve amount, description, date and match typography with a left accent on semi-matched rows.</p>
+          <p><strong>Benefit:</strong> users can instantly isolate semi-matched payments and invoices/bills that still need splitting or matching, scan the ledger by amount and match state, sort/search faster and still use the existing Accept/Review/Reject, edit and delete controls.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-18 - headless Edge check: 7 controlled rows split into Matched (2), Semi-matched / split (2) and Not matched (3) with live counts; semi-matched filter showed the unapplied $1,200.00 payment and the $100.00 open document with amber accent and prominent Split / allocations buttons; matched filter showed only fully settled rows; unmatched filter showed accepted and pending rows with Find/Attach actions; pending + unmatched combination worked; Clear filters restored the list; amount and date sorting, amount/description search worked; computed fonts amount 15.5px, description 14.5px, date 13.5px, match detail 12.5px, filename 11.5px; 390px page scrollWidth 390 with no overflow; zero console errors.</p>
+        </div>
+      </details>
+    </div>
   </section>
 
 <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
@@ -2677,6 +2711,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>S-REV-1 - invoice revenue once, matched payment excluded and difference warnings.</strong> Steps: upload an invoice with an amount and match a $10,000 income payment to a $7,875 invoice; click match a second time; check totals, GST and sales category; open transaction row, documents row, evidence card, transaction/document allocation modals and matching modal; allocate the $2,125 remainder to a second $2,125 invoice; test a $600 payment against a $1,000 invoice; test unmatched accepted income and an unmatched invoice; open at 390px. PASS if: invoice counts once as revenue; matched payment is excluded from revenue and GST; second click creates no duplicate link or revenue; overpayment ($2,125) and shortfall ($400) warnings appear in toast, rows, card and modals; full allocation clears warnings and keeps $10,000 invoice revenue; unmatched accepted income and unmatched invoice still count; matching modal explains invoice revenue/settlement and warnings; 390px has no overflow and zero console errors.</li>
     <li><strong>S-EXTRACTFORM-1 - extraction-first invoice upload and editable review form.</strong> Steps: open invoice-sent upload modal; choose a PDF file with mocked text extraction and AI; inspect prefilled review form; edit client/date/reference/regular amount/HST/total; save and verify evidence, meta, revenue and GST; test an empty PDF extraction failure to see blank manual form; save manual details; reopen Edit details from Documents and viewer; check 390px; open bank statement upload modal. PASS if: no metadata inputs appear before upload; PDF/AI extraction opens prefilled form with client, date, reference, regular amount, HST and total; editing auto-calculates total and saves all fields plus revenue/GST/meta; failed extraction opens blank Needs details form and manual save works; Edit details buttons reopen prefilled form; 390px has no overflow; bank statement modal still shows period fields; zero console errors.</li>
     <li><strong>S-DOCLIST-1 - finance-first document listing.</strong> Steps: seed invoices with customer, date, reference, regular amount, GST/PST, total and a partial payment; seed an invoice with missing customer and date; switch to bank statements; open at 390px. PASS if: invoice headers are Invoice date, Client / customer, Regular (before tax), Tax, Grand total, Status and Actions; date/customer/regular/tax/total are large (15.5-20px) and file name is 11.5px muted with no Size column; GST/PST breakdown and paid/open amounts show; missing party/date shows clear placeholders rather than the file name; bank statements show Statement/Status/Tx link/Actions without Size; 390px page has no horizontal overflow; zero console errors.</li>
+    <li><strong>S-TXFILTER-1 - transaction match filters and optimized ledger list.</strong> Steps: load controlled transactions for fully matched, semi-matched (unapplied payment and open linked document), unmatched accepted and unmatched pending rows; filter Matched, Semi-matched / split and Not matched; combine Match with Pending status; clear filters; sort by amount and date; search by amount and description; inspect row typography and Split / allocations placement; open at 390px. PASS if: match options and summary show accurate live counts for all three states; Matched shows only fully settled rows; Semi-matched shows only partial rows with the available-to-split/open balances, left accent and prominent Split / allocations buttons; Not matched shows unmatched rows with Find invoice/bill and Attach actions; combinations, Clear filters, sort and search work; main amount/description typography is larger than file name; 390px page has no horizontal overflow; zero console errors.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -2710,11 +2745,12 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>S-REV-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: $7,875 invoice counted once before and after matching $10,000 payment; revenue $7,875, GST revenue $7,875 and collected $375, sales category $7,875; second match click false with one link and unchanged revenue; match toast and UI rows/card/modals warned $2,125 payment over; $2,125 remainder allocated to second invoice gave $10,000 revenue and cleared warnings; $600 vs $1,000 invoice counted $1,000 and warned short $400; unmatched income and unmatched invoice still count; matching modal copy and 390px fit verified; zero console errors</td></tr>
     <tr><td>S-EXTRACTFORM-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: no metadata inputs before invoice upload; PDF text + AI produced prefilled review with Review Client Inc., 2026-04-12, INV-9001, 7500.00 regular, 375.00 HST, 7875.00 total; edited Corrected Client Ltd./2026-04-13/INV-9001-A, regular 8000 + HST 400 auto total 8400 and manual 8450 saved to evidence/meta/revenue/GST; empty PDF extraction opened blank Needs details manual form and saved bill 1000 + 50 HST = 1050; Edit details reopened prefilled form; 390px no overflow; bank statement modal unchanged; zero console errors</td></tr>
     <tr><td>S-DOCLIST-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: invoice headers Invoice date/Client customer/Regular (before tax)/Tax/Grand total/Status/Actions; computed fonts date 15.5px, customer 16px, amounts 15.5px, grand total 20px, filename 11.5px; no Size column; GST/PST tax breakdown, partial $6,200.00 open / $5,000.00 paid and Short warning; missing-party row showed Client / customer not captured rather than filename; bank headers Statement/Status/Tx link/Actions; 390px page scrollWidth 390 with no horizontal overflow; zero console errors</td></tr>
+    <tr><td>S-TXFILTER-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: 7 controlled rows counted 2 Matched / 2 Semi-matched / 3 Not matched; Match filter showed correct rows for every state with live option counts; semi-matched rows showed $1,200.00 available to split and $100.00 open on linked document with tx-row-partial accent and prominent Split / allocations buttons; matched rows showed only settled evidence; unmatched rows showed Find invoice/bill and Attach; pending + unmatched combined; Clear filters restored all; amount-desc/date-asc sort and amount/description search worked; fonts amount 15.5px, description 14.5px, date 13.5px, match detail 12.5px, filename 11.5px; 390px scrollWidth 390; zero console errors</td></tr>
     <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
   </table>
   <p><strong>Publish gate:</strong> publish only when every MUST scenario above
   PASSES and the unified-tax-round group has no open risks. This round is
-  tested locally and not pushed; R-05 to R-08 and R-10 to R-25 are accepted
+  tested locally and not pushed; R-05 to R-08 and R-10 to R-26 are accepted
   planning-quality, UI or guidance risks with explicit mitigations.</p>
   <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
   2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
@@ -2734,6 +2770,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
   2026-12-18 (invoice revenue once + payment difference warnings) - sales invoices now count once as revenue while matched bank income payments are settlement records excluded from revenue and GST; repeated match clicks cannot duplicate links or revenue, and payment-versus-invoice over/under differences show warnings in toasts, transaction/document rows, evidence card and allocation modals. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
   2026-12-18 (extraction-first invoice upload + review form) - invoice/receipt uploads choose the file first and AI extracts the client, date, reference, regular amount, GST/HST and total into an editable prefilled review form; saving corrections updates evidence, meta, revenue and GST, and extraction failure opens the same form blank for manual entry. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
   2026-12-18 (finance-first document listing) - documents tabs lead with invoice date, customer/vendor, regular pre-tax amount, tax breakdown, grand total and payment/revenue status while the file name stays small secondary and the Size column is removed; missing party/date shows clear placeholders and bank/T4/payroll tabs prioritize period metadata. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+
+  2026-12-18 (transaction ledger match filters + list optimization) - transactions can be filtered by Matched, Semi-matched / split and Not matched with live counts, sort, expanded search, Clear filters and result summary; semi-matched rows show split-ready amounts, amber accent and prominent Split / allocations, and the ledger keeps the simple eight-column table with clearer amount/description/match hierarchy. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
 </p>
 
 <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
@@ -3220,9 +3258,27 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       </div>
     </details>
   </div>
+  <div class="risk-item" data-risk-id="R-26" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-26</span>
+        <span class="risk-title">Transaction match filter state may misclassify edge-case links or hide rows unexpectedly</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-26 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-48 transaction match filters, transactionMatchInfo, matchesTransactionMatchFilter, transactionEvidenceCellHtml, renderTransactions</p>
+        <p><strong>What can go wrong:</strong> a transaction linked to a document with an unknown amount, zero-value link, rejected status or mixed open/applied balances may land in a different match bucket than expected, and filtered rows may hide records from selection.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the filter is read-only, match options show live counts, Clear filters restores everything, and no allocations or review statuses are changed by filtering.</p>
+        <p><strong>Mitigation:</strong> semi-matched requires a linked document plus an unapplied transaction balance over $0.02 or an open document balance over $0.02; unknown amounts fall back to matched/unmatched based on actual links; options display live counts; the result summary names visible matched/semi-matched/unmatched counts; selection summary notes the visible filtered count; Clear filters and combination with Status/Type/Category/Entity make every row reachable.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-18 - accepted for the unified round; verified live counts, all three filters, pending/unmatched combination, clear filters, sort, search, split accent/buttons and 390px fit in headless Edge.</p>
+      </div>
+    </details>
+  </div>
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and to
   push the unified-tax-round group together with the earlier groups: the
-  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22, R-23, R-24, R-25) are
+  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22, R-23, R-24, R-25, R-26) are
   planning-quality issues, not data-loss issues, and every one carries an
   explicit mitigation in the tool. R-01 and R-09 are solved by T-10 and
   T-22 respectively. The unified round has zero open risks.</p>
@@ -3243,7 +3299,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
 
   <div class="footer">
     Tax Preparation - single source of truth for all decisions about this
-    tool. Version 0.23, 2026-12-18.
+    tool. Version 0.24, 2026-12-18.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

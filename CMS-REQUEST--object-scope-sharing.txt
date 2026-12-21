@@ -1,0 +1,185 @@
+==============================================================================
+CMS FEATURE REQUEST - SHARED DATA FOR OBJECTS IN THE SAME FOLDER OR APPLICATION
+==============================================================================
+Target: CMS object system + html-tool SDK + application/folder admin UI.
+Scope: one generic platform capability. No tool-specific code and no helper
+object types. Any html-tool mounted on objects can use it.
+
+WHY THIS EXISTS (the problem)
+------------------------------
+Tools mounted on separate CMS objects often need the SAME small dataset:
+shared facts/memory, a shared photo list, shared settings or summaries. The
+current workaround creates extra helper applications/object types per tool,
+for example:
+  - ai-flyer-folder-memory-uniconbaseapps
+  - ai-flyer-media-uniconbaseapps
+  - ai-flyer-builder-uniconbaseapps  (or any similar per-tool type)
+That approach is wrong:
+  - it duplicates object types and applications for every tool;
+  - every field needs extra allowedObjectTypes entries;
+  - helper objects appear in object lists and need their own permissions,
+    lifecycle and cleanup;
+  - sharing is faked by storing duplicated records and querying them;
+  - a per-tool object type cannot correctly represent the CMS hierarchy
+    (folder scope vs application scope).
+
+Cancel those helper object types. Sharing between objects must be managed by
+the CMS itself as a generic, first-class capability.
+
+WHAT TO BUILD
+-------------
+1) Generic scope-shared JSON data on the html-tool SDK
+
+Expose one method on the html-tool SDK:
+
+  tool.requestSharedData(action, params, callback)
+
+Actions and params:
+
+  action = 'get'
+    params = {
+      scope: 'folder' | 'application',
+      namespace: '<consumer key>'        // e.g. 'ai-flyer-builder'
+    }
+    callback(null, {
+      data: <object|null>,               // null when this namespace has no data yet
+      version: <number>,                 // current optimistic-concurrency version
+      updatedAt: '<iso datetime>',
+      updatedBy: { userId, userName }
+    })
+
+  action = 'update'
+    params = {
+      scope: 'folder' | 'application',
+      namespace: '<consumer key>',
+      baseVersion: <number>,             // the version returned by get
+      data: <object>                     // complete replacement JSON object
+    }
+    callback(null, {
+      ok: true,
+      data: <object>,
+      version: <number>,                 // incremented version
+      updatedAt: '<iso datetime>',
+      updatedBy: { userId, userName }
+    })
+
+Errors are returned through the first callback argument as a string (or an
+object with a code property). At minimum support these codes:
+  not_available      the capability is not deployed / disabled
+  invalid_scope      scope is not folder or application
+  invalid_namespace  namespace is missing or invalid
+  not_in_scope       the current object has no folder/application context
+  forbidden          the signed-in user may not write this scope
+  conflict           baseVersion is stale (the record changed elsewhere)
+  too_large          data exceeds the CMS scope-data size limit
+  not_found          optional: namespace has no data for clear/get
+
+2) Scope resolution - the CMS owns context, the tool does not pass ids
+
+The CMS resolves the current host object from the tool sandbox context:
+  current object -> folder -> application.
+
+  scope = 'folder'
+    Bucket key = applicationId + folderId + namespace.
+    Every object in the SAME folder reads and writes the same data.
+    Moving an object to another folder automatically points it at the target
+    folder's bucket; it does not carry the old folder's data with it.
+    The application root folder is a folder like any other.
+
+  scope = 'application'
+    Bucket key = applicationId + namespace.
+    Every object in the SAME application reads and writes the same data,
+    across all folders of that application.
+
+Different applications never share data. Different namespaces never share
+data even inside the same folder/application.
+
+  Example: AI Flyer Builder uses namespace 'ai-flyer-builder'. With
+  shareScope = folder, every flyer object in one folder shares one memory +
+  photo list; with shareScope = application, every flyer object in the whole
+  application shares one memory + photo list.
+
+3) Permissions and ownership
+
+  - Read: allowed when the signed-in user can view the current host object.
+  - Write: allowed when the user can edit the current host object, or is an
+    application/folder manager for that scope.
+  - Viewer / read-only users get data on get but forbidden on update.
+  - The CMS enforces authorization server-side; the iframe cannot reach data
+    outside the current object's folder/application scope.
+  - Shared data is owned by the scope, NOT by an object. It is deleted or
+    archived only by scope management (not by deleting one object).
+  - No new object type and no allowedObjectTypes entry are required for
+    scope-shared data. It is a platform store, not a user object type.
+
+4) Storage, versioning and limits
+
+  - Store JSON only (no binary files). Images stay in CMS storage; shared
+    data stores metadata/URLs.
+  - Recommended limit: 512 KB per bucket (namespace + scope). Return
+    'too_large' above the limit. Suggested structure inside each bucket:
+    one JSON document per namespace with { data, version, updatedAt,
+    updatedBy } plus the resolved applicationId/folderId for audit.
+  - Version is an integer or comparable token. update must succeed only when
+    baseVersion equals the stored version, atomically; otherwise return
+    'conflict' and leave the record unchanged.
+  - update replaces the namespace's data object (the consumer merges before
+    calling update; the CMS does not need tool-specific merge logic).
+  - The store must survive object edits and be tenant-scoped.
+
+5) CMS administration (manage by CMS)
+
+Add a generic admin view (no per-tool code):
+  - In application settings: list application-scope namespaces with size,
+    updatedAt, updatedBy and Clear.
+  - In folder settings: list folder-scope namespaces with the same fields
+    and Clear.
+  - Clearing deletes one namespace bucket only, with confirmation.
+  - Developer/diagnostic view may show the resolved application/folder ids
+    and the raw JSON for support.
+
+6) AI Flyer Builder contract (consumer reference)
+
+The AI Flyer Builder tool calls:
+  tool.requestSharedData('get', { scope, namespace: 'ai-flyer-builder' }, cb)
+  tool.requestSharedData('update', { scope, namespace: 'ai-flyer-builder',
+    baseVersion, data }, cb)
+where scope comes from its shareScope parameter: 'folder' (default),
+'application', or none (local-only mode, no call).
+Shared data shape used by the tool:
+  {
+    schema: 1,
+    memory: {
+      subject, summary,
+      facts: [{ label, value }],
+      houseStyle: { template, palette, accent },
+      flyers: [{ headline, format, template, palette, accent, font, bg,
+                 blocks, layout, freeDesign, at, source }],
+      updatedAt, updatedBy
+    },
+    media: [{ id, url, name, size, type, alt, at, by,
+              credit, creditUrl, license, creditRequired, sourceUrl, source }]
+  }
+The tool no longer reads or writes ai-flyer-folder-memory-uniconbaseapps,
+ai-flyer-media-uniconbaseapps or ai-flyer-builder-uniconbaseapps. When the
+SDK method is missing, the tool stays usable with DB.localMemory +
+DB.savedImages and tells the user the data is local to the record.
+
+ACCEPTANCE TESTS
+----------------
+1. Two objects in folder F under application A call get/update with
+   scope 'folder', namespace 'demo'. Object B immediately reads object A's
+   write. An object in folder F2 of the same application does not see it.
+2. scope 'application' with namespace 'demo': objects in F and F2 of
+   application A see the same data. An object in application B does not.
+3. Namespace isolation: 'demo-a' and 'demo-b' in the same folder are separate.
+4. update with a stale baseVersion returns 'conflict' and does not change data;
+   retrying with the fresh version succeeds and increments version.
+5. A viewer can get scope data but update returns 'forbidden'.
+6. Moving an object from F to F2 changes its folder-scope bucket to F2 while
+   its application-scope bucket stays the same.
+7. Data above the configured size limit returns 'too_large'.
+8. No helper object type or object record appears in the folder tree, and no
+   allowedObjectTypes entry is needed for scope sharing.
+9. Clearing a namespace in application/folder settings returns get data null;
+   other namespaces in the same scope are untouched.

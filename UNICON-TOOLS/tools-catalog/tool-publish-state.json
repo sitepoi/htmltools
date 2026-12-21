@@ -1,7 +1,7 @@
 {
   "meta": {
     "schema": "uniconhub-tool-publish-state",
-    "updatedAt": "2026-11-17",
+    "updatedAt": "2026-12-21",
     "note": "SSOT for what is published to the applicationStore html tool library, per tool and per subject. Maintained via tool-ideas-catalog.html (Export publish / Import publish) and updated during SHIP. Publish subjects: code, harness, screenshots, webpage, help, presentation, updates, social. Completeness = published subjects / 8."
   },
   "tools": {
@@ -286,6 +286,11 @@
       "subjects": {}
     },
     "PersonalProfile": {
+      "version": "",
+      "publishedAt": "",
+      "subjects": {}
+    },
+    "WebmailClient": {
       "version": "",
       "publishedAt": "",
       "subjects": {}

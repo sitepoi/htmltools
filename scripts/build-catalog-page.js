@@ -30,6 +30,7 @@ const TOOL_IDEA_MAP = {
   VibeCodingHTMLAppBuilder: { idea: 'Vibe Coding HTML App Builder', code: 'B-G-01-b' },
   WebpageBuilder: { idea: 'Webpage Builder Studio', code: 'B-G-01-b' },
   MeetingNotes: { idea: 'Meeting Notes & Action Recorder', code: 'B-G-06-e' },
+  WebmailClient: { idea: 'White-label Webmail Client', code: 'B-G-06-f' },
   InvoiceAndExpenseCollector: { idea: 'Invoice & Expense Collector', code: 'B-G-02-a' },
   RevenueBasedInvoiceBuilder: { idea: 'Revenue-Based Billing & Invoicing', code: 'B-G-02-a' },
   PaymentsManagement: { idea: 'Payments Management Console', code: 'B-G-02-c' },

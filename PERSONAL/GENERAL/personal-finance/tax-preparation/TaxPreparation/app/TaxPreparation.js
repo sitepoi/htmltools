@@ -7892,7 +7892,8 @@ function transactionEvidenceCellHtml(transaction, matchInfo, status, isIncome) {
 		'<div class="tx-match-primary"><span class="badge ' + badgeClass + '">' + badgeLabel + '</span>' +
 			(detailText ? '<span class="tx-match-detail">' + esc(detailText) + '</span>' : '') +
 		'</div>';
-	if (invoicePayment) html += '<div class="tx-match-note">Payment settlement - not extra revenue</div>';
+	if (invoicePayment) html += '<div class="tx-match-note">Invoice loaded · Payment settlement - not extra revenue</div>';
+	else if (matchInfo.isPartial) html += '<div class="tx-match-note">' + (isIncome ? 'Invoice loaded' : 'Bill loaded') + '</div>';
 	if (hasWarning) html += '<div class="tx-match-warnings">' + warningBadges + '</div>';
 	html += '<div class="tx-evidence-links">' + matchInfo.docSummaries.map(function (item) {
 		var openText = item.summary.amountKnown && item.summary.open > 0.02 ? ' · ' + money(item.summary.open) + ' open' : '';

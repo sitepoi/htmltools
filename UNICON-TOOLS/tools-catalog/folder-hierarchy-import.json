@@ -1,8 +1,8 @@
 {
   "meta": {
     "schema": "uniconhub-folder-taxonomy",
-    "version": "1.4.0",
-    "updatedAt": "2026-11-17",
+    "version": "1.5.0",
+    "updatedAt": "2026-12-21",
     "versionHistory": [
       {
         "version": "1.1.0",
@@ -33,6 +33,11 @@
         "version": "1.4.0",
         "exportedAt": "2026-11-17",
         "note": "Added File Management & Storage (B-G-12-g) under File & Media for the Asset Drive tool - a CMS asset browser that builds folders from file paths."
+      },
+      {
+        "version": "1.5.0",
+        "exportedAt": "2026-12-21",
+        "note": "Added Email Management (B-G-06-f) under Communications for the WebmailClient tool - a white-label webmail and OpenSRS email account management tool."
       }
     ],
     "importNote": "The CMS import consumes the folders array. The top-level meta and scalingRules keys are tooling metadata. Each folder carries extra code and slug fields - stable identifiers used by the idea catalog and page generators. Never rename or reuse a code."
@@ -422,6 +427,15 @@
                   "code": "B-G-06-e",
                   "slug": "meetings-minutes",
                   "order": 50,
+                  "categories": [
+                    "html-tool-library-item-uniconbaseapps"
+                  ]
+                },
+                {
+                  "name": "Email Management",
+                  "code": "B-G-06-f",
+                  "slug": "email-management",
+                  "order": 60,
                   "categories": [
                     "html-tool-library-item-uniconbaseapps"
                   ]

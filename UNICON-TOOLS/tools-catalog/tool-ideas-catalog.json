@@ -1,7 +1,7 @@
 {
   "schema": "uniconhub-tool-idea-catalog",
   "version": "1.0.0",
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-21",
   "disclaimer": "Directional planning estimates (order of magnitude), not market research. Validate user counts, TAM/SAM/SOM and licensing per idea before development.",
   "licensingTypes": [
     "freemium",
@@ -660,6 +660,17 @@
       "sam": "$520M",
       "som": "$1M",
       "licensing": "freemium"
+    },
+    {
+      "code": "B-G-06-f",
+      "folder": "B-G-06-f",
+      "name": "White-label Webmail Client",
+      "purpose": "White-label webmail and OpenSRS mailbox administration in one tool",
+      "users": "4M email resellers and hosting providers",
+      "tam": "$3.2B",
+      "sam": "$640M",
+      "som": "$1.2M",
+      "licensing": "white-label"
     },
     {
       "code": "B-G-07-a",
