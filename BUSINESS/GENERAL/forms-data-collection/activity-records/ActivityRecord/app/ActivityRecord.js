@@ -1,8 +1,8 @@
-/* js build 2026-11-30-3 */
+/* js build 2026-12-21-5 */
 /* ── Activity Record ────────────────────────────────────────────────
    One CMS record holds one activity of a company or non-profit:
-   basic details, schedule, location, people, budget, outcomes,
-   an image gallery and free-form details.
+   basic details, schedule, location, people, tasks, flyer and
+   preparation documents, outcomes, images, videos, links and notes.
    Value shape:
      { schemaVersion, activity{...}, meta{updatedAt} }
    Built for the UniconHub CMS html-tool system.
@@ -10,7 +10,7 @@
 (function () {
 	'use strict';
 
-	var TOOL_BUILD = '2026-11-30-3';
+	var TOOL_BUILD = '2026-12-21-5';
 	console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' ActivityRecord starting...');
 
 	/* ── SDK handle + fallback shim ──────────────────────────────── */
@@ -44,6 +44,9 @@
 
 	/* ── Constants ───────────────────────────────────────────────── */
 	var DEFAULT_TYPES = ['Program', 'Event', 'Workshop', 'Training', 'Campaign', 'Fundraiser', 'Volunteer activity', 'Community service', 'Outreach', 'Meeting', 'Other'];
+	var DEFAULT_DEPARTMENTS = ['Administration', 'Programs', 'Operations', 'Communications', 'Fundraising', 'Volunteers', 'Other'];
+	var DEPARTMENTS_NAMESPACE = 'departments';
+	var DEPARTMENTS_SCHEMA = 1;
 	var STATUS_META = {
 		'planned': { label: 'Planned', tone: 'info' },
 		'in-progress': { label: 'In progress', tone: 'warn' },
@@ -52,26 +55,109 @@
 		'cancelled': { label: 'Cancelled', tone: 'danger' }
 	};
 	var FORMAT_LABELS = { 'in-person': 'In person', 'online': 'Online', 'hybrid': 'Hybrid' };
+	var TASK_CATEGORIES = [
+		{ value: 'general', label: 'General' },
+		{ value: 'planning', label: 'Planning' },
+		{ value: 'flyer', label: 'Flyer design' },
+		{ value: 'documents', label: 'Documents' },
+		{ value: 'logistics', label: 'Logistics' },
+		{ value: 'promotion', label: 'Promotion' },
+		{ value: 'team', label: 'Team & volunteers' },
+		{ value: 'media', label: 'Media' },
+		{ value: 'outcomes', label: 'Outcomes' },
+		{ value: 'follow-up', label: 'Follow-up' }
+	];
+	var TASK_STATUSES = [
+		{ value: 'todo', label: 'To do' },
+		{ value: 'in-progress', label: 'In progress' },
+		{ value: 'waiting', label: 'Waiting' },
+		{ value: 'review', label: 'Review' },
+		{ value: 'done', label: 'Done' }
+	];
+	var TASK_PRIORITIES = [
+		{ value: 'low', label: 'Low' },
+		{ value: 'normal', label: 'Normal' },
+		{ value: 'high', label: 'High' }
+	];
+	var DOC_CATEGORIES = [
+		{ value: 'checklist', label: 'Checklist' },
+		{ value: 'run-sheet', label: 'Run sheet / program' },
+		{ value: 'permit', label: 'Permit / approval' },
+		{ value: 'volunteer', label: 'Volunteer brief' },
+		{ value: 'participant', label: 'Participant list' },
+		{ value: 'supplier', label: 'Venue / supplier' },
+		{ value: 'other', label: 'Other' }
+	];
+	var TASK_CATEGORY_VALUES = TASK_CATEGORIES.map(function (item) { return item.value; });
+	var TASK_STATUS_VALUES = TASK_STATUSES.map(function (item) { return item.value; });
+	var TASK_PRIORITY_VALUES = TASK_PRIORITIES.map(function (item) { return item.value; });
+	var DOC_CATEGORY_VALUES = DOC_CATEGORIES.map(function (item) { return item.value; });
+	var STARTER_TASKS = {
+		'planned': [
+			{ title: 'Define event goal and audience', category: 'planning', priority: 'high' },
+			{ title: 'Confirm date, time and venue', category: 'logistics', priority: 'high' },
+			{ title: 'Confirm flyer content and deadline', category: 'flyer' },
+			{ title: 'Create preparation documents checklist', category: 'documents' },
+			{ title: 'Plan promotion and registration', category: 'promotion' }
+		],
+		'in-progress': [
+			{ title: 'Finalize run sheet and program', category: 'documents', priority: 'high' },
+			{ title: 'Brief volunteers and staff', category: 'team' },
+			{ title: 'Publish event flyer', category: 'flyer' },
+			{ title: 'Confirm supplies and equipment', category: 'logistics' },
+			{ title: 'Track registrations and attendance list', category: 'promotion' }
+		],
+		'completed': [
+			{ title: 'Record attendance numbers', category: 'outcomes' },
+			{ title: 'Write outcomes and highlights', category: 'outcomes' },
+			{ title: 'Upload event photos and videos', category: 'media' },
+			{ title: 'Send thank-you and follow-up messages', category: 'follow-up' },
+			{ title: 'Archive event documents', category: 'documents' }
+		],
+		'postponed': [
+			{ title: 'Notify registered participants', category: 'promotion', priority: 'high' },
+			{ title: 'Confirm new date and venue', category: 'logistics', priority: 'high' },
+			{ title: 'Update event flyer with new date', category: 'flyer' },
+			{ title: 'Reschedule suppliers and speakers', category: 'planning' }
+		],
+		'cancelled': [
+			{ title: 'Notify registered participants', category: 'promotion', priority: 'high' },
+			{ title: 'Cancel venue and supplier bookings', category: 'logistics' },
+			{ title: 'Record cancellation notes', category: 'follow-up' },
+			{ title: 'Archive or remove event flyer', category: 'flyer' }
+		]
+	};
+	var STARTER_HINTS = {
+		'planned': 'Planning stage: define the event, confirm logistics and prepare the flyer and documents.',
+		'in-progress': 'Preparation and delivery stage: finalize documents, publish the flyer and coordinate the team.',
+		'completed': 'Wrap-up stage: record results, collect media and archive documents.',
+		'postponed': 'Paused stage: notify participants, reschedule and update the flyer.',
+		'cancelled': 'Closed stage: notify participants, cancel bookings and record notes.'
+	};
 	var SECTIONS = [
 		{ id: 'overview', label: 'Basic information', icon: 'info' },
 		{ id: 'schedule', label: 'Schedule', icon: 'calendar' },
 		{ id: 'location', label: 'Location', icon: 'pin' },
 		{ id: 'people', label: 'People & partners', icon: 'users' },
-		{ id: 'budget', label: 'Budget & funding', icon: 'wallet' },
+		{ id: 'tasks', label: 'Tasks', icon: 'check' },
+		{ id: 'prep', label: 'Flyer & documents', icon: 'file' },
 		{ id: 'outcomes', label: 'Outcomes', icon: 'chart' },
 		{ id: 'gallery', label: 'Images', icon: 'image' },
+		{ id: 'videos', label: 'Videos', icon: 'video' },
 		{ id: 'links', label: 'Links', icon: 'link' },
 		{ id: 'extra', label: 'Other details', icon: 'list' }
 	];
-	var CORE_SECTIONS = ['overview', 'schedule', 'location', 'people', 'budget', 'outcomes', 'gallery'];
+	var CORE_SECTIONS = ['overview', 'schedule', 'location', 'people', 'prep', 'outcomes', 'gallery'];
 	var ICONS = {
 		info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11.2v5.2M12 8.1h.01"/>',
 		calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.4"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
 		pin: '<path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/>',
 		users: '<circle cx="9" cy="8" r="3.3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M15.8 5.2a3.2 3.2 0 0 1 0 5.6M17.4 14.4A5.8 5.8 0 0 1 21 20"/>',
-		wallet: '<rect x="3" y="6" width="18" height="13" rx="2.4"/><path d="M3 10h18M16.5 15h1.5"/><path d="M6.5 6V4.5h11V6"/>',
+		check: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.6 2.6L16 9.4"/>',
+		file: '<path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4"/><path d="M9 12h6M9 15.5h5"/>',
 		chart: '<path d="M4 19.5V12M10 19.5V6.5M16 19.5v-8M21 19.5V3.5"/><path d="M2.5 19.5h20"/>',
 		image: '<rect x="3" y="4.5" width="18" height="15" rx="2.4"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>',
+		video: '<rect x="3" y="6" width="12.5" height="12" rx="2.4"/><path d="m15.5 10.5 5.5-3v9l-5.5-3Z"/>',
 		link: '<path d="M9.6 14.4a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5L10.6 7"/><path d="M14.4 9.6a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.6-1.6"/>',
 		list: '<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="19.5" cy="17" r="1.4"/>'
 	};
@@ -87,6 +173,23 @@
 	var confirmCallback = null;
 	var pendingImport = null;
 	var importPreviewTimer = null;
+	var videoQueue = [];
+	var uploadBatchCount = 0;
+	var uploadBatchAdded = 0;
+	var docQueue = [];
+	var docBatchCount = 0;
+	var docBatchAdded = 0;
+	var pendingTaskUploadId = '';
+	var mobileNavOpen = false;
+	var mobileNavReturnFocus = null;
+	var mobileNavPreviousOverflow = '';
+	var departments = [];
+	var departmentsScope = '';
+	var sharedDepartmentsApi = false;
+	var sharedDepartmentsReady = false;
+	var sharedDepartmentsVersion = null;
+	var departmentManagerBusy = false;
+	var departmentManagerDirty = false;
 
 	/* ── Helpers ─────────────────────────────────────────────────── */
 	function $(selector, scope) { return (scope || document).querySelector(selector); }
@@ -151,7 +254,7 @@
 		var url = trim(value);
 		if (!url) return '';
 		if (/^(https?:\/\/|mailto:|tel:)/i.test(url)) return url;
-		if (/^data:image\//i.test(url)) return url;
+		if (/^data:(image|video|application|text)\//i.test(url)) return url;
 		if (/^[a-z][a-z0-9+.-]*:/i.test(url)) return '';
 		if (/^[\w.-]+\.[a-z]{2,}([\/:?#]|$)/i.test(url)) return 'https://' + url;
 		return '';
@@ -160,14 +263,14 @@
 	/* ── Data model ──────────────────────────────────────────────── */
 	function blankActivity() {
 		return {
-			name: '', type: '', status: 'planned', summary: '', description: '', tags: [],
+			name: '', type: '', department: '', status: 'planned', summary: '', description: '', tags: [],
 			startDate: '', endDate: '', startTime: '', endTime: '', registrationDeadline: '', recurrence: '', programFlow: '', implementationPlan: '',
 			format: 'in-person', venue: '', address: '', city: '', region: '', country: '', onlineUrl: '', accessibility: '',
 			organizer: '', lead: '', contactEmail: '', contactPhone: '', audience: '', ageGroup: '', partners: [],
 			registeredCount: '', attendedCount: '', volunteerCount: '', staffCount: '',
-			currency: 'CAD', budget: '', spent: '', fundingSource: '', inKind: '', costNotes: '',
+			flyer: null, documents: [], tasks: [],
 			objectives: '', outcomesSummary: '', highlights: '', challenges: '', lessons: '', followUps: '',
-			images: [], links: [], details: [], notes: '',
+			images: [], videos: [], links: [], details: [], notes: '',
 			createdAt: '', updatedAt: ''
 		};
 	}
@@ -201,6 +304,97 @@
 		});
 	}
 
+	function normalizeVideos(list) {
+		if (!Array.isArray(list)) return [];
+		return list.filter(function (item) { return isObject(item) && trim(item.url); }).map(function (item) {
+			return {
+				id: item.id || uid('vid'),
+				url: String(item.url),
+				name: trim(item.name),
+				caption: trim(item.caption),
+				credit: trim(item.credit),
+				addedAt: item.addedAt || nowISO()
+			};
+		});
+	}
+
+	function normalizeStoredFile(item) {
+		if (!isObject(item) || !trim(item.url)) return null;
+		var name = trim(item.name) || fileNameFromUrl(item.url) || 'File';
+		return {
+			url: String(item.url),
+			name: name,
+			kind: trim(item.kind) || fileKind(name, '', item.url),
+			addedAt: item.addedAt || nowISO()
+		};
+	}
+
+	function normalizeFlyer(value) {
+		var base = normalizeStoredFile(value);
+		if (!base) return null;
+		return {
+			url: base.url,
+			name: base.name,
+			kind: base.kind,
+			note: trim(value.note),
+			addedAt: base.addedAt
+		};
+	}
+
+	function normalizeDocuments(list) {
+		if (!Array.isArray(list)) return [];
+		var created = [];
+		list.forEach(function (item) {
+			var base = normalizeStoredFile(item);
+			if (!base) return;
+			var category = trim(item.category);
+			if (DOC_CATEGORY_VALUES.indexOf(category) === -1) category = 'other';
+			created.push({
+				id: item.id || uid('doc'),
+				url: base.url,
+				name: base.name,
+				kind: base.kind,
+				category: category,
+				note: trim(item.note),
+				addedAt: base.addedAt
+			});
+		});
+		return created;
+	}
+
+	function normalizeDeliverable(value) {
+		return normalizeStoredFile(value);
+	}
+
+	function normalizeTasks(list) {
+		if (!Array.isArray(list)) return [];
+		var created = [];
+		list.forEach(function (item) {
+			if (!isObject(item) || (!trim(item.title) && !item.id)) return;
+			var category = trim(item.category);
+			if (TASK_CATEGORY_VALUES.indexOf(category) === -1) category = 'general';
+			var status = trim(item.status);
+			if (TASK_STATUS_VALUES.indexOf(status) === -1) status = 'todo';
+			var priority = trim(item.priority);
+			if (TASK_PRIORITY_VALUES.indexOf(priority) === -1) priority = 'normal';
+			created.push({
+				id: item.id || uid('tsk'),
+				title: trim(item.title),
+				category: category,
+				owner: trim(item.owner),
+				dueDate: trim(item.dueDate),
+				priority: priority,
+				status: status,
+				notes: String(item.notes || ''),
+				deliverable: normalizeDeliverable(item.deliverable),
+				requestedAt: item.requestedAt || '',
+				completedAt: item.completedAt || '',
+				createdAt: item.createdAt || nowISO()
+			});
+		});
+		return created;
+	}
+
 	function normalizeLinks(list) {
 		if (!Array.isArray(list)) return [];
 		return list.filter(function (item) { return isObject(item) && (trim(item.url) || trim(item.label)); }).map(function (item) {
@@ -224,6 +418,7 @@
 		}
 		output.name = trim(output.name);
 		output.type = trim(output.type);
+		output.department = trim(output.department);
 		output.summary = trim(output.summary);
 		output.description = String(output.description || '');
 		output.notes = String(output.notes || '');
@@ -231,20 +426,23 @@
 		if (!FORMAT_LABELS[output.format]) output.format = 'in-person';
 		output.tags = normalizeStringList(output.tags);
 		output.partners = normalizeStringList(output.partners);
+		output.flyer = normalizeFlyer(output.flyer);
+		output.documents = normalizeDocuments(output.documents);
+		output.tasks = normalizeTasks(output.tasks);
 		output.images = normalizeImages(output.images);
+		output.videos = normalizeVideos(output.videos);
 		output.links = normalizeLinks(output.links);
 		output.details = normalizeDetails(output.details);
-		['registeredCount', 'attendedCount', 'volunteerCount', 'staffCount', 'budget', 'spent'].forEach(function (key) {
+		['registeredCount', 'attendedCount', 'volunteerCount', 'staffCount'].forEach(function (key) {
 			if (output[key] !== '' && output[key] != null) output[key] = String(output[key]);
 		});
-		output.currency = trim(output.currency) || 'CAD';
 		return output;
 	}
 
 	function hydrate(value) {
 		var activity = null;
 		if (isObject(value) && isObject(value.activity)) activity = value.activity;
-		else if (isObject(value) && (value.name !== undefined || value.startDate !== undefined || value.images !== undefined)) activity = value;
+		else if (isObject(value) && (value.name !== undefined || value.startDate !== undefined || value.images !== undefined || value.tasks !== undefined || value.flyer !== undefined)) activity = value;
 		DB = {
 			schemaVersion: 1,
 			activity: normalizeActivity(activity),
@@ -271,7 +469,291 @@
 		list = list.map(function (item) { return trim(item); }).filter(Boolean);
 		return list.length ? list : DEFAULT_TYPES.slice();
 	}
-	function defaultCurrency() { return trim(tool.param('currency', 'CAD')) || 'CAD'; }
+
+	function readDepartmentsParam() {
+		var raw = '';
+		try { raw = tool.param('departments', ''); } catch (error) { raw = ''; }
+		if (Array.isArray(raw)) {
+			var arrayList = normalizeStringList(raw.map(function (item) {
+				return typeof item === 'string' ? item : (isObject(item) ? String(item.name || item.label || item.value || '') : String(item));
+			}));
+			return arrayList.length ? arrayList : DEFAULT_DEPARTMENTS.slice();
+		}
+		var text = trim(raw);
+		if (!text) return DEFAULT_DEPARTMENTS.slice();
+		if (text.charAt(0) === '[') {
+			try {
+				var parsed = JSON.parse(text);
+				if (Array.isArray(parsed)) {
+					var parsedList = normalizeStringList(parsed.map(function (item) {
+						return typeof item === 'string' ? item : (isObject(item) ? String(item.name || item.label || item.value || '') : String(item));
+					}));
+					if (parsedList.length) return parsedList;
+				}
+			} catch (error) { return DEFAULT_DEPARTMENTS.slice(); }
+		}
+		var list = normalizeStringList(text.split(/[\n;,]+/).map(function (item) { return trim(item); }));
+		return list.length ? list : DEFAULT_DEPARTMENTS.slice();
+	}
+
+	function departmentsScopeParam() {
+		var raw = '';
+		try { raw = trim(tool.param('departmentsScope', 'application')); } catch (error) { raw = ''; }
+		var value = raw.toLowerCase();
+		if (value === 'off' || value === 'none' || value === 'local') return '';
+		if (value === 'folder') return 'folder';
+		return 'application';
+	}
+
+	function sharedDepartmentsApiAvailable() {
+		try { return typeof tool.requestSharedData === 'function'; } catch (error) { return false; }
+	}
+
+	function requestSharedDepartments(action, params, callback) {
+		if (!sharedDepartmentsApiAvailable()) { callback('not_available', null); return; }
+		try {
+			tool.requestSharedData(action, params, function (error, result) {
+				if (error) {
+					callback(String(error && error.message ? error.message : error), result || null);
+					return;
+				}
+				callback(null, result || {});
+			});
+		} catch (error) {
+			callback((error && error.message) ? error.message : 'shared_data_failed', null);
+		}
+	}
+
+	function sharedDepartmentNames(raw) {
+		var value = raw;
+		if (typeof value === 'string') {
+			try { value = JSON.parse(value); } catch (error) { value = null; }
+		}
+		var list = null;
+		if (Array.isArray(value)) list = value;
+		else if (isObject(value)) list = value.departments || value.items || value.list || value.values || null;
+		if (!Array.isArray(list)) return [];
+		return normalizeStringList(list.map(function (item) {
+			return typeof item === 'string' ? item : (isObject(item) ? String(item.name || item.label || item.value || '') : String(item));
+		}));
+	}
+
+	function parseSharedDepartmentResult(result) {
+		var resultObject = isObject(result) ? result : {};
+		var hasData = Object.prototype.hasOwnProperty.call(resultObject, 'data');
+		var rawData = hasData ? resultObject.data : null;
+		return {
+			hasData: hasData,
+			names: sharedDepartmentNames(rawData),
+			version: resultObject.version !== undefined ? resultObject.version : resultObject._version
+		};
+	}
+
+	function sharedDepartmentErrorText(error) {
+		var code = String(error && error.message ? error.message : (error || ''));
+		var lower = code.toLowerCase();
+		if (/not_available|not configured|not supported/.test(lower)) return 'CMS shared data is not available on this field.';
+		if (/invalid_scope/.test(lower)) return 'The shared department scope is not valid.';
+		if (/not_in_scope|outside.*(folder|application)/.test(lower)) return 'This record is not inside a CMS folder or application, so shared data cannot be resolved.';
+		if (/forbidden|permission|denied|unauthor/.test(lower)) return 'You do not have permission to change the shared department list.';
+		if (/too_large|size|limit/.test(lower)) return 'The department list is larger than the CMS allows.';
+		return code || 'Shared department request failed.';
+	}
+
+	function renderDepartmentOptions() {
+		var select = $('#ar-f-department');
+		if (!select) return;
+		var current = trim(DB.activity.department);
+		var list = normalizeStringList((departments.length ? departments : readDepartmentsParam()).slice());
+		var selectedValue = current;
+		if (current) {
+			var match = list.filter(function (name) { return name.toLowerCase() === current.toLowerCase(); })[0];
+			if (!match) { list.push(current); match = current; }
+			selectedValue = match;
+		}
+		select.innerHTML = '<option value="">Select department…</option>' + list.map(function (name) {
+			return '<option value="' + esc(name) + '">' + esc(name) + '</option>';
+		}).join('');
+		select.value = selectedValue;
+		if (select.value !== selectedValue) select.value = '';
+	}
+
+	function getSharedDepartmentList(callback) {
+		if (!departmentsScope || !sharedDepartmentsApi) { callback('not_available', null); return; }
+		requestSharedDepartments('get', { scope: departmentsScope, namespace: DEPARTMENTS_NAMESPACE }, function (error, result) {
+			if (error) { callback(error, null); return; }
+			callback(null, parseSharedDepartmentResult(result));
+		});
+	}
+
+	function updateDepartmentUi() {
+		var manage = $('#ar-department-manage');
+		var hint = $('#ar-department-hint');
+		var canManage = !readOnly && !!departmentsScope && sharedDepartmentsApi && sharedDepartmentsReady;
+		if (manage) manage.hidden = !canManage;
+		if (hint) {
+			if (canManage) hint.textContent = 'Department that owns or runs this activity. Shared list for this ' + (departmentsScope === 'application' ? 'application' : 'folder') + '.';
+			else hint.textContent = 'Department that owns or runs this activity.';
+		}
+	}
+
+	function initDepartments() {
+		departmentsScope = departmentsScopeParam();
+		sharedDepartmentsApi = sharedDepartmentsApiAvailable();
+		sharedDepartmentsReady = false;
+		sharedDepartmentsVersion = null;
+		departments = readDepartmentsParam();
+		renderDepartmentOptions();
+		updateDepartmentUi();
+		if (!departmentsScope || !sharedDepartmentsApi) return;
+		getSharedDepartmentList(function (error, parsed) {
+			if (error || !parsed) return;
+			sharedDepartmentsReady = true;
+			if (parsed.version !== undefined) sharedDepartmentsVersion = parsed.version;
+			if (parsed.names.length) departments = parsed.names;
+			renderDepartmentOptions();
+			updateDepartmentUi();
+		});
+	}
+
+	function setDepartmentManagerStatus(message, isError) {
+		var status = $('#ar-dept-status');
+		if (!status) return;
+		status.textContent = message || '';
+		status.classList.toggle('is-error', !!isError);
+	}
+
+	function fillDepartmentManagerText() {
+		var text = $('#ar-dept-text');
+		if (!text) return;
+		var list = departments.length ? departments : readDepartmentsParam();
+		text.value = list.join('\n');
+		departmentManagerDirty = false;
+	}
+
+	function refreshDepartmentManagerFromShared() {
+		if (!departmentsScope || !sharedDepartmentsApi) return;
+		getSharedDepartmentList(function (error, parsed) {
+			var box = $('#ar-dept-modal');
+			if (!box || box.hidden) return;
+			var text = $('#ar-dept-text');
+			var save = $('#ar-dept-save');
+			if (error || !parsed) {
+				if (save) save.disabled = true;
+				setDepartmentManagerStatus(sharedDepartmentErrorText(error), true);
+				return;
+			}
+			sharedDepartmentsReady = true;
+			if (parsed.version !== undefined) sharedDepartmentsVersion = parsed.version;
+			if (parsed.names.length) {
+				departments = parsed.names;
+				if (text && !departmentManagerDirty) text.value = parsed.names.join('\n');
+				renderDepartmentOptions();
+				updateDepartmentUi();
+				setDepartmentManagerStatus('', false);
+			} else {
+				setDepartmentManagerStatus('No shared department list is saved yet. Saving creates it for this ' + (departmentsScope === 'application' ? 'application' : 'folder') + '.', false);
+			}
+		});
+	}
+
+	function openDepartmentManager() {
+		if (readOnly) {
+			notify('Read-only mode — the department list cannot be changed.', 'warning');
+			return;
+		}
+		if (!departmentsScope || !sharedDepartmentsApi) {
+			notify('Shared department data is not available on this field.', 'warning');
+			return;
+		}
+		var box = $('#ar-dept-modal');
+		if (!box) return;
+		if (mobileNavOpen) closeMobileNav(false);
+		departmentManagerBusy = false;
+		var save = $('#ar-dept-save');
+		if (save) save.disabled = false;
+		setDepartmentManagerStatus('', false);
+		var note = $('#ar-dept-scope-note');
+		if (note) {
+			note.textContent = departmentsScope === 'application'
+				? 'Shared with every folder and object in this application.'
+				: 'Shared with objects in this folder only.';
+		}
+		fillDepartmentManagerText();
+		box.hidden = false;
+		resize();
+		var text = $('#ar-dept-text');
+		if (text) window.setTimeout(function () { try { text.focus(); } catch (error) { } }, 60);
+		refreshDepartmentManagerFromShared();
+	}
+
+	function closeDepartmentManager() {
+		var box = $('#ar-dept-modal');
+		if (box) box.hidden = true;
+		departmentManagerBusy = false;
+		departmentManagerDirty = false;
+		setDepartmentManagerStatus('', false);
+		resize();
+	}
+
+	function parseDepartmentManagerText() {
+		var text = $('#ar-dept-text');
+		var raw = text ? text.value : '';
+		return normalizeStringList(raw.split(/[\n;,]+/).map(function (item) { return trim(item); }));
+	}
+
+	function saveDepartmentManager() {
+		if (readOnly || departmentManagerBusy) return;
+		if (!departmentsScope || !sharedDepartmentsApi) {
+			setDepartmentManagerStatus('Shared department data is not available on this field.', true);
+			return;
+		}
+		var names = parseDepartmentManagerText();
+		if (!names.length) {
+			setDepartmentManagerStatus('Add at least one department name.', true);
+			return;
+		}
+		departmentManagerBusy = true;
+		var save = $('#ar-dept-save');
+		if (save) save.disabled = true;
+		setDepartmentManagerStatus('Saving shared list…', false);
+		var payload = { scope: departmentsScope, namespace: DEPARTMENTS_NAMESPACE, data: { schema: DEPARTMENTS_SCHEMA, departments: names } };
+		if (sharedDepartmentsVersion !== undefined && sharedDepartmentsVersion !== null) payload.baseVersion = sharedDepartmentsVersion;
+		requestSharedDepartments('update', payload, function (error, result) {
+			departmentManagerBusy = false;
+			if (save) save.disabled = false;
+			if (error) {
+				if (/conflict|modified elsewhere|version/i.test(String(error))) {
+					getSharedDepartmentList(function (getError, parsed) {
+						if (!getError && parsed) {
+							sharedDepartmentsVersion = parsed.version !== undefined ? parsed.version : sharedDepartmentsVersion;
+							if (parsed.names.length) {
+								departments = parsed.names;
+								var text = $('#ar-dept-text');
+								if (text) text.value = parsed.names.join('\n');
+								departmentManagerDirty = false;
+								renderDepartmentOptions();
+								updateDepartmentUi();
+							}
+						}
+						setDepartmentManagerStatus('The shared list was changed elsewhere. Latest list loaded; review and save again.', true);
+					});
+					return;
+				}
+				setDepartmentManagerStatus(sharedDepartmentErrorText(error), true);
+				return;
+			}
+			var parsed = parseSharedDepartmentResult(result);
+			if (parsed.version !== undefined) sharedDepartmentsVersion = parsed.version;
+			departments = parsed.names.length ? parsed.names : names;
+			sharedDepartmentsReady = true;
+			renderDepartmentOptions();
+			updateDepartmentUi();
+			closeDepartmentManager();
+			notify('Department list saved for this ' + (departmentsScope === 'application' ? 'application' : 'folder') + '.', 'success');
+		});
+	}
+
 	function linkedNameField() { return trim(tool.param('activityNameField', '')); }
 
 	function syncLinkedName(fields) {
@@ -292,7 +774,8 @@
 		try {
 			tool.declareParams([
 				{ name: 'activityTypes', label: 'Activity type suggestions', type: 'text', default: DEFAULT_TYPES.join(', '), severity: 'optional', hint: 'Comma-separated list used for the Activity type suggestions.' },
-				{ name: 'currency', label: 'Default currency', type: 'text', default: 'CAD', severity: 'optional', hint: 'Currency code used when a new activity record starts.' },
+				{ name: 'departments', label: 'Department list (fallback)', type: 'text', default: DEFAULT_DEPARTMENTS.join(', '), severity: 'optional', hint: 'Fallback Department choices when no shared list exists. Accepts comma, semicolon or newline separated names, or a JSON array.' },
+				{ name: 'departmentsScope', label: 'Shared department list scope', type: 'text', default: 'application', severity: 'optional', hint: 'application = one department list shared by every folder and object of this application through CMS shared data; folder = shared with objects in this folder only; off = use the fallback Department list/defaults only. Needs no object type and no allowedObjectTypes entry.' },
 				{ name: 'activityNameField', label: 'Linked name field ID (optional)', type: 'text', default: '', severity: 'optional', hint: 'If set, the activity name is read from this sibling form field.' }
 			]);
 		} catch (error) { }
@@ -373,11 +856,17 @@
 		renderSectionStates();
 		renderCompletion();
 		renderHints();
+		renderFlyer();
+		renderDocuments();
+		renderTasks();
+		renderStarterTasks();
 		renderGallery();
 		renderHero();
+		renderVideos();
 		renderLinks();
 		renderDetails();
 		renderMetaLine();
+		renderDepartmentOptions();
 		applyFieldValues();
 		applyFormatVisibility();
 		applyReadonly();
@@ -397,9 +886,7 @@
 	}
 
 	function renderNav() {
-		var nav = $('#ar-nav');
-		if (!nav) return;
-		nav.innerHTML = SECTIONS.map(function (section) {
+		var html = SECTIONS.map(function (section) {
 			var done = sectionDone(section.id);
 			var hasContent = sectionHasContent(section.id);
 			var markClass = done ? ' done' : (hasContent ? ' has-content' : '');
@@ -409,6 +896,10 @@
 				'<span class="ar-nav-mark' + markClass + '"></span>' +
 				'</button>';
 		}).join('');
+		var nav = $('#ar-nav');
+		if (nav) nav.innerHTML = html;
+		var drawerNav = $('#ar-drawer-nav');
+		if (drawerNav) drawerNav.innerHTML = html;
 	}
 
 	function renderHeader() {
@@ -417,6 +908,8 @@
 		setText('#ar-name-display', name);
 		setText('#ar-chip-name', name);
 		var meta = [];
+		var department = trim(activity.department);
+		if (department) meta.push(department);
 		if (activity.startDate) {
 			var span = formatShortDate(activity.startDate);
 			if (activity.endDate && activity.endDate !== activity.startDate) span += ' – ' + formatShortDate(activity.endDate);
@@ -427,6 +920,9 @@
 		var formatLabel = FORMAT_LABELS[activity.format];
 		if (formatLabel) meta.push(formatLabel);
 		setText('#ar-chip-meta', meta.join(' · '));
+		var statusLabel = (STATUS_META[activity.status] || STATUS_META.planned).label;
+		setText('#ar-mobile-drawer-title', name);
+		setText('#ar-mobile-drawer-meta', [statusLabel].concat(meta).join(' · '));
 		renderStatus();
 		renderHero();
 	}
@@ -445,6 +941,8 @@
 		var meta = [];
 
 		setText('#ar-hero-title', name);
+		var heroDepartment = trim(activity.department);
+		if (heroDepartment) meta.push(heroDepartment);
 		if (activity.startDate) {
 			var span = formatShortDate(activity.startDate);
 			if (activity.endDate && activity.endDate !== activity.startDate) span += ' – ' + formatShortDate(activity.endDate);
@@ -509,9 +1007,11 @@
 			case 'schedule': return !!activity.startDate;
 			case 'location': return activity.format === 'online' ? !!trim(activity.onlineUrl) : !!(trim(activity.venue) || trim(activity.onlineUrl));
 			case 'people': return (!!trim(activity.organizer) || !!trim(activity.lead)) && !!trim(activity.audience);
-			case 'budget': return !!trim(activity.budget) || !!trim(activity.spent);
+			case 'tasks': return activity.tasks.length > 0 && activity.tasks.every(function (task) { return task.status === 'done'; });
+			case 'prep': return !!(activity.flyer && activity.flyer.url) && activity.documents.length > 0;
 			case 'outcomes': return !!trim(activity.outcomesSummary);
 			case 'gallery': return activity.images.length > 0;
+			case 'videos': return activity.videos.length > 0;
 			case 'links': return activity.links.length > 0;
 			case 'extra': return activity.details.length > 0 || !!trim(activity.notes);
 		}
@@ -525,9 +1025,11 @@
 			case 'schedule': return !!(activity.startDate || activity.endDate || activity.startTime || activity.endTime || activity.recurrence || trim(activity.programFlow) || trim(activity.implementationPlan));
 			case 'location': return !!(trim(activity.venue) || trim(activity.address) || trim(activity.city) || trim(activity.onlineUrl));
 			case 'people': return !!(trim(activity.organizer) || trim(activity.lead) || trim(activity.audience) || activity.partners.length || trim(activity.registeredCount) || trim(activity.attendedCount));
-			case 'budget': return !!(trim(activity.budget) || trim(activity.spent) || trim(activity.fundingSource));
+			case 'tasks': return activity.tasks.length > 0;
+			case 'prep': return !!(activity.flyer && activity.flyer.url) || activity.documents.length > 0;
 			case 'outcomes': return !!(trim(activity.objectives) || trim(activity.outcomesSummary) || trim(activity.highlights));
 			case 'gallery': return activity.images.length > 0;
+			case 'videos': return activity.videos.length > 0;
 			case 'links': return activity.links.length > 0;
 			case 'extra': return activity.details.length > 0 || !!trim(activity.notes);
 		}
@@ -544,10 +1046,11 @@
 				element.classList.toggle('optional', !done && optional);
 				element.setAttribute('title', done ? 'Section complete' : (optional ? 'Optional content added' : 'Not complete'));
 			}
-			var mark = root ? root.querySelector('.ar-nav-item[data-nav="' + section.id + '"] .ar-nav-mark') : null;
-			if (mark) {
-				mark.classList.toggle('done', done);
-				mark.classList.toggle('has-content', !done && sectionHasContent(section.id));
+			if (root) {
+				$$('.ar-nav-item[data-nav="' + section.id + '"] .ar-nav-mark', root).forEach(function (mark) {
+					mark.classList.toggle('done', done);
+					mark.classList.toggle('has-content', !done && sectionHasContent(section.id));
+				});
 			}
 		});
 	}
@@ -609,30 +1112,6 @@
 		var volunteers = parseCount(activity.volunteerCount);
 		if (volunteers) attendanceParts.push(formatNumber(volunteers) + ' volunteers');
 		setText('#ar-attendance-hint', attendanceParts.join(' · '));
-
-		var planned = parseCount(activity.budget);
-		var spent = parseCount(activity.spent);
-		var currency = trim(activity.currency);
-		var budgetParts = [];
-		if (planned != null || spent != null) {
-			if (planned != null && spent != null) {
-				var remaining = planned - spent;
-				budgetParts.push(formatNumber(spent) + ' of ' + formatNumber(planned) + ' ' + currency + ' spent');
-				budgetParts.push(remaining >= 0 ? formatNumber(remaining) + ' ' + currency + ' remaining' : formatNumber(Math.abs(remaining)) + ' ' + currency + ' over budget');
-			} else if (planned != null) {
-				budgetParts.push('Planned budget: ' + formatNumber(planned) + ' ' + currency);
-			} else {
-				budgetParts.push('Spent: ' + formatNumber(spent) + ' ' + currency);
-			}
-		}
-		setText('#ar-budget-hint', budgetParts.join(' · '));
-		setText('#ar-currency-label', currency || 'CAD');
-		var budgetFill = $('#ar-budget-fill');
-		if (budgetFill) {
-			var percent = (planned != null && planned > 0 && spent != null) ? Math.min(100, Math.round((spent / planned) * 100)) : 0;
-			budgetFill.style.width = percent + '%';
-			budgetFill.classList.toggle('over', planned != null && planned > 0 && spent != null && spent > planned);
-		}
 	}
 
 	function renderChips(listName) {
@@ -732,6 +1211,178 @@
 		closeCoverPicker();
 	}
 
+	function isDirectVideoUrl(url) {
+		var value = String(url || '');
+		return /^data:video\//i.test(value) || /\.(mp4|webm|ogg|ogv|mov|m4v)([?#]|$)/i.test(value);
+	}
+
+	function videoHostLabel(url) {
+		var match = /^https?:\/\/([^\/?#]+)/i.exec(String(url || ''));
+		return match ? match[1].replace(/^www\./i, '') : 'Video link';
+	}
+
+	function findVideo(id) {
+		return DB.activity.videos.filter(function (video) { return video.id === id; })[0] || null;
+	}
+
+	function renderVideos() {
+		var list = $('#ar-video-list');
+		var empty = $('#ar-video-empty');
+		if (!list) return;
+		var videos = DB.activity.videos || [];
+		list.innerHTML = videos.map(function (video) {
+			var direct = isDirectVideoUrl(video.url);
+			var label = video.caption || video.name || 'Activity video';
+			var media = direct
+				? '<video class="ar-video-player" controls preload="metadata" src="' + esc(video.url) + '"></video>'
+				: '<div class="ar-video-link">' +
+					'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5Z"/></svg>' +
+					'<span>' + esc(video.name || 'Video link') + '</span>' +
+					'<small>' + esc(videoHostLabel(video.url)) + '</small>' +
+					'</div>';
+			return '<figure class="ar-video-card" data-video-card="' + esc(video.id) + '">' +
+				'<div class="ar-video-media" aria-label="' + esc(label) + '">' + media + '</div>' +
+				'<div class="ar-video-body">' +
+				'<input class="ar-input ar-input-sm" type="text" data-video-id="' + esc(video.id) + '" data-video-field="caption" placeholder="Caption" value="' + esc(video.caption || '') + '">' +
+				'<input class="ar-input ar-input-sm" type="text" data-video-id="' + esc(video.id) + '" data-video-field="credit" placeholder="Video credit" value="' + esc(video.credit || '') + '">' +
+				'<div class="ar-video-actions">' +
+				'<button type="button" class="ar-btn ar-btn-ghost ar-btn-sm" data-video-open="' + esc(video.id) + '">Open</button>' +
+				'<button type="button" class="ar-mini ar-danger ar-write" data-video-remove="' + esc(video.id) + '">Remove</button>' +
+				'</div>' +
+				'</div>' +
+				'</figure>';
+		}).join('');
+		if (empty) empty.hidden = videos.length > 0;
+	}
+
+	function addVideo(url, name, silent) {
+		var source = normalizeUrl(url);
+		if (!source || !/^(https?:\/\/|data:video\/)/i.test(source)) {
+			notify('Use an http(s) video link or upload a video file.', 'warning');
+			return false;
+		}
+		DB.activity.videos.push({
+			id: uid('vid'),
+			url: source,
+			name: trim(name),
+			caption: '',
+			credit: '',
+			addedAt: nowISO()
+		});
+		persistNow();
+		renderVideos();
+		renderSectionStates();
+		renderCompletion();
+		if (!silent) notify('Video added', 'success');
+		resize();
+		return true;
+	}
+
+	function removeVideo(id) {
+		var video = findVideo(id);
+		if (!video) return;
+		askConfirm('Remove this video from the activity record?', 'Remove video', function () {
+			DB.activity.videos = DB.activity.videos.filter(function (item) { return item.id !== id; });
+			persistNow();
+			renderVideos();
+			renderSectionStates();
+			renderCompletion();
+			notify('Video removed', 'info');
+			resize();
+		});
+	}
+
+	function openVideo(id) {
+		var video = findVideo(id);
+		if (!video) return;
+		var url = normalizeUrl(video.url);
+		if (!url) { notify('This video link has no valid address.', 'warning'); return; }
+		if (typeof tool.openUrl === 'function') tool.openUrl(url);
+		else window.open(url, '_blank');
+	}
+
+	function addVideoFromUrl() {
+		if (readOnly) return;
+		var input = $('#ar-video-url');
+		if (!input) return;
+		var raw = trim(input.value);
+		if (!raw) { notify('Paste a video link first.', 'warning'); input.focus(); return; }
+		var ok = addVideo(raw, '');
+		if (ok) input.value = '';
+	}
+
+	function processVideoQueue() {
+		if (!videoQueue.length) { setSaveState('saved'); return; }
+		if (typeof tool.requestUploadBinary !== 'function') {
+			videoQueue = [];
+			notify('Direct video upload is not available on this field. Paste a video link instead.', 'warning');
+			return;
+		}
+		var file = videoQueue.shift();
+		var maxBytes = 4.5 * 1024 * 1024;
+		if (file.size && file.size > maxBytes) {
+			notify((file.name || 'This video') + ' is too large for direct upload (max 5 MB). Use the CMS upload or a video link.', 'warning');
+			processVideoQueue();
+			return;
+		}
+		setSaveState('saving');
+		var reader = new FileReader();
+		reader.onload = function () {
+			var dataUrl = String(reader.result || '');
+			if (!dataUrl) {
+				notify('Could not read ' + (file.name || 'the video') + '.', 'error');
+				processVideoQueue();
+				return;
+			}
+			tool.requestUploadBinary({ dataUrl: dataUrl, name: file.name || ('activity-' + Date.now() + '.mp4'), contentType: file.type || 'video/mp4' }, function (error, result) {
+				if (error) notify('Video upload failed: ' + error, 'error');
+				else if (result && result.url) addVideo(result.url, result.name || file.name || '', videoQueue.length > 0);
+				processVideoQueue();
+			});
+		};
+		reader.onerror = function () {
+			notify('Could not read ' + (file.name || 'the video') + '.', 'error');
+			processVideoQueue();
+		};
+		reader.readAsDataURL(file);
+	}
+
+	function queueLocalVideos(fileList) {
+		var files = Array.prototype.slice.call(fileList || []).filter(function (file) { return /^video\//.test(file.type || ''); });
+		if (!files.length) { notify('Choose a video file.', 'warning'); return; }
+		videoQueue = videoQueue.concat(files);
+		processVideoQueue();
+	}
+
+	function pickLocalVideos() {
+		if (readOnly) return;
+		if (typeof tool.requestUpload === 'function') {
+			tool.requestUpload('video/*', function (error, file) {
+				if (error) { notify('Video upload failed: ' + error, 'error'); return; }
+				if (file && file.url) addVideo(file.url, file.name || '');
+			});
+			return;
+		}
+		if (typeof tool.requestUploadBinary === 'function') {
+			var input = $('#ar-video-file');
+			if (input) input.click();
+			return;
+		}
+		notify('Video upload is not enabled on this field. Paste a video link instead.', 'warning');
+		var urlInput = $('#ar-video-url');
+		if (urlInput) urlInput.focus();
+	}
+
+	function takeVideo() {
+		if (readOnly) return;
+		if (typeof tool.requestUploadBinary !== 'function') {
+			notify('Direct video upload is not available on this field. Use a video link instead.', 'warning');
+			return;
+		}
+		var input = $('#ar-video-camera');
+		if (input) input.click();
+	}
+
 	function renderLinks() {
 		var container = $('#ar-links');
 		if (!container) return;
@@ -767,6 +1418,757 @@
 		}).join('');
 	}
 
+	/* ── Stored files, flyer, documents and tasks ────────────────── */
+	function fileKind(name, mime, url) {
+		var type = String(mime || '').toLowerCase();
+		var source = String(name || '') + ' ' + String(url || '');
+		if (type.indexOf('image/') === 0 || /^data:image\//i.test(String(url || '')) || /\.(jpe?g|png|gif|webp|svg|avif|bmp)([?#\s]|$)/i.test(source)) return 'image';
+		if (type === 'application/pdf' || /^data:application\/pdf/i.test(String(url || '')) || /\.pdf([?#\s]|$)/i.test(source)) return 'pdf';
+		if (type.indexOf('word') !== -1 || /\.(docx?|rtf|odt)([?#\s]|$)/i.test(source)) return 'word';
+		if (type.indexOf('excel') !== -1 || type.indexOf('spreadsheet') !== -1 || /\.(xlsx?|csv|ods)([?#\s]|$)/i.test(source)) return 'sheet';
+		if (type.indexOf('powerpoint') !== -1 || type.indexOf('presentation') !== -1 || /\.(pptx?|odp)([?#\s]|$)/i.test(source)) return 'slides';
+		return 'file';
+	}
+
+	function fileKindLabel(kind) {
+		if (kind === 'image') return 'Image';
+		if (kind === 'pdf') return 'PDF';
+		if (kind === 'word') return 'Word document';
+		if (kind === 'sheet') return 'Spreadsheet';
+		if (kind === 'slides') return 'Presentation';
+		return 'File';
+	}
+
+	function fileExtLabel(name, url) {
+		var source = String(name || '') || fileNameFromUrl(url);
+		var match = /\.([a-z0-9]+)(?:[?#]|$)/i.exec(source);
+		if (match) return match[1].toUpperCase().slice(0, 6);
+		var kind = fileKind(name, '', url);
+		if (kind === 'image') return 'IMG';
+		if (kind === 'pdf') return 'PDF';
+		if (kind === 'word') return 'DOC';
+		if (kind === 'sheet') return 'XLS';
+		if (kind === 'slides') return 'PPT';
+		return 'FILE';
+	}
+
+	function normalizeFileUrl(value) {
+		var url = normalizeUrl(value);
+		if (!url) return '';
+		if (/^https?:\/\//i.test(url) || /^data:(image|video|application|text)\//i.test(url)) return url;
+		return '';
+	}
+
+	function openRawLightbox(url, caption) {
+		var box = $('#ar-lightbox');
+		var img = $('#ar-lightbox-img');
+		if (!box || !img) {
+			if (typeof tool.openUrl === 'function') tool.openUrl(url);
+			else window.open(url, '_blank');
+			return;
+		}
+		img.src = url;
+		img.alt = caption || 'File preview';
+		setText('#ar-lightbox-caption', caption || '');
+		box.hidden = false;
+		resize();
+	}
+
+	function openStoredFile(url, name) {
+		var safe = normalizeFileUrl(url);
+		if (!safe) {
+			notify('This file has no valid address.', 'warning');
+			return;
+		}
+		if (fileKind(name || '', '', safe) === 'image') {
+			openRawLightbox(safe, name || 'File preview');
+			return;
+		}
+		if (typeof tool.openUrl === 'function') tool.openUrl(safe);
+		else window.open(safe, '_blank');
+	}
+
+	function optionsHtml(list, selected) {
+		return list.map(function (item) {
+			return '<option value="' + esc(item.value) + '"' + (item.value === selected ? ' selected' : '') + '>' + esc(item.label) + '</option>';
+		}).join('');
+	}
+
+	function labelFromList(list, value) {
+		var match = list.filter(function (item) { return item.value === value; })[0];
+		return match ? match.label : '';
+	}
+
+	function taskCategoryLabel(value) { return labelFromList(TASK_CATEGORIES, value) || 'General'; }
+
+	function inferDocCategory(name) {
+		var value = String(name || '').toLowerCase();
+		if (/run.?sheet|program|agenda|schedule/.test(value)) return 'run-sheet';
+		if (/permit|approv|licen[cs]e|insurance/.test(value)) return 'permit';
+		if (/volunteer|brief/.test(value)) return 'volunteer';
+		if (/checklist|check-list/.test(value)) return 'checklist';
+		if (/participant|attendee|roster|registration/.test(value)) return 'participant';
+		if (/venue|supplier|vendor|contract/.test(value)) return 'supplier';
+		return 'other';
+	}
+
+	function uploadLocalFile(file, callback) {
+		if (!file) { callback('No file selected.'); return; }
+		if (file.size && file.size > 4.5 * 1024 * 1024) {
+			callback((file.name || 'This file') + ' is too large for direct upload (max 5 MB). Use the CMS upload or a link instead.');
+			return;
+		}
+		if (typeof tool.requestUploadBinary !== 'function') {
+			callback('Direct file upload is not available on this field.');
+			return;
+		}
+		var reader = new FileReader();
+		reader.onload = function () {
+			var dataUrl = String(reader.result || '');
+			if (!dataUrl) {
+				callback('Could not read ' + (file.name || 'the file') + '.');
+				return;
+			}
+			tool.requestUploadBinary({
+				dataUrl: dataUrl,
+				name: file.name || ('file-' + Date.now()),
+				contentType: file.type || 'application/octet-stream'
+			}, function (error, result) {
+				if (error) { callback(error); return; }
+				if (!result || !result.url) { callback('Upload failed.'); return; }
+				callback(null, { url: result.url, name: result.name || file.name || 'File', type: result.type || file.type || '' });
+			});
+		};
+		reader.onerror = function () { callback('Could not read ' + (file.name || 'the file') + '.'); };
+		reader.readAsDataURL(file);
+	}
+
+	function shiftISODate(value, days) {
+		var date = parseISODate(value);
+		if (!date) return '';
+		date.setDate(date.getDate() + days);
+		return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+	}
+
+	function flyerDueDate() {
+		var deadline = trim(DB.activity.registrationDeadline);
+		if (deadline) return deadline;
+		return DB.activity.startDate ? shiftISODate(DB.activity.startDate, -14) : '';
+	}
+
+	/* Flyer ─────────────────────────────────────────────────────── */
+	function renderFlyer() {
+		var flyer = DB.activity.flyer;
+		var preview = $('#ar-flyer-preview');
+		var openButton = $('#ar-flyer-open');
+		var removeButton = $('#ar-flyer-remove');
+		var noteField = $('#ar-flyer-note-field');
+		var noteInput = $('#ar-flyer-note');
+		if (preview) {
+			if (flyer) {
+				if (flyer.kind === 'image') {
+					preview.innerHTML = '<button type="button" class="ar-flyer-thumb" data-flyer-open title="Open flyer"><img src="' + esc(flyer.url) + '" alt="' + esc(flyer.name || 'Event flyer') + '"></button>';
+					var flyerImg = preview.querySelector('img');
+					if (flyerImg) {
+						flyerImg.addEventListener('error', function () {
+							preview.innerHTML = '<div class="ar-file-card ar-file-card-lg"><span class="ar-file-badge">' + esc(fileExtLabel(flyer.name, flyer.url)) + '</span><span class="ar-file-name">' + esc(flyer.name || 'Event flyer') + '</span></div>';
+						});
+					}
+				} else {
+					preview.innerHTML = '<div class="ar-file-card ar-file-card-lg"><span class="ar-file-badge">' + esc(fileExtLabel(flyer.name, flyer.url)) + '</span><span class="ar-file-name">' + esc(flyer.name || 'Event flyer') + '</span></div>';
+				}
+			} else {
+				preview.innerHTML = '<div class="ar-flyer-placeholder">' +
+					'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.4"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>' +
+					'<strong>No flyer yet</strong><span>Image or PDF</span></div>';
+			}
+		}
+		setText('#ar-flyer-name', flyer ? (flyer.name || 'Event flyer') : 'No flyer uploaded yet');
+		var metaText = flyer
+			? [fileKindLabel(flyer.kind), flyer.addedAt ? 'Uploaded ' + formatShortDate(flyer.addedAt) : '', DB.activity.startDate ? 'Event ' + formatShortDate(DB.activity.startDate) : ''].filter(Boolean).join(' · ')
+			: 'Add an image or PDF flyer so the team can review and share it before the event.';
+		setText('#ar-flyer-meta', metaText);
+		if (openButton) openButton.hidden = !flyer;
+		if (removeButton) removeButton.hidden = !flyer;
+		if (noteField) noteField.hidden = !flyer;
+		if (noteInput) noteInput.value = flyer ? (flyer.note || '') : '';
+	}
+
+	function saveFlyerResult(result, fallbackType) {
+		var url = normalizeFileUrl(result && result.url);
+		if (!url) {
+			notify('The uploaded flyer link is not valid.', 'error');
+			return false;
+		}
+		var name = trim(result && result.name) || fileNameFromUrl(url) || 'Event flyer';
+		var existing = DB.activity.flyer;
+		DB.activity.flyer = {
+			url: url,
+			name: name,
+			kind: fileKind(name, (result && result.type) || fallbackType || '', url),
+			note: existing ? (existing.note || '') : '',
+			addedAt: nowISO()
+		};
+		persistNow();
+		renderFlyer();
+		renderSectionStates();
+		renderCompletion();
+		notify('Event flyer uploaded', 'success');
+		resize();
+		return true;
+	}
+
+	function queueLocalFlyer(fileList) {
+		if (readOnly) return;
+		var file = fileList && fileList[0];
+		if (!file) return;
+		var looksValid = /^image\//.test(file.type || '') || file.type === 'application/pdf' || /\.(pdf|jpe?g|png|gif|webp|svg)$/i.test(file.name || '');
+		if (!looksValid) {
+			notify('Choose an image or PDF flyer.', 'warning');
+			return;
+		}
+		setSaveState('saving');
+		uploadLocalFile(file, function (error, result) {
+			if (error) {
+				setSaveState('saved');
+				notify('Flyer upload failed: ' + error, 'error');
+				return;
+			}
+			saveFlyerResult(result, file.type || '');
+		});
+	}
+
+	function pickFlyer() {
+		if (readOnly) return;
+		if (typeof tool.requestUploadBinary === 'function') {
+			var input = $('#ar-flyer-file');
+			if (input) input.click();
+			return;
+		}
+		if (typeof tool.requestUpload === 'function') {
+			tool.requestUpload('image/*,application/pdf', function (error, file) {
+				if (error) { notify('Flyer upload failed: ' + error, 'error'); return; }
+				if (file && file.url) saveFlyerResult({ url: file.url, name: file.name || '', type: file.type || '' }, file.type || '');
+			});
+			return;
+		}
+		notify('Flyer upload is not enabled on this field.', 'warning');
+	}
+
+	function removeFlyer() {
+		if (readOnly) return;
+		if (!DB.activity.flyer) return;
+		askConfirm('Remove the event flyer from this record?', 'Remove flyer', function () {
+			DB.activity.flyer = null;
+			persistNow();
+			renderFlyer();
+			renderSectionStates();
+			renderCompletion();
+			notify('Flyer removed', 'info');
+			resize();
+		});
+	}
+
+	function openFlyer() {
+		var flyer = DB.activity.flyer;
+		if (!flyer || !flyer.url) {
+			notify('Upload a flyer first.', 'warning');
+			return;
+		}
+		openStoredFile(flyer.url, flyer.name || 'Event flyer');
+	}
+
+	/* Preparation documents ─────────────────────────────────────── */
+	function findDocument(id) { return DB.activity.documents.filter(function (doc) { return doc.id === id; })[0] || null; }
+
+	function renderDocuments() {
+		var list = $('#ar-doc-list');
+		var empty = $('#ar-doc-empty');
+		if (!list) return;
+		var docs = DB.activity.documents || [];
+		list.innerHTML = docs.map(function (doc) {
+			var icon = doc.kind === 'image'
+				? '<img src="' + esc(doc.url) + '" alt="">'
+				: '<span class="ar-file-badge">' + esc(fileExtLabel(doc.name, doc.url)) + '</span>';
+			return '<div class="ar-doc-row" data-doc-row="' + esc(doc.id) + '">' +
+				'<div class="ar-doc-icon" aria-hidden="true">' + icon + '</div>' +
+				'<div class="ar-doc-main">' +
+					'<div class="ar-doc-title-row"><strong class="ar-doc-name">' + esc(doc.name || 'Document') + '</strong><span class="ar-doc-kind">' + esc(fileKindLabel(doc.kind)) + '</span></div>' +
+					'<div class="ar-doc-fields">' +
+						'<select class="ar-input ar-input-sm ar-select" data-doc-id="' + esc(doc.id) + '" data-doc-field="category" aria-label="Document category">' + optionsHtml(DOC_CATEGORIES, doc.category) + '</select>' +
+						'<input class="ar-input ar-input-sm" type="text" data-doc-id="' + esc(doc.id) + '" data-doc-field="note" placeholder="Note (optional)" value="' + esc(doc.note || '') + '">' +
+					'</div>' +
+				'</div>' +
+				'<div class="ar-doc-actions">' +
+					'<button type="button" class="ar-btn ar-btn-ghost ar-btn-sm" data-doc-open="' + esc(doc.id) + '">Open</button>' +
+					'<button type="button" class="ar-mini ar-danger ar-write" data-doc-remove="' + esc(doc.id) + '">Remove</button>' +
+				'</div>' +
+			'</div>';
+		}).join('');
+		if (empty) empty.hidden = docs.length > 0;
+	}
+
+	function addDocumentResult(result, silent) {
+		var url = normalizeFileUrl(result && result.url);
+		if (!url) {
+			if (!silent) notify('The uploaded document link is not valid.', 'error');
+			return false;
+		}
+		var name = trim(result && result.name) || fileNameFromUrl(url) || 'Document';
+		DB.activity.documents.push({
+			id: uid('doc'),
+			url: url,
+			name: name,
+			kind: fileKind(name, (result && result.type) || '', url),
+			category: inferDocCategory(name),
+			note: '',
+			addedAt: nowISO()
+		});
+		persistNow();
+		renderDocuments();
+		renderSectionStates();
+		renderCompletion();
+		if (!silent) notify('Document added', 'success');
+		resize();
+		return true;
+	}
+
+	function processDocQueue() {
+		if (!docQueue.length) {
+			setSaveState('saved');
+			if (docBatchCount > 1 && docBatchAdded > 0) notify(docBatchAdded + ' documents added', 'success');
+			docBatchCount = 0;
+			docBatchAdded = 0;
+			return;
+		}
+		if (typeof tool.requestUploadBinary !== 'function') {
+			docQueue = [];
+			docBatchCount = 0;
+			docBatchAdded = 0;
+			notify('Direct document upload is not available on this field.', 'warning');
+			return;
+		}
+		var file = docQueue.shift();
+		var silent = docBatchCount > 1;
+		setSaveState('saving');
+		uploadLocalFile(file, function (error, result) {
+			if (error) notify((file.name || 'Document') + ': ' + error, 'error');
+			else if (addDocumentResult(result, silent)) docBatchAdded += 1;
+			processDocQueue();
+		});
+	}
+
+	function queueLocalDocuments(fileList) {
+		var files = Array.prototype.slice.call(fileList || []);
+		if (!files.length) {
+			notify('Choose one or more documents.', 'warning');
+			return;
+		}
+		if (!docQueue.length) {
+			docBatchCount = files.length;
+			docBatchAdded = 0;
+		} else {
+			docBatchCount += files.length;
+		}
+		docQueue = docQueue.concat(files);
+		processDocQueue();
+	}
+
+	function pickDocuments() {
+		if (readOnly) return;
+		if (typeof tool.requestUploadBinary === 'function') {
+			var input = $('#ar-doc-file');
+			if (input) input.click();
+			return;
+		}
+		if (typeof tool.requestUpload === 'function') {
+			tool.requestUpload('.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,image/*', function (error, file) {
+				if (error) { notify('Document upload failed: ' + error, 'error'); return; }
+				if (file && file.url) addDocumentResult({ url: file.url, name: file.name || '', type: file.type || '' }, false);
+			});
+			return;
+		}
+		notify('Document upload is not enabled on this field. Add a link in the Links section instead.', 'warning');
+	}
+
+	function removeDocument(id) {
+		if (readOnly) return;
+		var doc = findDocument(id);
+		if (!doc) return;
+		askConfirm('Remove "' + (doc.name || 'this document') + '" from the record?', 'Remove document', function () {
+			DB.activity.documents = DB.activity.documents.filter(function (item) { return item.id !== id; });
+			persistNow();
+			renderDocuments();
+			renderSectionStates();
+			renderCompletion();
+			notify('Document removed', 'info');
+			resize();
+		});
+	}
+
+	function openDocument(id) {
+		var doc = findDocument(id);
+		if (!doc) return;
+		openStoredFile(doc.url, doc.name || 'Document');
+	}
+
+	/* Tasks ─────────────────────────────────────────────────────── */
+	function findTask(id) { return DB.activity.tasks.filter(function (task) { return task.id === id; })[0] || null; }
+
+	function renderTaskSummary() {
+		var container = $('#ar-task-stats');
+		if (!container) return;
+		var tasks = DB.activity.tasks || [];
+		var done = tasks.filter(function (task) { return task.status === 'done'; }).length;
+		var open = tasks.length - done;
+		var today = new Date();
+		today.setHours(0, 0, 0, 0);
+		var overdue = tasks.filter(function (task) {
+			if (task.status === 'done' || !task.dueDate) return false;
+			var due = parseISODate(task.dueDate);
+			return due && due.getTime() < today.getTime();
+		}).length;
+		var chips = [];
+		if (!tasks.length) {
+			chips.push('<span class="ar-task-stat">No tasks yet</span>');
+		} else {
+			chips.push('<span class="ar-task-stat"><strong>' + open + '</strong> open</span>');
+			chips.push('<span class="ar-task-stat"><strong>' + done + '</strong> done</span>');
+			if (overdue) chips.push('<span class="ar-task-stat is-overdue"><strong>' + overdue + '</strong> overdue</span>');
+		}
+		container.innerHTML = chips.join('');
+	}
+
+	function renderTaskCard(task) {
+		var deliverable = task.deliverable;
+		var flyerIsThis = !!(deliverable && DB.activity.flyer && DB.activity.flyer.url === deliverable.url);
+		var fileMarkup;
+		if (deliverable) {
+			var thumb = deliverable.kind === 'image'
+				? '<img class="ar-task-file-thumb" src="' + esc(deliverable.url) + '" alt="">'
+				: '<span class="ar-file-badge">' + esc(fileExtLabel(deliverable.name, deliverable.url)) + '</span>';
+			fileMarkup = '<div class="ar-task-file">' +
+				'<div class="ar-task-file-info">' + thumb +
+					'<div><strong>' + esc(deliverable.name || 'Attached file') + '</strong><span class="ar-hint">' + esc(fileKindLabel(deliverable.kind)) + (flyerIsThis ? ' · Used as event flyer' : '') + '</span></div>' +
+				'</div>' +
+				'<div class="ar-task-file-actions">' +
+					'<button type="button" class="ar-btn ar-btn-ghost ar-btn-sm" data-task-file-open="' + esc(task.id) + '">Open</button>' +
+					(flyerIsThis ? '' : '<button type="button" class="ar-btn ar-btn-ghost ar-btn-sm ar-write" data-task-use-flyer="' + esc(task.id) + '">Use as flyer</button>') +
+					'<button type="button" class="ar-btn ar-btn-ghost ar-btn-sm ar-write" data-task-upload="' + esc(task.id) + '">Replace file</button>' +
+					'<button type="button" class="ar-mini ar-danger ar-write" data-task-file-remove="' + esc(task.id) + '">Remove file</button>' +
+				'</div>' +
+			'</div>';
+		} else {
+			fileMarkup = '<div class="ar-task-file ar-task-file-empty">' +
+				'<span class="ar-hint">No file attached yet.</span>' +
+				'<button type="button" class="ar-btn ar-btn-ghost ar-btn-sm ar-write" data-task-upload="' + esc(task.id) + '">' + (task.category === 'flyer' ? 'Upload flyer file' : 'Attach file') + '</button>' +
+			'</div>';
+		}
+		return '<article class="ar-task-card' + (task.status === 'done' ? ' is-done' : '') + '" data-task-card="' + esc(task.id) + '" data-status="' + esc(task.status) + '">' +
+			'<div class="ar-task-top">' +
+				'<select class="ar-input ar-input-sm ar-select ar-task-status" data-task-id="' + esc(task.id) + '" data-task-field="status" aria-label="Task status">' + optionsHtml(TASK_STATUSES, task.status) + '</select>' +
+				'<input class="ar-input ar-task-title" type="text" data-task-id="' + esc(task.id) + '" data-task-field="title" value="' + esc(task.title || '') + '" placeholder="Task title">' +
+				'<button type="button" class="ar-mini ar-danger ar-write" data-task-remove="' + esc(task.id) + '">Remove</button>' +
+			'</div>' +
+			'<div class="ar-task-meta">' +
+				'<label class="ar-field"><span class="ar-label">Category</span><select class="ar-input ar-input-sm ar-select" data-task-id="' + esc(task.id) + '" data-task-field="category">' + optionsHtml(TASK_CATEGORIES, task.category) + '</select></label>' +
+				'<label class="ar-field"><span class="ar-label">Owner / assignee</span><input class="ar-input ar-input-sm" type="text" data-task-id="' + esc(task.id) + '" data-task-field="owner" value="' + esc(task.owner || '') + '" placeholder="e.g. Designer name"></label>' +
+				'<label class="ar-field"><span class="ar-label">Due date</span><input class="ar-input ar-input-sm" type="date" data-task-id="' + esc(task.id) + '" data-task-field="dueDate" value="' + esc(task.dueDate || '') + '"></label>' +
+				'<label class="ar-field"><span class="ar-label">Priority</span><select class="ar-input ar-input-sm ar-select" data-task-id="' + esc(task.id) + '" data-task-field="priority">' + optionsHtml(TASK_PRIORITIES, task.priority) + '</select></label>' +
+			'</div>' +
+			'<label class="ar-field ar-field-block"><span class="ar-label">Brief / notes</span><textarea class="ar-input ar-textarea" rows="2" data-task-id="' + esc(task.id) + '" data-task-field="notes" placeholder="Requirements, handoff notes or links">' + esc(task.notes || '') + '</textarea></label>' +
+			fileMarkup +
+			(task.requestedAt && task.category === 'flyer' ? '<div class="ar-task-foot"><span class="ar-hint">Flyer design requested ' + esc(formatShortDate(task.requestedAt)) + '</span></div>' : '') +
+		'</article>';
+	}
+
+	function renderTasks() {
+		var list = $('#ar-task-list');
+		var empty = $('#ar-task-empty');
+		if (!list) return;
+		var tasks = DB.activity.tasks || [];
+		list.innerHTML = tasks.map(renderTaskCard).join('');
+		if (empty) empty.hidden = tasks.length > 0;
+		renderTaskSummary();
+	}
+
+	function renderStarterTasks() {
+		var status = DB.activity.status;
+		var meta = STATUS_META[status] || STATUS_META.planned;
+		var starter = STARTER_TASKS[status] || [];
+		setText('#ar-task-starter-title', 'Starter tasks for ' + meta.label);
+		setText('#ar-task-stage-chip', meta.label);
+		setText('#ar-task-starter-hint', STARTER_HINTS[status] || '');
+		var existing = {};
+		(DB.activity.tasks || []).forEach(function (task) { existing[trim(task.title).toLowerCase()] = true; });
+		var missing = starter.filter(function (item) { return !existing[item.title.toLowerCase()]; });
+		var list = $('#ar-task-starter-list');
+		if (list) {
+			list.innerHTML = starter.map(function (item) {
+				var added = !!existing[item.title.toLowerCase()];
+				return '<div class="ar-starter-item' + (added ? ' is-added' : '') + '">' +
+					'<span class="ar-starter-tick" aria-hidden="true">' + (added ? '✓' : '') + '</span>' +
+					'<span class="ar-starter-title">' + esc(item.title) + '</span>' +
+					'<span class="ar-starter-cat">' + esc(taskCategoryLabel(item.category)) + '</span>' +
+				'</div>';
+			}).join('');
+		}
+		var button = $('#ar-task-starter-btn');
+		if (button) {
+			button.disabled = missing.length === 0;
+			button.textContent = missing.length ? ('Add ' + missing.length + ' starter task' + (missing.length === 1 ? '' : 's')) : 'Starter tasks added';
+		}
+		var count = $('#ar-task-starter-count');
+		if (count) {
+			count.textContent = !starter.length
+				? 'No starter tasks are defined for this status.'
+				: (missing.length ? missing.length + ' of ' + starter.length + ' suggested tasks are not on the list yet.' : 'All suggested tasks for this stage are on the list.');
+		}
+	}
+
+	function addStarterTasks() {
+		if (readOnly) return;
+		var starter = STARTER_TASKS[DB.activity.status] || [];
+		var existing = {};
+		(DB.activity.tasks || []).forEach(function (task) { existing[trim(task.title).toLowerCase()] = true; });
+		var added = 0;
+		starter.forEach(function (item) {
+			var key = item.title.toLowerCase();
+			if (existing[key]) return;
+			existing[key] = true;
+			DB.activity.tasks.push({
+				id: uid('tsk'),
+				title: item.title,
+				category: item.category || 'general',
+				owner: '',
+				dueDate: '',
+				priority: item.priority || 'normal',
+				status: 'todo',
+				notes: item.notes || '',
+				deliverable: null,
+				requestedAt: '',
+				completedAt: '',
+				createdAt: nowISO()
+			});
+			added += 1;
+		});
+		if (!added) { notify('Starter tasks are already on the list.', 'info'); return; }
+		persistNow();
+		renderTasks();
+		renderStarterTasks();
+		renderSectionStates();
+		renderCompletion();
+		notify(added + ' starter task' + (added === 1 ? '' : 's') + ' added', 'success');
+		resize();
+	}
+
+	function requestFlyerTask() {
+		if (readOnly) return;
+		var existing = (DB.activity.tasks || []).filter(function (task) {
+			return task.category === 'flyer' && task.status !== 'done' && trim(task.title).toLowerCase() === 'event flyer design';
+		})[0];
+		if (existing) {
+			switchSection('tasks');
+			notify('A flyer design task is already open.', 'info');
+			var existingCard = root ? root.querySelector('[data-task-card="' + existing.id + '"]') : null;
+			if (existingCard && existingCard.scrollIntoView) {
+				try { existingCard.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (error) { }
+			}
+			return;
+		}
+		var task = {
+			id: uid('tsk'),
+			title: 'Event flyer design',
+			category: 'flyer',
+			owner: '',
+			dueDate: flyerDueDate(),
+			priority: 'high',
+			status: 'waiting',
+			notes: 'Design the event flyer with the event title, date, time, venue, audience and registration details. Upload the finished file here so it can be used as the event flyer.',
+			deliverable: null,
+			requestedAt: nowISO(),
+			completedAt: '',
+			createdAt: nowISO()
+		};
+		DB.activity.tasks.push(task);
+		persistNow();
+		renderTasks();
+		renderStarterTasks();
+		renderSectionStates();
+		renderCompletion();
+		switchSection('tasks');
+		notify('Flyer design requested — assign it to a designer and attach the finished file.', 'success');
+		resize();
+		window.setTimeout(function () {
+			var card = root ? root.querySelector('[data-task-card="' + task.id + '"]') : null;
+			if (!card) return;
+			if (card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (error) { } }
+			var ownerInput = card.querySelector('[data-task-field="owner"]');
+			if (ownerInput) { try { ownerInput.focus(); } catch (error) { } }
+		}, 60);
+	}
+
+	function addTaskFromForm() {
+		if (readOnly) return;
+		var titleInput = $('#ar-new-task-title');
+		var categoryInput = $('#ar-new-task-category');
+		var ownerInput = $('#ar-new-task-owner');
+		var dueInput = $('#ar-new-task-due');
+		var title = trim(titleInput ? titleInput.value : '');
+		if (!title) {
+			notify('Add a task title first.', 'warning');
+			if (titleInput) titleInput.focus();
+			return;
+		}
+		var category = categoryInput ? categoryInput.value : 'general';
+		if (TASK_CATEGORY_VALUES.indexOf(category) === -1) category = 'general';
+		DB.activity.tasks.push({
+			id: uid('tsk'),
+			title: title,
+			category: category,
+			owner: trim(ownerInput ? ownerInput.value : ''),
+			dueDate: dueInput ? dueInput.value : '',
+			priority: 'normal',
+			status: 'todo',
+			notes: '',
+			deliverable: null,
+			requestedAt: '',
+			completedAt: '',
+			createdAt: nowISO()
+		});
+		if (titleInput) titleInput.value = '';
+		if (ownerInput) ownerInput.value = '';
+		if (dueInput) dueInput.value = '';
+		persistNow();
+		renderTasks();
+		renderStarterTasks();
+		renderSectionStates();
+		renderCompletion();
+		notify('Task added', 'success');
+		resize();
+	}
+
+	function removeTask(id) {
+		if (readOnly) return;
+		var task = findTask(id);
+		if (!task) return;
+		askConfirm('Remove the task "' + (task.title || 'Task') + '"? The event flyer and preparation documents stay in their section.', 'Remove task', function () {
+			DB.activity.tasks = DB.activity.tasks.filter(function (item) { return item.id !== id; });
+			persistNow();
+			renderTasks();
+			renderStarterTasks();
+			renderSectionStates();
+			renderCompletion();
+			notify('Task removed', 'info');
+			resize();
+		});
+	}
+
+	function chooseTaskFile(taskId) {
+		if (readOnly) return;
+		if (!findTask(taskId)) return;
+		if (typeof tool.requestUploadBinary === 'function') {
+			pendingTaskUploadId = taskId;
+			var input = $('#ar-task-file');
+			if (input) { input.click(); return; }
+			pendingTaskUploadId = '';
+		}
+		if (typeof tool.requestUpload === 'function') {
+			tool.requestUpload('image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv', function (error, file) {
+				if (error) { notify('File upload failed: ' + error, 'error'); return; }
+				if (file && file.url) applyTaskFileResult(taskId, { url: file.url, name: file.name || '', type: file.type || '' }, file.type || '');
+			});
+			return;
+		}
+		notify('File upload is not enabled on this field.', 'warning');
+	}
+
+	function queueTaskFile(fileList) {
+		var file = fileList && fileList[0];
+		var taskId = pendingTaskUploadId;
+		pendingTaskUploadId = '';
+		if (!file || !taskId) return;
+		if (!findTask(taskId)) return;
+		setSaveState('saving');
+		uploadLocalFile(file, function (error, result) {
+			if (error) {
+				setSaveState('saved');
+				notify('File upload failed: ' + error, 'error');
+				return;
+			}
+			applyTaskFileResult(taskId, result, file.type || '');
+		});
+	}
+
+	function applyTaskFileResult(taskId, result, fallbackType) {
+		var task = findTask(taskId);
+		if (!task) return;
+		var url = normalizeFileUrl(result && result.url);
+		if (!url) {
+			notify('The uploaded file link is not valid.', 'error');
+			return;
+		}
+		var name = trim(result && result.name) || fileNameFromUrl(url) || 'File';
+		var kind = fileKind(name, (result && result.type) || fallbackType || '', url);
+		task.deliverable = { url: url, name: name, kind: kind, addedAt: nowISO() };
+		if (task.status === 'todo' || task.status === 'waiting') task.status = 'review';
+		var linkedAsFlyer = false;
+		if (task.category === 'flyer' && !(DB.activity.flyer && DB.activity.flyer.url)) {
+			DB.activity.flyer = { url: url, name: name, kind: kind, note: '', addedAt: nowISO() };
+			linkedAsFlyer = true;
+		}
+		persistNow();
+		renderTasks();
+		renderStarterTasks();
+		renderFlyer();
+		renderSectionStates();
+		renderCompletion();
+		notify(linkedAsFlyer ? 'Design file uploaded and set as the event flyer.' : 'File attached to task.', 'success');
+		resize();
+	}
+
+	function openTaskFile(taskId) {
+		var task = findTask(taskId);
+		if (!task || !task.deliverable) return;
+		openStoredFile(task.deliverable.url, task.deliverable.name || 'Task file');
+	}
+
+	function useTaskFileAsFlyer(taskId) {
+		if (readOnly) return;
+		var task = findTask(taskId);
+		if (!task || !task.deliverable) return;
+		DB.activity.flyer = {
+			url: task.deliverable.url,
+			name: task.deliverable.name,
+			kind: task.deliverable.kind,
+			note: DB.activity.flyer ? (DB.activity.flyer.note || '') : '',
+			addedAt: nowISO()
+		};
+		persistNow();
+		renderFlyer();
+		renderTasks();
+		renderSectionStates();
+		renderCompletion();
+		notify('Event flyer updated from task file', 'success');
+		resize();
+	}
+
+	function removeTaskFile(taskId) {
+		if (readOnly) return;
+		var task = findTask(taskId);
+		if (!task || !task.deliverable) return;
+		askConfirm('Remove the file attached to this task? The event flyer stays in the Preparation section.', 'Remove file', function () {
+			task.deliverable = null;
+			persistNow();
+			renderTasks();
+			renderStarterTasks();
+			renderSectionStates();
+			renderCompletion();
+			notify('Task file removed', 'info');
+			resize();
+		});
+	}
+
 	/* ── Lookups ─────────────────────────────────────────────────── */
 	function findImage(id) { return DB.activity.images.filter(function (image) { return image.id === id; })[0] || null; }
 	function findLink(id) { return DB.activity.links.filter(function (link) { return link.id === id; })[0] || null; }
@@ -776,13 +2178,13 @@
 	function updateField(field, value) {
 		if (readOnly) return;
 		DB.activity[field] = value;
-		if (field === 'name') renderHeader();
-		if (field === 'status') renderStatus();
+		if (field === 'name' || field === 'department') renderHeader();
+		if (field === 'status') { renderStatus(); renderStarterTasks(); }
 		if (field === 'format') applyFormatVisibility();
 		if (field === 'startDate' || field === 'endDate' || field === 'venue' || field === 'city' || field === 'format') renderHero();
+		if (field === 'startDate' || field === 'endDate') renderFlyer();
 		if (field === 'startDate' || field === 'endDate' || field === 'startTime' || field === 'endTime' ||
-			field === 'registeredCount' || field === 'attendedCount' || field === 'volunteerCount' ||
-			field === 'budget' || field === 'spent' || field === 'currency' || field === 'recurrence') {
+			field === 'registeredCount' || field === 'attendedCount' || field === 'volunteerCount' || field === 'recurrence') {
 			renderHints();
 		}
 		renderCompletion();
@@ -816,11 +2218,11 @@
 		persistNow();
 	}
 
-	function addImage(url, name) {
+	function addImage(url, name, silent) {
 		var source = normalizeUrl(url);
 		if (!source || !/^(https?:\/\/|data:image\/)/i.test(source)) {
 			notify('Use an http(s) image URL or upload an image file.', 'warning');
-			return;
+			return false;
 		}
 		DB.activity.images.push({
 			id: uid('img'),
@@ -835,8 +2237,9 @@
 		renderHero();
 		renderSectionStates();
 		renderCompletion();
-		notify('Image added', 'success');
+		if (!silent) notify('Image added', 'success');
 		resize();
+		return true;
 	}
 
 	function removeImage(id) {
@@ -967,13 +2370,22 @@
 	}
 
 	function processUploadQueue() {
-		if (!uploadQueue.length) { setSaveState('saved'); return; }
+		if (!uploadQueue.length) {
+			setSaveState('saved');
+			if (uploadBatchCount > 1 && uploadBatchAdded > 0) notify(uploadBatchAdded + ' images added', 'success');
+			uploadBatchCount = 0;
+			uploadBatchAdded = 0;
+			return;
+		}
 		if (typeof tool.requestUploadBinary !== 'function') {
 			uploadQueue = [];
+			uploadBatchCount = 0;
+			uploadBatchAdded = 0;
 			notify('Direct image upload is not available on this field. Use the image URL option instead.', 'warning');
 			return;
 		}
 		var file = uploadQueue.shift();
+		var silent = uploadBatchCount > 1;
 		setSaveState('saving');
 		compressImage(file, 1600, 0.85, function (dataUrl) {
 			if (!dataUrl) {
@@ -984,7 +2396,9 @@
 			var name = trim(file.name) || ('activity-' + Date.now() + '.jpg');
 			tool.requestUploadBinary({ dataUrl: dataUrl, name: name, contentType: 'image/jpeg' }, function (error, result) {
 				if (error) notify('Upload failed: ' + error, 'error');
-				else if (result && result.url) addImage(result.url, result.name || name);
+				else if (result && result.url) {
+					if (addImage(result.url, result.name || name, silent)) uploadBatchAdded += 1;
+				}
 				processUploadQueue();
 			});
 		});
@@ -992,7 +2406,13 @@
 
 	function queueLocalImages(fileList) {
 		var files = Array.prototype.slice.call(fileList || []).filter(function (file) { return /^image\//.test(file.type || ''); });
-		if (!files.length) return;
+		if (!files.length) { notify('Choose one or more image files.', 'warning'); return; }
+		if (!uploadQueue.length) {
+			uploadBatchCount = files.length;
+			uploadBatchAdded = 0;
+		} else {
+			uploadBatchCount += files.length;
+		}
 		uploadQueue = uploadQueue.concat(files);
 		processUploadQueue();
 	}
@@ -1093,6 +2513,11 @@
 		return /\.(webp|jpe?g|png|gif|avif|bmp|svg)([?#\s]|$)/i.test(source) || /^data:image\//i.test(String(url || ''));
 	}
 
+	function isVideoAsset(url, fileName) {
+		var source = String(fileName || '') + ' ' + String(url || '');
+		return /\.(mp4|webm|ogg|ogv|mov|m4v|3gp)([?#\s]|$)/i.test(source) || /^data:video\//i.test(String(url || ''));
+	}
+
 	function fileNameFromUrl(url) {
 		var match = /([^\/\\?#]+)(?:[?#]|$)/.exec(String(url || ''));
 		return match ? match[1] : '';
@@ -1127,6 +2552,8 @@
 			activity.type = innerName;
 			activity.tags = [innerName];
 		}
+		var legacyDepartment = legacyString(data.department) || legacyString(data.departmentName) || legacyString(outer.department);
+		if (legacyDepartment) activity.department = legacyDepartment;
 
 		var description = legacyText(data.projectDescription);
 		if (description) {
@@ -1169,22 +2596,6 @@
 		var lessons = legacyText(data.recommendationForFuture);
 		if (lessons) activity.lessons = lessons;
 
-		var budget = legacyString(data.targetTotalBudget);
-		if (budget) activity.budget = budget;
-		var realBudget = legacyString(data.realTotalBudget);
-		if (realBudget) activity.spent = realBudget;
-
-		var costItems = Array.isArray(data.costItems) ? data.costItems : [];
-		var costLines = costItems.map(function (item) {
-			if (!isObject(item)) return '';
-			var line = legacyText(item.description);
-			var amount = legacyString(item.amount);
-			if (line && amount && line.indexOf(amount) === -1) line += '\nAmount: ' + amount;
-			else if (!line && amount) line = 'Amount: ' + amount;
-			return line;
-		}).filter(Boolean);
-		if (costLines.length) activity.costNotes = costLines.join('\n\n');
-
 		var targetCount = legacyString(data.targetAudienceCount);
 		if (targetCount) activity.registeredCount = targetCount;
 		var attendantCount = legacyString(data.attendantCount);
@@ -1215,11 +2626,14 @@
 		if (outer.created && legacyCalendarDate(outer.created)) activity.createdAt = legacyTimestamp(outer.created);
 
 		var images = [];
+		var videos = [];
 		var links = [];
 		var photoEntries = legacyPhotoEntries(data.activityPhotos);
 		photoEntries.forEach(function (photo) {
 			if (isImageAsset(photo.url, photo.name)) {
 				images.push({ url: photo.url, name: photo.name, caption: photo.caption, credit: '' });
+			} else if (isVideoAsset(photo.url, photo.name)) {
+				videos.push({ url: photo.url, name: photo.name, caption: photo.caption, credit: '' });
 			} else {
 				links.push({ label: photo.name || fileNameFromUrl(photo.url) || 'Legacy file', url: photo.url });
 			}
@@ -1244,7 +2658,7 @@
 
 		return {
 			kind: 'legacy',
-			activity: Object.assign(activity, { images: images, links: links, details: details }),
+			activity: Object.assign(activity, { images: images, videos: videos, links: links, details: details }),
 			meta: { legacy: legacyMeta },
 			warnings: warnings,
 			sourceLabel: outerName || innerName || 'Legacy activity',
@@ -1289,13 +2703,15 @@
 				return value !== '' && value != null;
 			});
 		}
-		if (has(['name', 'type', 'status', 'summary', 'description']) || (Array.isArray(activity.tags) && activity.tags.length)) labels.push('Basic information');
+		if (has(['name', 'type', 'department', 'status', 'summary', 'description']) || (Array.isArray(activity.tags) && activity.tags.length)) labels.push('Basic information');
 		if (has(['startDate', 'endDate', 'startTime', 'endTime', 'registrationDeadline', 'recurrence', 'programFlow', 'implementationPlan'])) labels.push('Schedule');
 		if (has(['format', 'venue', 'address', 'city', 'region', 'country', 'onlineUrl', 'accessibility'])) labels.push('Location');
 		if (has(['organizer', 'lead', 'contactEmail', 'contactPhone', 'audience', 'ageGroup', 'registeredCount', 'attendedCount', 'volunteerCount', 'staffCount']) || (Array.isArray(activity.partners) && activity.partners.length)) labels.push('People & partners');
-		if (has(['currency', 'budget', 'spent', 'fundingSource', 'inKind', 'costNotes'])) labels.push('Budget & funding');
+		if (Array.isArray(activity.tasks) && activity.tasks.length) labels.push('Tasks');
+		if ((isObject(activity.flyer) && trim(activity.flyer.url)) || (Array.isArray(activity.documents) && activity.documents.length)) labels.push('Flyer & documents');
 		if (has(['objectives', 'outcomesSummary', 'highlights', 'challenges', 'lessons', 'followUps'])) labels.push('Outcomes');
 		if (Array.isArray(activity.images) && activity.images.length) labels.push('Images');
+		if (Array.isArray(activity.videos) && activity.videos.length) labels.push('Videos');
 		if (Array.isArray(activity.links) && activity.links.length) labels.push('Links');
 		if (Array.isArray(activity.details) && activity.details.length) labels.push('Other details');
 		return labels;
@@ -1304,13 +2720,16 @@
 	function importCounts(result) {
 		var activity = result.activity || {};
 		var fieldCount = Object.keys(activity).filter(function (key) {
-			if (key === 'images' || key === 'links' || key === 'details' || key === 'tags' || key === 'partners') return false;
+			if (key === 'flyer' || key === 'documents' || key === 'tasks' || key === 'images' || key === 'videos' || key === 'links' || key === 'details' || key === 'tags' || key === 'partners') return false;
 			var value = activity[key];
 			return value !== '' && value != null;
 		}).length;
 		return {
 			fields: fieldCount,
 			images: Array.isArray(activity.images) ? activity.images.length : 0,
+			videos: Array.isArray(activity.videos) ? activity.videos.length : 0,
+			documents: Array.isArray(activity.documents) ? activity.documents.length : 0,
+			tasks: Array.isArray(activity.tasks) ? activity.tasks.length : 0,
 			links: Array.isArray(activity.links) ? activity.links.length : 0,
 			details: Array.isArray(activity.details) ? activity.details.length : 0,
 			sections: importedSections(activity)
@@ -1326,6 +2745,9 @@
 			'<div class="ar-import-counts">' +
 			'<span class="ar-import-count">' + counts.fields + ' fields</span>' +
 			'<span class="ar-import-count">' + counts.images + ' images</span>' +
+			'<span class="ar-import-count">' + counts.videos + ' videos</span>' +
+			'<span class="ar-import-count">' + counts.documents + ' documents</span>' +
+			'<span class="ar-import-count">' + counts.tasks + ' tasks</span>' +
 			'<span class="ar-import-count">' + counts.links + ' files / links</span>' +
 			'<span class="ar-import-count">' + counts.details + ' custom fields</span>' +
 			'</div>' +
@@ -1402,6 +2824,56 @@
 		});
 	}
 
+	function mergeImportVideos(videos) {
+		var seen = {};
+		DB.activity.videos.forEach(function (video) { seen[video.url] = true; });
+		(Array.isArray(videos) ? videos : []).forEach(function (item) {
+			if (!isObject(item)) return;
+			var url = legacyString(item.url);
+			if (!url || seen[url] || !/^(https?:\/\/|data:video\/)/i.test(url)) return;
+			seen[url] = true;
+			DB.activity.videos.push({
+				id: uid('vid'),
+				url: url,
+				name: legacyString(item.name),
+				caption: legacyString(item.caption),
+				credit: legacyString(item.credit),
+				addedAt: legacyString(item.addedAt) || nowISO()
+			});
+		});
+	}
+
+	function mergeImportDocuments(documents) {
+		var seen = {};
+		DB.activity.documents.forEach(function (doc) { seen[doc.url] = true; });
+		(Array.isArray(documents) ? documents : []).forEach(function (item) {
+			var base = normalizeStoredFile(item);
+			if (!base || seen[base.url]) return;
+			var url = normalizeFileUrl(base.url);
+			if (!url) return;
+			seen[base.url] = true;
+			var category = trim(item.category);
+			if (DOC_CATEGORY_VALUES.indexOf(category) === -1) category = inferDocCategory(base.name);
+			DB.activity.documents.push({
+				id: uid('doc'), url: url, name: base.name, kind: base.kind,
+				category: category, note: trim(item.note), addedAt: base.addedAt
+			});
+		});
+	}
+
+	function mergeImportTasks(tasks) {
+		var seen = {};
+		DB.activity.tasks.forEach(function (task) { seen[(trim(task.title) + '\n' + trim(task.dueDate)).toLowerCase()] = true; });
+		(Array.isArray(tasks) ? tasks : []).forEach(function (item) {
+			if (!isObject(item) || !trim(item.title)) return;
+			var key = (trim(item.title) + '\n' + trim(item.dueDate)).toLowerCase();
+			if (seen[key]) return;
+			seen[key] = true;
+			var normalized = normalizeTasks([item])[0];
+			if (normalized) DB.activity.tasks.push(normalized);
+		});
+	}
+
 	function mergeImportLinks(links) {
 		var seen = {};
 		DB.activity.links.forEach(function (link) { seen[link.url] = true; });
@@ -1436,7 +2908,15 @@
 		}
 		var source = result.activity;
 		Object.keys(source).forEach(function (key) {
+			if (key === 'flyer') {
+				var incomingFlyer = normalizeFlyer(source.flyer);
+				if (incomingFlyer && !(DB.activity.flyer && DB.activity.flyer.url)) DB.activity.flyer = incomingFlyer;
+				return;
+			}
+			if (key === 'documents') { mergeImportDocuments(source.documents); return; }
+			if (key === 'tasks') { mergeImportTasks(source.tasks); return; }
 			if (key === 'images') { mergeImportImages(source.images); return; }
+			if (key === 'videos') { mergeImportVideos(source.videos); return; }
 			if (key === 'links') { mergeImportLinks(source.links); return; }
 			if (key === 'details') { mergeImportDetails(source.details); return; }
 			if (key === 'tags' || key === 'partners') { mergeStringList(DB.activity[key], source[key]); return; }
@@ -1457,7 +2937,7 @@
 		validate();
 		switchSection('overview');
 		closeImport();
-		notify('Imported ' + counts.fields + ' fields, ' + counts.images + ' images and ' + counts.details + ' custom fields.', 'success');
+		notify('Imported ' + counts.fields + ' fields, ' + counts.images + ' images, ' + counts.videos + ' videos, ' + counts.documents + ' documents, ' + counts.tasks + ' tasks and ' + counts.details + ' custom fields.', 'success');
 	}
 
 	function openImport() {
@@ -1465,6 +2945,7 @@
 			notify('Read-only mode — import is disabled.', 'warning');
 			return;
 		}
+		if (mobileNavOpen) closeMobileNav(false);
 		var box = $('#ar-import');
 		if (!box) return;
 		box.hidden = false;
@@ -1530,6 +3011,48 @@
 	}
 
 	/* ── Navigation / mode ──────────────────────────────────────── */
+	function openMobileNav() {
+		var layer = $('#ar-drawer-layer');
+		if (!layer || mobileNavOpen) return;
+		mobileNavReturnFocus = document.activeElement;
+		mobileNavOpen = true;
+		layer.hidden = false;
+		if (document.body) {
+			mobileNavPreviousOverflow = document.body.style.overflow || '';
+			document.body.style.overflow = 'hidden';
+		}
+		var trigger = $('#ar-mobile-menu');
+		if (trigger) trigger.setAttribute('aria-expanded', 'true');
+		window.setTimeout(function () {
+			var drawer = $('#ar-mobile-drawer');
+			if (!drawer) return;
+			var active = drawer.querySelector('.ar-nav-item.active');
+			var target = active || drawer;
+			if (active && active.scrollIntoView) {
+				try { active.scrollIntoView({ block: 'nearest' }); } catch (error) { }
+			}
+			try { target.focus({ preventScroll: true }); } catch (error) { try { target.focus(); } catch (err) { } }
+		}, 40);
+		resize();
+	}
+
+	function closeMobileNav(restoreFocus) {
+		if (!mobileNavOpen) return;
+		mobileNavOpen = false;
+		var layer = $('#ar-drawer-layer');
+		if (layer) layer.hidden = true;
+		if (document.body) document.body.style.overflow = mobileNavPreviousOverflow;
+		mobileNavPreviousOverflow = '';
+		var trigger = $('#ar-mobile-menu');
+		if (trigger) trigger.setAttribute('aria-expanded', 'false');
+		var target = restoreFocus === false ? null : (mobileNavReturnFocus || trigger);
+		mobileNavReturnFocus = null;
+		if (target && typeof target.focus === 'function') {
+			try { target.focus({ preventScroll: true }); } catch (error) { try { target.focus(); } catch (err) { } }
+		}
+		resize();
+	}
+
 	function switchSection(id) {
 		activeSection = id;
 		$$('.ar-section', root).forEach(function (section) {
@@ -1540,6 +3063,9 @@
 			button.classList.toggle('active', active);
 			button.setAttribute('aria-selected', active ? 'true' : 'false');
 		});
+		var current = SECTIONS.filter(function (section) { return section.id === id; })[0];
+		setText('#ar-mobile-current', current ? current.label : 'Sections');
+		if (mobileNavOpen) closeMobileNav(false);
 		resize();
 	}
 
@@ -1563,6 +3089,9 @@
 		renderFormatButtons();
 		var coverBox = $('#ar-cover');
 		if (readOnly && coverBox && !coverBox.hidden) closeCoverPicker();
+		var deptBox = $('#ar-dept-modal');
+		if (readOnly && deptBox && !deptBox.hidden) closeDepartmentManager();
+		updateDepartmentUi();
 		if (readOnly && saveTimer) {
 			window.clearTimeout(saveTimer);
 			saveTimer = null;
@@ -1576,10 +3105,21 @@
 			case 'upload-image': pickLocalImages(); break;
 			case 'camera-image': takePhoto(); break;
 			case 'add-image-url': addImageFromUrl(); break;
+			case 'upload-video': pickLocalVideos(); break;
+			case 'camera-video': takeVideo(); break;
+			case 'add-video-url': addVideoFromUrl(); break;
+			case 'upload-flyer': pickFlyer(); break;
+			case 'upload-doc': pickDocuments(); break;
+			case 'request-flyer': requestFlyerTask(); break;
+			case 'add-starter-tasks': addStarterTasks(); break;
+			case 'add-task': addTaskFromForm(); break;
 			case 'add-link': addLink(); break;
 			case 'add-detail': addDetail(); break;
 			case 'export-json': exportJson(); break;
 			case 'open-import': openImport(); break;
+			case 'open-department-manager': openDepartmentManager(); break;
+			case 'open-mobile-nav': openMobileNav(); break;
+			case 'close-mobile-nav': closeMobileNav(true); break;
 			case 'add-cover': switchSection('gallery'); pickLocalImages(); break;
 			case 'change-cover': openCoverPicker(); break;
 			case 'open-cover': if (DB.activity.images.length) openLightbox(DB.activity.images[0].id); break;
@@ -1617,6 +3157,12 @@
 		var imageRemove = target.closest('[data-img-remove]');
 		if (imageRemove) { removeImage(imageRemove.getAttribute('data-img-remove')); return; }
 
+		var videoOpen = target.closest('[data-video-open]');
+		if (videoOpen) { openVideo(videoOpen.getAttribute('data-video-open')); return; }
+
+		var videoRemove = target.closest('[data-video-remove]');
+		if (videoRemove) { removeVideo(videoRemove.getAttribute('data-video-remove')); return; }
+
 		var linkOpen = target.closest('[data-link-open]');
 		if (linkOpen) {
 			var link = findLink(linkOpen.getAttribute('data-link-open'));
@@ -1635,6 +3181,33 @@
 
 		var detailRemove = target.closest('[data-detail-remove]');
 		if (detailRemove) { removeDetail(detailRemove.getAttribute('data-detail-remove')); return; }
+
+		var flyerOpen = target.closest('[data-flyer-open]');
+		if (flyerOpen) { openFlyer(); return; }
+
+		var flyerRemove = target.closest('[data-flyer-remove]');
+		if (flyerRemove) { removeFlyer(); return; }
+
+		var docOpen = target.closest('[data-doc-open]');
+		if (docOpen) { openDocument(docOpen.getAttribute('data-doc-open')); return; }
+
+		var docRemove = target.closest('[data-doc-remove]');
+		if (docRemove) { removeDocument(docRemove.getAttribute('data-doc-remove')); return; }
+
+		var taskUpload = target.closest('[data-task-upload]');
+		if (taskUpload) { chooseTaskFile(taskUpload.getAttribute('data-task-upload')); return; }
+
+		var taskFileOpen = target.closest('[data-task-file-open]');
+		if (taskFileOpen) { openTaskFile(taskFileOpen.getAttribute('data-task-file-open')); return; }
+
+		var taskUseFlyer = target.closest('[data-task-use-flyer]');
+		if (taskUseFlyer) { useTaskFileAsFlyer(taskUseFlyer.getAttribute('data-task-use-flyer')); return; }
+
+		var taskFileRemove = target.closest('[data-task-file-remove]');
+		if (taskFileRemove) { removeTaskFile(taskFileRemove.getAttribute('data-task-file-remove')); return; }
+
+		var taskRemove = target.closest('[data-task-remove]');
+		if (taskRemove) { removeTask(taskRemove.getAttribute('data-task-remove')); return; }
 
 		var actionButton = target.closest('[data-action]');
 		if (actionButton) { handleAction(actionButton.getAttribute('data-action')); return; }
@@ -1655,6 +3228,19 @@
 			var imageField = target.getAttribute('data-img-field');
 			if (imageField === 'caption' || imageField === 'credit') {
 				image[imageField] = target.value;
+				persistDebounced();
+			}
+			return;
+		}
+
+		var videoId = target.getAttribute('data-video-id');
+		if (videoId) {
+			if (readOnly) return;
+			var video = findVideo(videoId);
+			if (!video) return;
+			var videoField = target.getAttribute('data-video-field');
+			if (videoField === 'caption' || videoField === 'credit') {
+				video[videoField] = target.value;
 				persistDebounced();
 			}
 			return;
@@ -1683,6 +3269,55 @@
 				detail[detailField] = target.value;
 				persistDebounced();
 			}
+			return;
+		}
+
+		var flyerField = target.getAttribute('data-flyer-field');
+		if (flyerField) {
+			if (readOnly || !DB.activity.flyer) return;
+			if (flyerField === 'note') {
+				DB.activity.flyer.note = target.value;
+				persistDebounced();
+			}
+			return;
+		}
+
+		var docId = target.getAttribute('data-doc-id');
+		if (docId) {
+			if (readOnly) return;
+			var doc = findDocument(docId);
+			if (!doc) return;
+			var docField = target.getAttribute('data-doc-field');
+			if (docField === 'category' && DOC_CATEGORY_VALUES.indexOf(target.value) !== -1) doc.category = target.value;
+			else if (docField === 'note') doc.note = target.value;
+			persistDebounced();
+			return;
+		}
+
+		var taskId = target.getAttribute('data-task-id');
+		if (taskId) {
+			if (readOnly) return;
+			var task = findTask(taskId);
+			if (!task) return;
+			var taskField = target.getAttribute('data-task-field');
+			var rerenderTaskList = false;
+			if (taskField === 'title') { task.title = target.value; }
+			else if (taskField === 'owner') { task.owner = target.value; }
+			else if (taskField === 'notes') { task.notes = target.value; }
+			else if (taskField === 'dueDate') { task.dueDate = target.value; }
+			else if (taskField === 'priority' && TASK_PRIORITY_VALUES.indexOf(target.value) !== -1) { task.priority = target.value; }
+			else if (taskField === 'category' && TASK_CATEGORY_VALUES.indexOf(target.value) !== -1) { task.category = target.value; rerenderTaskList = true; }
+			else if (taskField === 'status' && TASK_STATUS_VALUES.indexOf(target.value) !== -1) {
+				task.status = target.value;
+				task.completedAt = task.status === 'done' ? nowISO() : '';
+				rerenderTaskList = true;
+			}
+			if (rerenderTaskList) renderTasks();
+			else renderTaskSummary();
+			renderStarterTasks();
+			renderSectionStates();
+			renderCompletion();
+			persistDebounced();
 		}
 	}
 
@@ -1748,6 +3383,46 @@
 			cameraInput.value = '';
 		});
 
+		var videoInput = $('#ar-video-file');
+		if (videoInput) videoInput.addEventListener('change', function () {
+			queueLocalVideos(videoInput.files);
+			videoInput.value = '';
+		});
+
+		var videoCamera = $('#ar-video-camera');
+		if (videoCamera) videoCamera.addEventListener('change', function () {
+			queueLocalVideos(videoCamera.files);
+			videoCamera.value = '';
+		});
+
+		var flyerInput = $('#ar-flyer-file');
+		if (flyerInput) flyerInput.addEventListener('change', function () {
+			queueLocalFlyer(flyerInput.files);
+			flyerInput.value = '';
+		});
+
+		var docInput = $('#ar-doc-file');
+		if (docInput) docInput.addEventListener('change', function () {
+			queueLocalDocuments(docInput.files);
+			docInput.value = '';
+		});
+
+		var taskFileInput = $('#ar-task-file');
+		if (taskFileInput) taskFileInput.addEventListener('change', function () {
+			queueTaskFile(taskFileInput.files);
+			taskFileInput.value = '';
+		});
+
+		var newTaskTitle = $('#ar-new-task-title');
+		if (newTaskTitle) newTaskTitle.addEventListener('keydown', function (event) {
+			if (event.key === 'Enter') { event.preventDefault(); addTaskFromForm(); }
+		});
+
+		var videoUrl = $('#ar-video-url');
+		if (videoUrl) videoUrl.addEventListener('keydown', function (event) {
+			if (event.key === 'Enter') { event.preventDefault(); addVideoFromUrl(); }
+		});
+
 		var imageUrl = $('#ar-image-url');
 		if (imageUrl) imageUrl.addEventListener('keydown', function (event) {
 			if (event.key === 'Enter') { event.preventDefault(); addImageFromUrl(); }
@@ -1791,6 +3466,22 @@
 			if (event.target === importBox) closeImport();
 		});
 
+		var deptClose = $('#ar-dept-close');
+		if (deptClose) deptClose.onclick = closeDepartmentManager;
+		var deptCancel = $('#ar-dept-cancel');
+		if (deptCancel) deptCancel.onclick = closeDepartmentManager;
+		var deptSave = $('#ar-dept-save');
+		if (deptSave) deptSave.onclick = saveDepartmentManager;
+		var deptText = $('#ar-dept-text');
+		if (deptText) deptText.addEventListener('input', function () {
+			departmentManagerDirty = true;
+			if (!departmentManagerBusy) setDepartmentManagerStatus('', false);
+		});
+		var deptBox = $('#ar-dept-modal');
+		if (deptBox) deptBox.addEventListener('click', function (event) {
+			if (event.target === deptBox) closeDepartmentManager();
+		});
+
 		var coverClose = $('#ar-cover-close');
 		if (coverClose) coverClose.onclick = closeCoverPicker;
 		var coverManage = $('#ar-cover-manage');
@@ -1823,13 +3514,21 @@
 		document.addEventListener('keydown', function (event) {
 			if (event.key !== 'Escape') return;
 			var confirmElement = $('#ar-confirm');
+			var deptModalElement = $('#ar-dept-modal');
 			var importElement = $('#ar-import');
 			var coverElement = $('#ar-cover');
 			var lightboxElement = $('#ar-lightbox');
+			var drawerElement = $('#ar-drawer-layer');
 			if (confirmElement && !confirmElement.hidden) { closeConfirm(); return; }
+			if (deptModalElement && !deptModalElement.hidden) { closeDepartmentManager(); return; }
 			if (importElement && !importElement.hidden) { closeImport(); return; }
 			if (coverElement && !coverElement.hidden) { closeCoverPicker(); return; }
-			if (lightboxElement && !lightboxElement.hidden) closeLightbox();
+			if (lightboxElement && !lightboxElement.hidden) { closeLightbox(); return; }
+			if (drawerElement && !drawerElement.hidden) closeMobileNav(true);
+		});
+
+		window.addEventListener('resize', function () {
+			if (mobileNavOpen && window.innerWidth > 900) closeMobileNav(false);
 		});
 	}
 
@@ -1844,10 +3543,12 @@
 		declareOutputSafely();
 		reportMissingParamsSafely();
 
-		var isNewRecord = !(isObject(value) && (isObject(value.activity) || value.name !== undefined || value.startDate !== undefined));
 		hydrate(value);
-		if (isNewRecord || !trim(DB.activity.currency)) DB.activity.currency = defaultCurrency();
 		if (!DB.activity.name) syncLinkedName(fields);
+		initDepartments();
+
+		var newTaskCategory = $('#ar-new-task-category');
+		if (newTaskCategory) newTaskCategory.innerHTML = optionsHtml(TASK_CATEGORIES, 'general');
 
 		var typeList = $('#ar-type-options');
 		if (typeList) {

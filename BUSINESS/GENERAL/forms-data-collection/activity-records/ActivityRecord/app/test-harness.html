@@ -41,7 +41,7 @@
 <div id="app-container"></div>
 
 <script type="text/template" id="ar-html-template">
-<!-- html build 2026-11-30-3 -->
+<!-- html build 2026-12-21-5 -->
 <div class="ar-app" id="ar-app">
 	<header class="ar-header">
 		<div class="ar-header-left">
@@ -79,6 +79,20 @@
 
 	<div class="ar-layout">
 		<aside class="ar-sidebar">
+			<div class="ar-mobile-bar">
+				<button type="button" class="ar-mobile-menu" id="ar-mobile-menu" data-action="open-mobile-nav" aria-controls="ar-mobile-drawer" aria-haspopup="dialog" aria-expanded="false">
+					<span class="ar-mobile-menu-ico" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+					</span>
+					<span class="ar-mobile-menu-text">
+						<span class="ar-mobile-menu-kicker">Sections</span>
+						<strong class="ar-mobile-menu-current" id="ar-mobile-current">Basic information</strong>
+					</span>
+					<span class="ar-mobile-menu-arrow" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
+					</span>
+				</button>
+			</div>
 			<div class="ar-record-chip">
 				<span class="ar-chip-label">Activity</span>
 				<strong class="ar-chip-name" id="ar-chip-name">Untitled activity</strong>
@@ -159,6 +173,16 @@
 									<option value="cancelled">Cancelled</option>
 								</select>
 							</label>
+							<div class="ar-field ar-span-2">
+								<div class="ar-field-head">
+									<span class="ar-label" id="ar-department-label">Department</span>
+									<button type="button" class="ar-link-btn ar-write" id="ar-department-manage" data-action="open-department-manager" hidden>Manage list</button>
+								</div>
+								<select class="ar-input ar-select" data-field="department" id="ar-f-department" aria-labelledby="ar-department-label">
+									<option value="">Select department…</option>
+								</select>
+								<span class="ar-hint" id="ar-department-hint">Department that owns or runs this activity.</span>
+							</div>
 							<label class="ar-field ar-span-2">
 								<span class="ar-label">Short summary</span>
 								<input class="ar-input" type="text" data-field="summary" maxlength="220" autocomplete="off" placeholder="One sentence that explains what this activity is">
@@ -404,74 +428,108 @@
 				</div>
 			</section>
 
-			<!-- ── BUDGET ────────────────────────────────────────── -->
-			<section class="ar-section" data-section="budget" id="ar-sec-budget">
+			<!-- ── TASKS ─────────────────────────────────────────── -->
+			<section class="ar-section" data-section="tasks" id="ar-sec-tasks">
 				<div class="ar-section-head">
 					<div class="ar-section-ico" aria-hidden="true">
-						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2.4"/><path d="M3 10h18M16.5 15h1.5"/><path d="M6.5 6V4.5h11V6"/></svg>
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.6 2.6L16 9.4"/></svg>
 					</div>
 					<div class="ar-section-titles">
-						<h2>Budget &amp; funding</h2>
-						<p>What the activity costs and how it is covered.</p>
+						<h2>Tasks</h2>
+						<p>Plan the work for this event, request a flyer design and track files from brief to delivery.</p>
 					</div>
-					<span class="ar-section-state" id="ar-state-budget" aria-hidden="true"></span>
+					<span class="ar-section-state" id="ar-state-tasks" aria-hidden="true"></span>
 				</div>
 				<div class="ar-section-body">
-					<div class="ar-card">
+					<div class="ar-card ar-card-accent ar-task-starter">
 						<div class="ar-card-head">
-							<h3>Money</h3>
-							<p>Planned budget against actual spend.</p>
+							<div class="ar-task-starter-title-row">
+								<h3 id="ar-task-starter-title">Starter tasks for Planned</h3>
+								<span class="ar-task-stage-chip" id="ar-task-stage-chip">Planned</span>
+							</div>
+							<p id="ar-task-starter-hint">Planning stage: define the event, confirm logistics and prepare the flyer and documents.</p>
 						</div>
-						<div class="ar-money-grid">
-							<label class="ar-money-tile">
-								<span class="ar-money-label">Planned budget</span>
-								<div class="ar-money-input">
-									<input class="ar-input" type="number" min="0" step="0.01" data-field="budget" placeholder="0.00">
-									<span class="ar-money-code" id="ar-currency-label">CAD</span>
-								</div>
-							</label>
-							<label class="ar-money-tile">
-								<span class="ar-money-label">Actual spend</span>
-								<div class="ar-money-input">
-									<input class="ar-input" type="number" min="0" step="0.01" data-field="spent" placeholder="0.00">
-									<span class="ar-money-code">spent</span>
-								</div>
-							</label>
+						<div class="ar-starter-list" id="ar-task-starter-list"></div>
+						<div class="ar-task-starter-foot">
+							<span class="ar-hint" id="ar-task-starter-count"></span>
+							<button type="button" class="ar-btn ar-btn-primary ar-write" id="ar-task-starter-btn" data-action="add-starter-tasks">Add starter tasks</button>
 						</div>
-						<div class="ar-budget-bar" aria-hidden="true"><div id="ar-budget-fill"></div></div>
-						<div class="ar-hint-strong" id="ar-budget-hint"></div>
+					</div>
+
+					<div class="ar-card">
+						<div class="ar-task-toolbar">
+							<div class="ar-task-stats" id="ar-task-stats"></div>
+							<button type="button" class="ar-btn ar-btn-primary ar-write" data-action="request-flyer">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 6.5 3 3"/></svg>
+								Request flyer design
+							</button>
+						</div>
+						<div class="ar-task-add">
+							<input class="ar-input" type="text" id="ar-new-task-title" autocomplete="off" placeholder="New task title">
+							<select class="ar-input ar-select" id="ar-new-task-category" aria-label="New task category"></select>
+							<input class="ar-input" type="text" id="ar-new-task-owner" autocomplete="off" placeholder="Owner / assignee">
+							<input class="ar-input" type="date" id="ar-new-task-due" aria-label="New task due date">
+							<button type="button" class="ar-btn ar-btn-ghost ar-write" data-action="add-task">Add task</button>
+						</div>
+						<div class="ar-task-list" id="ar-task-list"></div>
+						<div class="ar-empty-note" id="ar-task-empty">No tasks yet. Add the starter tasks for this stage or create a custom task above.</div>
+						<input type="file" id="ar-task-file" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" hidden>
+					</div>
+				</div>
+			</section>
+
+			<!-- ── PREPARATION (FLYER & DOCUMENTS) ───────────────── -->
+			<section class="ar-section" data-section="prep" id="ar-sec-prep">
+				<div class="ar-section-head">
+					<div class="ar-section-ico" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z"/><path d="M14 3.5V8h4"/><path d="M9 12h6M9 15.5h5"/></svg>
+					</div>
+					<div class="ar-section-titles">
+						<h2>Flyer &amp; preparation documents</h2>
+						<p>The event flyer and working documents the team needs before the event.</p>
+					</div>
+					<span class="ar-section-state" id="ar-state-prep" aria-hidden="true"></span>
+				</div>
+				<div class="ar-section-body">
+					<div class="ar-card ar-flyer-card">
+						<div class="ar-card-head">
+							<h3>Event flyer</h3>
+							<p>Upload the final flyer before promotion starts. Images and PDFs are supported.</p>
+						</div>
+						<div class="ar-flyer-panel">
+							<div class="ar-flyer-preview" id="ar-flyer-preview"></div>
+							<div class="ar-flyer-info">
+								<strong class="ar-flyer-name" id="ar-flyer-name">No flyer uploaded yet</strong>
+								<span class="ar-flyer-meta" id="ar-flyer-meta">Add an image or PDF flyer so the team can review and share it before the event.</span>
+								<div class="ar-flyer-actions">
+									<button type="button" class="ar-btn ar-btn-primary ar-write" data-action="upload-flyer">Upload flyer</button>
+									<button type="button" class="ar-btn ar-btn-ghost" id="ar-flyer-open" data-flyer-open hidden>Open flyer</button>
+									<button type="button" class="ar-btn ar-btn-ghost ar-write" id="ar-flyer-remove" data-flyer-remove hidden>Remove flyer</button>
+								</div>
+								<label class="ar-field ar-flyer-note-field" id="ar-flyer-note-field" hidden>
+									<span class="ar-label">Flyer note</span>
+									<input class="ar-input" type="text" id="ar-flyer-note" data-flyer-field="note" autocomplete="off" placeholder="e.g. Final version approved 1 Sep">
+								</label>
+							</div>
+						</div>
+						<div class="ar-flyer-hint-line">
+							<span class="ar-hint">Need the flyer designed? <button type="button" class="ar-link-btn ar-write" data-action="request-flyer">Request flyer design</button> and attach the finished file to the task.</span>
+						</div>
+						<input type="file" id="ar-flyer-file" accept="image/*,application/pdf" hidden>
 					</div>
 
 					<div class="ar-card">
 						<div class="ar-card-head">
-							<h3>Funding</h3>
-							<p>Where the money comes from and what is provided in kind.</p>
+							<h3>Preparation documents</h3>
+							<p>Run sheets, permits, checklists, briefs and other files needed before the event.</p>
 						</div>
-						<div class="ar-grid">
-							<label class="ar-field">
-								<span class="ar-label">Currency</span>
-								<input class="ar-input" type="text" data-field="currency" list="ar-currency-options" autocomplete="off" placeholder="CAD">
-								<datalist id="ar-currency-options">
-									<option value="CAD"></option><option value="USD"></option><option value="EUR"></option><option value="GBP"></option><option value="AUD"></option>
-								</datalist>
-							</label>
-							<label class="ar-field">
-								<span class="ar-label">Funding source</span>
-								<input class="ar-input" type="text" data-field="fundingSource" autocomplete="off" placeholder="e.g. City grant, donations, sponsorship">
-							</label>
-							<label class="ar-field ar-span-2">
-								<span class="ar-label">In-kind support</span>
-								<input class="ar-input" type="text" data-field="inKind" autocomplete="off" placeholder="Venue, equipment, food, volunteer hours…">
-							</label>
+						<div class="ar-gallery-toolbar">
+							<button type="button" class="ar-btn ar-btn-primary ar-write" data-action="upload-doc">Upload documents</button>
+							<span class="ar-hint">Select one or more files: PDF, Word, Excel, PowerPoint, text or images, up to 5 MB each.</span>
 						</div>
-					</div>
-
-					<div class="ar-card ar-card-muted">
-						<div class="ar-card-head">
-							<h3>Cost notes</h3>
-							<p>Main cost lines and anything that needs approval.</p>
-						</div>
-						<textarea class="ar-input ar-textarea" data-field="costNotes" rows="4" placeholder="Main cost lines and approval notes"></textarea>
+						<div class="ar-doc-list" id="ar-doc-list"></div>
+						<div class="ar-empty-note" id="ar-doc-empty">No preparation documents yet. Upload the run sheet, checklist, permits or briefs before the event.</div>
+						<input type="file" id="ar-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,image/*" multiple hidden>
 					</div>
 				</div>
 			</section>
@@ -566,13 +624,13 @@
 						<div class="ar-gallery-toolbar">
 							<button type="button" class="ar-btn ar-btn-primary ar-write" data-action="upload-image">
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
-								Upload image
+								Upload images
 							</button>
 							<button type="button" class="ar-btn ar-btn-ghost ar-write" data-action="camera-image">
 								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h3l1.5-2h7L17 8h3a1.5 1.5 0 0 1 1.5 1.5V18A1.5 1.5 0 0 1 20 19.5H4A1.5 1.5 0 0 1 2.5 18V9.5A1.5 1.5 0 0 1 4 8Z"/><circle cx="12" cy="13.5" r="3.4"/></svg>
 								Take photo
 							</button>
-							<span class="ar-hint">JPEG or PNG, up to 5 MB per upload. Photos are compressed before upload.</span>
+							<span class="ar-hint">Select one or more images at once. JPEG or PNG, up to 5 MB per image. Photos are compressed before upload.</span>
 						</div>
 						<div class="ar-url-row">
 							<input class="ar-input" type="url" id="ar-image-url" autocomplete="off" placeholder="Or paste an image URL">
@@ -580,8 +638,45 @@
 						</div>
 						<div class="ar-gallery" id="ar-gallery"></div>
 						<div class="ar-empty-note" id="ar-gallery-empty">No images yet. Add photos from the activity, the venue or a finished poster.</div>
-						<input type="file" id="ar-image-file" accept="image/*" hidden>
+						<input type="file" id="ar-image-file" accept="image/*" multiple hidden>
 						<input type="file" id="ar-camera-file" accept="image/*" capture="environment" hidden>
+					</div>
+				</div>
+			</section>
+
+			<!-- ── VIDEOS ────────────────────────────────────────── -->
+			<section class="ar-section" data-section="videos" id="ar-sec-videos">
+				<div class="ar-section-head">
+					<div class="ar-section-ico" aria-hidden="true">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="12.5" height="12" rx="2.4"/><path d="m15.5 10.5 5.5-3v9l-5.5-3Z"/></svg>
+					</div>
+					<div class="ar-section-titles">
+						<h2>Videos</h2>
+						<p>Upload video files or add video links (YouTube, Vimeo, direct MP4 links).</p>
+					</div>
+					<span class="ar-section-state" id="ar-state-videos" aria-hidden="true"></span>
+				</div>
+				<div class="ar-section-body">
+					<div class="ar-card">
+						<div class="ar-gallery-toolbar">
+							<button type="button" class="ar-btn ar-btn-primary ar-write" data-action="upload-video">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+								Upload video
+							</button>
+							<button type="button" class="ar-btn ar-btn-ghost ar-write" data-action="camera-video">
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="12.5" height="12" rx="2.4"/><path d="m15.5 10.5 5.5-3v9l-5.5-3Z"/></svg>
+								Record video
+							</button>
+							<span class="ar-hint">Upload uses CMS storage when available; otherwise paste a video URL below.</span>
+						</div>
+						<div class="ar-url-row">
+							<input class="ar-input" type="url" id="ar-video-url" autocomplete="off" placeholder="Paste a video link (YouTube, Vimeo, .mp4)">
+							<button type="button" class="ar-btn ar-btn-ghost ar-write" data-action="add-video-url">Add video</button>
+						</div>
+						<div class="ar-video-grid" id="ar-video-list"></div>
+						<div class="ar-empty-note" id="ar-video-empty">No videos yet. Upload a video file or paste a video link.</div>
+						<input type="file" id="ar-video-file" accept="video/*" multiple hidden>
+						<input type="file" id="ar-video-camera" accept="video/*" capture="environment" hidden>
 					</div>
 				</div>
 			</section>
@@ -682,7 +777,7 @@
 				<p class="ar-import-empty">Paste a record JSON to preview what will be imported.</p>
 			</div>
 			<div class="ar-import-actions">
-				<span class="ar-hint">Existing values are kept unless the pasted record has a value for that field. Images, links and custom fields are added without duplicates.</span>
+				<span class="ar-hint">Existing values are kept unless the pasted record has a value for that field. Images, videos, documents, tasks, links and custom fields are added without duplicates.</span>
 				<div class="ar-import-buttons">
 					<button type="button" class="ar-btn ar-btn-ghost" id="ar-import-cancel">Cancel</button>
 					<button type="button" class="ar-btn ar-btn-primary" id="ar-import-run" disabled>Import data</button>
@@ -712,6 +807,30 @@
 		</div>
 	</div>
 
+	<div class="ar-import" id="ar-dept-modal" hidden>
+		<div class="ar-import-box ar-dept-box" role="dialog" aria-modal="true" aria-labelledby="ar-dept-title">
+			<div class="ar-import-head">
+				<div>
+					<h3 id="ar-dept-title">Manage departments</h3>
+					<p>Enter one department per line. The list is stored in CMS shared data and read by every Activity Record in this scope.</p>
+				</div>
+				<button type="button" class="ar-import-close" id="ar-dept-close" aria-label="Close department list">×</button>
+			</div>
+			<label class="ar-field">
+				<span class="ar-label">Department list</span>
+				<textarea class="ar-input ar-textarea ar-dept-textarea" id="ar-dept-text" spellcheck="false" placeholder="Programs&#10;Operations&#10;Communications"></textarea>
+			</label>
+			<p class="ar-hint ar-dept-status" id="ar-dept-status" role="status"></p>
+			<div class="ar-import-actions">
+				<span class="ar-hint" id="ar-dept-scope-note">Shared with all folders and objects in this application.</span>
+				<div class="ar-import-buttons">
+					<button type="button" class="ar-btn ar-btn-ghost" id="ar-dept-cancel">Cancel</button>
+					<button type="button" class="ar-btn ar-btn-primary" id="ar-dept-save">Save list</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
 	<div class="ar-lightbox" id="ar-lightbox" hidden>
 		<button type="button" class="ar-lightbox-close" id="ar-lightbox-close" aria-label="Close image">×</button>
 		<figure class="ar-lightbox-figure">
@@ -730,6 +849,28 @@
 			</div>
 		</div>
 	</div>
+
+	<div class="ar-drawer-layer" id="ar-drawer-layer" hidden>
+		<div class="ar-drawer-backdrop" id="ar-drawer-backdrop" data-action="close-mobile-nav"></div>
+		<aside class="ar-mobile-drawer" id="ar-mobile-drawer" role="dialog" aria-modal="true" aria-labelledby="ar-mobile-drawer-title" tabindex="-1">
+			<div class="ar-drawer-head">
+				<div class="ar-drawer-head-text">
+					<span class="ar-drawer-kicker">Activity sections</span>
+					<strong class="ar-drawer-title" id="ar-mobile-drawer-title">Untitled activity</strong>
+					<span class="ar-drawer-meta" id="ar-mobile-drawer-meta">No date set · Planned</span>
+				</div>
+				<button type="button" class="ar-drawer-close" data-action="close-mobile-nav" aria-label="Close section menu">×</button>
+			</div>
+			<nav class="ar-drawer-nav" id="ar-drawer-nav" aria-label="Activity sections"></nav>
+			<div class="ar-drawer-foot">
+				<button type="button" class="ar-btn ar-btn-ghost ar-btn-block ar-write" data-action="open-import">
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+					Import old JSON
+				</button>
+				<p class="ar-drawer-note">One record holds one activity. Create a separate form record for each activity, event or program.</p>
+			</div>
+		</aside>
+	</div>
 </div>
 </script>
 
@@ -737,6 +878,7 @@
 /* ── Mock tool SDK (localStorage for the harness only) ── */
 (function () {
   var STORAGE_KEY = 'activity_record_test_db';
+  var SHARED_STORE_KEY = 'activity_record_test_shared';
   var listeners = { valueChange: [], fieldsChange: [], readonlyChange: [] };
   var readOnly = false;
   var value = null;
@@ -757,6 +899,15 @@
   function query(name) {
     try { return new URLSearchParams(window.location.search).get(name); } catch (error) { return null; }
   }
+  function loadSharedStore() {
+    try { var raw = window.localStorage.getItem(SHARED_STORE_KEY); return raw ? JSON.parse(raw) : {}; }
+    catch (error) { return {}; }
+  }
+  function saveSharedStore(store) {
+    try { window.localStorage.setItem(SHARED_STORE_KEY, JSON.stringify(store)); } catch (error) { }
+  }
+  window.__sharedDataCalls = [];
+  window.__lastSharedDataCall = null;
 
   window.tool = {
     getValue: function () { return value; },
@@ -797,6 +948,58 @@
     },
     resize: function () { },
     openUrl: function (url) { try { window.open(url, '_blank'); } catch (error) { } },
+    requestSharedData: function (action, params, callback) {
+      window.setTimeout(function () {
+        var scope = params && params.scope === 'application' ? 'application' : 'folder';
+        var namespace = (params && params.namespace) || '';
+        var key = scope + ':' + namespace;
+        var call = {
+          action: action,
+          scope: scope,
+          namespace: namespace,
+          baseVersion: params ? params.baseVersion : undefined,
+          hasData: !!(params && params.data)
+        };
+        window.__lastSharedDataCall = call;
+        window.__sharedDataCalls.push(call);
+        var failure = query('mockSharedFailure');
+        if (failure) { callback(failure, null); return; }
+        var store = loadSharedStore();
+        var record = store[key] || null;
+        if (action === 'get') {
+          if (!record && query('mockSharedDepartments')) {
+            var seeded = String(query('mockSharedDepartments') || '').split(',').map(function (name) { return name.trim(); }).filter(Boolean);
+            callback(null, { data: { schema: 1, departments: seeded }, version: 1, updatedAt: '', updatedBy: null });
+            return;
+          }
+          callback(null, {
+            data: record ? record.data : null,
+            version: record ? record.version : 1,
+            updatedAt: record ? record.updatedAt : '',
+            updatedBy: record ? record.updatedBy : null
+          });
+          return;
+        }
+        if (action === 'update') {
+          var currentVersion = record ? record.version : 1;
+          if (params && params.baseVersion !== undefined && Number(params.baseVersion) !== Number(currentVersion)) {
+            callback('conflict: version mismatch', null);
+            return;
+          }
+          var nextRecord = {
+            version: currentVersion + 1,
+            data: (params && params.data) || {},
+            updatedAt: new Date().toISOString(),
+            updatedBy: { userId: 'u_test', userName: 'Test User' }
+          };
+          store[key] = nextRecord;
+          saveSharedStore(store);
+          callback(null, { ok: true, data: nextRecord.data, version: nextRecord.version, updatedAt: nextRecord.updatedAt, updatedBy: nextRecord.updatedBy });
+          return;
+        }
+        callback('Unknown action: ' + action, null);
+      }, 50);
+    },
     declareOutput: function () { },
     declareParams: function () { },
     reportMissingParams: function () { },
@@ -836,7 +1039,10 @@
     _toggleReadOnly: function () { this._setReadOnly(!readOnly); },
     _loadSample: function (sample) { save(sample); window.location.reload(); },
     _clear: function () {
-      try { window.localStorage.removeItem(STORAGE_KEY); } catch (error) { }
+      try {
+        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(SHARED_STORE_KEY);
+      } catch (error) { }
       window.location.reload();
     },
     _dump: function () {
@@ -845,6 +1051,10 @@
       console.log('=== End ===');
     }
   };
+
+  if (query('noshare') === '1') {
+    try { delete window.tool.requestSharedData; } catch (error) { window.tool.requestSharedData = undefined; }
+  }
 
   document.addEventListener('keydown', function (event) {
     if (event.ctrlKey && event.shiftKey && event.key === 'R') {
@@ -875,11 +1085,13 @@ function activitySampleImage(title, background, foreground) {
 }
 
 function activitySampleData() {
+  var flyerImage = activitySampleImage('Garden workshop flyer', '#1d6f52', '#fff9ea');
   return {
     schemaVersion: 1,
     activity: {
       name: 'Community Garden Workshop Series',
       type: 'Workshop',
+      department: 'Programs',
       status: 'completed',
       summary: 'Four hands-on gardening workshops for newcomer families at the Riverside Community Garden.',
       description: 'Participants learned soil preparation, seasonal planting and container gardening, then planted a shared family plot. Each session included childcare and a shared lunch so parents could take part.',
@@ -909,12 +1121,15 @@ function activitySampleData() {
       attendedCount: '41',
       volunteerCount: '9',
       staffCount: '3',
-      currency: 'CAD',
-      budget: '2400',
-      spent: '2185.50',
-      fundingSource: 'Neighbourhood small grant + donations',
-      inKind: 'Garden plots, tools and compost from the City; lunch donated by a local bakery.',
-      costNotes: 'Seeds and seedlings 620, tools 480, facilitator 800, lunch 285.50.',
+      flyer: { url: flyerImage, name: 'garden-workshop-flyer.svg', kind: 'image', note: 'Final version shared with partners on 25 August.', addedAt: '2026-08-25T14:00:00.000Z' },
+      documents: [
+        { id: 'doc_sample_1', url: 'https://example.org/files/workshop-run-sheet.pdf', name: 'workshop-run-sheet.pdf', kind: 'pdf', category: 'run-sheet', note: 'Session timings and facilitator notes.', addedAt: '2026-09-01T10:00:00.000Z' },
+        { id: 'doc_sample_2', url: 'https://example.org/files/volunteer-brief.docx', name: 'volunteer-brief.docx', kind: 'word', category: 'volunteer', note: 'Roles and arrival times for volunteers.', addedAt: '2026-09-03T10:00:00.000Z' }
+      ],
+      tasks: [
+        { id: 'tsk_sample_1', title: 'Event flyer design', category: 'flyer', owner: 'Maya Chen (designer)', dueDate: '2026-08-25', priority: 'high', status: 'review', notes: 'Design the event flyer with the event title, date, venue and registration details.', deliverable: { url: flyerImage, name: 'garden-workshop-flyer.svg', kind: 'image', addedAt: '2026-08-25T14:00:00.000Z' }, requestedAt: '2026-08-12T09:00:00.000Z', completedAt: '', createdAt: '2026-08-12T09:00:00.000Z' },
+        { id: 'tsk_sample_2', title: 'Confirm venue booking', category: 'logistics', owner: 'Amina Yusuf', dueDate: '2026-08-18', priority: 'high', status: 'done', notes: 'Signed permit received from City Parks.', deliverable: null, requestedAt: '', completedAt: '2026-08-18T16:00:00.000Z', createdAt: '2026-08-02T09:00:00.000Z' }
+      ],
       objectives: 'Introduce newcomer families to community gardening, build confidence in growing food and connect families to the neighbourhood garden network.',
       outcomesSummary: '38 families took part across four sessions, 41 participants attended on average, and 22 families signed up for a garden plot for next season.',
       highlights: 'Three families returned with seedlings they had grown at home. Volunteers organized an extra seed-sharing table.',
@@ -924,6 +1139,9 @@ function activitySampleData() {
       images: [
         { id: 'img_sample_1', url: activitySampleImage('Planting day', '#1d6f52', '#f5fff9'), name: 'planting-day.svg', caption: 'Families planting the shared plot on the first session.', credit: 'Community Programs Team', addedAt: '2026-09-12T18:00:00.000Z' },
         { id: 'img_sample_2', url: activitySampleImage('Seed sharing', '#c9762a', '#fff8ef'), name: 'seed-sharing.svg', caption: 'Seed-sharing table run by volunteers.', credit: 'Amina Yusuf', addedAt: '2026-10-24T17:00:00.000Z' }
+      ],
+      videos: [
+        { id: 'vid_sample_1', url: 'https://example.org/videos/garden-highlights', name: 'Workshop highlights', caption: 'Three-minute highlights from the four sessions.', credit: 'Community Programs Team', addedAt: '2026-10-24T17:10:00.000Z' }
       ],
       links: [
         { id: 'lnk_sample_1', label: 'Registration page', url: 'https://example.org/garden-workshops' },

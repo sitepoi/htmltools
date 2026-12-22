@@ -52,18 +52,18 @@ footer{margin-top:28px;text-align:center;font-size:11.5px;color:var(--muted)}
 <p>Active ruleset: <strong>html-tool-rules.txt v3.0 (2026-11-18)</strong></p>
 <p>Generated: 2026-11-18 - Scope: every built HTML + CSS + JS tool set under the workspace</p>
 <div class="meta-chips">
-<span class="meta-chip">80 tool sets scanned</span>
-<span class="meta-chip">75 active / 5 archived</span>
+<span class="meta-chip">81 tool sets scanned</span>
+<span class="meta-chip">76 active / 5 archived</span>
 <span class="meta-chip">68 blocked (critical/major)</span>
 <span class="meta-chip">7 advisory only</span>
-<span class="meta-chip">5 clean</span>
+<span class="meta-chip">6 clean</span>
 </div></header>
 <div class="cards">
 <div class="card crit"><div class="num">348</div><div class="lbl">Critical findings</div></div>
 <div class="card major"><div class="num">121</div><div class="lbl">Major findings</div></div>
 <div class="card minor"><div class="num">168</div><div class="lbl">Minor findings</div></div>
 <div class="card crit"><div class="num">68</div><div class="lbl">Tools blocked</div></div>
-<div class="card ok"><div class="num">5</div><div class="lbl">Fully compliant tools</div></div>
+<div class="card ok"><div class="num">6</div><div class="lbl">Fully compliant tools</div></div>
 </div>
 <section><h2>Scope &amp; method</h2><div class="section-body note">
 <p>Each tool folder under <code>**/app/</code> was treated as one tool set: the pair <code>&lt;Base&gt;.html</code> + <code>&lt;Base&gt;.js</code> with the matching <code>&lt;Base&gt;.css</code>. Test harnesses, QA scripts, development plans, migration reports and archived build outputs were excluded from the per-tool scan.</p>
@@ -1087,13 +1087,14 @@ footer{margin-top:28px;text-align:center;font-size:11.5px;color:var(--muted)}
 <tr><td><span class="sev sev-critical">CRITICAL</span></td><td class="rule-cell"><strong>TOOL_BUILD identifier</strong><div class="rule-text">The [JS] block must declare var TOOL_BUILD = &#39;YYYY-MM-DD-N&#39;.</div></td><td class="file-cell">BUSINESS/VERTICAL/food-beverage/restaurants-cafes/OLD-RestaurantSettings/app/settings.js<div class="line-note">line 1</div></td><td class="snippet-cell"><code>var TOOL_BUILD = ... not found</code><div class="suggestion">Add the tool build line in the [JS] block.</div></td></tr><tr><td><span class="sev sev-critical">CRITICAL</span></td><td class="rule-cell"><strong>Boot log line</strong><div class="rule-text">console.log(&#39;[TOOL:BOOT] build &#39; + TOOL_BUILD + &#39; ...&#39;) must be the FIRST console line.</div></td><td class="file-cell">BUSINESS/VERTICAL/food-beverage/restaurants-cafes/OLD-RestaurantSettings/app/settings.js<div class="line-note">line 1</div></td><td class="snippet-cell"><code>console.log(&#39;[TOOL:BOOT] build &#39; + TOOL_BUILD + &#39; ...&#39;) not found</code><div class="suggestion">Log the boot line first.</div></td></tr><tr><td><span class="sev sev-critical">CRITICAL</span></td><td class="rule-cell"><strong>HTML per-file stamp</strong><div class="rule-text">First line must be &lt;!-- html build YYYY-MM-DD-N --&gt;.</div></td><td class="file-cell">BUSINESS/VERTICAL/food-beverage/restaurants-cafes/OLD-RestaurantSettings/app/settings.html<div class="line-note">line 1</div></td><td class="snippet-cell"><code>&lt;!-- ===== SECTION 1: SERVICE TOGGLES ===== --&gt;</code><div class="suggestion">Add the per-file first-line stamp.</div></td></tr><tr><td><span class="sev sev-critical">CRITICAL</span></td><td class="rule-cell"><strong>CSS per-file stamp</strong><div class="rule-text">First line must be /* css build YYYY-MM-DD-N */.</div></td><td class="file-cell">BUSINESS/VERTICAL/food-beverage/restaurants-cafes/OLD-RestaurantSettings/app/settings.css<div class="line-note">line 1</div></td><td class="snippet-cell"><code>/* ===== CSS Custom Properties ===== */</code><div class="suggestion">Add the per-file first-line stamp.</div></td></tr><tr><td><span class="sev sev-critical">CRITICAL</span></td><td class="rule-cell"><strong>JS per-file stamp</strong><div class="rule-text">First line must be /* js build YYYY-MM-DD-N */.</div></td><td class="file-cell">BUSINESS/VERTICAL/food-beverage/restaurants-cafes/OLD-RestaurantSettings/app/settings.js<div class="line-note">line 1</div></td><td class="snippet-cell"><code>/* ===== DEFAULT SETTINGS ===== */</code><div class="suggestion">Add the per-file first-line stamp.</div></td></tr>
 </tbody></table></div></details>
 </div></section>
-<section><h2>Compliant tools (5)</h2><div class="section-body">
+<section><h2>Compliant tools (6)</h2><div class="section-body">
 <div class="clean-list">
 <span>ActivityRecord</span>
 <span>AIFlyerBuilder</span>
 <span>CSJGrantApplication</span>
 <span>SREDDocumentationBuilder</span>
 <span>TaxPreparation</span>
+<span>WebmailClient</span>
 </div>
 </div></section>
 <section><h2>Archived tool sets (5)</h2><div class="section-body note">

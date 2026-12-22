@@ -99,7 +99,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.1</span>
+      <span>v0.6</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -136,16 +136,17 @@
   <h1>Activity Record</h1>
   <p class="meta">
     SINGLE SOURCE OF TRUTH for the Activity Record tool: one CMS record holds
-    one activity of a company or non-profit, with its name, schedule,
-    location, people, budget, outcomes, image gallery, links and custom
-    details. Every decision made for this tool is logged in section 11 and
+    one activity of a company or non-profit, with its name, department,
+    schedule, location, people, tasks, flyer and preparation documents,
+    outcomes, image gallery, videos, links and custom details. Every decision
+    made for this tool is logged in section 11 and
     this document is updated in the same change as the code. When this
     document or the code disagree, this document is the tiebreaker - it is
     updated to capture the final decision, never silently left divergent.
   </p>
   <table>
-    <tr><th>Document version</th><td>0.1</td></tr>
-    <tr><th>Last updated</th><td>2026-11-30</td></tr>
+    <tr><th>Document version</th><td>0.6</td></tr>
+    <tr><th>Last updated</th><td>2026-12-21</td></tr>
     <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
     <tr><th>Applies to</th><td>The app/ part(s) of this tool folder (ActivityRecord).</td></tr>
     <tr><th>Primary code areas</th><td><code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code></td></tr>
@@ -213,22 +214,22 @@
     <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
     <tr>
       <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/ActivityRecord.html"><code>app/ActivityRecord.html</code></a></td>
-      <td>Body markup of the tool: header, section navigation and the nine form sections.</td>
+      <td>Body markup of the tool: header, section navigation, mobile section bar and drawer, and the eleven form sections.</td>
       <td>Whole file</td>
     </tr>
     <tr>
       <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/ActivityRecord.css"><code>app/ActivityRecord.css</code></a></td>
-      <td>All visual styles, responsive rules and print rules, scoped to <code>.ar-app</code>.</td>
+      <td>All visual styles, mobile drawer and responsive rules, and print rules, scoped to <code>.ar-app</code>.</td>
       <td>Whole file</td>
     </tr>
     <tr>
       <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/ActivityRecord.js"><code>app/ActivityRecord.js</code></a></td>
-      <td>Data model, persistence, validation, gallery, links and custom fields.</td>
+      <td>Data model, persistence, validation, tasks, flyer and documents, gallery, videos, links, custom fields, mobile navigation and department list resolution.</td>
       <td>Whole file (IIFE, entry point <code>tool.onReady</code>)</td>
     </tr>
     <tr>
       <td><a href="vscode://file/f:/PROJECTS/HTML-TOOLS/htmltools/BUSINESS/GENERAL/forms-data-collection/activity-records/ActivityRecord/app/test-harness.html"><code>app/test-harness.html</code></a></td>
-      <td>Local harness with a mock SDK, sample activity, read-only toggle and <code>?inlinejs=1</code> mode.</td>
+      <td>Local harness with a mock SDK (including <code>requestSharedData</code> for the shared department list), sample activity, read-only toggle and <code>?inlinejs=1</code> mode.</td>
       <td>Whole file</td>
     </tr>
   </table>
@@ -246,19 +247,27 @@
     <tr><td>C-02</td><td>Schedule section records start/end dates and times, registration deadline and recurrence, with a live duration hint.</td><td><code>renderHints</code>, section <code>schedule</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
     <tr><td>C-03</td><td>Location section supports in-person, online and hybrid formats and hides the meeting link for in-person activities.</td><td><code>applyFormatVisibility</code>, section <code>location</code></td><td>2026-11-30</td><td>D-AR-04</td></tr>
     <tr><td>C-04</td><td>People &amp; partners section records organizer, lead, contact details, audience, partner chips and participant counts with an attendance hint.</td><td>Section <code>people</code>, <code>renderHints</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
-    <tr><td>C-05</td><td>Budget section records planned budget, actual spend, funding source, in-kind support and a remaining/over-budget hint.</td><td>Section <code>budget</code>, <code>renderHints</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
     <tr><td>C-06</td><td>Outcomes section records objectives, results, highlights, challenges, lessons and follow-up actions.</td><td>Section <code>outcomes</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
-    <tr><td>C-07</td><td>Image gallery accepts CMS uploads, camera photos and image URLs, stores captions and credits, and uses the first image as the cover.</td><td><code>pickLocalImages</code>, <code>queueLocalImages</code>, <code>renderGallery</code></td><td>2026-11-30</td><td>D-AR-03</td></tr>
+    <tr><td>C-07</td><td>Image gallery accepts one or more CMS uploads at once, camera photos and image URLs, stores captions and credits, and uses the first image as the cover.</td><td><code>pickLocalImages</code>, <code>queueLocalImages</code>, <code>renderGallery</code></td><td>2026-12-21</td><td>D-AR-03, D-AR-11</td></tr>
     <tr><td>C-08</td><td>Links list stores labeled URLs and opens them through the CMS host.</td><td>Section <code>links</code>, <code>onClick</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
     <tr><td>C-09</td><td>Custom fields and internal notes capture anything the standard sections do not cover, plus a JSON download of the record.</td><td>Section <code>extra</code>, <code>exportJson</code></td><td>2026-11-30</td><td>Verified in harness 2026-11-30</td></tr>
     <tr><td>C-10</td><td>Read-only mode disables every input and hides every write action while navigation and image viewing stay available.</td><td><code>applyReadonly</code>, <code>onReadonlyChange</code></td><td>2026-11-30</td><td>D-AR-06</td></tr>
-    <tr><td>C-11</td><td>Completion ring and per-section markers report progress over seven core sections.</td><td><code>renderCompletion</code>, <code>renderSectionStates</code></td><td>2026-11-30</td><td>D-AR-07</td></tr>
+    <tr><td>C-11</td><td>Completion ring and per-section markers report progress over seven core sections; Flyer &amp; documents replaced Budget &amp; funding in the core set.</td><td><code>renderCompletion</code>, <code>renderSectionStates</code></td><td>2026-12-21</td><td>D-AR-07, D-AR-12</td></tr>
     <tr><td>C-12</td><td>Every change is staged to <code>tool.setValue</code> with a 450 ms debounce, and external updates are merged only when they differ from the last staged value.</td><td><code>persistNow</code>, <code>persistDebounced</code>, <code>onValueChange</code></td><td>2026-11-30</td><td>D-AR-05</td></tr>
-    <tr><td>C-13</td><td>Legacy CMS JSON can be pasted into an import dialog; the tool previews the parsed counts and sections, then distributes <code>productData.data_categoriesBased</code> into the matching fields, gallery, links and custom details.</td><td><code>buildLegacyImport</code>, <code>parseImportPayload</code>, <code>applyParsedImport</code></td><td>2026-11-30</td><td>D-AR-09</td></tr>
+    <tr><td>C-13</td><td>Legacy CMS JSON can be pasted into an import dialog; the tool previews the parsed counts and sections, then distributes <code>productData.data_categoriesBased</code> into the matching fields, gallery, videos, links and custom details.</td><td><code>buildLegacyImport</code>, <code>parseImportPayload</code>, <code>applyParsedImport</code></td><td>2026-12-21</td><td>D-AR-09, D-AR-11</td></tr>
     <tr><td>C-14</td><td>Basic Information opens with a cover-image hero that displays the first gallery image with the activity name, dates, venue and format over the image.</td><td><code>renderHero</code>, <code>#ar-hero</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
     <tr><td>C-15</td><td>The cover can be changed from the hero or the Images section through a picker that lists the gallery images; choosing one moves it to the front.</td><td><code>renderCoverGrid</code>, <code>openCoverPicker</code>, <code>chooseCover</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
-    <tr><td>C-16</td><td>Every section has its own layout: identity/story cards, a start/end timeline, a segmented format control, people cards with large number tiles, money tiles with a spend bar, and plan/result pairs.</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
+    <tr><td>C-16</td><td>Every section has its own layout: identity/story cards, a start/end timeline, a segmented format control, people cards with number tiles, task cards with starter suggestions, flyer and document panels, and plan/result pairs.</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code></td><td>2026-12-21</td><td>D-AR-10, D-AR-12</td></tr>
     <tr><td>C-17</td><td>Typography follows the SSOT documents: 16 px base, Inter/Segoe UI stack, 1.55 line height, 13.5 px labels and 15-16 px inputs.</td><td>Professional pass layer in <code>app/ActivityRecord.css</code></td><td>2026-11-30</td><td>D-AR-10</td></tr>
+    <tr><td>C-18</td><td>Videos section (tenth section) accepts video file upload, video recording and video links; direct video URLs play inline, share links show a host card with an Open action, and each entry stores caption and credit.</td><td>Section <code>videos</code>, <code>renderVideos</code>, <code>addVideo</code>, <code>pickLocalVideos</code>, <code>processVideoQueue</code></td><td>2026-12-21</td><td>D-AR-11</td></tr>
+    <tr><td>C-19</td><td>Legacy import routes video files in <code>activityPhotos</code> into the Videos section, previews the video count and merges entries without duplicates.</td><td><code>buildLegacyImport</code>, <code>mergeImportVideos</code>, <code>renderImportPreview</code></td><td>2026-12-21</td><td>D-AR-11</td></tr>
+    <tr><td>C-20</td><td>Tasks section provides a status-specific starter task list that previews suggested tasks and adds only the missing ones on request.</td><td>Section <code>tasks</code>, <code>renderStarterTasks</code>, <code>addStarterTasks</code></td><td>2026-12-21</td><td>D-AR-12</td></tr>
+    <tr><td>C-21</td><td>Flyer design request creates a pre-briefed flyer design task; a designer can upload the finished file to the task, which moves it to Review and can become the event flyer automatically or with Use as flyer.</td><td><code>requestFlyerTask</code>, <code>chooseTaskFile</code>, <code>applyTaskFileResult</code>, <code>useTaskFileAsFlyer</code></td><td>2026-12-21</td><td>D-AR-12</td></tr>
+    <tr><td>C-22</td><td>Flyer &amp; documents section stores the event flyer (image or PDF with preview, note, Open and Remove) and a list of preparation documents uploaded in batches with category, note, Open and Remove.</td><td>Section <code>prep</code>, <code>renderFlyer</code>, <code>saveFlyerResult</code>, <code>renderDocuments</code>, <code>queueLocalDocuments</code></td><td>2026-12-21</td><td>D-AR-12</td></tr>
+    <tr><td>C-23</td><td>Native Activity Record imports merge flyer, documents and tasks without duplicates; legacy budget and funding fields are ignored.</td><td><code>applyParsedImport</code>, <code>mergeImportDocuments</code>, <code>mergeImportTasks</code></td><td>2026-12-21</td><td>D-AR-12</td></tr>
+    <tr><td>C-24</td><td>On screens up to 900 px the wrapped section buttons are replaced by a compact sticky Sections bar that opens a slide-in drawer with all section tabs, active/completion markers, the activity summary and the import action; choosing a section closes the drawer.</td><td><code>openMobileNav</code>, <code>closeMobileNav</code>, <code>switchSection</code>, <code>renderNav</code>, mobile drawer layer in <code>app/ActivityRecord.html</code> and <code>app/ActivityRecord.css</code></td><td>2026-12-21</td><td>D-AR-13</td></tr>
+    <tr><td>C-25</td><td>Basic information has a Department select stored in <code>activity.department</code>; the chosen department appears in the hero, header chip and mobile drawer meta, maps from legacy <code>department</code> / <code>departmentName</code> on import, and is disabled in read-only mode.</td><td>Section <code>overview</code> (<code>#ar-f-department</code>), <code>renderHero</code>, <code>renderHeader</code>, <code>buildLegacyImport</code></td><td>2026-12-21</td><td>D-AR-14</td></tr>
+    <tr><td>C-26</td><td>The department list is shared without a helper CMS object type: <code>tool.requestSharedData('get' / 'update', { scope, namespace: 'departments' })</code> stores <code>{ schema: 1, departments: [...] }</code> in CMS scope-shared data, and a Manage list dialog lets an editor change it once for all folders and objects of the application (or folder); when the API is missing or fails, or no shared list exists yet, the <code>departments</code> parameter and built-in defaults take over and an existing stored department is always kept selectable.</td><td><code>DEFAULT_DEPARTMENTS</code>, <code>readDepartmentsParam</code>, <code>initDepartments</code>, <code>requestSharedDepartments</code>, <code>getSharedDepartmentList</code>, <code>openDepartmentManager</code>, <code>saveDepartmentManager</code>, <code>renderDepartmentOptions</code></td><td>2026-12-21</td><td>D-AR-15</td></tr>
   </table>
   <p class="note">Capabilities listed here are in effect and must keep working unless a decision in section 11 reverses them.</p>
 
@@ -268,8 +277,17 @@
     <tr><th>Term</th><th>Meaning</th></tr>
     <tr><td>Activity</td><td>One program, event, workshop, campaign or service run by a company or non-profit. One CMS record holds one activity.</td></tr>
     <tr><td>Record</td><td>The value of the html-tool field: <code>{ schemaVersion, activity, meta }</code>.</td></tr>
-    <tr><td>Core section</td><td>One of the seven sections counted by the completion indicator: overview, schedule, location, people, budget, outcomes and gallery.</td></tr>
+    <tr><td>Core section</td><td>One of the seven sections counted by the completion indicator: overview, schedule, location, people, flyer &amp; documents, outcomes and gallery.</td></tr>
     <tr><td>Cover image</td><td>The first image in <code>activity.images</code>; the gallery labels it and the activity card can use it.</td></tr>
+    <tr><td>Video entry</td><td>One item in <code>activity.videos</code>: a direct video URL that plays inline, a CMS-stored video URL, or a share link (YouTube, Vimeo) shown as a link card.</td></tr>
+    <tr><td>Flyer</td><td>The single event flyer in <code>activity.flyer</code>: an image or PDF file with name, kind, note and upload date.</td></tr>
+    <tr><td>Preparation document</td><td>One item in <code>activity.documents</code>: a run sheet, permit, checklist, brief or other pre-event file with category, note and file URL.</td></tr>
+    <tr><td>Starter tasks</td><td>Status-specific task suggestions in <code>STARTER_TASKS</code>; they are added only when the user presses Add starter tasks and duplicate titles are skipped.</td></tr>
+    <tr><td>Flyer design request</td><td>The task titled Event flyer design with category <code>flyer</code>, initial status Waiting and a brief; its uploaded deliverable can be used as the event flyer.</td></tr>
+    <tr><td>Mobile drawer</td><td>The slide-in section menu shown up to 900 px, opened by the compact Sections bar; it contains the same section items as the desktop sidebar.</td></tr>
+    <tr><td>Department list</td><td>The ordered set of department names offered by the Department select. It comes from the CMS shared-data namespace <code>departments</code> for the configured scope when a non-empty list exists there, otherwise from the <code>departments</code> parameter, otherwise from the built-in defaults.</td></tr>
+    <tr><td>Shared department data</td><td>The CMS scope-shared JSON bucket at namespace <code>departments</code> with shape <code>{ schema: 1, departments: [...] }</code>, read and written through <code>tool.requestSharedData</code> for all objects in the selected application or folder; it needs no CMS object type, no <code>allowedObjectTypes</code> entry and no helper records.</td></tr>
+    <tr><td>Department manager</td><td>The Manage departments dialog opened from Manage list next to the Department select; it edits the shared department list one name per line and saves it with optimistic version checking.</td></tr>
     <tr><td>Linked name field</td><td>An optional sibling CMS field configured with the <code>activityNameField</code> parameter. Its value overrides the activity name.</td></tr>
     <tr><td>Read-only mode</td><td>The host reports <code>tool.isReadOnly() === true</code>. Inputs are disabled and write actions are hidden.</td></tr>
     <tr><td>Staged value</td><td>The value passed to <code>tool.setValue</code>. The parent CMS form commits it on Save unless autosave is configured.</td></tr>
@@ -279,15 +297,15 @@
   <h3>5.1 Verified evidence</h3>
   <ul>
     <li>Companies and non-profits record activities (workshops, events, campaigns, volunteer days) across spreadsheets, chat threads and personal folders; there is no single record per activity.</li>
-    <li>Photos and posters arrive in different channels and are disconnected from the activity details (dates, venue, count, budget, outcomes).</li>
-    <li>Reporting on participation, spending and outcomes requires manual re-collection because the underlying data is free text.</li>
+    <li>Photos and posters arrive in different channels and are disconnected from the activity details (dates, venue, count, outcomes).</li>
+    <li>Reporting on participation and outcomes requires manual re-collection because the underlying data is free text.</li>
   </ul>
   <h3>5.2 Current implementation (verified in code)</h3>
   <p>No previous tool exists for this purpose in the workspace. The baseline is the CMS html-tool contract: one field value per record, <code>tool.setValue</code> / <code>tool.getValue</code>, and the read-only and parameter rules in <code>html-tool-rules.txt</code>.</p>
   <h3>5.3 Structural flaws</h3>
   <ol>
     <li><strong>Scattered records.</strong> Details, images and outcomes live in different places, so no single source can be reviewed.</li>
-    <li><strong>Unstructured input.</strong> Free-text notes cannot answer questions such as how many people attended or what was spent.</li>
+    <li><strong>Unstructured input.</strong> Free-text notes cannot answer questions such as how many people attended or which documents are ready.</li>
     <li><strong>No permission boundary.</strong> Shared folders do not separate editors from viewers; the CMS record does.</li>
   </ol>
   <p class="risk"><strong>Root cause:</strong> an activity has no owner record that combines structured fields, media and outcomes, so every review or report starts again from disconnected sources.</p>
@@ -296,8 +314,8 @@
   <ol>
     <li>One tool instance stores exactly one activity; a new activity is a new CMS record, not a new entry inside the same value.</li>
     <li>The activity name is mandatory; <code>tool.reportValid</code> blocks the parent save until it is present.</li>
-    <li>All details are stored in one JSON value under the html-tool field; no separate CMS object types, no direct network calls.</li>
-    <li>Images are stored as reachable CMS storage URLs (or an explicit image URL) and never as raw files inside the record; camera images are compressed before upload.</li>
+    <li>All details are stored in one JSON value under the html-tool field; no new CMS object types are required and no direct network calls are made.</li>
+    <li>Images are stored as reachable CMS storage URLs (or an explicit image URL) and never as raw files inside the record; several images can be selected in one batch, and camera images are compressed before upload.</li>
     <li>Every field saves without a submit button, using a debounced staged value; an external update never overwrites a value this session just wrote.</li>
     <li>Read-only mode disables editing and hides write actions while keeping navigation and image viewing usable.</li>
     <li>The tool works with no admin parameters and adapts when optional parameters are configured.</li>
@@ -305,6 +323,14 @@
     <li>A pasted legacy CMS record must be previewed before it writes, and its legacy values must be distributed into the matching sections without replacing unrelated existing values.</li>
     <li>The form must be readable at the same typographic scale as the SSOT documents: 16 px base, Inter / Segoe UI stack, 1.55 line height, and larger labels and inputs than the first build.</li>
     <li>Basic Information must open with a cover-image hero that shows the selected cover, and the cover must be changeable without leaving the Overview section.</li>
+    <li>Images can be uploaded in batches: selecting several files adds each one after compression and reports a single batch result.</li>
+    <li>The activity can carry videos: uploaded or recorded video files (when the host allows it), direct video links, and share links; every video stores caption and credit, and legacy video files import into the Videos section.</li>
+    <li>The record must not collect budget or funding information; the tool stays focused on planning, documenting and recording the event.</li>
+    <li>The event flyer and preparation documents must be uploadable before the event and stored with enough context (name, type, category and note) to find them.</li>
+    <li>The tool must provide a task starting point driven by the event status, and a flyer design request flow where a planner requests the design, a designer uploads the finished file, and the file can become the event flyer.</li>
+    <li>The activity must record the department that owns or runs it through a Department select stored as <code>activity.department</code>; the select is optional, shown in the record meta and kept on legacy import.</li>
+    <li>The department list must be manageable once without creating a CMS object type and be shared across all folders and objects of the application (or a single folder when configured): the primary source is CMS scope-shared data in namespace <code>departments</code> through <code>tool.requestSharedData</code>, the <code>departments</code> parameter and built-in defaults are fallbacks, the Manage list dialog edits the shared list in one place, and a stored department value absent from the active list must never be dropped.</li>
+    <li>On narrow screens the section navigation must become a compact drawer-based menu instead of a wrapped grid of buttons, and every section, modal and control must stay usable without horizontal overflow down to 320 px.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -339,6 +365,11 @@
     <tr><td>Should one tool instance list several activities?</td><td>No. One record holds one activity; a list or program portfolio is a separate reporting concern (D-AR-01).</td></tr>
     <tr><td>Should images be stored inside the record?</td><td>No. Store CMS storage URLs; the 1 MiB document limit makes embedded images unsafe (D-AR-03).</td></tr>
     <tr><td>Should the tool depend on external libraries?</td><td>No. No CDN scripts or fonts; charts are hints only, so no chart library is needed (D-AR-06).</td></tr>
+    <tr><td>Should video bytes be stored in the record?</td><td>No. Videos are URLs (CMS storage or external); direct video files are uploaded to CMS storage when the host allows it, and external links open in a new tab (D-AR-11).</td></tr>
+    <tr><td>Should the tool track budgets or funding?</td><td>No. Budget and funding tracking is out of scope; those fields and the currency parameter are removed (D-AR-12).</td></tr>
+    <tr><td>Should changing the event status add tasks automatically?</td><td>No. Changing status updates the starter task preview; the user explicitly adds the suggested tasks so the list is never filled silently (D-AR-12).</td></tr>
+    <tr><td>How should section navigation work on mobile?</td><td>A compact sticky Sections bar opens a slide-in drawer with the section list; the old wrapped button grid is removed on screens up to 900 px (D-AR-13).</td></tr>
+    <tr><td>How is the department selected and how can the department list be defined once for any tool?</td><td>Basic information has a Department select stored as <code>activity.department</code>. The primary list is CMS scope-shared data in namespace <code>departments</code> (application scope by default, covering all folders and objects of the app); otherwise the <code>departments</code> parameter, otherwise built-in defaults. No helper object type is needed and an existing stored value is always kept selectable (D-AR-14, D-AR-15).</td></tr>
   </table>
 
   <h2 id="sec-design">8. Solution design</h2>
@@ -349,15 +380,20 @@
 {
   schemaVersion: 1,
   activity: {
-    name, type, status, summary, description, tags[],
+    name, type, status, department, summary, description, tags[],
     startDate, endDate, startTime, endTime, registrationDeadline, recurrence,
     programFlow, implementationPlan,
     format, venue, address, city, region, country, onlineUrl, accessibility,
     organizer, lead, contactEmail, contactPhone, audience, ageGroup, partners[],
     registeredCount, attendedCount, volunteerCount, staffCount,
-    currency, budget, spent, fundingSource, inKind, costNotes,
+    flyer{url, name, kind, note, addedAt} | null,
+    documents[{id, url, name, kind, category, note, addedAt}],
+    tasks[{id, title, category, owner, dueDate, priority, status, notes,
+           deliverable{url, name, kind, addedAt} | null,
+           requestedAt, completedAt, createdAt}],
     objectives, outcomesSummary, highlights, challenges, lessons, followUps,
     images[{id, url, name, caption, credit, addedAt}],
+    videos[{id, url, name, caption, credit, addedAt}],
     links[{id, label, url}],
     details[{id, label, value}],
     notes, createdAt, updatedAt
@@ -367,29 +403,32 @@
   </pre>
   <ul>
     <li><code>normalizeActivity</code> merges a stored value over <code>blankActivity()</code>, so older or partial values load without losing fields.</li>
-    <li>Strings stay strings, including counts and money, so an input being cleared is preserved as an empty value.</li>
-    <li>Arrays are normalized with generated stable ids when a stored item lacks one.</li>
+    <li>Strings stay strings, including counts, so an input being cleared is preserved as an empty value.</li>
+    <li>Arrays are normalized with generated stable ids when a stored item lacks one; legacy budget fields are not copied into the normalized shape.</li>
+    <li><code>department</code> is a trimmed department name string; an existing value stays selected even when it is not in the active department list (section 8.12).</li>
   </ul>
   <h3>8.3 Image pipeline</h3>
   <ol>
-    <li>Upload button: hidden file input, compressed with a canvas to max 1600 px JPEG at quality 0.85, then <code>tool.requestUploadBinary</code> when available.</li>
-    <li>Fallback: <code>tool.requestUpload('image/*')</code>; if neither API exists, the tool asks for an image URL instead of failing silently.</li>
+    <li>Upload button: hidden multiple file input, so several images can be selected at once. Each file is compressed with a canvas to max 1600 px JPEG at quality 0.85 and uploaded through <code>tool.requestUploadBinary</code>, one after another.</li>
+    <li>The batch reports a single success toast (for example "3 images added"); a failed file reports an error and the queue continues with the next file.</li>
+    <li>Fallback: <code>tool.requestUpload('image/*')</code> when binary upload is not available; if neither API exists, the tool asks for an image URL instead of failing silently.</li>
     <li>External URL: accepted only with an http(s) or data:image scheme; other schemes are rejected.</li>
     <li>The first image is the cover. Making another image the cover moves it to index 0 and persists the record.</li>
   </ol>
   <h3>8.4 Save and update model</h3>
   <ul>
     <li>Field input updates <code>DB.activity</code>, then <code>persistDebounced()</code> stages a snapshot after 450 ms.</li>
-    <li>List actions (image, link, custom field, chip) persist immediately.</li>
+    <li>List actions (image, video, flyer, document, task, link, custom field, chip) persist immediately.</li>
     <li><code>lastStagedJson</code> identifies this session's own writes; <code>onValueChange</code> ignores an identical value and re-renders only for an external change.</li>
     <li>The tool never persists on boot. A fresh record is created in memory; the first user action stages it.</li>
   </ul>
   <h3>8.5 Caller contract table</h3>
   <table>
     <tr><th>Caller</th><th>Required change</th></tr>
-    <tr><td>CMS html-tool field</td><td>Enable upload (<code>allowUpload</code>) for image uploads and <code>allowBinaryUpload</code> for camera photos. Without them the tool falls back to URL input and says so.</td></tr>
+    <tr><td>CMS html-tool field</td><td>Enable upload (<code>allowUpload</code>) for the <code>requestUpload</code> path and <code>allowBinaryUpload</code> for compressed images and direct binary uploads (videos, flyer, preparation documents and task deliverables). Without them the tool falls back to URL input or a warning.</td></tr>
     <tr><td>Parent form</td><td>Commit the staged value with Save, or enable <code>saveFormOnChange</code> for automatic commits.</td></tr>
     <tr><td>Sibling field</td><td>When <code>activityNameField</code> is configured, that field must contain the activity name; it overrides the local name field on change.</td></tr>
+    <tr><td>Department list (optional)</td><td>No setting is required for the defaults. The tool reads and writes CMS scope-shared data at namespace <code>departments</code> using <code>departmentsScope</code> = <code>application</code> (default; one list for all folders and objects of the app) or <code>folder</code> (same folder only); set <code>off</code> to use only the fallback list. No CMS object type, <code>allowObjectCRUD</code> or <code>allowedObjectTypes</code> entry is needed. If <code>tool.requestSharedData</code> is not available the tool falls back to the <code>departments</code> parameter/defaults.</td></tr>
   </table>
 
   <h3>8.6 Legacy import mapping</h3>
@@ -397,6 +436,7 @@
   <table>
     <tr><th>Legacy source</th><th>Tool destination</th></tr>
     <tr><td><code>name</code> (outer record) or <code>data.name</code></td><td>Activity name. <code>data.name</code> also becomes the activity type and a tag.</td></tr>
+    <tr><td><code>department</code> or <code>departmentName</code> (outer record or legacy data object)</td><td>Department; the value is selected in the Department select and appended to its options if it is not in the active list.</td></tr>
     <tr><td><code>projectDescription</code></td><td>Description; its first paragraph is shortened to 220 characters for the summary.</td></tr>
     <tr><td><code>date.seconds</code> (UTC)</td><td>Start date, formatted as YYYY-MM-DD.</td></tr>
     <tr><td><code>text</code></td><td>Venue and street address, split at the first comma; format becomes in-person.</td></tr>
@@ -404,14 +444,14 @@
     <tr><td><code>highLevelRequirements</code></td><td>Objectives.</td></tr>
     <tr><td><code>measurableSuccess</code> + <code>conclusion</code></td><td>Results &amp; outcomes.</td></tr>
     <tr><td><code>keyTakeaways</code>, <code>recommendationForFuture</code></td><td>Success highlights and lessons learned.</td></tr>
-    <tr><td><code>targetTotalBudget</code>, <code>realTotalBudget</code>, <code>costItems</code></td><td>Planned budget, actual spend and cost notes.</td></tr>
+    <tr><td><code>targetTotalBudget</code>, <code>realTotalBudget</code>, <code>costItems</code></td><td>Ignored. The tool no longer records budget or funding data (D-AR-12).</td></tr>
     <tr><td><code>targetAudienceCount</code>, <code>attendantCount</code></td><td>Registered participants and attended count when the numbers are consistent; otherwise the attendant count is kept as a custom field.</td></tr>
     <tr><td><code>approvalAuthorityList</code></td><td>Custom fields named <code>Approval: &lt;title&gt;</code> with the person and date.</td></tr>
-    <tr><td><code>activityPhotos[].photo</code> (array or object)</td><td>Image entries with URLs go to the gallery; PDFs, videos and other files become links. Captions use <code>imageDescription</code>.</td></tr>
+    <tr><td><code>activityPhotos[].photo</code> (array or object)</td><td>Image entries with URLs go to the gallery; video files (<code>.mp4</code>, <code>.webm</code>, <code>.mov</code>, <code>.m4v</code>, <code>.ogg</code>, <code>.3gp</code> or <code>data:video/</code>) go to the Videos section; PDFs and other files become links. Captions use <code>imageDescription</code>.</td></tr>
     <tr><td><code>activityId</code>, <code>activityType</code>, <code>slug</code>, <code>id</code></td><td>Custom fields, and the full legacy metadata is stored under <code>meta.legacy</code>.</td></tr>
   </table>
   <ul>
-    <li>Import is a merge: a pasted value replaces the field only when it is non-empty, and images, links and custom fields are appended without duplicates.</li>
+    <li>Import is a merge: a pasted value replaces the field only when it is non-empty, and images, videos, documents, tasks, links and custom fields are appended without duplicates. A native export's flyer fills the flyer only when none is set yet.</li>
     <li>Any change to the pasted text immediately disables the Import button and clears the parsed result, so stale JSON can never be imported.</li>
   </ul>
 
@@ -420,7 +460,59 @@
     <li><strong>Typography:</strong> the tool uses the SSOT document stack (<code>'Inter', 'Segoe UI', system-ui</code>), 16 px base, 1.55 line height, 13.5 px labels, 15-16 px inputs and 22 px section headings. No external font is loaded.</li>
     <li><strong>Cover hero:</strong> Basic Information begins with a 320 px hero (230-270 px on smaller screens). It shows the first gallery image, a dark gradient shade, the activity name and a meta line of dates, venue and format. With no image it shows a dashed placeholder and an Add cover image button.</li>
     <li><strong>Cover sources:</strong> any image added to the gallery is eligible. Choosing a cover from the picker moves that image to index 0; the hero and the Images cover strip re-render from the same source.</li>
-    <li><strong>Section hierarchy:</strong> primary cards use solid borders; secondary narrative fields (implementation plan, accessibility, cost notes, follow-ups, record tools) use the muted card style. Money and participation figures use oversized numeric tiles so they are readable at a glance.</li>
+    <li><strong>Section hierarchy:</strong> primary cards use solid borders; secondary narrative fields (implementation plan, accessibility, follow-ups, record tools) use the muted card style. Participation figures use oversized numeric tiles so they are readable at a glance.</li>
+    <li><strong>Media cards:</strong> video cards use the same card, input and button styles as the image gallery. A direct video URL renders a native player; a share link renders a link card with the host name and an Open button.</li>
+  </ul>
+
+  <h3>8.8 Video section and multi-image upload</h3>
+  <ul>
+    <li><strong>Multi-image batch:</strong> the Images upload button selects several files, queues them, compresses and uploads each through <code>requestUploadBinary</code>, and shows one batch toast when the queue finishes.</li>
+    <li><strong>Videos section:</strong> sits between Images and Links. It offers Upload video, Record video, a video URL field and a card grid with caption and credit inputs plus Open and Remove actions.</li>
+    <li><strong>Upload paths:</strong> Upload video uses <code>tool.requestUpload('video/*')</code> when available, then <code>tool.requestUploadBinary</code> through a hidden multiple file input. Record video uses the hidden camera input with <code>tool.requestUploadBinary</code>. Files larger than 4.5 MB are skipped with a warning that suggests CMS upload or a video link.</li>
+    <li><strong>URL rules:</strong> accepted schemes are http(s) and data:video; other schemes are rejected. Direct video URLs (<code>.mp4</code>, <code>.webm</code>, <code>.ogg</code>, <code>.ogv</code>, <code>.mov</code>, <code>.m4v</code> or <code>data:video/</code>) render a native video player; all other http(s) links render a host card and open through <code>tool.openUrl</code>.</li>
+    <li><strong>Persistence:</strong> adding, removing and editing video captions or credits persists immediately or through the debounced staged value; Videos is an optional section and does not change the seven-section completion score.</li>
+  </ul>
+
+  <h3>8.9 Tasks and status-based starter list</h3>
+  <ul>
+    <li><strong>Tasks section:</strong> the optional work checklist for the event. It sits between People &amp; partners and Flyer &amp; documents and stores items in <code>activity.tasks</code>.</li>
+    <li><strong>Starter tasks:</strong> <code>STARTER_TASKS</code> is keyed by the activity status (planned, in-progress, completed, postponed, cancelled). Changing the status updates the starter preview immediately without adding anything; Add starter tasks adds only missing titles and becomes disabled when every suggestion is on the list.</li>
+    <li><strong>Task fields:</strong> title, category (General, Planning, Flyer design, Documents, Logistics, Promotion, Team &amp; volunteers, Media, Outcomes, Follow-up), owner / assignee, due date, priority (Low, Normal, High), status (To do, In progress, Waiting, Review, Done), brief / notes and one deliverable file.</li>
+    <li><strong>Flyer design request:</strong> Request flyer design creates the task Event flyer design with category <code>flyer</code>, status Waiting, priority High, due date from the registration deadline or 14 days before the event start date, and a prefilled brief. Requesting again finds an open task with that title and scrolls to it instead of creating a duplicate.</li>
+    <li><strong>Deliverable upload:</strong> each task can attach, replace or remove one file through <code>requestUploadBinary</code> (or <code>requestUpload</code> when binary upload is unavailable). Uploading to a To do or Waiting task moves it to Review. If the task category is <code>flyer</code> and no event flyer exists, the uploaded file becomes <code>activity.flyer</code>; otherwise Use as flyer sets it manually.</li>
+    <li><strong>Task summary:</strong> the toolbar shows open, done and overdue counts. Tasks is optional for completion; its section marker is complete when every task is Done.</li>
+  </ul>
+
+  <h3>8.10 Flyer and preparation documents</h3>
+  <ul>
+    <li><strong>Flyer card:</strong> stores one flyer in <code>activity.flyer</code>; an image file renders a clickable preview, a PDF renders an extension badge, and both show name, uploaded date, event date, Open and Remove plus an editable flyer note.</li>
+    <li><strong>Preparation documents:</strong> stores a list in <code>activity.documents</code>. Upload documents selects one or more files, uploads each through <code>requestUploadBinary</code>, reports a single batch toast, and infers a category from the file name (checklist, run sheet, permit, volunteer brief, participant list, venue / supplier or other). Each row has an editable category and note, Open and Remove.</li>
+    <li><strong>File rules:</strong> direct binary files are limited to 4.5 MB; the flyer accepts images and PDFs, while preparation documents and task deliverables accept PDF, Office, text, CSV and image files. Files are stored as uploaded URLs (CMS storage URLs in production; the harness returns data URLs).</li>
+    <li><strong>Completion:</strong> Flyer &amp; documents is one of the seven core sections and is complete when a flyer and at least one preparation document are present.</li>
+  </ul>
+
+  <h3>8.11 Mobile navigation and responsive layout</h3>
+  <ul>
+    <li><strong>Breakpoints:</strong> the desktop sidebar stays at 901 px and above. At 900 px and below, the sidebar becomes a compact sticky bar with one Sections button showing the active section name; the wrapped button grid is hidden.</li>
+    <li><strong>Drawer:</strong> tapping the bar opens a fixed slide-in drawer (86 vw, max 336 px, full dynamic viewport height) with an overlay backdrop. The drawer contains the activity name and status meta, all eleven section tabs as 46 px touch rows with completion markers, and the Import old JSON action.</li>
+    <li><strong>Interaction:</strong> choosing a section switches the content, updates the bar label and closes the drawer. Backdrop tap, the close button, Escape and resizing above 900 px close it; focus returns to the Sections button and the host page scroll is locked while the drawer is open.</li>
+    <li><strong>Shared state:</strong> both the desktop sidebar nav and the drawer nav are rendered from <code>SECTIONS</code> by <code>renderNav</code>; <code>switchSection</code> and <code>renderSectionStates</code> update active states and markers in both copies.</li>
+    <li><strong>Header and content:</strong> at 620 px and below the header compacts into two short rows, hides the completion caption, tightens logos and spacing, uses 12 px main padding and stacks task, document, flyer and form rows. At 420 px and below the save text collapses to its status dot so the header stays near 107 px even at 320 px viewport width.</li>
+    <li><strong>Safe areas and motion:</strong> drawer header and footer include safe-area insets, backdrop touches do not scroll the page and <code>prefers-reduced-motion</code> disables the drawer and section animations.</li>
+    <li><strong>Overlay order:</strong> the drawer layer sits at z-index 1100 below confirm (1300), import and the department manager (1250) and cover (1260) modals; opening Import from the drawer closes the drawer first.</li>
+  </ul>
+
+  <h3>8.12 Department selection and shared department list</h3>
+  <ul>
+    <li><strong>Field:</strong> Basic information has a Department select (<code>#ar-f-department</code>, <code>data-field="department"</code>) between Status and Short summary. The value is stored as the department name string in <code>activity.department</code>; an empty select means no department. The field is optional, disabled in read-only mode, shown first in the hero meta, header chip and mobile drawer meta, and included in exports and imports.</li>
+    <li><strong>Default list:</strong> <code>DEFAULT_DEPARTMENTS</code> = Administration, Programs, Operations, Communications, Fundraising, Volunteers, Other.</li>
+    <li><strong>Scope parameter:</strong> <code>departmentsScope</code> = <code>application</code> (default; every folder and object in the current application shares one list), <code>folder</code> (objects in the same folder share it), or <code>off</code>/<code>none</code>/<code>local</code> (skip shared data).</li>
+    <li><strong>Resolution order:</strong> CMS shared-data document at namespace <code>departments</code> for the configured scope when it contains at least one name; otherwise the <code>departments</code> parameter; otherwise the defaults. If <code>tool.requestSharedData</code> is missing, the scope is not valid, the record is outside a folder/application, access fails or the document is empty, the next fallback is used silently with no console error and no blocking message.</li>
+    <li><strong>Shared-data contract:</strong> read with <code>tool.requestSharedData('get', { scope, namespace: 'departments' })</code>; the result is <code>{ data, version, updatedAt, updatedBy }</code> and <code>data</code> is <code>{ schema: 1, departments: ["..."] }</code>. Save with <code>tool.requestSharedData('update', { scope, namespace: 'departments', baseVersion, data: { schema: 1, departments: [...] } })</code>. The resolver also accepts a bare array or <code>items</code>/<code>list</code>/<code>values</code> inside <code>data</code>. The CMS owns the scope bucket, permissions and version; the tool never creates a CMS object type, object record or <code>allowedObjectTypes</code> entry for this list.</li>
+    <li><strong>Manage list dialog:</strong> the Manage list link next to the Department label is visible when the shared-data API exists, the scope is not off, the initial get succeeded and the record is not read-only. The Manage departments dialog (<code>#ar-dept-modal</code>) refreshes the shared list on open, accepts one department per line (commas and semicolons also split), rejects an empty list, saves with the last known <code>baseVersion</code>, updates the options and current selection, and reports success per scope. On a version conflict it reloads the latest shared list into the dialog, updates the options, and asks the user to review and save again instead of overwriting. Denied, missing or too-large updates show a mapped error inside the dialog and leave the list unchanged.</li>
+    <li><strong><code>departments</code> fallback parameter:</strong> text (or an actual array) with names separated by commas, semicolons or newlines, or a JSON array such as <code>["Programs","Fundraising"]</code>. Array items may be strings or objects with <code>name</code>, <code>label</code> or <code>value</code>. Duplicates are removed case-insensitively; a malformed JSON array falls back to the default list.</li>
+    <li><strong>Stored values are kept:</strong> <code>renderDepartmentOptions</code> appends the current <code>activity.department</code> when the active list does not contain it and selects a case-insensitive match. Editing the shared list, a failed shared request or importing a record with an unlisted department can never clear or hide the stored value.</li>
+    <li><strong>Reuse by other tools:</strong> the contract is not tied to this tool UI. Any html-tool instance that reads the same CMS shared-data namespace <code>departments</code> with the same data shape and the same scope (<code>application</code> or <code>folder</code>) sees the same list, and any tool with its own Manage list dialog using <code>get</code>/<code>update</code> with <code>baseVersion</code> can edit it. Standalone tools carry the same small resolver block (<code>DEFAULT_DEPARTMENTS</code>, <code>readDepartmentsParam</code>, <code>sharedDepartmentNames</code>, <code>initDepartments</code>, <code>renderDepartmentOptions</code>). The current CMS scope API covers one application across all folders/objects or one folder; sharing one list across different applications needs a tenant-level scope from the CMS (L-11).</li>
   </ul>
 
   <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
@@ -434,6 +526,31 @@
     <tr><td>Upload fails</td><td>An error toast names the failure; the record is unchanged and the queue continues with the next file.</td></tr>
     <tr><td>Image URL has a script scheme</td><td><code>normalizeUrl</code> returns an empty string; nothing is added.</td></tr>
     <tr><td>Image URL cannot be loaded</td><td>The card shows "Image could not be loaded"; caption and credit remain editable.</td></tr>
+    <tr><td>Selected video file is not a video</td><td>It is filtered out before upload and the tool warns "Choose a video file."</td></tr>
+    <tr><td>Selected video file exceeds 4.5 MB</td><td>A warning names the file and suggests the CMS upload or a video link; the queue continues with the next file.</td></tr>
+    <tr><td>Video upload API is missing</td><td>Upload video warns and focuses the video URL field; direct binary upload warns that only a video link is available.</td></tr>
+    <tr><td>Video URL uses a script scheme</td><td><code>normalizeUrl</code> rejects it and nothing is added.</td></tr>
+    <tr><td>Video link is not a direct video file</td><td>It renders as a link card with host name and an Open button instead of an inline player.</td></tr>
+    <tr><td>Flyer file is not an image or PDF</td><td>The tool warns "Choose an image or PDF flyer." and stores nothing.</td></tr>
+    <tr><td>Flyer, document or task file exceeds 4.5 MB</td><td>The upload is rejected with a size warning; document queues continue with the remaining files and name the failed file.</td></tr>
+    <tr><td>Flyer or document upload API is missing</td><td>Upload flyer warns that upload is not enabled; Upload documents warns and points to the Links section; task upload warns instead of failing silently.</td></tr>
+    <tr><td>Changing the activity status</td><td>The starter task title, hint and suggestions re-render for the new status; existing tasks are untouched.</td></tr>
+    <tr><td>Starter task is already on the list</td><td>It is skipped and marked as added; Add starter tasks disables when every suggestion exists, so repeated clicks add no duplicates.</td></tr>
+    <tr><td>Request flyer design while an open Event flyer design task exists</td><td>The existing task is scrolled into view; no duplicate task is created.</td></tr>
+    <tr><td>Designer uploads a deliverable to a flyer task</td><td>The task moves to Review. If no flyer exists, the file becomes the event flyer; otherwise Use as flyer copies it to the flyer card.</td></tr>
+    <tr><td>Task or task file is removed</td><td>Only the task or its file link is cleared; the event flyer and preparation documents stay in their section.</td></tr>
+    <tr><td>Legacy record contains budget or funding fields</td><td>The legacy import ignores <code>targetTotalBudget</code>, <code>realTotalBudget</code> and <code>costItems</code>; no budget section or field exists.</td></tr>
+    <tr><td>Mobile section is chosen in the drawer</td><td>The section switches, the drawer closes, the Sections bar label updates and focus/scroll lock is cleared.</td></tr>
+    <tr><td>Escape or backdrop tap while the drawer is open</td><td>The drawer closes and focus returns to the Sections button; page scroll is restored.</td></tr>
+    <tr><td>Viewport grows above 900 px while the drawer is open</td><td>The resize listener closes the drawer and the desktop sidebar navigation takes over.</td></tr>
+    <tr><td>Read-only mode on mobile</td><td>The drawer still opens and navigates sections; Import old JSON and other write actions stay hidden.</td></tr>
+    <tr><td>CMS shared-data API is missing or a get request fails</td><td>The resolver keeps the next fallback (the <code>departments</code> parameter, then <code>DEFAULT_DEPARTMENTS</code>); Manage list stays hidden and the Department select works with the fallback names, with no console error or blocking message.</td></tr>
+    <tr><td>No shared department document exists yet</td><td>The Department select shows the fallback list; Manage list stays available and the Manage departments dialog states that saving creates the shared list for the scope.</td></tr>
+    <tr><td>Shared scope is invalid or the record has no folder/application context</td><td>The shared-data error is ignored, the fallback list stays, Manage list stays hidden, and the record remains editable.</td></tr>
+    <tr><td>Shared list update is denied or too large</td><td>The Manage departments dialog shows the mapped error message; the shared list and the Department options stay unchanged.</td></tr>
+    <tr><td>Shared list version conflict while saving</td><td>The tool reloads the latest shared list, updates the options and dialog text, keeps the dialog open and asks the user to review and save again; nothing is overwritten until the next save.</td></tr>
+    <tr><td>Stored or imported department is not in the active list</td><td><code>renderDepartmentOptions</code> appends the stored value to the options and selects it; the value is never cleared or replaced.</td></tr>
+    <tr><td><code>departments</code> fallback value is malformed JSON</td><td>The resolver falls back to <code>DEFAULT_DEPARTMENTS</code>.</td></tr>
     <tr><td>External update from another user</td><td>If the incoming JSON differs from <code>lastStagedJson</code>, the record is re-hydrated and rendered, and an info toast names the change.</td></tr>
     <tr><td>Read-only mode</td><td>Inputs are disabled, write buttons are hidden, the banner is shown, and no <code>setValue</code> is staged.</td></tr>
     <tr><td>Stored value is a partial or older shape</td><td><code>normalizeActivity</code> fills missing keys from <code>blankActivity()</code>; the record opens without data loss.</td></tr>
@@ -447,11 +564,17 @@
   <table>
     <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
     <tr><td>L-01</td><td>One activity per field value; there is no list, search or portfolio view inside the tool.</td><td>Comparing activities needs a separate reporting tool or CMS object list.</td><td>Accepted (D-AR-01)</td></tr>
-    <tr><td>L-02</td><td>Binary uploads are capped by the host at 5 MB per file.</td><td>Very large photos must be resized before upload; the tool already compresses camera photos.</td><td>Accepted (host limit)</td></tr>
-    <tr><td>L-03</td><td>Images are links, not managed CMS objects.</td><td>Deleting the storage file outside the CMS leaves a broken image placeholder.</td><td>Accepted (D-AR-03)</td></tr>
+    <tr><td>L-02</td><td>Binary uploads are capped by the host at 5 MB per file; direct uploads above 4.5 MB are skipped for videos, flyers, preparation documents and task deliverables.</td><td>Very large photos must be resized before upload (photos are compressed first); large videos or documents need the CMS upload path or a link.</td><td>Accepted (host limit)</td></tr>
+    <tr><td>L-03</td><td>Images, videos, flyer and documents are links, not managed CMS objects.</td><td>Deleting the storage file outside the CMS leaves a broken preview or a dead link.</td><td>Accepted (D-AR-03)</td></tr>
     <tr><td>L-04</td><td>No offline editing or conflict-free merge of two simultaneous editors.</td><td>The last staged write wins; the external-update toast tells the other editor to re-check.</td><td>Deferred - needs per-field storage</td></tr>
-    <tr><td>L-05</td><td>Completion counts seven core sections only; links and custom details do not raise the percentage.</td><td>A record can be "complete" with optional sections empty.</td><td>Accepted (D-AR-07)</td></tr>
+    <tr><td>L-05</td><td>Completion counts seven core sections only; links, videos, tasks and custom details do not raise the percentage.</td><td>A record can be "complete" with optional sections empty.</td><td>Accepted (D-AR-07, D-AR-12)</td></tr>
     <tr><td>L-06</td><td>Legacy text is mapped heuristically (venue/address split, summary excerpt, type from the legacy name).</td><td>Some imported values may need a manual correction after import.</td><td>Accepted (D-AR-09)</td></tr>
+    <tr><td>L-07</td><td>Videos are stored as URLs; the tool does not transcode or host video, and only direct video URLs play inline.</td><td>Share links (YouTube, Vimeo) open through the host browser; large videos rely on CMS upload or an external video platform.</td><td>Accepted (D-AR-11)</td></tr>
+    <tr><td>L-08</td><td>Task management is a lightweight checklist inside one record: no notifications, separate designer accounts or cross-record task views.</td><td>Planner and designer coordinate through the shared record, task owner field and status; flyer design handoff happens on the same record.</td><td>Accepted (D-AR-12)</td></tr>
+    <tr><td>L-09</td><td>The mobile drawer uses CSS <code>position: fixed</code> and temporarily sets the host page body overflow to hidden.</td><td>Works in standard CMS pages and iframes; a host that manages scroll on an inner container may still allow that container to scroll behind the backdrop.</td><td>Accepted (D-AR-13)</td></tr>
+    <tr><td>L-10</td><td>Department is stored as a department name string, not as a foreign-key reference to a shared list entry.</td><td>Renaming a department in the shared list does not rewrite existing activity records; the old name stays preserved and selectable in those records until edited.</td><td>Accepted (D-AR-14, D-AR-15)</td></tr>
+    <tr><td>L-11</td><td>CMS scope-shared data spans one application (all its folders and objects) or one folder, not multiple applications or the whole tenant.</td><td>A single list shared across several applications needs a tenant/global scope in the CMS shared-data API (proposed change to the same <code>requestSharedData</code> contract) or the <code>departments</code> parameter repeated per field group; no per-list object type is created.</td><td>Deferred - platform scope limit</td></tr>
+    <tr><td>L-12</td><td>Shared department changes made by another user are read when a record boots and when Manage list opens; the CMS shared-data API does not push live updates into open records.</td><td>An already open record may show the previous options until reload; its stored department value is preserved and remains selectable.</td><td>Accepted (D-AR-15)</td></tr>
   </table>
 
   <h2 id="sec-decisions">11. Decision register</h2>
@@ -517,6 +640,36 @@
       <td>Makes the long record comfortable to read and gives each section a visual purpose. Risk: the hero depends on the first gallery image, so a missing or broken image falls back to the placeholder; no extra storage is introduced.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-AR-11</td><td>2026-12-21</td>
+      <td>Allow selecting several images at once for upload, and add a tenth Videos section that accepts video file upload/recording and video links (direct MP4/WebM or share links); legacy video files import into Videos.</td>
+      <td>Matches how activity owners collect media: many photos per event and short videos or links. Extends D-AR-04 from nine to ten sections; Videos stays optional for completion. Risk: direct binary video upload is capped at 4.5 MB and non-direct links open externally instead of playing inline.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-12</td><td>2026-12-21</td>
+      <td>Remove Budget &amp; funding (section, fields, currency parameter and legacy import mapping); add a Tasks section with status-driven starter tasks and a flyer design request / deliverable upload flow; add a Flyer &amp; preparation documents section for the event flyer and pre-event documents.</td>
+      <td>Keeps the tool focused on planning and recording an event: the planner gets a status-aware task starting point, requests a flyer design, and a designer loads the finished file into the record; flyer and documents are ready before the event. Extends D-AR-04 and D-AR-11 to eleven sections and replaces budget with Flyer &amp; documents in the seven core completion sections (D-AR-07); removes the currency parameter from D-AR-08. Risk: task management is a lightweight checklist (no notifications or separate designer accounts) and file uploads inherit the 4.5 MB direct upload cap.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-13</td><td>2026-12-21</td>
+      <td>Replace the wrapped mobile section button grid with a compact sticky Sections bar and a slide-in navigation drawer available up to 900 px; compact the header, spacing and form rows for mobile and support touch rows, overlay dismissal, focus return, scroll lock, safe-area insets and reduced motion.</td>
+      <td>Keeps mobile navigation to one 48 px trigger instead of several rows of wrapped tabs and makes every section usable down to 320 px. The same <code>SECTIONS</code> list feeds both desktop and drawer nav so they cannot diverge. Risk: the drawer relies on fixed positioning and body scroll locking; host pages with inner scroll containers may still scroll that container behind the backdrop.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-AR-14</td><td>2026-12-21</td>
+      <td>Add a Department select to Basic information stored in <code>activity.department</code>, with a reusable department list contract: optional <code>departments</code> parameter (comma/semicolon/newline text or JSON array) and optional shared CMS object type <code>departmentsObjectType</code> (query with <code>scope: 'shared'</code>) that overrides the parameter; built-in defaults are the final fallback and stored values are always kept selectable.</td>
+      <td>Records which department owns or runs each activity and lets one shared object type define the department list once for every html-tool instance that uses the same contract, while the parameter covers setups without object access. The tool only reads the shared type (viewer role) and falls back silently on error. Risk: department is stored by name, so renaming a shared record leaves existing records with the old text preserved and visible; shared access requires <code>allowObjectCRUD</code> and <code>allowedObjectTypes</code> with viewer/shared.</td>
+      <td class="status-adopted">Adopted (shared object source superseded by D-AR-15)</td>
+    </tr>
+    <tr>
+      <td>D-AR-15</td><td>2026-12-21</td>
+      <td>Replace the shared department object type source (<code>departmentsObjectType</code> + <code>requestObjects</code>) introduced in D-AR-14 with generic CMS scope-shared data through <code>tool.requestSharedData('get' / 'update')</code>, namespace <code>departments</code>, data shape <code>{ schema: 1, departments: [...] }</code>, scope selected by <code>departmentsScope</code> (<code>application</code> default, <code>folder</code> or <code>off</code>), plus a Manage departments dialog with version-conflict handling; keep <code>departments</code> parameter/default fallback and stored-value preservation.</td>
+      <td>A definition list like departments does not justify its own CMS object type, allowedObjectTypes entry, object records or cleanup; application-scope shared data gives one list for every folder and object of the app with no helper types, and the dialog makes it editable from any record.</td>
+      <td class="status-adopted">Adopted (replaces shared object type source in D-AR-14)</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -546,6 +699,11 @@
     <tr><td>5</td><td>Documentation scaffold and filled SSOT</td><td><code>docs/</code> - DONE</td></tr>
     <tr><td>6</td><td>Legacy JSON import dialog, preview and section mapping</td><td><code>app/ActivityRecord.js</code>, <code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code> - DONE</td></tr>
     <tr><td>7</td><td>Professional visual pass: SSOT typography, card-based section layouts, cover hero and cover picker</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.js</code> - DONE</td></tr>
+    <tr><td>8</td><td>Multi-image batch upload and tenth Videos section (upload, recording, links, legacy video import)</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>9</td><td>Remove Budget &amp; funding; add status-aware Tasks (starter tasks, flyer design request, deliverable upload) and Flyer &amp; preparation documents sections</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>10</td><td>Mobile-friendly drawer navigation, compact sticky Sections bar, compact mobile header and responsive layout polish</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>11</td><td>Department select, reusable department list parameter with fallback and stored-value preservation</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code> - DONE</td></tr>
+    <tr><td>12</td><td>Replace the shared department object type with CMS scope-shared data (namespace <code>departments</code>), Manage departments dialog, version-conflict handling, harness shared-data mock and SSOT update</td><td><code>app/ActivityRecord.html</code>, <code>app/ActivityRecord.css</code>, <code>app/ActivityRecord.js</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -729,16 +887,22 @@
     <li><strong>T-FORMAT - online link.</strong> Steps: switch format to Online, then back to In person. PASS if: the meeting link shows only for online and hybrid.</li>
     <li><strong>T-CHIPS - tags and partners.</strong> Steps: type a tag, press Enter; press Backspace in an empty tag box. PASS if: the chip appears and the last chip is removed, both persisted.</li>
     <li><strong>T-IMAGE - upload.</strong> Steps: choose an image file. PASS if: it is compressed, uploaded through <code>requestUploadBinary</code>, shown with a Cover badge, and the stored value holds its URL.</li>
+    <li><strong>T-MULTI-IMAGE - batch upload.</strong> Steps: select three image files in one file dialog. PASS if: all three are compressed and uploaded one after another, the gallery grows by three cards, one batch toast reports "3 images added", and the record persists all three.</li>
+    <li><strong>T-VIDEO - videos.</strong> Steps: add a direct <code>.mp4</code> URL, add a share link, upload a video file, then edit caption and credit. PASS if: the direct URL renders a native player, the share link shows a host card and opens through <code>tool.openUrl</code>, upload calls <code>requestUploadBinary</code> and renders a player, captions persist, Remove deletes the card, and read-only disables caption inputs and hides Remove.</li>
     <li><strong>T-URL - image URL.</strong> Steps: paste a URL and add it; add a <code>javascript:</code> URL. PASS if: the valid URL is added and the script URL is rejected.</li>
     <li><strong>T-COVER - cover change.</strong> Steps: add a second image and click Make cover on it. PASS if: it moves to index 0, gets the Cover badge and the order is persisted.</li>
     <li><strong>T-LINK-DETAIL - lists.</strong> Steps: add a link and a custom field. PASS if: rows render, edits persist, and Open calls <code>tool.openUrl</code>.</li>
     <li><strong>T-READONLY - view mode.</strong> Steps: press Ctrl+Shift+R. PASS if: inputs are disabled, write actions hidden, the banner is visible, and image viewing and navigation still work.</li>
     <li><strong>T-EXTERNAL - another user.</strong> Steps: call <code>tool.setValue</code> with a different value from the console. PASS if: the record re-renders and an info toast appears; an identical echo does not re-render.</li>
     <li><strong>T-BUILD - build proof.</strong> Steps: check the header and console. PASS if: the badge and the first console line show the current <code>TOOL_BUILD</code>.</li>
-    <li><strong>T-IMPORT - legacy JSON.</strong> Steps: open Import old JSON, paste an export with <code>productData.data_categoriesBased</code>, review the preview and press Import data. PASS if: name, type, summary, description, date, venue, program flow, plan, outcomes, budget, images, links and custom details are populated; the same JSON imported twice adds no duplicate images, links or custom fields; invalid JSON disables the Import button and shows the parser error.</li>
+    <li><strong>T-IMPORT - legacy JSON.</strong> Steps: open Import old JSON, paste an export with <code>productData.data_categoriesBased</code> (including image and video entries in <code>activityPhotos</code>), review the preview and press Import data. PASS if: name, type, summary, description, date, venue, program flow, plan, outcomes, images, videos, links and custom details are populated; legacy budget fields are ignored; the preview shows the video count and Videos in the section list; the same JSON imported twice adds no duplicate images, videos, links or custom fields; invalid JSON disables the Import button and shows the parser error.</li>
+    <li><strong>T-TASKS - starter tasks and flyer request.</strong> Steps: change the status from Planned to In progress and back; press Add starter tasks; press Request flyer design; mark the flyer task Done and request again; upload a file to the flyer task. PASS if: the starter title, hint and suggestions follow the status; Add starter tasks adds only missing titles and then disables; Request flyer design creates an Event flyer design task with status Waiting, priority High and a due date, then reuses the existing open task; uploading the deliverable moves the task to Review; read-only disables task inputs and hides Remove and Upload buttons.</li>
+    <li><strong>T-FLYER-DOCS - flyer and preparation documents.</strong> Steps: upload a PNG flyer; edit the flyer note; remove the flyer; upload a PDF and a TXT document together; change a document category and note; remove a document. PASS if: the flyer previews with name, uploaded date and event date; Remove clears the flyer and drops preparation completion; the batch upload adds both documents with inferred categories; edits persist; the batch toast reports two documents; read-only disables category/note inputs and hides upload controls.</li>
     <li><strong>T-HERO - cover hero.</strong> Steps: open a record with images, then clear it. PASS if: the hero shows the first image with name, date, venue and format; with no images it shows the placeholder; Add cover image switches to Images and opens the picker; uploading an image updates the hero and the cover strip.</li>
     <li><strong>T-COVER - cover picker.</strong> Steps: press Change cover, choose the second image. PASS if: the picker lists every gallery image, the chosen image moves to index 0, the hero and cover strip update, and the order persists.</li>
-    <li><strong>T-SECTIONS - designed layouts.</strong> Steps: visit every section at desktop and mobile widths. PASS if: cards render without overlap, the timeline stacks on mobile, the number and money tiles are readable, the format control sets the format, and the spend bar reflects spend against budget.</li>
+    <li><strong>T-SECTIONS - designed layouts.</strong> Steps: visit every section at desktop and mobile widths. PASS if: cards render without overlap, the timeline stacks on mobile, the participation number tiles and task cards are readable, the format control sets the format, and the flyer and document panels stack cleanly.</li>
+    <li><strong>T-MOBILE-NAV - drawer navigation.</strong> Steps: at 390, 360 and 320 px widths open the Sections bar; choose sections from the drawer; close with the close button, backdrop, Escape and by resizing to desktop; repeat in read-only mode; open Import and cover pickers from mobile. PASS if: the drawer opens as a fixed full-height panel with 11 touch rows, closes and updates the bar label on selection, restores focus and page scroll, hides Import in read-only mode, and every section and modal fits the viewport with zero horizontal overflow.</li>
+    <li><strong>T-DEPARTMENT - department select and shared list.</strong> Steps: open the harness with no parameters and inspect the Department select; open Manage list and save a custom list; reload; choose a department, remove it from the shared list and save; reload with <code>?departmentsScope=folder&amp;departments=FieldFallback</code> and save a folder list; reload with <code>?departmentsScope=off&amp;departments=LocalOnly</code>, with <code>?noshare=1&amp;departments=NoApi</code>, with <code>?mockSharedFailure=forbidden&amp;departments=Fallback A,Fallback B</code>, with semicolon/JSON/newline/malformed <code>departments</code> values, and with <code>?mockSharedDepartments=One,Two</code>; change the stored shared version while the dialog is open and save to force a conflict; import legacy JSON containing <code>department</code>; check read-only mode and 390/320 px widths. PASS if: defaults are Administration, Programs, Operations, Communications, Fundraising, Volunteers and Other after the placeholder; Manage list is visible only when the shared API is available and the record is editable; saving writes <code>{ schema: 1, departments: [...] }</code> at namespace <code>departments</code> with update scope <code>application</code> or <code>folder</code> and options update immediately; reload reads the shared list; application and folder buckets stay independent; an existing department removed from the list stays appended and selected; off, missing API, denied get and malformed JSON fall back to the parameter/default list; a conflict reloads the latest list into the open dialog with a message and does not overwrite; legacy import maps and selects <code>department</code>; read-only hides Manage list, disables the select and closes the dialog; the dialog fits 390 and 320 px with zero horizontal overflow.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -747,10 +911,18 @@
     <tr><td>T-IMAGE, T-COVER, T-LINK-DETAIL, T-READONLY</td><td>PASS</td><td>Executed in the harness on 2026-11-30; upload mock returned a data URL.</td></tr>
     <tr><td>T-URL, T-FORMAT, T-EXTERNAL, T-BUILD</td><td>PASS</td><td>Executed in the harness and in <code>?inlinejs=1</code> mode on 2026-11-30.</td></tr>
     <tr><td>T-IMPORT</td><td>PASS</td><td>Legacy export and native export both imported; repeated import added no duplicates; invalid JSON left the button disabled.</td></tr>
-    <tr><td>T-HERO, T-COVER, T-SECTIONS</td><td>PASS</td><td>Verified at 1024 px and 500 px widths: cover hero, picker, format control, budget bar, mobile stacking and import-created cover all work.</td></tr>
+    <tr><td>T-HERO, T-COVER, T-SECTIONS</td><td>PASS</td><td>Verified at 1024 px and 500 px widths: cover hero, picker, format control, mobile stacking and import-created cover all work; updated 2026-12-21 without budget and with tasks/flyer panels stacked at 500 px.</td></tr>
+    <tr><td>T-MULTI-IMAGE</td><td>PASS</td><td>Executed in the harness with <code>?inlinejs=1</code> on 2026-12-21: three selected files compressed and added; one batch toast; gallery grew from 2 to 5 cards.</td></tr>
+    <tr><td>T-VIDEO</td><td>PASS</td><td>Executed on 2026-12-21: direct MP4 URL rendered a player, share link rendered a host card, binary upload rendered a data-video player, caption/credit persisted after reload, read-only disabled inputs and hid Remove.</td></tr>
+    <tr><td>T-IMPORT (videos)</td><td>PASS</td><td>Legacy fixture with JPG, MP4 and PDF assets previewed 1 image, 1 video and 1 file/link; import added the MP4 to Videos and merged without duplicates.</td></tr>
+    <tr><td>T-TASKS</td><td>PASS</td><td>Executed on 2026-12-21: status switch changed the starter list; adding starter tasks skipped duplicates; Request flyer design created a Waiting task with due date from the registration deadline; deliverable upload moved it to Review; Use as flyer updated the flyer card; read-only disabled inputs and hid write actions.</td></tr>
+    <tr><td>T-FLYER-DOCS</td><td>PASS</td><td>PNG flyer previewed with name and dates; batch upload of a PDF and TXT showed a single "2 documents added" toast and inferred run-sheet and checklist categories; flyer/document removal confirmations and read-only behaviour verified.</td></tr>
+    <tr><td>T-IMPORT (tasks, docs, budget)</td><td>PASS</td><td>Native import previewed 1 document and 1 task and merged them without duplicates; legacy import with budget fields ignored them and kept no Budget section.</td></tr>
+    <tr><td>T-MOBILE-NAV</td><td>PASS</td><td>Verified on 2026-12-21 at 390, 360 and 320 px: compact 65 px sidebar bar, 335/275 px fixed drawer with 11 rows, nav selection closes drawer and updates label, backdrop and Escape close, read-only hides Import, import/cover modals fit viewport, zero horizontal overflow in all 11 sections.</td></tr>
+    <tr><td>T-DEPARTMENT</td><td>PASS</td><td>Verified on 2026-12-21 in <code>?inlinejs=1</code> and normal harness modes: default options; semicolon, JSON array, newline and <code>mockSharedDepartments</code> seed formats; Manage list created <code>application:departments</code> with <code>{ schema: 1, departments: ['Programs', 'Operations', 'Community Programs'] }</code> using update <code>baseVersion: 1</code>; reload loaded the shared list; removing Operations from the shared list kept the stored Operations option appended and selected; the folder bucket stayed independent (North, South); <code>departmentsScope=off</code>, <code>noshare=1</code>, forbidden get and malformed JSON fell back to the parameter/defaults; a simulated version conflict loaded the latest list into the open dialog with a message and no overwrite; legacy import mapped <code>department: 'Youth Services'</code> and appended it; read-only hid Manage list, disabled the select and closed the open dialog; dialog widths were 355/285 px at 390/320 px with zero horizontal overflow.</td></tr>
   </table>
-  <p><strong>Publish gate:</strong> publish only when every scenario above PASSES in the harness and the CMS field settings enable image upload (<code>allowUpload</code> / <code>allowBinaryUpload</code>).</p>
-  <p><strong>Progress log:</strong> 2026-11-30 - harness run covered all scenarios; no console errors, build badge matched <code>2026-11-30-1</code>.</p>
+  <p><strong>Publish gate:</strong> publish only when every scenario above PASSES in the harness and the CMS field settings enable image, video and file upload (flyer, preparation documents and task deliverables) through <code>allowUpload</code> / <code>allowBinaryUpload</code>. For the shared department list the host must implement <code>tool.requestSharedData</code> (get/update with folder or application scope and versioned updates); no CMS object type, <code>allowObjectCRUD</code> or <code>allowedObjectTypes</code> entry is needed. Without that API the tool uses the <code>departments</code> parameter and defaults.</p>
+  <p><strong>Progress log:</strong> 2026-11-30 - harness run covered all scenarios; no console errors, build badge matched <code>2026-11-30-1</code>. 2026-12-21 - multi-image batch, video links/upload/read-only and legacy video import verified; build badge matched <code>2026-12-21-1</code>. 2026-12-21 - budget removed; status-aware tasks, flyer design request and deliverable upload, flyer and preparation documents, native/legacy import and read-only verified; build badge matched <code>2026-12-21-2</code>. 2026-12-21 - mobile drawer navigation, compact Sections bar, mobile header and 320-390 px responsive audit verified in inline and normal harness modes; build badge matched <code>2026-12-21-3</code>. 2026-12-21 - department select, parameter formats, shared object source, stored-value preservation, legacy department import and mobile layout verified; build badge matched <code>2026-12-21-4</code>. 2026-12-21 - CMS scope-shared department list, Manage list dialog, fallback, conflict, read-only and mobile behavior verified; build badge matched <code>2026-12-21-5</code>.</p>
 
   <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
   <p>Every risk or side effect of a change that is NOT pushed yet lives here,
@@ -797,9 +969,11 @@
   END OF TEMPLATE SAMPLE -->
 
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and
-  safe to publish after the CMS field settings allow image uploads. The tool
+  safe to publish after the CMS field settings allow image and video uploads. The tool
   has no server component, makes no direct network calls and creates no CMS
-  objects, so its side effects stay inside the one record it owns.</p>
+  objects, so its side effects stay inside the one record it owns. Optional CMS
+  shared data at namespace <code>departments</code> (application or folder
+  scope) is the only data it reads or writes outside the record.</p>
 
   <h2 id="sec-releases">19. Release log</h2>
   <p>One row per published release. The <code>npm run rel</code> script appends
@@ -814,7 +988,7 @@
 
   <div class="footer">
     Activity Record - single source of truth for all decisions about this
-    tool. Version 0.1, 2026-11-30.
+    tool. Version 0.6, 2026-12-21.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>
