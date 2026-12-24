@@ -92,7 +92,7 @@
     </div>
     <nav id="sidebar-toc" aria-label="Table of contents"></nav>
     <div class="sidebar-footer">
-      <span>v0.24</span>
+      <span>v0.26</span>
       <span id="sidebar-progress"></span>
     </div>
   </aside>
@@ -432,7 +432,7 @@
     </tr>
     <tr>
       <td>C-23</td>
-      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-18-4 appears in the console boot line, the visible build badge and the first line of each file.</td>
+      <td>Readable responsive UI and build stamping: 15-16px body, 11.5-13px labels and hints, 14px+ inputs, 13px+ buttons; mode-aware layout fits a 390px phone with no horizontal overflow in all four modes; build stamp 2026-12-24-1 appears in the console boot line, the visible build badge and the first line of each file.</td>
       <td><code>app/TaxPreparation.css</code> (responsive 900px and 640px rules), <code>app/TaxPreparation.js</code> (TOOL_BUILD), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code></td>
       <td>v0.6 (2026-12-16)</td>
       <td>D-PTP-25</td>
@@ -619,6 +619,20 @@
       <td>v0.24 (2026-12-18)</td>
       <td>D-PTP-53</td>
     </tr>
+    <tr>
+      <td>C-50</td>
+      <td>Bulk invoice upload queue and tax-first workflow: evidence tabs expose a Bulk upload action and the single-upload modal offers Bulk upload - review later; each host file pick is saved to a review queue without running AI extraction or opening a review modal. Queued files show Queued - review later or Review pending status, a queue bar with the queued count and Review next, and per-row Review / Edit actions. Queued invoices are excluded from revenue and GST until their details are saved, even when Analyze All prepares them; review extracts and analyzes the file, opens the prefilled review form, and saving clears the queue and counts the reviewed invoice once. Invoice-sent rows show Payment match optional instead of a required Awaiting match warning; Find match is de-emphasized as optional bookkeeping verification, and the invoice-sent tab shows a three-step tax-prep guide (bulk upload, review once, counted for tax). Build bumped to 2026-12-23-1.</td>
+      <td><code>app/TaxPreparation.js</code> (isEvidenceDocumentQueued, evidenceDocumentNouns, queueEvidenceDocumentForReview, openBulkEvidenceUploadModal, reviewQueuedEvidenceDocument, reviewNextQueuedEvidenceDocument, saveEvidenceDetails, isInvoiceRevenueDocument, renderDocuments, docStatusBadge, renderEvidenceDocumentsCard), <code>app/TaxPreparation.css</code> (.docs-tab-actions, .docs-tax-guide, .dtg-*, .docs-queue-bar, .docs-queue-*, .bulk-upload-*), <code>app/TaxPreparation.html</code> (btn-bulk-upload, docs-queue-bar, docs-tax-guide), <code>app/test-harness.html</code></td>
+      <td>v0.25 (2026-12-23)</td>
+      <td>D-PTP-54</td>
+    </tr>
+    <tr>
+      <td>C-51</td>
+      <td>True multi-file bulk upload with automatic AI batch analysis: the Bulk upload modal uses a native multiple file input (Select multiple files &amp; analyze) so many invoices, receipts or donation receipts can be chosen in one file dialog. Each selected file up to 5 MB is read as a data URL, uploaded through tool.requestUploadBinary (requiring the allowBinaryUpload field setting), queued with queuedForReview and processed sequentially with extractDoc and analyzeDoc. AI extraction and analysis run automatically for every selected file - customer/vendor, date, invoice reference, regular pre-tax amount, tax breakdown and grand total - without opening review popups. Per-file progress rows show Waiting, Uploading, AI analyzing, AI analyzed / Needs details or Failed, and the batch finishes with a summary message and toast. Files over 5 MB show a per-file error and direct the user to Add one file; when requestUploadBinary is unavailable the multi-select button hides with an explanatory hint while Add one file still queues through the host picker. Automatically analyzed files remain in the review queue and excluded from revenue and GST until each Review form is saved; Review opens the prefilled form directly. Build bumped to 2026-12-24-1.</td>
+      <td><code>app/TaxPreparation.js</code> (BULK_UPLOAD_BINARY_LIMIT_BYTES, contentTypeForUploadFile, readFileAsDataUrl, bulkUploadItemBadge, bulkUploadItemIcon, openBulkEvidenceUploadModal, processSelectedFiles, analyzeDoc completion callback, allowBinaryUpload param), <code>app/TaxPreparation.css</code> (.bulk-upload-item-*), <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> (allowBinaryUpload default and requestUploadBinary mock)</td>
+      <td>v0.26 (2026-12-24)</td>
+      <td>D-PTP-55</td>
+    </tr>
   </table>
 
 <h2 id="sec-glossary">4. Glossary</h2>
@@ -717,7 +731,7 @@ emailAccountant() // email button that required an accountant email field
     <li>The sales-tax engine uses the active province: GST 5%, HST 13%/14%/15%, QST 9.975% on top of GST, BC/Manitoba PST 7%, Saskatchewan PST 6%, and GST-only territories; labels follow the mode and province.</li>
     <li>Equipment, tools and vehicles get a first-year CCA estimator; the home office uses the business-use share instead of the employee flat rate; image receipts and empty-text files show clear guidance and never retry extraction in a loop.</li>
     <li>Adding a country is a rule-pack addition (country config plus tax-year tables and sales-tax map), not a fork of the UI or ledger.</li>
-    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-18-4 build stamp.</li>
+    <li>All four modes are readable and responsive at 390px with no horizontal page overflow; typography follows the SSOT reading scale; every file carries the 2026-12-24-1 build stamp.</li>
     <li>The sidebar is one scrollable menu: the brand header, navigation, and the tax year, country, province/territory, filing type and GST status block live inside the same scroll area; no nested vertical scroll area traps the middle of the menu.</li>
     <li>Bank-statement lines import as pending review. Only accepted transactions count in totals, GST, dashboard numbers and reports. Invoices, bills, receipts and donation receipts are supporting evidence documents that never create duplicate ledger transactions; each row shows whether its invoice/bill is loaded or still needed, with link, upload and unlink actions.</li>
     <li>Users can delete one transaction, a selected subset, or all transactions. Selection uses row checkboxes with a select-all-visible header; bulk actions show the selected count and require confirmation. Deleting transactions keeps documents, invoices and bills so a statement can be imported again.</li>
@@ -741,6 +755,8 @@ emailAccountant() // email button that required an accountant email field
     <li>Evidence-only invoice and receipt uploads are extraction-first: no client/vendor, date, amount or reference is required before choosing the file; after loading, a review form opens prefilled with the extracted client/vendor, date, invoice/reference number, regular pre-tax amount, GST/HST amount (and PST where applicable) and total. The user can correct wrong values or fill missing fields, the form auto-calculates total from regular amount plus taxes, and saving updates the document evidence/meta, revenue, GST and matching. If extraction fails, the same form opens blank for manual entry; Edit details actions reopen the form later.</li>
     <li>The document listing is finance-first rather than file-manager-first: evidence document tabs show invoice/receipt date, customer or vendor, regular pre-tax amount, tax (with GST/PST breakdown where present), grand total and payment/revenue status as large main data; invoice reference, notes and file name are secondary, file name is small muted text, and file size is not displayed anywhere in the documents listing. Missing customer or date shows an explicit placeholder instead of using the file name as the main label. Bank statement, T4, payroll and other tabs show their period/metadata as the primary label with the file name small and secondary.</li>
     <li>The transaction ledger filters by document match state so users can find matched, non-matched and semi-matched lines: matched means linked evidence is fully settled; semi-matched / split means linked evidence still has an unapplied payment balance or an open document balance ready to split; not matched means no evidence is linked. Match options show live counts, the filter bar groups Match, Status, Type, Category, Entity and Sort with Clear filters and a visible result summary, search covers description, category, date, amount and notes, semi-matched rows carry a clear accent and split action, and the ledger keeps its simple eight-column table with more scannable amount, description and match hierarchy.</li>
+    <li>Bulk invoice upload and tax-first workflow: evidence document tabs (especially invoice sent) support Bulk upload so multiple invoices can be queued for later review without opening an AI review modal or running extraction for each file; queued files show clear queue status and a Review next action, are excluded from revenue and GST until their tax fields are confirmed, and can be processed one by one or prepared with Analyze All. For tax preparation, confirming an invoice sent is the required step and its total counts once as revenue; matching a bank payment is optional bookkeeping verification, shown as Payment match optional instead of a required Awaiting match warning, with a three-step guide on the invoice-sent tab.</li>
+    <li>Bulk upload selects multiple files in one file dialog: the Bulk upload modal offers Select multiple files &amp; analyze, uploads every selected file up to 5 MB through tool.requestUploadBinary (requiring the allowBinaryUpload field setting), and automatically runs extraction and AI analysis on each selected file one by one with per-file progress and final summary, without opening review popups. Files larger than 5 MB show a per-file error and fall back to Add one file; if binary upload is unavailable the multi-select button hides with an explanatory hint and Add one file still queues through the host picker. Automatically analyzed files stay in the review queue and excluded from revenue and GST until each Review form is opened and saved, at which point the prefilled values are confirmed and the queue flag is cleared.</li>
   </ol>
 
   <h2 id="sec-options">7. Option evaluation and decision</h2>
@@ -1304,6 +1320,18 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       <td>The user could not find semi-matched items (partially applied payments or open documents that need splitting) in the transaction ledger and asked to filter matched/non-matched lines and optimize the list for best value. Defining the three match states explicitly, showing counts in the filter, marking semi-matched rows and making split action prominent turns the ledger into a practical reconciliation worklist without removing existing classification, edit or delete controls.</td>
       <td class="status-adopted">Adopted</td>
     </tr>
+    <tr>
+      <td>D-PTP-54</td><td>2026-12-23</td>
+      <td>Add bulk invoice upload and simplify the workflow around tax preparation: the Bulk upload modal queues evidence files through repeated host file picks without extraction, automatic AI or review modals; queued documents get queuedForReview, a queue bar with count and Review next, status badges and per-row Review/Edit actions. Queued invoices are excluded from revenue and GST until review is saved, while Analyze All may prepare them and leave them Review pending. Review extracts/analyzes and opens the prefilled review form; saving clears the queue and counts the invoice once. Invoice-sent unmatched rows show Payment match optional with a secondary Find match action, and the invoice-sent tab explains the three tax-prep steps. Build bumped to 2026-12-23-1.</td>
+      <td>The user wants to upload all customer invoices in bulk and work on them later, and says matching payments and invoices is good for bookkeeping but their main target is tax preparation. Deferring AI/review until the user is ready makes bulk intake fast, excluding unreviewed queued files from revenue keeps tax totals trustworthy, and making invoice confirmation the required step while payment matching is optional aligns the UI with the user's goal.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-PTP-55</td><td>2026-12-24</td>
+      <td>Add true multi-file selection and automatic AI batch processing to bulk upload: replace the one-file-at-a-time host pick flow with a native multiple file input (Select multiple files &amp; analyze) that reads each selected file as a data URL, uploads it through tool.requestUploadBinary (requiring the allowBinaryUpload field setting, 5 MB per-file cap), queues it with queuedForReview, then automatically runs extractDoc and analyzeDoc sequentially with per-file progress rows, status badges, final summary and toast. Do not open review popups during the batch; analyzed files stay queued and excluded from revenue/GST until Review and save, and Review opens the prefilled form directly. Keep Add one file as a host-picker fallback for files over 5 MB, and hide the multi-select action with an explanatory hint when requestUploadBinary is unavailable. analyzeDoc accepts an optional completion callback so the batch advances on success and on every error path. Build bumped to 2026-12-24-1.</td>
+      <td>The host upload picker returns only one file per call, so the previous bulk modal still required reopening the picker for every invoice and did not meet the user's request to select and upload multiple files at once with AI processing. A native multiple input plus requestUploadBinary lets the user choose a whole batch in one dialog, and automatic extraction/analysis pre-fills every queued invoice while keeping unreviewed amounts out of revenue and GST until confirmation. The per-file 5 MB cap, Add one file fallback and host-setting check keep the flow usable when binary upload is limited or unavailable.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
   </table>
 
   <h2 id="sec-maintenance">12. Maintenance rules</h2>
@@ -1383,6 +1411,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>46</td><td>Browser-side PDF page preview, PDF text-layer extraction without OCR fallback for text PDFs, scanned PDF flags and graceful Open PDF fallback</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>47</td><td>Finance-first document listing: evidence tabs show invoice date, customer/vendor, regular pre-tax amount, tax breakdown, grand total, status and actions; file name small secondary; remove Size column from all document tabs; non-evidence tabs prioritize period metadata; 390px fit</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
     <tr><td>48</td><td>Transaction ledger match filters (Matched, Semi-matched / split, Not matched) with live counts, labeled filter bar, sort, expanded search, clear filters, result summary and optimized match-focused rows with split accent/action</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>49</td><td>Bulk evidence upload queue with review-later workflow, queue bar and Review next, queued revenue exclusion until saved, optional payment-match wording for invoice sent, and three-step tax-prep guide</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>50</td><td>True multi-file bulk upload with one native file dialog, sequential CMS binary upload, automatic AI extraction and analysis per selected file, per-file progress statuses, 5 MB per-file limit with Add one file fallback, and queued revenue exclusion until each review is saved</td><td><code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code> - DONE</td></tr>
   </table>
 
   <h2 id="sec-questions">14. Open questions</h2>
@@ -1400,6 +1430,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>Revenue recognition for matched invoices (answered 2026-12-18).</strong> Sales invoices count once as revenue; matched bank payments are settlement records excluded from revenue, and payment/invoice differences show warnings (D-PTP-50). Unmatched accepted bank income still counts as income until linked (for interest, grants and other non-invoice income) - whether every business deposit must be invoice-backed remains open.</li>
     <li><strong>Finance-first document listing (answered 2026-12-18).</strong> Evidence document tabs now lead with date, customer/vendor, regular pre-tax amount, tax, grand total, status and actions while the file name is small secondary and the file Size column is removed from every documents tab (D-PTP-52). Whether to add sortable listing columns or a spreadsheet-style export remains open.</li>
     <li><strong>Transaction ledger match filters and list optimization (answered 2026-12-18).</strong> The ledger now filters Matched, Semi-matched / split and Not matched with live counts, sort and expanded search, and marks semi-matched rows with split-ready balances and a prominent split action (D-PTP-53). Whether to add saved filter presets or a dedicated reconciliation worklist view remains open.</li>
+    <li><strong>Bulk invoice upload and tax-first simplification (answered 2026-12-23).</strong> Customer invoices can be bulk-uploaded into a review queue and processed later with Review next; unreviewed queued invoices stay out of revenue until confirmed, and payment matching is presented as optional bookkeeping verification (D-PTP-54). Whether to add an explicit Simple tax mode that hides reconciliation controls entirely remains open.</li>
+    <li><strong>True multi-file bulk upload with automatic AI processing (answered 2026-12-24).</strong> The Bulk upload modal now selects multiple files in one native file dialog, uploads each file up to 5 MB through tool.requestUploadBinary and automatically extracts and analyzes every selected file one by one without opening review popups; analyzed files stay queued and excluded from revenue/GST until each Review form is saved, with Add one file retained for larger files or hosts without binary upload (D-PTP-55). Whether to add a persistent batch progress center outside the modal for very large batches remains open.</li>
   </ol>
 
 <h2 id="sec-tasklist">15. Development task list</h2>
@@ -2459,6 +2491,42 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
         </div>
       </details>
     </div>
+    <div class="task-item" data-task-id="T-49" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-49</span>
+          <span class="task-title">Bulk upload customer invoices into a review queue and simplify the tax-first workflow</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-49 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> uploading many invoices sent one by one opened an AI extraction and review flow for every file, forcing the user to wait and review immediately instead of uploading all invoices first; unmatched invoice-sent documents also looked like they required payment matching even though tax preparation mainly needs the invoice totals confirmed.</p>
+          <p><strong>How we will solve it:</strong> add a Bulk upload modal accessible from the invoices-sent tab, its upload modal and evidence tabs; save each picked file into a queuedForReview state with no extraction, AI or review popup; show a queue bar with count and Review next, queued status badges and per-row Review / Edit actions; exclude queued invoices from revenue and GST until saved even after Analyze All; open the prefilled review form on Review and clear the queue on Save; change unmatched invoice-sent status to Payment match optional, de-emphasize Find match and add a three-step tax-prep guide on the invoice-sent tab.</p>
+          <p><strong>Benefit:</strong> all customer invoices can be loaded quickly and reviewed later at the user's pace; unreviewed files cannot distort tax totals; and the UI clearly separates the required tax step (confirm invoice details once) from optional bookkeeping reconciliation (matching payments and splitting).</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-23 - headless Edge check: Bulk upload modal queued 3 invoice files through repeated host picks without closing, extracting or calling AI (0 extraction calls, 0 AI calls, revenue 0); queue bar showed 3 invoices queued and rows showed Queued - review later with Review/Edit and no Find match; Review next extracted and opened prefilled Acme Foods Ltd. / 2026-04-12 / INV-9001 / 7500.00 / 375.00 / 7875.00 form; saving cleared queue flag and counted revenue 7875; Analyze All prepared the 2 remaining queued docs but revenue stayed 7875 and Review pending remained; Review next opened prefilled form directly and second save raised revenue to 15750; unmatched invoice showed Payment match optional, Revenue counted and Matching optional for tax prep with no Awaiting match; bulk button and guide hidden on bank statements; 390px page scrollWidth 390 and bulk modal fit; zero console errors.</p>
+        </div>
+      </details>
+    </div>
+    <div class="task-item" data-task-id="T-50" data-group="unified-tax-round" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-50</span>
+          <span class="task-title">Select and upload multiple files at once with automatic AI extraction and analysis</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-50 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the Bulk upload modal could only add one file per host picker interaction, so uploading several invoices meant reopening the picker repeatedly, and queued files did not receive AI-extracted tax details until each one was reviewed later.</p>
+          <p><strong>How we will solve it:</strong> add a native multiple file input and Select multiple files &amp; analyze action to the bulk modal; read each selected file as a data URL and upload it through tool.requestUploadBinary with a 5 MB per-file cap, queue it with queuedForReview, and process the batch sequentially with extractDoc and analyzeDoc without opening review popups; show per-file Waiting, Uploading, AI analyzing, AI analyzed / Needs details or Failed statuses and a final summary; keep Add one file as fallback for larger files and hosts without binary upload; keep auto-analyzed files excluded from revenue/GST until Review is saved, with Review opening the prefilled form directly.</p>
+          <p><strong>Benefit:</strong> users select a whole batch of invoices in one file dialog and let AI prepare the tax fields for every file, then confirm each queued invoice quickly without re-extraction; totals stay trustworthy because unreviewed files remain outside revenue and GST.</p>
+          <p><strong>Files:</strong> <code>app/TaxPreparation.js</code>, <code>app/TaxPreparation.css</code>, <code>app/TaxPreparation.html</code>, <code>app/test-harness.html</code>, <code>docs/ssot.html</code></p>
+          <p><strong>Status:</strong> DONE 2026-12-24 - headless Edge check: invoice-sent Bulk upload modal exposed Select multiple files &amp; analyze and a multiple file input; selecting 3 PDF invoices in one dialog produced 3 binary uploads with PDF data URLs and content types, 3 extraction calls, 3 AI analysis calls, 3 analyzed queued docs and 0 revenue before review; modal showed 3 analyzed rows, 3 invoices queued and 3 of 3 files uploaded - 3 analyzed with AI; Review next opened the prefilled Acme Foods Ltd. / 2026-04-12 / INV-9001 / 7500.00 / 375.00 / 7875.00 form, saving counted revenue 7875 and left 2 invoices queued with Payment match optional wording; with requestUploadBinary unavailable the multi-select button hid with the host hint while Add one file and Done stayed; a mixed batch with a 6 MB file marked it Failed with the 5 MB limit message, made no upload or AI call for it and still analyzed the normal file while revenue stayed 7875; 390px page scrollWidth 390 and bulk modal fit; zero console errors.</p>
+        </div>
+      </details>
+    </div>
   </section>
 
 <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
@@ -2712,6 +2780,8 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <li><strong>S-EXTRACTFORM-1 - extraction-first invoice upload and editable review form.</strong> Steps: open invoice-sent upload modal; choose a PDF file with mocked text extraction and AI; inspect prefilled review form; edit client/date/reference/regular amount/HST/total; save and verify evidence, meta, revenue and GST; test an empty PDF extraction failure to see blank manual form; save manual details; reopen Edit details from Documents and viewer; check 390px; open bank statement upload modal. PASS if: no metadata inputs appear before upload; PDF/AI extraction opens prefilled form with client, date, reference, regular amount, HST and total; editing auto-calculates total and saves all fields plus revenue/GST/meta; failed extraction opens blank Needs details form and manual save works; Edit details buttons reopen prefilled form; 390px has no overflow; bank statement modal still shows period fields; zero console errors.</li>
     <li><strong>S-DOCLIST-1 - finance-first document listing.</strong> Steps: seed invoices with customer, date, reference, regular amount, GST/PST, total and a partial payment; seed an invoice with missing customer and date; switch to bank statements; open at 390px. PASS if: invoice headers are Invoice date, Client / customer, Regular (before tax), Tax, Grand total, Status and Actions; date/customer/regular/tax/total are large (15.5-20px) and file name is 11.5px muted with no Size column; GST/PST breakdown and paid/open amounts show; missing party/date shows clear placeholders rather than the file name; bank statements show Statement/Status/Tx link/Actions without Size; 390px page has no horizontal overflow; zero console errors.</li>
     <li><strong>S-TXFILTER-1 - transaction match filters and optimized ledger list.</strong> Steps: load controlled transactions for fully matched, semi-matched (unapplied payment and open linked document), unmatched accepted and unmatched pending rows; filter Matched, Semi-matched / split and Not matched; combine Match with Pending status; clear filters; sort by amount and date; search by amount and description; inspect row typography and Split / allocations placement; open at 390px. PASS if: match options and summary show accurate live counts for all three states; Matched shows only fully settled rows; Semi-matched shows only partial rows with the available-to-split/open balances, left accent and prominent Split / allocations buttons; Not matched shows unmatched rows with Find invoice/bill and Attach actions; combinations, Clear filters, sort and search work; main amount/description typography is larger than file name; 390px page has no horizontal overflow; zero console errors.</li>
+    <li><strong>S-BULKINV-1 - bulk invoice upload queue and tax-first review.</strong> Steps: open the invoice-sent tab and Bulk upload modal; pick 3 invoice files in a row; close with Done; run Review next on the first invoice and save; run Analyze All on the remaining queued invoices; run Review next on a prepared queued invoice and save; inspect invoice-sent row badges and actions; switch to bank statements; open at 390px. PASS if: each pick queues a file without extraction, AI calls or review popups; queue bar and rows show queued count/status and Review actions; queued invoices do not count as revenue until saved; Review next opens the prefilled review form; saving clears the queue flag and counts the invoice once; Analyze All prepares queued invoices but keeps them excluded and marked Review pending until saved; unmatched invoice-sent rows show Payment match optional and Revenue counted instead of Awaiting match; bulk controls hide on non-evidence tabs; 390px has no horizontal overflow; zero console errors.</li>
+    <li><strong>S-BULKMULTI-1 - true multi-file bulk upload with automatic AI batch analysis.</strong> Steps: open the invoice-sent tab and Bulk upload modal; confirm Select multiple files &amp; analyze and the multiple file input exist; select 3 PDF invoice files in one file dialog with requestUploadBinary, file-content extraction and requestAI mocked; wait for the batch to finish; inspect per-file statuses and the summary; close with Done; run Review next on the first invoice and save; verify remaining queued count, rows and revenue; reopen the modal with requestUploadBinary unavailable; open at 390px. PASS if: the file input has the multiple attribute; 3 selected files trigger 3 requestUploadBinary calls with PDF data URLs and content types, 3 extraction calls and 3 AI analysis calls; all 3 docs are analyzed, have queuedForReview true, populated evidence and remain excluded from revenue until saved; modal stays open with 3 analyzed rows, 3 invoices queued and final batch summary; no review popup opens during the batch; Review next opens the prefilled review form directly and saving counts revenue once and reduces the queue to 2; when requestUploadBinary is unavailable the multi-select button hides with an explanatory hint while Add one file and Done still work; a file over 5 MB produces a per-file error and directs to Add one file without stopping the batch; 390px has no horizontal overflow; zero console errors.</li>
   </ol>
   <h3>17.2 Recording and publish gate</h3>
   <table>
@@ -2746,11 +2816,13 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
     <tr><td>S-EXTRACTFORM-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: no metadata inputs before invoice upload; PDF text + AI produced prefilled review with Review Client Inc., 2026-04-12, INV-9001, 7500.00 regular, 375.00 HST, 7875.00 total; edited Corrected Client Ltd./2026-04-13/INV-9001-A, regular 8000 + HST 400 auto total 8400 and manual 8450 saved to evidence/meta/revenue/GST; empty PDF extraction opened blank Needs details manual form and saved bill 1000 + 50 HST = 1050; Edit details reopened prefilled form; 390px no overflow; bank statement modal unchanged; zero console errors</td></tr>
     <tr><td>S-DOCLIST-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: invoice headers Invoice date/Client customer/Regular (before tax)/Tax/Grand total/Status/Actions; computed fonts date 15.5px, customer 16px, amounts 15.5px, grand total 20px, filename 11.5px; no Size column; GST/PST tax breakdown, partial $6,200.00 open / $5,000.00 paid and Short warning; missing-party row showed Client / customer not captured rather than filename; bank headers Statement/Status/Tx link/Actions; 390px page scrollWidth 390 with no horizontal overflow; zero console errors</td></tr>
     <tr><td>S-TXFILTER-1</td><td>PASS</td><td>2026-12-18 - headless Edge CDP check: 7 controlled rows counted 2 Matched / 2 Semi-matched / 3 Not matched; Match filter showed correct rows for every state with live option counts; semi-matched rows showed $1,200.00 available to split and $100.00 open on linked document with tx-row-partial accent and prominent Split / allocations buttons; matched rows showed only settled evidence; unmatched rows showed Find invoice/bill and Attach; pending + unmatched combined; Clear filters restored all; amount-desc/date-asc sort and amount/description search worked; fonts amount 15.5px, description 14.5px, date 13.5px, match detail 12.5px, filename 11.5px; 390px scrollWidth 390; zero console errors</td></tr>
+    <tr><td>S-BULKINV-1</td><td>PASS</td><td>2026-12-23 - headless Edge CDP check: 3 invoice files queued via bulk modal with 0 extraction/AI calls and revenue 0; modal stayed open with 3 invoices queued; Done showed queue bar and rows with Queued - review later, Review/Edit and no Find match; Review next prefilled Acme Foods Ltd./2026-04-12/INV-9001/7500.00/375.00/7875.00 and saving counted revenue 7875; Analyze All prepared 2 queued docs while revenue stayed 7875 and rows showed Review pending; Review next opened prefilled form directly and second save raised revenue to 15750; unmatched invoice showed Payment match optional + Revenue counted; bank tab hid bulk button, guide and queue bar; 390px page scrollWidth 390 and bulk modal fit; zero console errors</td></tr>
+    <tr><td>S-BULKMULTI-1</td><td>PASS</td><td>2026-12-24 - headless Edge CDP check: bulk modal showed Select multiple files &amp; analyze and a multiple file input; selecting 3 PDF invoices in one DataTransfer change produced 3 requestUploadBinary calls with application/pdf data URLs, 3 extraction calls and 3 AI analysis calls; all 3 docs analyzed with queuedForReview true, Acme Foods Ltd./INV-9001/7875 evidence and revenue 0 before review; modal stayed open with 3 analyzed rows, 3 invoices queued and 3 of 3 files uploaded - 3 analyzed with AI summary; no review popup during batch; Review next prefilled Acme Foods Ltd./2026-04-12/INV-9001/7500.00/375.00/7875.00, saving counted revenue 7875 and left 2 queued with Payment match optional wording; requestUploadBinary unavailable hid the multi button and explained the host hint while Add one file/Done remained; a mixed batch with a 6 MB file showed the 5 MB limit error and 1 of 2 files uploaded - 1 analyzed with AI, 1 failed while making no upload/AI call for the oversized file and still analyzing the normal file with revenue unchanged at 7875; 390px page scrollWidth 390 and modal fit; zero console errors</td></tr>
     <tr><td>S-RO-1</td><td>PASS</td><td>is-ro CSS verified in harness</td></tr>
   </table>
   <p><strong>Publish gate:</strong> publish only when every MUST scenario above
   PASSES and the unified-tax-round group has no open risks. This round is
-  tested locally and not pushed; R-05 to R-08 and R-10 to R-26 are accepted
+  tested locally and not pushed; R-05 to R-08 and R-10 to R-28 are accepted
   planning-quality, UI or guidance risks with explicit mitigations.</p>
   <p><strong>Progress log:</strong> 2026-09-28 - original scenarios verified.
   2026-12-16 - personal scope, year-aware BC engine, CCA, home-office share and image-receipt guidance verified.
@@ -2772,6 +2844,10 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
   2026-12-18 (finance-first document listing) - documents tabs lead with invoice date, customer/vendor, regular pre-tax amount, tax breakdown, grand total and payment/revenue status while the file name stays small secondary and the Size column is removed; missing party/date shows clear placeholders and bank/T4/payroll tabs prioritize period metadata. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
 
   2026-12-18 (transaction ledger match filters + list optimization) - transactions can be filtered by Matched, Semi-matched / split and Not matched with live counts, sort, expanded search, Clear filters and result summary; semi-matched rows show split-ready amounts, amber accent and prominent Split / allocations, and the ledger keeps the simple eight-column table with clearer amount/description/match hierarchy. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+
+  2026-12-23 (bulk invoice upload queue + tax-first simplification) - invoice-sent and other evidence tabs now support Bulk upload with a review-later queue, queue bar, Review next and per-row Review; queued files run no extraction or AI and stay out of revenue/GST until saved, Analyze All can prepare them while keeping them queued, and unmatched invoice-sent rows show Payment match optional instead of Awaiting match with a three-step tax-prep guide. Verified in headless Edge with zero console errors and 390px no horizontal overflow.
+
+  2026-12-24 (true multi-file bulk upload + automatic AI batch analysis) - the Bulk upload modal now selects multiple files in one native file dialog, uploads each file up to 5 MB through tool.requestUploadBinary and automatically runs extraction and AI analysis sequentially for every selected file with per-file statuses and a final summary, without opening review popups. Analyzed files stay queued and excluded from revenue and GST until each Review form is saved; Add one file remains for files over 5 MB and hosts without binary upload. Verified in headless Edge with 3-file batch, 3 binary uploads, 3 extraction calls, 3 AI analysis calls, revenue 0 before review, prefilled review save to 7875, fallback behavior, 390px fit and zero console errors.
 </p>
 
 <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
@@ -3276,9 +3352,45 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
       </div>
     </details>
   </div>
+  <div class="risk-item" data-risk-id="R-27" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-27</span>
+        <span class="risk-title">Bulk queue uses repeated host file picks and unreviewed queued invoices stay out of revenue</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-27 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-49 bulk invoice upload, openBulkEvidenceUploadModal, queueEvidenceDocumentForReview, reviewQueuedEvidenceDocument, isInvoiceRevenueDocument, renderDocuments</p>
+        <p><strong>What can go wrong:</strong> users expecting one multi-select file dialog may need several picks because the host upload SDK exposes one file per call; queued invoices stay out of revenue until reviewed, which may look like missing income if the user forgets to open the queue; a queued file could be left mid-review if the modal is cancelled.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - the bulk modal states that the host picker adds one file at a time, the queue bar count and Review next remain visible until each file is saved, and queued files can always be reviewed or edited later.</p>
+        <p><strong>Mitigation:</strong> the modal explains repeated picks and lists every queued file; queue bar shows the live count with Review next; rows show Queued - review later or Review pending plus Review and Edit; queued invoices are excluded from revenue/GST only while queuedForReview is true and save clears it; Analyze All may pre-extract them without opening popups and leaves them queued; cancelling the review modal keeps the file in the queue so nothing is lost.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-23 - accepted for the unified round; verified 3-file queue with zero extraction/AI calls, revenue exclusion, prefilled review save, Analyze All preparation with exclusion preserved, second review revenue update, optional payment-match wording and 390px fit in headless Edge.</p>
+      </div>
+    </details>
+  </div>
+  <div class="risk-item" data-risk-id="R-28" data-group="unified-tax-round" data-risk-level="low" data-risk-status="accepted">
+    <details>
+      <summary>
+        <span class="risk-id">R-28</span>
+        <span class="risk-title">Multi-file binary upload may fail for oversized files, unavailable host settings or long AI batches</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-28 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-50 true multi-file bulk upload, openBulkEvidenceUploadModal, processSelectedFiles, contentTypeForUploadFile, readFileAsDataUrl, analyzeDoc completion callback</p>
+        <p><strong>What can go wrong:</strong> a selected file larger than 5 MB, a host where allowBinaryUpload is off or requestUploadBinary is missing, a browser FileReader failure, or an AI extraction error mid-batch could fail or stall a file; a long batch could be interrupted by closing the modal or refreshing before all selected files finish.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low - each file is checked and processed independently, failures are isolated in per-file status rows, uploaded docs stay queued and excluded from revenue/GST, and the modal keeps Add one file and Done available with explanations.</p>
+        <p><strong>Mitigation:</strong> enforce the 5 MB per-file limit with a per-file error directing to Add one file; hide the multi-select action with an explanatory hint when requestUploadBinary is unavailable; process files sequentially; call analyzeDoc with an optional completion callback on every success and error path so the batch always advances; show Waiting, Uploading, AI analyzing, AI analyzed / Needs details and Failed statuses plus a final summary; disable buttons while processing; keep queuedForReview true until Review and save so partial batches never inflate revenue or GST; keep Add one file as host-picker fallback; closing the modal during processing does not cancel already queued uploads and the final toast still reports the batch result.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-24 - accepted for the unified round; verified a 3-file PDF batch with 3 requestUploadBinary calls, 3 extraction calls, 3 AI analysis calls, analyzed queued docs with revenue 0, prefilled review save to 7875 with 2 invoices still queued, fallback when requestUploadBinary is unavailable, a mixed batch with an oversized 6 MB file showing the per-file 5 MB error while the normal file still analyzed with no upload/AI call for the oversized file, 390px fit and zero console errors in headless Edge.</p>
+      </div>
+    </details>
+  </div>
   <p class="ok"><strong>Overall verdict.</strong> Safe to test locally and to
   push the unified-tax-round group together with the earlier groups: the
-  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22, R-23, R-24, R-25, R-26) are
+  remaining risks (R-02, R-03, R-04, R-05, R-06, R-07, R-08, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-20, R-21, R-22, R-23, R-24, R-25, R-26, R-27, R-28) are
   planning-quality issues, not data-loss issues, and every one carries an
   explicit mitigation in the tool. R-01 and R-09 are solved by T-10 and
   T-22 respectively. The unified round has zero open risks.</p>
@@ -3299,7 +3411,7 @@ applyModeVisibility() -> show/hide sections and nav items by data-modes
 
   <div class="footer">
     Tax Preparation - single source of truth for all decisions about this
-    tool. Version 0.24, 2026-12-18.
+    tool. Version 0.26, 2026-12-24.
     Keep in sync with code; when in doubt, update this document in the same
     change as the code.
   </div>

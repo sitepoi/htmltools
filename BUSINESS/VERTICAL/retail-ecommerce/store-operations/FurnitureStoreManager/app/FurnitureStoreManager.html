@@ -1,0 +1,123 @@
+<!-- html build 2026-12-22-1 -->
+<div class="fsm-app" id="fsm-app">
+	<header class="fsm-header">
+		<div class="fsm-header-top">
+			<div class="fsm-brand">
+				<span class="fsm-brand-mark" aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 13a2 2 0 0 1 2-2 2 2 0 0 1 2 2v2h12v-2a2 2 0 0 1 2-2 2 2 0 0 1 2 2v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M5 18v2M19 18v2"/></svg>
+				</span>
+				<div class="fsm-brand-text">
+					<h1 class="fsm-title">Furniture Store Manager</h1>
+					<p class="fsm-subtitle">Products, warehouse stock and invoicing in one place</p>
+				</div>
+			</div>
+			<div class="fsm-header-meta">
+				<span class="fsm-save-chip" id="fsm-save-chip">Starting...</span>
+				<span class="fsm-build-badge" id="fsm-build-badge">tool build</span>
+			</div>
+		</div>
+		<nav class="fsm-tabs" id="fsm-tabs" role="tablist" aria-label="Furniture store sections">
+			<button type="button" class="fsm-tab is-active" role="tab" aria-selected="true" data-act="tab" data-tab="overview" id="fsm-tab-overview">Overview</button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="products" id="fsm-tab-products">Products <span class="fsm-tab-count" id="fsm-tab-count-products"></span></button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="inventory" id="fsm-tab-inventory">Inventory</button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="invoices" id="fsm-tab-invoices">Invoices <span class="fsm-tab-count" id="fsm-tab-count-invoices"></span></button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="definitions" id="fsm-tab-definitions">Definitions</button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="settings" id="fsm-tab-settings">Settings</button>
+		</nav>
+	</header>
+
+	<div class="fsm-readonly-banner" id="fsm-readonly-banner" hidden>View only - you do not have edit permission on this record. You can still browse products, stock and invoices.</div>
+
+	<main class="fsm-main">
+		<section class="fsm-pane is-active" id="fsm-pane-overview" role="tabpanel" aria-labelledby="fsm-tab-overview">
+			<div id="fsm-overview-body"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-products" role="tabpanel" aria-labelledby="fsm-tab-products" hidden>
+			<div class="fsm-toolbar">
+				<div class="fsm-search-field">
+					<svg class="fsm-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+					<input type="search" class="fsm-input fsm-search-input" id="fsm-product-search" placeholder="Search products by name, SKU or category" aria-label="Search products" autocomplete="off">
+				</div>
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-product-category" aria-label="Filter products by category">
+					<option value="all">All categories</option>
+				</select>
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-product-stock-filter" aria-label="Filter products by stock level">
+					<option value="all">Any stock level</option>
+					<option value="in">In stock</option>
+					<option value="low">Low stock</option>
+					<option value="out">Out of stock</option>
+				</select>
+				<span class="fsm-toolbar-spacer"></span>
+				<button type="button" class="fsm-btn fsm-btn-primary fsm-write-only" id="fsm-btn-new-product" data-act="new-product">+ New product</button>
+			</div>
+			<div class="fsm-summary-line" id="fsm-products-summary"></div>
+			<div class="fsm-list" id="fsm-products-list"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-inventory" role="tabpanel" aria-labelledby="fsm-tab-inventory" hidden>
+			<div class="fsm-toolbar">
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-inventory-warehouse" aria-label="Filter stock by warehouse">
+					<option value="all">All warehouses</option>
+				</select>
+				<div class="fsm-search-field">
+					<svg class="fsm-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+					<input type="search" class="fsm-input fsm-search-input" id="fsm-inventory-search" placeholder="Search stock by product or SKU" aria-label="Search inventory" autocomplete="off">
+				</div>
+				<label class="fsm-check" for="fsm-inventory-low-only"><input type="checkbox" id="fsm-inventory-low-only"> Low stock or out of stock only</label>
+			</div>
+			<div class="fsm-summary-line" id="fsm-inventory-summary"></div>
+			<div id="fsm-inventory-table"></div>
+			<div class="fsm-card fsm-movements-card">
+				<div class="fsm-card-head">
+					<div>
+						<h2 class="fsm-card-title">Recent stock movements</h2>
+						<p class="fsm-hint">Every invoice deduction, stock restore and manual adjustment is recorded here.</p>
+					</div>
+				</div>
+				<div id="fsm-movements-list" class="fsm-movements-list"></div>
+			</div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-invoices" role="tabpanel" aria-labelledby="fsm-tab-invoices" hidden>
+			<div class="fsm-toolbar">
+				<div class="fsm-search-field">
+					<svg class="fsm-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+					<input type="search" class="fsm-input fsm-search-input" id="fsm-invoice-search" placeholder="Search invoices by number, customer or product" aria-label="Search invoices" autocomplete="off">
+				</div>
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-invoice-status" aria-label="Filter invoices by status">
+					<option value="all">All statuses</option>
+					<option value="draft">Draft</option>
+					<option value="issued">Issued</option>
+					<option value="paid">Paid</option>
+					<option value="void">Void</option>
+				</select>
+				<span class="fsm-toolbar-spacer"></span>
+				<button type="button" class="fsm-btn fsm-btn-primary fsm-write-only" id="fsm-btn-new-invoice" data-act="new-invoice">+ New invoice</button>
+			</div>
+			<div class="fsm-summary-line" id="fsm-invoices-summary"></div>
+			<div class="fsm-list" id="fsm-invoices-list"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-definitions" role="tabpanel" aria-labelledby="fsm-tab-definitions" hidden>
+			<div id="fsm-definitions-body"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-settings" role="tabpanel" aria-labelledby="fsm-tab-settings" hidden>
+			<div id="fsm-settings-body"></div>
+		</section>
+	</main>
+
+	<div class="fsm-modal-overlay" id="fsm-modal-overlay" hidden>
+		<div class="fsm-modal" id="fsm-modal" role="dialog" aria-modal="true" aria-labelledby="fsm-modal-title">
+			<div class="fsm-modal-head">
+				<h2 class="fsm-modal-title" id="fsm-modal-title"></h2>
+				<button type="button" class="fsm-icon-btn" data-act="modal-close" aria-label="Close dialog" title="Close">&#10005;</button>
+			</div>
+			<div class="fsm-modal-body" id="fsm-modal-body"></div>
+			<div class="fsm-modal-foot" id="fsm-modal-foot"></div>
+		</div>
+	</div>
+
+	<div class="fsm-toast" id="fsm-toast" role="status" aria-live="polite" hidden></div>
+</div>

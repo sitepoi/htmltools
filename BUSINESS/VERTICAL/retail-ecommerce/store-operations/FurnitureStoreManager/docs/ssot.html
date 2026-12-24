@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Furniture Store Manager - Technical Source of Truth</title>
+  <!--
+  SSOT for FurnitureStoreManager - the single source of truth for every
+  decision about this tool. Decisions live in section 11 (append-only),
+  tasks in section 15, risks in section 18. Never inline styles or scripts -
+  the design lives in _docs/assets/ssot.css and behavior in ssot.js.
+  Bump "Document version" on every update. Decision prefix: D-FSM.
+  -->
+  <link rel="stylesheet" href="../../../../../../_docs/assets/ssot.css" />
+  <script src="../../../../../../_docs/assets/ssot.js" defer="defer"></script>
+</head>
+<body>
+
+  <!-- ── Table of contents - a CLOSED drawer opened with the menu button ── -->
+  <div id="sidebar-overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebar-close" class="sidebar-close" aria-label="Close table of contents">&#10005;</button>
+      <div class="sidebar-doc-name">SSOT - single source of truth</div>
+      <div class="sidebar-doc-title">Furniture Store Manager</div>
+    </div>
+    <nav id="sidebar-toc" aria-label="Table of contents"></nav>
+    <div class="sidebar-footer">
+      <span>v0.1</span>
+      <span id="sidebar-progress"></span>
+    </div>
+  </aside>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open table of contents">&#9776;</button>
+
+  <!-- ── Task list - always visible on the right on wide screens ── -->
+  <aside id="task-panel">
+    <header class="task-panel-header">
+      <span class="task-panel-title">Task list</span>
+      <button id="task-panel-show-all" class="task-panel-show-all">Show all groups</button>
+      <span class="task-panel-header-right">
+        <span id="task-panel-risk-count" class="task-panel-risk-count" title="Open risks - click to open the risk register"></span>
+        <span id="task-panel-progress" class="task-panel-progress">0/0</span>
+      </span>
+    </header>
+    <div class="task-panel-progress-bar"><div id="task-panel-progress-fill"></div></div>
+    <div id="task-panel-groups"></div>
+    <div class="task-panel-footer">Progress is saved in this browser. Click a task to jump to its details.</div>
+  </aside>
+  <button id="task-panel-toggle" class="task-panel-toggle" aria-label="Open task list">Tasks</button>
+
+  <div id="content">
+
+  <nav id="tab-bar">
+    <button class="tab-button active" data-tab="document">Document</button>
+    <button class="tab-button" data-tab="tasks">Tasks</button>
+    <button class="tab-button" data-tab="push">Push</button>
+    <button class="tab-button" data-tab="risks">Risks</button>
+  </nav>
+
+  <div id="view-document" class="view">
+  <h1>Furniture Store Manager</h1>
+  <p class="meta">
+    SINGLE SOURCE OF TRUTH for every decision about this tool: the product
+    catalog stored as CMS objects, the warehouse and shop definitions, the
+    inventory of products per warehouse, the invoices stored as separate CMS
+    objects, and the stock decrement and restore rules that connect invoices
+    to inventory. Every decision made for this tool is logged in section 11
+    and this document is updated in the same change as the code. When this
+    document or the code disagree, this document is the tiebreaker - it is
+    updated to capture the final decision, never silently left divergent.
+  </p>
+  <table>
+    <tr><th>Document version</th><td>0.1</td></tr>
+    <tr><th>Last updated</th><td>2026-12-22</td></tr>
+    <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE DOCUMENT</span></td></tr>
+    <tr><th>Applies to</th><td>The app/ part of this tool folder (FurnitureStoreManager), built 2026-12-22-1.</td></tr>
+    <tr><th>Primary code areas</th><td><code>app/FurnitureStoreManager.html</code>, <code>app/FurnitureStoreManager.css</code>, <code>app/FurnitureStoreManager.js</code>, <code>app/test-harness.html</code></td></tr>
+    <tr><th>Explicitly out of scope</th><td>Payment collection, purchase orders and supplier deliveries, returns/credit notes, customer directory management, multi-currency conversion, billing of shipping, and CMS-side aggregation endpoints. Stock lives in this record; it is not written back into product objects.</td></tr>
+    <tr><th>Companion documents</th><td>Satellites generated from this SSOT: <code>webpage.html</code> (marketing page), <code>help.html</code> (user help), <code>presentation.html</code> (marketing deck), <code>social.html</code> (share content), <code>updates.html</code> (release history, maintained by npm run rel). Only this SSOT is maintained with code changes per the documentation rule.</td></tr>
+  </table>
+
+  <!-- ── At-a-glance summary (auto-filled by ssot.js) ── -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-decisions">0</div>
+      <div class="summary-label">Decisions logged</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-tasks">0/0</div>
+      <div class="summary-label">Tasks done <span id="kpi-tasks-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-ideas">0/0</div>
+      <div class="summary-label">Ideas done <span id="kpi-ideas-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-status">-</div>
+      <div class="summary-label">Document status</div>
+    </div>
+  </div>
+
+  <h2 id="sec-purpose">1. Purpose and governance</h2>
+  <p>This document defines one tool and one set of invariants around a
+  <strong>furniture store manager that owns the product catalog, the stock of
+  every product in every warehouse, and invoicing, and that decrements stock
+  from invoices</strong> - and it is the <strong>single source of truth for
+  every decision we make</strong> about this tool, now and in the future. No
+  decision is considered made until it is written here. Rules of use:</p>
+  <ul>
+    <li><strong>Every decision is logged here.</strong> Before or together
+    with any change to this tool, the decision is added to section 11 with
+    a date, and the affected section is updated in the same change.</li>
+    <li><strong>The register is append-only.</strong> Decision rows are never
+    deleted. A reversed decision is marked "Reversed (date)" with a reason -
+    the original row stays for history.</li>
+    <li><strong>This document wins ties.</strong> If this document or the
+    code disagree, the discrepancy is resolved in this document first (with a
+    dated decision), then applied to the code - never the other way around,
+    and never silently left divergent.</li>
+    <li><strong>Check before changing.</strong> Before changing any behavior
+    covered here, read the relevant section and the register; after the
+    change, update this document in the same change as the code.</li>
+    <li><strong>Names must be self-explanatory.</strong> Every variable,
+    function, and code snippet in any update uses understandable names. No
+    cryptic abbreviations. Short names are allowed only for loop indexes and
+    universally known abbreviations (id, url, api).</li>
+    <li><strong>Acronyms are always expanded</strong> next to every use - in
+    prose, tables, and headings. Literal identifiers stay as they are.</li>
+  </ul>
+  <p class="ok"><strong>Core guarantee.</strong> An issued invoice deducts its
+  quantities from the selected warehouse stock exactly once, and a voided or
+  deleted stock-applied invoice returns those same quantities to the same
+  warehouse - a draft invoice never changes stock.</p>
+
+  <h2 id="sec-files">2. Related files</h2>
+  <p>Every file involved in this tool: what it is for, and exactly which
+  parts of it belong to this tool. Links open the file in VS Code.</p>
+  <table>
+    <tr><th>File</th><th>What it is for</th><th>Parts related to this tool</th></tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/retail-ecommerce/store-operations/FurnitureStoreManager/app/FurnitureStoreManager.html"><code>app/FurnitureStoreManager.html</code></a></td>
+      <td>Body markup only: header, tab bar, six panes, shared modal and toast containers.</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/retail-ecommerce/store-operations/FurnitureStoreManager/app/FurnitureStoreManager.css"><code>app/FurnitureStoreManager.css</code></a></td>
+      <td>All styles: warm walnut palette, cards, grid rows, modals and responsive rules (880px and 640px breakpoints).</td>
+      <td>Whole file.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/retail-ecommerce/store-operations/FurnitureStoreManager/app/FurnitureStoreManager.js"><code>app/FurnitureStoreManager.js</code></a></td>
+      <td>All application logic: CMS object loading and writing, normalization, inventory, invoice editor, stock effects, rendering, events and the harness sample loader.</td>
+      <td>Whole file (single IIFE, ES5-style functions).</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/retail-ecommerce/store-operations/FurnitureStoreManager/app/test-harness.html"><code>app/test-harness.html</code></a></td>
+      <td>Full test page: mock tool SDK with localStorage stores, sample product and invoice CMS arrays, role/read-only switches, QA URL parameters and the inline-JS loader mode.</td>
+      <td>Whole file. Tool HTML is embedded between the TOOL HTML START/END markers; mock requestObjects serves products-uniconbaseapps and invoices-uniconbaseapps.</td>
+    </tr>
+    <tr>
+      <td><a href="vscode://file/d:/PROJECTS/UNICONHUB/CODE/HTMLBasedTools/BUSINESS/VERTICAL/retail-ecommerce/store-operations/FurnitureStoreManager/docs/ssot.html"><code>docs/ssot.html</code></a></td>
+      <td>This document.</td>
+      <td>Whole file.</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-capabilities">3. Existing capabilities - in effect today</h2>
+  <p>The starting picture of this tool: what is <strong>already developed
+  and in effect right now</strong>. Planned work lives in section 15 and the
+  ideas backlog lives in section 16.</p>
+  <table>
+    <tr><th>ID</th><th>Capability</th><th>Where it lives</th><th>In effect since</th><th>Known from</th></tr>
+    <tr><td>C-01</td><td>Product catalog read from CMS objects of type <code>products-uniconbaseapps</code> (param <code>productsType</code>), with search by name/SKU/category/description, category and stock-level filters, and active/inactive state.</td><td><code>FurnitureStoreManager.js</code> - <code>loadProducts</code>, <code>normalizeProductObject</code>, <code>filteredProducts</code>, <code>renderProductsList</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-01 / D-FSM-07</td></tr>
+    <tr><td>C-02</td><td>Product create, edit and delete through <code>tool.requestObjects</code> (<code>create</code> / <code>get</code>+<code>update</code> / <code>delete</code>) preserving existing field keys and unrelated bag values.</td><td><code>openProductModal</code>, <code>saveProductFromModal</code>, <code>createProductRecord</code>, <code>updateProductRecord</code>, <code>requestDeleteProduct</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-01 / D-FSM-07</td></tr>
+    <tr><td>C-03</td><td>Warehouse and shop (location) definitions stored in the tool record: add, edit, delete, make default, active flag; first run seeds <em>Main warehouse</em> and <em>Main shop</em>.</td><td><code>normalizeDefinitionList</code>, <code>openWarehouseModal</code>, <code>openShopModal</code>, <code>renderDefinitionsBody</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-03</td></tr>
+    <tr><td>C-04</td><td>Inventory per product and warehouse stored in the tool record (<code>productId::warehouseId</code>), with reorder level, in/low/out status, low-stock alert list and manual adjustments (add / remove / set exact count with reason).</td><td><code>setInventoryEntry</code>, <code>openStockAdjustModal</code>, <code>saveStockAdjustment</code>, <code>renderInventoryTable</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-04 / D-FSM-08</td></tr>
+    <tr><td>C-05</td><td>Stock movement log in the record (latest 200): every invoice deduction, invoice stock restore and manual adjustment records product, warehouse, delta, before/after quantity, reason, invoice number, user and time.</td><td><code>recordStockMovement</code>, <code>renderMovementsList</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-08</td></tr>
+    <tr><td>C-06</td><td>Invoice list read from CMS objects of type <code>invoices-uniconbaseapps</code> (param <code>invoicesType</code>) with search, status filter, status and stock chips, and a read-only invoice view.</td><td><code>loadInvoices</code>, <code>normalizeInvoiceObject</code>, <code>renderInvoicesList</code>, <code>openInvoiceView</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-02</td></tr>
+    <tr><td>C-07</td><td>Invoice editor: number, date, due date, shop, stock warehouse, customer block, product line items (price prefilled from the product), tax rate and notes, with live subtotal/tax/total; save as draft or save and issue.</td><td><code>openInvoiceEditor</code>, <code>renderInvoiceEditorModal</code>, <code>saveInvoiceFromEditor</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-05 / D-FSM-11 / D-FSM-14</td></tr>
+    <tr><td>C-08</td><td>Stock decrement and restore: issuing deducts quantities (checks availability unless <em>Allow negative stock</em> is on); voiding or deleting a stock-applied invoice restores the quantities to the same warehouse; marking paid changes no stock.</td><td><code>validateStockForLines</code>, <code>applyStockDeductionForInvoice</code>, <code>restoreStockForInvoice</code>, <code>issueDraftInvoice</code>, <code>requestVoidInvoice</code>, <code>requestDeleteInvoice</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-05 / D-FSM-06</td></tr>
+    <tr><td>C-09</td><td>Invoice numbering: suggested number from <code>invoicePrefix</code> + <code>nextInvoiceNumber</code>, counter advances from the used number and syncs from the highest trailing number found on load; duplicate numbers are blocked.</td><td><code>suggestInvoiceNumber</code>, <code>advanceInvoiceCounter</code>, <code>syncNextInvoiceNumberFromInvoices</code>, <code>invoiceNumberExists</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-09 / D-FSM-14</td></tr>
+    <tr><td>C-10</td><td>Overview tab: products, units on hand, stock value, open invoices and paid-this-month, low-stock alerts, recent invoices, stock by warehouse, recent stock movements and a getting-started guide.</td><td><code>renderOverview</code>, <code>computeInventoryStats</code>, <code>computeInvoiceStats</code>, <code>lowStockAlertRows</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-13</td></tr>
+    <tr><td>C-11</td><td>Invoice PDF export: printable HTML with store details, customer, items, totals and footer note sent through <code>tool.requestExportPdf</code> (graceful warning when unavailable).</td><td><code>buildInvoicePrintHtml</code>, <code>exportInvoicePdf</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-13</td></tr>
+    <tr><td>C-12</td><td>Settings stored in the record: store details, currency, default tax rate, invoice prefix, next invoice number, allow negative stock; settings autosave on change.</td><td><code>renderSettingsBody</code>, <code>applySettingsFieldChange</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-11</td></tr>
+    <tr><td>C-13</td><td>Permissions: read-only mode hides all write controls and shows a banner; viewer roles cannot write; missing identity API falls back to the host enforcing permissions (<code>identityUnavailable</code>).</td><td><code>canWrite</code>, <code>canAdmin</code>, <code>renderIdentityState</code>, <code>startIdentityPolling</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-12</td></tr>
+    <tr><td>C-14</td><td>CMS misconfiguration guidance: a failed product or invoice query shows an inline alert with the exact <code>allowedObjectTypes</code> JSON entry and a Try again button; Settings shows the full config snippet with Copy and Reload buttons.</td><td><code>cmsErrorAlertHtml</code>, <code>cmsConfigSnippetText</code>, <code>copyTextWithFallback</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>D-FSM-01 / D-FSM-02</td></tr>
+    <tr><td>C-15</td><td>Test harness: sample furniture catalog (8 products), 4 sample invoices (draft, issued, paid, void), sample definitions and inventory, role switcher, read-only switch, QA URL params (<code>?sample=1</code>, <code>?tab=</code>, <code>?open=</code>, <code>?role=</code>, <code>?ro=1</code>, <code>?bare=1</code>) and <code>?inlinejs=1</code> inline-JS mode.</td><td><code>app/test-harness.html</code>, <code>window.loadSample</code></td><td>2026-12-22 (build 2026-12-22-1)</td><td>CODE verified 2026-12-22</td></tr>
+  </table>
+
+  <h2 id="sec-glossary">4. Glossary</h2>
+  <p>Terms used in this document, with the exact meaning used here.</p>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>Product</td><td>A catalog item stored as a CMS object of type <code>products-uniconbaseapps</code> (or the configured <code>productsType</code>). Holds name, SKU, category, description, sale price, cost price, currency and active flag.</td></tr>
+    <tr><td>Invoice</td><td>A sales document stored as a CMS object of type <code>invoices-uniconbaseapps</code> (or the configured <code>invoicesType</code>). Holds number, status, dates, customer, shop snapshot, warehouse snapshot, item lines and totals.</td></tr>
+    <tr><td>Warehouse</td><td>A stock location definition stored in this record (<code>warehouses[]</code>): name, code, address, note, active and default flag.</td></tr>
+    <tr><td>Shop / location</td><td>A sales location definition stored in this record (<code>shops[]</code>): name, code, address, phone, note, active and default flag.</td></tr>
+    <tr><td>Definition</td><td>A small reference list entry (warehouse or shop) owned by this tool record rather than a separate CMS object type.</td></tr>
+    <tr><td>Inventory entry</td><td>The stock of one product in one warehouse: <code>{ productId, warehouseId, quantity, reorderLevel, updatedAt }</code> stored in <code>DB.inventory</code> under the key <code>productId::warehouseId</code>.</td></tr>
+    <tr><td>Stock movement</td><td>One recorded change of an inventory entry: delta, quantity before/after, reason, optional invoice reference, user and time. Kept in <code>DB.stockMovements</code>, newest first, capped at 200.</td></tr>
+    <tr><td>Reorder level</td><td>A non-negative quantity per inventory entry. 0 disables low-stock warnings for that entry. A row is <em>Low stock</em> when quantity &gt; 0 and quantity &lt;= reorder level.</td></tr>
+    <tr><td>Stock status</td><td><em>Out of stock</em> when quantity &lt;= 0, <em>Low stock</em> when at or below the reorder level, otherwise <em>In stock</em>.</td></tr>
+    <tr><td>Draft invoice</td><td>An invoice with status <code>draft</code>. It never changes stock and is the only status whose lines can be edited in the editor.</td></tr>
+    <tr><td>Issue invoice</td><td>Moving a draft to status <code>issued</code>: validates stock, writes the invoice with <code>stockApplied: true</code> and <code>stockAppliedAt</code>, then deducts the quantities from the warehouse.</td></tr>
+    <tr><td>Stock applied</td><td>Invoice flag (<code>stockApplied</code>) recording that its quantities were deducted. <code>stockRestoredAt</code> records that they were returned after a void or delete.</td></tr>
+    <tr><td>Canonical field</td><td>A field name the tool understands internally (for example <code>invoiceNumber</code>, <code>unitPrice</code>). Aliases are other field names that map to it.</td></tr>
+    <tr><td>Field map</td><td>Optional admin parameter (<code>productFieldMap</code> / <code>invoiceFieldMap</code>) that maps a canonical field to the exact CMS field id when the type uses an unusual field id.</td></tr>
+    <tr><td>Bag</td><td>The field-value object of a CMS object: <code>productData.data_categoriesBased</code> or a single nested object/JSON string inside it that carries the record values.</td></tr>
+    <tr><td>Record value</td><td>The tool value saved with <code>tool.setValue()</code>: settings, warehouses, shops, inventory, stock movements and last active tab.</td></tr>
+  </table>
+
+  <h2 id="sec-problem">5. Verified problem and root cause</h2>
+  <h3>5.1 Verified evidence</h3>
+  <ul>
+    <li>The furniture store needs one place to manage products, the stock of every product per warehouse, shops/locations and invoices. (User request, 2026-12-22.)</li>
+    <li>Products and invoices must remain separate CMS items managed by <code>products-uniconbaseapps</code> and <code>invoices-uniconbaseapps</code>, while warehouses and shops are definitions managed inside the same application. (User request, 2026-12-22.)</li>
+    <li>Issuing an invoice must decrement the number of items in inventory; keeping stock in a separate spreadsheet or second tool would let stock and invoice history drift apart.</li>
+    <li>The CMS object system exposes <code>tool.requestObjects</code> with <code>query</code>, <code>get</code>, <code>create</code>, <code>update</code>, <code>delete</code> and merge-semantics updates (html-tool-rules.txt v3.18), and the tool record has a 1MB document budget.</li>
+  </ul>
+  <h3>5.2 Current implementation (verified in code)</h3>
+  <p>This tool was built from scratch on 2026-12-22; before it there was no furniture store application in the repository (the retail-ecommerce taxonomy folders were empty except <code>.gitkeep</code> files). The initial implementation is described in section 8.</p>
+  <pre>
+// app/FurnitureStoreManager.js - the two halves of the data model
+// CMS objects (separate items):
+//   products-uniconbaseapps  -> name, sku, category, description, unitPrice, costPrice, currency, active
+//   invoices-uniconbaseapps  -> invoiceNumber, status, date, dueDate, customer*, shop*, warehouse*,
+//                               items[], subtotal, taxRate, taxAmount, total, currency, notes,
+//                               stockApplied, stockAppliedAt, stockRestoredAt, paidAt, createdAt, updatedAt
+// Tool record (tool.setValue):
+//   settings, warehouses[], shops[], inventory{productId::warehouseId -> {quantity, reorderLevel}}, stockMovements[], ui
+  </pre>
+  <h3>5.3 Structural flaws</h3>
+  <ol>
+    <li><strong>Two sources of truth for stock.</strong> A catalog item's quantity is a relation between a product and a warehouse; keeping it on the product object would be overwritten by anyone editing the product in the CMS.</li>
+    <li><strong>Invoices without a stock effect.</strong> Saving an invoice that does not touch inventory makes stock counts unreliable the moment the store sells.</li>
+    <li><strong>Schema drift between CMS apps.</strong> Existing <code>products-uniconbaseapps</code> / <code>invoices-uniconbaseapps</code> records may use different field ids; hardcoding one field name would silently show empty values.</li>
+  </ol>
+  <p class="risk"><strong>Root cause:</strong> stock is a relation (product x warehouse) that must be updated exactly once per issued invoice and reversed on void - that needs one owning application with a deterministic write order, tolerant field lookup and an auditable movement log.</p>
+
+  <h2 id="sec-requirements">6. Requirements</h2>
+  <ol>
+    <li>Products are read from and written to CMS objects of type <code>products-uniconbaseapps</code> (configurable via <code>productsType</code>); invoices use <code>invoices-uniconbaseapps</code> (configurable via <code>invoicesType</code>).</li>
+    <li>Warehouses and shops (locations) are definitions managed inside this application, stored in the tool record.</li>
+    <li>Inventory tracks a quantity per product and warehouse; every change is recorded as a stock movement.</li>
+    <li>Issuing an invoice deducts every line quantity from the selected warehouse; insufficient stock blocks issuing unless "Allow negative stock" is enabled. Voiding or deleting a stock-applied invoice returns the quantities. Drafts never touch stock.</li>
+    <li>The tool never loses relation data: deleting a warehouse removes its stock records with a warning; invoices keep their shop/warehouse name snapshots.</li>
+    <li>Existing CMS records with common field aliases must work without reconfiguration; unusual field ids can be mapped through <code>productFieldMap</code> / <code>invoiceFieldMap</code>. Writes reuse the existing key so the CMS app's own shape stays coherent.</li>
+    <li>No external resources: no CDN scripts, fonts or images; everything lives in the three files and the CMS relay (<code>tool.requestObjects</code>, <code>tool.requestExportPdf</code>).</li>
+    <li>Readable typography: 15-16px body, labels/hints 11.5-13px, inputs 14px+, buttons 13px+, clear hierarchy; layout checked at desktop and 390px width without horizontal overflow.</li>
+    <li>Read-only and viewer roles must see data but no write controls; the host permission model stays authoritative.</li>
+    <li>The record value stays within the 1MB Firestore document budget (movement log capped at 200).</li>
+    <li>Visible build identifier per the global build rule, boot log as first console line, per-file stamps, inline-script tokenizer safety.</li>
+  </ol>
+
+  <h2 id="sec-options">7. Option evaluation and decision</h2>
+  <table>
+    <tr><th>Option</th><th>Description</th><th>Fixes the problem?</th><th>Churn</th><th>Verdict</th></tr>
+    <tr>
+      <td><strong>A. Everything in the tool record</strong></td>
+      <td>Products, invoices, definitions and inventory all in <code>tool.setValue()</code>.</td>
+      <td>No - breaks the user requirement that products and invoices are separate CMS objects.</td>
+      <td>Low</td>
+      <td class="status-rejected">REJECTED (D-FSM-01, D-FSM-02)</td>
+    </tr>
+    <tr>
+      <td><strong>B. Products + invoices as CMS objects, definitions + inventory in the record</strong></td>
+      <td><code>products-uniconbaseapps</code> and <code>invoices-uniconbaseapps</code> hold items via <code>tool.requestObjects</code>; warehouses, shops, inventory and the movement log live in the record.</td>
+      <td>Yes - one app manages all entities and their relations; stock is owned by this tool only.</td>
+      <td>Medium</td>
+      <td class="status-adopted">ADOPTED</td>
+    </tr>
+    <tr>
+      <td><strong>C. Inventory as its own CMS object type with atomic batch</strong></td>
+      <td>Each stock row is a CMS object; issuing uses <code>tool.requestObjects('batch')</code> to create the invoice and update stock rows atomically.</td>
+      <td>Partially - atomic, but adds an unrequested CMS type and a second admin configuration surface; definitions stay local anyway.</td>
+      <td>Medium</td>
+      <td class="status-rejected">REJECTED for now (D-FSM-04; revisit as idea I-01 if scale requires it)</td>
+    </tr>
+    <tr>
+      <td><strong>D. Warehouses and shops as CMS object types</strong></td>
+      <td>Separate <code>warehouses-uniconbaseapps</code> / <code>shops-uniconbaseapps</code> objects managed by the tool.</td>
+      <td>No - user explicitly asked for definitions in one application; adds two types to configure.</td>
+      <td>Medium</td>
+      <td class="status-rejected">REJECTED (D-FSM-03; open question Q1)</td>
+    </tr>
+  </table>
+  <p><strong>Decision: Option B.</strong> Products and invoices stay separate CMS objects exactly as requested; warehouses, shops, inventory and stock movements are definition-level data owned by this record. Option C stays on the ideas backlog if catalog size ever pushes the record budget.</p>
+  <h3>7.1 Answers to open questions</h3>
+  <table>
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>Where does inventory live?</td><td>In the tool record keyed <code>productId::warehouseId</code> (D-FSM-04).</td></tr>
+    <tr><td>When is stock decremented?</td><td>On <em>issue</em>, not on draft save (D-FSM-05).</td></tr>
+    <tr><td>How is stock restored?</td><td>Void or delete of a stock-applied invoice returns the quantities to the same warehouse; both paths record restore movements (D-FSM-05).</td></tr>
+    <tr><td>What if the store has more than one warehouse?</td><td>Each invoice chooses one stock warehouse in the editor; normalization still honors per-line <code>warehouseId</code> on external invoices (D-FSM-06).</td></tr>
+  </table>
+
+  <h2 id="sec-design">8. Solution design</h2>
+  <h3>8.1 Core invariant</h3>
+  <p class="note"><strong>Invariant FSM-STOCK-INVARIANT.</strong> Stock changes only in <code>applyStockDeductionForInvoice</code> (negative delta) and <code>restoreStockForInvoice</code> (positive delta), both of which write an inventory entry and a stock movement together. An invoice reaches <code>status: issued</code> only together with <code>stockApplied: true</code>, and <code>stockRestoredAt</code> is set exactly when the restore has run. Drafts never write inventory.</p>
+  <h3>8.2 Data model</h3>
+  <pre>
+// Tool record value (tool.setValue) after normalizeDatabase(value)
+{
+  version: 1,
+  settings: {
+    currency: 'CAD', taxRate: 12, invoicePrefix: 'INV', nextInvoiceNumber: 5,
+    storeName, storeAddress, storePhone, storeEmail, storeTaxId, invoiceFooterNote,
+    allowNegativeStock: false
+  },
+  warehouses: [{ id, name, code, address, note, isDefault, active }],
+  shops:      [{ id, name, code, address, phone, note, isDefault, active }],
+  inventory:  { 'productId::warehouseId': { productId, warehouseId, quantity, reorderLevel, updatedAt } },
+  stockMovements: [{ id, at, productId, productName, sku, warehouseId, warehouseName,
+                     delta, quantityBefore, quantityAfter, reason, kind, invoiceId, invoiceNumber,
+                     userId, userName }],           // newest first, max 200
+  ui: { activeTab: 'overview' }
+}
+
+// CMS object: products-uniconbaseapps (canonical fields; aliases in PRODUCT_FIELD_ALIASES)
+{ name, sku, category, description, unitPrice, costPrice, currency, active }
+
+// CMS object: invoices-uniconbaseapps (canonical fields; aliases in INVOICE_FIELD_ALIASES)
+{ invoiceNumber, status, date, dueDate, customerName, customerEmail, customerPhone, customerAddress,
+  shopId, shopName, warehouseId, warehouseName,
+  items: [{ productId, productName, sku, warehouseId, warehouseName, quantity, unitPrice, lineTotal }],
+  subtotal, taxRate, taxAmount, total, currency, notes,
+  stockApplied, stockAppliedAt, stockRestoredAt, paidAt, createdAt, updatedAt }
+  </pre>
+  <h3>8.3 Tolerant field resolution and bag detection</h3>
+  <pre>
+// app/FurnitureStoreManager.js
+function resolveFieldBag(object, aliases, fieldMap) {
+  // containers: productData.data_categoriesBased, objectData.data_categoriesBased,
+  //             data_categoriesBased, productData, objectData
+  // counts marker fields inside each container and inside single nested
+  // objects / JSON strings; best bag with >= 2 markers wins, else the primary
+  // data_categoriesBased container is used.
+}
+function writeFieldValue(bag, canonical, value, aliases, fieldMap) {
+  // mapped key (field map) > existing canonical key > first existing alias > canonical
+  bag[key] = value;
+}
+function wrapBagPayload(bagInfo, bag) {
+  // nested bag -> { [bagKey]: bag } (JSON string kept as string)
+  // flat bag   -> the bag itself (update merges keys over the stored map)
+}
+  </pre>
+  <ul>
+    <li>Alias lookup is exact first, then token comparison that ignores case and separators (<code>unit_price</code> = <code>unitPrice</code>).</li>
+    <li>Writing an existing record copies the whole bag first, so unknown keys from the CMS app are preserved; a new record uses canonical keys.</li>
+    <li>Field map parameters override alias resolution for the mapped canonical key on both read and write.</li>
+  </ul>
+  <h3>8.4 Invoice lifecycle and write order</h3>
+  <pre>
+// Draft -> issued
+saveInvoiceFromEditor(true) / issueDraftInvoice(invoice):
+  1. validateInvoiceDraft(issueNow) / validateStockForLines(lines, warehouseId)
+     - number present, not duplicate; customer name present; whole quantity >= 1; price >= 0
+     - warehouse exists; per (product, warehouse): need <= on hand (unless allowNegativeStock)
+  2. write the CMS invoice (create or get+update) with status 'issued', stockApplied true, stockAppliedAt now
+  3. on success: applyStockDeductionForInvoice(...) updates DB.inventory + DB.stockMovements
+  4. persistNow(): tool.setValue(DB) + tool.requestSave(...)
+  5. close modal, reload invoices from the CMS, render, notify
+
+Issued/paid -> void:  CMS update first (status 'void', stockRestoredAt now) -> restoreStockForInvoice -> persistNow
+Issued/paid -> delete: CMS delete first -> restoreStockForInvoice (when stockApplied and not restored) -> persistNow
+Draft -> paid:         not offered; issued -> paid sets status 'paid' + paidAt, stock unchanged
+CMS update conflict:   get+update retried once after 300 ms, then the error is shown in the modal
+  </pre>
+  <h3>8.5 Stock math</h3>
+  <ul>
+    <li>Quantities: <code>roundQuantity</code> (2 decimals); editor quantities must be whole numbers &gt;= 1.</li>
+    <li>Money: <code>roundMoney</code> (2 decimals); line total = round(quantity x unitPrice); subtotal = rounded sum of line totals; tax = round(subtotal x taxRate / 100); total = round(subtotal + tax).</li>
+    <li>Line aggregation: lines of the same product and warehouse are summed before a single deduction and single movement.</li>
+    <li>When negative stock is enabled and an entry is missing, the deduction creates the entry at a negative quantity.</li>
+    <li>Restore: adds each line quantity back to its recorded warehouse (<code>item.warehouseId || invoice.warehouseId</code>); a line whose warehouse definition no longer exists is skipped and counted in the result.</li>
+  </ul>
+  <h3>8.6 Caller contract table</h3>
+  <table>
+    <tr><th>Caller</th><th>Required change</th></tr>
+    <tr><td><code>tool.onReady</code> (boot)</td><td>Runs <code>normalizeDatabase(value)</code>, binds delegated events once, renders the shell, then loads products and invoices via <code>reloadAllCmsData</code> and marks <code>#fsm-app[data-ready=1]</code>.</td></tr>
+    <tr><td><code>handleAppClick</code> (delegated <code>[data-act]</code>)</td><td>Every button carries <code>data-act</code>; write actions are only rendered when <code>canWrite()</code> is true (static toolbar buttons also use <code>.fsm-write-only</code> toggled by the root class <code>fsm-ro</code>).</td></tr>
+    <tr><td><code>handleAppInput</code> / <code>handleAppChange</code></td><td>Filter changes re-render only the list containers (never the search input); <code>data-setting</code> inputs update <code>DB.settings</code> and persist; <code>data-invoice-field</code> / <code>data-line-field</code> controls update the draft and totals without rebuilding inputs.</td></tr>
+    <tr><td><code>window.loadSample</code></td><td>Harness-only: replaces <code>DB</code> with the sample record (2 warehouses, 2 shops, 8 products of stock, 3 movements) and reloads lists; the harness mock resets the sample products/invoices first.</td></tr>
+  </table>
+
+  <h2 id="sec-matrix">9. Failure matrix - deterministic outcomes</h2>
+  <table>
+    <tr><th>Scenario</th><th>Outcome</th></tr>
+    <tr><td>CMS lacks <code>requestObjects</code></td><td>Products/invoices lists show the inline alert "The CMS did not provide requestObjects..." and stay empty; definitions, settings and manual stock still work.</td></tr>
+    <tr><td>Field not allowed / <code>allowObjectCRUD</code> missing</td><td>The list shows an inline error alert with the exact <code>allowedObjectTypes</code> entry and a Try again button; the Settings tab shows the full snippet.</td></tr>
+    <tr><td>Issue invoice with insufficient stock</td><td>Message modal titled "Not enough stock" lists up to 6 shortages; invoice stays draft, stock unchanged, no movement.</td></tr>
+    <tr><td>Issue invoice with <code>allowNegativeStock</code> on</td><td>Invoice is issued; stock may go negative; movement records the negative after quantity.</td></tr>
+    <tr><td>Duplicate invoice number</td><td>Editor blocks save with "Invoice number X is already used by another invoice."</td></tr>
+    <tr><td>Issue invoice whose warehouse was deleted</td><td>Blocked: "The warehouse for ... no longer exists. Choose another warehouse."</td></tr>
+    <tr><td>Void a stock-applied invoice</td><td>Status becomes void, <code>stockRestoredAt</code> set, quantities added back, restore movement written; lines with a missing warehouse are skipped and reported.</td></tr>
+    <tr><td>Delete a stock-applied invoice</td><td>Confirm modal warns; CMS delete runs first, then stock is restored, record saved, list reloaded.</td></tr>
+    <tr><td>Delete warehouse with stock</td><td>Confirm modal shows product count and units; on confirm the warehouse and its inventory entries are removed, default moves to the first remaining warehouse.</td></tr>
+    <tr><td>Delete product with stock</td><td>Confirm modal shows stock records; on confirm the CMS product and its inventory entries are removed; invoices keep their item snapshots.</td></tr>
+    <tr><td>CMS update conflict</td><td>One retry after 300 ms (get+update); if it still fails the modal shows the error and nothing else changes.</td></tr>
+    <tr><td><code>tool.requestSave</code> rejected</td><td>Save chip shows "Staged - save the record" and one toast explains; changes stay staged in the tool value.</td></tr>
+    <tr><td>Read-only or viewer role</td><td>Root class <code>fsm-ro</code> hides all write controls; read-only shows the amber banner; view modal keeps Export PDF and Close only.</td></tr>
+    <tr><td>External value change (other tab/user)</td><td><code>onValueChange</code> re-normalizes and re-renders unless the incoming JSON equals the last staged snapshot (echo guard).</td></tr>
+    <tr><td><code>requestExportPdf</code> missing or fails</td><td>Warning/error toast; the invoice view stays open.</td></tr>
+  </table>
+
+  <h2 id="sec-limitations">10. Known limitations and deferred work</h2>
+  <table>
+    <tr><th>ID</th><th>Limitation</th><th>Impact</th><th>Status</th></tr>
+    <tr><td>L-01</td><td>The invoice editor uses one stock warehouse per invoice; per-line warehouse is not editable in the UI.</td><td>Mixed-warehouse sales need two invoices. External invoices with per-line <code>warehouseId</code> are read and restored correctly.</td><td>Accepted - idea I-01, question Q2</td></tr>
+    <tr><td>L-02</td><td>CMS invoice write and record inventory write are two separate operations (no cross-store transaction).</td><td>If the record save fails after a successful CMS write, the invoice says stock applied while the record stock still needs the staged save.</td><td>Accepted - risk R-01</td></tr>
+    <tr><td>L-03</td><td>Stock movement log keeps the latest 200 entries.</td><td>Older movements are dropped once the cap is reached.</td><td>Accepted - D-FSM-08</td></tr>
+    <tr><td>L-04</td><td>Inventory and definitions live in the 1MB record document.</td><td>Roughly 1,000+ product x warehouse rows with reorder data plus a full movement log can approach the limit.</td><td>Accepted - risk R-02, idea I-02</td></tr>
+    <tr><td>L-05</td><td>Product images are not displayed (no remote image loading in the sandbox).</td><td>Catalog is text-only.</td><td>Deferred - question Q5</td></tr>
+    <tr><td>L-06</td><td>Tax is a single invoice-level rate on the subtotal; no per-line tax.</td><td>Mixed-rate invoices need separate invoices.</td><td>Accepted - D-FSM-11</td></tr>
+    <tr><td>L-07</td><td>Alias resolution covers common field names only.</td><td>Types with unusual field ids need <code>productFieldMap</code> / <code>invoiceFieldMap</code>.</td><td>Accepted - D-FSM-07, risk R-03</td></tr>
+    <tr><td>L-08</td><td>No purchase orders, supplier receiving, returns or partial payments.</td><td>Stock-in uses the manual adjustment modal; payments are status-only.</td><td>Deferred - ideas I-03, I-04, I-05</td></tr>
+  </table>
+
+  <h2 id="sec-decisions">11. Decision register</h2>
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale / risk</th><th>Status</th></tr>
+    <tr>
+      <td>D-FSM-01</td><td>2026-12-22</td>
+      <td>Products are CMS objects of type <code>products-uniconbaseapps</code> (parameter <code>productsType</code>, scope parameter <code>productsScope</code> default <code>shared</code>) read and written through <code>tool.requestObjects</code>.</td>
+      <td>User requirement; keeps the catalog as separate CMS items managed from the CMS too. Risk: the field needs <code>allowObjectCRUD</code> and an <code>allowedObjectTypes</code> entry.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-02</td><td>2026-12-22</td>
+      <td>Invoices are CMS objects of type <code>invoices-uniconbaseapps</code> (parameter <code>invoicesType</code>, <code>invoicesScope</code> default <code>shared</code>).</td>
+      <td>User requirement; invoice history survives independently of this record and can be browsed in Object Manager.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-03</td><td>2026-12-22</td>
+      <td>Warehouses and shops (locations) are definitions stored in the tool record (<code>warehouses[]</code>, <code>shops[]</code>) with add/edit/delete UI, active flag and one default each.</td>
+      <td>User asked for warehouses and shops as definitions in one application. Invoices snapshot shop and warehouse names so later definition edits do not rewrite history.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-04</td><td>2026-12-22</td>
+      <td>Inventory is stored in the record as <code>inventory['productId::warehouseId'] = { productId, warehouseId, quantity, reorderLevel, updatedAt }</code>.</td>
+      <td>Stock is a relation the tool owns; avoids overwriting product CMS objects and adds no unrequested CMS type. Risk: 1MB budget (R-02).</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-05</td><td>2026-12-22</td>
+      <td>Drafts never affect stock. Issuing deducts stock, sets <code>stockApplied</code> and <code>stockAppliedAt</code>. Voiding or deleting a stock-applied invoice restores the quantities and sets <code>stockRestoredAt</code>. Marking paid changes no stock.</td>
+      <td>Exactly-once stock effect with a reversible trail; protects the core guarantee.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-06</td><td>2026-12-22</td>
+      <td>The invoice editor selects one stock warehouse for the whole invoice; normalization copies it into every item's <code>warehouseId</code> and still honors a per-line <code>warehouseId</code> from external invoices.</td>
+      <td>Simple, predictable UX; external invoices with split warehouses still deduct and restore correctly.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-07</td><td>2026-12-22</td>
+      <td>Tolerant field lookup: exact key, then aliases, then normalized token match; optional <code>productFieldMap</code> / <code>invoiceFieldMap</code> JSON parameters map canonical fields to explicit CMS field ids. Existing bags are copied and written back reusing existing keys.</td>
+      <td>Works out of the box with common field names and keeps an existing <code>products-uniconbaseapps</code> / <code>invoices-uniconbaseapps</code> app shape intact.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-08</td><td>2026-12-22</td>
+      <td>All stock changes write a stock movement (<code>kind</code>: invoice | restore | adjust) with delta, before/after, reason, invoice reference and user; the log is capped at 200 entries, newest first.</td>
+      <td>Audit trail for every decrement, return and manual count without unbounded record growth.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-09</td><td>2026-12-22</td>
+      <td>Invoice numbering suggests <code>prefix + '-' + zero-padded nextInvoiceNumber</code>; the counter advances when a saved number has a trailing number &gt;= the counter; on invoice load the counter syncs to the highest trailing number seen; duplicate numbers are blocked.</td>
+      <td>Prevents duplicate invoice numbers without locking users out of custom numbering.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-10</td><td>2026-12-22</td>
+      <td>Write order for stock-affecting transitions: CMS invoice write first, then local inventory change and <code>persistNow()</code> (setValue + requestSave); conflicts on get+update are retried once after 300 ms.</td>
+      <td>The external record (CMS invoice) is the primary artifact; a failed CMS write never leaves local stock changed. Residual risk logged as R-01.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-11</td><td>2026-12-22</td>
+      <td>Totals: line total = round(qty x unitPrice); subtotal = rounded sum; tax = round(subtotal x taxRate / 100) with one invoice-level rate clamped 0-100; total = round(subtotal + tax). Settings autosave on change.</td>
+      <td>Deterministic arithmetic that matches printed invoices; no Save settings button because the record saves itself.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-12</td><td>2026-12-22</td>
+      <td>Permissions: read-only flag hides writes via the <code>fsm-ro</code> root class and shows the banner; write roles are admin, owner, developer, user-manager, editor; missing user API sets <code>identityUnavailable</code> and lets the host enforce permissions.</td>
+      <td>Follows the repository identity convention (polling, effectiveAccess fallback, dynamic-html-tool fallback).</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-13</td><td>2026-12-22</td>
+      <td>Add an Overview tab (KPIs, low-stock alerts, recent invoices, stock by warehouse, recent movements) and invoice PDF export through <code>tool.requestExportPdf</code> with a standalone inline-styled HTML body.</td>
+      <td>Gives store staff a landing view and a printable invoice without any server or external library.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-14</td><td>2026-12-22</td>
+      <td>Invoice validation: invoice number and customer name required; at least one product line; whole quantity &gt;= 1; unit price &gt;= 0; duplicate number blocked; issue requires an existing warehouse and enough stock unless "Allow negative stock" is on.</td>
+      <td>Catches bad invoices before any stock or CMS change happens.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+    <tr>
+      <td>D-FSM-15</td><td>2026-12-22</td>
+      <td>Deleting a warehouse removes its inventory entries after showing product count and units; deleting a product removes its inventory entries; invoices keep shop/warehouse/product snapshots; the default definition moves to the first remaining entry.</td>
+      <td>No dangling stock rows; historical invoices stay readable.</td>
+      <td class="status-adopted">Adopted</td>
+    </tr>
+  </table>
+
+  <h2 id="sec-maintenance">12. Maintenance rules</h2>
+  <ol>
+    <li><strong>This document is the single source of truth for every decision
+    about this tool.</strong> Every decision is recorded in section 11 with
+    a date, and the affected section is updated in the same change as the
+    code. A decision that is not in the register did not happen.</li>
+    <li>Rollback of a decision = mark it "Reversed (date)" with reason; never
+    delete rows.</li>
+    <li>Never introduce a path that changes inventory without
+    <code>applyStockDeductionForInvoice</code> / <code>restoreStockForInvoice</code>
+    / <code>setInventoryEntry</code> + <code>recordStockMovement</code> (invariant
+    FSM-STOCK-INVARIANT).</li>
+    <li>New invoice statuses must be added to <code>INVOICE_STATUSES</code>,
+    <code>INVOICE_STATUS_LABELS</code>, <code>normalizeInvoiceStatus</code>,
+    the status filter <code>&lt;select&gt;</code> and the row action logic in
+    <code>invoiceRowHtml</code> together.</li>
+    <li>New canonical fields must be added to the alias table AND the field
+    write list (<code>applyProductDraftToBag</code> / <code>applyInvoiceDataToBag</code>);
+    never hardcode a field id in a second place.</li>
+    <li>Global naming rule: any update - code or documentation - MUST use
+    understandable, self-explanatory names. No cryptic abbreviations. Existing
+    misleading names are renamed when their code is touched.</li>
+    <li>Per the repository documentation rule, a code change updates ONLY
+    <code>docs/ssot.html</code>; other docs and screenshots wait for an
+    explicit docs-update request.</li>
+  </ol>
+
+  <h2 id="sec-checklist">13. Implementation checklist</h2>
+  <table>
+    <tr><th>#</th><th>Change</th><th>File</th></tr>
+    <tr><td>1</td><td>Application markup: header, tabs, six panes, modal and toast containers</td><td><code>app/FurnitureStoreManager.html</code> - DONE</td></tr>
+    <tr><td>2</td><td>Responsive styling: walnut palette, cards, grid rows, modals, 880/640 breakpoints</td><td><code>app/FurnitureStoreManager.css</code> - DONE</td></tr>
+    <tr><td>3</td><td>CMS object loading/normalization and tolerant field lookup</td><td><code>app/FurnitureStoreManager.js</code> - DONE</td></tr>
+    <tr><td>4</td><td>Products, inventory, adjustments, movements, definitions, settings</td><td><code>app/FurnitureStoreManager.js</code> - DONE</td></tr>
+    <tr><td>5</td><td>Invoice editor, issue/void/delete/mark paid and stock effects</td><td><code>app/FurnitureStoreManager.js</code> - DONE</td></tr>
+    <tr><td>6</td><td>Overview dashboard and invoice PDF export</td><td><code>app/FurnitureStoreManager.js</code> - DONE</td></tr>
+    <tr><td>7</td><td>Test harness with mock requestObjects, sample data, roles, QA params, inline-JS mode</td><td><code>app/test-harness.html</code> - DONE</td></tr>
+    <tr><td>8</td><td>SSOT document</td><td><code>docs/ssot.html</code> - DONE</td></tr>
+  </table>
+
+  <h2 id="sec-questions">14. Open questions</h2>
+  <p>Decision points we resolve together before or during implementation.
+  Every answer becomes a dated row in section 11.</p>
+  <ol>
+    <li><strong>Should warehouses and shops become CMS object types?</strong>
+    They are definitions in this record today (D-FSM-03). If other apps need to
+    read them, a follow-up could add configurable <code>warehousesType</code> /
+    <code>shopsType</code> params that switch the definitions to CMS objects.</li>
+    <li><strong>Should one invoice draw lines from several warehouses?</strong>
+    Today one stock warehouse per invoice (D-FSM-06). Per-line warehouse
+    selects in the editor would cover split shipments (idea I-01).</li>
+    <li><strong>Do you need partial payments?</strong> Status is whole-invoice
+    (draft / issued / paid / void). Partial payment tracking and balances would
+    be a new invoicing feature (idea I-04).</li>
+    <li><strong>Should receiving stock become a first-class document?</strong>
+    Stock-in is a manual "Add stock" adjustment today. Suppliers, purchase
+    orders and receiving counts would become a separate tab or CMS type (idea I-03).</li>
+    <li><strong>Should product images show in the catalog?</strong> The sandbox
+    does not load remote images directly; it would need a CMS relay/file-fetch
+    setting (question for configuration).</li>
+    <li><strong>Do existing <code>products-uniconbaseapps</code> /
+    <code>invoices-uniconbaseapps</code> records exist with field ids the alias
+    table does not cover?</strong> If yes, supply a field map JSON for
+    <code>productFieldMap</code> / <code>invoiceFieldMap</code>.</li>
+  </ol>
+
+  <h2 id="sec-tasklist">15. Development task list</h2>
+  <p>Ordered backlog, developed one by one. Tasks are grouped into
+  <strong>release groups</strong>. Click a task to expand its full details.
+  Tick the checkbox when a task is done - progress is remembered by the
+  browser per document and shown in the sidebar.</p>
+
+  <div class="dor-dod-grid">
+    <div class="dor-dod-box">
+      <strong>Definition of READY</strong> - a task starts only when:
+      <ul>
+        <li>Its requirement is written in section 6.</li>
+        <li>Options are evaluated and the decision is logged (section 11).</li>
+        <li>It belongs to exactly one release group.</li>
+      </ul>
+    </div>
+    <div class="dor-dod-box">
+      <strong>Definition of DONE</strong> - a group is done only when:
+      <ul>
+        <li>All its tasks are checked.</li>
+        <li>Its open risks are solved or accepted (section 18).</li>
+        <li>Tests you chose to track pass (if any).</li>
+        <li>The document version is bumped and PUSH READY shows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <ul>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the
+    core guarantee; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong
+    benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap
+    cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> -
+    unclear benefit or a product decision is required; see section 14.</li>
+  </ul>
+
+  <div class="task-stats-bar">
+    <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
+    <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
+  </div>
+
+  <section class="task-group" data-release-group="FSM-CORE" data-group-status="testing">
+    <header class="task-group-header">
+      <span class="task-group-name">Group: Core furniture store manager</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="FSM-CORE">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="FSM-CORE"></div></div>
+    <p class="task-group-note">Why these belong together: the first build - CMS product and invoice objects, definitions, inventory, invoice stock effects, the harness and this SSOT form one shippable unit.</p>
+
+    <div class="task-item" data-task-id="T-01" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">CMS product catalog load, normalization and editors</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the store needs one catalog backed by <code>products-uniconbaseapps</code> objects.</p>
+          <p><strong>How we will solve it:</strong> tolerant bag and alias resolution, product create/edit/delete via requestObjects, search, category and stock filters, delete confirmation with stock warning.</p>
+          <p><strong>Benefit:</strong> products stay separate CMS items and the tool works with existing product field shapes.</p>
+          <p><strong>Files:</strong> <code>app/FurnitureStoreManager.js</code>, <code>app/FurnitureStoreManager.html</code></p>
+          <p><strong>Status:</strong> done - smoke tests cover normalization, alias reuse, create, update, delete</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-02" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-02</span>
+          <span class="task-title">Warehouse and shop definitions</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-02 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> warehouses and shops are definitions in one application, not separate CMS apps.</p>
+          <p><strong>How we will solve it:</strong> <code>warehouses[]</code> and <code>shops[]</code> in the record with add/edit/delete modals, default flags, active flags and first-run defaults.</p>
+          <p><strong>Benefit:</strong> stock location and sales location are managed in the same place as products and invoices.</p>
+          <p><strong>Files:</strong> <code>app/FurnitureStoreManager.js</code></p>
+          <p><strong>Status:</strong> done - smoke tests cover add, default transfer, delete with stock cleanup</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-03" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-03</span>
+          <span class="task-title">Inventory per product and warehouse with adjustments and movement log</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-03 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the store must know and adjust stock per warehouse.</p>
+          <p><strong>How we will solve it:</strong> inventory keyed <code>productId::warehouseId</code>, reorder levels, in/low/out status, filters, add/remove/set adjustment modal with reason, 200-entry movement log.</p>
+          <p><strong>Benefit:</strong> reliable stock counts with a full audit trail.</p>
+          <p><strong>Files:</strong> <code>app/FurnitureStoreManager.js</code>, <code>app/FurnitureStoreManager.css</code></p>
+          <p><strong>Status:</strong> done - smoke tests cover adjustment add/remove guard and movements</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-04" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-04</span>
+          <span class="task-title">Invoice objects, editor, numbering and statuses</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-04 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> invoices must be separate CMS items managed by <code>invoices-uniconbaseapps</code>.</p>
+          <p><strong>How we will solve it:</strong> invoice list with search/status filter, read-only view, draft editor with product lines and live totals, suggested numbering with duplicate guard, status actions in the view and rows.</p>
+          <p><strong>Benefit:</strong> the whole sales document flow lives in the CMS.</p>
+          <p><strong>Files:</strong> <code>app/FurnitureStoreManager.js</code></p>
+          <p><strong>Status:</strong> done - smoke tests cover editor create/draft validation and status transitions</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-05" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-05</span>
+          <span class="task-title">Stock decrement on issue and restore on void/delete</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-05 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the user asked to decrement the number of items in inventory based on invoices.</p>
+          <p><strong>How we will solve it:</strong> validateStockForLines (with allowNegativeStock switch), applyStockDeductionForInvoice, restoreStockForInvoice, stockApplied/stockRestoredAt flags, inventory + movement written together.</p>
+          <p><strong>Benefit:</strong> stock always agrees with issued invoices.</p>
+          <p><strong>Files:</strong> <code>app/FurnitureStoreManager.js</code></p>
+          <p><strong>Status:</strong> done - smoke tests cover shortage block, issue, restore, delete restore</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-06" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-06</span>
+          <span class="task-title">Overview dashboard, settings and PDF export</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-06 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> staff need a single glance at stock health and open invoices, and a printable invoice.</p>
+          <p><strong>How we will solve it:</strong> renderOverview KPIs and panels, settings tab that autosaves, standalone invoice HTML passed to tool.requestExportPdf.</p>
+          <p><strong>Benefit:</strong> works without any external service.</p>
+          <p><strong>Files:</strong> <code>app/FurnitureStoreManager.js</code></p>
+          <p><strong>Status:</strong> done - verified in headless Edge screenshots</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-07" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-07</span>
+          <span class="task-title">Test harness with mock CMS objects and QA parameters</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the tool needs a testable environment without the live CMS.</p>
+          <p><strong>How we will solve it:</strong> mock tool SDK with localStorage stores for products and invoices, 8 furniture products, 4 invoices in different statuses, role and read-only switches, <code>?sample=1</code>, <code>?tab=</code>, <code>?open=</code>, <code>?role=</code>, <code>?ro=1</code>, <code>?bare=1</code> and <code>?inlinejs=1</code>.</p>
+          <p><strong>Benefit:</strong> every flow is testable locally, including CMS-style inline JS loading.</p>
+          <p><strong>Files:</strong> <code>app/test-harness.html</code></p>
+          <p><strong>Status:</strong> done - verified by file:// screenshots and HTTP inline-JS run</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-08" data-group="FSM-CORE" data-task-status="done">
+      <details>
+        <summary>
+          <span class="task-id">T-08</span>
+          <span class="task-title">SSOT document and verification suite</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-08 as done" checked="checked" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> decisions must be recorded and the build proven.</p>
+          <p><strong>How we will solve it:</strong> this document; a 44-assert Node smoke suite (VM + fake DOM) covering normalization, inventory math, stock effects, numbering, tabs; headless Edge checks of every tab and modal, read-only mode and a 390px overflow probe showing scrollWidth 390 = clientWidth 390.</p>
+          <p><strong>Benefit:</strong> regressions are caught before upload.</p>
+          <p><strong>Files:</strong> <code>docs/ssot.html</code>, <code>app/FurnitureStoreManager.js</code></p>
+          <p><strong>Status:</strong> done - 44/44 smoke assertions pass</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <h2 id="sec-ideas">16. Ideas - discussion backlog</h2>
+  <p>Future ideas live here until they are decided. We discuss each idea and
+  write the outcome inside its details. An agreed idea moves to the task list
+  (section 15) with a priority; a rejected idea is marked Ignored with the
+  reason.</p>
+
+  <div class="idea-stats-bar">
+    <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
+    <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="discussing">
+    <details>
+      <summary>
+        <span class="idea-id">I-01</span>
+        <span class="idea-title">Per-line stock warehouse on invoices</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> let each invoice line choose its own warehouse so one invoice can ship from several warehouses.</p>
+        <p><strong>Why:</strong> removes limitation L-01; normalization and restore already support per-line <code>warehouseId</code>.</p>
+        <p><strong>Discussion / outcome:</strong> waiting for the user's answer to Q2; the editor would add a warehouse column to each line and keep the top-level warehouse as the default.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-02" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-02</span>
+        <span class="idea-title">Move inventory to an optional CMS object type</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-02 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> optional <code>inventoryType</code> parameter storing each product+warehouse stock row as a CMS object; issue invoice with <code>requestObjects('batch')</code> for one atomic write.</p>
+        <p><strong>Why:</strong> removes the 1MB record limit (L-04 / R-02) and makes stock changes atomic with the invoice (R-01).</p>
+        <p><strong>Discussion / outcome:</strong> only worth it if the catalog grows large or multi-user concurrency becomes real; intentionally avoided in the first build.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-03" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-03</span>
+        <span class="idea-title">Purchase orders and supplier receiving</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-03 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> receiving documents for supplier deliveries (supplier, lines, expected date) that add stock when received.</p>
+        <p><strong>Why:</strong> replaces manual "Add stock" adjustments with a traceable inbound flow.</p>
+        <p><strong>Discussion / outcome:</strong> deferred; question Q4.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-04" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-04</span>
+        <span class="idea-title">Partial payments and customer balances</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-04 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> record payments against an invoice (amount, date, method) and show the remaining balance; status becomes paid automatically at zero.</p>
+        <p><strong>Why:</strong> furniture orders often take deposits and final payments.</p>
+        <p><strong>Discussion / outcome:</strong> deferred; question Q3.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-05" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-05</span>
+        <span class="idea-title">Returns and credit notes</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-05 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a credit note document that returns part of an invoice's quantities and amount.</p>
+        <p><strong>Why:</strong> full void is coarse when a customer returns one item.</p>
+        <p><strong>Discussion / outcome:</strong> deferred; would reuse <code>restoreStockForInvoice</code> per line.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-06" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-06</span>
+        <span class="idea-title">CSV export and import</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-06 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> export the product/stock table and the invoice list as CSV; import products and stock counts from CSV.</p>
+        <p><strong>Why:</strong> faster initial setup and accounting hand-off.</p>
+        <p><strong>Discussion / outcome:</strong> new; no browser download API needed (Blob + anchor download work in the sandbox with allow-downloads).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-07" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-07</span>
+        <span class="idea-title">Stocktake sessions</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-07 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a guided stocktake that lists every product per warehouse, accepts counted quantities and applies the differences as adjustments with one reason.</p>
+        <p><strong>Why:</strong> large furniture stores count stock in batches and want one session history.</p>
+        <p><strong>Discussion / outcome:</strong> new.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-08" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-08</span>
+        <span class="idea-title">Low-stock email summary</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-08 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a "Send low-stock summary" button that builds the low-stock table and sends it through <code>tool.requestSendEmail</code> when enabled.</p>
+        <p><strong>Why:</strong> alerts the buyer without opening the tool.</p>
+        <p><strong>Discussion / outcome:</strong> new; requires allowSendEmail on the field.</p>
+      </div>
+    </details>
+  </div>
+
+  <h2 id="sec-testplan">17. Test plan - step by step</h2>
+  <p>Preparation: open <code>app/test-harness.html</code> with <code>?sample=1</code>. Keep the browser
+  console open and check for <code>[TOOL:BOOT] build 2026-12-22-1</code>. The harness status bar reports
+  script errors; <code>?bare=1</code> hides the harness bar for visual checks.</p>
+  <h3>17.1 Scenarios</h3>
+  <ol>
+    <li><strong>T1 - Overview with sample data.</strong> Steps: open <code>test-harness.html?sample=1</code>. PASS if: 4 KPI cards show Products 8, Units 79, Stock value $19,197.00, Open invoices 1; low-stock alerts lists Aurora Queen Bed Frame and Fjord 3-Door Wardrobe; recent invoices lists 4 rows.</li>
+    <li><strong>T2 - Product create and edit.</strong> Steps: Products tab, New product, fill name/SKU/price and save; open Edit, change price and save. PASS if: the product appears in the list and the mock <code>fsm_test_products</code> object carries the new values (Dump value).</li>
+    <li><strong>T3 - Issue invoice deducts stock.</strong> Steps: Invoices tab, open the draft INV-0003, Issue invoice, confirm. PASS if: status becomes Issued with Stock deducted, the item quantities leave North annex warehouse stock (Luna Lounge Armchair 2 to 0), the movement log shows a -2 entry, and reopening the invoice shows the stock status.</li>
+    <li><strong>T4 - Stock shortage blocks issue.</strong> Steps: Inventory tab, adjust Aurora Queen Bed Frame (Main) to 0, reopen a draft containing it (or create one) and try Issue. PASS if: "Not enough stock" modal lists the shortage and the invoice remains Draft.</li>
+    <li><strong>T5 - Void restores stock.</strong> Steps: Invoices tab, void an issued or paid invoice with stock applied, confirm. PASS if: status Void with Stock restored, inventory increases by the sold quantities, restore movement written.</li>
+    <li><strong>T6 - Adjust stock guard and movement log.</strong> Steps: Inventory tab, Adjust a row, choose Remove stock and enter more than on hand; then enter a valid Remove. PASS if: the over-removal shows "Cannot remove more than ... units on hand"; the valid removal changes the quantity and adds a movement row.</li>
+    <li><strong>T7 - Definitions.</strong> Steps: Definitions tab, add a warehouse with Default checked, delete it. PASS if: default moves to the new warehouse and returns to the first remaining warehouse after delete; deleted warehouse stock records are removed.</li>
+    <li><strong>T8 - Read-only mode.</strong> Steps: open with <code>?sample=1&amp;ro=1&amp;tab=products</code> (or press Ctrl+Shift+R). PASS if: amber banner shows and New product, Adjust stock, Edit, Delete buttons are hidden.</li>
+    <li><strong>T9 - CMS config error guidance.</strong> Steps: in the harness mock, make a query fail (or test with a field without allowedObjectTypes in the CMS). PASS if: the list shows the error alert with the <code>allowedObjectTypes</code> JSON entry and Try again.</li>
+    <li><strong>T10 - Inline JS load.</strong> Steps: serve the app folder over HTTP and open <code>test-harness.html?sample=1&amp;inlinejs=1</code>. PASS if: the status bar reports the inline JS load and the tool renders.</li>
+  </ol>
+  <h3>17.2 Recording and publish gate</h3>
+  <table>
+    <tr><th>Scenario</th><th>Result (PASS / FAIL)</th><th>Notes</th></tr>
+    <tr><td>T1-T10 (local verification 2026-12-22)</td><td>PASS</td><td>44/44 Node smoke assertions; headless Edge screenshots of every tab, invoice view, invoice editor, adjust modal; 390px probe scrollWidth 390 = clientWidth 390; inline JS via local HTTP server.</td></tr>
+  </table>
+  <p><strong>Publish gate:</strong> publish only when the smoke suite passes, the tool is loaded inline (CMS tokenization) without errors, and the user has confirmed the open questions in section 14.</p>
+  <p><strong>Progress log:</strong> 2026-12-22 - initial build verified: node --check clean; smoke suite 44 passed, 0 failed; headless Edge screenshots OK for overview, products, inventory, invoices, definitions, settings, invoice view, invoice editor, adjust modal and read-only mode; 390px overflow probe clean (only the scrollable tab strip extends past the viewport by design); inline JS mode served over HTTP rendered correctly.</p>
+
+  <h2 id="sec-risks">18. Risk and side-effect register - push gate</h2>
+  <p>Every risk or side effect of a change that is NOT pushed yet lives here,
+  linked to its release group (section 15). <strong>Before every push</strong>
+  re-evaluate every OPEN risk of the groups being pushed: solve them one by
+  one (tick the checkbox), or mark the risk Accepted
+  (<code>data-risk-status="accepted"</code>) with a reason and the date, and
+  update the <code>Last re-evaluation</code> line inside the risk. A group is
+  push-ready when its tasks are done AND it has no OPEN risks - the task
+  panel shows a PUSH READY badge per group and the open-risk count.</p>
+
+  <div class="risk-stats-bar">
+    <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
+    <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-01" data-group="FSM-CORE" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">CMS invoice write and record stock write are not one transaction</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-05, D-FSM-10</p>
+        <p><strong>What can go wrong:</strong> the invoice object is updated to <code>issued</code>/<code>stockApplied</code> and the local stock change plus record save fails (save request rejected or record overwritten by another user), leaving the record stock out of step with the invoice until a manual adjustment or a stock reload.</p>
+        <p><strong>Likelihood / impact:</strong> low / medium (stock count wrong)</p>
+        <p><strong>Mitigation:</strong> CMS write happens first; local stock is changed only after CMS success; <code>persistNow()</code> stages and calls <code>requestSave</code> immediately; a rejected save shows "Staged - save the record" and a toast; every change is visible in the movement log with the invoice number so it can be reconciled.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-22 - accepted approach for the first build; revisit with idea I-02 (atomic batch inventory type).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-02" data-group="FSM-CORE" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-02</span>
+        <span class="risk-title">Inventory and movement log share the 1MB record budget</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-03, D-FSM-04, D-FSM-08</p>
+        <p><strong>What can go wrong:</strong> a very large catalog (hundreds of products x several warehouses) plus the 200-entry movement log approaches the 1MB Firestore document limit and saves start to fail.</p>
+        <p><strong>Likelihood / impact:</strong> unlikely for a typical single-store catalog / medium if hit</p>
+        <p><strong>Mitigation:</strong> inventory rows store only six small fields; the movement log is capped at 200; products and invoices live in separate CMS objects so the record does not grow with sales history; idea I-02 documents the CMS-object migration path.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-22 - open, medium.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-03" data-group="FSM-CORE" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-03</span>
+        <span class="risk-title">Unusual field ids in existing products/invoices types</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-03 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-01, T-04, D-FSM-07</p>
+        <p><strong>What can go wrong:</strong> an existing <code>products-uniconbaseapps</code> or <code>invoices-uniconbaseapps</code> app uses a field id that is neither canonical nor a known alias, so values show empty or are written under a new canonical key.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low (data still saved, display gaps)</p>
+        <p><strong>Mitigation:</strong> alias table covers common names and snake/camel variants; <code>productFieldMap</code> / <code>invoiceFieldMap</code> map exact field ids; updates copy the existing bag so unrelated keys survive.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-22 - open, low; confirm field ids with the user (question Q6).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-04" data-group="FSM-CORE" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-04</span>
+        <span class="risk-title">Two users issuing invoices at the same moment</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-04 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-05</p>
+        <p><strong>What can go wrong:</strong> two browser sessions issue invoices against the same record; each session writes its own copy of the inventory map and the last save wins, losing the other deduction from stock while both invoices exist.</p>
+        <p><strong>Likelihood / impact:</strong> uncommon for a single-store team / medium when it happens</p>
+        <p><strong>Mitigation:</strong> invoice objects are version-checked by the CMS (conflict retried once); every deduction is written to the movement log with the invoice number, so a missing deduction is visible. Idea I-02 (inventory as CMS objects with atomic batch) removes the race entirely.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-22 - open, low.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-05" data-group="FSM-CORE" data-risk-level="low" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-05</span>
+        <span class="risk-title">Deleted warehouse referenced by an invoice being voided later</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-05 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-05, D-FSM-15</p>
+        <p><strong>What can go wrong:</strong> after deleting a warehouse, voiding an old invoice that sold from it cannot return the stock to that warehouse; those lines are skipped.</p>
+        <p><strong>Likelihood / impact:</strong> possible / low</p>
+        <p><strong>Mitigation:</strong> the restore result counts skipped lines and the notification reports "N line(s) skipped - warehouse missing"; invoices keep the warehouse name snapshot; delete confirmations warn about stock records.</p>
+        <p><strong>Last re-evaluation:</strong> 2026-12-22 - open, low.</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="ok"><strong>Overall verdict.</strong> Safe to test locally: the build passed
+  node syntax check, a 44-assert Node smoke suite, headless visual checks of every tab and modal,
+  a 390px overflow probe and the HTTP inline-JS run. Two medium risks remain open and accepted
+  for the first build: the non-atomic cross-store write (R-01) and the record size budget (R-02);
+  both have documented migration paths (I-02). Publish after the user confirms the open questions
+  in section 14.</p>
+
+  <h2 id="sec-releases">19. Release log</h2>
+  <p>One row per published release. The <code>npm run rel</code> script appends
+  a row here automatically after every successful push - do not edit or remove
+  the marker comment below.</p>
+  <table>
+    <tr><th>Date</th><th>Version</th><th>Commit</th><th>What shipped</th></tr>
+    <tbody id="release-log-rows">
+    <!-- RELEASE-LOG-ROWS - release.js appends new rows before this marker -->
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Furniture Store Manager - single source of truth for all decisions about this
+    tool. Version 0.1, 2026-12-22.
+    Keep in sync with code; when in doubt, update this document in the same
+    change as the code.
+  </div>
+  </div><!-- /#view-document -->
+
+  <div id="view-tasks" class="view" style="display:none">
+    <h1>Task board</h1>
+    <p>Every task of every release group with full details, generated live
+    from section 15. Tick a checkbox here or in the Document view - both stay
+    in sync. Tasks stamped by <code>npm run rel</code> show the push version
+    they shipped in.</p>
+    <div id="task-board-view" class="task-board-view"></div>
+  </div>
+
+  <div id="view-push" class="view" style="display:none">
+    <h1>Push management</h1>
+    <p>Generated live from the task groups (section 15) and the risk register
+    (section 18). Gate rule: a group is PUSH READY when all tasks are done and
+    it has no open risks. Critical risks block every push until solved; high
+    risks block unless accepted; medium risks warn; low risks are reported
+    only.</p>
+    <div id="push-gate-summary" class="push-gate-summary"></div>
+    <div id="push-group-cards" class="push-group-cards"></div>
+  </div>
+
+  <div id="view-risks" class="view" style="display:none">
+    <h1>Risk dashboard</h1>
+    <p>All risks of this tool by level, with open / accepted / solved
+    state. Tick the checkbox here or in section 18 - both stay in sync.</p>
+    <div id="risk-dashboard" class="risk-dashboard"></div>
+  </div>
+
+  </div><!-- /#content -->
+</body>
+</html>

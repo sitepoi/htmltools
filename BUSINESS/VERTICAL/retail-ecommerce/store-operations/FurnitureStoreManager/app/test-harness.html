@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Furniture Store Manager - Test Harness</title>
+<link rel="stylesheet" href="FurnitureStoreManager.css">
+<style>
+body { padding-top: 36px !important; margin: 0; background: #f1eee9; }
+#th-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #2c221a; color: #f3ede6; font-family: system-ui, sans-serif; font-size: 11px; padding: 6px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#th-bar strong { color: #f0c9a5; letter-spacing: 0.5px; }
+#th-bar .sep { color: #7a6a5c; }
+#th-bar button { border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; font-family: system-ui, sans-serif; font-weight: 600; background: #f3ede6; color: #2c221a; }
+#th-bar .btn-sample { background: #7a4a24; color: #fff; }
+#th-bar .btn-clear { background: #b91c1c; color: #fff; }
+#th-bar .btn-reload { background: #15803d; color: #fff; }
+#th-bar .btn-dump { background: #44403c; color: #fff; }
+#th-bar select { font-size: 11px; padding: 3px 6px; border-radius: 4px; border: none; }
+#th-bar .hint { color: #c9baa9; font-size: 11px; }
+#th-bar label { color: #c9baa9; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
+body.th-bare { padding-top: 0 !important; }
+body.th-bare #th-bar { display: none !important; }
+#app-container { max-width: 1360px; margin: 0 auto; }
+@keyframes toolFadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div id="th-bar">
+  <strong>TEST HARNESS - Furniture Store Manager</strong><span class="sep">|</span>
+  <button class="btn-sample" id="th-sample" type="button">Load Sample Data</button>
+  <button class="btn-clear" id="th-clear" type="button">Clear All</button>
+  <button class="btn-reload" id="th-reload" type="button">Reload</button>
+  <span class="sep">|</span>
+  <label for="th-role">Role</label>
+  <select id="th-role">
+    <option value="admin">Admin (owner)</option>
+    <option value="editor">Editor</option>
+    <option value="viewer">Viewer</option>
+    <option value="none">Not signed in</option>
+  </select>
+  <span class="sep">|</span>
+  <label for="th-readonly"><input type="checkbox" id="th-readonly"> Read-only</label>
+  <span class="sep">|</span>
+  <button class="btn-dump" id="th-dump" type="button">Dump value</button>
+  <button id="th-inline-link" type="button">Inline JS mode</button>
+  <span class="sep">|</span>
+  <span id="th-status" class="hint">Ready</span>
+</div>
+
+<div id="app-container">
+<!-- TOOL HTML START -->
+<!-- html build 2026-12-22-1 -->
+<div class="fsm-app" id="fsm-app">
+	<header class="fsm-header">
+		<div class="fsm-header-top">
+			<div class="fsm-brand">
+				<span class="fsm-brand-mark" aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3"/><path d="M2 13a2 2 0 0 1 2-2 2 2 0 0 1 2 2v2h12v-2a2 2 0 0 1 2-2 2 2 0 0 1 2 2v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/><path d="M5 18v2M19 18v2"/></svg>
+				</span>
+				<div class="fsm-brand-text">
+					<h1 class="fsm-title">Furniture Store Manager</h1>
+					<p class="fsm-subtitle">Products, warehouse stock and invoicing in one place</p>
+				</div>
+			</div>
+			<div class="fsm-header-meta">
+				<span class="fsm-save-chip" id="fsm-save-chip">Starting...</span>
+				<span class="fsm-build-badge" id="fsm-build-badge">tool build</span>
+			</div>
+		</div>
+		<nav class="fsm-tabs" id="fsm-tabs" role="tablist" aria-label="Furniture store sections">
+			<button type="button" class="fsm-tab is-active" role="tab" aria-selected="true" data-act="tab" data-tab="overview" id="fsm-tab-overview">Overview</button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="products" id="fsm-tab-products">Products <span class="fsm-tab-count" id="fsm-tab-count-products"></span></button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="inventory" id="fsm-tab-inventory">Inventory</button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="invoices" id="fsm-tab-invoices">Invoices <span class="fsm-tab-count" id="fsm-tab-count-invoices"></span></button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="definitions" id="fsm-tab-definitions">Definitions</button>
+			<button type="button" class="fsm-tab" role="tab" aria-selected="false" data-act="tab" data-tab="settings" id="fsm-tab-settings">Settings</button>
+		</nav>
+	</header>
+
+	<div class="fsm-readonly-banner" id="fsm-readonly-banner" hidden>View only - you do not have edit permission on this record. You can still browse products, stock and invoices.</div>
+
+	<main class="fsm-main">
+		<section class="fsm-pane is-active" id="fsm-pane-overview" role="tabpanel" aria-labelledby="fsm-tab-overview">
+			<div id="fsm-overview-body"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-products" role="tabpanel" aria-labelledby="fsm-tab-products" hidden>
+			<div class="fsm-toolbar">
+				<div class="fsm-search-field">
+					<svg class="fsm-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+					<input type="search" class="fsm-input fsm-search-input" id="fsm-product-search" placeholder="Search products by name, SKU or category" aria-label="Search products" autocomplete="off">
+				</div>
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-product-category" aria-label="Filter products by category">
+					<option value="all">All categories</option>
+				</select>
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-product-stock-filter" aria-label="Filter products by stock level">
+					<option value="all">Any stock level</option>
+					<option value="in">In stock</option>
+					<option value="low">Low stock</option>
+					<option value="out">Out of stock</option>
+				</select>
+				<span class="fsm-toolbar-spacer"></span>
+				<button type="button" class="fsm-btn fsm-btn-primary fsm-write-only" id="fsm-btn-new-product" data-act="new-product">+ New product</button>
+			</div>
+			<div class="fsm-summary-line" id="fsm-products-summary"></div>
+			<div class="fsm-list" id="fsm-products-list"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-inventory" role="tabpanel" aria-labelledby="fsm-tab-inventory" hidden>
+			<div class="fsm-toolbar">
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-inventory-warehouse" aria-label="Filter stock by warehouse">
+					<option value="all">All warehouses</option>
+				</select>
+				<div class="fsm-search-field">
+					<svg class="fsm-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+					<input type="search" class="fsm-input fsm-search-input" id="fsm-inventory-search" placeholder="Search stock by product or SKU" aria-label="Search inventory" autocomplete="off">
+				</div>
+				<label class="fsm-check" for="fsm-inventory-low-only"><input type="checkbox" id="fsm-inventory-low-only"> Low stock or out of stock only</label>
+			</div>
+			<div class="fsm-summary-line" id="fsm-inventory-summary"></div>
+			<div id="fsm-inventory-table"></div>
+			<div class="fsm-card fsm-movements-card">
+				<div class="fsm-card-head">
+					<div>
+						<h2 class="fsm-card-title">Recent stock movements</h2>
+						<p class="fsm-hint">Every invoice deduction, stock restore and manual adjustment is recorded here.</p>
+					</div>
+				</div>
+				<div id="fsm-movements-list" class="fsm-movements-list"></div>
+			</div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-invoices" role="tabpanel" aria-labelledby="fsm-tab-invoices" hidden>
+			<div class="fsm-toolbar">
+				<div class="fsm-search-field">
+					<svg class="fsm-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+					<input type="search" class="fsm-input fsm-search-input" id="fsm-invoice-search" placeholder="Search invoices by number, customer or product" aria-label="Search invoices" autocomplete="off">
+				</div>
+				<select class="fsm-input fsm-select fsm-select-auto" id="fsm-invoice-status" aria-label="Filter invoices by status">
+					<option value="all">All statuses</option>
+					<option value="draft">Draft</option>
+					<option value="issued">Issued</option>
+					<option value="paid">Paid</option>
+					<option value="void">Void</option>
+				</select>
+				<span class="fsm-toolbar-spacer"></span>
+				<button type="button" class="fsm-btn fsm-btn-primary fsm-write-only" id="fsm-btn-new-invoice" data-act="new-invoice">+ New invoice</button>
+			</div>
+			<div class="fsm-summary-line" id="fsm-invoices-summary"></div>
+			<div class="fsm-list" id="fsm-invoices-list"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-definitions" role="tabpanel" aria-labelledby="fsm-tab-definitions" hidden>
+			<div id="fsm-definitions-body"></div>
+		</section>
+
+		<section class="fsm-pane" id="fsm-pane-settings" role="tabpanel" aria-labelledby="fsm-tab-settings" hidden>
+			<div id="fsm-settings-body"></div>
+		</section>
+	</main>
+
+	<div class="fsm-modal-overlay" id="fsm-modal-overlay" hidden>
+		<div class="fsm-modal" id="fsm-modal" role="dialog" aria-modal="true" aria-labelledby="fsm-modal-title">
+			<div class="fsm-modal-head">
+				<h2 class="fsm-modal-title" id="fsm-modal-title"></h2>
+				<button type="button" class="fsm-icon-btn" data-act="modal-close" aria-label="Close dialog" title="Close">&#10005;</button>
+			</div>
+			<div class="fsm-modal-body" id="fsm-modal-body"></div>
+			<div class="fsm-modal-foot" id="fsm-modal-foot"></div>
+		</div>
+	</div>
+
+	<div class="fsm-toast" id="fsm-toast" role="status" aria-live="polite" hidden></div>
+</div>
+<!-- TOOL HTML END -->
+</div>
+
+<script>
+/* == MOCK tool SDK (must load BEFORE main JS) == */
+(function () {
+  var STORAGE_KEY = 'fsm_test_db';
+  var STORAGE_PRODUCTS = 'fsm_test_products';
+  var STORAGE_INVOICES = 'fsm_test_invoices';
+  var STORAGE_CLEARED = 'fsm_test_cleared';
+  var listeners = { valueChange: [], fieldsChange: [], readonlyChange: [], userChange: [] };
+  var _readOnly = false;
+  var _value = null;
+  var _fields = {};
+
+  var MOCK_USERS = {
+    admin: { id: 'u_ada', name: 'Ada Owner', email: 'ada@uniconhub.com', roles: ['admin'], effectiveAccess: { isViewer: true, isEditor: true, isManager: true } },
+    editor: { id: 'u_ali', name: 'Ali Seller', email: 'ali@uniconhub.com', roles: ['editor'], effectiveAccess: { isViewer: true, isEditor: true, isManager: false } },
+    viewer: { id: 'u_vera', name: 'Vera Viewer', email: 'vera@uniconhub.com', roles: ['viewer'], effectiveAccess: { isViewer: true, isEditor: false, isManager: false } }
+  };
+
+  var qp = new URLSearchParams(location.search);
+  var initialRole = qp.get('role') || 'admin';
+  var _role = initialRole;
+  _readOnly = qp.get('ro') === '1';
+
+  function pad2(number) { return String(number).padStart(2, '0'); }
+  function isoDaysAgo(days) {
+    var date = new Date();
+    date.setDate(date.getDate() - days);
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+  }
+  function isoHoursAgo(hours) {
+    return new Date(Date.now() - hours * 3600000).toISOString();
+  }
+  function clone(value) { return JSON.parse(JSON.stringify(value)); }
+
+  function formatMoneyHarness(amount) {
+    return '$' + Number(amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  /* Sample products: the same shape products-uniconbaseapps returns. */
+  var SAMPLE_PRODUCTS = [
+    { id: 'prod_oslo_sofa', name: 'Oslo 3-Seater Sofa', created: isoHoursAgo(400), updated: isoHoursAgo(40), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Oslo 3-Seater Sofa', sku: 'FUR-SOF-001', category: 'Sofas', description: 'Linen upholstery, solid birch frame, seats three.', unitPrice: 1299, costPrice: 720, currency: 'CAD', active: true } } },
+    { id: 'prod_nordvik_table', name: 'Nordvik Oak Dining Table', created: isoHoursAgo(380), updated: isoHoursAgo(30), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Nordvik Oak Dining Table', sku: 'FUR-TAB-002', category: 'Tables', description: 'Solid oak dining table, seats six.', unitPrice: 899, costPrice: 480, currency: 'CAD', active: true } } },
+    { id: 'prod_berg_chair', name: 'Berg Dining Chair', created: isoHoursAgo(360), updated: isoHoursAgo(28), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Berg Dining Chair', sku: 'FUR-CHR-003', category: 'Chairs', description: 'Stackable bentwood dining chair.', unitPrice: 149, costPrice: 78, currency: 'CAD', active: true } } },
+    { id: 'prod_aurora_bed', name: 'Aurora Queen Bed Frame', created: isoHoursAgo(320), updated: isoHoursAgo(26), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Aurora Queen Bed Frame', sku: 'FUR-BED-004', category: 'Beds', description: 'Queen platform bed frame with upholstered headboard.', unitPrice: 749, costPrice: 410, currency: 'CAD', active: true } } },
+    { id: 'prod_fjord_wardrobe', name: 'Fjord 3-Door Wardrobe', created: isoHoursAgo(300), updated: isoHoursAgo(20), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Fjord 3-Door Wardrobe', sku: 'FUR-WRD-005', category: 'Storage', description: 'Three-door wardrobe with full-length mirror.', unitPrice: 1099, costPrice: 610, currency: 'CAD', active: true } } },
+    { id: 'prod_malvik_shelf', name: 'Malvik Bookshelf', created: isoHoursAgo(280), updated: isoHoursAgo(18), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Malvik Bookshelf', sku: 'FUR-SHF-006', category: 'Storage', description: 'Five-tier open bookshelf in white oak finish.', unitPrice: 329, costPrice: 165, currency: 'CAD', active: true } } },
+    { id: 'prod_kron_desk', name: 'Kron Oak Office Desk', created: isoHoursAgo(260), updated: isoHoursAgo(16), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Kron Oak Office Desk', sku: 'FUR-DSK-007', category: 'Office', description: 'Two-drawer oak office desk, 140 cm wide.', unitPrice: 549, costPrice: 290, currency: 'CAD', active: true } } },
+    { id: 'prod_luna_armchair', name: 'Luna Lounge Armchair', created: isoHoursAgo(240), updated: isoHoursAgo(12), cmsObjectType: 'products-uniconbaseapps', productData: { data_categoriesBased: { name: 'Luna Lounge Armchair', sku: 'FUR-ARM-008', category: 'Armchairs', description: 'Boucle lounge armchair with walnut legs.', unitPrice: 599, costPrice: 315, currency: 'CAD', active: true } } }
+  ];
+
+  /* Sample invoices: the same shape invoices-uniconbaseapps returns. */
+  var SAMPLE_INVOICES = [
+    {
+      id: 'inv_sample_1', name: 'Invoice INV-0001', created: isoHoursAgo(74), updated: isoHoursAgo(74), cmsObjectType: 'invoices-uniconbaseapps',
+      productData: { data_categoriesBased: {
+        invoiceNumber: 'INV-0001', status: 'issued', date: isoDaysAgo(2), dueDate: isoDaysAgo(-12),
+        customerName: 'Mila Chen', customerEmail: 'mila.chen@example.com', customerPhone: '+1 (604) 555-0166', customerAddress: '77 Cedar Street, Vancouver, BC',
+        shopId: 'shop_downtown', shopName: 'Downtown showroom', warehouseId: 'wh_main', warehouseName: 'Main warehouse',
+        items: [
+          { productId: 'prod_oslo_sofa', productName: 'Oslo 3-Seater Sofa', sku: 'FUR-SOF-001', warehouseId: 'wh_main', warehouseName: 'Main warehouse', quantity: 1, unitPrice: 1299, lineTotal: 1299 }
+        ],
+        subtotal: 1299, taxRate: 12, taxAmount: 155.88, total: 1454.88, currency: 'CAD',
+        notes: 'Delivery scheduled for Friday morning.', stockApplied: true, stockAppliedAt: isoHoursAgo(74), stockRestoredAt: '', paidAt: '', createdAt: isoHoursAgo(74), updatedAt: isoHoursAgo(74)
+      } }
+    },
+    {
+      id: 'inv_sample_2', name: 'Invoice INV-0002', created: isoHoursAgo(190), updated: isoHoursAgo(150), cmsObjectType: 'invoices-uniconbaseapps',
+      productData: { data_categoriesBased: {
+        invoiceNumber: 'INV-0002', status: 'paid', date: isoDaysAgo(8), dueDate: isoDaysAgo(1),
+        customerName: 'Harbour Loft Interiors', customerEmail: 'accounts@harbourloft.example', customerPhone: '+1 (604) 555-0171', customerAddress: '210 Water Street, Vancouver, BC',
+        shopId: 'shop_downtown', shopName: 'Downtown showroom', warehouseId: 'wh_main', warehouseName: 'Main warehouse',
+        items: [
+          { productId: 'prod_berg_chair', productName: 'Berg Dining Chair', sku: 'FUR-CHR-003', warehouseId: 'wh_main', warehouseName: 'Main warehouse', quantity: 4, unitPrice: 149, lineTotal: 596 }
+        ],
+        subtotal: 596, taxRate: 12, taxAmount: 71.52, total: 667.52, currency: 'CAD',
+        notes: '', stockApplied: true, stockAppliedAt: isoHoursAgo(190), stockRestoredAt: '', paidAt: isoHoursAgo(150), createdAt: isoHoursAgo(190), updatedAt: isoHoursAgo(150)
+      } }
+    },
+    {
+      id: 'inv_sample_3', name: 'Invoice INV-0003', created: isoHoursAgo(20), updated: isoHoursAgo(20), cmsObjectType: 'invoices-uniconbaseapps',
+      productData: { data_categoriesBased: {
+        invoiceNumber: 'INV-0003', status: 'draft', date: isoDaysAgo(0), dueDate: '',
+        customerName: 'Westmount Design Studio', customerEmail: 'hello@westmountdesign.example', customerPhone: '', customerAddress: '19 Marine Drive, West Vancouver, BC',
+        shopId: 'shop_west', shopName: 'Westside showroom', warehouseId: 'wh_north', warehouseName: 'North annex warehouse',
+        items: [
+          { productId: 'prod_luna_armchair', productName: 'Luna Lounge Armchair', sku: 'FUR-ARM-008', warehouseId: 'wh_north', warehouseName: 'North annex warehouse', quantity: 2, unitPrice: 599, lineTotal: 1198 }
+        ],
+        subtotal: 1198, taxRate: 12, taxAmount: 143.76, total: 1341.76, currency: 'CAD',
+        notes: 'Waiting for the client to confirm fabric colour.', stockApplied: false, stockAppliedAt: '', stockRestoredAt: '', paidAt: '', createdAt: isoHoursAgo(20), updatedAt: isoHoursAgo(20)
+      } }
+    },
+    {
+      id: 'inv_sample_4', name: 'Invoice INV-0004', created: isoHoursAgo(320), updated: isoHoursAgo(300), cmsObjectType: 'invoices-uniconbaseapps',
+      productData: { data_categoriesBased: {
+        invoiceNumber: 'INV-0004', status: 'void', date: isoDaysAgo(15), dueDate: '',
+        customerName: 'Pinecrest Family Home', customerEmail: '', customerPhone: '+1 (778) 555-0132', customerAddress: '4 Pinecrest Way, North Vancouver, BC',
+        shopId: 'shop_downtown', shopName: 'Downtown showroom', warehouseId: 'wh_main', warehouseName: 'Main warehouse',
+        items: [
+          { productId: 'prod_nordvik_table', productName: 'Nordvik Oak Dining Table', sku: 'FUR-TAB-002', warehouseId: 'wh_main', warehouseName: 'Main warehouse', quantity: 1, unitPrice: 899, lineTotal: 899 }
+        ],
+        subtotal: 899, taxRate: 12, taxAmount: 107.88, total: 1006.88, currency: 'CAD',
+        notes: 'Customer changed the order - stock returned.', stockApplied: true, stockAppliedAt: isoHoursAgo(320), stockRestoredAt: isoHoursAgo(300), paidAt: '', createdAt: isoHoursAgo(320), updatedAt: isoHoursAgo(300)
+      } }
+    }
+  ];
+
+  function readStore(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (raw === null) return fallback;
+      return JSON.parse(raw);
+    } catch (error) { return fallback; }
+  }
+  function writeStore(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (error) { /* ignore */ }
+  }
+  function ensureObjects() {
+    var cleared = localStorage.getItem(STORAGE_CLEARED) === '1';
+    var storedProducts = readStore(STORAGE_PRODUCTS, null);
+    if (!storedProducts) {
+      storedProducts = cleared ? [] : clone(SAMPLE_PRODUCTS);
+      writeStore(STORAGE_PRODUCTS, storedProducts);
+    }
+    var storedInvoices = readStore(STORAGE_INVOICES, null);
+    if (!storedInvoices) {
+      storedInvoices = cleared ? [] : clone(SAMPLE_INVOICES);
+      writeStore(STORAGE_INVOICES, storedInvoices);
+    }
+  }
+  ensureObjects();
+
+  function loadValueFromStorage() {
+    try { _value = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (error) { _value = null; }
+  }
+
+  function objectTypeIsProducts(typeName) { return typeName === 'products-uniconbaseapps'; }
+  function objectTypeIsInvoices(typeName) { return typeName === 'invoices-uniconbaseapps'; }
+
+  function listForType(typeName) {
+    if (objectTypeIsProducts(typeName)) return readStore(STORAGE_PRODUCTS, []);
+    if (objectTypeIsInvoices(typeName)) return readStore(STORAGE_INVOICES, []);
+    return [];
+  }
+  function saveListForType(typeName, list) {
+    if (objectTypeIsProducts(typeName)) writeStore(STORAGE_PRODUCTS, list);
+    else if (objectTypeIsInvoices(typeName)) writeStore(STORAGE_INVOICES, list);
+  }
+
+  var mockIdCounter = 0;
+  function nextMockId(typeName) {
+    mockIdCounter++;
+    return (objectTypeIsProducts(typeName) ? 'prod_mock_' : 'inv_mock_') + Date.now().toString(36) + '_' + mockIdCounter;
+  }
+
+  window.tool = {
+    getValue: function () { return _value; },
+    setValue: function (data) {
+      _value = clone(data);
+      writeStore(STORAGE_KEY, _value);
+      listeners.valueChange.forEach(function (callback) { try { callback(clone(_value)); } catch (error) {} });
+    },
+    onValueChange: function (callback) { listeners.valueChange.push(callback); },
+    getFields: function () { return Object.assign({}, _fields); },
+    getParentPageUrl: function () { return 'https://tenant.example/admin/objects/furniture-store-manager/record-1'; },
+    setField: function (id, value) { _fields[id] = value; },
+    setFields: function (fields) { Object.assign(_fields, fields); },
+    onFieldsChange: function (callback) { listeners.fieldsChange.push(callback); },
+    param: function (name, fallback) {
+      var queryValue = qp.get(name);
+      return queryValue !== null && queryValue !== '' ? queryValue : fallback;
+    },
+    isReadOnly: function () { return _readOnly; },
+    onReadonlyChange: function (callback) { listeners.readonlyChange.push(callback); },
+    _setReadOnly: function (value) {
+      _readOnly = !!value;
+      listeners.readonlyChange.forEach(function (callback) { try { callback(_readOnly); } catch (error) {} });
+    },
+    getUser: function () { return _role === 'none' ? null : MOCK_USERS[_role]; },
+    onUserChange: function (callback) { listeners.userChange.push(callback); },
+    _setRole: function (role) {
+      _role = role;
+      listeners.userChange.forEach(function (callback) { try { callback(window.tool.getUser()); } catch (error) {} });
+    },
+    reportValid: function () {},
+    reportMissingParams: function (missing, message) { console.log('[mock] reportMissingParams', message || ''); },
+    requestSave: function (callback) { console.log('[mock] requestSave'); if (callback) callback(null, true); },
+    requestObjects: function (action, params, callback) {
+      setTimeout(function () {
+        var typeName = params && params.mainObjectType;
+        if (action === 'query') {
+          if (!objectTypeIsProducts(typeName) && !objectTypeIsInvoices(typeName)) { callback(null, { objects: [] }); return; }
+          callback(null, { objects: clone(listForType(typeName)) });
+          return;
+        }
+        if (action === 'get') {
+          var list = listForType(typeName);
+          var found = null;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i].id === params.objectId) { found = list[i]; break; }
+          }
+          if (found) callback(null, { object: clone(found) });
+          else callback('Object not found: ' + params.objectId);
+          return;
+        }
+        if (action === 'create') {
+          if (!objectTypeIsProducts(typeName) && !objectTypeIsInvoices(typeName)) { callback('Unsupported object type: ' + typeName); return; }
+          var created = {
+            id: nextMockId(typeName),
+            name: params.name || 'Untitled',
+            cmsObjectType: typeName,
+            created: new Date().toISOString(),
+            updated: new Date().toISOString(),
+            productData: { data_categoriesBased: clone((params.productData && params.productData.data_categoriesBased) || {}) }
+          };
+          var currentList = listForType(typeName);
+          currentList.push(created);
+          saveListForType(typeName, currentList);
+          callback(null, { object: clone(created) });
+          return;
+        }
+        if (action === 'update') {
+          var updateList = listForType(typeName);
+          var target = null;
+          for (var j = 0; j < updateList.length; j++) {
+            if (updateList[j].id === params.objectId) { target = updateList[j]; break; }
+          }
+          if (!target) { callback('Object not found: ' + params.objectId); return; }
+          var incoming = (params.productData && params.productData.data_categoriesBased) || {};
+          var storedBag = target.productData && target.productData.data_categoriesBased ? target.productData.data_categoriesBased : {};
+          Object.keys(incoming).forEach(function (key) { storedBag[key] = clone(incoming[key]); });
+          target.productData = { data_categoriesBased: storedBag };
+          if (params.name) target.name = params.name;
+          target.updated = new Date().toISOString();
+          saveListForType(typeName, updateList);
+          callback(null, { ok: true });
+          return;
+        }
+        if (action === 'delete') {
+          var deleteList = listForType(typeName);
+          var kept = deleteList.filter(function (item) { return item.id !== params.objectId; });
+          saveListForType(typeName, kept);
+          callback(null, { ok: true });
+          return;
+        }
+        callback('Unsupported requestObjects action: ' + action);
+      }, 25);
+    },
+    notify: function (message, severity) {
+      var colors = { info: '#7a4a24', success: '#15803d', warning: '#b45309', error: '#b91c1c' };
+      var toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed;bottom:20px;right:20px;z-index:9999;background:' + (colors[severity] || '#7a4a24') + ';color:#fff;padding:10px 18px;border-radius:8px;font:13px system-ui;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:toolFadeIn .25s;max-width:420px';
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(function () { toast.style.opacity = '0'; toast.style.transition = 'opacity .3s'; setTimeout(function () { toast.remove(); }, 320); }, 2600);
+    },
+    resize: function () {},
+    declareParams: function () {},
+    declareOutput: function () {},
+    openUrl: function (url) { if (url && url !== '#') window.open(url, '_blank'); else window.tool.notify('(harness: no URL)', 'info'); },
+    openObjectDetail: function () {},
+    getPermittedUsers: function () { return []; },
+    onPermittedUsersChange: function () {},
+    requestExportPdf: function (options, callback) {
+      window.__fsmLastExport = options;
+      console.log('[mock] requestExportPdf ->', options && options.filename);
+      setTimeout(function () {
+        var html = (options && options.html) || '';
+        var blob = new Blob([html], { type: 'text/html' });
+        var url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        if (callback) callback(null, { name: (options && options.filename ? options.filename : 'export') + '.html', url: url, size: blob.size, type: 'text/html' });
+      }, 120);
+    },
+    requestUpload: function (accept, callback) { if (callback) callback('Uploads are not used by this tool', null); },
+    requestFileContent: function (url, callback) { if (callback) callback('File content is not used by this tool', null); },
+    onReady: function (callback) {
+      loadValueFromStorage();
+      callback(_value, _fields);
+    },
+    _loadSample: function () {
+      writeStore(STORAGE_PRODUCTS, clone(SAMPLE_PRODUCTS));
+      writeStore(STORAGE_INVOICES, clone(SAMPLE_INVOICES));
+      localStorage.removeItem(STORAGE_CLEARED);
+      localStorage.removeItem(STORAGE_KEY);
+      _value = null;
+      if (typeof window.loadSample === 'function') {
+        window.loadSample();
+      } else {
+        location.reload();
+      }
+    },
+    _clearAll: function () {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(STORAGE_PRODUCTS);
+      localStorage.removeItem(STORAGE_INVOICES);
+      localStorage.setItem(STORAGE_CLEARED, '1');
+      _value = null;
+      location.reload();
+    },
+    _toggleRO: function () { this._setReadOnly(!_readOnly); },
+    _dumpValue: function () {
+      console.log('Tool value:', clone(_value));
+      console.log('Products:', readStore(STORAGE_PRODUCTS, []));
+      console.log('Invoices:', readStore(STORAGE_INVOICES, []));
+    }
+  };
+
+  document.addEventListener('keydown', function (event) {
+    if (event.ctrlKey && event.shiftKey && event.key === 'R') {
+      event.preventDefault();
+      window.tool._toggleRO();
+      window.tool.notify(window.tool.isReadOnly() ? 'READ-ONLY' : 'EDIT MODE', 'info');
+    }
+  });
+})();
+</script>
+
+<script>
+/* == TOOL JS LOADER: external by default; ?inlinejs=1 injects the same file inline (CMS tokenization) == */
+(function () {
+  var status = document.getElementById('th-status');
+  var inlineMode = /[?&]inlinejs=1/.test(window.location.search);
+
+  function markLoaded(modeLabel) {
+    status.textContent = 'Tool JS loaded (' + modeLabel + ')';
+  }
+
+  function loadExternalJs() {
+    var script = document.createElement('script');
+    script.src = 'FurnitureStoreManager.js';
+    script.onload = function () { markLoaded('external js'); };
+    script.onerror = function () { status.textContent = 'JS FAILED - check the console'; };
+    document.body.appendChild(script);
+  }
+
+  function loadInlineJs() {
+    window.fetch('FurnitureStoreManager.js')
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      })
+      .then(function (code) {
+        var script = document.createElement('script');
+        script.textContent = code;
+        document.body.appendChild(script);
+        markLoaded('inline js');
+      })
+      .catch(function () {
+        status.textContent = 'inline fetch failed - using external js';
+        loadExternalJs();
+      });
+  }
+
+  if (inlineMode) loadInlineJs(); else loadExternalJs();
+})();
+</script>
+
+<script>
+/* == WIRE TEST HARNESS BUTTONS == */
+(function () {
+  var statusElement = document.getElementById('th-status');
+  var qp = new URLSearchParams(location.search);
+  var roleSelect = document.getElementById('th-role');
+  var readOnlyCheckbox = document.getElementById('th-readonly');
+
+  if (roleSelect) roleSelect.value = qp.get('role') || 'admin';
+  if (readOnlyCheckbox) readOnlyCheckbox.checked = qp.get('ro') === '1';
+  if (qp.get('bare') === '1') document.body.classList.add('th-bare');
+  var inlineLink = document.getElementById('th-inline-link');
+  if (inlineLink) {
+    inlineLink.addEventListener('click', function () {
+      var next = new URLSearchParams(location.search);
+      if (/[?&]inlinejs=1/.test(location.search)) next.delete('inlinejs'); else next.set('inlinejs', '1');
+      location.search = next.toString();
+    });
+  }
+
+  function setStatus(text) { if (statusElement) statusElement.textContent = text; }
+
+  document.getElementById('th-sample').addEventListener('click', function () {
+    window.tool._loadSample();
+    setStatus('Sample data loading...');
+  });
+  document.getElementById('th-clear').addEventListener('click', function () {
+    window.tool._clearAll();
+  });
+  document.getElementById('th-reload').addEventListener('click', function () { location.reload(); });
+  document.getElementById('th-role').addEventListener('change', function () {
+    window.tool._setRole(this.value);
+    window.tool.notify('Role: ' + (this.value === 'none' ? 'not signed in' : this.value), 'info');
+  });
+  document.getElementById('th-readonly').addEventListener('change', function () {
+    window.tool._setReadOnly(this.checked);
+  });
+  document.getElementById('th-dump').addEventListener('click', function () {
+    window.tool._dumpValue();
+    window.tool.notify('Tool value, products and invoices dumped to console', 'info');
+  });
+
+  window.addEventListener('error', function (event) {
+    setStatus('JS ERROR: ' + (event.message || event.error || 'unknown'));
+  });
+
+  function whenReady(callback) {
+    var attempts = 0;
+    var timer = setInterval(function () {
+      attempts++;
+      var root = document.getElementById('fsm-app');
+      if ((root && root.getAttribute('data-ready') === '1') || attempts > 200) {
+        clearInterval(timer);
+        callback();
+      }
+    }, 25);
+  }
+
+  function clickTab(tabName) {
+    var button = document.querySelector('.fsm-tab[data-tab="' + tabName + '"]');
+    if (button) button.click();
+  }
+
+  var tabByPage = { dashboard: 'overview', documents: 'invoices', transactions: 'inventory', finder: 'products', gst: 'definitions', assistant: 'settings', reports: 'overview', settings: 'settings' };
+
+  whenReady(function () {
+    if (qp.get('sample') === '1') {
+      try {
+        window.tool._loadSample();
+        setStatus('Sample data loaded (QA param)');
+      } catch (error) {
+        setStatus('CAUGHT: ' + (error && error.stack ? error.stack.split('\n').slice(0, 3).join(' | ') : error));
+        return;
+      }
+    }
+    var requestedTab = qp.get('tab') || tabByPage[qp.get('page') || ''] || '';
+    var openTarget = qp.get('open') || '';
+    setTimeout(function () {
+      if (requestedTab) clickTab(requestedTab);
+      if (openTarget === 'new-product') {
+        setTimeout(function () { var button = document.querySelector('[data-act="new-product"]'); if (button) button.click(); }, 200);
+      } else if (openTarget === 'new-invoice') {
+        setTimeout(function () { var button = document.querySelector('[data-act="new-invoice"]'); if (button) button.click(); }, 200);
+      } else if (openTarget === 'invoice') {
+        setTimeout(function () {
+          var button = document.querySelector('[data-act="view-invoice"]');
+          if (button) button.click();
+        }, 200);
+      } else if (openTarget === 'adjust') {
+        setTimeout(function () {
+          var button = document.querySelector('[data-act="adjust-stock"]');
+          if (button) button.click();
+        }, 200);
+      }
+    }, 350);
+  });
+})();
+</script>
+</body>
+</html>

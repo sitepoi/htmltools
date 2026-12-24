@@ -1,24 +1,30 @@
-<!-- html build 2026-12-21-03 -->
+<!-- html build 2026-12-23-10 -->
 <div id="fl-app" class="fl-app">
+	<div class="fl-toolbar" id="fl-toolbar">
 	<header class="fl-topbar">
-		<div class="fl-brand">
-			<div class="fl-brand-mark" aria-hidden="true">
-				<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3" width="17" height="18" rx="2.5"></rect><path d="M7.5 8.2h9M7.5 12h6.5M7.5 15.8h4"></path><circle cx="16.5" cy="15.8" r="1.6"></circle></svg>
-			</div>
-			<div class="fl-brand-text">
-				<div class="fl-brand-name">AI Flyer Builder</div><details class="fl-help"><summary aria-label="About this tool" title="About this tool">?</summary><div class="fl-help-body">Pick a format, describe the flyer in the chat and the AI designs it. Upload a photo, or upload an old PDF or image flyer as a style template for the AI to read. The CMS shares memory and photos with objects in the same folder or application. Save versions and create alternatives to compare designs. Export as PDF with live links, PNG or HTML.</div></details>
-			</div>
+		<div class="fl-topbar-left">
+			<button type="button" class="fl-icon-btn" id="btn-undo" title="Previous design version (Ctrl+Z)" aria-label="Previous design version" disabled>
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>
+			</button>
+			<button type="button" class="fl-icon-btn" id="btn-redo" title="Next design version (Ctrl+Y)" aria-label="Next design version" disabled>
+				<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"></path><path d="M20 9H10a6 6 0 0 0 0 12h3"></path></svg>
+			</button>
 		</div>
 		<div class="fl-topbar-right">
-			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-shared" title="Shared photos, memory and previous flyers">Shared <span class="fl-count" id="fl-shared-count">0</span></button>
-			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-brief" title="View the exact system prompt the AI receives">AI brief</button>
-			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-history" title="Save, restore and manage versions of this flyer">Versions <span class="fl-count" id="fl-history-count">0</span></button>
-			<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-open-alternatives" title="Create and switch between alternative flyer designs">Alternatives <span class="fl-count" id="fl-alternatives-count">0</span></button>
+			<div class="fl-menu-wrap fl-actions-picker" id="fl-actions-picker">
+				<button type="button" class="fl-btn fl-btn-outline fl-btn-sm fl-actions-trigger" id="fl-actions-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="fl-actions-menu" title="Shared, AI brief, versions and alternatives">Actions <span class="fl-chev" aria-hidden="true">▾</span></button>
+				<div class="fl-actions-menu" id="fl-actions-menu" role="menu" aria-label="Tool actions" hidden>
+					<button type="button" class="fl-action-item" role="menuitem" id="btn-open-shared" title="Shared photos, memory and previous flyers"><span class="fl-action-main">Shared <span class="fl-count" id="fl-shared-count">0</span></span><span class="fl-action-hint">Photos, memory and previous flyers</span></button>
+					<button type="button" class="fl-action-item" role="menuitem" id="btn-open-brief" title="View the exact system prompt the AI receives"><span class="fl-action-main">AI brief</span><span class="fl-action-hint">View the exact system prompt the AI receives</span></button>
+					<button type="button" class="fl-action-item" role="menuitem" id="btn-open-history" title="Restore or delete automatic versions of this document"><span class="fl-action-main">Versions <span class="fl-count" id="fl-history-count">0</span></span><span class="fl-action-hint">Restore or delete automatic versions</span></button>
+					<button type="button" class="fl-action-item" role="menuitem" id="btn-open-alternatives" title="Create and switch between alternative flyer designs"><span class="fl-action-main">Alternatives <span class="fl-count" id="fl-alternatives-count">0</span></span><span class="fl-action-hint">Create and compare alternative designs</span></button>
+				</div>
+			</div>
+			<details class="fl-help fl-topbar-help"><summary aria-label="About this tool" title="About this tool">?</summary><div class="fl-help-body">Pick a format, describe the flyer in the chat and the AI designs it. Upload a photo, or upload an old PDF or image flyer as a style template for the AI to read. The CMS shares memory and photos with objects in the same folder or application. Versions are saved automatically; create alternatives to compare designs. Export as PDF with live links, PNG or HTML. External photo URLs are fetched through the CMS file relay so PDF and PNG exports embed them: allow their hosts in File Fetch settings or turn on Auto-mirror CORS-blocked files when a host is blocked.</div></details>
 			<span class="tool-build-badge" id="build-badge">tool build</span>
-		</div>
-	</header>
+		</div>	</header>
 
-	<section class="fl-formatbar" aria-label="Flyer target format">
+	<section class="fl-formatbar" aria-label="Flyer target format and design controls">
 		<div class="fl-formatbar-head">
 			<div class="fl-formatbar-title">Target format</div>
 			<div class="fl-format-picker" id="fl-format-picker">
@@ -32,19 +38,42 @@
 				</button>
 				<div class="fl-format-menu" id="fl-formats" role="listbox" aria-label="Target format" hidden></div>
 			</div>
-			<details class="fl-help"><summary aria-label="About target formats" title="About target formats">?</summary><div class="fl-help-body">The AI designs for the exact size, safe area and reading distance of the chosen target. WhatsApp Status is the default for stories; switch to a post or a print format any time.</div></details>
+			<details class="fl-help"><summary aria-label="About target formats" title="About target formats">?</summary><div class="fl-help-body">The active page is designed for the exact size, safe area and reading distance of the chosen target. Every page can keep its own target format; WhatsApp Status is the default for stories.</div></details>
+			<div class="fl-preview-tools">
+				<label class="fl-direction-picker" for="fl-design-direction" title="Creative composition direction for this page - the AI follows it on the next design edit"><span class="fl-tool-label">Direction</span><select id="fl-design-direction" aria-label="Creative composition direction"></select></label>
+				<div class="fl-menu-wrap" id="fl-palette-picker">
+					<button type="button" class="fl-palette-dot" id="fl-palette-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-palette-menu" title="Colour set — click to choose" aria-label="Colour set">
+						<span class="fl-palette-dot-inner" id="fl-palette-dot-inner"></span>
+					</button>
+					<div class="fl-palette-menu" id="fl-palette-menu" role="listbox" aria-label="Colour set" hidden></div>
+				</div>
+				<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-fit-format" style="display:none">Fit format</button>
+			</div>
+			<div class="fl-menu-wrap fl-export-picker" id="fl-export-picker">
+				<button type="button" class="fl-btn fl-btn-primary fl-btn-sm fl-export-trigger" id="fl-export-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="fl-export-menu" title="Export or copy this document">Export <span class="fl-chev" aria-hidden="true">▾</span></button>
+				<div class="fl-export-menu" id="fl-export-menu" role="menu" aria-label="Export flyer" hidden>
+					<button type="button" class="fl-export-item" id="btn-export-pdf" role="menuitem" title="Download a real PDF for all document pages with their own formats and clickable links - no upload needed">Export PDF<span class="fl-export-item-hint">Download real PDF - all pages</span></button>
+					<button type="button" class="fl-export-item" id="btn-export-pdf-link" role="menuitem" title="Optional - upload a PDF copy to CMS storage and get a shareable download link">Export PDF link<span class="fl-export-item-hint">Optional upload - get shareable link</span></button>
+					<button type="button" class="fl-export-item" id="btn-export-png" role="menuitem" title="Download a PNG image of the active page">Export PNG<span class="fl-export-item-hint">Active page image</span></button>
+					<button type="button" class="fl-export-item" id="btn-download-html" role="menuitem" title="Download standalone HTML for all document pages">Export HTML<span class="fl-export-item-hint">Standalone document - all pages</span></button>
+					<button type="button" class="fl-export-item" id="btn-copy-html" role="menuitem" title="Copy standalone HTML for all document pages">Copy HTML<span class="fl-export-item-hint">Copy all pages HTML</span></button>
+					<button type="button" class="fl-export-item" id="btn-copy-embed-html" role="menuitem" title="Copy an embeddable div snippet for the active page">Copy embed code<span class="fl-export-item-hint">Div snippet for a webpage</span></button>
+				</div>
+			</div>
 		</div>
 	</section>
+	</div>
 
 	<div class="fl-ro-banner" id="fl-ro-banner" style="display:none">Read-only — preview and export only.</div>
 
 	<main class="fl-workspace">
 		<section class="fl-panel fl-chat-panel" aria-label="Flyer brief chat">
 			<div class="fl-panel-head">
-				<div class="fl-panel-title">Flyer brief</div>
-				<div style="display:flex;align-items:center;gap:4px">
+				<div class="fl-panel-title">Flyer brief <span class="fl-chat-page-tag" id="fl-chat-page-tag" hidden></span></div>
+				<div class="fl-brief-head-actions">
+					<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm fl-attach-btn" id="btn-import-page" title="Read a web page and build a flyer from its content">Page</button>
 					<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm fl-attach-btn" id="btn-reference" title="Upload an old flyer as PDF or image — AI reads its layout and colours for the next flyer">Template</button>
-					<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-new-chat" title="New flyer — the current one stays in History">+ New</button>
+					<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-new-chat" title="New flyer — the current document stays as an automatic version">+ New</button>
 				</div>
 			</div>
 			<div class="fl-chat-scroll" id="fl-chat-scroll">
@@ -68,36 +97,29 @@
 				<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-ref-clear" aria-label="Remove reference template" title="Remove reference template">✕</button>
 			</div>
 			<div class="fl-chat-compose">
-				<button type="button" class="fl-btn fl-btn-outline fl-btn-xs fl-attach-btn" id="btn-attach" title="Pick or upload a flyer photo (image search is in the Images tab on the right)">Photo</button>
+				<button type="button" class="fl-compose-icon-btn fl-compose-attach-btn" id="btn-attach" title="Attach or pick a flyer photo (image search is in the Images tab on the right)" aria-label="Attach a flyer photo">
+					<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+				</button>
 				<textarea id="fl-chat-input" class="fl-chat-input" rows="3" placeholder="Describe the flyer: what, when, where, price, contact…"></textarea>
-				<button type="button" class="fl-btn fl-btn-primary fl-btn-xs fl-send-btn" id="btn-chat-send" title="Design the flyer from this brief">Design</button>
+				<button type="button" class="fl-compose-icon-btn fl-compose-send-btn fl-send-btn" id="btn-chat-send" title="Send request to the AI - design or ask a question (Enter)" aria-label="Send request">
+					<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 3.2v9.6L12.8 8 5 3.2Z"></path></svg>
+				</button>
 			</div>
 			<div class="fl-chat-status" id="fl-chat-status" role="status" aria-live="polite"></div>
 		</section>
 
 		<section class="fl-panel fl-preview-panel" aria-label="Flyer preview and export">
-			<div class="fl-panel-head">
-				<div class="fl-panel-title">Live preview</div>
-				<div class="fl-preview-tools">
-					<div class="fl-menu-wrap" id="fl-style-picker">
-						<button type="button" class="fl-tool-btn" id="fl-style-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-style-menu" title="Flyer style — Auto lets the AI pick one for the subject">
-							<span class="fl-tool-label">Style</span>
-							<span class="fl-tool-value" id="fl-style-current">Auto</span>
-							<span class="fl-chev" aria-hidden="true">▾</span>
-						</button>
-						<div class="fl-style-menu" id="fl-style-menu" role="listbox" aria-label="Flyer style" hidden></div>
-					</div>
-					<div class="fl-menu-wrap" id="fl-palette-picker">
-						<button type="button" class="fl-palette-dot" id="fl-palette-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-palette-menu" title="Colour set — click to choose" aria-label="Colour set">
-							<span class="fl-palette-dot-inner" id="fl-palette-dot-inner"></span>
-						</button>
-						<div class="fl-palette-menu" id="fl-palette-menu" role="listbox" aria-label="Colour set" hidden></div>
-					</div>
-					<button type="button" class="fl-btn fl-btn-outline fl-btn-sm fl-mode-btn" id="btn-free-mode" aria-pressed="false" title="Free design mode: the AI writes custom HTML/CSS for a unique look. Off: structured JSON design with components.">Free design</button>
-					<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-fit-format" style="display:none">Fit format</button>
-				</div>
-			</div>
 			<div class="fl-preview-body">
+				<div class="fl-stage-shell" id="fl-stage-shell">
+				<div class="fl-preview-topbar" id="fl-preview-topbar">
+					<div class="fl-pages-bar" id="fl-pages-bar" role="tablist" aria-label="Document pages"></div>
+					<div class="fl-zoom-controls" id="fl-zoom-controls" role="group" aria-label="Preview zoom" hidden>
+						<button type="button" class="fl-zoom-btn" id="btn-zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+						<span class="fl-zoom-readout" id="fl-zoom-readout" aria-live="polite" title="Preview zoom">100%</span>
+						<button type="button" class="fl-zoom-btn" id="btn-zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+						<button type="button" class="fl-zoom-btn fl-zoom-fit" id="btn-zoom-fit" title="Fit flyer in preview" aria-label="Fit flyer in preview" aria-pressed="true">Fit</button>
+					</div>
+				</div>
 				<div class="fl-stage-wrap" id="fl-stage-wrap">
 				<div class="fl-stage" id="fl-stage"></div>
 				<div class="fl-preview-empty" id="fl-preview-empty">
@@ -105,20 +127,21 @@
 					<div class="fl-empty-title">Your flyer appears here</div>
 					<div class="fl-empty-sub">Describe the flyer in the chat to start.</div>
 				</div>
+				<div class="fl-stage-pick-box" id="fl-stage-pick-box" aria-hidden="true" hidden></div>
+			</div>
 				<span class="fl-overflow-flag" id="fl-overflow-flag" style="display:none">Content is taller than the frame</span>
-				<div class="fl-element-bar" id="fl-element-bar" role="region" aria-label="Selected flyer element actions" hidden></div>
 			</div>
-				<aside class="fl-preview-side" aria-label="Flyer details, exports, checks and image search">
+				<aside class="fl-preview-side" id="fl-preview-side" aria-label="Flyer elements, checks and image search">
 					<div class="fl-preview-meta" id="fl-preview-meta"></div>
-			<div class="fl-export-row">
-				<button type="button" class="fl-btn fl-btn-primary fl-btn-sm" id="btn-export-pdf" title="Print-ready PDF with clickable links">Export PDF</button>
-				<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-export-png" title="Download a PNG image">PNG</button>
-				<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-download-html" title="Download standalone HTML">HTML</button>
-				<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-copy-html" title="Copy standalone HTML">Copy HTML</button>
+			<div class="fl-side-tabs fl-side-major-tabs" role="tablist" aria-label="Right panel sections">
+				<button type="button" class="fl-side-tab fl-side-major-tab" id="fl-side-tab-elements" role="tab" aria-selected="false" aria-controls="fl-side-elements" data-side-major-tab="elements" title="List every element and layer in the design">Elements <span class="fl-side-tab-count" id="fl-elements-count">0</span></button>
+				<button type="button" class="fl-side-tab fl-side-major-tab active" id="fl-side-tab-design" role="tab" aria-selected="true" aria-controls="fl-side-design" data-side-major-tab="design" title="Checks and images">Design</button>
 			</div>
-			<div class="fl-side-tabs" role="tablist" aria-label="Preview side panel">
-				<button type="button" class="fl-side-tab active" id="fl-side-tab-checks" role="tab" aria-selected="true" aria-controls="fl-side-checks" data-side-tab="checks">Checks</button>
-				<button type="button" class="fl-side-tab" id="fl-side-tab-images" role="tab" aria-selected="false" aria-controls="fl-side-images" data-side-tab="images" title="Search free images and attach one to the flyer">Images</button>
+			<div class="fl-side-panel fl-side-elements-panel" id="fl-side-elements" role="tabpanel" aria-labelledby="fl-side-tab-elements" hidden></div>
+			<div class="fl-side-panel fl-side-design-panel" id="fl-side-design" role="tabpanel" aria-labelledby="fl-side-tab-design">
+			<div class="fl-side-tabs fl-side-subtabs" role="tablist" aria-label="Design tools">
+				<button type="button" class="fl-side-tab fl-side-subtab active" id="fl-side-tab-checks" role="tab" aria-selected="true" aria-controls="fl-side-checks" data-side-tab="checks">Checks</button>
+				<button type="button" class="fl-side-tab fl-side-subtab" id="fl-side-tab-images" role="tab" aria-selected="false" aria-controls="fl-side-images" data-side-tab="images" title="Search free images and attach one to the flyer">Images</button>
 			</div>
 			<div class="fl-side-panel" id="fl-side-checks" role="tabpanel" aria-labelledby="fl-side-tab-checks">
 			<div class="fl-result-grid">
@@ -138,7 +161,19 @@
 					<div class="fl-caption-body">
 						<div class="fl-caption-hint">Message to paste when you share the flyer. <strong>Bold</strong>, <em>italic</em> and emojis stay ready for WhatsApp.</div>
 						<div class="fl-caption" id="fl-caption"></div>
+						<div class="fl-caption-editor" id="fl-caption-editor" hidden>
+							<label class="fl-caption-edit-label" for="fl-caption-text">Edit post message</label>
+							<textarea id="fl-caption-text" class="fl-caption-textarea" rows="5" placeholder="Write the post message..."></textarea>
+							<label class="fl-caption-edit-label" for="fl-caption-hashtags">Hashtags</label>
+							<input type="text" id="fl-caption-hashtags" class="fl-caption-hashtags-input" placeholder="art workshop events" />
+							<div class="fl-caption-edit-hint">Use *bold*, _italic_ or ~strike~. Separate hashtags with spaces or commas.</div>
+							<div class="fl-caption-edit-actions">
+								<button type="button" class="fl-btn fl-btn-ghost fl-btn-sm" id="btn-cancel-caption" data-caption-act="cancel">Cancel</button>
+								<button type="button" class="fl-btn fl-btn-primary fl-btn-sm" id="btn-save-caption" data-caption-act="save">Save message</button>
+							</div>
+						</div>
 						<div class="fl-caption-actions">
+							<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-edit-caption" data-caption-act="edit" title="Edit the post message and hashtags">Edit message</button>
 							<button type="button" class="fl-btn fl-btn-outline fl-btn-sm" id="btn-copy-caption" title="Copy the ready-to-send message and hashtags">Copy message</button>
 						</div>
 					</div>
@@ -146,6 +181,7 @@
 				</div>
 			</div>
 			<div class="fl-side-panel" id="fl-side-images" role="tabpanel" aria-labelledby="fl-side-tab-images" hidden></div>
+			</div>
 				</aside>
 			</div>
 		</section>

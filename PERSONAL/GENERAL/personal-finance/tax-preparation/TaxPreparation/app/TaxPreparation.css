@@ -1,4 +1,4 @@
-/* css build 2026-12-18-4 */
+/* css build 2026-12-24-1 */
 /* ── Tax Preparation · Canada ── */
 :root {
 	--bg: #f4f6fa;
@@ -907,3 +907,58 @@ textarea.form-input { resize: vertical; min-height: 70px; }
 	.tx-filter-summary { flex-basis: 100%; }
 	.tx-clear-filters { margin-bottom: 0; }
 }
+
+/* ── Bulk upload queue and tax-first workflow (build 20) ── */
+.docs-tab-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+.docs-tax-guide {
+	display: none; align-items: stretch; gap: 10px; flex-wrap: wrap;
+	background: var(--bg2); border: 1px solid var(--border); border-left: 4px solid var(--primary);
+	border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: var(--shadow);
+}
+.dtg-step { display: flex; align-items: flex-start; gap: 9px; flex: 1 1 220px; min-width: 0; }
+.dtg-num {
+	display: inline-flex; align-items: center; justify-content: center; flex: 0 0 26px; width: 26px; height: 26px;
+	border-radius: 50%; background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 800;
+}
+.dtg-step strong { display: block; font-size: 13.5px; font-weight: 800; color: var(--text); line-height: 1.3; }
+.dtg-step span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+.docs-queue-bar {
+	display: none; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap;
+	background: var(--amber-soft); border: 1px solid var(--amber); border-radius: 10px;
+	padding: 10px 14px; margin-bottom: 12px;
+}
+.docs-queue-text { flex: 1 1 320px; min-width: 0; font-size: 13px; line-height: 1.45; color: var(--text); }
+.docs-queue-text strong { display: block; font-size: 14px; font-weight: 800; }
+.docs-queue-text span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.docs-queue-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bulk-upload-count { margin: 4px 0 8px; }
+.bulk-upload-list {
+	display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow: auto;
+	border: 1px solid var(--border); border-radius: 9px; padding: 8px; background: var(--bg); margin-bottom: 10px;
+}
+.bulk-upload-item { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 5px 2px; border-bottom: 1px dashed var(--border); }
+.bulk-upload-item:last-child { border-bottom: none; }
+.bulk-upload-check { color: var(--green); font-weight: 800; }
+.bulk-upload-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.bulk-upload-empty {
+	font-size: 13px; color: var(--muted); line-height: 1.45; padding: 10px;
+	border: 1px dashed var(--border2); border-radius: 9px; background: var(--bg); margin-bottom: 10px;
+}
+.bulk-upload-message { font-size: 12.5px; font-weight: 600; color: var(--green); margin: 4px 0 8px; }
+@media (max-width: 640px) {
+	.docs-tab-actions { margin-left: 0; width: 100%; }
+	.docs-tab-actions .btn { flex: 1 1 auto; }
+	.dtg-step { flex-basis: 100%; }
+	.docs-queue-actions { width: 100%; }
+	.docs-queue-actions .btn { width: 100%; }
+}
+
+/* ── Multi-file bulk upload + AI batch progress (build 21) ── */
+.bulk-upload-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bulk-upload-item-main .bulk-upload-name { flex: 0 1 auto; display: block; }
+.bulk-upload-item-msg { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+.bulk-upload-item.is-error .bulk-upload-check { color: var(--red); }
+.bulk-upload-item.is-analyzed .bulk-upload-check { color: var(--green); }
+.bulk-upload-item.is-uploading .bulk-upload-check, .bulk-upload-item.is-analyzing .bulk-upload-check { color: var(--primary); }
+.bulk-upload-item.is-waiting .bulk-upload-check { color: var(--muted); }
+.bulk-upload-item .badge { flex: 0 0 auto; margin-left: auto; }
