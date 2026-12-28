@@ -1,4 +1,4 @@
-/* css build 2026-12-23-12 */
+/* css build 2026-12-24-01 */
 /* ── AI Flyer Builder · app chrome ──
    The flyer design system itself lives in AIFlyerBuilder.js (FLYER_CSS) so the
    in-tool preview and every export use one pixel-exact source. */
@@ -1102,7 +1102,7 @@ textarea.fl-webpage-input { min-height: 78px; line-height: 1.45; resize: vertica
   .fl-page-tab { min-width: 30px; min-height: 30px; padding: 0 8px; font-size: 13px; }
   .fl-page-actions .fl-page-icon-btn { width: 32px; height: 32px; min-height: 32px; }
   .fl-brand-name { font-size: 14px; }
-  .fl-workspace { gap: 6px; padding: 6px 8px 10px; }
+  .fl-workspace { gap: 6px; padding: 6px 4px 10px; }
   .fl-chat-panel .fl-panel-head { padding: 5px 8px; }
   .fl-chat-scroll { max-height: 24vh; }
   .fl-chat-compose { padding: 5px 8px 2px; gap: 4px; }
@@ -1110,7 +1110,8 @@ textarea.fl-webpage-input { min-height: 78px; line-height: 1.45; resize: vertica
   .fl-chat-status { padding: 0 8px 2px; }
   .fl-preview-body { flex-direction: column; align-items: stretch; }
   .fl-preview-side { flex: none; border-left: 0; border-top: 1px solid var(--fl-line-soft); padding: 6px 8px 8px; overflow-y: visible; }
-  .fl-stage-shell { flex: none; margin: 6px 6px 0; height: clamp(250px, 56vh, 520px); }
+  .fl-stage-shell { flex: none; margin: 4px 0 0; height: clamp(300px, 64vh, 620px); }
+  .fl-stage { padding: 6px; }
   .fl-side-tabs .fl-side-tab { min-height: 34px; padding: 0 10px; }
   .fl-result-grid { padding-left: 0; padding-right: 0; }
   .fl-photo-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }

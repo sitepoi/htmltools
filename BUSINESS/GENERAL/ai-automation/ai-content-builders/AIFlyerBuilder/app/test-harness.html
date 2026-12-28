@@ -40,7 +40,7 @@ body.th-bare #fl-app { height: 100vh; }
 
 <!-- ══ TOOL HTML MARKUP (inline, identical to AIFlyerBuilder.html) ══ -->
 <!-- TOOL HTML START -->
-<!-- html build 2026-12-23-10 -->
+<!-- html build 2026-12-24-01 -->
 <div id="fl-app" class="fl-app">
 	<div class="fl-toolbar" id="fl-toolbar">
 	<header class="fl-topbar">
@@ -73,14 +73,14 @@ body.th-bare #fl-app { height: 100vh; }
 				<button type="button" class="fl-format-trigger" id="fl-format-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="fl-formats" title="Choose the target format">
 					<span class="fl-format-glyph" id="fl-format-glyph" aria-hidden="true"><i style="width:10px;height:18px"></i></span>
 					<span class="fl-format-trigger-text">
-						<span class="fl-format-trigger-name" id="fl-format-current-name">WhatsApp Status</span>
-						<span class="fl-format-trigger-hint" id="fl-format-current-hint">9:16 · 1080 × 1920</span>
+						<span class="fl-format-trigger-name" id="fl-format-current-name">A4 poster</span>
+						<span class="fl-format-trigger-hint" id="fl-format-current-hint">210 × 297 mm · print</span>
 					</span>
 					<span class="fl-chev" aria-hidden="true">▾</span>
 				</button>
 				<div class="fl-format-menu" id="fl-formats" role="listbox" aria-label="Target format" hidden></div>
 			</div>
-			<details class="fl-help"><summary aria-label="About target formats" title="About target formats">?</summary><div class="fl-help-body">The active page is designed for the exact size, safe area and reading distance of the chosen target. Every page can keep its own target format; WhatsApp Status is the default for stories.</div></details>
+			<details class="fl-help"><summary aria-label="About target formats" title="About target formats">?</summary><div class="fl-help-body">The active page is designed for the exact size, safe area and reading distance of the chosen target. A4 poster is the default format and is designed mobile-first so it reads on a phone without zoom. Every page can keep its own target format.</div></details>
 			<div class="fl-preview-tools">
 				<label class="fl-direction-picker" for="fl-design-direction" title="Creative composition direction for this page - the AI follows it on the next design edit"><span class="fl-tool-label">Direction</span><select id="fl-design-direction" aria-label="Creative composition direction"></select></label>
 				<div class="fl-menu-wrap" id="fl-palette-picker">
@@ -335,7 +335,7 @@ body.th-bare #fl-app { height: 100vh; }
 		};
 	}
 	function buildSampleDB(overrides) {
-		var formatId = overrides.format || 'whatsapp-status';
+		var formatId = overrides.format || 'a4-poster';
 		var flyer = buildSampleFlyer(overrides);
 		var samplePage = { id: 'pg_sample_1', name: 'Page 1', format: formatId, flyerFormat: formatId, paletteChoice: '', designDirection: '', flyer: flyer };
 		return {
@@ -447,7 +447,7 @@ body.th-bare #fl-app { height: 100vh; }
 	function loadSharedStore() { try { var raw = localStorage.getItem(SHARED_KEY); return raw ? JSON.parse(raw) : {}; } catch (e) { return {}; } }
 	function saveSharedStore(store) { try { localStorage.setItem(SHARED_KEY, JSON.stringify(store)); } catch (e) {} }
 
-	var DEFAULTS = { allowAi: 'yes', allowAiVision: 'yes', allowObjectCRUD: 'yes', allowExportPdf: 'yes', allowUpload: 'yes', allowFileFetch: 'yes', allowImageLibrary: 'yes', allowBinaryUpload: 'yes', defaultFormat: 'whatsapp-status', brandProfile: '', systemPromptExtra: '', shareScope: 'none', objectId: 'rec_demo_1' };
+	var DEFAULTS = { allowAi: 'yes', allowAiVision: 'yes', allowObjectCRUD: 'yes', allowExportPdf: 'yes', allowUpload: 'yes', allowFileFetch: 'yes', allowImageLibrary: 'yes', allowBinaryUpload: 'yes', defaultFormat: 'a4-poster', brandProfile: '', systemPromptExtra: '', shareScope: 'none', objectId: 'rec_demo_1' };
 	if (params.get('folder') === '1') DEFAULTS.shareScope = 'folder';
 	if (params.get('appshare') === '1') DEFAULTS.shareScope = 'application';
 
@@ -530,7 +530,7 @@ body.th-bare #fl-app { height: 100vh; }
 			});
 		}
 		if (prompt.indexOf('WEB PAGE FLYER IMPORT') > -1) {
-			var pageFlyer = window.__aiflyerHarness.buildSampleFlyer({ palette: 'ocean', format: promptFormat || 'whatsapp-status' });
+			var pageFlyer = window.__aiflyerHarness.buildSampleFlyer({ palette: 'ocean', format: promptFormat || 'a4-poster' });
 			pageFlyer.palette = 'ocean';
 			pageFlyer.accent = '';
 			pageFlyer.headline = 'Riverside Open Studio Day';
@@ -571,12 +571,12 @@ body.th-bare #fl-app { height: 100vh; }
 			}
 			return JSON.stringify({
 				action: 'chat',
-				reply: 'Here is a complete prompt for another AI describing the current flyer:\n- Headline: ' + (current && current.headline ? current.headline : 'Untitled') + '\n- Format: ' + (promptFormat || 'whatsapp-status') + '\n- All content details are taken from the current flyer and the design was not changed.',
+				reply: 'Here is a complete prompt for another AI describing the current flyer:\n- Headline: ' + (current && current.headline ? current.headline : 'Untitled') + '\n- Format: ' + (promptFormat || 'a4-poster') + '\n- All content details are taken from the current flyer and the design was not changed.',
 				suggestions: []
 			});
 		}
 		if (prompt.indexOf('AGENT_REDESIGN_TEST') > -1 || prompt.indexOf('AGENT_REDESIGN_ALWAYS_BROKEN') > -1) {
-			var agentTestFlyer = window.__aiflyerHarness.buildSampleFlyer({ palette: 'ocean', format: promptFormat || 'whatsapp-status' });
+			var agentTestFlyer = window.__aiflyerHarness.buildSampleFlyer({ palette: 'ocean', format: promptFormat || 'a4-poster' });
 			var agentAlwaysBroken = prompt.indexOf('AGENT_REDESIGN_ALWAYS_BROKEN') > -1;
 			agentTestFlyer.headline = 'Agent redesign test';
 			agentTestFlyer.highlight = 'redesign';
@@ -1430,7 +1430,28 @@ body.th-bare #fl-app { height: 100vh; }
 	step(350, function () {
 		var input = document.getElementById('fl-chat-input');
 		pass('empty state visible', document.getElementById('fl-preview-empty').style.display !== 'none');
-		pass('format bar has 9 formats', document.querySelectorAll('#fl-formats [data-format]').length === 9 && document.getElementById('fl-format-current-name').textContent === 'WhatsApp Status');
+		pass('format bar has 9 formats with A4 poster as default', document.querySelectorAll('#fl-formats [data-format]').length === 9 && document.getElementById('fl-format-current-name').textContent === 'A4 poster' && document.getElementById('fl-format-current-hint').textContent === '210 × 297 mm · print' && window.FORMATS[0].id === 'a4-poster' && window.DEFAULT_FORMAT_ID === 'a4-poster' && window.defaultFormatId() === 'a4-poster' && window.formatById('').id === 'a4-poster' && !!document.querySelector('#fl-formats [data-format="a4-poster"].active'));
+		var a4TestFormat = window.formatById('a4-poster');
+		var a4TestBrief = window.buildSystemBrief(a4TestFormat);
+		pass('A4 poster is mobile-first with larger minimum type', a4TestFormat.mobileReadable === true && a4TestFormat.wordBudget === 85 && a4TestFormat.guidance.indexOf('mobile-first') > -1 && window.formatNeedsMobileReadability(a4TestFormat) === true && window.formatNeedsMobileReadability(window.formatById('a5-flyer')) === false && a4TestBrief.indexOf('- id: a4-poster') > -1 && a4TestBrief.indexOf('mobile-first print') > -1 && a4TestBrief.indexOf('headline 8u or larger') > -1 && a4TestBrief.indexOf('390 px phone without zoom') > -1 && a4TestBrief.indexOf('single-column') > -1);
+		var a4PhoneFit = window.previewFitScaleForDimensions(a4TestFormat, 370, 480, 390);
+		var a4DesktopFit = window.previewFitScaleForDimensions(a4TestFormat, 700, 480, 1280);
+		pass('preview fits A4 to phone width on mobile and to the full stage on desktop', Math.abs(a4PhoneFit - (370 / 794)) < 0.001 && Math.abs(a4DesktopFit - Math.min(700 / 794, 480 / 1123, 1.2)) < 0.001);
+		var a4ResponsiveSpec = window.normalizeFlyerSpec({ headline: 'A4 responsive', palette: 'ocean', freeHtml: '<div class="a4r"><h1>A4 responsive</h1></div>', freeCss: '.a4r { position: absolute; inset: 0; padding: calc(var(--u) * 8); background: var(--bg); } .a4r h1 { margin: 0; font-size: calc(var(--u) * 9); }' }, 'a4-poster');
+		var a4ResponsiveExport = window.buildExportHtml(a4ResponsiveSpec, a4TestFormat, '', '');
+		var a4ResponsiveEmbed = window.buildEmbedHtml(a4ResponsiveSpec, a4TestFormat, '', '');
+		pass('A4 export and embed scale to the phone viewport without zoom', a4ResponsiveExport.indexOf('@supports (transform: scale(tan(atan2(100cqw, 1px))))') > -1 && a4ResponsiveExport.indexOf('aspect-ratio: 794 / 1123') > -1 && a4ResponsiveExport.indexOf('transform: scale(tan(atan2(100cqw, 794px)))') > -1 && a4ResponsiveEmbed.indexOf('container-type: inline-size') > -1 && a4ResponsiveEmbed.indexOf('max-width: 794px') > -1 && a4ResponsiveEmbed.indexOf('transform: scale(tan(atan2(100cqw, 794px)))') > -1);
+		(function () {
+			var a4CheckSpec = window.normalizeFlyerSpec({ headline: 'A4 mobile check', palette: 'ocean', subheadline: 'Readable on a phone', facts: [{ label: 'When', value: 'Sat 17 Jan' }], cta: { label: 'Book now', url: 'https://example.com/book' }, freeHtml: '<div class="a4c"><h1>A4 mobile check</h1></div>', freeCss: '.a4c { position: absolute; inset: 0; padding: calc(var(--u) * 8); background: var(--bg); }' }, 'a4-poster');
+			var savedReadability = window._readabilityInfo;
+			window._readabilityInfo = { screenPx: 10.5, printPt: 18, text: 'tiny label' };
+			var tinyA4Checks = window.runFlyerChecks(a4CheckSpec, a4TestFormat).map(function (check) { return check.text; }).join(' | ');
+			window._readabilityInfo = { screenPx: 13.5, printPt: 20.8, text: 'body line' };
+			var goodA4Checks = window.runFlyerChecks(a4CheckSpec, a4TestFormat).map(function (check) { return check.text; }).join(' | ');
+			window._readabilityInfo = savedReadability;
+			pass('A4 checks enforce phone readability without zoom and print size together', tinyA4Checks.indexOf('Smallest text is about 10.5 px on a 390 px phone') > -1 && tinyA4Checks.indexOf('readable without zoom') > -1 && tinyA4Checks.indexOf('Print text') > -1 && goodA4Checks.indexOf('Mobile text') > -1 && goodA4Checks.indexOf('A4 readable without zoom') > -1 && goodA4Checks.indexOf('Print text') > -1);
+		})();
+		pass('sample seed defaults to A4 poster', window.__aiflyerHarness.buildSampleDB({}).pages[0].format === 'a4-poster');
 		pass('starters visible', document.querySelectorAll('#fl-starters [data-starter]').length === 4);
 		var firstStarter = document.querySelector('#fl-starters [data-starter]');
 		if (firstStarter) firstStarter.click();
@@ -1440,6 +1461,7 @@ body.th-bare #fl-app { height: 100vh; }
 		window.DB.flyer = null;
 		var designPrompt = window.buildAiPrompt('test');
 		window.DB.flyer = savedPromptFlyer;
+		pass('default A4 design prompt includes the A4 format brief and mobile rules', designPrompt.indexOf('- id: a4-poster') > -1 && designPrompt.indexOf('single-column vertical reading path') > -1 && designPrompt.indexOf('390 px phone without zoom') > -1);
 		pass('prompt describes the HTML/CSS-only design contract', designPrompt.indexOf('HTML DESIGN MODE - CUSTOM HTML + CSS') > -1 && designPrompt.indexOf('HTML + CSS DESIGN CONTRACT') > -1 && designPrompt.indexOf('freeHtml') > -1 && designPrompt.indexOf('freeCss') > -1 && designPrompt.indexOf('DESIGN MODE: STRUCTURED JSON') === -1 && designPrompt.indexOf('DESIGN DICTIONARY') === -1 && designPrompt.indexOf('CUSTOM BLOCK LAYOUT') === -1);
 		pass('prompt advertises Google Fonts for headings and body', designPrompt.indexOf('TYPOGRAPHY - GOOGLE FONTS') > -1 && designPrompt.indexOf('GOOGLE FONTS - any valid Google Fonts family name is accepted') > -1 && designPrompt.indexOf('Playfair Display') > -1 && designPrompt.indexOf('Bebas Neue') > -1 && designPrompt.indexOf('any Google Fonts family name') > -1);
 		pass('prompt teaches tables, lists and mobile readability in HTML', designPrompt.indexOf('real table') > -1 && designPrompt.indexOf('timetable') > -1 && designPrompt.indexOf('ul/ol') > -1 && designPrompt.indexOf('MOBILE READABILITY') > -1 && designPrompt.indexOf('3.5u') > -1);
@@ -1543,7 +1565,7 @@ body.th-bare #fl-app { height: 100vh; }
 	step(1500, function () {
 		var flyerEl = document.querySelector('#fl-stage .fl-flyer');
 		pass('flyer rendered after AI response', !!flyerEl);
-		pass('flyer sized 1080 x 1920 (WhatsApp default)', !!flyerEl && flyerEl.getAttribute('style').indexOf('width:1080px') > -1 && flyerEl.getAttribute('style').indexOf('height:1920px') > -1);
+		pass('flyer sized 794 x 1123 (A4 default)', !!flyerEl && flyerEl.getAttribute('style').indexOf('width:794px') > -1 && flyerEl.getAttribute('style').indexOf('height:1123px') > -1);
 		pass('AI build message tagged', document.querySelectorAll('.fl-msg-build-tag').length >= 1);
 		pass('caption rendered', document.getElementById('fl-caption').textContent.indexOf('watercolour') > -1);
 		pass('post message collapsed by default', !!document.getElementById('fl-caption-card') && document.getElementById('fl-caption-card').tagName === 'DETAILS' && !document.getElementById('fl-caption-card').open);
@@ -1607,9 +1629,11 @@ body.th-bare #fl-app { height: 100vh; }
 		pass('free HTML elements open the compact icon element editor', document.getElementById('fl-element-bar').hidden === false && document.getElementById('fl-element-bar').textContent.indexOf('Learn') > -1 && /^fl-el-\d+$/.test(freeChatTitleId) && document.getElementById('fl-el-id-value').textContent === freeChatTitleId && !!document.querySelector('#fl-element-bar #fl-el-inspector[data-inspector-kind="free"]') && !!document.querySelector('#fl-element-bar [data-el-direct="bigger"]') && !!document.querySelector('#fl-element-bar [data-el-direct="smaller"]') && !document.querySelector('#fl-element-bar [data-el-direct="accent"]') && !!document.querySelector('#fl-element-bar [data-el-ai="shorter"]'));
 		var closeLegacyBar = document.querySelector('#fl-element-bar [data-el-act="close"]');
 		if (closeLegacyBar) closeLegacyBar.click();
+		pass('default build keeps the fit button hidden on A4', document.getElementById('btn-fit-format').style.display === 'none');
+		document.querySelector('#fl-formats [data-format="x-post"]').click();
+		pass('format switched to X post and fit button appears', document.getElementById('fl-format-trigger').textContent.indexOf('X / Twitter post') > -1 && document.getElementById('btn-fit-format').style.display !== 'none');
 		document.querySelector('#fl-formats [data-format="a4-poster"]').click();
-		pass('format switched to A4', document.getElementById('fl-format-trigger').textContent.indexOf('A4 poster') > -1);
-		pass('fit button visible after format change', document.getElementById('btn-fit-format').style.display !== 'none');
+		pass('format switched back to A4 and fit button hides', document.getElementById('fl-format-trigger').textContent.indexOf('A4 poster') > -1 && document.getElementById('btn-fit-format').style.display === 'none');
 		document.getElementById('btn-open-brief').click();
 		var briefNode = document.getElementById('fl-brief-text');
 		pass('brief modal shows FlyerDirector prompt', !!briefNode && briefNode.textContent.indexOf('FlyerDirector') > -1);
@@ -2112,7 +2136,7 @@ body.th-bare #fl-app { height: 100vh; }
 		window.__aiflyerVisionFailure = '';
 		// ── Build 2026-12-22-02 tests: topbar, Actions menu, undo/redo, delete, caption editor, web page import ──
 		if (document.getElementById('fl-modal-overlay').style.display !== 'none') window.closeModal();
-		pass('build stamps announce 2026-12-23-12', window.TOOL_BUILD === '2026-12-23-12' && document.getElementById('build-badge').textContent === 'tool build 2026-12-23-12');
+		pass('build stamps announce 2026-12-24-01', window.TOOL_BUILD === '2026-12-24-01' && document.getElementById('build-badge').textContent === 'tool build 2026-12-24-01');
 		var topbar = document.querySelector('.fl-topbar');
 		pass('topbar shows undo/redo icon buttons and no AI Flyer Builder title', !!topbar && !topbar.querySelector('.fl-brand') && topbar.textContent.indexOf('AI Flyer Builder') === -1 && !!document.querySelector('.fl-topbar-left #btn-undo svg') && !!document.querySelector('.fl-topbar-left #btn-redo svg'));
 		var actionsTrigger = document.getElementById('fl-actions-trigger');

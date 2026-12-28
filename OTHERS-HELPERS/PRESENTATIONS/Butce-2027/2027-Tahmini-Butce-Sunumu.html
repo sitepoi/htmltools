@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>2027 Tahmini Bütçe — CentreCanada Newcomer Services Society</title>
+<meta name="description" content="CentreCanada Newcomer Services Society 2027 tahmini bütçe sunumu: Bylaws (voting members, yönetim kurulu, AGM), bütçeden yapılan ödemeler, birim bütçeleri, Standart Giderler, Bina ve mali yönetim güncellemeleri." />
+<style>
+  :root {
+    --red: #C8102E;
+    --red-deep: #9C0C22;
+    --red-soft: #FDECEF;
+    --navy: #0F2A47;
+    --navy-deep: #071A2E;
+    --navy-mid: #1B3F66;
+    --ink: #16283C;
+    --ink-soft: #42566C;
+    --muted: #6E8195;
+    --line: #E1E8EF;
+    --soft: #F5F7FA;
+    --paper: #FFFFFF;
+    --gold: #B6842A;
+    --gold-soft: #FBF3E4;
+    --gold-deep: #7A5718;
+    --teal: #0E7C6B;
+    --teal-soft: #E8F5F2;
+    --teal-deep: #0A5A4E;
+    --green: #157F3C;
+    --green-soft: #EAF6EE;
+    --amber: #A5650B;
+    --amber-soft: #FDF3E1;
+
+    --f-mandatory: #123A5E;
+    --f-additional: #94A3B8;
+    --f-grant: #C08A2E;
+    --f-own: #0E7C6B;
+
+    --cat-sal: #123A5E;
+    --cat-fix: #C8102E;
+    --cat-camp: #C08A2E;
+
+    --font: "Segoe UI", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --font-head: "Segoe UI", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(120% 120% at 50% 0%, #12324f 0%, #07172a 100%);
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ============================================================
+     Stage: fixed 1280 x 720 (16:9), scaled to fit the window
+     ============================================================ */
+  .deck-stage {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 1280px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(1);
+    transform-origin: center center;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 34px 80px rgba(0, 0, 0, .5);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 34px 52px 46px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .slide.is-active { display: flex; animation: slide-in .28s ease both; }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Slide furniture ---------- */
+  .slide-head { flex: none; margin-bottom: 14px; }
+  .slide-head.is-split { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }
+  .slide-kicker {
+    margin: 0 0 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  .slide h2 {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.13;
+    letter-spacing: -.015em;
+    color: var(--navy);
+  }
+  .slide h2 .h2-en { font-size: .56em; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+  .head-side { flex: none; }
+  .head-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding: 8px 16px 9px;
+    border-radius: 15px;
+    background: var(--navy);
+    color: #ffffff;
+  }
+  .head-badge .hb-main { font-size: 21px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .head-badge .hb-sub { margin-top: 2px; font-size: 10px; font-weight: 700; color: rgba(255, 255, 255, .72); white-space: nowrap; }
+  .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .slide-body.is-top { justify-content: flex-start; }
+  .slide-foot {
+    position: absolute;
+    left: 52px;
+    right: 52px;
+    bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: #8FA0B2;
+  }
+  .slide-foot span:last-child { font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .slide-foot.is-light { border-top-color: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .58); }
+
+  /* ============================================================
+     Cover + closing (dark)
+     ============================================================ */
+  .slide-cover,
+  .slide-close {
+    background: radial-gradient(115% 130% at 82% 0%, #1D436C 0%, #0E2942 46%, #071626 100%);
+    color: #ffffff;
+  }
+  .cover-grid { flex: 1; display: grid; grid-template-columns: 1.12fr .88fr; gap: 44px; align-items: center; }
+  .cover-logo img { height: 58px; width: auto; display: block; margin-bottom: 18px; }
+  .cover-eyebrow { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #F0A3AE; }
+  .cover-copy h1 { margin: 0 0 10px; font-family: var(--font-head); font-size: 58px; font-weight: 800; line-height: 1.04; letter-spacing: -.02em; color: #ffffff; }
+  .cover-lead { margin: 0 0 20px; font-size: 17px; line-height: 1.4; color: rgba(255, 255, 255, .82); }
+  .cover-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cover-meta span { padding: 6px 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); font-size: 11.5px; font-weight: 700; color: rgba(255, 255, 255, .86); }
+  .cover-panel { border: 1px solid rgba(255, 255, 255, .16); border-radius: 22px; background: rgba(255, 255, 255, .07); padding: 24px 26px; }
+  .cp-label { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #F4B8C1; }
+  .cp-value { margin: 5px 0 2px; font-size: 44px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .cp-sub { margin: 0; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .76); }
+  .cp-rows { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); display: flex; flex-direction: column; gap: 8px; }
+  .cp-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12.5px; color: rgba(255, 255, 255, .78); }
+  .cp-row strong { font-size: 13.5px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cp-note { margin: 14px 0 0; font-size: 10.5px; color: rgba(255, 255, 255, .55); }
+
+  .close-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
+  .close-logo img { height: 54px; width: auto; display: block; }
+  .close-eyebrow { margin: 4px 0 0; font-size: 10.5px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #F0A3AE; }
+  .slide h2.close-title { margin: 2px 0 0; font-size: 54px; color: #ffffff; }
+  .close-line { margin: 0; font-size: 15px; color: rgba(255, 255, 255, .8); }
+  .close-chips { margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 920px; }
+  .close-chips span { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .07); font-size: 12px; font-weight: 700; color: rgba(255, 255, 255, .9); }
+  .close-note { margin: 12px 0 0; font-size: 11px; color: rgba(255, 255, 255, .55); }
+
+  /* ---------- Shared chips + note strip ---------- */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); font-size: 11.5px; font-weight: 700; color: var(--ink-soft); }
+  .chip b { color: var(--navy); font-weight: 800; }
+  .chip-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex: none; }
+  .note-strip { border: 1px solid var(--line); border-left: 4px solid var(--red); border-radius: 12px; background: var(--soft); padding: 9px 15px; font-size: 11.8px; line-height: 1.45; color: var(--ink-soft); }
+  .note-strip strong { color: var(--navy); }
+
+  /* ---------- Agenda ---------- */
+  .agenda-list { display: flex; flex-direction: column; gap: 14px; }
+  .agenda-row { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 20px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--soft); }
+  .agenda-num { font-size: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--red); line-height: 1; }
+  .agenda-row h3 { margin: 0 0 3px; font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--navy); }
+  .agenda-row p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+  .agenda-ref { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: #ffffff; font-size: 11px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+  .agenda-row.is-main { background: linear-gradient(120deg, #10314f 0%, #1B4468 100%); border-color: #1B4468; }
+  .agenda-row.is-main h3 { color: #ffffff; }
+  .agenda-row.is-main p { color: rgba(255, 255, 255, .78); }
+  .agenda-row.is-main .agenda-num { color: #F4B8C1; }
+  .agenda-row.is-main .agenda-ref { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .28); color: #ffffff; }
+
+  /* ---------- Bylaws: member tiles + stat cards ---------- */
+  .bylaw-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 18px; align-items: stretch; }
+  .member-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .tile { border: 1px solid var(--line); border-radius: 18px; background: #ffffff; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .tile-icon { width: 46px; height: 46px; border-radius: 13px; background: var(--red-soft); color: var(--red); display: grid; place-items: center; }
+  .tile-icon svg { width: 24px; height: 24px; }
+  .tile h3 { margin: 0; font-size: 16.5px; font-weight: 800; line-height: 1.15; color: var(--navy); }
+  .tile p { margin: 0; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+  .stat-stack { display: flex; flex-direction: column; gap: 12px; }
+  .stat-card { flex: 1; border: 1px solid var(--line); border-radius: 16px; background: var(--soft); padding: 13px 18px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+  .stat-card.is-white { background: #ffffff; }
+  .stat-big { font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .stat-label { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--red); }
+  .stat-sub { font-size: 12px; line-height: 1.38; color: var(--ink-soft); }
+
+  /* ---------- Bylaws: board ---------- */
+  .board-grid { display: grid; grid-template-columns: 1fr 1.05fr; gap: 20px; align-items: stretch; }
+  .seat-panel { border: 1px solid var(--line); border-radius: 20px; background: var(--soft); padding: 20px 22px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
+  .sp-cap { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+  .seats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .seat { width: 46px; height: 46px; border-radius: 50%; background: #ffffff; border: 1.5px solid var(--navy); color: var(--navy); display: grid; place-items: center; }
+  .seat svg { width: 21px; height: 21px; }
+  .sp-lines { display: flex; flex-direction: column; gap: 7px; }
+  .sp-line { position: relative; padding-left: 15px; font-size: 12px; line-height: 1.35; color: var(--ink-soft); }
+  .sp-line::before { content: ""; position: absolute; left: 0; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+  .sp-line b { color: var(--navy); font-weight: 800; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* ---------- Bylaws: AGM ---------- */
+  .agm-layout { display: flex; flex-direction: column; gap: 14px; }
+  .agm-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .agm-tile { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 15px; background: #ffffff; padding: 13px 15px; }
+  .agm-num { flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--red-soft); color: var(--red); display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .agm-text { font-size: 12.6px; font-weight: 700; line-height: 1.28; color: var(--navy); }
+  .stat-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat-row-4 .stat-card { padding: 13px 16px; }
+  .stat-row-4 .stat-big { font-size: 28px; }
+
+  /* ---------- Bylaws: thresholds ---------- */
+  .gauge-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .gauge-card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: #ffffff; padding: 28px 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+  .gauge-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px; background: var(--navy); }
+  .gauge-card.is-red::before { background: var(--red); }
+  .gauge-card.is-gold::before { background: var(--gold); }
+  .gauge-card.is-teal::before { background: var(--teal); }
+  .gauge-value { font-size: 54px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .gauge-card.is-red .gauge-value { color: var(--red); }
+  .gauge-card.is-gold .gauge-value { color: var(--gold-deep); }
+  .gauge-card.is-teal .gauge-value { color: var(--teal-deep); }
+  .gauge-label { font-size: 14px; font-weight: 800; color: var(--navy); }
+  .gauge-sub { font-size: 11.8px; line-height: 1.4; color: var(--ink-soft); }
+
+  /* ---------- Funding mix (budget overview) ---------- */
+  .mix-bar { display: flex; height: 58px; border-radius: 16px; overflow: hidden; }
+  .mix-seg { flex: none; display: flex; align-items: center; justify-content: center; padding: 0 10px; color: #ffffff; font-size: 13px; font-weight: 800; letter-spacing: .01em; white-space: nowrap; overflow: hidden; }
+  .mix-seg.is-m { background: var(--f-mandatory); }
+  .mix-seg.is-g { background: var(--f-grant); }
+  .mix-seg.is-o { background: var(--f-own); }
+  .mix-legend { display: grid; grid-template-columns: 1.12fr 1fr 1fr; gap: 14px; }
+  .mix-card { border: 1px solid var(--line); border-top: 5px solid var(--f-mandatory); border-radius: 18px; background: #ffffff; padding: 15px 18px 16px; display: flex; flex-direction: column; gap: 3px; }
+  .mix-card.is-grant { border-top-color: var(--f-grant); }
+  .mix-card.is-own { border-top-color: var(--f-own); }
+  .mix-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mix-name { font-size: 12.5px; font-weight: 800; color: var(--navy); }
+  .mix-tag { padding: 3px 9px; border-radius: 999px; font-size: 9.2px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+  .mix-tag.is-main { background: var(--navy); color: #ffffff; }
+  .mix-tag.is-extra { background: var(--soft); color: var(--muted); border: 1px solid var(--line); }
+  .mix-amount { font-size: 27px; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .mix-sub { font-size: 11.5px; color: var(--ink-soft); }
+
+  /* ---------- Ranked bar charts ---------- */
+  .rank-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 40px; }
+  .rank-col { display: flex; flex-direction: column; gap: 7px; }
+  .rank-col.is-single { gap: 10px; }
+  .rank-row { display: grid; grid-template-columns: 22px 146px 1fr 72px; align-items: center; gap: 9px; }
+  .rank-col.is-single .rank-row { grid-template-columns: 236px 1fr 88px; gap: 12px; }
+  .rank-pos { font-size: 10.5px; font-weight: 800; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .rank-name { font-size: 11.8px; font-weight: 700; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-name em { display: block; margin-top: 1px; font-style: normal; font-size: 10px; font-weight: 600; color: var(--muted); }
+  .rank-col.is-single .rank-name { font-size: 13px; }
+  .rank-track { display: block; height: 17px; border-radius: 6px; background: var(--soft); overflow: hidden; }
+  .rank-col.is-single .rank-track { height: 22px; }
+  .rank-fill { display: block; height: 100%; min-width: 6px; border-radius: 6px; background: var(--f-mandatory); }
+  .rank-fill.is-red { background: var(--cat-fix); }
+  .rank-fill.is-gold { background: var(--cat-camp); }
+  .rank-fill.is-gray { background: #B6C2CF; }
+  .rank-val { font-size: 11.8px; font-weight: 800; color: var(--navy); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rank-col.is-single .rank-val { font-size: 13px; }
+
+  /* ---------- Concentration donut ---------- */
+  .conc-grid { display: grid; grid-template-columns: 300px 1fr 248px; gap: 26px; align-items: center; }
+  .donut { width: 300px; height: 300px; border-radius: 50%; display: grid; place-items: center; }
+  .donut-hole { width: 182px; height: 182px; border-radius: 50%; background: #ffffff; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
+  .donut-hole .dh-cap { font-size: 9.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+  .donut-hole strong { font-size: 21px; font-weight: 800; letter-spacing: -.01em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .donut-hole .dh-sub { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .legend-list { display: flex; flex-direction: column; gap: 9px; }
+  .legend-row { display: grid; grid-template-columns: 13px 1fr auto 48px; align-items: center; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .legend-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .legend-dot { width: 11px; height: 11px; border-radius: 3px; }
+  .legend-name { font-size: 12.8px; font-weight: 700; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .legend-amt { font-size: 12.8px; font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .legend-pct { font-size: 11.5px; font-weight: 700; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .conc-stats { display: flex; flex-direction: column; gap: 12px; }
+  .conc-stats .stat-card { flex: none; padding: 12px 16px; }
+  .conc-stats .stat-big { font-size: 26px; }
+
+  /* ---------- Standard costs: stacked bar + cards ---------- */
+  .cat-bar { display: flex; height: 62px; border-radius: 16px; overflow: hidden; }
+  .cat-seg { flex: none; display: flex; align-items: center; justify-content: center; padding: 0 8px; color: #ffffff; font-size: 12.8px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+  .cat-seg.is-sal { background: var(--cat-sal); }
+  .cat-seg.is-fix { background: var(--cat-fix); }
+  .cat-seg.is-camp { background: var(--cat-camp); }
+  .cat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .cat-card { border: 1px solid var(--line); border-left: 6px solid var(--cat-sal); border-radius: 18px; background: #ffffff; padding: 15px 18px; display: flex; flex-direction: column; gap: 3px; }
+  .cat-card.is-fix { border-left-color: var(--cat-fix); }
+  .cat-card.is-camp { border-left-color: var(--cat-camp); }
+  .cat-name { font-size: 13px; font-weight: 800; color: var(--navy); }
+  .cat-amount { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.12; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .cat-sub { font-size: 11.5px; color: var(--ink-soft); }
+
+  /* ---------- Bina money flow ---------- */
+  .flow-grid { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 10px; align-items: stretch; }
+  .flow-card { border: 1px solid var(--line); border-radius: 20px; padding: 16px 20px 17px; display: flex; flex-direction: column; gap: 6px; }
+  .flow-card.is-income { background: var(--teal-soft); border-color: #C4E5DF; }
+  .flow-card.is-expense { background: var(--red-soft); border-color: #F5CDD4; }
+  .flow-cap { margin: 0; font-size: 10.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--teal-deep); }
+  .flow-card.is-expense .flow-cap { color: var(--red-deep); }
+  .flow-amount { margin: 0; font-size: 32px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .flow-amount small { font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--ink-soft); }
+  .flow-lines { display: flex; flex-direction: column; gap: 5px; margin-top: 3px; }
+  .flow-line { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink); }
+  .flow-line b { font-weight: 800; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .flow-arrow { display: grid; place-items: center; font-size: 30px; font-weight: 800; color: var(--navy); }
+  .eq-row { display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr 186px; gap: 10px; align-items: center; }
+  .eq-tile { border: 1px solid var(--line); border-radius: 15px; background: var(--soft); padding: 10px 12px; text-align: center; }
+  .eq-cap { display: block; font-size: 9.8px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .eq-val { display: block; margin-top: 2px; font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eq-op { text-align: center; font-size: 24px; font-weight: 800; color: var(--muted); }
+  .eq-net { border-radius: 15px; background: var(--red); padding: 10px 12px; text-align: center; }
+  .eq-net .eq-cap { color: rgba(255, 255, 255, .8); }
+  .eq-net .eq-val { color: #ffffff; }
+
+  /* ---------- Financial management updates ---------- */
+  .updates-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: center; }
+  .update-card { border: 1px solid var(--line); border-radius: 18px; background: #ffffff; padding: 18px 20px; display: flex; align-items: flex-start; gap: 14px; }
+  .upd-num { flex: none; width: 46px; height: 46px; border-radius: 13px; display: grid; place-items: center; font-size: 16px; font-weight: 800; }
+  .upd-num.is-done { background: var(--green-soft); color: var(--green); }
+  .upd-num.is-progress { background: var(--amber-soft); color: var(--amber); }
+  .upd-num.is-teal { background: var(--teal-soft); color: var(--teal-deep); }
+  .upd-body { flex: 1; min-width: 0; }
+  .upd-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+  .update-card h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: var(--navy); line-height: 1.15; }
+  .update-card p { margin: 0; font-size: 12.6px; line-height: 1.45; color: var(--ink-soft); }
+  .upd-tag { flex: none; padding: 4px 11px; border-radius: 999px; font-size: 9.6px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+  .upd-tag.is-done { background: var(--green-soft); color: var(--green); }
+  .upd-tag.is-progress { background: var(--amber-soft); color: var(--amber); }
+  .upd-tag.is-teal { background: var(--teal-soft); color: var(--teal-deep); }
+
+  /* ---------- Appendix table ---------- */
+  .tablecard { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: #ffffff; }
+  .appendix { width: 100%; border-collapse: collapse; }
+  .appendix th { padding: 6px 12px; background: var(--navy); color: #ffffff; font-size: 9.6px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; text-align: right; }
+  .appendix th:first-child { text-align: left; }
+  .appendix td { padding: 4px 12px; border-bottom: 1px solid #EDF1F5; font-size: 10.9px; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+  .appendix td:first-child { text-align: left; font-weight: 600; }
+  .appendix td.is-m { font-weight: 800; color: var(--navy); }
+  .appendix td.dash { color: #A9B7C6; }
+  .appendix tr.is-zero td { color: #93A3B4; }
+  .appendix tr.is-zero td.is-m { color: #93A3B4; }
+  .appendix tr.is-total td { background: var(--soft); font-weight: 800; color: var(--navy); border-top: 2px solid var(--navy); border-bottom: none; }
+
+  /* ============================================================
+     Control bar (fixed, outside the stage)
+     ============================================================ */
+  .deck-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    background: linear-gradient(90deg, #F0A3AE, var(--red));
+    z-index: 30;
+    transition: width .25s ease;
+  }
+  .deck-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .32);
+    z-index: 20;
+    max-width: calc(100vw - 24px);
+  }
+  .bar-group { display: flex; align-items: center; gap: 6px; }
+  .bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 31px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .bar-btn:hover { background: var(--soft); border-color: #C9D5E1; }
+  .bar-btn:disabled { opacity: .35; cursor: default; }
+  .bar-btn.is-nav { width: 31px; padding: 0; justify-content: center; font-size: 17px; line-height: 1; }
+  .bar-count { min-width: 54px; text-align: center; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .bar-dots { display: flex; align-items: center; gap: 5px; }
+  .bar-dot { width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%; background: #CDD8E4; cursor: pointer; }
+  .bar-dot:hover { background: #A6B8CA; }
+  .bar-dot.is-current { width: 20px; border-radius: 999px; background: var(--red); }
+  .bar-hint { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .deck-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translate(-50%, 12px);
+    max-width: min(600px, calc(100vw - 40px));
+    padding: 11px 17px;
+    border-radius: 12px;
+    background: rgba(7, 26, 46, .96);
+    color: #ffffff;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 40;
+  }
+  .deck-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .bar-hint { display: none; }
+    .bar-dots { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide.is-active { animation: none; }
+    .deck-progress { transition: none; }
+    .deck-toast { transition: none; }
+  }
+
+  /* ============================================================
+     Print / PDF: exact 16:9 pages
+     ============================================================ */
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: #ffffff; }
+    .deck-stage {
+      position: static;
+      transform: none !important;
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .slide {
+      display: flex !important;
+      position: relative;
+      inset: auto;
+      width: 1280px;
+      height: 720px;
+      page-break-after: always;
+      break-after: page;
+      animation: none !important;
+    }
+    .slide:last-of-type { page-break-after: auto; break-after: auto; }
+    .deck-bar, .deck-progress, .deck-toast { display: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck-progress" id="deck-progress"></div>
+
+<main class="deck-stage" id="deck-stage">
+
+  <!-- 01 - Kapak -->
+  <section class="slide slide-cover is-active" data-slide-name="Kapak">
+    <div class="cover-grid">
+      <div class="cover-copy">
+        <div class="cover-logo"><img src="centrecanada-logo.png" alt="CentreCanada logosu" /></div>
+        <p class="cover-eyebrow" lang="en">CentreCanada Newcomer Services Society</p>
+        <h1>2027 Tahmini Bütçe</h1>
+        <p class="cover-lead">Bütçeden yapılan ödemeler, birimler ve mali yönetim</p>
+        <div class="cover-meta">
+          <span>Aralık 2026</span>
+          <span>Genel Kurul bilgilendirmesi</span>
+        </div>
+      </div>
+      <div class="cover-panel">
+        <p class="cp-label">Bütçeden Yapılan Ödemeler</p>
+        <p class="cp-value">CA$ 869,760</p>
+        <p class="cp-sub">Birim bütçesinin %58,2'si • 17 birim</p>
+        <div class="cp-rows">
+          <div class="cp-row"><span>Toplam Birim Bütçesi</span><strong>CA$ 1,493,160</strong></div>
+          <div class="cp-row"><span>Standart Giderler</span><strong>CA$ 870,632</strong></div>
+        </div>
+        <p class="cp-note">Tüm tutarlar Kanada Doları (CA$) ve 2027 tahminidir.</p>
+      </div>
+    </div>
+    <footer class="slide-foot is-light"><span>Aralık 2026 • CentreCanada Newcomer Services Society</span><span>01 / 18</span></footer>
+  </section>
+
+  <!-- 02 - Gündem -->
+  <section class="slide" data-slide-name="Gündem">
+    <header class="slide-head">
+      <p class="slide-kicker">Sunum akışı</p>
+      <h2>Gündem</h2>
+    </header>
+    <div class="slide-body">
+      <div class="agenda-list">
+        <div class="agenda-row">
+          <span class="agenda-num">01</span>
+          <div>
+            <h3>Bylaws</h3>
+            <p>Voting Members, Yönetim Kurulu ve Genel Kurul (AGM)</p>
+          </div>
+          <span class="agenda-ref">Slayt 3–6</span>
+        </div>
+        <div class="agenda-row is-main">
+          <span class="agenda-num">02</span>
+          <div>
+            <h3>Bütçeden Yapılan Ödemeler</h3>
+            <p>Birimlere göre dağılım ve yoğunlaşma • Ek bilgi: Standart Giderler, Bina</p>
+          </div>
+          <span class="agenda-ref">Slayt 7–14</span>
+        </div>
+        <div class="agenda-row">
+          <span class="agenda-num">03</span>
+          <div>
+            <h3>Mali Yönetim Güncellemeleri</h3>
+            <p>8 adımda muhasebe, tahsilat ve grant yönetimi</p>
+          </div>
+          <span class="agenda-ref">Slayt 15–16</span>
+        </div>
+      </div>
+      <p class="note-strip"><strong>Ek:</strong> Birim bütçeleri tablosu — Slayt 18 • <strong>Kaynaklar:</strong> Butce sabit giderler.xlsx ve CentreCanada Bylaws (Haziran 2025)</p>
+    </div>
+    <footer class="slide-foot"><span>Sunum akışı</span><span>02 / 18</span></footer>
+  </section>
+
+  <!-- 03 - Bylaws: Voting Members -->
+  <section class="slide" data-slide-name="Bylaws: Voting Members">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Bölüm 2 · Üyeler</p>
+      <h2>Oy Hakkı Olan Üyeler <span class="h2-en">(Voting Members)</span></h2>
+    </header>
+    <div class="slide-body">
+      <div class="bylaw-grid">
+        <div class="member-tiles">
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 13.6c2.2.2 3.4 1.6 3.9 4"/></svg></span>
+            <h3>Yönetim Ekibi</h3>
+            <p>Departman ve şube direktörleri, müdürler, süpervizörler</p>
+          </div>
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.3-2.8 7.4-7 8.8-4.2-1.4-7-4.5-7-8.8V5.8z"/><path d="M9 11.6l2.2 2.2 3.8-4"/></svg></span>
+            <h3>Yönetim Kurulu</h3>
+            <p>Board direktörleri</p>
+          </div>
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-7"/><path d="M12 20V5"/><path d="M17 20v-10"/></svg></span>
+            <h3>Finans Komitesi</h3>
+            <p>Komite üyeleri</p>
+          </div>
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4.5" width="12" height="15.5" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M9 10h6"/><path d="M9 13.5h6"/><path d="M9 17h4"/></svg></span>
+            <h3>İnsan Kaynakları Komitesi</h3>
+            <p>Komite üyeleri</p>
+          </div>
+        </div>
+        <div class="stat-stack">
+          <div class="stat-card">
+            <span class="stat-label">Çalışan üye sınırı</span>
+            <span class="stat-big">%25</span>
+            <span class="stat-sub">Toplam Voting Members'ın en fazla %25'i çalışan olabilir; ücret ve istihdam oylarında çekimser kalır.</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Oy hakkı olmayan üye</span>
+            <span class="stat-big">CA$ 1 • 50 saat</span>
+            <span class="stat-sub">Gönüllüler yıllık CA$ 1 öder ve en az 50 saat gönüllü hizmet verir.</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Düzeltme süresi</span>
+            <span class="stat-big">3 ay</span>
+            <span class="stat-sub">Sözlü uyarı, HR yazılı uyarısı, ardından düzeltme için 3 ay.</span>
+          </div>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip"><span class="chip-dot"></span>Voting Members aidat ödemez</span>
+        <span class="chip"><span class="chip-dot"></span>Çıkar çatışması beyanı zorunlu</span>
+        <span class="chip"><span class="chip-dot"></span>Bylaws'ta &ldquo;üye&rdquo; = Voting Member</span>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 2 · Haziran 2025</span><span>03 / 18</span></footer>
+  </section>
+
+  <!-- 04 - Bylaws: Board of Directors -->
+  <section class="slide" data-slide-name="Bylaws: Yönetim Kurulu">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Bölüm 4 · Direktörler</p>
+      <h2>Yönetim Kurulu <span class="h2-en">(Board of Directors)</span></h2>
+    </header>
+    <div class="slide-body">
+      <div class="board-grid">
+        <div class="seat-panel">
+          <p class="sp-cap">Kurul 11 direktörden oluşur (4.1)</p>
+          <div class="seats" aria-hidden="true">
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+          </div>
+          <div class="sp-lines">
+            <span class="sp-line">Adaylık: en fazla <b>2 aday / üye</b>, AGM'den en az <b>7 gün önce</b></span>
+            <span class="sp-line">Aday gösterme ve oy: <b>yalnızca Voting Members</b></span>
+            <span class="sp-line">Tam dönem sonrası <b>1 dönem (3 yıl) ara</b>; yakın akrabalar aynı anda kurulda olamaz</span>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-card is-white">
+            <span class="stat-label">Direktör</span>
+            <span class="stat-big">11</span>
+            <span class="stat-sub">Kurul 11 üyeden oluşur.</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">Görev süresi</span>
+            <span class="stat-big">3 yıl</span>
+            <span class="stat-sub">2 yılını tamamlayana AGM'de +1 yıl; en fazla 1 kez.</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">Toplantı yeter sayısı</span>
+            <span class="stat-big">%51</span>
+            <span class="stat-sub">Mevcut direktörlerin %51'i; vekâletle katılım ve oy yok.</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">Alt sınır</span>
+            <span class="stat-big">7</span>
+            <span class="stat-sub">Altına düşerse 1 ay içinde AGM ile eksikler seçilir.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 4 · Haziran 2025</span><span>04 / 18</span></footer>
+  </section>
+
+  <!-- 05 - Bylaws: AGM -->
+  <section class="slide" data-slide-name="Bylaws: Genel Kurul (AGM)">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Bölüm 3 · Genel Toplantılar</p>
+      <h2>Genel Kurul <span class="h2-en">(AGM)</span></h2>
+    </header>
+    <div class="slide-body">
+      <div class="agm-layout">
+        <div class="agm-tiles">
+          <div class="agm-tile"><span class="agm-num">1</span><span class="agm-text">Önceki AGM tutanaklarının onayı</span></div>
+          <div class="agm-tile"><span class="agm-num">2</span><span class="agm-text">Mali tabloların sunumu ve onayı</span></div>
+          <div class="agm-tile"><span class="agm-num">3</span><span class="agm-text">Direktörlerin seçimi veya atanması</span></div>
+          <div class="agm-tile"><span class="agm-num">4</span><span class="agm-text">Denetçi (auditor) ataması</span></div>
+          <div class="agm-tile"><span class="agm-num">5</span><span class="agm-text">Yönetim Kurulu yıllık raporu</span></div>
+          <div class="agm-tile"><span class="agm-num">6</span><span class="agm-text">Diğer konular (Act, Kurul, üyeler)</span></div>
+        </div>
+        <div class="stat-row-4">
+          <div class="stat-card">
+            <span class="stat-label">Son tarih</span>
+            <span class="stat-big">6 ay</span>
+            <span class="stat-sub">Mali yıl bitiminden sonra en geç</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Duyuru</span>
+            <span class="stat-big">7 gün</span>
+            <span class="stat-sub">Gündem ve katılım bilgisiyle</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Karar yeter sayısı</span>
+            <span class="stat-big">%51</span>
+            <span class="stat-sub">Tüm Voting Members'ın</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Toplantı yeter sayısı</span>
+            <span class="stat-big">3 / %10</span>
+            <span class="stat-sub">Hangisi büyükse</span>
+          </div>
+        </div>
+        <div class="chip-row">
+          <span class="chip"><span class="chip-dot"></span>Vekâletle katılım ve oy yok</span>
+          <span class="chip"><span class="chip-dot"></span>Yeter sayı yoksa: 60 dk → 14 gün içinde yeni toplantı</span>
+          <span class="chip"><span class="chip-dot"></span>Yüz yüze veya sanal (Zoom / Teams)</span>
+          <span class="chip"><span class="chip-dot"></span>Gizli oy; sanalda kimlik doğrulamalı oylama</span>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 3 · Haziran 2025</span><span>05 / 18</span></footer>
+  </section>
+
+  <!-- 06 - Bylaws: Karar eşikleri -->
+  <section class="slide" data-slide-name="Bylaws: Karar Eşikleri">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Karar Eşikleri</p>
+      <h2>Kararlar ve Eşikler</h2>
+    </header>
+    <div class="slide-body">
+      <div class="gauge-grid">
+        <div class="gauge-card">
+          <span class="gauge-value">%51</span>
+          <span class="gauge-label">Genel kurul kararı</span>
+          <span class="gauge-sub">Tüm Voting Members'ın %51'i (3.1)</span>
+        </div>
+        <div class="gauge-card is-teal">
+          <span class="gauge-value">%51</span>
+          <span class="gauge-label">Board yeter sayısı</span>
+          <span class="gauge-sub">Mevcut direktörlerin %51'i (4.6)</span>
+        </div>
+        <div class="gauge-card is-red">
+          <span class="gauge-value">2/3</span>
+          <span class="gauge-label">Görevden alma</span>
+          <span class="gauge-sub">Board kararı • 14 gün yazılı savunma (4.3)</span>
+        </div>
+        <div class="gauge-card is-gold">
+          <span class="gauge-value">%75</span>
+          <span class="gauge-label">İcra Direktörü seçimi</span>
+          <span class="gauge-sub">Kullanılan oyların en az %75'i (4.8)</span>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip"><span class="chip-dot"></span>Kurul kendini feshedemez; fesih yalnızca Voting Members çoğunluğuyla</span>
+        <span class="chip"><span class="chip-dot"></span>Mali tablolar AGM'de onaylanır (3.5 b-ii)</span>
+        <span class="chip"><span class="chip-dot"></span>Mali rapor ve tutanaklara 14 gün yazılı bildirimle erişim (5.2, 9.1)</span>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 3, 4, 5, 9 · Haziran 2025</span><span>06 / 18</span></footer>
+  </section>
+
+  <!-- 07 - Bütçeden Yapılan Ödemeler: funding mix -->
+  <section class="slide" data-slide-name="Bütçeden Yapılan Ödemeler: Fon Kaynakları">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">2027 Bütçesi • Ana Tablo</p>
+        <h2>Bütçeden Yapılan Ödemeler</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 869,760</span>
+          <span class="hb-sub">17 birim • birim bütçesinin %58,2'si</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="mix-bar" role="img" aria-label="Birim bütçesi fon dağılımı: bütçeden yüzde 58,2, grant yüzde 24,1, kendi gelirleri yüzde 17,7">
+        <div class="mix-seg is-m" style="width:58.2%">Bütçeden Yapılan Ödemeler • %58,2</div>
+        <div class="mix-seg is-g" style="width:24.1%">Grant • %24,1</div>
+        <div class="mix-seg is-o" style="width:17.7%">Kendi gelirleri • %17,7</div>
+      </div>
+      <div class="mix-legend">
+        <div class="mix-card">
+          <div class="mix-top">
+            <span class="mix-name">Bütçeden Yapılan Ödemeler</span>
+            <span class="mix-tag is-main">Ana kalem</span>
+          </div>
+          <span class="mix-amount">CA$ 869,760</span>
+          <span class="mix-sub">%58,2 • 17 birim</span>
+        </div>
+        <div class="mix-card is-grant">
+          <div class="mix-top">
+            <span class="mix-name">Grant</span>
+            <span class="mix-tag is-extra">Ek bilgi</span>
+          </div>
+          <span class="mix-amount">CA$ 359,400</span>
+          <span class="mix-sub">%24,1 • 5 birim</span>
+        </div>
+        <div class="mix-card is-own">
+          <div class="mix-top">
+            <span class="mix-name">Kendi Gelirleri</span>
+            <span class="mix-tag is-extra">Ek bilgi</span>
+          </div>
+          <span class="mix-amount">CA$ 264,000</span>
+          <span class="mix-sub">%17,7 • 1 birim (Facility)</span>
+        </div>
+      </div>
+      <p class="note-strip"><strong>Toplam Birim Bütçesi: CA$ 1,493,160</strong> • Ek Bütçe: CA$ 0 • Grant ve kendi gelirleri birim bütçesinin tamamlayıcı kaynaklarıdır (ek bilgi).</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Butce sabit giderler.xlsx — BIRIMLER • Tutarlar CA$ ve 2027 tahminidir</span><span>07 / 18</span></footer>
+  </section>
+
+  <!-- 08 - Bütçeden Yapılan Ödemeler: birimlere göre -->
+  <section class="slide" data-slide-name="Bütçeden Yapılan Ödemeler: Birimler">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Bütçeden Yapılan Ödemeler</p>
+        <h2>Bütçeden Yapılan Ödemeler: Birimlere Göre</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 869,760</span>
+          <span class="hb-sub">17 birim • en yüksek Veritas CA$ 162,500</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="rank-cols">
+        <div class="rank-col">
+          <div class="rank-row"><span class="rank-pos">1</span><span class="rank-name">Veritas</span><span class="rank-track"><span class="rank-fill" style="width:100%"></span></span><span class="rank-val">162,500</span></div>
+          <div class="rank-row"><span class="rank-pos">2</span><span class="rank-name">TR</span><span class="rank-track"><span class="rank-fill" style="width:92.3%"></span></span><span class="rank-val">150,000</span></div>
+          <div class="rank-row"><span class="rank-pos">3</span><span class="rank-name">Executive</span><span class="rank-track"><span class="rank-fill" style="width:54.3%"></span></span><span class="rank-val">88,300</span></div>
+          <div class="rank-row"><span class="rank-pos">4</span><span class="rank-name">Lumina</span><span class="rank-track"><span class="rank-fill" style="width:48.3%"></span></span><span class="rank-val">78,500</span></div>
+          <div class="rank-row"><span class="rank-pos">5</span><span class="rank-name">Polaris Circle</span><span class="rank-track"><span class="rank-fill" style="width:43.1%"></span></span><span class="rank-val">70,000</span></div>
+          <div class="rank-row"><span class="rank-pos">6</span><span class="rank-name">Victoria</span><span class="rank-track"><span class="rank-fill" style="width:37.5%"></span></span><span class="rank-val">60,960</span></div>
+          <div class="rank-row"><span class="rank-pos">7</span><span class="rank-name">Bookkeeping</span><span class="rank-track"><span class="rank-fill" style="width:32.1%"></span></span><span class="rank-val">52,200</span></div>
+          <div class="rank-row"><span class="rank-pos">8</span><span class="rank-name">Facility</span><span class="rank-track"><span class="rank-fill" style="width:29.5%"></span></span><span class="rank-val">48,000</span></div>
+          <div class="rank-row"><span class="rank-pos">9</span><span class="rank-name">Civic Engagement</span><span class="rank-track"><span class="rank-fill" style="width:23.1%"></span></span><span class="rank-val">37,500</span></div>
+        </div>
+        <div class="rank-col">
+          <div class="rank-row"><span class="rank-pos">10</span><span class="rank-name">Pacific Youth</span><span class="rank-track"><span class="rank-fill" style="width:17%"></span></span><span class="rank-val">27,600</span></div>
+          <div class="rank-row"><span class="rank-pos">11</span><span class="rank-name">Corporate Development</span><span class="rank-track"><span class="rank-fill" style="width:15.7%"></span></span><span class="rank-val">25,500</span></div>
+          <div class="rank-row"><span class="rank-pos">12</span><span class="rank-name">Aurora</span><span class="rank-track"><span class="rank-fill" style="width:15.1%"></span></span><span class="rank-val">24,500</span></div>
+          <div class="rank-row"><span class="rank-pos">13</span><span class="rank-name">Future Bridge</span><span class="rank-track"><span class="rank-fill" style="width:14.8%"></span></span><span class="rank-val">24,000</span></div>
+          <div class="rank-row"><span class="rank-pos">14</span><span class="rank-name">Summer Job</span><span class="rank-track"><span class="rank-fill" style="width:6.9%"></span></span><span class="rank-val">11,200</span></div>
+          <div class="rank-row"><span class="rank-pos">15</span><span class="rank-name">Hearts In Harmony</span><span class="rank-track"><span class="rank-fill" style="width:2.2%"></span></span><span class="rank-val">3,600</span></div>
+          <div class="rank-row"><span class="rank-pos">16</span><span class="rank-name">Interfaith</span><span class="rank-track"><span class="rank-fill" style="width:2.2%"></span></span><span class="rank-val">3,600</span></div>
+          <div class="rank-row"><span class="rank-pos">17</span><span class="rank-name">Horizon</span><span class="rank-track"><span class="rank-fill" style="width:1.1%"></span></span><span class="rank-val">1,800</span></div>
+        </div>
+      </div>
+      <p class="note-strip"><strong>Bütçeden payı olmayan birimler:</strong> Golden Bridge, Digital Engagement ve Family Guidance (CA$ 0).</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: BIRIMLER • Bütçeden Zorunlu kolonu • CA$</span><span>08 / 18</span></footer>
+  </section>
+
+  <!-- 09 - Bütçeden Yapılan Ödemeler: yoğunlaşma -->
+  <section class="slide" data-slide-name="Bütçeden Yapılan Ödemeler: Yoğunlaşma">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Bütçeden Yapılan Ödemeler</p>
+        <h2>Bütçeden Yapılan Ödemeler: Yoğunlaşma</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">%46,1</span>
+          <span class="hb-sub">ilk 3 birimin payı • CA$ 400,800</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="conc-grid">
+        <div class="donut" style="background: conic-gradient(#123A5E 0 18.68%, #C8102E 18.68% 35.93%, #C08A2E 35.93% 46.08%, #0E7C6B 46.08% 55.11%, #1B5B8A 55.11% 63.16%, #9C4A1A 63.16% 70.17%, #CBD5E1 70.17% 100%);" role="img" aria-label="Bütçeden yapılan ödemelerin birimlere göre pasta grafiği">
+          <div class="donut-hole">
+            <span class="dh-cap">Bütçeden</span>
+            <strong>CA$ 869,760</strong>
+            <span class="dh-sub">17 birim</span>
+          </div>
+        </div>
+        <div class="legend-list">
+          <div class="legend-row"><span class="legend-dot" style="background:#123A5E"></span><span class="legend-name">Veritas</span><span class="legend-amt">162,500</span><span class="legend-pct">%18,7</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#C8102E"></span><span class="legend-name">TR</span><span class="legend-amt">150,000</span><span class="legend-pct">%17,2</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#C08A2E"></span><span class="legend-name">Executive</span><span class="legend-amt">88,300</span><span class="legend-pct">%10,2</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#0E7C6B"></span><span class="legend-name">Lumina</span><span class="legend-amt">78,500</span><span class="legend-pct">%9,0</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#1B5B8A"></span><span class="legend-name">Polaris Circle</span><span class="legend-amt">70,000</span><span class="legend-pct">%8,0</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#9C4A1A"></span><span class="legend-name">Victoria</span><span class="legend-amt">60,960</span><span class="legend-pct">%7,0</span></div>
+          <div class="legend-row"><span class="legend-dot" style="background:#CBD5E1"></span><span class="legend-name">Kalan 11 birim</span><span class="legend-amt">259,500</span><span class="legend-pct">%29,8</span></div>
+        </div>
+        <div class="conc-stats">
+          <div class="stat-card is-white">
+            <span class="stat-label">İlk 3 birim</span>
+            <span class="stat-big">CA$ 400,800</span>
+            <span class="stat-sub">Veritas + TR + Executive • %46,1</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">İlk 5 birim</span>
+            <span class="stat-big">CA$ 549,300</span>
+            <span class="stat-sub">%63,2 • Lumina ve Polaris Circle dahil</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">İlk 6 birim</span>
+            <span class="stat-big">CA$ 610,260</span>
+            <span class="stat-sub">%70,2 • Victoria dahil</span>
+          </div>
+        </div>
+      </div>
+      <p class="note-strip"><strong>Ödemelerin yaklaşık üçte ikisi ilk 5 birime gidiyor.</strong> Kalan 11 birim toplam CA$ 259,500 ile %29,8 pay alıyor.</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: BIRIMLER • Bütçeden Zorunlu kolonu • CA$</span><span>09 / 18</span></footer>
+  </section>
+
+  <!-- 10 - Ek bilgi: Standart Giderler dağılımı -->
+  <section class="slide" data-slide-name="Ek Bilgi: Standart Giderler Dağılımı">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Ek Bilgi • Standart Giderler</p>
+        <h2>Standart Giderler Dağılımı</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 870,632</span>
+          <span class="hb-sub">3 blok • 31 kalem</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="cat-bar" role="img" aria-label="Standart Giderler dağılımı: maaşlar yüzde 43,3, sabit ödemeler yüzde 45,6, kamplar yüzde 11,0">
+        <div class="cat-seg is-sal" style="width:43.3%">Maaşlar • %43,3</div>
+        <div class="cat-seg is-fix" style="width:45.6%">Sabit ödemeler • %45,6</div>
+        <div class="cat-seg is-camp" style="width:11.1%">Kamplar • %11,0</div>
+      </div>
+      <div class="cat-cards">
+        <div class="cat-card">
+          <span class="cat-name">Maaşlar</span>
+          <span class="cat-amount">CA$ 377,232</span>
+          <span class="cat-sub">Aylık CA$ 31,436 • 7 kadro</span>
+        </div>
+        <div class="cat-card is-fix">
+          <span class="cat-name">Sabit Ödemeler</span>
+          <span class="cat-amount">CA$ 397,200</span>
+          <span class="cat-sub">Aylık CA$ 33,100 • 17 kalem</span>
+        </div>
+        <div class="cat-card is-camp">
+          <span class="cat-name">Kamplar ve Etkinlikler</span>
+          <span class="cat-amount">CA$ 96,200</span>
+          <span class="cat-sub">Tek seferlik • 7 etkinlik</span>
+        </div>
+      </div>
+      <p class="note-strip"><strong>Standart Giderler</strong> birim bütçelerinden ayrı, ortak gider bloğudur. Ayrıntılar sonraki üç slaytta.</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Standard Giderler • CA$ • Ayrıntı: Slayt 11–13</span><span>10 / 18</span></footer>
+  </section>
+
+  <!-- 11 - Ek bilgi: Maaşlar departmanlara dağılmış -->
+  <section class="slide" data-slide-name="Ek Bilgi: Maaş Dağılımı">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Ek Bilgi • Maaş Dağılımı</p>
+        <h2>Maaşlar Departmanlara Dağılmış</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 377,232</span>
+          <span class="hb-sub">aylık CA$ 31,436 • 7 kadro</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="rank-col is-single">
+        <div class="rank-row"><span class="rank-name">Executive + Polaris Circle</span><span class="rank-track"><span class="rank-fill" style="width:100%"></span></span><span class="rank-val">96,696</span></div>
+        <div class="rank-row"><span class="rank-name">Veritas</span><span class="rank-track"><span class="rank-fill" style="width:60.7%"></span></span><span class="rank-val">58,656</span></div>
+        <div class="rank-row"><span class="rank-name">Diyalog + Corporate Development</span><span class="rank-track"><span class="rank-fill" style="width:52.7%"></span></span><span class="rank-val">51,000</span></div>
+        <div class="rank-row"><span class="rank-name">Aurora + Lumina</span><span class="rank-track"><span class="rank-fill" style="width:51.6%"></span></span><span class="rank-val">49,920</span></div>
+        <div class="rank-row"><span class="rank-name">Bookkeeping - Accounting</span><span class="rank-track"><span class="rank-fill" style="width:49.6%"></span></span><span class="rank-val">48,000</span></div>
+        <div class="rank-row"><span class="rank-name">Pacific Youth + Future Bridge</span><span class="rank-track"><span class="rank-fill" style="width:49.6%"></span></span><span class="rank-val">48,000</span></div>
+        <div class="rank-row"><span class="rank-name">Victoria</span><span class="rank-track"><span class="rank-fill" style="width:25.8%"></span></span><span class="rank-val">24,960</span></div>
+      </div>
+      <p class="note-strip"><strong>Kadro giderleri çalıştıkları departmanlara göre dağıtılmıştır:</strong> en büyük pay Executive + Polaris Circle (CA$ 96,696), en küçük pay Victoria (CA$ 24,960).</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Standard Giderler — Maaşlar • Departman dağılımı • CA$</span><span>11 / 18</span></footer>
+  </section>
+
+  <!-- 12 - Ek bilgi: Sabit Ödemeler -->
+  <section class="slide" data-slide-name="Ek Bilgi: Sabit Ödemeler">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Ek Bilgi • Sabit Ödemeler</p>
+        <h2>Sabit Ödemeler</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 397,200</span>
+          <span class="hb-sub">aylık CA$ 33,100 • 17 kalem</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="rank-col is-single">
+        <div class="rank-row"><span class="rank-name">TR</span><span class="rank-track"><span class="rank-fill is-red" style="width:100%"></span></span><span class="rank-val">150,000</span></div>
+        <div class="rank-row"><span class="rank-name">Bina ve kira giderlerimiz - tax</span><span class="rank-track"><span class="rank-fill is-red" style="width:32%"></span></span><span class="rank-val">48,000</span></div>
+        <div class="rank-row"><span class="rank-name">Ev Destekleri (erkek)</span><span class="rank-track"><span class="rank-fill is-red" style="width:31.2%"></span></span><span class="rank-val">46,800</span></div>
+        <div class="rank-row"><span class="rank-name">Victoria Kira</span><span class="rank-track"><span class="rank-fill is-red" style="width:16%"></span></span><span class="rank-val">24,000</span></div>
+        <div class="rank-row"><span class="rank-name">Fonlar (Kız Rehberlik)</span><span class="rank-track"><span class="rank-fill is-red" style="width:14%"></span></span><span class="rank-val">21,000</span></div>
+        <div class="rank-row"><span class="rank-name">Merkezi</span><span class="rank-track"><span class="rank-fill is-red" style="width:12%"></span></span><span class="rank-val">18,000</span></div>
+        <div class="rank-row"><span class="rank-name">Ev destekleri (kız)</span><span class="rank-track"><span class="rank-fill is-red" style="width:12%"></span></span><span class="rank-val">18,000</span></div>
+        <div class="rank-row"><span class="rank-name">Burslar - Rehberlik</span><span class="rank-track"><span class="rank-fill is-red" style="width:9.6%"></span></span><span class="rank-val">14,400</span></div>
+        <div class="rank-row"><span class="rank-name">Diğer 9 kalem</span><span class="rank-track"><span class="rank-fill is-gray" style="width:38%"></span></span><span class="rank-val">57,000</span></div>
+      </div>
+      <p class="note-strip"><strong>Aylık düzenli giderler;</strong> yıllık tutar = aylık × 12. En büyük kalem TR (aylık CA$ 12,500).</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Standard Giderler — Sabit ödemeler • Aylık × 12</span><span>12 / 18</span></footer>
+  </section>
+
+  <!-- 13 - Ek bilgi: Kamplar ve Etkinlikler -->
+  <section class="slide" data-slide-name="Ek Bilgi: Kamplar ve Etkinlikler">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Ek Bilgi • Kamplar ve Etkinlikler</p>
+        <h2>Kamplar ve Etkinlikler</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 96,200</span>
+          <span class="hb-sub">7 etkinlik • tek seferlik</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="rank-col is-single">
+        <div class="rank-row"><span class="rank-name">Rehberlik Erkek Kamplar<em>Veritas</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:100%"></span></span><span class="rank-val">30,000</span></div>
+        <div class="rank-row"><span class="rank-name">Kış kampı<em>Polaris Circle</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:80%"></span></span><span class="rank-val">24,000</span></div>
+        <div class="rank-row"><span class="rank-name">Rehberlik Kız Kamplar<em>Lumina</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:50%"></span></span><span class="rank-val">15,000</span></div>
+        <div class="rank-row"><span class="rank-name">Summer job<em>Summer Job</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:37.3%"></span></span><span class="rank-val">11,200</span></div>
+        <div class="rank-row"><span class="rank-name">Bayramlar ve Kandiller (+Kiralamalar)<em>Polaris Circle</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:33.3%"></span></span><span class="rank-val">10,000</span></div>
+        <div class="rank-row"><span class="rank-name">Bahar yetişkin kampları<em>Polaris Circle</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:13.3%"></span></span><span class="rank-val">4,000</span></div>
+        <div class="rank-row"><span class="rank-name">Yaz Kampı<em>Polaris Circle</em></span><span class="rank-track"><span class="rank-fill is-gold" style="width:6.7%"></span></span><span class="rank-val">2,000</span></div>
+      </div>
+      <p class="note-strip"><strong>Yıl içinde bir kez yapılan</strong> kamp ve etkinlik harcamaları; en büyüğü Veritas'ın erkek kampları (CA$ 30,000).</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Standard Giderler — Kamp ve etkinlik satırları • Tek seferlik</span><span>13 / 18</span></footer>
+  </section>
+
+  <!-- 14 - Ek bilgi: Bina -->
+  <section class="slide" data-slide-name="Ek Bilgi: Bina">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Ek Bilgi • Bina</p>
+        <h2>Bina: Gelir, Gider ve Açık</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">−CA$ 48,000</span>
+          <span class="hb-sub">yıllık net açık • aylık −CA$ 4,000</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body">
+      <div class="flow-grid">
+        <div class="flow-card is-income">
+          <p class="flow-cap">Gelir</p>
+          <p class="flow-amount">CA$ 264,000 <small>/ yıl</small></p>
+          <div class="flow-lines">
+            <div class="flow-line"><span>Gelen kira</span><b>CA$ 180,000</b></div>
+            <div class="flow-line"><span>Gelen utilities + tax</span><b>CA$ 84,000</b></div>
+          </div>
+        </div>
+        <div class="flow-arrow" aria-hidden="true">→</div>
+        <div class="flow-card is-expense">
+          <p class="flow-cap">Gider</p>
+          <p class="flow-amount">CA$ 312,000 <small>/ yıl</small></p>
+          <div class="flow-lines">
+            <div class="flow-line"><span>Mortgage</span><b>CA$ 215,400</b></div>
+            <div class="flow-line"><span>Utilities &amp; tax</span><b>CA$ 90,600</b></div>
+            <div class="flow-line"><span>Düzensiz giderler</span><b>CA$ 6,000</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="eq-row">
+        <div class="eq-tile">
+          <span class="eq-cap">Bina geliri</span>
+          <span class="eq-val">CA$ 264,000</span>
+        </div>
+        <span class="eq-op" aria-hidden="true">+</span>
+        <div class="eq-tile">
+          <span class="eq-cap">Bütçe desteği</span>
+          <span class="eq-val">CA$ 48,000</span>
+        </div>
+        <span class="eq-op" aria-hidden="true">=</span>
+        <div class="eq-tile">
+          <span class="eq-cap">Bina gideri</span>
+          <span class="eq-val">CA$ 312,000</span>
+        </div>
+        <div class="eq-net">
+          <span class="eq-cap">Aylık net</span>
+          <span class="eq-val">−CA$ 4,000</span>
+        </div>
+      </div>
+      <p class="note-strip"><strong>Aynı iki tutar BIRIMLER'de Facility satırındadır:</strong> bütçeden CA$ 48,000 + kendi geliri CA$ 264,000 = CA$ 312,000. Utilities &amp; tax grubu tek başına aylık −CA$ 550.</p>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bina • Aylık tutarlar × 12</span><span>14 / 18</span></footer>
+  </section>
+
+  <!-- 15 - Mali Yönetim Güncellemeleri 1/2 -->
+  <section class="slide" data-slide-name="Mali Yönetim Güncellemeleri 1">
+    <header class="slide-head">
+      <p class="slide-kicker">Mali Yönetim Güncellemeleri • 1/2</p>
+      <h2>Muhasebe ve Gelir Yönetimi</h2>
+    </header>
+    <div class="slide-body">
+      <div class="updates-grid">
+        <div class="update-card">
+          <span class="upd-num is-done">01</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Gelir takibi QuickBooks'ta</h3><span class="upd-tag is-done">Düzene girdi</span></div>
+            <p>Himmetler pledge-invoice ile takip ediliyor; raporlama kolaylaştı.</p>
+          </div>
+        </div>
+        <div class="update-card">
+          <span class="upd-num is-done">02</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Tax receipt'ler</h3><span class="upd-tag is-done">Düzene girdi</span></div>
+            <p>Yeni tasarım ve içerik; süreç düzenli işliyor.</p>
+          </div>
+        </div>
+        <div class="update-card">
+          <span class="upd-num is-progress">03</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Chart of Accounts — CRA T3010</h3><span class="upd-tag is-progress">Devam ediyor</span></div>
+            <p>Giderlerin CRA T3010 raporuna uygun eşleştirmesi devam ediyor.</p>
+          </div>
+        </div>
+        <div class="update-card">
+          <span class="upd-num is-done">04</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Hesaplar Vancity'de</h3><span class="upd-tag is-done">Tamamlandı</span></div>
+            <p>Daha iyi yönetim, daha az masraf.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Mali yönetim güncellemeleri</span><span>15 / 18</span></footer>
+  </section>
+
+  <!-- 16 - Mali Yönetim Güncellemeleri 2/2 -->
+  <section class="slide" data-slide-name="Mali Yönetim Güncellemeleri 2">
+    <header class="slide-head">
+      <p class="slide-kicker">Mali Yönetim Güncellemeleri • 2/2</p>
+      <h2>Tahsilat, Grantlar ve Yaz İstihdamı</h2>
+    </header>
+    <div class="slide-body">
+      <div class="updates-grid">
+        <div class="update-card">
+          <span class="upd-num is-progress">05</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Himmet tahsilatleri</h3><span class="upd-tag is-progress">Tamamlanmalı</span></div>
+            <p>İyi gidiyor; ödemelerin tamamlanması gerekiyor.</p>
+          </div>
+        </div>
+        <div class="update-card">
+          <span class="upd-num is-teal">06</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Grant hesapları ayrı</h3><span class="upd-tag is-teal">Uygulamada</span></div>
+            <p>Gaming grant için ayrı hesap; diğer grant'lerde takip daha detaylı.</p>
+          </div>
+        </div>
+        <div class="update-card">
+          <span class="upd-num is-done">07</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>NHSP – Seniors</h3><span class="upd-tag is-done">Yüksek verimde</span></div>
+            <p>Yüksek verim; gençlere ve çocuklara da hizmet üretildi.</p>
+          </div>
+        </div>
+        <div class="update-card">
+          <span class="upd-num is-progress">08</span>
+          <div class="upd-body">
+            <div class="upd-top"><h3>Summer Jobs</h3><span class="upd-tag is-progress">Sonuç bekleniyor</span></div>
+            <p>25 kişi 2 ay mesai yaptı; yeni başvuruda sonuç bekleniyor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Mali yönetim güncellemeleri</span><span>16 / 18</span></footer>
+  </section>
+
+  <!-- 17 - Kapanış -->
+  <section class="slide slide-close" data-slide-name="Teşekkürler">
+    <div class="close-inner">
+      <div class="close-logo"><img src="centrecanada-logo.png" alt="CentreCanada logosu" /></div>
+      <p class="close-eyebrow" lang="en">CentreCanada Newcomer Services Society</p>
+      <h2 class="close-title">Teşekkürler</h2>
+      <p class="close-line">2027 bütçesi ve yönetişim hedeflerimizde birlikteyiz.</p>
+      <div class="close-chips">
+        <span>CA$ 869,760 bütçeden yapılan ödemeler</span>
+        <span>CA$ 1,493,160 birim bütçesi</span>
+        <span>CA$ 870,632 standart giderler</span>
+        <span>−CA$ 48,000 bina neti</span>
+        <span>8 mali yönetim adımı</span>
+      </div>
+      <p class="close-note">Yıllık mali tablolar Genel Kurul'da sunulur ve onaylanır (Bylaws 3.5 b-ii).</p>
+    </div>
+    <footer class="slide-foot is-light"><span>2027 Tahmini Bütçe • Aralık 2026</span><span>17 / 18</span></footer>
+  </section>
+
+  <!-- 18 - Ek: Birim Bütçeleri -->
+  <section class="slide" data-slide-name="Ek: Birim Bütçeleri">
+    <header class="slide-head is-split">
+      <div>
+        <p class="slide-kicker">Ek • Birim Bütçeleri</p>
+        <h2>Ek: Birim Bütçeleri</h2>
+      </div>
+      <div class="head-side">
+        <div class="head-badge">
+          <span class="hb-main">CA$ 1,493,160</span>
+          <span class="hb-sub">20 birim • BIRIMLER toplamı</span>
+        </div>
+      </div>
+    </header>
+    <div class="slide-body is-top">
+      <div class="tablecard">
+        <table class="appendix">
+          <thead>
+            <tr>
+              <th>Birim</th>
+              <th>Bütçeden</th>
+              <th>Ek Bütçe</th>
+              <th>Grant</th>
+              <th>Kendi Gelirleri</th>
+              <th>Toplam</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Veritas - Erkek Rehberlik</td><td class="is-m">162,500</td><td class="dash">–</td><td>60,000</td><td class="dash">–</td><td>222,500</td></tr>
+            <tr><td>Lumina - Kiz Rehberlik</td><td class="is-m">78,500</td><td class="dash">–</td><td>30,000</td><td class="dash">–</td><td>108,500</td></tr>
+            <tr><td>Executive - Yonetimsel</td><td class="is-m">88,300</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>88,300</td></tr>
+            <tr><td>Aurora - Bayan Yetiskinler</td><td class="is-m">24,500</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>24,500</td></tr>
+            <tr><td>Polaris Circle - Erkek Yetiskinler</td><td class="is-m">70,000</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>70,000</td></tr>
+            <tr><td>Victoria</td><td class="is-m">60,960</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>60,960</td></tr>
+            <tr><td>Civic Engagement - Dialog</td><td class="is-m">37,500</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>37,500</td></tr>
+            <tr><td>Corporate Development</td><td class="is-m">25,500</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>25,500</td></tr>
+            <tr><td>Pacific Youth - Erkek Gencler</td><td class="is-m">27,600</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>27,600</td></tr>
+            <tr><td>Hearts In Harmony - Bayan Gencler</td><td class="is-m">3,600</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>3,600</td></tr>
+            <tr><td>Future Bridge Academy</td><td class="is-m">24,000</td><td class="dash">–</td><td>15,000</td><td class="dash">–</td><td>39,000</td></tr>
+            <tr><td>Interfaith - MTH</td><td class="is-m">3,600</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>3,600</td></tr>
+            <tr><td>Golden Bridge - NHSP</td><td class="is-m dash">–</td><td class="dash">–</td><td>50,000</td><td class="dash">–</td><td>50,000</td></tr>
+            <tr><td>Bookkeeping - Accounting</td><td class="is-m">52,200</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>52,200</td></tr>
+            <tr><td>Horizon Weekend School</td><td class="is-m">1,800</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>1,800</td></tr>
+            <tr><td>TR</td><td class="is-m">150,000</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td>150,000</td></tr>
+            <tr><td>Summer Job</td><td class="is-m">11,200</td><td class="dash">–</td><td>204,400</td><td class="dash">–</td><td>215,600</td></tr>
+            <tr><td>Facility</td><td class="is-m">48,000</td><td class="dash">–</td><td class="dash">–</td><td>264,000</td><td>312,000</td></tr>
+            <tr class="is-zero"><td>Digital Engagement</td><td class="is-m dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td></tr>
+            <tr class="is-zero"><td>Family Guidance</td><td class="is-m dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td><td class="dash">–</td></tr>
+            <tr class="is-total"><td>TOPLAM</td><td>869,760</td><td>0</td><td>359,400</td><td>264,000</td><td>1,493,160</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: BIRIMLER — tüm satırlar • CA$</span><span>18 / 18</span></footer>
+  </section>
+
+</main>
+
+<!-- Controls -->
+<div class="deck-bar" id="deck-bar">
+  <div class="bar-group">
+    <button class="bar-btn is-nav" id="btn-prev" type="button" aria-label="Önceki slayt">&lsaquo;</button>
+    <span class="bar-count" id="bar-count">1 / 18</span>
+    <button class="bar-btn is-nav" id="btn-next" type="button" aria-label="Sonraki slayt">&rsaquo;</button>
+  </div>
+  <div class="bar-dots" id="bar-dots" aria-hidden="true"></div>
+  <div class="bar-group">
+    <button class="bar-btn" id="btn-present" type="button" title="Tam ekran (F)"><span>Sunum</span></button>
+    <button class="bar-btn" id="btn-print" type="button" title="Yazdır veya PDF olarak kaydet (P)"><span>Yazdır / PDF</span></button>
+  </div>
+  <span class="bar-hint">Ok tuşları &middot; F tam ekran &middot; P yazdır</span>
+</div>
+
+<div class="deck-toast" id="deck-toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var stageElement = document.getElementById("deck-stage");
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var progressElement = document.getElementById("deck-progress");
+  var countElement = document.getElementById("bar-count");
+  var previousButton = document.getElementById("btn-prev");
+  var nextButton = document.getElementById("btn-next");
+  var dotsContainer = document.getElementById("bar-dots");
+  var presentButton = document.getElementById("btn-present");
+  var printButton = document.getElementById("btn-print");
+  var toastElement = document.getElementById("deck-toast");
+  var toastTimer = null;
+  var currentSlideIndex = 0;
+
+  /* ---------- Slide navigation ---------- */
+  function clampSlideIndex(requestedIndex) {
+    if (requestedIndex < 0) { return 0; }
+    if (requestedIndex > slides.length - 1) { return slides.length - 1; }
+    return requestedIndex;
+  }
+
+  function showSlideAtIndex(requestedIndex) {
+    currentSlideIndex = clampSlideIndex(requestedIndex);
+    slides.forEach(function (slide, slideIndex) {
+      slide.classList.toggle("is-active", slideIndex === currentSlideIndex);
+    });
+    countElement.textContent = (currentSlideIndex + 1) + " / " + slides.length;
+    previousButton.disabled = currentSlideIndex === 0;
+    nextButton.disabled = currentSlideIndex === slides.length - 1;
+    progressElement.style.width = (((currentSlideIndex + 1) / slides.length) * 100) + "%";
+    var allDots = dotsContainer.querySelectorAll(".bar-dot");
+    allDots.forEach(function (dot, dotIndex) {
+      dot.classList.toggle("is-current", dotIndex === currentSlideIndex);
+    });
+    if (window.history && window.history.replaceState) {
+      try { window.history.replaceState(null, "", "#slide-" + (currentSlideIndex + 1)); } catch (error) { /* file URLs may refuse */ }
+    }
+  }
+
+  function buildDotNavigation() {
+    slides.forEach(function (slide, slideIndex) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "bar-dot";
+      dot.setAttribute("aria-label", "Slayt " + (slideIndex + 1));
+      dot.addEventListener("click", function () { showSlideAtIndex(slideIndex); });
+      dotsContainer.appendChild(dot);
+    });
+  }
+
+  function goToNextSlide() { showSlideAtIndex(currentSlideIndex + 1); }
+  function goToPreviousSlide() { showSlideAtIndex(currentSlideIndex - 1); }
+
+  function readInitialSlideIndex() {
+    var hashMatch = /^#slide-(\d+)$/.exec(window.location.hash);
+    if (!hashMatch) { return 0; }
+    return parseInt(hashMatch[1], 10) - 1;
+  }
+
+  function handleKeyboardNavigation(event) {
+    var target = event.target;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) { return; }
+
+    if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+      event.preventDefault();
+      goToNextSlide();
+    } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+      event.preventDefault();
+      goToPreviousSlide();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      showSlideAtIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      showSlideAtIndex(slides.length - 1);
+    } else if (event.key === "p" || event.key === "P") {
+      startPrinting();
+    } else if (event.key === "f" || event.key === "F") {
+      toggleFullscreen();
+    }
+  }
+
+  /* ---------- Fit the 1280x720 canvas to the window ---------- */
+  function updateStageScale() {
+    var horizontalPadding = window.innerWidth < 760 ? 16 : 48;
+    var verticalPadding = 104;
+    var availableWidth = window.innerWidth - horizontalPadding;
+    var availableHeight = window.innerHeight - verticalPadding;
+    var fitScale = Math.min(availableWidth / 1280, availableHeight / 720);
+    if (!isFinite(fitScale) || fitScale <= 0) { fitScale = 1; }
+    stageElement.style.transform = "translate(-50%, -50%) scale(" + fitScale + ")";
+  }
+
+  /* ---------- Full screen ---------- */
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  function updatePresentButtonLabel() {
+    presentButton.querySelector("span").textContent = document.fullscreenElement ? "Çık" : "Sunum";
+  }
+
+  /* ---------- Toast ---------- */
+  function showToast(message) {
+    toastElement.textContent = message;
+    toastElement.classList.add("is-visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastElement.classList.remove("is-visible");
+    }, 3800);
+  }
+
+  /* ---------- Yazdırma ---------- */
+  function startPrinting() {
+    showToast("Yazdırma penceresinde: PDF olarak kaydet, Yatay, Kenar boşlukları: Yok, Arka plan grafikleri açık.");
+    window.setTimeout(function () { window.print(); }, 700);
+  }
+
+  /* ---------- Wiring ---------- */
+  previousButton.addEventListener("click", goToPreviousSlide);
+  nextButton.addEventListener("click", goToNextSlide);
+  presentButton.addEventListener("click", toggleFullscreen);
+  printButton.addEventListener("click", startPrinting);
+  document.addEventListener("keydown", handleKeyboardNavigation);
+  document.addEventListener("fullscreenchange", function () {
+    updatePresentButtonLabel();
+    updateStageScale();
+  });
+  window.addEventListener("resize", updateStageScale);
+
+  /* Swipe navigation for touch screens */
+  var touchStartX = null;
+  var touchStartY = null;
+  stageElement.addEventListener("touchstart", function (event) {
+    if (event.touches.length !== 1) { return; }
+    touchStartX = event.touches[0].clientX;
+    touchStartY = event.touches[0].clientY;
+  }, { passive: true });
+  stageElement.addEventListener("touchend", function (event) {
+    if (touchStartX === null) { return; }
+    var touchEndX = event.changedTouches[0].clientX;
+    var touchEndY = event.changedTouches[0].clientY;
+    var horizontalDistance = touchEndX - touchStartX;
+    var verticalDistance = touchEndY - touchStartY;
+    if (Math.abs(horizontalDistance) > 55 && Math.abs(horizontalDistance) > Math.abs(verticalDistance)) {
+      if (horizontalDistance < 0) { goToNextSlide(); } else { goToPreviousSlide(); }
+    }
+    touchStartX = null;
+    touchStartY = null;
+  }, { passive: true });
+
+  buildDotNavigation();
+  updateStageScale();
+  showSlideAtIndex(readInitialSlideIndex());
+})();
+</script>
+</body>
+</html>

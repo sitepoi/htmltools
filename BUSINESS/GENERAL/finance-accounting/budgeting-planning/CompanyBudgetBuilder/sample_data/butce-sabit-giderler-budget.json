@@ -1,0 +1,1146 @@
+{
+  "schema": "company-budget-builder",
+  "version": 2,
+  "company": {
+    "name": "Budget - Butce sabit giderler",
+    "fiscalYear": "2026",
+    "currency": "USD",
+    "preparedBy": "Workbook baseline",
+    "notes": "Workbook baseline from \"Butce sabit giderler.xlsx\". Sheet BIRIMLER became 20 departments with funding items (Mandatory, Additional, Grant, Own revenue); sheet Standard Giderler became fixed expenses split into Maaslar, Sabit odemeler and Kamplar ve etkinlikler; sheet Bina became the building cash flow with income and expense lines. Facility appears both as a BIRIMLER row (48,000 mandatory + 264,000 own revenue) and as the Bina sheet (312,000 expenses, 264,000 income, -48,000 net) because the workbook keeps them apart; merge or edit as needed."
+  },
+  "departments": [
+    {
+      "id": "dep_birim_veritas",
+      "name": "Veritas - Erkek Rehberlik",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_veritas",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_veritas_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 162500,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_veritas_grant",
+              "name": "Grant",
+              "detail": "Grant",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 60000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "grant",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_lumina",
+      "name": "Lumina - Kiz Rehberlik",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_lumina",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_lumina_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 78500,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_lumina_grant",
+              "name": "Grant",
+              "detail": "Grant",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 30000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "grant",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_executive",
+      "name": "Executive - Yonetimsel",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_executive",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_executive_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 88300,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_aurora",
+      "name": "Aurora - Bayan Yetiskinler",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_aurora",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_aurora_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 24500,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_polaris",
+      "name": "Polaris Circle - Erkek Yetiskinler",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_polaris",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_polaris_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 70000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_victoria",
+      "name": "Victoria",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_victoria",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_victoria_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 60960,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_civic",
+      "name": "Civic Engagement - Dialog",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_civic",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_civic_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 37500,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_corpdev",
+      "name": "Corporate Development",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_corpdev",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_corpdev_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 25500,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_pacific",
+      "name": "Pacific Youth - Erkek Gencler",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_pacific",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_pacific_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 27600,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_hearts",
+      "name": "Hearts In Harmony - Bayan Gencler",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_hearts",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_hearts_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 3600,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_futurebridge",
+      "name": "Future Bridge Academy",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_futurebridge",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_futurebridge_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 24000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_futurebridge_grant",
+              "name": "Grant",
+              "detail": "Grant",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 15000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "grant",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_interfaith",
+      "name": "Interfaith - MTH",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_interfaith",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_interfaith_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 3600,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_goldenbridge",
+      "name": "Golden Bridge - NHSP",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_goldenbridge",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_goldenbridge_grant",
+              "name": "Grant",
+              "detail": "Grant",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 50000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "grant",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_bookkeeping",
+      "name": "Bookkeeping - Accounting",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_bookkeeping",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_bookkeeping_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 52200,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_horizon",
+      "name": "Horizon Weekend School",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_horizon",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_horizon_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 1800,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_tr",
+      "name": "TR",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_tr",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_tr_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 150000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_summerjob",
+      "name": "Summer Job",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_summerjob",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_summerjob_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 11200,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_summerjob_grant",
+              "name": "Grant",
+              "detail": "Grant",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 204400,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "grant",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_facility",
+      "name": "Facility",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_facility",
+          "name": "Budget sources",
+          "items": [
+            {
+              "id": "itm_facility_mandatory",
+              "name": "Mandatory budget",
+              "detail": "Butceden Zorunlu",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 48000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_facility_own",
+              "name": "Own revenue",
+              "detail": "Kendi Gelirleri",
+              "quantity": 1,
+              "unit": "year",
+              "unitCost": 264000,
+              "frequency": "annual",
+              "customTimes": 1,
+              "funding": "own",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_digital",
+      "name": "Digital Engagement",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_digital",
+          "name": "Budget sources",
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "dep_birim_family",
+      "name": "Family Guidance",
+      "manager": "",
+      "notes": "",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_birim_family",
+          "name": "Budget sources",
+          "items": []
+        }
+      ]
+    },
+    {
+      "id": "dep_standard",
+      "name": "Standard Giderler",
+      "manager": "",
+      "notes": "Imported from the workbook sheet Standard Giderler. Salaries keep the x2 monthly multiplier from column C (Mustafa: 2 x 2,444 = 4,888 per month, 58,656 per year). The workbook total cell C59 (825,632) stops at row 40 and leaves out the last two camp rows (15,000 + 30,000 = 45,000); the induced total of every row is 870,632. Sheet notes: Weekend school kendini cevirmeli; After school kendini cevirmeli; NHSP - Yaslilar.",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_std_salaries",
+          "name": "Maaslar",
+          "items": [
+            {
+              "id": "itm_std_sal_mustafa",
+              "name": "Mustafa",
+              "detail": "Veritas",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 2444,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_sal_bedriye",
+              "name": "Bedriye",
+              "detail": "Aurora + Lumina",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 2080,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_sal_ramazan",
+              "name": "Ramazan",
+              "detail": "Victoria",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 1040,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_sal_samilaga",
+              "name": "Samilaga",
+              "detail": "Executive + Polaris (30)",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 4029,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_sal_gulsen",
+              "name": "Gulsen",
+              "detail": "Bookkeeping - Accounting",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 2000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_sal_huseyin",
+              "name": "Huseyin",
+              "detail": "Pacific Youth (24) + Future Bridge (24)",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 2000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_sal_kemal",
+              "name": "Kemal",
+              "detail": "Diyalog (25.5) + Corporate Development (25.5)",
+              "quantity": 2,
+              "unit": "payment",
+              "unitCost": 2125,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        },
+        {
+          "id": "cat_std_fixed",
+          "name": "Sabit odemeler",
+          "items": [
+            {
+              "id": "itm_std_fix_tr",
+              "name": "TR",
+              "detail": "TR",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 12500,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_merkezi",
+              "name": "Merkezi",
+              "detail": "Executive",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1500,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_muhasebeci",
+              "name": "Muhasebeci",
+              "detail": "Bookkeeping - Accounting",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 350,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_victoria_kira",
+              "name": "Victoria Kira",
+              "detail": "Victoria",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 2000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_bina_tax",
+              "name": "Bina ve kira giderlerimiz - tax",
+              "detail": "Facility",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 4000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_ev_kiz",
+              "name": "Ev destekleri (kiz)",
+              "detail": "Lumina",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1500,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_ev_erkek",
+              "name": "Ev Destekleri (erkek)",
+              "detail": "Veritas",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 3900,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_kiz_rehberlik",
+              "name": "Fonlar (Kiz Rehberlik)",
+              "detail": "Lumina",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1750,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_erkek_rehberlik",
+              "name": "Fonlar (Erkek Rehberlik)",
+              "detail": "Veritas",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1050,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_executive",
+              "name": "Fonlar (executive)",
+              "detail": "Executive",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 300,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_erkek_gencler",
+              "name": "Fonlar (Erkek Gencler)",
+              "detail": "Pacific Youth",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 300,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_bayan_gencler",
+              "name": "Fonler (Bayan Gencler)",
+              "detail": "Genc Bayanlar",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 300,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_weekend_school",
+              "name": "Fonlar (Weekend School)",
+              "detail": "Horizon Weekend School",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 150,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_fon_mth",
+              "name": "Fonlar (MTH)",
+              "detail": "MTH",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 300,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_burslar_rehberlik",
+              "name": "Burslar - Rehberlik",
+              "detail": "Veritas",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1200,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_victoria_rehberlik",
+              "name": "Victoria Rehberlik ve Genel",
+              "detail": "Victoria",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_fix_diyalog_butce",
+              "name": "Diyalog Butce",
+              "detail": "Diyalog",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        },
+        {
+          "id": "cat_std_camps",
+          "name": "Kamplar ve etkinlikler",
+          "items": [
+            {
+              "id": "itm_std_camp_yaz_kampi",
+              "name": "Yaz Kampi",
+              "detail": "Polaris",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 2000,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_camp_kis_kampi",
+              "name": "Kis kampi",
+              "detail": "Polaris",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 24000,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_camp_bahar_kamplari",
+              "name": "Bahar yetiskin kamplari",
+              "detail": "Polaris",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 4000,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_camp_summer_job",
+              "name": "Summer job",
+              "detail": "Summer Job",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 11200,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_camp_bayramlar",
+              "name": "Bayramlar ve Kandiller (+Kiralamalar)",
+              "detail": "Polaris",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 10000,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_camp_rehberlik_kiz_kamplar",
+              "name": "Rehberlik Kiz Kamplar",
+              "detail": "Lumina",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 15000,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_std_camp_rehberlik_erkek_kamplar",
+              "name": "Rehberlik Erkek Kamplar",
+              "detail": "Veritas",
+              "quantity": 1,
+              "unit": "event",
+              "unitCost": 30000,
+              "frequency": "oneTime",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dep_bina",
+      "name": "Bina",
+      "manager": "",
+      "notes": "Imported from the workbook sheet Bina. Income is 15,000 rent + 7,000 utilities and tax = 22,000 per month. Expenses are 17,950 mortgage + 7,550 utilities and tax + 500 irregular = 26,000 per month. Monthly net: -4,000 (-48,000 per year); the Utilities & tax group alone is -550 per month.",
+      "target": 0,
+      "categories": [
+        {
+          "id": "cat_bina_utilities",
+          "name": "Utilities & tax",
+          "items": [
+            {
+              "id": "itm_bina_utilities_income",
+              "name": "Gelen utilities + tax",
+              "detail": "Incoming utilities and tax share",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 7000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "income"
+            },
+            {
+              "id": "itm_bina_elektrik",
+              "name": "Elektrik",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 1750,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_bina_su",
+              "name": "Su",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 500,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_bina_gas",
+              "name": "Gas",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 300,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_bina_tax",
+              "name": "Tax - aylik pay",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 4200,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_bina_cop",
+              "name": "Cop tenekeleri",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 350,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_bina_asansor",
+              "name": "Asansor bakim",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 300,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            },
+            {
+              "id": "itm_bina_internet",
+              "name": "Internet - telefon",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 150,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        },
+        {
+          "id": "cat_bina_rent",
+          "name": "Rent & mortgage",
+          "items": [
+            {
+              "id": "itm_bina_rent_income",
+              "name": "Gelen kira",
+              "detail": "Incoming rent",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 15000,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "income"
+            },
+            {
+              "id": "itm_bina_mortgage",
+              "name": "Mortgage",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 17950,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        },
+        {
+          "id": "cat_bina_irregular",
+          "name": "Irregular expenses",
+          "items": [
+            {
+              "id": "itm_bina_irregular",
+              "name": "Duzensiz giderler (landscpae, pest, hvac)",
+              "detail": "",
+              "quantity": 1,
+              "unit": "month",
+              "unitCost": 500,
+              "frequency": "monthly",
+              "customTimes": 1,
+              "funding": "mandatory",
+              "direction": "expense"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-26T20:26:23.203Z"
+}

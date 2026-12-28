@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bylaws ve Mali Yönetim Güncellemeleri — CentreCanada Newcomer Services Society</title>
+<meta name="description" content="CentreCanada Newcomer Services Society Genel Kurul bilgilendirmesi: Bylaws (voting members, yönetim kurulu, AGM, karar eşikleri) ve mali yönetim güncellemeleri (8 adım)." />
+<style>
+  :root {
+    --red: #C8102E;
+    --red-deep: #9C0C22;
+    --red-soft: #FDECEF;
+    --navy: #0F2A47;
+    --navy-deep: #071A2E;
+    --navy-mid: #1B3F66;
+    --ink: #16283C;
+    --ink-soft: #44586E;
+    --muted: #6E8195;
+    --line: #E1E8EF;
+    --soft: #F4F7FA;
+    --paper: #FFFFFF;
+    --gold: #B6842A;
+    --gold-soft: #FBF3E4;
+    --gold-deep: #7A5718;
+    --teal: #0E7C6B;
+    --teal-soft: #E8F5F2;
+    --teal-deep: #0A5A4E;
+    --green: #157F3C;
+    --green-soft: #EAF6EE;
+    --amber: #A5650B;
+    --amber-soft: #FDF3E1;
+
+    --font: "Segoe UI", "Segoe UI Variable Text", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    --font-head: "Segoe UI", "Segoe UI Variable Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: radial-gradient(120% 120% at 50% 0%, #12324f 0%, #07172a 100%);
+    color: var(--ink);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ============================================================
+     Stage: fixed 1280 x 720 (16:9), scaled to fit the window
+     ============================================================ */
+  .deck-stage {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 1280px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(1);
+    transform-origin: center center;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 34px 80px rgba(0, 0, 0, .5);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 36px 56px 46px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .slide.is-active { display: flex; animation: slide-in .28s ease both; }
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ---------- Slide furniture ---------- */
+  .slide-head { flex: none; margin-bottom: 16px; }
+  .slide-kicker {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--red);
+  }
+  .slide h2 {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -.015em;
+    color: var(--navy);
+  }
+  .slide h2 .h2-en { font-size: .52em; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+  .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+  .slide-foot {
+    position: absolute;
+    left: 56px;
+    right: 56px;
+    bottom: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: .02em;
+    color: #8FA0B2;
+  }
+  .slide-foot span:last-child { font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .slide-foot.is-light { border-top-color: rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .58); }
+
+  /* ---------- Shared chips ---------- */
+  .chip-row { flex: none; display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 9px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); font-size: 14.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+  .chip b { color: var(--navy); font-weight: 800; }
+  .chip-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex: none; }
+
+  /* ---------- Cover (dark, full bleed) ---------- */
+  .slide-cover {
+    background: radial-gradient(115% 130% at 82% 0%, #1D436C 0%, #0E2942 46%, #071626 100%);
+    color: #ffffff;
+  }
+  .cover-grid { flex: 1; display: grid; grid-template-columns: 1.12fr .88fr; gap: 48px; align-items: center; }
+  .cover-logo img { height: 64px; width: auto; display: block; margin-bottom: 22px; }
+  .cover-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #F0A3AE; }
+  .cover-copy h1 { margin: 0 0 14px; font-family: var(--font-head); font-size: 66px; font-weight: 800; line-height: 1.03; letter-spacing: -.02em; color: #ffffff; }
+  .cover-lead { margin: 0 0 26px; font-size: 21px; line-height: 1.4; color: rgba(255, 255, 255, .82); }
+  .cover-meta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .cover-meta span { padding: 9px 17px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06); font-size: 13.5px; font-weight: 700; color: rgba(255, 255, 255, .88); }
+  .cover-index { display: flex; flex-direction: column; gap: 16px; }
+  .cover-item { display: flex; align-items: center; gap: 22px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 24px; background: rgba(255, 255, 255, .07); padding: 24px 28px; }
+  .cover-item .ci-num { flex: none; font-size: 66px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: #F4B8C1; font-variant-numeric: tabular-nums; }
+  .cover-item h3 { margin: 0 0 4px; font-size: 25px; font-weight: 800; color: #ffffff; line-height: 1.1; }
+  .cover-item p { margin: 0; font-size: 14.5px; color: rgba(255, 255, 255, .72); line-height: 1.35; }
+
+  /* ---------- Closing (dark) ---------- */
+  .slide-close {
+    background: radial-gradient(115% 130% at 82% 0%, #1D436C 0%, #0E2942 46%, #071626 100%);
+    color: #ffffff;
+  }
+  .close-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; }
+  .close-logo img { height: 60px; width: auto; display: block; }
+  .close-eyebrow { margin: 4px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: #F0A3AE; }
+  .slide h2.close-title { margin: 4px 0 0; font-size: 76px; color: #ffffff; }
+  .close-line { margin: 0; font-size: 21px; color: rgba(255, 255, 255, .82); }
+  .close-chips { margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .close-chips span { padding: 10px 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .07); font-size: 14.5px; font-weight: 700; color: rgba(255, 255, 255, .9); }
+  .close-note { margin: 14px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, .55); }
+
+  /* ---------- Divider (dark red, section 2) ---------- */
+  .slide-divider {
+    background: radial-gradient(115% 130% at 18% 0%, #8A1425 0%, #4A0D18 48%, #190508 100%);
+    color: #ffffff;
+  }
+  .divider-grid { flex: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 54px; }
+  .divider-num { font-size: 250px; font-weight: 800; line-height: .88; letter-spacing: -.04em; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .divider-body h2 { margin: 0 0 12px; font-size: 60px; color: #ffffff; line-height: 1.05; }
+  .divider-body p { margin: 0 0 24px; font-size: 21px; line-height: 1.4; color: rgba(255, 255, 255, .84); }
+  .divider-dots { display: flex; gap: 10px; }
+  .divider-dots span { width: 58px; height: 58px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .38); display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Stat cards (shared) ---------- */
+  .stat-card { border: 1px solid var(--line); border-radius: 22px; background: var(--soft); padding: 14px 24px; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 0; }
+  .stat-card.is-white { background: #ffffff; }
+  .stat-label { font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--red); white-space: nowrap; }
+  .stat-big { font-size: 58px; font-weight: 800; letter-spacing: -.02em; line-height: 1.02; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .stat-sub { font-size: 15px; line-height: 1.35; color: var(--ink-soft); }
+
+  /* ---------- Slide 2: agenda halves ---------- */
+  .agenda-split { flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; gap: 16px; }
+  .agenda-panel { border: 1px solid var(--line); border-radius: 26px; background: var(--soft); padding: 24px 36px; display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 28px; min-height: 0; }
+  .agenda-num { font-size: 104px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--red); font-variant-numeric: tabular-nums; }
+  .agenda-panel h3 { margin: 0 0 6px; font-size: 44px; font-weight: 800; letter-spacing: -.01em; color: var(--navy); line-height: 1.08; }
+  .agenda-panel p { margin: 0; font-size: 20px; line-height: 1.35; color: var(--ink-soft); }
+  .agenda-ref { padding: 10px 20px; border-radius: 999px; border: 1px solid var(--line); background: #ffffff; font-size: 16px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+  .agenda-panel.is-second { background: linear-gradient(120deg, #10314f 0%, #1B4468 100%); border-color: #1B4468; }
+  .agenda-panel.is-second h3 { color: #ffffff; }
+  .agenda-panel.is-second p { color: rgba(255, 255, 255, .8); }
+  .agenda-panel.is-second .agenda-num { color: #F4B8C1; }
+  .agenda-panel.is-second .agenda-ref { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .3); color: #ffffff; }
+
+  /* ---------- Slide 3: voting members ---------- */
+  .bylaw-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.25fr .75fr; gap: 18px; }
+  .member-tiles { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; min-height: 0; }
+  .tile { border: 1px solid var(--line); border-radius: 24px; background: #ffffff; padding: 20px 22px; display: flex; align-items: center; gap: 18px; min-height: 0; }
+  .tile-icon { flex: none; width: 78px; height: 78px; border-radius: 21px; background: var(--red-soft); color: var(--red); display: grid; place-items: center; }
+  .tile-icon svg { width: 42px; height: 42px; }
+  .tile h3 { margin: 0 0 5px; font-size: 27px; font-weight: 800; line-height: 1.1; color: var(--navy); }
+  .tile p { margin: 0; font-size: 16.5px; line-height: 1.35; color: var(--ink-soft); }
+  .stat-stack { display: grid; grid-template-rows: repeat(3, 1fr); gap: 16px; min-height: 0; }
+  .stat-stack .stat-big { font-size: 54px; }
+
+  /* ---------- Slide 4: board ---------- */
+  .board-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+  .seat-band { flex: none; border: 1px solid var(--line); border-radius: 24px; background: var(--soft); padding: 15px 26px 17px; display: flex; flex-direction: column; gap: 10px; }
+  .sp-cap { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+  .seats { display: flex; gap: 10px; }
+  .seat { flex: none; width: 66px; height: 66px; border-radius: 50%; background: #ffffff; border: 2px solid var(--navy); color: var(--navy); display: grid; place-items: center; }
+  .seat svg { width: 30px; height: 30px; }
+  .board-stats { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .board-stats .stat-card { padding: 20px 24px; border-radius: 24px; }
+  .board-stats .stat-big { font-size: 92px; }
+  .board-stats .stat-label { font-size: 12.5px; }
+  .board-stats .stat-sub { font-size: 16px; }
+
+  /* ---------- Slide 5: AGM ---------- */
+  .agm-layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+  .agm-tiles { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 14px; }
+  .agm-tile { border: 1px solid var(--line); border-radius: 22px; background: #ffffff; padding: 16px 22px; display: flex; align-items: center; gap: 18px; min-height: 0; }
+  .agm-num { flex: none; width: 80px; height: 80px; border-radius: 21px; background: var(--red-soft); color: var(--red); display: grid; place-items: center; font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .agm-text { font-size: 25px; font-weight: 800; line-height: 1.15; color: var(--navy); }
+  .agm-stats { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .agm-stats .stat-card { padding: 12px 22px; border-radius: 20px; }
+  .agm-stats .stat-big { font-size: 46px; }
+  .agm-stats .stat-sub { font-size: 14px; }
+
+  /* ---------- Slide 6: thresholds (full colour cards) ---------- */
+  .gauge-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .gauge-card { border-radius: 26px; color: #ffffff; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; min-height: 0; }
+  .gauge-card.is-navy { background: linear-gradient(160deg, #1A466F 0%, #0F2A47 100%); }
+  .gauge-card.is-teal { background: linear-gradient(160deg, #14917C 0%, #0A5A4E 100%); }
+  .gauge-card.is-red { background: linear-gradient(160deg, #DB1E40 0%, #9C0C22 100%); }
+  .gauge-card.is-gold { background: linear-gradient(160deg, #CD9A37 0%, #7A5718 100%); }
+  .gauge-value { font-size: 118px; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .gauge-label { font-size: 23px; font-weight: 800; line-height: 1.15; color: #ffffff; }
+  .gauge-sub { font-size: 15.5px; line-height: 1.4; color: rgba(255, 255, 255, .88); }
+
+  /* ---------- Slides 8-11: updates (2 giant cards per slide) ---------- */
+  .updates { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .upd-card { border: 1px solid var(--line); border-radius: 26px; overflow: hidden; background: #ffffff; display: flex; flex-direction: column; min-height: 0; }
+  .upd-hero { flex: none; height: 42%; display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 30px; color: #ffffff; }
+  .upd-hero.is-done { background: linear-gradient(140deg, #1E9E4F 0%, #0F6B33 100%); }
+  .upd-hero.is-progress { background: linear-gradient(140deg, #D08311 0%, #8F5607 100%); }
+  .upd-hero.is-teal { background: linear-gradient(140deg, #119381 0%, #0A5A4E 100%); }
+  .upd-num-big { font-size: 94px; font-weight: 800; letter-spacing: -.02em; line-height: 1; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .upd-hero svg { flex: none; width: 108px; height: 108px; }
+  .upd-copy { flex: 1; min-height: 0; padding: 20px 30px 22px; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .upd-tag { align-self: flex-start; padding: 8px 18px; border-radius: 999px; font-size: 14px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+  .upd-tag.is-done { background: var(--green-soft); color: var(--green); }
+  .upd-tag.is-progress { background: var(--amber-soft); color: var(--amber); }
+  .upd-tag.is-teal { background: var(--teal-soft); color: var(--teal-deep); }
+  .upd-copy h3 { margin: 0; font-size: 37px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; color: var(--navy); }
+  .upd-copy p { margin: 0; font-size: 20px; line-height: 1.4; color: var(--ink-soft); }
+
+  /* ============================================================
+     Control bar (fixed, outside the stage)
+     ============================================================ */
+  .deck-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    background: linear-gradient(90deg, #F0A3AE, var(--red));
+    z-index: 30;
+    transition: width .25s ease;
+  }
+  .deck-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .32);
+    z-index: 20;
+    max-width: calc(100vw - 24px);
+  }
+  .bar-group { display: flex; align-items: center; gap: 6px; }
+  .bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 31px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #ffffff;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .bar-btn:hover { background: var(--soft); border-color: #C9D5E1; }
+  .bar-btn:disabled { opacity: .35; cursor: default; }
+  .bar-btn.is-nav { width: 31px; padding: 0; justify-content: center; font-size: 17px; line-height: 1; }
+  .bar-count { min-width: 54px; text-align: center; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .bar-dots { display: flex; align-items: center; gap: 5px; }
+  .bar-dot { width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%; background: #CDD8E4; cursor: pointer; }
+  .bar-dot:hover { background: #A6B8CA; }
+  .bar-dot.is-current { width: 20px; border-radius: 999px; background: var(--red); }
+  .bar-hint { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+  .deck-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translate(-50%, 12px);
+    max-width: min(600px, calc(100vw - 40px));
+    padding: 11px 17px;
+    border-radius: 12px;
+    background: rgba(7, 26, 46, .96);
+    color: #ffffff;
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: center;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 40;
+  }
+  .deck-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .bar-hint { display: none; }
+    .bar-dots { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide.is-active { animation: none; }
+    .deck-progress { transition: none; }
+    .deck-toast { transition: none; }
+  }
+
+  /* ============================================================
+     Print / PDF: exact 16:9 pages
+     ============================================================ */
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: #ffffff; }
+    .deck-stage {
+      position: static;
+      transform: none !important;
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .slide {
+      display: flex !important;
+      position: relative;
+      inset: auto;
+      width: 1280px;
+      height: 720px;
+      page-break-after: always;
+      break-after: page;
+      animation: none !important;
+    }
+    .slide:last-of-type { page-break-after: auto; break-after: auto; }
+    .deck-bar, .deck-progress, .deck-toast { display: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck-progress" id="deck-progress"></div>
+
+<main class="deck-stage" id="deck-stage">
+
+  <!-- 01 - Kapak -->
+  <section class="slide slide-cover is-active" data-slide-name="Kapak">
+    <div class="cover-grid">
+      <div class="cover-copy">
+        <div class="cover-logo"><img src="centrecanada-logo.png" alt="CentreCanada logosu" /></div>
+        <p class="cover-eyebrow" lang="en">CentreCanada Newcomer Services Society</p>
+        <h1>Bylaws ve Mali Yönetim</h1>
+        <p class="cover-lead">Üyeler, Yönetim Kurulu, Genel Kurul ve mali düzenlemeler</p>
+        <div class="cover-meta">
+          <span>Aralık 2026</span>
+          <span>Genel Kurul bilgilendirmesi</span>
+        </div>
+      </div>
+      <div class="cover-index">
+        <div class="cover-item">
+          <span class="ci-num">01</span>
+          <div>
+            <h3>Bylaws</h3>
+            <p>Voting Members • Yönetim Kurulu • AGM • Karar eşikleri</p>
+          </div>
+        </div>
+        <div class="cover-item">
+          <span class="ci-num">02</span>
+          <div>
+            <h3>Mali Yönetim Güncellemeleri</h3>
+            <p>Muhasebe, tahsilat ve grant yönetiminde 8 adım</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot is-light"><span>Aralık 2026 • CentreCanada Newcomer Services Society</span><span>01 / 12</span></footer>
+  </section>
+
+  <!-- 02 - Gündem -->
+  <section class="slide" data-slide-name="Gündem">
+    <header class="slide-head">
+      <p class="slide-kicker">Sunum akışı</p>
+      <h2>Gündem</h2>
+    </header>
+    <div class="slide-body">
+      <div class="agenda-split">
+        <div class="agenda-panel">
+          <span class="agenda-num">01</span>
+          <div>
+            <h3>Bylaws</h3>
+            <p>Voting Members • Yönetim Kurulu • Genel Kurul (AGM) • Karar eşikleri</p>
+          </div>
+          <span class="agenda-ref">Slayt 3–6</span>
+        </div>
+        <div class="agenda-panel is-second">
+          <span class="agenda-num">02</span>
+          <div>
+            <h3>Mali Yönetim Güncellemeleri</h3>
+            <p>Muhasebe, tahsilat, grantlar ve yaz istihdamı • 8 adım</p>
+          </div>
+          <span class="agenda-ref">Slayt 7–11</span>
+        </div>
+      </div>
+      <div class="chip-row"><span class="chip"><span class="chip-dot"></span><b>Kaynak:</b> CentreCanada Bylaws (Haziran 2025) ve mali yönetim güncellemeleri</span></div>
+    </div>
+    <footer class="slide-foot"><span>Sunum akışı</span><span>02 / 12</span></footer>
+  </section>
+
+  <!-- 03 - Bylaws: Voting Members -->
+  <section class="slide" data-slide-name="Bylaws: Voting Members">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Bölüm 2 · Üyeler</p>
+      <h2>Oy Hakkı Olan Üyeler <span class="h2-en">(Voting Members)</span></h2>
+    </header>
+    <div class="slide-body">
+      <div class="bylaw-grid">
+        <div class="member-tiles">
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 13.6c2.2.2 3.4 1.6 3.9 4"/></svg></span>
+            <div>
+              <h3>Yönetim Ekibi</h3>
+              <p>Departman ve şube direktörleri, müdürler, süpervizörler</p>
+            </div>
+          </div>
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 2.8v5.4c0 4.3-2.8 7.4-7 8.8-4.2-1.4-7-4.5-7-8.8V5.8z"/><path d="M9 11.6l2.2 2.2 3.8-4"/></svg></span>
+            <div>
+              <h3>Yönetim Kurulu</h3>
+              <p>Board direktörleri</p>
+            </div>
+          </div>
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><path d="M7 20v-7"/><path d="M12 20V5"/><path d="M17 20v-10"/></svg></span>
+            <div>
+              <h3>Finans Komitesi</h3>
+              <p>Komite üyeleri</p>
+            </div>
+          </div>
+          <div class="tile">
+            <span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4.5" width="12" height="15.5" rx="2"/><path d="M9.5 4.5V3h5v1.5"/><path d="M9 10h6"/><path d="M9 13.5h6"/><path d="M9 17h4"/></svg></span>
+            <div>
+              <h3>İnsan Kaynakları Komitesi</h3>
+              <p>Komite üyeleri</p>
+            </div>
+          </div>
+        </div>
+        <div class="stat-stack">
+          <div class="stat-card">
+            <span class="stat-label">Çalışan üye sınırı</span>
+            <span class="stat-big">%25</span>
+            <span class="stat-sub">Toplam Voting Members'ın en fazla %25'i</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Oy hakkı olmayan üye</span>
+            <span class="stat-big">50 saat</span>
+            <span class="stat-sub">Yıllık CA$ 1 ücret • en az 50 saat gönüllü hizmet</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Düzeltme süresi</span>
+            <span class="stat-big">3 ay</span>
+            <span class="stat-sub">Sözlü uyarı, yazılı uyarı, ardından düzeltme</span>
+          </div>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip"><span class="chip-dot"></span>Çalışan üye: ücret ve istihdam oylarında çekimser</span>
+        <span class="chip"><span class="chip-dot"></span>Çıkar çatışması beyanı zorunlu</span>
+        <span class="chip"><span class="chip-dot"></span>Voting Members aidat ödemez</span>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 2 · Haziran 2025</span><span>03 / 12</span></footer>
+  </section>
+
+  <!-- 04 - Bylaws: Board of Directors -->
+  <section class="slide" data-slide-name="Bylaws: Yönetim Kurulu">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Bölüm 4 · Direktörler</p>
+      <h2>Yönetim Kurulu <span class="h2-en">(Board of Directors)</span></h2>
+    </header>
+    <div class="slide-body">
+      <div class="board-wrap">
+        <div class="seat-band">
+          <p class="sp-cap">Kurul 11 direktörden oluşur (4.1)</p>
+          <div class="seats" aria-hidden="true">
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+            <span class="seat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.4" r="3.4"/><path d="M5.6 19.4c.8-3.3 3.3-5 6.4-5s5.6 1.7 6.4 5"/></svg></span>
+          </div>
+        </div>
+        <div class="board-stats">
+          <div class="stat-card is-white">
+            <span class="stat-label">Direktör</span>
+            <span class="stat-big">11</span>
+            <span class="stat-sub">Kurul 11 üyeden oluşur</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">Görev süresi</span>
+            <span class="stat-big">3 yıl</span>
+            <span class="stat-sub">+1 yıl uzatma, en fazla 1 kez</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">Yeter sayı</span>
+            <span class="stat-big">%51</span>
+            <span class="stat-sub">Vekâletle katılım ve oy yok</span>
+          </div>
+          <div class="stat-card is-white">
+            <span class="stat-label">Alt sınır</span>
+            <span class="stat-big">7</span>
+            <span class="stat-sub">Altına düşerse 1 ay içinde AGM</span>
+          </div>
+        </div>
+        <div class="chip-row">
+          <span class="chip"><span class="chip-dot"></span>Adaylık: en fazla <b>2 aday / üye</b> • AGM'den <b>7 gün önce</b></span>
+          <span class="chip"><span class="chip-dot"></span>Aday gösterme ve oy: <b>yalnızca Voting Members</b></span>
+          <span class="chip"><span class="chip-dot"></span>Tam dönem sonrası <b>1 dönem ara</b></span>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 4 · Haziran 2025</span><span>04 / 12</span></footer>
+  </section>
+
+  <!-- 05 - Bylaws: AGM -->
+  <section class="slide" data-slide-name="Bylaws: Genel Kurul (AGM)">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Bölüm 3 · Genel Toplantılar</p>
+      <h2>Genel Kurul <span class="h2-en">(AGM)</span></h2>
+    </header>
+    <div class="slide-body">
+      <div class="agm-layout">
+        <div class="agm-tiles">
+          <div class="agm-tile"><span class="agm-num">1</span><span class="agm-text">Önceki AGM tutanaklarının onayı</span></div>
+          <div class="agm-tile"><span class="agm-num">2</span><span class="agm-text">Mali tabloların sunumu ve onayı</span></div>
+          <div class="agm-tile"><span class="agm-num">3</span><span class="agm-text">Direktörlerin seçimi veya atanması</span></div>
+          <div class="agm-tile"><span class="agm-num">4</span><span class="agm-text">Denetçi (auditor) ataması</span></div>
+          <div class="agm-tile"><span class="agm-num">5</span><span class="agm-text">Yönetim Kurulu yıllık raporu</span></div>
+          <div class="agm-tile"><span class="agm-num">6</span><span class="agm-text">Diğer konular (Act, Kurul, üyeler)</span></div>
+        </div>
+        <div class="agm-stats">
+          <div class="stat-card">
+            <span class="stat-label">Son tarih</span>
+            <span class="stat-big">6 ay</span>
+            <span class="stat-sub">Mali yıl bitiminden sonra en geç</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Duyuru</span>
+            <span class="stat-big">7 gün</span>
+            <span class="stat-sub">Gündem ve katılım bilgisiyle</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Karar yeter sayısı</span>
+            <span class="stat-big">%51</span>
+            <span class="stat-sub">Tüm Voting Members'ın</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Toplantı yeter sayısı</span>
+            <span class="stat-big">3 / %10</span>
+            <span class="stat-sub">Hangisi büyükse</span>
+          </div>
+        </div>
+        <div class="chip-row">
+          <span class="chip"><span class="chip-dot"></span>Vekâletle katılım ve oy yok</span>
+          <span class="chip"><span class="chip-dot"></span>Yeter sayı yoksa: <b>60 dk → 14 gün</b> içinde yeni toplantı</span>
+          <span class="chip"><span class="chip-dot"></span>Yüz yüze veya sanal (Zoom / Teams)</span>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 3 · Haziran 2025</span><span>05 / 12</span></footer>
+  </section>
+
+  <!-- 06 - Bylaws: Karar eşikleri -->
+  <section class="slide" data-slide-name="Bylaws: Karar Eşikleri">
+    <header class="slide-head">
+      <p class="slide-kicker">Bylaws • Karar Eşikleri</p>
+      <h2>Kararlar ve Eşikler</h2>
+    </header>
+    <div class="slide-body">
+      <div class="gauge-grid">
+        <div class="gauge-card is-navy">
+          <span class="gauge-value">%51</span>
+          <span class="gauge-label">Genel kurul kararı</span>
+          <span class="gauge-sub">Tüm Voting Members'ın %51'i (3.1)</span>
+        </div>
+        <div class="gauge-card is-teal">
+          <span class="gauge-value">%51</span>
+          <span class="gauge-label">Board yeter sayısı</span>
+          <span class="gauge-sub">Mevcut direktörlerin %51'i (4.6)</span>
+        </div>
+        <div class="gauge-card is-red">
+          <span class="gauge-value">2/3</span>
+          <span class="gauge-label">Görevden alma</span>
+          <span class="gauge-sub">Board kararı • 14 gün yazılı savunma (4.3)</span>
+        </div>
+        <div class="gauge-card is-gold">
+          <span class="gauge-value">%75</span>
+          <span class="gauge-label">İcra Direktörü seçimi</span>
+          <span class="gauge-sub">Kullanılan oyların en az %75'i (4.8)</span>
+        </div>
+      </div>
+      <div class="chip-row">
+        <span class="chip"><span class="chip-dot"></span>Kurul kendini feshedemez; fesih yalnızca Voting Members çoğunluğuyla</span>
+        <span class="chip"><span class="chip-dot"></span>Mali tablolar AGM'de onaylanır (3.5 b-ii)</span>
+        <span class="chip"><span class="chip-dot"></span>Mali rapor ve tutanaklara 14 gün yazılı bildirimle erişim (5.2, 9.1)</span>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Kaynak: Bylaws — Kısım 3, 4, 5, 9 · Haziran 2025</span><span>06 / 12</span></footer>
+  </section>
+
+  <!-- 07 - Divider: Mali Yönetim Güncellemeleri -->
+  <section class="slide slide-divider" data-slide-name="Mali Yönetim Güncellemeleri">
+    <div class="divider-grid">
+      <div class="divider-num">08</div>
+      <div class="divider-body">
+        <h2>Mali Yönetim Güncellemeleri</h2>
+        <p>Muhasebe, tahsilat ve grant yönetiminde atılan adımlar</p>
+        <div class="divider-dots" aria-hidden="true">
+          <span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot is-light"><span>Mali yönetim güncellemeleri</span><span>07 / 12</span></footer>
+  </section>
+
+  <!-- 08 - Güncellemeler 01-02 -->
+  <section class="slide" data-slide-name="Mali Yönetim Güncellemeleri 1">
+    <header class="slide-head">
+      <p class="slide-kicker">Mali Yönetim Güncellemeleri • 1/4</p>
+      <h2>Gelir ve Belge Düzeni</h2>
+    </header>
+    <div class="slide-body">
+      <div class="updates">
+        <div class="upd-card">
+          <div class="upd-hero is-done">
+            <span class="upd-num-big">01</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9.5 8.5h5"/><path d="M9.5 12h5"/><path d="M9.5 15.5h3"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-done">Düzene girdi</span>
+            <h3>Gelir takibi QuickBooks'ta</h3>
+            <p>Himmetler pledge-invoice ile takip ediliyor.</p>
+          </div>
+        </div>
+        <div class="upd-card">
+          <div class="upd-hero is-done">
+            <span class="upd-num-big">02</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z"/><path d="M9.4 10.8l1.9 1.9 3.4-3.8"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-done">Düzene girdi</span>
+            <h3>Tax receipt'ler</h3>
+            <p>Yeni tasarım ve içerik; süreç düzenli işliyor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Mali yönetim güncellemeleri • 1/4</span><span>08 / 12</span></footer>
+  </section>
+
+  <!-- 09 - Güncellemeler 03-04 -->
+  <section class="slide" data-slide-name="Mali Yönetim Güncellemeleri 2">
+    <header class="slide-head">
+      <p class="slide-kicker">Mali Yönetim Güncellemeleri • 2/4</p>
+      <h2>Muhasebe ve Banka</h2>
+    </header>
+    <div class="slide-body">
+      <div class="updates">
+        <div class="upd-card">
+          <div class="upd-hero is-progress">
+            <span class="upd-num-big">03</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="4.6" rx="1.2"/><rect x="13.5" y="4" width="7" height="4.6" rx="1.2"/><rect x="8.5" y="15.4" width="7" height="4.6" rx="1.2"/><path d="M7 8.6v3.4h10V8.6"/><path d="M12 12v3.4"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-progress">Devam ediyor</span>
+            <h3>Chart of Accounts — CRA T3010</h3>
+            <p>Gider eşleştirmesi sürüyor.</p>
+          </div>
+        </div>
+        <div class="upd-card">
+          <div class="upd-hero is-done">
+            <span class="upd-num-big">04</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5L12 4l8.5 5.5"/><path d="M5 9.5v8"/><path d="M9.7 9.5v8"/><path d="M14.3 9.5v8"/><path d="M19 9.5v8"/><path d="M3 20.5h18"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-done">Tamamlandı</span>
+            <h3>Hesaplar Vancity'de</h3>
+            <p>Daha iyi yönetim, daha az masraf.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Mali yönetim güncellemeleri • 2/4</span><span>09 / 12</span></footer>
+  </section>
+
+  <!-- 10 - Güncellemeler 05-06 -->
+  <section class="slide" data-slide-name="Mali Yönetim Güncellemeleri 3">
+    <header class="slide-head">
+      <p class="slide-kicker">Mali Yönetim Güncellemeleri • 3/4</p>
+      <h2>Tahsilat ve Grantlar</h2>
+    </header>
+    <div class="slide-body">
+      <div class="updates">
+        <div class="upd-card">
+          <div class="upd-hero is-progress">
+            <span class="upd-num-big">05</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.4v9"/><path d="M8.7 13.3L12 16.6l3.3-3.3"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-progress">Tamamlanmalı</span>
+            <h3>Himmet tahsilatleri</h3>
+            <p>İyi gidiyor; ödemelerin tamamlanması gerekiyor.</p>
+          </div>
+        </div>
+        <div class="upd-card">
+          <div class="upd-hero is-teal">
+            <span class="upd-num-big">06</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="7" height="14" rx="1.8"/><rect x="13.5" y="5" width="7" height="14" rx="1.8"/><path d="M10.5 12h3"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-teal">Uygulamada</span>
+            <h3>Grant hesapları ayrı</h3>
+            <p>Gaming grant için ayrı hesap; diğerlerinde takip detaylı.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Mali yönetim güncellemeleri • 3/4</span><span>10 / 12</span></footer>
+  </section>
+
+  <!-- 11 - Güncellemeler 07-08 -->
+  <section class="slide" data-slide-name="Mali Yönetim Güncellemeleri 4">
+    <header class="slide-head">
+      <p class="slide-kicker">Mali Yönetim Güncellemeleri • 4/4</p>
+      <h2>Programlar ve Yaz İstihdamı</h2>
+    </header>
+    <div class="slide-body">
+      <div class="updates">
+        <div class="upd-card">
+          <div class="upd-hero is-done">
+            <span class="upd-num-big">07</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.3s-7.3-4.4-7.3-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7.3 2.7c0 5.2-7.3 9.6-7.3 9.6z"/><path d="M12 11.2v4"/><path d="M10 13.2h4"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-done">Yüksek verimde</span>
+            <h3>NHSP – Seniors</h3>
+            <p>Yüksek verim; gençlere ve çocuklara da hizmet.</p>
+          </div>
+        </div>
+        <div class="upd-card">
+          <div class="upd-hero is-progress">
+            <span class="upd-num-big">08</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="11.5" rx="2.2"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5"/><path d="M3.5 12.5h17"/></svg>
+          </div>
+          <div class="upd-copy">
+            <span class="upd-tag is-progress">Sonuç bekleniyor</span>
+            <h3>Summer Jobs</h3>
+            <p>25 kişi 2 ay mesai yaptı; başvurunun sonucu bekleniyor.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot"><span>Mali yönetim güncellemeleri • 4/4</span><span>11 / 12</span></footer>
+  </section>
+
+  <!-- 12 - Kapanış -->
+  <section class="slide slide-close" data-slide-name="Teşekkürler">
+    <div class="close-inner">
+      <div class="close-logo"><img src="centrecanada-logo.png" alt="CentreCanada logosu" /></div>
+      <p class="close-eyebrow" lang="en">CentreCanada Newcomer Services Society</p>
+      <h2 class="close-title">Teşekkürler</h2>
+      <p class="close-line">Sorular ve görüşler için hazırız.</p>
+      <div class="close-chips">
+        <span>4 Bylaws başlığı</span>
+        <span>8 mali yönetim adımı</span>
+      </div>
+      <p class="close-note">Yıllık mali tablolar Genel Kurul'da sunulur ve onaylanır (Bylaws 3.5 b-ii).</p>
+    </div>
+    <footer class="slide-foot is-light"><span>Aralık 2026</span><span>12 / 12</span></footer>
+  </section>
+
+</main>
+
+<!-- Controls -->
+<div class="deck-bar" id="deck-bar">
+  <div class="bar-group">
+    <button class="bar-btn is-nav" id="btn-prev" type="button" aria-label="Önceki slayt">&lsaquo;</button>
+    <span class="bar-count" id="bar-count">1 / 12</span>
+    <button class="bar-btn is-nav" id="btn-next" type="button" aria-label="Sonraki slayt">&rsaquo;</button>
+  </div>
+  <div class="bar-dots" id="bar-dots" aria-hidden="true"></div>
+  <div class="bar-group">
+    <button class="bar-btn" id="btn-present" type="button" title="Tam ekran (F)"><span>Sunum</span></button>
+    <button class="bar-btn" id="btn-print" type="button" title="Yazdır veya PDF olarak kaydet (P)"><span>Yazdır / PDF</span></button>
+  </div>
+  <span class="bar-hint">Ok tuşları &middot; F tam ekran &middot; P yazdır</span>
+</div>
+
+<div class="deck-toast" id="deck-toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var stageElement = document.getElementById("deck-stage");
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var progressElement = document.getElementById("deck-progress");
+  var countElement = document.getElementById("bar-count");
+  var previousButton = document.getElementById("btn-prev");
+  var nextButton = document.getElementById("btn-next");
+  var dotsContainer = document.getElementById("bar-dots");
+  var presentButton = document.getElementById("btn-present");
+  var printButton = document.getElementById("btn-print");
+  var toastElement = document.getElementById("deck-toast");
+  var toastTimer = null;
+  var currentSlideIndex = 0;
+
+  /* ---------- Slide navigation ---------- */
+  function clampSlideIndex(requestedIndex) {
+    if (requestedIndex < 0) { return 0; }
+    if (requestedIndex > slides.length - 1) { return slides.length - 1; }
+    return requestedIndex;
+  }
+
+  function showSlideAtIndex(requestedIndex) {
+    currentSlideIndex = clampSlideIndex(requestedIndex);
+    slides.forEach(function (slide, slideIndex) {
+      slide.classList.toggle("is-active", slideIndex === currentSlideIndex);
+    });
+    countElement.textContent = (currentSlideIndex + 1) + " / " + slides.length;
+    previousButton.disabled = currentSlideIndex === 0;
+    nextButton.disabled = currentSlideIndex === slides.length - 1;
+    progressElement.style.width = (((currentSlideIndex + 1) / slides.length) * 100) + "%";
+    var allDots = dotsContainer.querySelectorAll(".bar-dot");
+    allDots.forEach(function (dot, dotIndex) {
+      dot.classList.toggle("is-current", dotIndex === currentSlideIndex);
+    });
+    if (window.history && window.history.replaceState) {
+      try { window.history.replaceState(null, "", "#slide-" + (currentSlideIndex + 1)); } catch (error) { /* file URLs may refuse */ }
+    }
+  }
+
+  function buildDotNavigation() {
+    slides.forEach(function (slide, slideIndex) {
+      var dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "bar-dot";
+      dot.setAttribute("aria-label", "Slayt " + (slideIndex + 1));
+      dot.addEventListener("click", function () { showSlideAtIndex(slideIndex); });
+      dotsContainer.appendChild(dot);
+    });
+  }
+
+  function goToNextSlide() { showSlideAtIndex(currentSlideIndex + 1); }
+  function goToPreviousSlide() { showSlideAtIndex(currentSlideIndex - 1); }
+
+  function readInitialSlideIndex() {
+    var hashMatch = /^#slide-(\d+)$/.exec(window.location.hash);
+    if (!hashMatch) { return 0; }
+    return parseInt(hashMatch[1], 10) - 1;
+  }
+
+  function handleKeyboardNavigation(event) {
+    var target = event.target;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) { return; }
+
+    if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+      event.preventDefault();
+      goToNextSlide();
+    } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+      event.preventDefault();
+      goToPreviousSlide();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      showSlideAtIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      showSlideAtIndex(slides.length - 1);
+    } else if (event.key === "p" || event.key === "P") {
+      startPrinting();
+    } else if (event.key === "f" || event.key === "F") {
+      toggleFullscreen();
+    }
+  }
+
+  /* ---------- Fit the 1280x720 canvas to the window ---------- */
+  function updateStageScale() {
+    var horizontalPadding = window.innerWidth < 760 ? 16 : 48;
+    var verticalPadding = 104;
+    var availableWidth = window.innerWidth - horizontalPadding;
+    var availableHeight = window.innerHeight - verticalPadding;
+    var fitScale = Math.min(availableWidth / 1280, availableHeight / 720);
+    if (!isFinite(fitScale) || fitScale <= 0) { fitScale = 1; }
+    stageElement.style.transform = "translate(-50%, -50%) scale(" + fitScale + ")";
+  }
+
+  /* ---------- Full screen ---------- */
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  function updatePresentButtonLabel() {
+    presentButton.querySelector("span").textContent = document.fullscreenElement ? "Çık" : "Sunum";
+  }
+
+  /* ---------- Toast ---------- */
+  function showToast(message) {
+    toastElement.textContent = message;
+    toastElement.classList.add("is-visible");
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastElement.classList.remove("is-visible");
+    }, 3800);
+  }
+
+  /* ---------- Yazdırma ---------- */
+  function startPrinting() {
+    showToast("Yazdırma penceresinde: PDF olarak kaydet, Yatay, Kenar boşlukları: Yok, Arka plan grafikleri açık.");
+    window.setTimeout(function () { window.print(); }, 700);
+  }
+
+  /* ---------- Wiring ---------- */
+  previousButton.addEventListener("click", goToPreviousSlide);
+  nextButton.addEventListener("click", goToNextSlide);
+  presentButton.addEventListener("click", toggleFullscreen);
+  printButton.addEventListener("click", startPrinting);
+  document.addEventListener("keydown", handleKeyboardNavigation);
+  document.addEventListener("fullscreenchange", function () {
+    updatePresentButtonLabel();
+    updateStageScale();
+  });
+  window.addEventListener("resize", updateStageScale);
+
+  /* Swipe navigation for touch screens */
+  var touchStartX = null;
+  var touchStartY = null;
+  stageElement.addEventListener("touchstart", function (event) {
+    if (event.touches.length !== 1) { return; }
+    touchStartX = event.touches[0].clientX;
+    touchStartY = event.touches[0].clientY;
+  }, { passive: true });
+  stageElement.addEventListener("touchend", function (event) {
+    if (touchStartX === null) { return; }
+    var touchEndX = event.changedTouches[0].clientX;
+    var touchEndY = event.changedTouches[0].clientY;
+    var horizontalDistance = touchEndX - touchStartX;
+    var verticalDistance = touchEndY - touchStartY;
+    if (Math.abs(horizontalDistance) > 55 && Math.abs(horizontalDistance) > Math.abs(verticalDistance)) {
+      if (horizontalDistance < 0) { goToNextSlide(); } else { goToPreviousSlide(); }
+    }
+    touchStartX = null;
+    touchStartY = null;
+  }, { passive: true });
+
+  buildDotNavigation();
+  updateStageScale();
+  showSlideAtIndex(readInitialSlideIndex());
+})();
+</script>
+</body>
+</html>

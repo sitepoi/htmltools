@@ -1,0 +1,2878 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Future Bridge Academy — Öğrenci Programları Sunumu</title>
+<meta name="description" content="Öğrenci Dosyası, Online Kişisel Eğitim ve Kurslar (Self-Paced), Essay Writing Education, Online Matematik ve CEMC deneme sınavları." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --navy: #00325A;
+    --navy-deep: #001B2C;
+    --navy-mid: #0A4573;
+    --blue: #004E89;
+    --orange: #FF6B35;
+    --gold: #FFD23F;
+    --ink: #12233A;
+    --ink-soft: #3C5169;
+    --muted: #64788E;
+    --line: #E1E8F0;
+    --soft: #F4F7FB;
+    --paper: #FFFFFF;
+
+    --c1: #1B6EF3; --c1-soft: #E8F1FE; --c1-deep: #0B45A8; --c1-light: #9CC2FF; --c1-grad: linear-gradient(135deg, #1B6EF3, #6EA8FF);
+    --c2: #0E9F8A; --c2-soft: #E2F6F2; --c2-deep: #08705F; --c2-light: #8CE8D6; --c2-grad: linear-gradient(135deg, #0E9F8A, #54D2B9);
+    --c3: #7A4DF5; --c3-soft: #EFEAFE; --c3-deep: #5326C8; --c3-light: #C9B4FF; --c3-grad: linear-gradient(135deg, #7A4DF5, #B38CFF);
+    --c4: #FF6B35; --c4-soft: #FFF0E8; --c4-deep: #C2410C; --c4-light: #FFC2A3; --c4-grad: linear-gradient(135deg, #FF6B35, #FFB03A);
+
+    --font-head: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "DM Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background: radial-gradient(120% 120% at 50% 0%, #0b3a5e 0%, #061a2b 100%);
+  }
+
+  .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ============================================================
+     Stage
+     ============================================================ */
+  .deck-stage {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 1280px;
+    height: 720px;
+    transform: translate(-50%, -50%) scale(1);
+    transform-origin: center center;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 34px 80px rgba(0, 0, 0, .5);
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    padding: 38px 56px 48px;
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .slide.is-active { display: flex; }
+
+  .slide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(48% 46% at 100% 0%, var(--glow, rgba(255, 107, 53, .10)) 0%, transparent 72%),
+      radial-gradient(40% 36% at 0% 100%, rgba(0, 50, 90, .05) 0%, transparent 70%);
+  }
+
+  .slide-head, .slide-body, .slide-foot, .slide > * { position: relative; z-index: 1; }
+
+  .slide-foot {
+    position: absolute;
+    z-index: 2;
+    left: 56px;
+    right: 56px;
+    bottom: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #93A5B8;
+  }
+  .foot-brand { color: var(--navy); }
+  .foot-num { color: var(--navy); font-variant-numeric: tabular-nums; }
+
+  /* service accents */
+  .svc1 { --accent: var(--c1); --accent-soft: var(--c1-soft); --accent-ink: var(--c1-deep); --accent-light: var(--c1-light); --accent-grad: var(--c1-grad); --glow: rgba(27, 110, 243, .12); }
+  .svc2 { --accent: var(--c2); --accent-soft: var(--c2-soft); --accent-ink: var(--c2-deep); --accent-light: var(--c2-light); --accent-grad: var(--c2-grad); --glow: rgba(14, 159, 138, .12); }
+  .svc3 { --accent: var(--c3); --accent-soft: var(--c3-soft); --accent-ink: var(--c3-deep); --accent-light: var(--c3-light); --accent-grad: var(--c3-grad); --glow: rgba(122, 77, 245, .12); }
+  .svc4 { --accent: var(--c4); --accent-soft: var(--c4-soft); --accent-ink: var(--c4-deep); --accent-light: var(--c4-light); --accent-grad: var(--c4-grad); --glow: rgba(255, 107, 53, .13); }
+  .svc0 { --accent: var(--orange); --accent-soft: #FFF0E8; --accent-ink: #C2410C; --accent-light: #FFC2A3; --accent-grad: linear-gradient(135deg, #FF6B35, #FFD23F); --glow: rgba(255, 107, 53, .12); }
+
+  /* ============================================================
+     Content furniture
+     ============================================================ */
+  .slide-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 9px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-mini { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mini img { display: block; height: 30px; width: auto; }
+  .brand-mini .sep { width: 1px; height: 18px; background: var(--line); }
+  .brand-mini b {
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--navy);
+    white-space: nowrap;
+  }
+  .head-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .head-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent, var(--orange)); }
+
+  .slide-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  .kicker {
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .17em;
+    text-transform: uppercase;
+    color: var(--accent-ink, #C2410C);
+  }
+  .kicker::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: var(--accent, var(--orange)); }
+
+  .slide h2 {
+    margin: 0 0 5px;
+    font-family: var(--font-head);
+    font-size: 37px;
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -.024em;
+    color: var(--navy);
+  }
+  .lead {
+    margin: 0 0 10px;
+    font-size: 16px;
+    line-height: 1.44;
+    color: var(--ink-soft);
+    max-width: 920px;
+  }
+  .lead strong { color: var(--navy); font-weight: 700; }
+
+  /* ============================================================
+     Split layout + feature list
+     ============================================================ */
+  .split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.02fr .98fr;
+    gap: 26px;
+    align-items: stretch;
+  }
+  .split > * { min-width: 0; }
+
+  .feats { display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+  .feat {
+    display: flex;
+    gap: 12px;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .feat:last-child { border-bottom: 0; }
+  .fi {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+    margin-top: 2px;
+  }
+  .fi .ic { width: 19px; height: 19px; }
+  .feat h3 {
+    margin: 0 0 2px;
+    font-family: var(--font-head);
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    line-height: 1.25;
+    color: var(--navy);
+  }
+  .feat p { margin: 0; font-size: 13.5px; line-height: 1.38; color: var(--muted); }
+  .feat p strong { color: var(--ink-soft); }
+
+  /* facts strip */
+  .facts {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 8px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    overflow: hidden;
+    background: #fff;
+  }
+  .facts > div { padding: 7px 15px; border-left: 1px solid var(--line); min-width: 0; }
+  .facts > div:first-child { border-left: 0; }
+  .facts b {
+    display: block;
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -.01em;
+    color: var(--navy);
+    white-space: nowrap;
+  }
+  .facts span {
+    display: block;
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ============================================================
+     Browser screenshot frame
+     ============================================================ */
+  .shot { width: 100%; max-width: 520px; margin: 0 auto; align-self: center; }
+  .shot-frame {
+    background: #082336;
+    border-radius: 15px;
+    padding: 8px 9px 9px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow: 0 22px 44px rgba(2, 27, 46, .24);
+  }
+  .shot-bar { display: flex; align-items: center; gap: 5px; padding: 1px 4px 7px; }
+  .shot-dot { width: 7px; height: 7px; border-radius: 50%; background: #385870; }
+  .shot-url {
+    margin-left: 8px;
+    flex: 1;
+    height: 17px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .08);
+    color: rgba(255, 255, 255, .52);
+    font-size: 8px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .shot-img { display: block; width: 100%; height: auto; border-radius: 9px; background: #fff; }
+  .shot-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 9px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+  .shot-caption b { color: var(--navy); font-weight: 700; }
+  .shot-caption .cap-chip {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+  }
+
+  /* ============================================================
+     Mock product panels
+     ============================================================ */
+  .panel {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px 16px;
+    box-shadow: 0 20px 42px rgba(2, 27, 46, .10);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 9px;
+    align-self: center;
+    width: 100%;
+    max-width: 556px;
+    margin: 0 auto;
+  }
+  .panel-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .panel-kicker {
+    display: block;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-top b {
+    display: block;
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.015em;
+    color: var(--navy);
+    line-height: 1.2;
+  }
+  .panel-tag {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* readiness */
+  .read-top { display: flex; align-items: center; gap: 16px; }
+  .ring { position: relative; width: 84px; height: 84px; flex: none; }
+  .ring svg { width: 84px; height: 84px; display: block; }
+  .ring-track { fill: none; stroke: var(--soft); stroke-width: 8; }
+  .ring-fill { fill: none; stroke: var(--accent); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 78.8 238.8; transform: rotate(-90deg); transform-origin: 48px 48px; }
+  .ring-val {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .ring-val b { font-family: var(--font-head); font-size: 21px; font-weight: 800; color: var(--navy); }
+  .ring-val b small { font-size: 11px; }
+  .ring-val span { margin-top: 3px; font-size: 7.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .read-copy b { display: block; font-family: var(--font-head); font-size: 14.5px; font-weight: 800; color: var(--navy); }
+  .read-copy > span { display: block; margin-top: 1px; font-size: 11.5px; color: var(--muted); }
+  .path-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .path-chips span {
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--soft);
+    font-size: 9.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .app-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .app-cell { padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; background: #FCFDFE; }
+  .ac-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ac-head b { font-family: var(--font-head); font-size: 11.5px; font-weight: 800; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ac-head span { font-size: 11.5px; font-weight: 800; color: var(--accent-ink); white-space: nowrap; }
+  .ac-head span small { font-size: 8.5px; font-weight: 700; color: var(--muted); }
+  .app-bar { height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; margin: 6px 0 4px; }
+  .app-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent-grad); }
+  .app-bar.big { height: 9px; margin: 6px 0 0; }
+  .ac-sub { display: block; font-size: 9.5px; color: var(--muted); }
+  .panel-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .panel-foot b { color: var(--navy); }
+
+  /* course panel */
+  .course-prog { padding: 9px 11px; border: 1px solid var(--line); border-radius: 11px; background: #FCFDFE; }
+  .cp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .cp-head b { font-family: var(--font-head); font-size: 12px; font-weight: 800; color: var(--navy); }
+  .cp-head span { font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .sec-cards { display: flex; flex-direction: column; gap: 7px; }
+  .sec { padding: 8px 11px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+  .sec.done { border-color: #BFE8DF; background: #F4FBF9; }
+  .sec.locked { background: #FBFCFE; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sec-label { font-size: 8.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .sec-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 800; letter-spacing: .03em; }
+  .sec-badge .ic { width: 11px; height: 11px; stroke-width: 2.1; }
+  .sec-badge.ok { color: #08705F; }
+  .sec-badge.lock { color: #9A6B00; }
+  .sec-title { display: block; margin-top: 2px; font-family: var(--font-head); font-size: 13px; font-weight: 800; color: var(--navy); }
+  .sec-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 9.5px; color: var(--muted); }
+  .sec-meta span { display: inline-flex; align-items: center; gap: 4px; }
+  .sec-meta .ic { width: 11px; height: 11px; }
+
+  /* ============================================================
+     Cover
+     ============================================================ */
+  .slide-cover {
+    padding: 0;
+    color: #fff;
+    background: radial-gradient(115% 130% at 10% -10%, #0e5687 0%, #063457 44%, #001624 100%);
+  }
+  .slide-cover::before {
+    content: "";
+    position: absolute;
+    right: -140px;
+    bottom: -190px;
+    width: 560px;
+    height: 560px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 107, 53, .30), rgba(255, 107, 53, 0) 66%);
+    pointer-events: none;
+  }
+  .slide-cover::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -170px;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 210, 63, .20);
+    background: radial-gradient(circle, rgba(27, 110, 243, .22), rgba(27, 110, 243, 0) 66%);
+    pointer-events: none;
+  }
+  .cover-grid {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.04fr .96fr;
+    gap: 36px;
+    align-items: center;
+    height: 100%;
+    padding: 50px 60px 64px;
+  }
+  .cover-logo { display: block; height: 46px; width: auto; margin-bottom: 22px; }
+  .cover-eyebrow {
+    margin: 0 0 12px;
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: #9CC3DE;
+  }
+  .cover-title {
+    margin: 0 0 16px;
+    font-family: var(--font-head);
+    font-size: 70px;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.04em;
+    color: #fff;
+  }
+  .cover-title span {
+    display: block;
+    background: linear-gradient(100deg, #FFD23F 0%, #FF8A3D 56%, #FF6B35 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+  .cover-rule { width: 72px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--gold), var(--orange)); margin-bottom: 16px; }
+  .cover-lead {
+    margin: 0 0 22px;
+    max-width: 46ch;
+    font-size: 17px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, .8);
+  }
+  .cover-lead strong { color: #fff; font-weight: 700; }
+  .cover-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+  .cover-meta span {
+    padding: 6px 13px;
+    border: 1px solid rgba(255, 255, 255, .24);
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .85);
+    white-space: nowrap;
+  }
+  .cover-meta .meta-ncf { display: inline-flex; align-items: center; gap: 7px; padding-left: 6px; }
+  .cover-meta .meta-ncf img { width: 20px; height: 20px; border-radius: 50%; display: block; }
+
+  .cover-stack { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .cover-tile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 440px;
+    max-width: 100%;
+    padding: 12px 16px;
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .065);
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-left: 4px solid var(--tc);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, .16);
+  }
+  .cover-tile.c1 { --tc: #6EA8FF; margin-left: 0; }
+  .cover-tile.c2 { --tc: #54D2B9; margin-left: 20px; }
+  .cover-tile.c3 { --tc: #B38CFF; margin-left: 40px; }
+  .cover-tile.c4 { --tc: #FFB03A; margin-left: 60px; }
+  .ct-ic {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    background: rgba(255, 255, 255, .09);
+    color: var(--tc);
+  }
+  .ct-ic .ic { width: 19px; height: 19px; }
+  .ct-no { font-family: var(--font-head); font-size: 13px; font-weight: 800; letter-spacing: .06em; color: var(--tc); flex: none; }
+  .ct-copy { min-width: 0; }
+  .ct-copy b { display: block; font-family: var(--font-head); font-size: 15px; font-weight: 800; letter-spacing: -.01em; color: #fff; line-height: 1.2; }
+  .ct-copy span { display: block; margin-top: 1px; font-size: 10.5px; color: rgba(255, 255, 255, .56); letter-spacing: .02em; }
+
+  .slide-cover .slide-foot, .slide-divider .slide-foot, .slide-close .slide-foot {
+    border-top-color: rgba(255, 255, 255, .14);
+    color: rgba(255, 255, 255, .52);
+  }
+  .slide-cover .foot-brand, .slide-divider .foot-brand, .slide-close .foot-brand,
+  .slide-cover .foot-num, .slide-divider .foot-num, .slide-close .foot-num { color: #fff; }
+
+  /* ============================================================
+     Overview pillars
+     ============================================================ */
+  .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; flex: 1; min-height: 0; }
+  .pillar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 15px 15px 13px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 26px rgba(2, 27, 46, .05);
+  }
+  .pillar::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: var(--accent-grad);
+  }
+  .pillar::after {
+    content: attr(data-no);
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-family: var(--font-head);
+    font-size: 58px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -.05em;
+    color: var(--accent-soft);
+    pointer-events: none;
+  }
+  .pillar-top { display: flex; align-items: center; gap: 10px; margin: 5px 0 12px; position: relative; z-index: 1; }
+  .pillar-ic {
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .pillar-ic .ic { width: 22px; height: 22px; }
+  .pillar-ic .sig { font-family: var(--font-head); font-size: 24px; font-weight: 800; line-height: 1; }
+  .pillar-no { font-family: var(--font-head); font-size: 12px; font-weight: 800; letter-spacing: .1em; color: var(--accent-ink); }
+  .pillar h3 {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 3px;
+    font-family: var(--font-head);
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.16;
+    letter-spacing: -.018em;
+    color: var(--navy);
+    min-height: 42px;
+  }
+  .pillar-en { display: block; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 9px; }
+  .pillar p { margin: 0; font-size: 13px; line-height: 1.44; color: var(--muted); }
+  .pillar-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; padding-top: 12px; }
+  .pillar-chips span {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 9.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .ticker {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 11px;
+    padding: 9px 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--soft);
+    font-family: var(--font-head);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--navy);
+  }
+  .ticker .tk-label { font-size: 9.5px; letter-spacing: .14em; color: var(--muted); }
+  .ticker i { font-style: normal; color: var(--orange); }
+  .ticker .tk-item { display: inline-flex; align-items: center; gap: 6px; }
+  .ticker .tk-item::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tc, var(--orange)); }
+
+  /* ============================================================
+     Journey (slide 3)
+     ============================================================ */
+  .journey { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 13px; position: relative; }
+  .journey::before {
+    content: "";
+    position: absolute;
+    left: 5%;
+    right: 5%;
+    top: 23px;
+    height: 3px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c4));
+    opacity: .45;
+  }
+  .j-step { position: relative; min-width: 0; }
+  .j-no {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid var(--jc);
+    color: var(--jc-ink);
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    box-shadow: 0 8px 18px rgba(2, 27, 46, .09);
+  }
+  .j-step.c1 { --jc: var(--c1); --jc-ink: var(--c1-deep); --jc-soft: var(--c1-soft); --jc-grad: var(--c1-grad); }
+  .j-step.c2 { --jc: var(--c2); --jc-ink: var(--c2-deep); --jc-soft: var(--c2-soft); --jc-grad: var(--c2-grad); }
+  .j-step.c3 { --jc: var(--c3); --jc-ink: var(--c3-deep); --jc-soft: var(--c3-soft); --jc-grad: var(--c3-grad); }
+  .j-step.c4 { --jc: var(--c4); --jc-ink: var(--c4-deep); --jc-soft: var(--c4-soft); --jc-grad: var(--c4-grad); }
+  .j-card {
+    margin-top: 11px;
+    height: calc(100% - 59px);
+    display: flex;
+    flex-direction: column;
+    padding: 13px 14px 12px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-top: 3px solid var(--jc);
+    border-radius: 14px;
+    box-shadow: 0 10px 22px rgba(2, 27, 46, .05);
+  }
+  .j-kicker { font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--jc-ink); }
+  .j-card h3 { margin: 5px 0 5px; font-family: var(--font-head); font-size: 16.5px; font-weight: 800; line-height: 1.18; letter-spacing: -.01em; color: var(--navy); }
+  .j-card p { margin: 0; font-size: 12.5px; line-height: 1.42; color: var(--muted); }
+  .j-out {
+    margin-top: auto;
+    padding-top: 9px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--jc-ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .j-out::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--jc); flex: none; }
+
+  .roles-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 12px; }
+  .rs {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 13px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--soft);
+  }
+  .rs-ic { width: 32px; height: 32px; border-radius: 10px; background: #fff; color: var(--navy); display: grid; place-items: center; flex: none; border: 1px solid var(--line); }
+  .rs-ic .ic { width: 17px; height: 17px; }
+  .rs b { display: block; font-family: var(--font-head); font-size: 12.5px; font-weight: 800; color: var(--navy); line-height: 1.2; }
+  .rs span { display: block; font-size: 11px; color: var(--muted); line-height: 1.3; margin-top: 1px; }
+
+  /* ============================================================
+     Section divider
+     ============================================================ */
+  .slide-divider {
+    padding: 0;
+    color: #fff;
+    background: linear-gradient(135deg, #032A46 0%, #001722 100%);
+  }
+  .slide-divider::before {
+    content: "";
+    position: absolute;
+    width: 660px;
+    height: 660px;
+    right: -170px;
+    top: -240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent) 0%, transparent 62%);
+    opacity: .34;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .slide-divider::after {
+    content: "";
+    position: absolute;
+    left: -200px;
+    bottom: -300px;
+    width: 560px;
+    height: 560px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .07);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .div-wrap {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 42px 60px 52px;
+  }
+  .div-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .div-top img { display: block; height: 36px; width: auto; }
+  .div-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .05);
+    font-family: var(--font-head);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .78);
+  }
+  .div-main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.18fr .82fr;
+    gap: 34px;
+    align-items: center;
+  }
+  .div-num {
+    font-family: var(--font-head);
+    font-size: 132px;
+    font-weight: 800;
+    line-height: .78;
+    letter-spacing: -.07em;
+    background: linear-gradient(165deg, #ffffff 8%, var(--accent-light) 88%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    margin-bottom: 16px;
+  }
+  .div-eyebrow {
+    margin: 0 0 8px;
+    font-family: var(--font-head);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--accent-light);
+  }
+  .div-left h2 {
+    margin: 0 0 2px;
+    font-family: var(--font-head);
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -.03em;
+    color: #fff;
+  }
+  .div-en { margin: 0 0 12px; font-family: var(--font-head); font-size: 18px; font-weight: 700; letter-spacing: .04em; color: var(--accent-light); }
+  .div-lead { margin: 0 0 18px; max-width: 600px; font-size: 16.5px; line-height: 1.5; color: rgba(255, 255, 255, .76); }
+  .div-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .div-chips span {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .05);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: rgba(255, 255, 255, .86);
+    white-space: nowrap;
+  }
+
+  .div-right { position: relative; height: 330px; }
+  .div-medallion {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 196px;
+    height: 196px;
+    border-radius: 46px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: linear-gradient(150deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .035));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 30px 60px rgba(0, 0, 0, .28);
+    display: grid;
+    place-items: center;
+    color: var(--accent-light);
+    backdrop-filter: blur(4px);
+  }
+  .div-medallion .ic { width: 92px; height: 92px; stroke-width: 1.2; }
+  .div-medallion .sig { font-family: var(--font-head); font-size: 88px; font-weight: 800; line-height: 1; }
+  .div-stat {
+    position: absolute;
+    min-width: 128px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--navy);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, .28);
+    z-index: 2;
+  }
+  .div-stat b { display: block; font-family: var(--font-head); font-size: 21px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; color: var(--navy); }
+  .div-stat span { display: block; margin-top: 2px; font-size: 8.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .div-stat.s-a { top: 14px; left: 0; }
+  .div-stat.s-b { right: 0; bottom: 16px; }
+  .div-stat .ds-accent { display: inline-block; width: 22px; height: 3px; border-radius: 3px; background: var(--accent); margin-bottom: 5px; }
+
+  .div-stepper { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 24px; }
+  .div-stepper span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: rgba(255, 255, 255, .42);
+    white-space: nowrap;
+  }
+  .div-stepper span b { font-family: var(--font-head); font-size: 9.5px; letter-spacing: .08em; }
+  .div-stepper span.is-on {
+    background: var(--accent);
+    border-color: transparent;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+  }
+
+  /* ============================================================
+     Step grid (slide 6)
+     ============================================================ */
+  .step-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; align-content: center; }
+  .step-card {
+    display: flex;
+    gap: 10px;
+    padding: 10px 11px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+  }
+  .sc-no {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 800;
+    flex: none;
+  }
+  .step-card b { display: block; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; line-height: 1.25; color: var(--navy); }
+  .step-card span:not(.sc-no) { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.36; color: var(--muted); }
+
+  /* ============================================================
+     Loop list (slide 9)
+     ============================================================ */
+  .loop-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+  .loop-item {
+    display: flex;
+    gap: 11px;
+    align-items: flex-start;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: #fff;
+    position: relative;
+  }
+  .ll-ic {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    display: grid;
+    place-items: center;
+    flex: none;
+  }
+  .ll-ic .ic { width: 17px; height: 17px; }
+  .loop-item b { display: block; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .loop-item span:not(.ll-ic) { display: block; margin-top: 1px; font-size: 11.5px; line-height: 1.36; color: var(--muted); }
+  .ll-step-tag {
+    position: absolute;
+    right: 11px;
+    top: 10px;
+    font-family: var(--font-head);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    color: var(--accent-ink);
+    opacity: .75;
+  }
+  .media-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .media-chips span {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .02em;
+    white-space: nowrap;
+  }
+  .mini-note {
+    margin: 8px 0 0;
+    padding: 8px 12px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 9px 9px 0;
+    background: var(--soft);
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+
+  /* ============================================================
+     Rubric + flow (slide 12)
+     ============================================================ */
+  .rubric { display: flex; flex-direction: column; gap: 8px; }
+  .rub-row {
+    display: grid;
+    grid-template-columns: 142px 1fr 40px;
+    align-items: center;
+    gap: 11px;
+    padding: 9px 13px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .rub-name b { display: block; font-family: var(--font-head); font-size: 13px; font-weight: 800; line-height: 1.2; color: var(--navy); }
+  .rub-name i { display: block; margin-top: 1px; font-style: normal; font-size: 9.5px; letter-spacing: .02em; color: var(--muted); }
+  .rub-bar { height: 9px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+  .rub-bar span { display: block; height: 100%; border-radius: 999px; background: var(--accent-grad); }
+  .rub-w { text-align: right; font-family: var(--font-head); font-size: 18px; font-weight: 800; color: var(--navy); }
+  .rub-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 13px;
+    border-radius: 12px;
+    background: var(--navy);
+    color: #fff;
+    font-family: var(--font-head);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .rub-total b { font-size: 17px; letter-spacing: 0; }
+
+  .flow { display: flex; flex-direction: column; gap: 7px; }
+  .flow-step {
+    display: flex;
+    gap: 10px;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+  .fs-no {
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-head);
+    font-size: 11px;
+    font-weight: 800;
+    flex: none;
+  }
+  .flow-step b { display: block; font-family: var(--font-head); font-size: 13px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .flow-step span:not(.fs-no) { display: block; margin-top: 1px; font-size: 11px; line-height: 1.35; color: var(--muted); }
+  .flow-step em {
+    display: inline-block;
+    margin-top: 4px;
+    font-style: normal;
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+  }
+  .quote-card {
+    margin-top: 9px;
+    padding: 11px 14px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #2A1E5C 0%, #4A2BA8 100%);
+    color: #fff;
+  }
+  .quote-card b { display: block; font-family: var(--font-head); font-size: 13px; font-weight: 800; line-height: 1.3; }
+  .quote-card span { display: block; margin-top: 3px; font-size: 10.5px; line-height: 1.4; color: rgba(255, 255, 255, .7); }
+
+  /* ============================================================
+     Math stage (slide 14)
+     ============================================================ */
+  .math-stage { position: relative; display: flex; flex-direction: column; justify-content: center; max-width: 540px; width: 100%; margin: 0 auto; }
+  .math-board {
+    position: relative;
+    border-radius: 18px;
+    background: radial-gradient(120% 130% at 86% 0%, #12588A 0%, #063353 48%, #001D30 100%);
+    padding: 16px 18px 46px;
+    overflow: hidden;
+    box-shadow: 0 20px 42px rgba(2, 27, 46, .22);
+  }
+  .board-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-head);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, .6);
+  }
+  .board-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  .board-svg { display: block; width: 100%; height: auto; margin-top: 2px; }
+  .math-symbols { position: absolute; right: 16px; top: 12px; display: flex; gap: 6px; }
+  .math-symbols span {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .12);
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .exam-card {
+    position: relative;
+    margin: -30px 16px 0;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    padding: 11px 14px 12px;
+    box-shadow: 0 18px 36px rgba(2, 27, 46, .16);
+  }
+  .exam-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .exam-badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+    font-family: var(--font-head);
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+  }
+  .exam-head b { font-family: var(--font-head); font-size: 13.5px; font-weight: 800; color: var(--navy); }
+  .exam-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .exam-grid > div { padding: 7px 8px; border-radius: 9px; background: var(--soft); border: 1px solid var(--line); min-width: 0; }
+  .exam-grid b { display: block; font-family: var(--font-head); font-size: 12.5px; font-weight: 800; color: var(--navy); line-height: 1.2; white-space: nowrap; }
+  .exam-grid span { display: block; margin-top: 2px; font-size: 8px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); line-height: 1.25; }
+
+  /* ============================================================
+     Video card (slide 15)
+     ============================================================ */
+  .video-card {
+    display: block;
+    text-decoration: none;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #082336;
+    box-shadow: 0 20px 42px rgba(2, 27, 46, .22);
+    border: 1px solid rgba(255, 255, 255, .08);
+    transition: transform .2s ease;
+  }
+  .video-card:hover { transform: translateY(-2px); }
+  .video-thumb { position: relative; }
+  .video-thumb img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+  .video-play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(255, 107, 53, .95);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .35);
+  }
+  .video-play .ic { width: 24px; height: 24px; margin-left: 3px; }
+  .video-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+  .video-meta b { display: block; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; color: #fff; line-height: 1.25; }
+  .video-meta span { display: block; font-size: 10.5px; color: rgba(255, 255, 255, .6); margin-top: 1px; }
+  .video-meta em {
+    flex: none;
+    font-style: normal;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--gold);
+    white-space: nowrap;
+  }
+
+  /* ============================================================
+     Ecosystem (slide 16)
+     ============================================================ */
+  .eco { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 96px 1.06fr; gap: 8px; align-items: center; }
+  .eco-sources { display: flex; flex-direction: column; gap: 11px; }
+  .eco-src {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--ec);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 9px 20px rgba(2, 27, 46, .05);
+  }
+  .eco-src.c2 { --ec: var(--c2); --ec-soft: var(--c2-soft); --ec-ink: var(--c2-deep); }
+  .eco-src.c3 { --ec: var(--c3); --ec-soft: var(--c3-soft); --ec-ink: var(--c3-deep); }
+  .eco-src.c4 { --ec: var(--c4); --ec-soft: var(--c4-soft); --ec-ink: var(--c4-deep); }
+  .es-ic { width: 38px; height: 38px; border-radius: 11px; background: var(--ec-soft); color: var(--ec-ink); display: grid; place-items: center; flex: none; }
+  .es-ic .ic { width: 19px; height: 19px; }
+  .eco-src b { display: block; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; color: var(--navy); line-height: 1.22; }
+  .eco-src span { display: block; margin-top: 2px; font-size: 10.5px; line-height: 1.35; color: var(--muted); }
+  .eco-links { width: 100%; height: 290px; }
+  .eco-links path { fill: none; stroke-width: 3; stroke-linecap: round; }
+  .eco-links .l2 { stroke: var(--c2); }
+  .eco-links .l3 { stroke: var(--c3); }
+  .eco-links .l4 { stroke: var(--c4); }
+  .eco-links .l1 { stroke: var(--c1); stroke-width: 4; }
+  .eco-core {
+    border-radius: 18px;
+    padding: 16px 18px 15px;
+    background: linear-gradient(160deg, #063A62 0%, #001E33 100%);
+    color: #fff;
+    box-shadow: 0 22px 44px rgba(2, 27, 46, .24);
+    border: 1px solid rgba(255, 255, 255, .08);
+  }
+  .eco-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .12);
+    font-family: var(--font-head);
+    font-size: 8.5px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #9CC2FF;
+    margin-bottom: 8px;
+  }
+  .eco-core-head { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
+  .eco-core-ic { width: 42px; height: 42px; border-radius: 12px; background: rgba(255, 255, 255, .1); display: grid; place-items: center; color: #9CC2FF; flex: none; }
+  .eco-core-ic .ic { width: 22px; height: 22px; }
+  .eco-core-head b { display: block; font-family: var(--font-head); font-size: 20px; font-weight: 800; letter-spacing: -.015em; line-height: 1.15; }
+  .eco-core-head span { display: block; font-size: 10.5px; color: rgba(255, 255, 255, .55); letter-spacing: .03em; }
+  .eco-core ul { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .eco-core li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; line-height: 1.35; color: rgba(255, 255, 255, .82); }
+  .eco-core li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #6EA8FF; flex: none; }
+  .eco-core-foot { padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 10.5px; line-height: 1.45; color: rgba(255, 255, 255, .62); }
+  .eco-core-foot b { color: #fff; font-weight: 700; }
+
+  /* ============================================================
+     Roles (slide 17)
+     ============================================================ */
+  .role-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex: 1; min-height: 0; }
+  .role-card {
+    display: flex;
+    flex-direction: column;
+    padding: 13px 14px 12px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--accent);
+    border-radius: 16px;
+    box-shadow: 0 10px 24px rgba(2, 27, 46, .05);
+  }
+  .role-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; }
+  .role-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; }
+  .role-ic .ic { width: 21px; height: 21px; }
+  .role-tag { font-family: var(--font-head); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--accent-ink); }
+  .role-card h3 { margin: 0 0 2px; font-family: var(--font-head); font-size: 20px; font-weight: 800; letter-spacing: -.015em; color: var(--navy); }
+  .role-sub { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+  .role-card ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .role-card li { display: flex; gap: 7px; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+  .role-card li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); margin-top: 6px; flex: none; }
+
+  /* ============================================================
+     Closing
+     ============================================================ */
+  .slide-close {
+    padding: 0;
+    color: #fff;
+    background: radial-gradient(110% 130% at 12% -10%, #0e5687 0%, #063457 46%, #001624 100%);
+  }
+  .slide-close::before {
+    content: "";
+    position: absolute;
+    right: -150px;
+    bottom: -210px;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 107, 53, .28), rgba(255, 107, 53, 0) 66%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .close-grid {
+    position: relative;
+    z-index: 1;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1.15fr .85fr;
+    gap: 44px;
+    align-items: center;
+    padding: 46px 60px 60px;
+  }
+  .close-logo { display: block; height: 42px; width: auto; margin-bottom: 20px; }
+  .close-left h2 {
+    margin: 0 0 12px;
+    font-family: var(--font-head);
+    font-size: 62px;
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.035em;
+    color: #fff;
+  }
+  .close-lead { margin: 0 0 20px; max-width: 44ch; font-size: 17.5px; line-height: 1.5; color: rgba(255, 255, 255, .78); }
+  .close-lead strong { color: #FFD23F; font-weight: 700; }
+  .close-services { display: flex; flex-wrap: wrap; gap: 7px; }
+  .close-services span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .05);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .86);
+    white-space: nowrap;
+  }
+  .close-services span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dc); }
+  .close-services .d1 { --dc: #6EA8FF; }
+  .close-services .d2 { --dc: #54D2B9; }
+  .close-services .d3 { --dc: #B38CFF; }
+  .close-services .d4 { --dc: #FFB03A; }
+
+  .close-card {
+    padding: 22px 22px 18px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, .97);
+    color: var(--navy);
+    box-shadow: 0 28px 60px rgba(0, 0, 0, .32);
+  }
+  .cc-kicker { display: block; font-family: var(--font-head); font-size: 9.5px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: #C2410C; margin-bottom: 6px; }
+  .cc-url { display: block; font-family: var(--font-head); font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--navy); line-height: 1.15; word-break: break-word; }
+  .close-card ul { list-style: none; margin: 12px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .close-card li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+  .close-card li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); flex: none; }
+  .cc-foot { display: flex; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .cc-foot img { width: 36px; height: 36px; border-radius: 50%; display: block; }
+  .cc-foot span { font-family: var(--font-head); font-size: 11.5px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+  .cc-foot span small { font-weight: 600; color: var(--muted); font-size: 10px; }
+
+  /* ============================================================
+     Reveal animation
+     ============================================================ */
+  .slide.is-active .anim { animation: rise .55s cubic-bezier(.2, .75, .25, 1) both; animation-delay: calc(var(--a, 0) * 70ms); }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide.is-active .anim { animation: none; }
+  }
+
+  /* ============================================================
+     Controls
+     ============================================================ */
+  .deck-bar {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .96);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .34);
+    z-index: 20;
+    max-width: calc(100vw - 24px);
+  }
+  .bar-group { display: flex; align-items: center; gap: 6px; }
+  .bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--navy);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .bar-btn:hover { background: var(--soft); border-color: #C8D6E5; }
+  .bar-btn:disabled { opacity: .35; cursor: default; }
+  .bar-btn.is-on { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .bar-btn .ic { width: 14px; height: 14px; }
+  .bar-btn.is-nav { width: 32px; padding: 0; justify-content: center; font-size: 17px; line-height: 1; }
+  .bar-count { min-width: 58px; text-align: center; font-size: 12px; font-weight: 800; letter-spacing: .05em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .bar-dots { display: flex; align-items: center; gap: 5px; }
+  .bar-dot { width: 7px; height: 7px; padding: 0; border: none; border-radius: 50%; background: #CFDCE9; cursor: pointer; transition: width .2s ease, background .2s ease; }
+  .bar-dot:hover { background: #A9BED4; }
+  .bar-dot.is-current { width: 20px; border-radius: 999px; background: var(--navy); }
+  .bar-hint { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+  .deck-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    background: linear-gradient(90deg, var(--gold), var(--orange));
+    z-index: 30;
+    transition: width .25s ease;
+  }
+
+  .notes-panel {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translate(-50%, 16px);
+    width: min(980px, calc(100vw - 32px));
+    max-height: 36vh;
+    overflow-y: auto;
+    padding: 15px 21px 17px;
+    border-radius: 14px;
+    background: rgba(0, 32, 47, .97);
+    color: #E7EEF6;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .4);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease, visibility .2s;
+    z-index: 35;
+  }
+  .notes-panel.is-open { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; }
+  .notes-panel .notes-title { margin: 0 0 6px; font-family: var(--font-head); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #FFB03A; }
+  .notes-panel .notes-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: #E7EEF6; }
+
+  @media (max-width: 1100px) {
+    .bar-hint { display: none; }
+  }
+  @media (max-width: 780px) {
+    .bar-dots { display: none; }
+    .bar-btn span { display: none; }
+    .bar-btn { padding: 0 9px; }
+  }
+
+  /* ============================================================
+     Print: one 16:9 page per slide
+     ============================================================ */
+  @page { size: 1280px 720px; margin: 0; }
+  @media print {
+    html, body { height: auto; overflow: visible; background: #fff; }
+    .deck-stage {
+      position: static;
+      transform: none !important;
+      width: auto;
+      height: auto;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .slide {
+      display: flex !important;
+      position: relative;
+      inset: auto;
+      width: 1280px;
+      height: 720px;
+      page-break-after: always;
+      break-after: page;
+      animation: none !important;
+    }
+    .slide:last-of-type { page-break-after: auto; break-after: auto; }
+    .slide .anim { animation: none !important; }
+    .deck-bar, .deck-progress, .notes-panel { display: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5L13 18.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.4 4.4L19 7.4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.6" rx="2.2"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.8 6.6A1.8 1.8 0 0 1 5.6 4.8h4.1l2 2.4h6.7a1.8 1.8 0 0 1 1.8 1.8v8.4a1.8 1.8 0 0 1-1.8 1.8H5.6a1.8 1.8 0 0 1-1.8-1.8z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.6-3.7 3.6-5.8 7.2-5.8s6.6 2.1 7.2 5.8"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2"/><path d="M2.8 19.5c.5-3.3 3-5.2 6.2-5.2s5.7 1.9 6.2 5.2"/><path d="M15.4 5.6a3.2 3.2 0 0 1 0 6.1"/><path d="M17.2 14.6c2.3.5 3.7 2.2 4 4.9"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.2C10.3 4.9 8.2 4.4 4.5 4.4v13.2c3.7 0 5.8.5 7.5 1.8 1.7-1.3 3.8-1.8 7.5-1.8V4.4c-3.7 0-5.8.5-7.5 1.8z"/><path d="M12 6.2v13.2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.5 5.8 18.8 12 8.5 18.2z"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="4" y="5" width="10.5" height="14" rx="2"/><path d="M17 7.2c1.4.4 2.2 1.6 2 3.1l-1.2 7.6c-.2 1.4-1.6 2.3-3 2.1"/></symbol>
+  <symbol id="i-quiz" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M9.4 9.6a2.7 2.7 0 1 1 4.2 2.3c-.9.5-1.6 1-1.6 2.1"/><circle cx="12" cy="17.1" r=".7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4.5 19.5 1-4.2L16.2 4.6a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.7 18.5z"/><path d="M14.6 6.2 17.8 9.4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.9 9l5.6 1.9-5.6 1.9L12 18.5l-1.9-5.7L4.5 10.9 10.1 9z"/><path d="M18.5 16.5v3M17 18h3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4.5 19.5h15M7.5 16v-4M12 16V8M16.5 16V5.5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-steps" viewBox="0 0 24 24"><path d="M3.8 19.6h4.4v-4.4h4.4V10.8h4.4V6.4h3.2"/></symbol>
+  <symbol id="i-cert" viewBox="0 0 24 24"><circle cx="12" cy="9.4" r="5.2"/><path d="m9 13.9-1 6.1 4-2.2 4 2.2-1-6.1"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.2 3.7 5.1 3.7 8.5s-1.3 6.3-3.7 8.5c-2.4-2.2-3.7-5.1-3.7-8.5S9.6 5.7 12 3.5z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.4V12l3.2 1.9"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.6 19 6.4v5.5c0 4-2.7 6.9-7 8.5-4.3-1.6-7-4.5-7-8.5V6.4z"/><path d="m8.8 12 2.2 2.2 4.3-4.4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 6.2A2.2 2.2 0 0 1 6.2 4h11.6A2.2 2.2 0 0 1 20 6.2v7.6a2.2 2.2 0 0 1-2.2 2.2H10.4L6 19.6V16h-.2A2.2 2.2 0 0 1 4 13.8z"/><path d="M8 8.6h8M8 11.6h5.5"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.2 3.8h7.6l4 4v12.4H6.2z"/><path d="M13.8 3.8v4h4"/><path d="M9.2 12h5.6M9.2 15.2h5.6"/></symbol>
+  <symbol id="i-present" viewBox="0 0 24 24"><path d="M8.2 5.6 18.4 12 8.2 18.4z"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 8.4V3.8h10v4.6"/><rect x="4" y="8.4" width="16" height="7.8" rx="2"/><path d="M7 13.6h10v6.6H7z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3.8h9.4L20 8.4v11.8H6z"/><path d="M9 12h7M9 15.6h7"/></symbol>
+</svg>
+
+<div class="deck-progress" id="deck-progress"></div>
+
+<main class="deck-stage" id="deck-stage">
+
+  <!-- ══════════════════════ 01 · KAPAK ══════════════════════ -->
+  <section class="slide slide-cover is-active" data-slide-name="Kapak" data-notes="Bu sunumda Future Bridge Academy'nin dört ana hizmetini anlatıyorum: Öğrenci Dosyası, online kişisel eğitim ve kurslar, essay yazma eğitimi ve online matematik ile CEMC deneme sınavları. Dört hizmet de aynı hedefe hizmet ediyor: öğrencinin adım adım ilerlemesi.">
+    <div class="cover-grid">
+      <div class="cover-left anim" style="--a:0">
+        <img class="cover-logo" src="assets/fba-logo-white.png" alt="Future Bridge Academy" />
+        <p class="cover-eyebrow">Future Bridge Academy · Program Sunumu</p>
+        <h1 class="cover-title">Öğrenci <span>Yolculuğu</span></h1>
+        <div class="cover-rule"></div>
+        <p class="cover-lead">Planla, öğren, yaz, çöz. <strong>Öğrenci Dosyası'ndan CEMC'ye</strong> dört güçlü hizmet; mentorluk ve supervisor takibiyle birlikte.</p>
+        <div class="cover-meta">
+          <span>Aralık 2026</span>
+          <span class="meta-ncf"><img src="assets/ncf-education-logo.png" alt="" />NCF Education · Future Bridge Academy</span>
+        </div>
+      </div>
+      <div class="cover-stack" aria-label="Dört hizmet">
+        <div class="cover-tile c1 anim" style="--a:2">
+          <span class="ct-ic"><svg class="ic"><use href="#i-folder"/></svg></span>
+          <span class="ct-no">01</span>
+          <div class="ct-copy"><b>Öğrenci Dosyası</b><span>Student File · Kariyer planı ve mentorluk</span></div>
+        </div>
+        <div class="cover-tile c2 anim" style="--a:3">
+          <span class="ct-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+          <span class="ct-no">02</span>
+          <div class="ct-copy"><b>Online Kişisel Eğitim ve Kurslar</b><span>Self-Paced Education · Kendi hızında</span></div>
+        </div>
+        <div class="cover-tile c3 anim" style="--a:4">
+          <span class="ct-ic"><svg class="ic"><use href="#i-pen"/></svg></span>
+          <span class="ct-no">03</span>
+          <div class="ct-copy"><b>Essay Writing Education</b><span>AI destekli yazma · İngilizce yazma eğitimi</span></div>
+        </div>
+        <div class="cover-tile c4 anim" style="--a:5">
+          <span class="ct-ic"><svg class="ic"><use href="#i-target"/></svg></span>
+          <span class="ct-no">04</span>
+          <div class="ct-copy"><b>Online Matematik ve CEMC</b><span>Matematik dersleri · CEMC deneme sınavları</span></div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 02 · GENEL BAKIŞ ══════════════════════ -->
+  <section class="slide svc0" data-slide-name="Genel bakış: Dört hizmet, tek yol" data-notes="Dört hizmeti tek tek tanıtacağım. Her biri kendi başına çalışır; birlikte kullanıldığında öğrencinin planı, çalışması, yazısı ve matematiği aynı dosyada buluşur.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>Genel bakış</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Dört hizmet</p>
+      <h2>Dört hizmet, tek yol</h2>
+      <p class="lead">Her hizmet tek başına çalışır; birlikte kullanıldığında öğrencinin <strong>planı, çalışması, yazısı ve matematiği</strong> aynı dosyada buluşur.</p>
+      <div class="pillars">
+        <article class="pillar svc1 anim" data-no="01" style="--a:0">
+          <div class="pillar-top">
+            <span class="pillar-ic"><svg class="ic"><use href="#i-folder"/></svg></span>
+            <span class="pillar-no">HİZMET 01</span>
+          </div>
+          <h3>Öğrenci Dosyası</h3>
+          <span class="pillar-en">Student File</span>
+          <p>Kişiye özel kariyer planı; gereksinimler adım adım, mentorluk altında tamamlanır.</p>
+          <div class="pillar-chips"><span>Kariyer planlama</span><span>Mentorluk</span></div>
+        </article>
+        <article class="pillar svc2 anim" data-no="02" style="--a:1">
+          <div class="pillar-top">
+            <span class="pillar-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+            <span class="pillar-no">HİZMET 02</span>
+          </div>
+          <h3>Online Kişisel Eğitim ve Kurslar</h3>
+          <span class="pillar-en">Self-Paced Education</span>
+          <p>Supervisor eşliğinde, kendi hızında ve ilgi alanına göre interaktif kurslar.</p>
+          <div class="pillar-chips"><span>Kendi hızın</span><span>Supervisor</span></div>
+        </article>
+        <article class="pillar svc3 anim" data-no="03" style="--a:2">
+          <div class="pillar-top">
+            <span class="pillar-ic"><svg class="ic"><use href="#i-pen"/></svg></span>
+            <span class="pillar-no">HİZMET 03</span>
+          </div>
+          <h3>Essay Writing Education</h3>
+          <span class="pillar-en">AI destekli yazma</span>
+          <p>Supervisor eşliğinde AI destekli essay yazma ve İngilizce yazma eğitimi.</p>
+          <div class="pillar-chips"><span>AI geri bildirim</span><span>Rubrik</span></div>
+        </article>
+        <article class="pillar svc4 anim" data-no="04" style="--a:3">
+          <div class="pillar-top">
+            <span class="pillar-ic"><span class="sig">∑</span></span>
+            <span class="pillar-no">HİZMET 04</span>
+          </div>
+          <h3>Online Matematik ve CEMC</h3>
+          <span class="pillar-en">Matematik eğitimi</span>
+          <p>Online matematik dersleri ve CEMC deneme sınavlarıyla matematik eğitimi.</p>
+          <div class="pillar-chips"><span>Online ders</span><span>CEMC denemesi</span></div>
+        </article>
+      </div>
+      <div class="ticker anim" style="--a:4">
+        <span class="tk-label">Yol</span>
+        <span class="tk-item" style="--tc: var(--c1)">Planla</span>
+        <i>→</i>
+        <span class="tk-item" style="--tc: var(--c2)">Öğren</span>
+        <i>→</i>
+        <span class="tk-item" style="--tc: var(--c3)">Yaz</span>
+        <i>→</i>
+        <span class="tk-item" style="--tc: var(--c4)">Çöz</span>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 03 · YOL HARİTASI ══════════════════════ -->
+  <section class="slide svc0" data-slide-name="Öğrencinin yılı: Planla, öğren, yaz, çöz" data-notes="Öğrencinin yılı boyunca bu dört hizmet birbirini besler: önce plan, sonra öğrenme, yazma ve matematik. Öğrenci çalışır, supervisor takip eder ve onaylar, mentor planı yönlendirir.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>Öğrencinin yılı</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Yol haritası</p>
+      <h2>Planla, öğren, yaz, çöz</h2>
+      <p class="lead">Dört hizmet, bir öğrencinin yılı boyunca birbirini besleyen dört adım gibi çalışır.</p>
+      <ol class="journey">
+        <li class="j-step c1 anim" style="--a:0">
+          <span class="j-no">01</span>
+          <div class="j-card">
+            <span class="j-kicker">Planla</span>
+            <h3>Öğrenci Dosyası</h3>
+            <p>Hedefi ve yolu netleştir; gereksinimleri adım adım listele.</p>
+            <span class="j-out">Hazırlık planı</span>
+          </div>
+        </li>
+        <li class="j-step c2 anim" style="--a:1">
+          <span class="j-no">02</span>
+          <div class="j-card">
+            <span class="j-kicker">Öğren</span>
+            <h3>Self-Paced Kurslar</h3>
+            <p>İlgi alanına göre kursu kendi hızında tamamla.</p>
+            <span class="j-out">Kurs ilerlemesi</span>
+          </div>
+        </li>
+        <li class="j-step c3 anim" style="--a:2">
+          <span class="j-no">03</span>
+          <div class="j-card">
+            <span class="j-kicker">Yaz</span>
+            <h3>Essay Writing</h3>
+            <p>Yaz, AI ile ölçüt ölçüt değerlendir, düzelt.</p>
+            <span class="j-out">Gelişen yazılar</span>
+          </div>
+        </li>
+        <li class="j-step c4 anim" style="--a:3">
+          <span class="j-no">04</span>
+          <div class="j-card">
+            <span class="j-kicker">Çöz</span>
+            <h3>Matematik &amp; CEMC</h3>
+            <p>Online derslerle çalış, CEMC denemesiyle sına.</p>
+            <span class="j-out">Puan ve belge</span>
+          </div>
+        </li>
+      </ol>
+      <div class="roles-strip anim" style="--a:4">
+        <div class="rs">
+          <span class="rs-ic"><svg class="ic"><use href="#i-user"/></svg></span>
+          <div><b>Öğrenci</b><span>Çalışır, yazar, çözer.</span></div>
+        </div>
+        <div class="rs">
+          <span class="rs-ic"><svg class="ic"><use href="#i-shield"/></svg></span>
+          <div><b>Supervisor</b><span>Takip eder, onaylar, raporlar.</span></div>
+        </div>
+        <div class="rs">
+          <span class="rs-ic"><svg class="ic"><use href="#i-compass"/></svg></span>
+          <div><b>Mentor</b><span>Planlar, yönlendirir, eksikleri ister.</span></div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 04 · BÖLÜM 01 ══════════════════════ -->
+  <section class="slide slide-divider svc1" data-slide-name="Bölüm 01: Öğrenci Dosyası — Student File" data-notes="Birinci hizmet: Öğrenci Dosyası. Kişiye özel kariyer planlama ve bu planın gereksinimlerini adım adım yerine getirme; tüm çalışma mentorluk altında yürür.">
+    <div class="div-wrap">
+      <div class="div-top anim" style="--a:0">
+        <img src="assets/fba-logo-white.png" alt="Future Bridge Academy" />
+        <span class="div-progress">Bölüm 01 / 04</span>
+      </div>
+      <div class="div-main">
+        <div class="div-left">
+          <div class="div-num anim" style="--a:1">01</div>
+          <p class="div-eyebrow anim" style="--a:2">Kariyer ve başvuru planı</p>
+          <h2 class="anim" style="--a:2">Öğrenci Dosyası</h2>
+          <p class="div-en anim" style="--a:3">Student File</p>
+          <p class="div-lead anim" style="--a:3">Kişiye özel kariyer planlama; planın gereksinimlerini adım adım yerine getirme ve mentorluk altında yürütme.</p>
+          <div class="div-chips anim" style="--a:4">
+            <span>Kişiye özel</span>
+            <span>Kariyer planlama</span>
+            <span>Adım adım gereksinimler</span>
+            <span>Mentorluk</span>
+          </div>
+        </div>
+        <div class="div-right">
+          <div class="div-medallion anim" style="--a:2"><svg class="ic"><use href="#i-folder"/></svg></div>
+          <div class="div-stat s-a anim" style="--a:4"><span class="ds-accent"></span><b>%33 → %100</b><span>Hazırlık göstergesi</span></div>
+          <div class="div-stat s-b anim" style="--a:5"><span class="ds-accent"></span><b>6</b><span>Başvuru yolu</span></div>
+        </div>
+      </div>
+      <div class="div-stepper anim" style="--a:5">
+        <span class="is-on"><b>01</b> Öğrenci Dosyası</span>
+        <span><b>02</b> Online Eğitim ve Kurslar</span>
+        <span><b>03</b> Essay Writing</span>
+        <span><b>04</b> Matematik &amp; CEMC</span>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 05 · ÖĞRENCİ DOSYASI — GENEL BAKIŞ ══════════════════════ -->
+  <section class="slide svc1" data-slide-name="Öğrenci Dosyası: Kişiye özel plan, mentorluk altında" data-notes="Dosya öğrencinin hedeflerini, başvuru yollarını ve kanıtlarını tek yerde toplar. Hazırlık yüzdesi tahmin değil, tamamlanan gereksinimlerden hesaplanır. Mentor aynı dosya üzerinden çalışır.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>01 · Öğrenci Dosyası</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Öğrenci Dosyası</p>
+      <h2>Kişiye özel plan, mentorluk altında</h2>
+      <p class="lead">Öğrencinin hedefleri, başvuru yolları ve kanıtları tek dosyada toplanır; <strong>mentor bu dosya üzerinden çalışır.</strong></p>
+      <div class="split">
+        <div class="feats">
+          <div class="feat anim" style="--a:0">
+            <span class="fi"><svg class="ic"><use href="#i-user"/></svg></span>
+            <div>
+              <h3>Kişiye özel profil</h3>
+              <p>Hedefler, ilgi alanları, notlar ve güçlü yönler tek dosyada toplanır.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:1">
+            <span class="fi"><svg class="ic"><use href="#i-compass"/></svg></span>
+            <div>
+              <h3>Kariyer planlama</h3>
+              <p>Üniversite, college, trades, lise ve IB yolları; her yolun kendi hedefi ve son tarihleri.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:2">
+            <span class="fi"><svg class="ic"><use href="#i-steps"/></svg></span>
+            <div>
+              <h3>Adım adım gereksinimler</h3>
+              <p>Her başvuru dosyası tamamlanacak adımlardan oluşur; hazırlık yüzdesi tamamlananlarla yükselir.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:3">
+            <span class="fi"><svg class="ic"><use href="#i-chat"/></svg></span>
+            <div>
+              <h3>Mentorluk altında</h3>
+              <p>Mentor eksikleri dosyadan ister, not bırakır; öğrenci her adımda yönlendirilir.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel read-panel anim" style="--a:2">
+          <div class="panel-top">
+            <div>
+              <span class="panel-kicker">Genel hazırlık</span>
+              <b>Başvuruya hazırlık</b>
+            </div>
+            <span class="panel-tag">Student File</span>
+          </div>
+          <div class="read-top">
+            <div class="ring">
+              <svg viewBox="0 0 96 96" aria-hidden="true">
+                <circle class="ring-track" cx="48" cy="48" r="38" />
+                <circle class="ring-fill" cx="48" cy="48" r="38" />
+              </svg>
+              <div class="ring-val"><b>33<small>%</small></b><span>hazırlık</span></div>
+            </div>
+            <div class="read-copy">
+              <b>Tamamlanan gereksinim</b>
+              <span>12 / 36 adım tamamlandı</span>
+              <div class="path-chips">
+                <span>University</span><span>College</span><span>Trades</span><span>High School</span><span>IB Diploma</span><span>Diğer</span>
+              </div>
+            </div>
+          </div>
+          <div class="app-grid">
+            <div class="app-cell">
+              <div class="ac-head"><b>University</b><span>66<small>/100</small></span></div>
+              <div class="app-bar"><span style="width:66%"></span></div>
+              <span class="ac-sub">4 / 11 tamamlandı · 3 hedef</span>
+            </div>
+            <div class="app-cell">
+              <div class="ac-head"><b>IB Diploma</b><span>91<small>/100</small></span></div>
+              <div class="app-bar"><span style="width:91%"></span></div>
+              <span class="ac-sub">4 / 7 tamamlandı · 1 hedef</span>
+            </div>
+            <div class="app-cell">
+              <div class="ac-head"><b>Trades</b><span>45<small>/100</small></span></div>
+              <div class="app-bar"><span style="width:45%"></span></div>
+              <span class="ac-sub">3 / 11 tamamlandı · 1 hedef</span>
+            </div>
+            <div class="app-cell">
+              <div class="ac-head"><b>College</b><span>21<small>/100</small></span></div>
+              <div class="app-bar"><span style="width:21%"></span></div>
+              <span class="ac-sub">1 / 7 tamamlandı · 1 hedef</span>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <span><b>6</b> başvuru yolu</span>
+            <span>Her adım hazırlığı yükseltir</span>
+          </div>
+        </div>
+      </div>
+      <div class="facts anim" style="--a:4">
+        <div><b>1 öğrenci = 1 dosya</b><span>Kişiye özel kayıt</span></div>
+        <div><b>6 başvuru yolu</b><span>University · College · Trades · IB</span></div>
+        <div><b>% hazırlık</b><span>Tamamlanan gereksinimlerden</span></div>
+        <div><b>1 mentor</b><span>Aynı dosya üzerinden</span></div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 06 · ÖĞRENCİ DOSYASI — ADIMLAR ══════════════════════ -->
+  <section class="slide svc1" data-slide-name="Öğrenci Dosyası: Dosya nasıl işler?" data-notes="Süreç altı adımda ilerler: profil ve hedef, yol seçimi, gereksinim listesi, kanıt toplama, başvuru takibi ve mentor onayı. Ekran görüntüsünde başvuru dosyaları ve hazırlık yüzdeleri görülüyor.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>01 · Öğrenci Dosyası</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Öğrenci Dosyası</p>
+      <h2>Dosya nasıl işler?</h2>
+      <p class="lead">Profil açılışından mentor onayına kadar her adım dosyada görünür.</p>
+      <div class="split">
+        <ol class="step-grid">
+          <li class="step-card anim" style="--a:0"><span class="sc-no">01</span><div><b>Profil &amp; hedef</b><span>Öğrenci ve mentor tanışır; hedef yazılır.</span></div></li>
+          <li class="step-card anim" style="--a:1"><span class="sc-no">02</span><div><b>Yol seçimi</b><span>Üniversite, college, trades, lise, IB veya diğer.</span></div></li>
+          <li class="step-card anim" style="--a:2"><span class="sc-no">03</span><div><b>Gereksinim listesi</b><span>Yolun istediği belgeler ve adımlar listelenir.</span></div></li>
+          <li class="step-card anim" style="--a:3"><span class="sc-no">04</span><div><b>Kanıt toplama</b><span>Portfolyo, başarımlar, notlar, referanslar, belgeler.</span></div></li>
+          <li class="step-card anim" style="--a:4"><span class="sc-no">05</span><div><b>Başvuru takibi</b><span>Hedef okullar, durum ve son tarihler.</span></div></li>
+          <li class="step-card anim" style="--a:5"><span class="sc-no">06</span><div><b>Mentor onayı</b><span>Eksikler kapanır, hazırlık yüzdesi yükselir.</span></div></li>
+        </ol>
+        <div class="shot anim" style="--a:2">
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-url">Student File · Application Files</span></div>
+            <img class="shot-img" src="../activities/screenshots/student-file.png" alt="Student File uygulamasında başvuru dosyaları ve hazırlık yüzdeleri" />
+          </div>
+          <div class="shot-caption">
+            <span><b>Student File</b> — başvuru dosyaları ve hazırlık yüzdeleri</span>
+            <span class="cap-chip">6 başvuru yolu</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 07 · BÖLÜM 02 ══════════════════════ -->
+  <section class="slide slide-divider svc2" data-slide-name="Bölüm 02: Online Kişisel Eğitim ve Kurslar — Self-Paced Education" data-notes="İkinci hizmet: Online Kişisel Eğitim ve Kurslar, yani Self-Paced Education. Supervisor eşliğinde, herkesin kendi hızında ve kendi ilgi alanına göre interaktif kurslar tamamlaması.">
+    <div class="div-wrap">
+      <div class="div-top anim" style="--a:0">
+        <img src="assets/fba-logo-white.png" alt="Future Bridge Academy" />
+        <span class="div-progress">Bölüm 02 / 04</span>
+      </div>
+      <div class="div-main">
+        <div class="div-left">
+          <div class="div-num anim" style="--a:1">02</div>
+          <p class="div-eyebrow anim" style="--a:2">Self-Paced Education</p>
+          <h2 class="anim" style="--a:2">Online Kişisel Eğitim ve Kurslar</h2>
+          <p class="div-en anim" style="--a:3">Kendi hızında · İlgi alanına göre</p>
+          <p class="div-lead anim" style="--a:3">Supervisor eşliğinde, herkesin kendi hızında ilerlediği; kendi ilgi alanına göre interaktif ve supervised kurslar.</p>
+          <div class="div-chips anim" style="--a:4">
+            <span>Kendi hızın</span>
+            <span>İlgi alanına göre</span>
+            <span>İnteraktif ders</span>
+            <span>Supervisor eşliğinde</span>
+          </div>
+        </div>
+        <div class="div-right">
+          <div class="div-medallion anim" style="--a:2"><svg class="ic"><use href="#i-book"/></svg></div>
+          <div class="div-stat s-a anim" style="--a:4"><span class="ds-accent"></span><b>9 dil</b><span>Rapor ve geri bildirim</span></div>
+          <div class="div-stat s-b anim" style="--a:5"><span class="ds-accent"></span><b>Kendi tempo</b><span>Başlangıç ve hedef tarih</span></div>
+        </div>
+      </div>
+      <div class="div-stepper anim" style="--a:5">
+        <span><b>01</b> Öğrenci Dosyası</span>
+        <span class="is-on"><b>02</b> Online Eğitim ve Kurslar</span>
+        <span><b>03</b> Essay Writing</span>
+        <span><b>04</b> Matematik &amp; CEMC</span>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 08 · SELF-PACED — GENEL BAKIŞ ══════════════════════ -->
+  <section class="slide svc2" data-slide-name="Online Kişisel Eğitim ve Kurslar: Kendi hızında, kendi ilgi alanında" data-notes="Kurs içeriği bir kez hazırlanır; öğrenci kendi hızında ilerler. Bölümler sırayla açılır; supervisor ilerlemeyi görür ve onaylar. Raporlar 9 dilde gönderilebilir; tempo hedef bitiş tarihine göre hesaplanır.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>02 · Online Kişisel Eğitim ve Kurslar</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Self-Paced Education</p>
+      <h2>Kendi hızında, kendi ilgi alanında</h2>
+      <p class="lead">Herkes kendi hızında ilerler, <strong>supervisor ilerlemeyi ve onayları takip eder.</strong></p>
+      <div class="split">
+        <div class="feats">
+          <div class="feat anim" style="--a:0">
+            <span class="fi"><svg class="ic"><use href="#i-clock"/></svg></span>
+            <div>
+              <h3>Kendi hızın</h3>
+              <p>Öğrenci bölüm bölüm ilerler; tempo hedef bitiş tarihine göre hesaplanır.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:1">
+            <span class="fi"><svg class="ic"><use href="#i-target"/></svg></span>
+            <div>
+              <h3>İlgi alanına göre</h3>
+              <p>Her öğrenci kendi ilgi alanına ve seviyesine uygun kursları seçer.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:2">
+            <span class="fi"><svg class="ic"><use href="#i-cards"/></svg></span>
+            <div>
+              <h3>İnteraktif ders</h3>
+              <p>Video, PDF, sunum, kartlar ve quizler aynı ders akışında birleşir.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:3">
+            <span class="fi"><svg class="ic"><use href="#i-shield"/></svg></span>
+            <div>
+              <h3>Supervisor eşliğinde</h3>
+              <p>İlerleme, kurs notu ve onay bekleyen dersler tek ekranda; raporlar 9 dilde.</p>
+            </div>
+          </div>
+        </div>
+        <div class="panel course-panel anim" style="--a:2">
+          <div class="panel-top">
+            <div>
+              <span class="panel-kicker">Kurs</span>
+              <b>Fractions</b>
+            </div>
+            <span class="panel-tag">Supervisor view</span>
+          </div>
+          <div class="course-prog">
+            <div class="cp-head"><b>%67 tamamlandı</b><span>2 / 3 ders</span></div>
+            <div class="app-bar big"><span style="width:67%"></span></div>
+          </div>
+          <div class="sec-cards">
+            <div class="sec done">
+              <div class="sec-head">
+                <span class="sec-label">Bölüm 1</span>
+                <span class="sec-badge ok"><svg class="ic"><use href="#i-check"/></svg>Tamamlandı</span>
+              </div>
+              <b class="sec-title">Fractions Basics</b>
+              <div class="sec-meta">
+                <span><svg class="ic"><use href="#i-book"/></svg>2 ders</span>
+                <span><svg class="ic"><use href="#i-check"/></svg>2 / 2</span>
+                <span>Quiz ortalaması 90</span>
+              </div>
+            </div>
+            <div class="sec locked">
+              <div class="sec-head">
+                <span class="sec-label">Bölüm 2</span>
+                <span class="sec-badge lock"><svg class="ic"><use href="#i-lock"/></svg>Kilitli</span>
+              </div>
+              <b class="sec-title">Multiplying Fractions</b>
+              <div class="sec-meta">
+                <span><svg class="ic"><use href="#i-book"/></svg>1 ders</span>
+                <span>Önce 1. bölümü tamamla</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel-foot">
+            <span>Tempo: <b>planında</b></span>
+            <span>Kurs notu <b>85</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="facts anim" style="--a:4">
+        <div><b>9 dil</b><span>Rapor ve WhatsApp mesajı</span></div>
+        <div><b>4 ders durumu</b><span>Başlanmadı · Devam · Tamam · Onay</span></div>
+        <div><b>1 ekran</b><span>Supervisor takibi</span></div>
+        <div><b>Quiz</b><span>Geçme puanı ve deneme sayısı</span></div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 09 · SELF-PACED — DÖNGÜ ══════════════════════ -->
+  <section class="slide svc2" data-slide-name="Online Kişisel Eğitim ve Kurslar: Öğrenme döngüsü ve supervisor takibi" data-notes="Her derste aynı döngü var: izle ve oku, kartlarla pekiştir, quiz çöz, supervisor onayı al. Onaylanan ders işaretlenir ve sıradaki bölüm açılır. Müfredat Curriculum Builder ile bir kez yazılır.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>02 · Online Kişisel Eğitim ve Kurslar</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Self-Paced Education</p>
+      <h2>Öğrenme döngüsü ve supervisor takibi</h2>
+      <p class="lead">Öğrenci her derste aynı döngüyü tamamlar; supervisor onaylayınca sıradaki bölüm açılır.</p>
+      <div class="split">
+        <div>
+          <ol class="loop-list">
+            <li class="loop-item anim" style="--a:0">
+              <span class="ll-ic"><svg class="ic"><use href="#i-play"/></svg></span>
+              <div><b>İzle &amp; oku</b><span>Video, PDF, sunum ve anlatım aynı derste.</span></div>
+              <span class="ll-step-tag">01</span>
+            </li>
+            <li class="loop-item anim" style="--a:1">
+              <span class="ll-ic"><svg class="ic"><use href="#i-cards"/></svg></span>
+              <div><b>Kartlarla pekiştir</b><span>Hızlı hatırlama kartlarıyla konuyu tekrar et.</span></div>
+              <span class="ll-step-tag">02</span>
+            </li>
+            <li class="loop-item anim" style="--a:2">
+              <span class="ll-ic"><svg class="ic"><use href="#i-quiz"/></svg></span>
+              <div><b>Quiz çöz</b><span>Geçme puanı ve deneme sayısı kaydedilir.</span></div>
+              <span class="ll-step-tag">03</span>
+            </li>
+            <li class="loop-item anim" style="--a:3">
+              <span class="ll-ic"><svg class="ic"><use href="#i-shield"/></svg></span>
+              <div><b>Supervisor onayı</b><span>Onaylanan ders işaretlenir; sıradaki bölüm açılır.</span></div>
+              <span class="ll-step-tag">04</span>
+            </li>
+          </ol>
+          <div class="media-chips anim" style="--a:4">
+            <span>Video</span><span>PDF</span><span>Sunum</span><span>Kartlar</span><span>Quiz</span>
+          </div>
+          <p class="mini-note anim" style="--a:5">Müfredat <strong>Curriculum Builder</strong> ile bir kez yazılır; her öğrencinin ilerlemesi ayrı kaydedilir.</p>
+        </div>
+        <div class="shot anim" style="--a:2">
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-url">Self-Paced Education · Course</span></div>
+            <img class="shot-img" src="../activities/screenshots/self-paced.png" alt="Kendi hızında kurs ekranı: bölümler, ders sayıları ve kilitli ikinci bölüm" />
+          </div>
+          <div class="shot-caption">
+            <span><b>Self-Paced</b> — bölümler sıralı açılır; tamamlanan ders işaretlenir</span>
+            <span class="cap-chip">Supervisor takibi</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 10 · BÖLÜM 03 ══════════════════════ -->
+  <section class="slide slide-divider svc3" data-slide-name="Bölüm 03: Essay Writing Education" data-notes="Üçüncü hizmet: Essay Writing Education. Supervisor eşliğinde AI destekli essay yazma ve İngilizce yazma eğitimleri.">
+    <div class="div-wrap">
+      <div class="div-top anim" style="--a:0">
+        <img src="assets/fba-logo-white.png" alt="Future Bridge Academy" />
+        <span class="div-progress">Bölüm 03 / 04</span>
+      </div>
+      <div class="div-main">
+        <div class="div-left">
+          <div class="div-num anim" style="--a:1">03</div>
+          <p class="div-eyebrow anim" style="--a:2">Yazma eğitimi</p>
+          <h2 class="anim" style="--a:2">Essay Writing Education</h2>
+          <p class="div-en anim" style="--a:3">AI destekli essay yazma · İngilizce yazma</p>
+          <p class="div-lead anim" style="--a:3">Supervisor eşliğinde AI destekli essay yazma eğitimi ve İngilizce yazma eğitimleri: yaz, ölçüt ölçüt değerlendir, kendi metnini düzelt.</p>
+          <div class="div-chips anim" style="--a:4">
+            <span>Essay yazma</span>
+            <span>AI geri bildirim</span>
+            <span>Rubrik</span>
+            <span>İngilizce</span>
+          </div>
+        </div>
+        <div class="div-right">
+          <div class="div-medallion anim" style="--a:2"><svg class="ic"><use href="#i-pen"/></svg></div>
+          <div class="div-stat s-a anim" style="--a:4"><span class="ds-accent"></span><b>100</b><span>Puan üzerinden</span></div>
+          <div class="div-stat s-b anim" style="--a:5"><span class="ds-accent"></span><b>5 ölçüt</b><span>Her yazıda aynı rubrik</span></div>
+        </div>
+      </div>
+      <div class="div-stepper anim" style="--a:5">
+        <span><b>01</b> Öğrenci Dosyası</span>
+        <span><b>02</b> Online Eğitim ve Kurslar</span>
+        <span class="is-on"><b>03</b> Essay Writing</span>
+        <span><b>04</b> Matematik &amp; CEMC</span>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 11 · ESSAY — GENEL BAKIŞ ══════════════════════ -->
+  <section class="slide svc3" data-slide-name="Essay Writing Education: Yaz, değerlendir, düzelt" data-notes="Öğretmen konuyu, kelime sınırını ve ölçütleri tanımlar; öğrenci essay'i kendisi yazar. AI 100 üzerinden ölçüt ölçüt değerlendirir, güçlü yönleri ve sonraki adımları söyler; metne dokunmaz.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>03 · Essay Writing Education</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Essay Writing Education</p>
+      <h2>Yaz, değerlendir, düzelt</h2>
+      <p class="lead">Supervisor eşliğinde: öğrenci İngilizce essay'i kendisi yazar; <strong>AI ölçüt ölçüt geri bildirim verir, metne dokunmaz.</strong></p>
+      <div class="split">
+        <div class="feats">
+          <div class="feat anim" style="--a:0">
+            <span class="fi"><svg class="ic"><use href="#i-pen"/></svg></span>
+            <div>
+              <h3>İngilizce yazma eğitimi</h3>
+              <p>Supervisor eşliğinde farklı seviyelerde essay ve makale çalışmaları; her yazıda aynı ölçütler.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:1">
+            <span class="fi"><svg class="ic"><use href="#i-doc"/></svg></span>
+            <div>
+              <h3>Konu ve ölçütler</h3>
+              <p>Öğretmen konuyu, talimatı, kelime sınırını ve rubriği tanımlar.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:2">
+            <span class="fi"><svg class="ic"><use href="#i-user"/></svg></span>
+            <div>
+              <h3>Öğrenci yazar</h3>
+              <p>Metin öğrencinin kendi çalışmasıdır; uygulama metni asla değiştirmez.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:3">
+            <span class="fi"><svg class="ic"><use href="#i-spark"/></svg></span>
+            <div>
+              <h3>AI değerlendirme</h3>
+              <p>100 üzerinden puan; her ölçüt için yorum, güçlü yön, öneri ve sonraki adımlar.</p>
+            </div>
+          </div>
+        </div>
+        <div class="shot anim" style="--a:2">
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-dot"></span><span class="shot-url">Essay Writing Educator · Evaluate My Essay</span></div>
+            <img class="shot-img" src="../activities/screenshots/essay-writing.png" alt="Essay Writing Educator ekranı: yazı alanı, konu ve 100 üzerinden puan" />
+          </div>
+          <div class="shot-caption">
+            <span><b>Essay Writing Educator</b> — yazı alanı, rubrik ve 100 üzerinden puan</span>
+            <span class="cap-chip">83.5 / 100</span>
+          </div>
+        </div>
+      </div>
+      <div class="facts anim" style="--a:4">
+        <div><b>100</b><span>Puan üzerinden</span></div>
+        <div><b>5 ölçüt</b><span>Her yazı aynı rubrikle</span></div>
+        <div><b>3+ adım</b><span>Her değerlendirmede öneri</span></div>
+        <div><b>Metin öğrencinin</b><span>AI yalnızca geri bildirim verir</span></div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 12 · ESSAY — RUBRİK ══════════════════════ -->
+  <section class="slide svc3" data-slide-name="Essay Writing Education: Rubrik nasıl puanlanır?" data-notes="Beş ölçüt ve ağırlıkları sabit: içerik ve fikirler 30, yapı ve düzen 20, kanıt ve argüman 20, dil ve üslup 15, dilbilgisi ve mekanik 15. Akış: öğretmen tanımlar, öğrenci yazar, AI değerlendirir, öğrenci kendi metnini düzeltir.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>03 · Essay Writing Education</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Essay Writing Education</p>
+      <h2>Rubrik nasıl puanlanır?</h2>
+      <p class="lead">Beş ölçüt, toplam 100 puan. Her yazı aynı çerçevede değerlendirilir.</p>
+      <div class="split">
+        <div>
+          <div class="rubric">
+            <div class="rub-row anim" style="--a:0">
+              <div class="rub-name"><b>İçerik &amp; Fikirler</b><i>Content &amp; Ideas</i></div>
+              <div class="rub-bar"><span style="width:100%"></span></div>
+              <div class="rub-w">30</div>
+            </div>
+            <div class="rub-row anim" style="--a:1">
+              <div class="rub-name"><b>Yapı &amp; Düzen</b><i>Organization &amp; Structure</i></div>
+              <div class="rub-bar"><span style="width:66.7%"></span></div>
+              <div class="rub-w">20</div>
+            </div>
+            <div class="rub-row anim" style="--a:2">
+              <div class="rub-name"><b>Kanıt &amp; Argüman</b><i>Evidence &amp; Argumentation</i></div>
+              <div class="rub-bar"><span style="width:66.7%"></span></div>
+              <div class="rub-w">20</div>
+            </div>
+            <div class="rub-row anim" style="--a:3">
+              <div class="rub-name"><b>Dil &amp; Üslup</b><i>Language &amp; Style</i></div>
+              <div class="rub-bar"><span style="width:50%"></span></div>
+              <div class="rub-w">15</div>
+            </div>
+            <div class="rub-row anim" style="--a:4">
+              <div class="rub-name"><b>Dilbilgisi &amp; Mekanik</b><i>Grammar &amp; Mechanics</i></div>
+              <div class="rub-bar"><span style="width:50%"></span></div>
+              <div class="rub-w">15</div>
+            </div>
+            <div class="rub-total anim" style="--a:5"><span>Toplam</span><b>100 puan</b></div>
+          </div>
+        </div>
+        <div>
+          <div class="flow">
+            <div class="flow-step anim" style="--a:1">
+              <span class="fs-no">1</span>
+              <div><b>Tanımla</b><span>Öğretmen konuyu, kelime sınırını ve rubriği seçer.</span><em>Essay Subject Builder</em></div>
+            </div>
+            <div class="flow-step anim" style="--a:2">
+              <span class="fs-no">2</span>
+              <div><b>Yaz</b><span>Öğrenci essay'i kendi cümleleriyle yazar.</span><em>Essay Writing Educator</em></div>
+            </div>
+            <div class="flow-step anim" style="--a:3">
+              <span class="fs-no">3</span>
+              <div><b>Değerlendir</b><span>AI 100 üzerinden ölçüt ölçüt puanlar ve yorumlar.</span><em>Evaluate My Essay</em></div>
+            </div>
+            <div class="flow-step anim" style="--a:4">
+              <span class="fs-no">4</span>
+              <div><b>Düzelt</b><span>Öğrenci geri bildirime göre kendi metnini geliştirir.</span><em>Yeni taslak · yeni değerlendirme</em></div>
+            </div>
+          </div>
+          <div class="quote-card anim" style="--a:5">
+            <b>“Öğrenci yazar, biz değerlendiririz; metne asla dokunmayız.”</b>
+            <span>Her değerlendirme geçmişe kaydedilir; gelişim grafikte izlenir.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 13 · BÖLÜM 04 ══════════════════════ -->
+  <section class="slide slide-divider svc4" data-slide-name="Bölüm 04: Online Matematik Eğitimleri ve CEMC Deneme Sınavları" data-notes="Dördüncü hizmet: Online matematik eğitimleri ve CEMC deneme sınavları ile matematik eğitimi. Haftalık online dersler, CEMC yarışma matematiği ve gerçek sınav koşullarında CEMC denemeleri.">
+    <div class="div-wrap">
+      <div class="div-top anim" style="--a:0">
+        <img src="assets/fba-logo-white.png" alt="Future Bridge Academy" />
+        <span class="div-progress">Bölüm 04 / 04</span>
+      </div>
+      <div class="div-main">
+        <div class="div-left">
+          <div class="div-num anim" style="--a:1">04</div>
+          <p class="div-eyebrow anim" style="--a:2">Matematik eğitimi</p>
+          <h2 class="anim" style="--a:2">Online Matematik ve CEMC</h2>
+          <p class="div-en anim" style="--a:3">Online dersler · CEMC deneme sınavları</p>
+          <p class="div-lead anim" style="--a:3">Online matematik eğitimleri ve CEMC deneme sınavları ile matematik eğitimi: düzenli ders, yarışma matematiği ve gerçek sınav deneyimi.</p>
+          <div class="div-chips anim" style="--a:4">
+            <span>Online dersler</span>
+            <span>CEMC yarışma matematiği</span>
+            <span>Deneme sınavı</span>
+            <span>Puanlama</span>
+          </div>
+        </div>
+        <div class="div-right">
+          <div class="div-medallion anim" style="--a:2"><span class="sig">∑</span></div>
+          <div class="div-stat s-a anim" style="--a:4"><span class="ds-accent"></span><b>Grade 4–12</b><span>Online matematik dersleri</span></div>
+          <div class="div-stat s-b anim" style="--a:5"><span class="ds-accent"></span><b>60 dk</b><span>CEMC deneme sınavı</span></div>
+        </div>
+      </div>
+      <div class="div-stepper anim" style="--a:5">
+        <span><b>01</b> Öğrenci Dosyası</span>
+        <span><b>02</b> Online Eğitim ve Kurslar</span>
+        <span><b>03</b> Essay Writing</span>
+        <span class="is-on"><b>04</b> Matematik &amp; CEMC</span>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 14 · MATEMATİK — GENEL BAKIŞ ══════════════════════ -->
+  <section class="slide svc4" data-slide-name="Online Matematik ve CEMC: Ders, yarışma, deneme" data-notes="Haftalık online matematik dersleri Grade 4-12'ye açık. CEMC yarışma matematiği ayrı bir hat olarak yürür. CEMC deneme sınavı Grade 6-11 için gerçek kâğıt ve sınav süresiyle uygulanır; kâğıt puanlanır ve öğrenci puan kaybettiği soruları görür.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>04 · Online Matematik ve CEMC</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Online Matematik ve CEMC</p>
+      <h2>Matematik: ders, yarışma, deneme</h2>
+      <p class="lead">Haftalık online dersler, CEMC yarışma matematiği ve <strong>gerçek sınav koşullarında CEMC deneme sınavları.</strong></p>
+      <div class="split">
+        <div class="feats">
+          <div class="feat anim" style="--a:0">
+            <span class="fi"><svg class="ic"><use href="#i-play"/></svg></span>
+            <div>
+              <h3>Online matematik dersleri</h3>
+              <p>Grade 4–12; haftalık canlı derslerde konu anlatımı ve soru çözümü.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:1">
+            <span class="fi"><svg class="ic"><use href="#i-target"/></svg></span>
+            <div>
+              <h3>CEMC yarışma matematiği</h3>
+              <p>Okul müfredatının ötesinde problem çözme; CEMC contest club.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:2">
+            <span class="fi"><svg class="ic"><use href="#i-doc"/></svg></span>
+            <div>
+              <h3>CEMC deneme sınavı</h3>
+              <p>Grade 6–11; gerçek CEMC kâğıdı, sınav süresiyle ve gözetmen eşliğinde.</p>
+            </div>
+          </div>
+          <div class="feat anim" style="--a:3">
+            <span class="fi"><svg class="ic"><use href="#i-chart"/></svg></span>
+            <div>
+              <h3>Puan ve geri bildirim</h3>
+              <p>Öğrenci gerçek puanını ve hangi soruların puan kaybettirdiğini görür.</p>
+            </div>
+          </div>
+        </div>
+        <div class="math-stage anim" style="--a:2">
+          <div class="math-board">
+            <span class="board-label">Problem çözme</span>
+            <div class="math-symbols"><span>∑</span><span>π</span><span>√</span><span>∫</span></div>
+            <svg class="board-svg" viewBox="0 0 460 170" aria-hidden="true">
+              <defs>
+                <linearGradient id="curve-grad" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#FF6B35" />
+                  <stop offset="1" stop-color="#FFD23F" />
+                </linearGradient>
+              </defs>
+              <g stroke="rgba(255,255,255,.09)" stroke-width="1">
+                <path d="M40 28H440M40 63H440M40 98H440M40 133H440M40 168H440" />
+                <path d="M90 18V168M180 18V168M270 18V168M360 18V168M440 18V168" />
+              </g>
+              <path d="M40 168V18" stroke="rgba(255,255,255,.28)" stroke-width="1.5" />
+              <path d="M40 168H446" stroke="rgba(255,255,255,.28)" stroke-width="1.5" />
+              <path d="M40 160 C 96 156, 128 142, 168 122 S 236 78, 284 62 S 362 32, 430 24" fill="none" stroke="url(#curve-grad)" stroke-width="4" stroke-linecap="round" />
+              <circle cx="168" cy="122" r="6" fill="#00202F" stroke="#FFD23F" stroke-width="3" />
+              <circle cx="284" cy="62" r="6" fill="#00202F" stroke="#FFD23F" stroke-width="3" />
+              <circle cx="430" cy="24" r="6" fill="#FFD23F" />
+              <path d="M330 120h70M365 86v70" stroke="rgba(255,255,255,.35)" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="exam-card">
+            <div class="exam-head"><span class="exam-badge">CEMC</span><b>CEMC Deneme Sınavı</b></div>
+            <div class="exam-grid">
+              <div><b>60 dk</b><span>Sınav süresi</span></div>
+              <div><b>Grade 6–11</b><span>Sınıf aralığı</span></div>
+              <div><b>Puanlı</b><span>Soru bazlı analiz</span></div>
+              <div><b>Belgeli</b><span>Katılım belgesi</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="facts anim" style="--a:4">
+        <div><b>Grade 4–12</b><span>Online matematik dersleri</span></div>
+        <div><b>Grade 6–11</b><span>CEMC deneme sınavı</span></div>
+        <div><b>60 dk</b><span>Gerçek kâğıt, sınav süresi</span></div>
+        <div><b>Tarihli belge</b><span>Katılım belgesi</span></div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 15 · MATEMATİK — AKIŞ & VİDEO ══════════════════════ -->
+  <section class="slide svc4" data-slide-name="Online Matematik ve CEMC: Dersten CEMC denemesine" data-notes="Akış: haftalık online ders, soru seti ve tekrar, CEMC deneme sınavı, puanlama ve soru bazlı analiz, sonuçların Öğrenci Dosyası'na işlenmesi. CEMC denemesi resmi CEMC yarışmasının yerine geçmez; ayrı bir denemedir. Videoda CEMC yarışma kulübünün yaklaşımı anlatılıyor.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>04 · Online Matematik ve CEMC</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Online Matematik ve CEMC</p>
+      <h2>Dersten CEMC denemesine</h2>
+      <p class="lead">Her hafta ders, her denemede gerçek sınav deneyimi; sonuçlar <strong>Öğrenci Dosyası'nda takip edilir.</strong></p>
+      <div class="split">
+        <div>
+          <ol class="loop-list">
+            <li class="loop-item anim" style="--a:0">
+              <span class="ll-ic"><svg class="ic"><use href="#i-play"/></svg></span>
+              <div><b>Haftalık online ders</b><span>Konu anlatımı ve örnek soru çözümü.</span></div>
+              <span class="ll-step-tag">01</span>
+            </li>
+            <li class="loop-item anim" style="--a:1">
+              <span class="ll-ic"><svg class="ic"><use href="#i-cards"/></svg></span>
+              <div><b>Soru seti &amp; tekrar</b><span>Öğrenilen konu pekiştirilir.</span></div>
+              <span class="ll-step-tag">02</span>
+            </li>
+            <li class="loop-item anim" style="--a:2">
+              <span class="ll-ic"><svg class="ic"><use href="#i-doc"/></svg></span>
+              <div><b>CEMC deneme sınavı</b><span>Grade 6–11; gerçek kâğıt, süreli, gözetmen eşliğinde.</span></div>
+              <span class="ll-step-tag">03</span>
+            </li>
+            <li class="loop-item anim" style="--a:3">
+              <span class="ll-ic"><svg class="ic"><use href="#i-chart"/></svg></span>
+              <div><b>Puanlama &amp; analiz</b><span>Hangi soru kaç puan kaybettirdi?</span></div>
+              <span class="ll-step-tag">04</span>
+            </li>
+            <li class="loop-item anim" style="--a:4">
+              <span class="ll-ic"><svg class="ic"><use href="#i-folder"/></svg></span>
+              <div><b>Öğrenci Dosyası'na işlenir</b><span>Sonuç, belge ve mentor notu aynı dosyada.</span></div>
+              <span class="ll-step-tag">05</span>
+            </li>
+          </ol>
+          <p class="mini-note anim" style="--a:5">CEMC denemesi resmi CEMC yarışmasının yerine geçmez; ayrı bir denemedir.</p>
+        </div>
+        <div class="anim" style="--a:2">
+          <a class="video-card" href="https://www.youtube.com/watch?v=pI24FKBE9eA" target="_blank" rel="noopener">
+            <div class="video-thumb">
+              <img src="../../../ncf-education/assets/fba-cemc-video-thumb.jpg" alt="CEMC matematik yarışmaları videosu" />
+              <span class="video-play"><svg class="ic"><use href="#i-play"/></svg></span>
+            </div>
+            <div class="video-meta">
+              <div>
+                <b>CEMC matematik yarışmaları</b>
+                <span>Yeni gelen öğrenciler nasıl güçleniyor?</span>
+              </div>
+              <em>Videoyu izle</em>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 16 · EKOSİSTEM ══════════════════════ -->
+  <section class="slide svc1" data-slide-name="Birlikte çalıştığında: Hepsi aynı dosyada buluşur" data-notes="Hizmetler birlikte kullanıldığında veriler Öğrenci Dosyası'nda birleşir: kurs ilerlemesi ve quiz notları, essay puanları ve gelişim grafiği, CEMC sonuçları ve belgeler. Mentor bu verilerle planı günceller; veli raporu görür.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>Birlikte çalıştığında</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Tek merkez</p>
+      <h2>Hepsi aynı dosyada buluşur</h2>
+      <p class="lead">Üç hizmet <strong>Öğrenci Dosyası'na veri sağlar;</strong> mentor bu verilerle planı günceller.</p>
+      <div class="eco">
+        <div class="eco-sources">
+          <div class="eco-src c2 anim" style="--a:0">
+            <span class="es-ic"><svg class="ic"><use href="#i-book"/></svg></span>
+            <div><b>Online Kişisel Eğitim ve Kurslar</b><span>Kurs ilerlemesi · quiz notu · tempo</span></div>
+          </div>
+          <div class="eco-src c3 anim" style="--a:1">
+            <span class="es-ic"><svg class="ic"><use href="#i-pen"/></svg></span>
+            <div><b>Essay Writing Education</b><span>Essay puanları · ölçüt yorumları · gelişim grafiği</span></div>
+          </div>
+          <div class="eco-src c4 anim" style="--a:2">
+            <span class="es-ic"><svg class="ic"><use href="#i-target"/></svg></span>
+            <div><b>Online Matematik ve CEMC</b><span>CEMC puanı · katılım belgesi · deneme sonuçları</span></div>
+          </div>
+        </div>
+        <svg class="eco-links anim" style="--a:3" viewBox="0 0 96 290" aria-hidden="true">
+          <path class="l2" d="M4 48 C 46 48, 46 140, 84 144" />
+          <path class="l3" d="M4 145 H 78" />
+          <path class="l4" d="M4 242 C 46 242, 46 150, 84 146" />
+          <path class="l1" d="M76 132 L 92 145 L 76 158" />
+          <circle class="l2" cx="4" cy="48" r="4" fill="var(--c2)" stroke="none" />
+          <circle class="l3" cx="4" cy="145" r="4" fill="var(--c3)" stroke="none" />
+          <circle class="l4" cx="4" cy="242" r="4" fill="var(--c4)" stroke="none" />
+        </svg>
+        <div class="eco-core anim" style="--a:3">
+          <span class="eco-badge">Merkez</span>
+          <div class="eco-core-head">
+            <span class="eco-core-ic"><svg class="ic"><use href="#i-folder"/></svg></span>
+            <div><b>Öğrenci Dosyası</b><span>Student File</span></div>
+          </div>
+          <ul>
+            <li>Kurs ilerlemesi ve quiz notları</li>
+            <li>Essay puanları ve gelişim grafiği</li>
+            <li>CEMC deneme sonuçları ve belgeler</li>
+            <li>Portfolyo, başarımlar, referanslar</li>
+          </ul>
+          <div class="eco-core-foot"><b>Mentor</b> verileri okur, planı günceller · <b>Veli</b> raporu görür.</div>
+        </div>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 17 · ROLLER ══════════════════════ -->
+  <section class="slide svc0" data-slide-name="Roller: Kim ne yapar?" data-notes="Roller net: öğrenci kendi hızında çalışır, essay yazar, quiz çözer ve CEMC denemesine girer. Supervisor ilerlemeyi takip eder, onaylar ve raporu gönderir. Mentor kariyer planını kurar ve günceller. Veli gelişimi düzenli raporlarla görür.">
+    <header class="slide-head">
+      <div class="brand-mini">
+        <img src="assets/fba-logo.png" alt="Future Bridge Academy" />
+        <span class="sep"></span>
+        <b>Future Bridge Academy</b>
+      </div>
+      <span class="head-tag"><i></i>Roller</span>
+    </header>
+    <div class="slide-body">
+      <p class="kicker">Birlikte çalışma</p>
+      <h2>Kim ne yapar?</h2>
+      <p class="lead">Öğrenci, supervisor, mentor ve veli aynı dosyada farklı görevlerle buluşur.</p>
+      <div class="role-grid">
+        <article class="role-card svc1 anim" style="--a:0">
+          <div class="role-top">
+            <span class="role-ic"><svg class="ic"><use href="#i-user"/></svg></span>
+            <span class="role-tag">Rol 01</span>
+          </div>
+          <h3>Öğrenci</h3>
+          <span class="role-sub">Öğrenen ve üreten</span>
+          <ul>
+            <li>Kendi hızında çalışır, quiz çözer.</li>
+            <li>Essay yazar, geri bildirimle düzeltir.</li>
+            <li>CEMC denemesine girer.</li>
+            <li>Dosyadaki eksikleri tamamlar.</li>
+          </ul>
+        </article>
+        <article class="role-card svc2 anim" style="--a:1">
+          <div class="role-top">
+            <span class="role-ic"><svg class="ic"><use href="#i-shield"/></svg></span>
+            <span class="role-tag">Rol 02</span>
+          </div>
+          <h3>Supervisor</h3>
+          <span class="role-sub">Takip ve onay</span>
+          <ul>
+            <li>İlerlemeyi ve tempoyu izler.</li>
+            <li>Onay bekleyen dersi onaylar.</li>
+            <li>Raporu öğrenciye ve veliye gönderir.</li>
+            <li>9 dilde geri bildirim verir.</li>
+          </ul>
+        </article>
+        <article class="role-card svc3 anim" style="--a:2">
+          <div class="role-top">
+            <span class="role-ic"><svg class="ic"><use href="#i-compass"/></svg></span>
+            <span class="role-tag">Rol 03</span>
+          </div>
+          <h3>Mentor</h3>
+          <span class="role-sub">Plan ve yönlendirme</span>
+          <ul>
+            <li>Öğrenci dosyasını birlikte kurar.</li>
+            <li>Kariyer planını ve yolları belirler.</li>
+            <li>Eksik kanıtları dosyadan ister.</li>
+            <li>Mentor notlarıyla süreci yönlendirir.</li>
+          </ul>
+        </article>
+        <article class="role-card svc4 anim" style="--a:3">
+          <div class="role-top">
+            <span class="role-ic"><svg class="ic"><use href="#i-users"/></svg></span>
+            <span class="role-tag">Rol 04</span>
+          </div>
+          <h3>Veli</h3>
+          <span class="role-sub">Destek ve takip</span>
+          <ul>
+            <li>Gelişimi düzenli raporlarla görür.</li>
+            <li>Hazırlık yüzdesini takip eder.</li>
+            <li>Öğrencinin planına destek olur.</li>
+            <li>Her adımda bilgilendirilir.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+  <!-- ══════════════════════ 18 · KAPANIŞ ══════════════════════ -->
+  <section class="slide slide-close" data-slide-name="Kapanış: Teşekkürler" data-notes="Teşekkürler. Daha fazla bilgi ve başvuru için futurebridgeacademy.ca adresini ziyaret edebilirsiniz: ücretsiz online derse katılabilir, Öğrenci Dosyası açabilir veya CEMC denemesine kaydolabilirsiniz.">
+    <div class="close-grid">
+      <div class="close-left anim" style="--a:0">
+        <img class="close-logo" src="assets/fba-logo-white.png" alt="Future Bridge Academy" />
+        <p class="cover-eyebrow">Future Bridge Academy · Öğrenci Programları</p>
+        <h2>Teşekkürler.</h2>
+        <p class="close-lead">Tek dosya, dört hizmet, bir yol: <strong>planla, öğren, yaz, çöz.</strong></p>
+        <div class="close-services">
+          <span class="d1">01 Öğrenci Dosyası</span>
+          <span class="d2">02 Online Kişisel Eğitim ve Kurslar</span>
+          <span class="d3">03 Essay Writing Education</span>
+          <span class="d4">04 Matematik &amp; CEMC</span>
+        </div>
+      </div>
+      <aside class="close-card anim" style="--a:2">
+        <span class="cc-kicker">Başlamak için</span>
+        <b class="cc-url">futurebridgeacademy.ca</b>
+        <ul>
+          <li>Ücretsiz online derse katıl</li>
+          <li>Öğrenci Dosyası aç</li>
+          <li>CEMC denemesine kaydol</li>
+        </ul>
+        <div class="cc-foot">
+          <img src="assets/ncf-education-logo.png" alt="NCF Education" />
+          <span>NCF Education<br /><small>Future Bridge Academy</small></span>
+        </div>
+      </aside>
+    </div>
+    <footer class="slide-foot">
+      <span class="foot-brand">Future Bridge Academy</span>
+      <span class="foot-mid">Öğrenci Programları · Aralık 2026</span>
+      <span class="foot-num"></span>
+    </footer>
+  </section>
+
+</main>
+
+<div class="deck-bar" id="deck-bar">
+  <div class="bar-group">
+    <button class="bar-btn is-nav" id="btn-prev" type="button" aria-label="Önceki slayt">&lsaquo;</button>
+    <span class="bar-count" id="bar-count">01 / 18</span>
+    <button class="bar-btn is-nav" id="btn-next" type="button" aria-label="Sonraki slayt">&rsaquo;</button>
+  </div>
+  <div class="bar-dots" id="bar-dots" aria-hidden="true"></div>
+  <div class="bar-group">
+    <button class="bar-btn" id="btn-notes" type="button" title="Konuşmacı notları (N)"><svg class="ic"><use href="#i-note"/></svg><span>Notlar</span></button>
+    <button class="bar-btn" id="btn-present" type="button" title="Tam ekran (F)"><svg class="ic"><use href="#i-present"/></svg><span>Sunum</span></button>
+    <button class="bar-btn" id="btn-print" type="button" title="Yazdır veya PDF olarak kaydet (P)"><svg class="ic"><use href="#i-print"/></svg><span>Yazdır / PDF</span></button>
+  </div>
+  <span class="bar-hint">Ok tuşları · N notlar · F tam ekran · P yazdır</span>
+</div>
+
+<div class="notes-panel" id="notes-panel">
+  <p class="notes-title" id="notes-title">Konuşmacı notu</p>
+  <p class="notes-text" id="notes-text"></p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+  var stageElement = document.getElementById("deck-stage");
+  var progressElement = document.getElementById("deck-progress");
+  var barCountElement = document.getElementById("bar-count");
+  var dotsWrap = document.getElementById("bar-dots");
+  var previousButton = document.getElementById("btn-prev");
+  var nextButton = document.getElementById("btn-next");
+  var notesButton = document.getElementById("btn-notes");
+  var presentButton = document.getElementById("btn-present");
+  var printButton = document.getElementById("btn-print");
+  var notesPanel = document.getElementById("notes-panel");
+  var notesTitle = document.getElementById("notes-title");
+  var notesText = document.getElementById("notes-text");
+
+  var currentSlideIndex = 0;
+
+  function pad(value) { return (value < 10 ? "0" : "") + value; }
+
+  // Page numbers inside every slide footer
+  slides.forEach(function (slide, index) {
+    var footNumber = slide.querySelector(".foot-num");
+    if (footNumber) { footNumber.textContent = pad(index + 1) + " / " + pad(slides.length); }
+  });
+
+  // Dot navigation
+  slides.forEach(function (slide, index) {
+    var dot = document.createElement("button");
+    dot.className = "bar-dot";
+    dot.type = "button";
+    dot.setAttribute("aria-label", (index + 1) + ". slayt: " + (slide.getAttribute("data-slide-name") || ""));
+    dot.addEventListener("click", function () { showSlideAtIndex(index); });
+    dotsWrap.appendChild(dot);
+  });
+
+  function clampSlideIndex(requestedIndex) {
+    if (requestedIndex < 0) { return 0; }
+    if (requestedIndex > slides.length - 1) { return slides.length - 1; }
+    return requestedIndex;
+  }
+
+  function updateNotes() {
+    var activeSlide = slides[currentSlideIndex];
+    notesTitle.textContent = activeSlide.getAttribute("data-slide-name") || "Konuşmacı notu";
+    notesText.textContent = activeSlide.getAttribute("data-notes") || "Bu slayt için not yok.";
+  }
+
+  function updateControls() {
+    barCountElement.textContent = pad(currentSlideIndex + 1) + " / " + pad(slides.length);
+    previousButton.disabled = currentSlideIndex === 0;
+    nextButton.disabled = currentSlideIndex === slides.length - 1;
+    progressElement.style.width = ((currentSlideIndex + 1) / slides.length) * 100 + "%";
+    Array.prototype.forEach.call(dotsWrap.children, function (dot, index) {
+      dot.classList.toggle("is-current", index === currentSlideIndex);
+    });
+  }
+
+  function showSlideAtIndex(requestedIndex) {
+    currentSlideIndex = clampSlideIndex(requestedIndex);
+    slides.forEach(function (slide, index) {
+      slide.classList.toggle("is-active", index === currentSlideIndex);
+    });
+    updateControls();
+    updateNotes();
+    try {
+      window.history.replaceState(null, "", "#" + (currentSlideIndex + 1));
+    } catch (error) {
+      window.location.hash = String(currentSlideIndex + 1);
+    }
+  }
+
+  function goToNextSlide() { showSlideAtIndex(currentSlideIndex + 1); }
+  function goToPreviousSlide() { showSlideAtIndex(currentSlideIndex - 1); }
+
+  function toggleNotes() {
+    var isOpen = notesPanel.classList.toggle("is-open");
+    notesButton.classList.toggle("is-on", isOpen);
+  }
+
+  function closeNotes() {
+    notesPanel.classList.remove("is-open");
+    notesButton.classList.remove("is-on");
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(function () {});
+      }
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(function () {});
+    }
+  }
+
+  function updatePresentLabel() {
+    var label = presentButton.querySelector("span");
+    if (label) { label.textContent = document.fullscreenElement ? "Çık" : "Sunum"; }
+  }
+
+  function handleKeyboardNavigation(event) {
+    if (event.target && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) { return; }
+    if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+      event.preventDefault();
+      goToNextSlide();
+    } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+      event.preventDefault();
+      goToPreviousSlide();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      showSlideAtIndex(0);
+    } else if (event.key === "End") {
+      event.preventDefault();
+      showSlideAtIndex(slides.length - 1);
+    } else if (event.key === "n" || event.key === "N") {
+      toggleNotes();
+    } else if (event.key === "p" || event.key === "P") {
+      window.print();
+    } else if (event.key === "f" || event.key === "F") {
+      toggleFullscreen();
+    } else if (event.key === "Escape") {
+      closeNotes();
+    }
+  }
+
+  // Click on the stage: right half next, left half previous
+  stageElement.addEventListener("click", function (event) {
+    var target = event.target;
+    if (target && target.closest && target.closest("a, button")) { return; }
+    var rect = stageElement.getBoundingClientRect();
+    if (event.clientX > rect.left + rect.width / 2) { goToNextSlide(); }
+    else { goToPreviousSlide(); }
+  });
+
+  function updateStageScale() {
+    var horizontalPadding = window.innerWidth < 760 ? 16 : 48;
+    var verticalPadding = 132;
+    var availableWidth = window.innerWidth - horizontalPadding;
+    var availableHeight = window.innerHeight - verticalPadding;
+    var fitScale = Math.min(availableWidth / 1280, availableHeight / 720);
+    if (!isFinite(fitScale) || fitScale <= 0) { fitScale = 1; }
+    stageElement.style.transform = "translate(-50%, -50%) scale(" + fitScale + ")";
+  }
+
+  previousButton.addEventListener("click", goToPreviousSlide);
+  nextButton.addEventListener("click", goToNextSlide);
+  notesButton.addEventListener("click", toggleNotes);
+  presentButton.addEventListener("click", toggleFullscreen);
+  printButton.addEventListener("click", function () { window.print(); });
+  document.addEventListener("keydown", handleKeyboardNavigation);
+  document.addEventListener("fullscreenchange", updatePresentLabel);
+  window.addEventListener("resize", updateStageScale);
+
+  updateStageScale();
+  var requestedSlide = parseInt((window.location.hash || "").replace("#", ""), 10);
+  showSlideAtIndex(isNaN(requestedSlide) ? 0 : requestedSlide - 1);
+})();
+</script>
+
+</body>
+</html>

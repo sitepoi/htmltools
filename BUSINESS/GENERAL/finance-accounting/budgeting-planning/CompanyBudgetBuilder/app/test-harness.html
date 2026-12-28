@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Company Budget Builder - Test Harness</title>
+<link rel="stylesheet" href="CompanyBudgetBuilder.css">
+<style>
+  body { padding-top: 34px !important; margin: 0; }
+  #app-container { min-height: calc(100vh - 34px); }
+  #th-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #0f172a; color: #e6edf5; font-family: system-ui, sans-serif; font-size: 11px; padding: 4px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  #th-bar strong { color: #5eead4; letter-spacing: .5px; }
+  #th-bar .sep { color: #475569; }
+  #th-bar button { border: none; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; font-family: system-ui, sans-serif; font-weight: 600; }
+  #th-bar .btn-load { background: #0d9488; color: #fff; }
+  #th-bar .btn-clear { background: #dc2626; color: #fff; }
+  #th-bar .btn-reload { background: #16a34a; color: #fff; }
+  #th-bar .hint { color: #94a3b8; font-size: 10px; }
+  #th-bar .th-chk { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #cbd5e1; cursor: pointer; }
+  #th-toast { position: fixed; right: 16px; bottom: 16px; z-index: 10000; max-width: 360px; padding: 9px 13px; border-radius: 8px; background: #334155; color: #fff; font: 12.5px/1.4 system-ui, sans-serif; box-shadow: 0 8px 22px rgba(0,0,0,.3); }
+  #th-toast[hidden] { display: none; }
+  #th-qa { position: fixed; left: 10px; bottom: 10px; z-index: 9999; max-width: 620px; max-height: 44vh; overflow: auto; padding: 10px 12px; border-radius: 8px; background: #0f172a; color: #e2e8f0; font: 11px/1.45 ui-monospace, Consolas, monospace; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  #th-qa h4 { margin: 0 0 6px; font-size: 12px; }
+  #th-qa .ok { color: #4ade80; }
+  #th-qa .bad { color: #f87171; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="th-bar">
+  <strong>TEST HARNESS - Company Budget Builder</strong><span class="sep">|</span>
+  <button class="btn-load" id="th-load-sample">Load Sample Data</button>
+  <button class="btn-clear" id="th-clear">Clear All</button>
+  <button class="btn-reload" id="th-reload">Reload</button>
+  <label class="th-chk"><input type="checkbox" id="th-readonly"> Read-only</label>
+  <span class="sep">|</span>
+  <a class="hint" id="th-inline-link" href="?inlinejs=1" style="color:#a3e635;">Inline JS mode</a>
+  <span class="sep">|</span>
+  <span class="hint">Ctrl+Shift+R = Read-only, Ctrl+Shift+D = Dump DB</span>
+  <span class="sep">|</span>
+  <span id="th-status" class="hint">Loading...</span>
+</div>
+
+<div id="app-container"></div>
+<div id="th-toast" hidden></div>
+<div id="th-qa" hidden></div>
+
+<script type="text/template" id="cbb-html-template">
+<!-- html build 2026-12-26-3 -->
+<div class="cbb-app" id="cbb-app">
+
+  <header class="cbb-bar">
+    <div class="cbb-bar-left">
+      <span class="cbb-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+      </span>
+      <span class="cbb-title">Company Budget Builder</span>
+      <span class="cbb-context" id="cbb-brand-sub">Bottom-up department budgeting</span>
+    </div>
+    <div class="cbb-bar-right">
+      <span class="cbb-save-state" id="cbb-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-open-company" data-writer-only title="Edit company name, fiscal year, currency and notes">Company</button>
+      <div class="cbb-menu-wrap" id="cbb-export-wrap">
+        <button type="button" class="cbb-btn cbb-btn-outline" id="cbb-export-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="cbb-export-menu" title="Export the budget presentation, report, line items or a JSON backup">Export <span class="cbb-chev" aria-hidden="true">&#9662;</span></button>
+        <div class="cbb-menu" id="cbb-export-menu" role="menu" aria-label="Export and backup" hidden>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-presentation" title="Build a visual 16:9 slide presentation of the budget for meetings">
+            <span class="cbb-menu-title">Presentation (PDF)</span>
+            <span class="cbb-menu-hint">Visual slides: core-budget payments, funding mix and charts</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-pdf" title="Build the full budget report with department budgets, funding sources and every item detail">
+            <span class="cbb-menu-title">Budget report (PDF)</span>
+            <span class="cbb-menu-hint">Funding summary and every department detail</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-csv" title="Download one CSV row per budget item">
+            <span class="cbb-menu-title">Line items (CSV)</span>
+            <span class="cbb-menu-hint">Every item with department, category, funding and amount</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-json" title="Download the whole budget as a JSON file">
+            <span class="cbb-menu-title">JSON backup</span>
+            <span class="cbb-menu-hint">Download the whole budget as a JSON file</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-copy-json" title="Copy the whole budget JSON to the clipboard">
+            <span class="cbb-menu-title">Copy JSON</span>
+            <span class="cbb-menu-hint">Copy the whole budget to the clipboard</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-open-import" data-writer-only title="Restore a JSON backup or replace the current budget">
+            <span class="cbb-menu-title">Import JSON&#8230;</span>
+            <span class="cbb-menu-hint">Restore a backup or replace the current budget</span>
+          </button>
+        </div>
+      </div>
+      <span class="cbb-ro-badge" id="cbb-ro-badge" hidden>Read-only</span>
+      <span class="cbb-build-badge" id="cbb-build-badge">tool build</span>
+    </div>
+  </header>
+
+  <div class="cbb-ro-banner" id="cbb-ro-banner" hidden>Read-only - you can review and export this budget, but changes are locked.</div>
+
+  <div class="cbb-external" id="cbb-external" hidden>
+    <span>This budget was changed somewhere else. Your current view may be out of date.</span>
+    <button type="button" class="cbb-btn cbb-btn-outline cbb-btn-small" id="cbb-external-load">Load latest</button>
+  </div>
+
+  <main class="cbb-page" id="cbb-main">
+    <section class="cbb-view" id="cbb-view-overview" aria-label="Budget table"></section>
+    <section class="cbb-view" id="cbb-view-department" aria-label="Department budget" hidden></section>
+  </main>
+
+  <datalist id="cbb-category-suggestions">
+    <option value="Budget sources"></option>
+    <option value="Personnel"></option>
+    <option value="Salaries"></option>
+    <option value="Fixed payments"></option>
+    <option value="Camps and events"></option>
+    <option value="Facilities"></option>
+    <option value="Utilities and tax"></option>
+    <option value="Rent and mortgage"></option>
+    <option value="Irregular expenses"></option>
+    <option value="Equipment"></option>
+    <option value="Supplies"></option>
+    <option value="Software and Licenses"></option>
+    <option value="Cloud Infrastructure"></option>
+    <option value="Marketing and Advertising"></option>
+    <option value="Travel"></option>
+    <option value="Professional Services"></option>
+    <option value="Training and Development"></option>
+    <option value="Insurance"></option>
+    <option value="Office Supplies"></option>
+    <option value="Logistics"></option>
+    <option value="Contingency"></option>
+  </datalist>
+
+  <div class="cbb-overlay" id="cbb-company-modal" role="dialog" aria-modal="true" aria-labelledby="cbb-company-modal-title" hidden>
+    <div class="cbb-modal">
+      <div class="cbb-modal-head">
+        <h2 class="cbb-modal-title" id="cbb-company-modal-title">Company details</h2>
+        <button type="button" class="cbb-icon-btn" id="cbb-company-close" aria-label="Close company details" title="Close">&#10005;</button>
+      </div>
+      <p class="cbb-modal-lead">These details label the budget on screen and in every export.</p>
+      <div class="cbb-form-grid">
+        <label class="cbb-field cbb-field-wide">
+          <span class="cbb-label">Company name</span>
+          <input type="text" class="cbb-input" id="cbb-company-name" maxlength="100" placeholder="e.g. Northwind Trading Ltd.">
+        </label>
+        <label class="cbb-field">
+          <span class="cbb-label">Fiscal year / period</span>
+          <input type="text" class="cbb-input" id="cbb-company-year" maxlength="24" placeholder="e.g. 2027">
+        </label>
+        <label class="cbb-field">
+          <span class="cbb-label">Currency</span>
+          <select class="cbb-input" id="cbb-company-currency"></select>
+        </label>
+        <label class="cbb-field cbb-field-wide">
+          <span class="cbb-label">Prepared by</span>
+          <input type="text" class="cbb-input" id="cbb-company-preparedby" maxlength="100" placeholder="Person or team">
+        </label>
+        <label class="cbb-field cbb-field-wide">
+          <span class="cbb-label">Company budget notes</span>
+          <textarea class="cbb-textarea" id="cbb-company-notes" rows="3" maxlength="2000" placeholder="Assumptions, scope, approval notes"></textarea>
+        </label>
+      </div>
+      <div class="cbb-modal-actions">
+        <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-company-cancel">Cancel</button>
+        <button type="button" class="cbb-btn cbb-btn-primary" id="cbb-company-save" data-writer-only>Save company details</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cbb-overlay" id="cbb-data-modal" role="dialog" aria-modal="true" aria-labelledby="cbb-data-modal-title" hidden>
+    <div class="cbb-modal">
+      <div class="cbb-modal-head">
+        <h2 class="cbb-modal-title" id="cbb-data-modal-title">Import budget from JSON</h2>
+        <button type="button" class="cbb-icon-btn" id="cbb-data-close" aria-label="Close import" title="Close">&#10005;</button>
+      </div>
+      <p class="cbb-modal-lead">Paste a JSON backup or choose a backup file. Check the preview first, then confirm to replace the current budget.</p>
+      <label class="cbb-field">
+        <span class="cbb-label">Backup file (.json)</span>
+        <input type="file" class="cbb-file-input" id="cbb-data-file" accept=".json,application/json">
+      </label>
+      <label class="cbb-field">
+        <span class="cbb-label">Backup JSON</span>
+        <textarea class="cbb-textarea cbb-mono" id="cbb-data-textarea" rows="7" spellcheck="false" placeholder='{"schema":"company-budget-builder","version":2,"company":{...},"departments":[...]}'></textarea>
+      </label>
+      <div class="cbb-error" id="cbb-data-error" role="alert" hidden></div>
+      <div class="cbb-import-preview" id="cbb-data-preview" hidden></div>
+      <div class="cbb-modal-actions">
+        <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-data-cancel">Cancel</button>
+        <button type="button" class="cbb-btn cbb-btn-outline" id="cbb-data-validate" data-writer-only>Check backup</button>
+        <button type="button" class="cbb-btn cbb-btn-primary" id="cbb-data-confirm" data-writer-only hidden>Replace budget</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cbb-overlay cbb-overlay-confirm" id="cbb-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cbb-confirm-title" hidden>
+    <div class="cbb-modal cbb-modal-small">
+      <div class="cbb-modal-head">
+        <h2 class="cbb-modal-title" id="cbb-confirm-title">Confirm</h2>
+        <button type="button" class="cbb-icon-btn" id="cbb-confirm-close" aria-label="Cancel" title="Cancel">&#10005;</button>
+      </div>
+      <p class="cbb-modal-lead" id="cbb-confirm-message"></p>
+      <div class="cbb-modal-actions">
+        <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-confirm-cancel">Cancel</button>
+        <button type="button" class="cbb-btn cbb-btn-danger" id="cbb-confirm-ok">Remove</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+</script>
+
+<script>
+
+/* ── Mock tool SDK (also stringified for inline JS mode) ── */
+function installMockTool() {
+  var STORE_KEY = 'company_budget_builder_test_db';
+  var params = new URLSearchParams(window.location.search);
+  var listeners = { value: [], readonly: [], user: [] };
+  var readOnly = params.get('ro') === '1';
+  var currentUser = {
+    id: 'usr_test1',
+    name: 'Alex Morgan',
+    email: 'alex@example.com',
+    roles: readOnly ? ['viewer'] : ['editor'],
+    effectiveAccess: { isViewer: true, isEditor: !readOnly, isManager: false },
+    locale: 'en'
+  };
+  var storedValue = null;
+  try {
+    var raw = window.localStorage.getItem(STORE_KEY);
+    storedValue = raw ? JSON.parse(raw) : null;
+  } catch (error) { storedValue = null; }
+
+  function writeValue(next) {
+    storedValue = next;
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(next)); } catch (error) { /* ignore */ }
+  }
+  function emitValue() {
+    listeners.value.forEach(function (callback) {
+      try { callback(storedValue); } catch (error) { console.error(error); }
+    });
+  }
+  function showToast(message, severity) {
+    var toast = document.getElementById('th-toast');
+    if (!toast) { console.log('[toast]', severity || 'info', message); return; }
+    var colors = { info: '#0f766e', success: '#15803d', warning: '#b45309', error: '#b91c1c' };
+    toast.style.background = colors[severity] || '#334155';
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(function () { toast.hidden = true; }, 2600);
+  }
+
+  function buildSampleData() {
+                /* SAMPLE_DATA_START */
+    var data = {
+      "schema": "company-budget-builder",
+      "version": 2,
+      "company": {
+        "name": "Budget - Butce sabit giderler",
+        "fiscalYear": "2026",
+        "currency": "USD",
+        "preparedBy": "Workbook baseline",
+        "notes": "Workbook baseline from \"Butce sabit giderler.xlsx\". Sheet BIRIMLER became 20 departments with funding items (Mandatory, Additional, Grant, Own revenue); sheet Standard Giderler became fixed expenses split into Maaslar, Sabit odemeler and Kamplar ve etkinlikler; sheet Bina became the building cash flow with income and expense lines. Facility appears both as a BIRIMLER row (48,000 mandatory + 264,000 own revenue) and as the Bina sheet (312,000 expenses, 264,000 income, -48,000 net) because the workbook keeps them apart; merge or edit as needed."
+      },
+      "departments": [
+        {
+          "id": "dep_birim_veritas",
+          "name": "Veritas - Erkek Rehberlik",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_veritas",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_veritas_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 162500,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_veritas_grant",
+                  "name": "Grant",
+                  "detail": "Grant",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 60000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "grant",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_lumina",
+          "name": "Lumina - Kiz Rehberlik",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_lumina",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_lumina_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 78500,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_lumina_grant",
+                  "name": "Grant",
+                  "detail": "Grant",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 30000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "grant",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_executive",
+          "name": "Executive - Yonetimsel",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_executive",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_executive_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 88300,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_aurora",
+          "name": "Aurora - Bayan Yetiskinler",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_aurora",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_aurora_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 24500,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_polaris",
+          "name": "Polaris Circle - Erkek Yetiskinler",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_polaris",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_polaris_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 70000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_victoria",
+          "name": "Victoria",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_victoria",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_victoria_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 60960,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_civic",
+          "name": "Civic Engagement - Dialog",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_civic",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_civic_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 37500,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_corpdev",
+          "name": "Corporate Development",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_corpdev",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_corpdev_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 25500,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_pacific",
+          "name": "Pacific Youth - Erkek Gencler",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_pacific",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_pacific_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 27600,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_hearts",
+          "name": "Hearts In Harmony - Bayan Gencler",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_hearts",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_hearts_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 3600,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_futurebridge",
+          "name": "Future Bridge Academy",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_futurebridge",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_futurebridge_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 24000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_futurebridge_grant",
+                  "name": "Grant",
+                  "detail": "Grant",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 15000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "grant",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_interfaith",
+          "name": "Interfaith - MTH",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_interfaith",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_interfaith_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 3600,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_goldenbridge",
+          "name": "Golden Bridge - NHSP",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_goldenbridge",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_goldenbridge_grant",
+                  "name": "Grant",
+                  "detail": "Grant",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 50000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "grant",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_bookkeeping",
+          "name": "Bookkeeping - Accounting",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_bookkeeping",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_bookkeeping_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 52200,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_horizon",
+          "name": "Horizon Weekend School",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_horizon",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_horizon_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 1800,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_tr",
+          "name": "TR",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_tr",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_tr_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 150000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_summerjob",
+          "name": "Summer Job",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_summerjob",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_summerjob_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 11200,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_summerjob_grant",
+                  "name": "Grant",
+                  "detail": "Grant",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 204400,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "grant",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_facility",
+          "name": "Facility",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_facility",
+              "name": "Budget sources",
+              "items": [
+                {
+                  "id": "itm_facility_mandatory",
+                  "name": "Mandatory budget",
+                  "detail": "Butceden Zorunlu",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 48000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_facility_own",
+                  "name": "Own revenue",
+                  "detail": "Kendi Gelirleri",
+                  "quantity": 1,
+                  "unit": "year",
+                  "unitCost": 264000,
+                  "frequency": "annual",
+                  "customTimes": 1,
+                  "funding": "own",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_digital",
+          "name": "Digital Engagement",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_digital",
+              "name": "Budget sources",
+              "items": []
+            }
+          ]
+        },
+        {
+          "id": "dep_birim_family",
+          "name": "Family Guidance",
+          "manager": "",
+          "notes": "",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_birim_family",
+              "name": "Budget sources",
+              "items": []
+            }
+          ]
+        },
+        {
+          "id": "dep_standard",
+          "name": "Standard Giderler",
+          "manager": "",
+          "notes": "Imported from the workbook sheet Standard Giderler. Salaries keep the x2 monthly multiplier from column C (Mustafa: 2 x 2,444 = 4,888 per month, 58,656 per year). The workbook total cell C59 (825,632) stops at row 40 and leaves out the last two camp rows (15,000 + 30,000 = 45,000); the induced total of every row is 870,632. Sheet notes: Weekend school kendini cevirmeli; After school kendini cevirmeli; NHSP - Yaslilar.",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_std_salaries",
+              "name": "Maaslar",
+              "items": [
+                {
+                  "id": "itm_std_sal_mustafa",
+                  "name": "Mustafa",
+                  "detail": "Veritas",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 2444,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_sal_bedriye",
+                  "name": "Bedriye",
+                  "detail": "Aurora + Lumina",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 2080,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_sal_ramazan",
+                  "name": "Ramazan",
+                  "detail": "Victoria",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 1040,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_sal_samilaga",
+                  "name": "Samilaga",
+                  "detail": "Executive + Polaris (30)",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 4029,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_sal_gulsen",
+                  "name": "Gulsen",
+                  "detail": "Bookkeeping - Accounting",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 2000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_sal_huseyin",
+                  "name": "Huseyin",
+                  "detail": "Pacific Youth (24) + Future Bridge (24)",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 2000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_sal_kemal",
+                  "name": "Kemal",
+                  "detail": "Diyalog (25.5) + Corporate Development (25.5)",
+                  "quantity": 2,
+                  "unit": "payment",
+                  "unitCost": 2125,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            },
+            {
+              "id": "cat_std_fixed",
+              "name": "Sabit odemeler",
+              "items": [
+                {
+                  "id": "itm_std_fix_tr",
+                  "name": "TR",
+                  "detail": "TR",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 12500,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_merkezi",
+                  "name": "Merkezi",
+                  "detail": "Executive",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1500,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_muhasebeci",
+                  "name": "Muhasebeci",
+                  "detail": "Bookkeeping - Accounting",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 350,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_victoria_kira",
+                  "name": "Victoria Kira",
+                  "detail": "Victoria",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 2000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_bina_tax",
+                  "name": "Bina ve kira giderlerimiz - tax",
+                  "detail": "Facility",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 4000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_ev_kiz",
+                  "name": "Ev destekleri (kiz)",
+                  "detail": "Lumina",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1500,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_ev_erkek",
+                  "name": "Ev Destekleri (erkek)",
+                  "detail": "Veritas",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 3900,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_kiz_rehberlik",
+                  "name": "Fonlar (Kiz Rehberlik)",
+                  "detail": "Lumina",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1750,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_erkek_rehberlik",
+                  "name": "Fonlar (Erkek Rehberlik)",
+                  "detail": "Veritas",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1050,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_executive",
+                  "name": "Fonlar (executive)",
+                  "detail": "Executive",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 300,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_erkek_gencler",
+                  "name": "Fonlar (Erkek Gencler)",
+                  "detail": "Pacific Youth",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 300,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_bayan_gencler",
+                  "name": "Fonler (Bayan Gencler)",
+                  "detail": "Genc Bayanlar",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 300,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_weekend_school",
+                  "name": "Fonlar (Weekend School)",
+                  "detail": "Horizon Weekend School",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 150,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_fon_mth",
+                  "name": "Fonlar (MTH)",
+                  "detail": "MTH",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 300,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_burslar_rehberlik",
+                  "name": "Burslar - Rehberlik",
+                  "detail": "Veritas",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1200,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_victoria_rehberlik",
+                  "name": "Victoria Rehberlik ve Genel",
+                  "detail": "Victoria",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_fix_diyalog_butce",
+                  "name": "Diyalog Butce",
+                  "detail": "Diyalog",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            },
+            {
+              "id": "cat_std_camps",
+              "name": "Kamplar ve etkinlikler",
+              "items": [
+                {
+                  "id": "itm_std_camp_yaz_kampi",
+                  "name": "Yaz Kampi",
+                  "detail": "Polaris",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 2000,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_camp_kis_kampi",
+                  "name": "Kis kampi",
+                  "detail": "Polaris",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 24000,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_camp_bahar_kamplari",
+                  "name": "Bahar yetiskin kamplari",
+                  "detail": "Polaris",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 4000,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_camp_summer_job",
+                  "name": "Summer job",
+                  "detail": "Summer Job",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 11200,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_camp_bayramlar",
+                  "name": "Bayramlar ve Kandiller (+Kiralamalar)",
+                  "detail": "Polaris",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 10000,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_camp_rehberlik_kiz_kamplar",
+                  "name": "Rehberlik Kiz Kamplar",
+                  "detail": "Lumina",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 15000,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_std_camp_rehberlik_erkek_kamplar",
+                  "name": "Rehberlik Erkek Kamplar",
+                  "detail": "Veritas",
+                  "quantity": 1,
+                  "unit": "event",
+                  "unitCost": 30000,
+                  "frequency": "oneTime",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dep_bina",
+          "name": "Bina",
+          "manager": "",
+          "notes": "Imported from the workbook sheet Bina. Income is 15,000 rent + 7,000 utilities and tax = 22,000 per month. Expenses are 17,950 mortgage + 7,550 utilities and tax + 500 irregular = 26,000 per month. Monthly net: -4,000 (-48,000 per year); the Utilities & tax group alone is -550 per month.",
+          "target": 0,
+          "categories": [
+            {
+              "id": "cat_bina_utilities",
+              "name": "Utilities & tax",
+              "items": [
+                {
+                  "id": "itm_bina_utilities_income",
+                  "name": "Gelen utilities + tax",
+                  "detail": "Incoming utilities and tax share",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 7000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "income"
+                },
+                {
+                  "id": "itm_bina_elektrik",
+                  "name": "Elektrik",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 1750,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_bina_su",
+                  "name": "Su",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 500,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_bina_gas",
+                  "name": "Gas",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 300,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_bina_tax",
+                  "name": "Tax - aylik pay",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 4200,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_bina_cop",
+                  "name": "Cop tenekeleri",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 350,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_bina_asansor",
+                  "name": "Asansor bakim",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 300,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                },
+                {
+                  "id": "itm_bina_internet",
+                  "name": "Internet - telefon",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 150,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            },
+            {
+              "id": "cat_bina_rent",
+              "name": "Rent & mortgage",
+              "items": [
+                {
+                  "id": "itm_bina_rent_income",
+                  "name": "Gelen kira",
+                  "detail": "Incoming rent",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 15000,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "income"
+                },
+                {
+                  "id": "itm_bina_mortgage",
+                  "name": "Mortgage",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 17950,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            },
+            {
+              "id": "cat_bina_irregular",
+              "name": "Irregular expenses",
+              "items": [
+                {
+                  "id": "itm_bina_irregular",
+                  "name": "Duzensiz giderler (landscpae, pest, hvac)",
+                  "detail": "",
+                  "quantity": 1,
+                  "unit": "month",
+                  "unitCost": 500,
+                  "frequency": "monthly",
+                  "customTimes": 1,
+                  "funding": "mandatory",
+                  "direction": "expense"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "updatedAt": "2026-12-26T20:26:23.203Z"
+    };
+    /* SAMPLE_DATA_END */
+    return data;
+  }
+
+  window.__cbbHarness = {
+    lastExportPdfOptions: null,
+    lastOpenedUrl: '',
+    lastToast: null,
+    resizeCount: 0,
+    sampleData: buildSampleData,
+    buildSample: buildSampleData,
+    seedSample: function () { writeValue(buildSampleData()); },
+    clear: function () { try { window.localStorage.removeItem(STORE_KEY); } catch (error) { /* ignore */ } storedValue = null; },
+    getStoredValue: function () { return storedValue; }
+  };
+
+  window.tool = {
+    getValue: function () { return storedValue; },
+    setValue: function (data) { writeValue(data); emitValue(); },
+    onValueChange: function (callback) { listeners.value.push(callback); },
+    getFields: function () { return { id: 'budget-test-1', name: 'Company Budget', cmsObjectType: 'company-budget-test' }; },
+    setField: function () {},
+    setFields: function () {},
+    watchField: function () {},
+    onFieldsChange: function () {},
+    param: function (name, fallback) {
+      var value = params.get(name);
+      return value !== null && value !== '' ? value : fallback;
+    },
+    isReadOnly: function () { return readOnly; },
+    onReadonlyChange: function (callback) { listeners.readonly.push(callback); },
+    setHarnessReadOnly: function (flag) {
+      readOnly = !!flag;
+      currentUser.roles = readOnly ? ['viewer'] : ['editor'];
+      currentUser.effectiveAccess.isEditor = !readOnly;
+      listeners.readonly.forEach(function (callback) {
+        try { callback(readOnly); } catch (error) { console.error(error); }
+      });
+    },
+    getUser: function () { return currentUser; },
+    onUserChange: function (callback) { listeners.user.push(callback); },
+    getPermittedUsers: function () {
+      return [{ id: 'usr_test1', name: 'Alex Morgan', email: 'alex@example.com', roles: ['editor'] }];
+    },
+    onPermittedUsersChange: function () {},
+    reportValid: function () {},
+    reportMissingParams: function () {},
+    declareOutput: function () {},
+    declareParams: function () {},
+    notify: function (message, severity) {
+      window.__cbbHarness.lastToast = { message: message, severity: severity || 'info' };
+      showToast(message, severity);
+    },
+    resize: function () { window.__cbbHarness.resizeCount += 1; },
+    openUrl: function (url) { window.__cbbHarness.lastOpenedUrl = String(url || ''); },
+    requestSave: function (callback) { setTimeout(function () { callback(null, true); }, 20); },
+    requestExportPdf: function (options, callback) {
+      window.__cbbHarness.lastExportPdfOptions = options;
+      setTimeout(function () {
+        var name = (options && options.filename ? options.filename : 'export') + '.html';
+        callback(null, { name: name, url: 'https://example.test/' + name, size: 2048, type: 'text/html' });
+      }, 40);
+    },
+    onReady: function (callback) {
+      callback(storedValue, { id: 'budget-test-1', name: 'Company Budget' });
+    }
+  };
+
+  document.addEventListener('keydown', function (event) {
+    if (event.ctrlKey && event.shiftKey && event.key === 'R') {
+      event.preventDefault();
+      window.tool.setHarnessReadOnly(!readOnly);
+      showToast(readOnly ? 'READ-ONLY MODE' : 'EDIT MODE', 'info');
+    }
+    if (event.ctrlKey && event.shiftKey && event.key === 'D') {
+      event.preventDefault();
+      console.log('Company Budget Builder DB:', JSON.parse(JSON.stringify(storedValue)));
+      showToast('DB dumped to console', 'info');
+    }
+  });
+}
+
+/* ── Loader: embedded HTML + external JS (normal) or inline JS (CMS parse path) ── */
+(function () {
+  var statusElement = document.getElementById('th-status');
+  function setStatus(text) { if (statusElement) statusElement.textContent = text; }
+  var params = new URLSearchParams(window.location.search);
+  var inlineMode = params.get('inlinejs') === '1';
+  var container = document.getElementById('app-container');
+
+  if (params.get('qa')) {
+    try { window.localStorage.removeItem('company_budget_builder_test_db'); } catch (error) { /* ignore */ }
+  }
+
+  var inlineLink = document.getElementById('th-inline-link');
+  if (inlineLink) {
+    var query = '?inlinejs=1';
+    if (params.get('allowExportPdf')) query += '&allowExportPdf=' + encodeURIComponent(params.get('allowExportPdf'));
+    if (params.get('defaultCurrency')) query += '&defaultCurrency=' + encodeURIComponent(params.get('defaultCurrency'));
+    inlineLink.setAttribute('href', query);
+    if (inlineMode) inlineLink.style.display = 'none';
+  }
+
+  function startInlineMode() {
+    if (window.location.protocol === 'file:') {
+      setStatus('Inline mode needs http - run a local server first');
+      return;
+    }
+    setStatus('Inline mode: loading...');
+    var toolHtml = document.getElementById('cbb-html-template').innerHTML;
+    var mockSource = '(' + installMockTool.toString() + ')();';
+    Promise.all([
+      fetch('CompanyBudgetBuilder.js', { cache: 'no-store' }).then(function (response) {
+        if (!response.ok) throw new Error('JS HTTP ' + response.status);
+        return response.text();
+      }),
+      fetch('CompanyBudgetBuilder.css', { cache: 'no-store' }).then(function (response) {
+        return response.ok ? response.text() : '';
+      }).catch(function () { return ''; })
+    ]).then(function (parts) {
+      var jsSource = parts[0];
+      var cssSource = parts[1];
+      var doc = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0">' +
+        (cssSource ? '<style>' + cssSource + '</style>' : '<link rel="stylesheet" href="CompanyBudgetBuilder.css">') +
+        '</head><body style="margin:0;background:#f2f4f8;">' +
+        '<div style="background:#0f172a;color:#94a3b8;font:11px system-ui,sans-serif;padding:4px 10px;">INLINE JS MODE - the tool script is parsed inside the document, like the CMS</div>' +
+        '<div>' + toolHtml + '</div>' +
+        '\n<scr' + 'ipt>' + mockSource + '\n</scr' + 'ipt>' +
+        '\n<scr' + 'ipt>' + jsSource + '\n</scr' + 'ipt>' +
+        '</body></html>';
+      document.open();
+      document.write(doc);
+      document.close();
+    }).catch(function (error) {
+      setStatus('Inline mode failed: ' + error.message);
+    });
+  }
+
+  if (inlineMode) {
+    startInlineMode();
+    return;
+  }
+
+  var template = document.getElementById('cbb-html-template');
+  container.innerHTML = template ? template.textContent : '<p>Embedded HTML not found.</p>';
+  installMockTool();
+  if (params.get('sample') === '1' && window.__cbbHarness && typeof window.__cbbHarness.buildSample === 'function') {
+    window.tool.setValue(window.__cbbHarness.buildSample());
+  }
+  var script = document.createElement('script');
+  script.src = 'CompanyBudgetBuilder.js';
+  script.onload = function () { setStatus('Ready - use Load Sample Data or add a department'); };
+  script.onerror = function () { setStatus('JS FAILED - check the console'); };
+  document.body.appendChild(script);
+
+  var deptDeepLink = String(params.get('dept') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (deptDeepLink) {
+    var deepTries = 0;
+    var deepTimer = setInterval(function () {
+      deepTries += 1;
+      var row = document.querySelector('.cbb-brow[data-dept-id="' + deptDeepLink + '"]');
+      if (row) { clearInterval(deepTimer); row.click(); }
+      if (deepTries > 60) clearInterval(deepTimer);
+    }, 100);
+  }
+})();
+
+/* ── Harness bar controls ── */
+(function () {
+  var loadButton = document.getElementById('th-load-sample');
+  if (loadButton) {
+    loadButton.addEventListener('click', function () {
+      if (window.__cbbHarness) window.__cbbHarness.seedSample();
+      window.location.reload();
+    });
+  }
+  var clearButton = document.getElementById('th-clear');
+  if (clearButton) {
+    clearButton.addEventListener('click', function () {
+      if (window.__cbbHarness) window.__cbbHarness.clear();
+      window.location.reload();
+    });
+  }
+  var reloadButton = document.getElementById('th-reload');
+  if (reloadButton) {
+    reloadButton.addEventListener('click', function () { window.location.reload(); });
+  }
+  var readOnlyBox = document.getElementById('th-readonly');
+  if (readOnlyBox) {
+    var params = new URLSearchParams(window.location.search);
+    readOnlyBox.checked = params.get('ro') === '1';
+    readOnlyBox.addEventListener('change', function () {
+      if (window.tool && typeof window.tool.setHarnessReadOnly === 'function') {
+        window.tool.setHarnessReadOnly(readOnlyBox.checked);
+      }
+    });
+  }
+})();
+
+/* ── Automated QA flows (harness only)
+   ?qa=flow                    empty state -> edit -> workbook sample -> exports -> read-only
+   ?qa=flow&allowExportPdf=yes report export through the CMS print pipeline
+*/
+(function () {
+  var qaMode = new URLSearchParams(window.location.search).get('qa');
+  if (!qaMode) return;
+
+  function wait(milliseconds) { return new Promise(function (resolve) { setTimeout(resolve, milliseconds); }); }
+  function value() { return window.tool.getValue(); }
+  function text(selector, root) {
+    var element = (root || document).querySelector(selector);
+    return element ? element.textContent : '';
+  }
+  function deptByName(name) {
+    var current = value();
+    if (!current || !Array.isArray(current.departments)) return null;
+    return current.departments.filter(function (dep) { return dep.name === name; })[0] || null;
+  }
+  function setField(selector, newValue) {
+    var element = document.querySelector(selector);
+    if (!element) return false;
+    element.value = newValue;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+    element.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+  async function waitForBoot() {
+    for (var attempt = 0; attempt < 60; attempt++) {
+      var badge = document.getElementById('cbb-build-badge');
+      if (badge && badge.textContent.indexOf('2026-12-26-3') !== -1) {
+        await wait(150);
+        return;
+      }
+      await wait(100);
+    }
+  }
+  function renderQaPanel(title, results) {
+    var panel = document.getElementById('th-qa');
+    if (!panel) return;
+    panel.hidden = false;
+    panel.innerHTML = '';
+    var passed = results.filter(function (result) { return result.pass; }).length;
+    var heading = document.createElement('h4');
+    heading.textContent = title + ' - ' + passed + '/' + results.length + ' passed';
+    panel.appendChild(heading);
+    results.forEach(function (result) {
+      var line = document.createElement('div');
+      line.className = result.pass ? 'ok' : 'bad';
+      line.textContent = (result.pass ? 'PASS ' : 'FAIL ') + result.name + (result.detail && !result.pass ? ' :: ' + result.detail : '');
+      panel.appendChild(line);
+    });
+    document.title = title + ' ' + passed + '/' + results.length;
+    var statusElement = document.getElementById('th-status');
+    if (statusElement) statusElement.textContent = title + ' ' + passed + '/' + results.length;
+    window.__qaResults = results;
+  }
+
+  async function runFlow() {
+    var results = [];
+    function check(name, pass, detail) { results.push({ name: name, pass: !!pass, detail: detail || '' }); }
+
+    await waitForBoot();
+    check('build badge shows TOOL_BUILD', text('#cbb-build-badge').indexOf('2026-12-26-3') !== -1, text('#cbb-build-badge'));
+    check('starts with an empty budget', value() === null);
+    check('empty state is shown', !!document.querySelector('.cbb-empty'));
+    check('empty state explains the induction method', text('.cbb-empty-lead').indexOf('induction') !== -1, text('.cbb-empty-lead'));
+    check('empty state offers Import JSON', !!document.querySelector('.cbb-empty [data-act="open-import"]'));
+    document.querySelector('.cbb-empty [data-act="open-import"]').click();
+    await wait(60);
+    check('empty-state Import JSON opens the data modal', !document.getElementById('cbb-data-modal').hidden);
+    document.getElementById('cbb-data-cancel').click();
+    await wait(50);
+
+    // ── 1. Empty -> department -> category -> item ──
+    document.querySelector('[data-act="add-department"]').click();
+    await wait(80);
+    check('add department opens the department editor', !!document.querySelector('.cbb-head-input') && document.querySelector('.cbb-head-input').value === 'Department 1', document.querySelector('.cbb-head-input') ? document.querySelector('.cbb-head-input').value : 'missing');
+    check('empty categories hint shown', !!document.querySelector('.cbb-hintbox'));
+    setField('.cbb-head-input[data-scope="department"]', 'Operations');
+    await wait(60);
+
+    document.querySelector('[data-act="add-category"]').click();
+    await wait(80);
+    var ops = deptByName('Operations');
+    check('category added', !!ops && ops.categories.length === 1, ops ? String(ops.categories.length) : 'missing');
+    var cat = ops.categories[0];
+    setField('.cbb-cat[data-cat-id="' + cat.id + '"] .cbb-cat-name', 'Personnel');
+    await wait(60);
+
+    document.querySelector('.cbb-cat[data-cat-id="' + cat.id + '"] [data-act="add-item"]').click();
+    await wait(80);
+    ops = deptByName('Operations');
+    cat = ops.categories[0];
+    var item = cat.items[0];
+    check('new item defaults', item.quantity === 1 && item.frequency === 'annual' && item.funding === 'mandatory' && item.direction === 'expense', JSON.stringify(item));
+    var rowSel = '.cbb-item[data-item-id="' + item.id + '"] ';
+    setField(rowSel + 'input[data-field="name"]', 'Warehouse team');
+    setField(rowSel + 'input[data-field="detail"]', '6 full-time');
+    setField(rowSel + 'input[data-field="quantity"]', '6');
+    setField(rowSel + 'input[data-field="unit"]', 'person');
+    setField(rowSel + 'input[data-field="unitCost"]', '3800');
+    setField(rowSel + 'select[data-field="frequency"]', 'monthly');
+    await wait(500);
+    check('item amount is $273,600', text('[data-item-amount="' + item.id + '"]') === '$273,600', text('[data-item-amount="' + item.id + '"]'));
+    check('item formula shows 6 x $3,800 x 12', text('[data-item-formula="' + item.id + '"]') === '6 \u00d7 $3,800 \u00d7 12', text('[data-item-formula="' + item.id + '"]'));
+    check('category total is $273,600', text('[data-cat-total="' + cat.id + '"]') === '$273,600', text('[data-cat-total="' + cat.id + '"]'));
+    check('department total is $273,600', text('[data-dept-total]') === '$273,600', text('[data-dept-total]'));
+    check('department monthly is $22,800 / month', text('[data-dept-monthly]') === '$22,800 / month', text('[data-dept-monthly]'));
+    check('mandatory funding chip is $273,600', text('[data-dept-fund="mandatory"]') === '$273,600', text('[data-dept-fund="mandatory"]'));
+
+    // funding source switch moves the item to Grant and back
+    setField(rowSel + 'select[data-field="type"]', 'expense:grant');
+    await wait(70);
+    check('funding switch moves the item to Grant', text('[data-dept-fund="grant"]') === '$273,600' && text('[data-dept-fund="mandatory"]') === '$0', text('[data-dept-fund="grant"]') + ' | ' + text('[data-dept-fund="mandatory"]'));
+    setField(rowSel + 'select[data-field="type"]', 'expense:mandatory');
+    await wait(70);
+    check('funding switch moves it back to Mandatory', text('[data-dept-fund="mandatory"]') === '$273,600' && text('[data-dept-fund="grant"]') === '$0');
+
+    // custom frequency uses Times/year: 4 x 2400 x 3 = 28,800
+    setField(rowSel + 'select[data-field="frequency"]', 'custom');
+    await wait(60);
+    check('custom frequency reveals Times/year input', !document.querySelector(rowSel + '.cbb-times').hidden);
+    setField(rowSel + 'input[data-field="customTimes"]', '3');
+    setField(rowSel + 'input[data-field="quantity"]', '4');
+    setField(rowSel + 'input[data-field="unitCost"]', '2400');
+    await wait(470);
+    check('custom frequency amount is $28,800', text('[data-item-amount="' + item.id + '"]') === '$28,800', text('[data-item-amount="' + item.id + '"]'));
+    setField(rowSel + 'select[data-field="frequency"]', 'monthly');
+    setField(rowSel + 'input[data-field="quantity"]', '6');
+    setField(rowSel + 'input[data-field="unitCost"]', '3800');
+    await wait(470);
+    check('back to monthly hides Times/year and restores $273,600', document.querySelector(rowSel + '.cbb-times').hidden && text('[data-item-amount="' + item.id + '"]') === '$273,600', text('[data-item-amount="' + item.id + '"]'));
+
+    // add an income item: 1 x 1000 x 12 = 12,000
+    document.querySelector('.cbb-cat[data-cat-id="' + cat.id + '"] [data-act="add-item"]').click();
+    await wait(80);
+    ops = deptByName('Operations');
+    cat = ops.categories[0];
+    var incomeItem = cat.items[1];
+    var incomeSel = '.cbb-item[data-item-id="' + incomeItem.id + '"] ';
+    setField(incomeSel + 'input[data-field="name"]', 'Rental income');
+    setField(incomeSel + 'input[data-field="unitCost"]', '1000');
+    setField(incomeSel + 'select[data-field="frequency"]', 'monthly');
+    setField(incomeSel + 'select[data-field="type"]', 'income');
+    await wait(470);
+    check('income item shows +$12,000', text('[data-item-amount="' + incomeItem.id + '"]') === '+$12,000', text('[data-item-amount="' + incomeItem.id + '"]'));
+    check('income row styled and income chip shown', document.querySelector('.cbb-item[data-item-id="' + incomeItem.id + '"]').classList.contains('is-income') && !document.querySelector('[data-dept-income-wrap]').hidden && text('[data-dept-income]') === '$12,000', text('[data-dept-income]'));
+    check('category shows net -$261,600 with In/Out line', text('[data-cat-total="' + cat.id + '"]') === '-$261,600' && text('[data-cat-sub="' + cat.id + '"]') === 'In $12,000 \u00b7 Out $273,600', text('[data-cat-total="' + cat.id + '"]') + ' | ' + text('[data-cat-sub="' + cat.id + '"]'));
+    check('department net line is Income $12,000, net -$261,600', text('[data-dept-net]') === 'Income $12,000 \u00b7 net -$261,600', text('[data-dept-net]'));
+    check('department total stays $273,600 (expenses only)', text('[data-dept-total]') === '$273,600', text('[data-dept-total]'));
+
+    // delete the income item via the confirm modal
+    document.querySelector(incomeSel + '[data-act="delete-item"]').click();
+    await wait(50);
+    check('delete item opens the confirm modal and names the item', !document.getElementById('cbb-confirm-modal').hidden && text('#cbb-confirm-message').indexOf('Rental income') !== -1, text('#cbb-confirm-message'));
+    document.getElementById('cbb-confirm-cancel').click();
+    check('cancel keeps the income item', deptByName('Operations').categories[0].items.length === 2);
+    document.querySelector(incomeSel + '[data-act="delete-item"]').click();
+    await wait(40);
+    document.getElementById('cbb-confirm-ok').click();
+    await wait(100);
+    check('confirmed delete removes the income item', deptByName('Operations').categories[0].items.length === 1);
+    check('department net hidden after income item removed', document.querySelector('[data-dept-net]').hidden);
+    check('category total back to $273,600', text('[data-cat-total="' + cat.id + '"]') === '$273,600', text('[data-cat-total="' + cat.id + '"]'));
+
+    // collapse toggle
+    document.querySelector('.cbb-cat[data-cat-id="' + cat.id + '"] [data-act="toggle-category"]').click();
+    var catCard = document.querySelector('.cbb-cat[data-cat-id="' + cat.id + '"]');
+    check('category collapses', catCard.classList.contains('is-collapsed') && catCard.querySelector('.cbb-cat-body').hidden);
+    catCard.querySelector('[data-act="toggle-category"]').click();
+    check('category expands', !catCard.classList.contains('is-collapsed') && !catCard.querySelector('.cbb-cat-body').hidden);
+
+    // ── 2. Overview budget table ──
+    document.querySelector('[data-act="back-overview"]').click();
+    await wait(80);
+    ops = deptByName('Operations');
+    check('budget table row shows $273,600', text('.cbb-brow[data-dept-id="' + ops.id + '"] .cbb-btotal-cell strong') === '$273,600', text('.cbb-brow[data-dept-id="' + ops.id + '"] .cbb-btotal-cell strong'));
+    check('total row is $273,600', text('.cbb-btotal-value') === '$273,600', text('.cbb-btotal-value'));
+    check('planned expenses stat is $273,600', text('.cbb-stat.is-main strong') === '$273,600', text('.cbb-stat.is-main strong'));
+    check('overview funding chip shows $273,600', text('.cbb-fund-strip .cbb-fchip b') === '$273,600', text('.cbb-fund-strip .cbb-fchip b'));
+    document.querySelector('[data-act="set-scale"][data-scale="monthly"]').click();
+    await wait(60);
+    check('monthly scale shows $22,800', text('.cbb-btotal-value') === '$22,800', text('.cbb-btotal-value'));
+    check('monthly scale button is active', document.querySelector('[data-act="set-scale"][data-scale="monthly"]').classList.contains('is-active'));
+    document.querySelector('[data-act="set-scale"][data-scale="annual"]').click();
+    await wait(60);
+    check('annual scale restored to $273,600', text('.cbb-btotal-value') === '$273,600', text('.cbb-btotal-value'));
+
+    // company details modal
+    document.getElementById('cbb-open-company').click();
+    await wait(50);
+    check('company modal opens', !document.getElementById('cbb-company-modal').hidden);
+    document.getElementById('cbb-company-name').value = 'QA Budget';
+    document.getElementById('cbb-company-year').value = '2027';
+    document.getElementById('cbb-company-currency').value = 'EUR';
+    document.getElementById('cbb-company-preparedby').value = 'QA Team';
+    document.getElementById('cbb-company-save').click();
+    await wait(100);
+    check('company details saved', value().company.name === 'QA Budget' && value().company.currency === 'EUR' && value().company.fiscalYear === '2027', JSON.stringify(value().company));
+    check('header context shows company, year and currency', text('#cbb-brand-sub') === 'QA Budget \u00b7 2027 \u00b7 EUR', text('#cbb-brand-sub'));
+    check('currency symbol applied to totals', text('.cbb-btotal-value').indexOf('\u20ac') !== -1, text('.cbb-btotal-value'));
+
+    // exports
+    document.getElementById('cbb-export-trigger').click();
+    check('export menu opens', !document.getElementById('cbb-export-menu').hidden);
+    document.getElementById('cbb-export-csv').click();
+    await wait(100);
+    check('CSV export reports success', !!window.__cbbHarness.lastToast && window.__cbbHarness.lastToast.message === 'CSV downloaded.', window.__cbbHarness.lastToast ? window.__cbbHarness.lastToast.message : '');
+    check('export menu closed after action', document.getElementById('cbb-export-menu').hidden);
+    var allowPdfParam = String(new URLSearchParams(window.location.search).get('allowExportPdf') || '').toLowerCase();
+    document.getElementById('cbb-export-pdf').click();
+    await wait(180);
+    if (allowPdfParam === 'yes') {
+      var options = window.__cbbHarness.lastExportPdfOptions;
+      check('report export built HTML with funding columns', !!options && String(options.html).indexOf('Department budgets') !== -1 && String(options.html).indexOf('Own revenue') !== -1 && String(options.html).indexOf('QA Budget') !== -1);
+      check('report export opened the file', String(window.__cbbHarness.lastOpenedUrl || '').indexOf('company-budget-') !== -1, window.__cbbHarness.lastOpenedUrl);
+    } else {
+      check('report falls back to HTML download when PDF is off', !!window.__cbbHarness.lastToast && window.__cbbHarness.lastToast.message.indexOf('Report downloaded as an HTML file') !== -1, window.__cbbHarness.lastToast ? window.__cbbHarness.lastToast.message : '');
+    }
+    document.getElementById('cbb-export-presentation').click();
+    await wait(180);
+    if (allowPdfParam === 'yes') {
+      var presOptions = window.__cbbHarness.lastExportPdfOptions;
+      var presHtml = presOptions ? String(presOptions.html) : '';
+      var presSlideCount = (presHtml.match(/class="pr-slide/g) || []).length;
+      check('presentation export built a chart-only slide deck', presHtml.indexOf('Budget at a glance') !== -1 && presHtml.indexOf('Payments from the core budget by department') !== -1 && presHtml.indexOf('Department budgets') === -1 && presHtml.indexOf('QA Budget') !== -1, presSlideCount + ' slides');
+      check('presentation export uses the company currency and slides', presHtml.indexOf('\u20ac273,600') !== -1 && presSlideCount === 6, presSlideCount + ' slides');
+      check('presentation export filename and open', presOptions && presOptions.filename === 'company-budget-qa-budget-2027-presentation' && String(window.__cbbHarness.lastOpenedUrl || '').indexOf('-presentation') !== -1, presOptions ? presOptions.filename : 'no options');
+    } else {
+      check('presentation falls back to HTML download when PDF is off', !!window.__cbbHarness.lastToast && window.__cbbHarness.lastToast.message.indexOf('Presentation downloaded as an HTML file') !== -1, window.__cbbHarness.lastToast ? window.__cbbHarness.lastToast.message : '');
+    }
+
+    // ── 3. Import the workbook sample ──
+    document.getElementById('cbb-open-import').click();
+    await wait(50);
+    document.getElementById('cbb-data-textarea').value = '{ not json';
+    document.getElementById('cbb-data-textarea').dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('cbb-data-validate').click();
+    check('invalid import shows an error', !document.getElementById('cbb-data-error').hidden && document.getElementById('cbb-data-confirm').hidden);
+    var sample = window.__cbbHarness.sampleData();
+    document.getElementById('cbb-data-textarea').value = JSON.stringify(sample);
+    document.getElementById('cbb-data-textarea').dispatchEvent(new Event('input', { bubbles: true }));
+    document.getElementById('cbb-data-validate').click();
+    check('valid import shows preview and confirm', !document.getElementById('cbb-data-preview').hidden && !document.getElementById('cbb-data-confirm').hidden);
+    check('import preview shows the workbook counts and totals', text('#cbb-data-preview').indexOf('22 departments') !== -1 && text('#cbb-data-preview').indexOf('expenses $2,675,792') !== -1 && text('#cbb-data-preview').indexOf('income $264,000') !== -1, text('#cbb-data-preview'));
+    document.getElementById('cbb-data-confirm').click();
+    await wait(140);
+    check('import replaced the budget (22 departments)', value().departments.length === 22 && value().company.name === 'Budget - Butce sabit giderler');
+
+    // ── 4. Workbook sample on screen ──
+    check('planned expenses stat is $2,675,792', text('.cbb-stat.is-main strong') === '$2,675,792', text('.cbb-stat.is-main strong'));
+    check('monthly sub is $222,982.67', text('.cbb-stat.is-main em') === 'Monthly $222,982.67', text('.cbb-stat.is-main em'));
+    check('budget table shows 22 department rows', document.querySelectorAll('.cbb-brow').length === 22, String(document.querySelectorAll('.cbb-brow').length));
+    check('total row is $2,675,792', text('.cbb-btotal-value') === '$2,675,792', text('.cbb-btotal-value'));
+    check('stats show 26 categories and 65 items', text('.cbb-stats .cbb-stat:nth-child(2) em') === '26 categories' && text('.cbb-stats .cbb-stat:nth-child(3) strong') === '65', text('.cbb-stats'));
+    var fundText = text('.cbb-fund-strip');
+    check('funding chips show mandatory $2,052,392, grant $359,400, own $264,000', fundText.indexOf('$2,052,392') !== -1 && fundText.indexOf('$359,400') !== -1 && fundText.indexOf('$264,000') !== -1, fundText);
+    check('funding chips show income and net -$2,411,792', fundText.indexOf('Income$264,000') !== -1 && fundText.indexOf('Net-$2,411,792') !== -1, fundText);
+    check('Veritas row matches Birimler ($222,500)', text('.cbb-brow[data-dept-id="dep_birim_veritas"] .cbb-btotal-cell strong') === '$222,500', text('.cbb-brow[data-dept-id="dep_birim_veritas"] .cbb-btotal-cell strong'));
+    check('Facility row matches Birimler ($312,000)', text('.cbb-brow[data-dept-id="dep_birim_facility"] .cbb-btotal-cell strong') === '$312,000', text('.cbb-brow[data-dept-id="dep_birim_facility"] .cbb-btotal-cell strong'));
+    check('Bina row shows net -$48,000 after income', text('.cbb-brow[data-dept-id="dep_bina"] .cbb-bsub').indexOf('net -$48,000') !== -1, text('.cbb-brow[data-dept-id="dep_bina"] .cbb-bsub'));
+    check('Golden Bridge row shows $50,000', text('.cbb-brow[data-dept-id="dep_birim_goldenbridge"] .cbb-btotal-cell strong') === '$50,000', text('.cbb-brow[data-dept-id="dep_birim_goldenbridge"] .cbb-btotal-cell strong'));
+
+    document.querySelector('[data-act="set-scale"][data-scale="monthly"]').click();
+    await wait(60);
+    check('monthly scale total is $222,982.67', text('.cbb-btotal-value') === '$222,982.67', text('.cbb-btotal-value'));
+    check('monthly Veritas row is $18,541.67', text('.cbb-brow[data-dept-id="dep_birim_veritas"] .cbb-btotal-cell strong') === '$18,541.67', text('.cbb-brow[data-dept-id="dep_birim_veritas"] .cbb-btotal-cell strong'));
+    document.querySelector('[data-act="set-scale"][data-scale="annual"]').click();
+    await wait(60);
+    check('annual scale restored to $2,675,792', text('.cbb-btotal-value') === '$2,675,792', text('.cbb-btotal-value'));
+
+    // Bina department: income, expenses and net
+    document.querySelector('.cbb-brow[data-dept-id="dep_bina"]').click();
+    await wait(80);
+    check('Bina department opens', document.querySelector('.cbb-head-input').value === 'Bina', document.querySelector('.cbb-head-input').value);
+    check('Bina expenses $312,000 and monthly $26,000 / month', text('[data-dept-total]') === '$312,000' && text('[data-dept-monthly]') === '$26,000 / month', text('[data-dept-total]') + ' | ' + text('[data-dept-monthly]'));
+    check('Bina income chip $264,000', text('[data-dept-income]') === '$264,000' && !document.querySelector('[data-dept-income-wrap]').hidden, text('[data-dept-income]'));
+    check('Bina net is Income $264,000, net -$48,000', text('[data-dept-net]') === 'Income $264,000 \u00b7 net -$48,000', text('[data-dept-net]'));
+    check('Bina Utilities category net -$6,600 with In/Out', text('[data-cat-total="cat_bina_utilities"]') === '-$6,600' && text('[data-cat-sub="cat_bina_utilities"]') === 'In $84,000 \u00b7 Out $90,600', text('[data-cat-total="cat_bina_utilities"]') + ' | ' + text('[data-cat-sub="cat_bina_utilities"]'));
+    check('Bina Rent category net -$35,400', text('[data-cat-total="cat_bina_rent"]') === '-$35,400', text('[data-cat-total="cat_bina_rent"]'));
+    check('Bina income item shows +$180,000', text('[data-item-amount="itm_bina_rent_income"]') === '+$180,000', text('[data-item-amount="itm_bina_rent_income"]'));
+    check('Bina Mortgage item shows $215,400', text('[data-item-amount="itm_bina_mortgage"]') === '$215,400', text('[data-item-amount="itm_bina_mortgage"]'));
+
+    // department switch -> Standard Giderler
+    var deptSwitch = document.querySelector('.cbb-dept-switch');
+    deptSwitch.value = 'dep_standard';
+    deptSwitch.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(80);
+    check('department switch opens Standard Giderler', document.querySelector('.cbb-head-input').value === 'Standard Giderler', document.querySelector('.cbb-head-input').value);
+    check('Standard Giderler total is $870,632', text('[data-dept-total]') === '$870,632', text('[data-dept-total]'));
+    check('Maaslar category is $377,232', text('[data-cat-total="cat_std_salaries"]') === '$377,232', text('[data-cat-total="cat_std_salaries"]'));
+    check('Sabit odemeler category is $397,200', text('[data-cat-total="cat_std_fixed"]') === '$397,200', text('[data-cat-total="cat_std_fixed"]'));
+    check('Kamplar category is $96,200', text('[data-cat-total="cat_std_camps"]') === '$96,200', text('[data-cat-total="cat_std_camps"]'));
+    check('Mustafa salary item is $58,656', text('[data-item-amount="itm_std_sal_mustafa"]') === '$58,656', text('[data-item-amount="itm_std_sal_mustafa"]'));
+    check('Mustafa formula is 2 x $2,444 x 12', text('[data-item-formula="itm_std_sal_mustafa"]') === '2 \u00d7 $2,444 \u00d7 12', text('[data-item-formula="itm_std_sal_mustafa"]'));
+    check('Standard Giderler shows 31 items', document.querySelectorAll('.cbb-item').length === 31, String(document.querySelectorAll('.cbb-item').length));
+
+    // department switch -> Facility
+    deptSwitch = document.querySelector('.cbb-dept-switch');
+    deptSwitch.value = 'dep_birim_facility';
+    deptSwitch.dispatchEvent(new Event('change', { bubbles: true }));
+    await wait(80);
+    check('Facility mandatory $48,000 and own revenue $264,000', text('[data-dept-fund="mandatory"]') === '$48,000' && text('[data-dept-fund="own"]') === '$264,000', text('[data-dept-fund="mandatory"]') + ' | ' + text('[data-dept-fund="own"]'));
+    check('Facility total is $312,000', text('[data-dept-total]') === '$312,000', text('[data-dept-total]'));
+
+    // ── 5. External change and Load latest ──
+    document.querySelector('[data-act="back-overview"]').click();
+    await wait(70);
+    var external = window.__cbbHarness.sampleData();
+    external.company.name = 'External Edit Ltd.';
+    window.tool.setValue(external);
+    await wait(60);
+    check('external change shows the load-latest banner', !document.getElementById('cbb-external').hidden);
+    document.getElementById('cbb-external-load').click();
+    await wait(100);
+    check('load latest applies the external value', text('#cbb-brand-sub').indexOf('External Edit Ltd.') !== -1 && document.getElementById('cbb-external').hidden, text('#cbb-brand-sub'));
+
+    // ── 6. Induction arithmetic on the stored sample ──
+    var finalValue = value();
+    var expenses = 0, income = 0, mandatory = 0, additional = 0, grant = 0, own = 0;
+    finalValue.departments.forEach(function (dep) {
+      dep.categories.forEach(function (category) {
+        category.items.forEach(function (storedItem) {
+          var factor = storedItem.frequency === 'monthly' ? 12 : storedItem.frequency === 'quarterly' ? 4 : storedItem.frequency === 'semiAnnual' ? 2 : storedItem.frequency === 'custom' ? storedItem.customTimes : 1;
+          var amount = Math.round((storedItem.quantity * storedItem.unitCost * factor) * 100) / 100;
+          if (storedItem.direction === 'income') { income += amount; return; }
+          expenses += amount;
+          if (storedItem.funding === 'additional') additional += amount;
+          else if (storedItem.funding === 'grant') grant += amount;
+          else if (storedItem.funding === 'own') own += amount;
+          else mandatory += amount;
+        });
+      });
+    });
+    check('stored items induce exactly $2,675,792 expenses', Math.round(expenses * 100) / 100 === 2675792, String(Math.round(expenses * 100) / 100));
+    check('stored items induce exactly $264,000 income', Math.round(income * 100) / 100 === 264000, String(Math.round(income * 100) / 100));
+    check('funding sums: mandatory $2,052,392, additional $0, grant $359,400, own $264,000', mandatory === 2052392 && additional === 0 && grant === 359400 && own === 264000, [mandatory, additional, grant, own].join(' / '));
+
+    // ── 7. Read-only mode ──
+    window.tool.setHarnessReadOnly(true);
+    await wait(60);
+    check('read-only shows the banner and badge', !document.getElementById('cbb-ro-banner').hidden && !document.getElementById('cbb-ro-badge').hidden);
+    check('read-only hides writer actions', getComputedStyle(document.querySelector('[data-act="add-department"]')).display === 'none');
+    document.querySelector('.cbb-brow[data-dept-id="dep_bina"]').click();
+    await wait(80);
+    check('read-only can still open a department', document.querySelector('.cbb-head-input').value === 'Bina' && document.querySelector('.cbb-head-input').disabled);
+    check('read-only disables form controls but keeps the department switch usable', document.querySelector('.cbb-cell-input').disabled && !document.querySelector('.cbb-dept-switch').disabled);
+    check('read-only hides add-category and delete department', getComputedStyle(document.querySelector('.cbb-add-category')).display === 'none' && getComputedStyle(document.querySelector('[data-act="delete-department"]')).display === 'none');
+    window.tool.setHarnessReadOnly(false);
+    await wait(60);
+    check('leaving read-only re-enables inputs', !document.querySelector('.cbb-head-input').disabled);
+    check('leaving read-only hides the banner', document.getElementById('cbb-ro-banner').hidden);
+
+    renderQaPanel('QA FLOW', results);
+  }
+
+  if (qaMode === 'flow') {
+    setTimeout(function () {
+      runFlow().catch(function (error) {
+        console.error('[QA] flow crashed:', error);
+        var panel = document.getElementById('th-qa');
+        if (panel) { panel.hidden = false; panel.textContent = 'QA crashed: ' + error.message; }
+      });
+    }, 0);
+  }
+})();
+
+</script>
+</body>
+</html>

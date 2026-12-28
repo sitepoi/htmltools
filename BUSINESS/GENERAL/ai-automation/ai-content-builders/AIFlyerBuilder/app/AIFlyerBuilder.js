@@ -1,4 +1,4 @@
-/* js build 2026-12-23-12 */
+/* js build 2026-12-24-01 */
 /* ── AI Flyer Builder ──
    Chat-driven flyer studio for WhatsApp, social media and print.
    The user picks a target format, describes the flyer in chat, and the AI
@@ -14,7 +14,7 @@
    Built for the UniconHub CMS html-tool system.
 ────────────────────────────────────────── */
 
-var TOOL_BUILD = '2026-12-23-12';
+var TOOL_BUILD = '2026-12-24-01';
 console.log('[TOOL:BOOT] build ' + TOOL_BUILD + ' ...');
 
 var SESSION_TYPE = 'ai-chat-sessions-uniconbaseapps';
@@ -115,8 +115,13 @@ var IMAGE_LIBRARY_RELAY_HOSTS = 'commons.wikimedia.org, upload.wikimedia.org (Wi
 
 /* ══ Target formats ══
    w/h are CSS pixels at 96 dpi (A4 = 794x1123 px = 210x297 mm).
-   Every design uses --u = 1% of the flyer width, so one layout scales exactly. */
+   Every design uses --u = 1% of the flyer width, so one layout scales exactly.
+   A4 poster is the default format and is designed mobile-first: it must read
+   clearly on a 390 px phone at full width without zoom as well as on paper. */
+var DEFAULT_FORMAT_ID = 'a4-poster';
 var FORMATS = [
+	{ id: 'a4-poster', name: 'A4 poster', hint: '210 × 297 mm · print', w: 794, h: 1123, kind: 'print', mobileReadable: true, pageSize: '210mm 297mm', pw: 210, ph: 297, wordBudget: 85,
+		guidance: 'Default format and mobile-first print poster. A4 printed poster (210 x 297 mm) that must also read clearly on a phone at full width without zoom: use a single-column vertical reading path with a bold headline 8u or larger, one short subline, at most 3 short points, 3 facts, one call to action and a short footer. Keep the copy under about 85 words so every text line stays large: body, points, facts and CTA at least 3.5u; labels, kicker, badges and footer at least 3.1u. Never use dense side-by-side columns, multi-column grids, cramped tables or tiny labels.' },
 	{ id: 'whatsapp-status', name: 'WhatsApp Status', hint: '9:16 · 1080 × 1920', w: 1080, h: 1920, kind: 'screen', wordBudget: 60,
 		guidance: 'Full-screen vertical story, read on a phone at full width. The platform draws its own interface over the top and bottom, so the layout already keeps a large safe margin - never add extra spacing. Use 20-35 words: one huge headline (3-6 words), a short subline, 2-3 brief facts and one call to action. Every line must stay large enough to read on a phone - cut words, not font size.' },
 	{ id: 'instagram-post', name: 'Instagram post', hint: '1:1 · 1080 × 1080', w: 1080, h: 1080, kind: 'screen', wordBudget: 60,
@@ -129,8 +134,6 @@ var FORMATS = [
 		guidance: 'Wide 1.91:1 professional banner, read on a phone at full width. Clear benefit, credible tone, no hype; text on the left and an optional photo on the right. Large type only: max 6-word headline, max 3 very short points or 2 facts, one CTA.' },
 	{ id: 'x-post', name: 'X / Twitter post', hint: '16:9 · 1600 × 900', w: 1600, h: 900, kind: 'screen', wordBudget: 40,
 		guidance: '16:9 timeline image, shown small on mobile. Bold short headline (max 6 words), at most 2 facts, one CTA. Around 20-30 words and large readable type.' },
-	{ id: 'a4-poster', name: 'A4 poster', hint: '210 × 297 mm · print', w: 794, h: 1123, kind: 'print', pageSize: '210mm 297mm', pw: 210, ph: 297, wordBudget: 130,
-		guidance: 'A4 printed poster (210 x 297 mm), read from 1-3 metres away: big headline, fewer words than a page. Up to 90-100 words, all contact details and a footer are welcome.' },
 	{ id: 'a5-flyer', name: 'A5 flyer', hint: '148 × 210 mm · print', w: 559, h: 794, kind: 'print', pageSize: '148mm 210mm', pw: 148, ph: 210, wordBudget: 100,
 		guidance: 'A5 printed flyer (148 x 210 mm) handed to people at close range. Hero headline, up to 3 points, facts, contacts. Around 60-80 words.' },
 	{ id: 'a4-landscape', name: 'A4 landscape', hint: '297 × 210 mm · print', w: 1123, h: 794, kind: 'print', pageSize: '297mm 210mm', pw: 297, ph: 210, wordBudget: 80,
@@ -367,7 +370,8 @@ function readParamSafe(name, fallback) {
 function formatById(id) {
 	var wanted = String(id || '');
 	for (var i = 0; i < FORMATS.length; i++) if (FORMATS[i].id === wanted) return FORMATS[i];
-	return FORMATS[1];
+	for (var j = 0; j < FORMATS.length; j++) if (FORMATS[j].id === DEFAULT_FORMAT_ID) return FORMATS[j];
+	return FORMATS[0];
 }
 function paletteName(id) { return (PALETTES[id] && PALETTES[id].name) || 'Sunrise'; }
 function pickEnum(value, allowed, fallback) {
@@ -386,6 +390,21 @@ function shapeOfFormat(format) {
 	if (ratio < 0.88) return 'tall';
 	if (ratio <= 1.15) return 'square';
 	return 'wide';
+}
+function formatNeedsMobileReadability(format) {
+	return !!(format && (format.kind === 'screen' || format.mobileReadable === true));
+}
+function formatMobileReadabilityRulesText(format) {
+	if (!format) return '';
+	if (format.kind === 'screen') return 'body copy, list items and table cells must be at least 3.6u (3.6% of width), labels/captions/footer at least 3.1u (photo credits are rendered separately by the tool), and the headline 6.5u to 13u. Use a clean readable Google Fonts body family (for example Inter, Source Sans 3 or Manrope) and reserve decorative display or script fonts for the headline or short labels. Never go below these sizes - cut words or rows instead.';
+	if (format.mobileReadable) return 'body copy, list items and table cells must be at least 3.5u (3.5% of width), labels/captions/footer at least 3.1u (photo credits are rendered separately by the tool), and the headline 8u to 15u. Use a clean readable Google Fonts body family (for example Inter, Source Sans 3 or Manrope) and reserve decorative display or script fonts for the headline or short labels. Design a mobile-first single-column reading path: stacked short blocks, max 3 points and 3 facts, one CTA, no dense side-by-side columns, multi-column grids or cramped tables. The flyer must read comfortably on a 390 px phone without zoom and still print cleanly at A4. Never go below these sizes - cut words or rows instead.';
+	return 'body copy must be at least 2.7u, labels/footer at least 1.9u and the headline 7u to 13u.';
+}
+function formatReadabilityMinimumsText(format) {
+	if (!format) return '';
+	if (format.kind === 'screen') return 'mobile screen - body, table cells and list items at least 3.5u; labels and footer at least 3.1u; headline 6.5u or larger; photo credits render separately in a tiny bottom strip';
+	if (format.mobileReadable) return 'mobile-first print - body, table cells and list items at least 3.5u; labels and footer at least 3.1u; headline 8u or larger; single-column reading path readable on a 390 px phone without zoom; no dense multi-column grids or cramped tables; photo credits render separately in a tiny bottom strip';
+	return 'print - body at least 2.7u; labels/footer at least 1.9u; headline 7u or larger';
 }
 function slugify(text) {
 	var value = String(text || '').toLowerCase();
@@ -1398,7 +1417,7 @@ function specHasLinkOrContact(spec) {
 function defaultFormatId() {
 	var wanted = String(readParamSafe('defaultFormat', '') || '');
 	for (var i = 0; i < FORMATS.length; i++) if (FORMATS[i].id === wanted) return wanted;
-	return 'whatsapp-status';
+	return DEFAULT_FORMAT_ID;
 }
 function defaultPageRecord(formatId, name, paletteChoice) {
 	var safeFormat = FORMATS.some(function (format) { return format.id === formatId; }) ? String(formatId) : defaultFormatId();
@@ -2938,7 +2957,7 @@ var FLYER_DIRECTOR_PROMPT = [
 	'6. Highlight ONE key phrase naturally in the HTML (for example with a span, underline, colour block or underline stroke) - do not overdo effects.',
 	'7. Omit empty fields. Do not invent filler. No ALL CAPS sentences (uppercase only short labels if the design needs it). No emojis in copy unless the user used emojis.',
 	'8. Never repeat the same information twice (for example the same phone in cta.detail and contact).',
-	'9. MOBILE READABILITY - NON-NEGOTIABLE: most flyers are read on a phone. On screen formats (WhatsApp Status, Instagram, Facebook, LinkedIn, X) every text must stay readable when the image is shown 390 px wide: body copy, points, facts values, table cells, list items and CTA labels at least 3.5u (about 38 px on a 1080 px canvas); kicker, badges, labels, captions, notes and footer at least 3.1u; photo credits are drawn separately by the tool in a tiny bottom strip and are never part of your text; headline 6.5u or larger. Use a clean readable body font (Inter, Source Sans 3, Lato or a similar Google Fonts family) and reserve condensed, serif, display, script or mono fonts for headlines, prices and short labels. Never shrink text to fit - cut words, shorten cells, merge facts or drop a section instead. On print formats keep body at least 2.7u and labels/footer at least 1.9u.',
+	'9. MOBILE READABILITY - NON-NEGOTIABLE: most flyers are read on a phone, including the default A4 poster. On screen formats and A4 poster every text must stay readable when the flyer is shown 390 px wide without zoom: body copy, points, facts values, table cells, list items and CTA labels at least 3.5u (about 38 px on a 1080 px canvas); kicker, badges, labels, captions, notes and footer at least 3.1u; photo credits are drawn separately by the tool in a tiny bottom strip and are never part of your text; headline 6.5u or larger (A4 poster 8u or larger). On A4 poster use a mobile-first single-column vertical reading path, stacked short blocks, max 3 points and 3 facts, short lines and one CTA so nothing needs zoom. Use a clean readable body font (Inter, Source Sans 3, Lato or a similar Google Fonts family) and reserve condensed, serif, display, script or mono fonts for headlines, prices and short labels. Never shrink text to fit - cut words, shorten cells, merge facts or drop a section instead. On other print formats (A5, A4 landscape) keep body at least 2.7u and labels/footer at least 1.9u.',
 	'',
 	'10. TEXT LAYOUT SAFETY - NON-NEGOTIABLE: every text element must occupy its own non-overlapping area. Never place one heading, subtitle, badge or paragraph over another text element. Do not use negative margins, absolute top/left values or line-height below 1.05 to stack multi-line text; leave at least 1.5u vertical space between adjacent text blocks. Decorative oversized words or numerals must be SVG shapes, CSS shadows or non-overlapping background layers; a visible second copy of a heading, even with aria-hidden, is still text and will be flagged. Never duplicate a heading as a separate shadow, outline or 3D text layer; use CSS text-shadow, -webkit-text-stroke with paint-order, background-clip:text or SVG text instead. The tool measures every visible text line, including visible aria-hidden layers, and blocks any text-on-text overlap.',
 	'',
@@ -3093,7 +3112,7 @@ var FLYER_DIRECTOR_PROMPT = [
 	'6. Does the HTML/CSS composition feel bespoke and suit the subject (strong focal point, custom shapes/bands/cards, clear hierarchy, no overflow)?',
 	'7. Is summary one plain sentence, are there 2-4 imperative suggestion instructions (no question marks), and is the caption a formatted ready-to-send post message with emojis, short lines and the main link?',
 	'8. Does the palette suit the subject and does the freeCss use the palette CSS variables for every colour?',
-	'9. On screen formats, is every text line large enough for a phone (body/cells >= 3.5u, labels/footer >= 3.1u) with no tiny labels, cramped tables or walls of text?',
+	'9. On screen formats and A4 poster, is every text line large enough for a phone (body/cells >= 3.5u, labels/footer >= 3.1u, A4 headline >= 8u) with a mobile-first single-column reading path and no tiny labels, cramped tables or walls of text?',
 	'10. If the brief included a table, timetable or detailed list, is it rendered as a real table/grid/list without inventing rows?',
 	'11. If a company logo image is present, is it an exact COMPANY PROFILE logo placed as a regular img inside freeHtml, small and professionally (header or footer) without covering content?',
 	'12. Does the HTML fit the exact ' + 'target frame with no overflow and no horizontal scrolling?',
@@ -3161,7 +3180,7 @@ function formatBriefFor(format) {
 		'- canvas: ' + format.w + ' × ' + format.h + ' px (' + format.hint + ')',
 		'- word budget: about ' + format.wordBudget + ' words across all flyer text (headline, subheadline, points, facts, offer, cta, contact, footer - not counting caption and hashtags)',
 		'- guidance: ' + format.guidance,
-		'- readability minimums: ' + (format.kind === 'screen' ? 'mobile screen - body, table cells and list items at least 3.5u; labels and footer at least 3.1u; headline 6.5u or larger; photo credits render separately in a tiny bottom strip' : 'print - body at least 2.7u; labels/footer at least 1.9u; headline 7u or larger')
+		'- readability minimums: ' + formatReadabilityMinimumsText(format)
 	].join('\n');
 }
 function googleFontsGuideText() {
@@ -3192,7 +3211,7 @@ function freeDesignBriefText(format) {
 		'- Fonts: use any Google Fonts family name in CSS font-family, for example "Playfair Display", Georgia, serif; "Bebas Neue", Arial, sans-serif; "Cormorant Garamond", Georgia, serif; "Inter", "Segoe UI", sans-serif; "JetBrains Mono", Consolas, monospace; or system stacks such as Georgia, "Times New Roman", serif (system fonts such as Segoe UI stay local and are not requested from Google Fonts). Always keep a generic fallback. The app loads any Google Fonts family you name automatically through the CMS relay; never add @import, @font-face, <link> or external font URLs.',
 		'- Fitting: the design must fit the ' + format.w + ' x ' + format.h + 'px frame with NO overflow and NO horizontal scrolling. Keep safe margins; use overflow: hidden only for decorative layers, never for content.',
 		'- Visible area: every content element (text, heading, image, photo, image area, table, list item, badge, CTA, logo) must stay fully inside the ' + format.w + ' x ' + format.h + 'px frame with at least 2u safe margin (leave 2.5u bottom clear when a credit is required). Photos must be inside a frame or wrapper that is fully inside the flyer with width:100%; height:100%; object-fit:cover - never use negative offsets, oversized width or height, or transforms that push any part of a photo outside. Only purely decorative layers with no text or content and aria-hidden="true" (or CSS pseudo-elements) may bleed past an edge. The tool measures every content box and blocks any content outside the visible frame.',
-		'- Mobile readability: ' + (format.kind === 'screen' ? 'body copy, list items and table cells must be at least 3.6u (3.6% of width), labels/captions/footer at least 3.1u (photo credits are rendered separately by the tool), and the headline 6.5u to 13u. Use a clean readable Google Fonts body family (for example Inter, Source Sans 3 or Manrope) and reserve decorative display or script fonts for the headline or short labels. Never go below these sizes - cut words or rows instead.' : 'body copy must be at least 2.7u, labels/footer at least 1.9u and the headline 7u to 13u.'),
+		'- Mobile readability: ' + formatMobileReadabilityRulesText(format),
 		'- Credits: when the prompt gives a required image credit, copy it exactly into image.credit, image.sourceUrl and set image.creditRequired true. The tool draws a tiny credit strip at the very bottom, outside the flyer content; never repeat credit text inside freeHtml, never place credit on or over an image, never add your own credit text or style credits, and leave the bottom 2.5u clear when a credit is required. When no attribution is required, omit credit and set creditRequired false.',
 		'- Design quality: art-direct the flyer for the subject with a strong hierarchy, a bespoke composition (shapes, bands, badges, cards, masks, layered depth), at most 2-3 cohesive decorative motifs, generous spacing and clear contrast. Make the composition specific to this flyer and avoid the generic centered single-column stack.',
 		'Content fields: also return the top-level fields describing the flyer (headline, subheadline, points, facts, offer, cta, contact, image, footer, caption, hashtags, summary, suggestions, remember) with the exact text shown in freeHtml so checks, captions, history and folder memory stay accurate. Always return "palette".',
@@ -5286,6 +5305,18 @@ function buildDocumentExportCss(pageEntries) {
 	});
 	css += ' .fl-export-page:last-child { break-after: auto; page-break-after: auto; }';
 	css += ' @media screen { body { background: #e2e8f0; padding: 24px 12px; display: flex; flex-direction: column; align-items: center; gap: 14px; } .fl-export-frame { flex: 0 0 auto; margin: 0 auto; box-shadow: 0 12px 40px rgba(15,23,42,.25); } }';
+	/* Mobile-friendly screen view: every page frame fits the viewport width and the
+	   whole flyer scales proportionally from its --u layout, so A4 text stays
+	   directly readable on a 390 px phone without zoom or horizontal scrolling.
+	   Print keeps the exact named @page rules unchanged. */
+	css += ' @supports (transform: scale(tan(atan2(100cqw, 1px)))) { @media screen {';
+	css += ' body { padding: 16px 8px; gap: 12px; }';
+	entries.forEach(function (entry, index) {
+		var format = entry.format;
+		css += ' .fl-export-page-' + index + ' { container-type: inline-size; width: min(100%, ' + format.w + 'px) !important; max-width: 100% !important; height: auto !important; aspect-ratio: ' + format.w + ' / ' + format.h + '; }';
+		css += ' .fl-export-page-' + index + ' > .fl-flyer { position: absolute; top: 0; left: 0; width: ' + format.w + 'px !important; height: ' + format.h + 'px !important; transform-origin: top left; transform: scale(tan(atan2(100cqw, ' + format.w + 'px))); }';
+	});
+	css += ' } }';
 	css += ' @media print { .fl-print-hint { display: none !important; } body { background: #ffffff !important; padding: 0 !important; display: block !important; } .fl-export-frame { margin: 0 !important; box-shadow: none !important; } }';
 	return css;
 }
@@ -5365,8 +5396,13 @@ function buildEmbedHtml(spec, format, imageOverrideUrl, embeddedFontCss) {
 	var embedFreeFit = freeDesignFormatFit(exportSpec, format, preferredSourceFormatId);
 	var embedScopeToken = 'embed-' + ((typeof DB !== 'undefined' && DB && DB.activePageId) || 'single');
 	var flyerHtml = renderFlyerHtml(exportSpec, format, { freeFit: embedFreeFit, cssScopeToken: embedScopeToken });
-	var styleCss = (embeddedFontCss ? embeddedFontCss + '\n' : '') + FLYER_CSS + '\n.fl-embed > .fl-flyer { margin: 0; }';
-	return '<div class="fl-embed" data-fl-embed="' + escAttr(format.id) + '" style="width:' + format.w + 'px;height:' + format.h + 'px;position:relative;overflow:hidden;">' +
+	var styleCss = (embeddedFontCss ? embeddedFontCss + '\n' : '') + FLYER_CSS +
+		'\n.fl-embed { position: relative; overflow: hidden; width: ' + format.w + 'px; height: ' + format.h + 'px; }' +
+		'\n.fl-embed > .fl-flyer { margin: 0; }' +
+		/* In a modern browser the embed fills its parent width (up to its natural
+		   size) and scales the whole --u flyer, so A4 stays phone-readable. */
+		'\n@supports (transform: scale(tan(atan2(100cqw, 1px)))) { .fl-embed { container-type: inline-size; width: 100%; max-width: ' + format.w + 'px; height: auto; aspect-ratio: ' + format.w + ' / ' + format.h + '; } .fl-embed > .fl-flyer { position: absolute; top: 0; left: 0; width: ' + format.w + 'px !important; height: ' + format.h + 'px !important; transform-origin: top left; transform: scale(tan(atan2(100cqw, ' + format.w + 'px))); } }';
+	return '<div class="fl-embed" data-fl-embed="' + escAttr(format.id) + '" style="position:relative;overflow:hidden;">' +
 		'<style>' + styleCss.replace(/</g, '\\3c ') + '</style>' +
 		flyerHtml + '</div>';
 }
@@ -6823,10 +6859,11 @@ function runFlyerChecks(spec, format) {
 		else if (spec.image.creditRequired === false) add('ok', 'Photo credit not required for this licence');
 	}
 	if (_readabilityInfo) {
-		if (format.kind === 'screen') {
-			if (_readabilityInfo.screenPx >= 12) add('ok', 'Mobile text: smallest line is about ' + _readabilityInfo.screenPx + ' px on a 390 px phone');
-			else add('warn', 'Smallest text is about ' + _readabilityInfo.screenPx + ' px on a 390 px phone (' + (_readabilityInfo.text || 'small text') + ') — raise it or cut words');
-		} else {
+		if (formatNeedsMobileReadability(format)) {
+			if (_readabilityInfo.screenPx >= 12) add('ok', 'Mobile text: smallest line is about ' + _readabilityInfo.screenPx + ' px on a 390 px phone' + (format.mobileReadable ? ' - A4 readable without zoom' : ''));
+			else add('warn', 'Smallest text is about ' + _readabilityInfo.screenPx + ' px on a 390 px phone (' + (_readabilityInfo.text || 'small text') + ') — raise it or cut words' + (format.mobileReadable ? ' so the A4 design is readable without zoom' : ''));
+		}
+		if (format.kind === 'print') {
 			if (_readabilityInfo.printPt >= 8) add('ok', 'Print text: smallest line is about ' + _readabilityInfo.printPt + ' pt');
 			else add('warn', 'Smallest print text is about ' + _readabilityInfo.printPt + ' pt — raise it');
 		}
@@ -9630,14 +9667,25 @@ var _previewZoomScale = 1;
 var PREVIEW_ZOOM_MIN = 0.05;
 var PREVIEW_ZOOM_MAX = 4;
 var PREVIEW_ZOOM_STEP = 1.25;
+function previewFitScaleForDimensions(format, availableWidth, availableHeight, viewportWidth) {
+	var widthFit = availableWidth / format.w;
+	if (viewportWidth > 0 && viewportWidth <= 640) {
+		var phoneFit = Math.min(widthFit, 1.2);
+		return isFinite(phoneFit) && phoneFit > 0 ? phoneFit : 0.3;
+	}
+	var fitScale = Math.min(widthFit, availableHeight / format.h, 1.2);
+	if (!isFinite(fitScale) || fitScale <= 0) fitScale = 0.3;
+	return fitScale;
+}
 function previewFitScaleForWrap(format, wrap) {
 	var scrollbarWidth = Math.max(0, wrap.offsetWidth - wrap.clientWidth);
 	var scrollbarHeight = Math.max(0, wrap.offsetHeight - wrap.clientHeight);
-	var availableWidth = Math.max(120, wrap.clientWidth + scrollbarWidth - 28);
-	var availableHeight = Math.max(120, wrap.clientHeight + scrollbarHeight - 28);
-	var fitScale = Math.min(availableWidth / format.w, availableHeight / format.h, 1.2);
-	if (!isFinite(fitScale) || fitScale <= 0) fitScale = 0.3;
-	return fitScale;
+	var viewportWidth = 0;
+	try { viewportWidth = window.innerWidth || 0; } catch (e) { viewportWidth = 0; }
+	var paddingAllowance = viewportWidth > 0 && viewportWidth <= 640 ? 12 : 28;
+	var availableWidth = Math.max(120, wrap.clientWidth + scrollbarWidth - paddingAllowance);
+	var availableHeight = Math.max(120, wrap.clientHeight + scrollbarHeight - paddingAllowance);
+	return previewFitScaleForDimensions(format, availableWidth, availableHeight, viewportWidth);
 }
 function updatePreviewZoomControls(scale) {
 	var controls = el('fl-zoom-controls');
@@ -10897,7 +10945,7 @@ function normalizeSavedVersions(raw, fallbackFormat) {
 }
 function normalizeAlternativeEntry(raw, fallbackFormat, fallbackName) {
 	if (!raw || typeof raw !== 'object') return null;
-	var entryFormat = FORMATS.some(function (f) { return f.id === raw.format; }) ? String(raw.format) : (FORMATS.some(function (f) { return f.id === fallbackFormat; }) ? fallbackFormat : 'whatsapp-status');
+	var entryFormat = FORMATS.some(function (f) { return f.id === raw.format; }) ? String(raw.format) : (FORMATS.some(function (f) { return f.id === fallbackFormat; }) ? fallbackFormat : DEFAULT_FORMAT_ID);
 	var flyer = normalizeFlyerSpec(raw.flyer, entryFormat);
 	if (!flyer) return null;
 	var flyerFormat = FORMATS.some(function (f) { return f.id === raw.flyerFormat; }) ? String(raw.flyerFormat) : entryFormat;
@@ -15258,7 +15306,7 @@ tool.onReady(function (val) {
 		{ name: 'allowImageLibrary', label: 'Enable Free Image Search', type: 'toggle', default: 'yes', severity: 'goodToHave', hint: 'Shows the Images tab with free image search in the preview right panel (Wikimedia Commons and Openverse, with Load more). Needs allowFileFetch and the relay hosts allowed. Turn off to keep only folder photos, uploads and pasted image URLs.' },
 		{ name: 'allowBinaryUpload', label: 'Enable Binary Upload', type: 'toggle', default: 'yes', severity: 'goodToHave', hint: 'Stores a picked library image and the optional online PDF link copy in CMS storage (requestUploadBinary) so the flyer keeps stable URLs. Set to no to keep exports local only.' },
 		{ name: 'allowAiVision', label: 'Enable AI Vision for Reference Templates', type: 'toggle', default: 'yes', severity: 'goodToHave', hint: 'Lets the Template button read an uploaded PDF or image flyer with tool.requestAIVision, so the AI can match its layout and colours. The field settings must also turn on AI Vision, browser-side PDF tools (for PDF templates) and Large-file download (for uploaded files).' },
-		{ name: 'defaultFormat', label: 'Default Target Format', type: 'text', default: 'whatsapp-status', severity: 'optional', hint: 'Format id selected on first load (default whatsapp-status): whatsapp-status, instagram-post, instagram-portrait, facebook-post, linkedin-post, x-post, a4-poster, a5-flyer, a4-landscape.' },
+		{ name: 'defaultFormat', label: 'Default Target Format', type: 'text', default: 'a4-poster', severity: 'optional', hint: 'Format id selected on first load (default a4-poster): a4-poster, whatsapp-status, instagram-post, instagram-portrait, facebook-post, linkedin-post, x-post, a5-flyer, a4-landscape.' },
 		{ name: 'brandProfile', label: 'Brand Profile', type: 'text', default: '', severity: 'optional', hint: 'Business name, colours, phone, email, website, socials and tone. Injected into every AI prompt so flyers match your brand.' },
 		{ name: 'companyProfileType', label: 'Company Profile Object Type', type: 'text', default: COMPANY_PROFILE_TYPE_DEFAULT, severity: 'optional', hint: 'CMS mainObjectType of the CompanyProfile records to read company details and logos from (default company-profile-uniconbaseapps). Add this allowedObjectTypes entry: { "mainObjectType": "company-profile-uniconbaseapps", "role": "viewer", "scope": "shared", "targetCollection": "private" }. Set to none to disable. The AI receives the company name, contact details, socials and logo asset keys, can place a logo with spec.logo and suggests adding it professionally.' },
 		{ name: 'companyProfileScope', label: 'Company Profile Scope', type: 'text', default: 'shared', severity: 'optional', hint: 'Object query scope for the CompanyProfile records (default shared; must match the allowedObjectTypes scope).' },

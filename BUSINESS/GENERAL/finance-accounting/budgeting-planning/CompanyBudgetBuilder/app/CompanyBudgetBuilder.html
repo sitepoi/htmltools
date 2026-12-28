@@ -1,0 +1,160 @@
+<!-- html build 2026-12-26-3 -->
+<div class="cbb-app" id="cbb-app">
+
+  <header class="cbb-bar">
+    <div class="cbb-bar-left">
+      <span class="cbb-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+      </span>
+      <span class="cbb-title">Company Budget Builder</span>
+      <span class="cbb-context" id="cbb-brand-sub">Bottom-up department budgeting</span>
+    </div>
+    <div class="cbb-bar-right">
+      <span class="cbb-save-state" id="cbb-save-state" role="status" aria-live="polite">Not saved yet</span>
+      <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-open-company" data-writer-only title="Edit company name, fiscal year, currency and notes">Company</button>
+      <div class="cbb-menu-wrap" id="cbb-export-wrap">
+        <button type="button" class="cbb-btn cbb-btn-outline" id="cbb-export-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="cbb-export-menu" title="Export the budget presentation, report, line items or a JSON backup">Export <span class="cbb-chev" aria-hidden="true">&#9662;</span></button>
+        <div class="cbb-menu" id="cbb-export-menu" role="menu" aria-label="Export and backup" hidden>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-presentation" title="Build a visual 16:9 slide presentation of the budget for meetings">
+            <span class="cbb-menu-title">Presentation (PDF)</span>
+            <span class="cbb-menu-hint">Visual slides: core-budget payments, funding mix and charts</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-pdf" title="Build the full budget report with department budgets, funding sources and every item detail">
+            <span class="cbb-menu-title">Budget report (PDF)</span>
+            <span class="cbb-menu-hint">Funding summary and every department detail</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-csv" title="Download one CSV row per budget item">
+            <span class="cbb-menu-title">Line items (CSV)</span>
+            <span class="cbb-menu-hint">Every item with department, category, funding and amount</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-export-json" title="Download the whole budget as a JSON file">
+            <span class="cbb-menu-title">JSON backup</span>
+            <span class="cbb-menu-hint">Download the whole budget as a JSON file</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-copy-json" title="Copy the whole budget JSON to the clipboard">
+            <span class="cbb-menu-title">Copy JSON</span>
+            <span class="cbb-menu-hint">Copy the whole budget to the clipboard</span>
+          </button>
+          <button type="button" class="cbb-menu-item" role="menuitem" id="cbb-open-import" data-writer-only title="Restore a JSON backup or replace the current budget">
+            <span class="cbb-menu-title">Import JSON&#8230;</span>
+            <span class="cbb-menu-hint">Restore a backup or replace the current budget</span>
+          </button>
+        </div>
+      </div>
+      <span class="cbb-ro-badge" id="cbb-ro-badge" hidden>Read-only</span>
+      <span class="cbb-build-badge" id="cbb-build-badge">tool build</span>
+    </div>
+  </header>
+
+  <div class="cbb-ro-banner" id="cbb-ro-banner" hidden>Read-only - you can review and export this budget, but changes are locked.</div>
+
+  <div class="cbb-external" id="cbb-external" hidden>
+    <span>This budget was changed somewhere else. Your current view may be out of date.</span>
+    <button type="button" class="cbb-btn cbb-btn-outline cbb-btn-small" id="cbb-external-load">Load latest</button>
+  </div>
+
+  <main class="cbb-page" id="cbb-main">
+    <section class="cbb-view" id="cbb-view-overview" aria-label="Budget table"></section>
+    <section class="cbb-view" id="cbb-view-department" aria-label="Department budget" hidden></section>
+  </main>
+
+  <datalist id="cbb-category-suggestions">
+    <option value="Budget sources"></option>
+    <option value="Personnel"></option>
+    <option value="Salaries"></option>
+    <option value="Fixed payments"></option>
+    <option value="Camps and events"></option>
+    <option value="Facilities"></option>
+    <option value="Utilities and tax"></option>
+    <option value="Rent and mortgage"></option>
+    <option value="Irregular expenses"></option>
+    <option value="Equipment"></option>
+    <option value="Supplies"></option>
+    <option value="Software and Licenses"></option>
+    <option value="Cloud Infrastructure"></option>
+    <option value="Marketing and Advertising"></option>
+    <option value="Travel"></option>
+    <option value="Professional Services"></option>
+    <option value="Training and Development"></option>
+    <option value="Insurance"></option>
+    <option value="Office Supplies"></option>
+    <option value="Logistics"></option>
+    <option value="Contingency"></option>
+  </datalist>
+
+  <div class="cbb-overlay" id="cbb-company-modal" role="dialog" aria-modal="true" aria-labelledby="cbb-company-modal-title" hidden>
+    <div class="cbb-modal">
+      <div class="cbb-modal-head">
+        <h2 class="cbb-modal-title" id="cbb-company-modal-title">Company details</h2>
+        <button type="button" class="cbb-icon-btn" id="cbb-company-close" aria-label="Close company details" title="Close">&#10005;</button>
+      </div>
+      <p class="cbb-modal-lead">These details label the budget on screen and in every export.</p>
+      <div class="cbb-form-grid">
+        <label class="cbb-field cbb-field-wide">
+          <span class="cbb-label">Company name</span>
+          <input type="text" class="cbb-input" id="cbb-company-name" maxlength="100" placeholder="e.g. Northwind Trading Ltd.">
+        </label>
+        <label class="cbb-field">
+          <span class="cbb-label">Fiscal year / period</span>
+          <input type="text" class="cbb-input" id="cbb-company-year" maxlength="24" placeholder="e.g. 2027">
+        </label>
+        <label class="cbb-field">
+          <span class="cbb-label">Currency</span>
+          <select class="cbb-input" id="cbb-company-currency"></select>
+        </label>
+        <label class="cbb-field cbb-field-wide">
+          <span class="cbb-label">Prepared by</span>
+          <input type="text" class="cbb-input" id="cbb-company-preparedby" maxlength="100" placeholder="Person or team">
+        </label>
+        <label class="cbb-field cbb-field-wide">
+          <span class="cbb-label">Company budget notes</span>
+          <textarea class="cbb-textarea" id="cbb-company-notes" rows="3" maxlength="2000" placeholder="Assumptions, scope, approval notes"></textarea>
+        </label>
+      </div>
+      <div class="cbb-modal-actions">
+        <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-company-cancel">Cancel</button>
+        <button type="button" class="cbb-btn cbb-btn-primary" id="cbb-company-save" data-writer-only>Save company details</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cbb-overlay" id="cbb-data-modal" role="dialog" aria-modal="true" aria-labelledby="cbb-data-modal-title" hidden>
+    <div class="cbb-modal">
+      <div class="cbb-modal-head">
+        <h2 class="cbb-modal-title" id="cbb-data-modal-title">Import budget from JSON</h2>
+        <button type="button" class="cbb-icon-btn" id="cbb-data-close" aria-label="Close import" title="Close">&#10005;</button>
+      </div>
+      <p class="cbb-modal-lead">Paste a JSON backup or choose a backup file. Check the preview first, then confirm to replace the current budget.</p>
+      <label class="cbb-field">
+        <span class="cbb-label">Backup file (.json)</span>
+        <input type="file" class="cbb-file-input" id="cbb-data-file" accept=".json,application/json">
+      </label>
+      <label class="cbb-field">
+        <span class="cbb-label">Backup JSON</span>
+        <textarea class="cbb-textarea cbb-mono" id="cbb-data-textarea" rows="7" spellcheck="false" placeholder='{"schema":"company-budget-builder","version":2,"company":{...},"departments":[...]}'></textarea>
+      </label>
+      <div class="cbb-error" id="cbb-data-error" role="alert" hidden></div>
+      <div class="cbb-import-preview" id="cbb-data-preview" hidden></div>
+      <div class="cbb-modal-actions">
+        <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-data-cancel">Cancel</button>
+        <button type="button" class="cbb-btn cbb-btn-outline" id="cbb-data-validate" data-writer-only>Check backup</button>
+        <button type="button" class="cbb-btn cbb-btn-primary" id="cbb-data-confirm" data-writer-only hidden>Replace budget</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cbb-overlay cbb-overlay-confirm" id="cbb-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="cbb-confirm-title" hidden>
+    <div class="cbb-modal cbb-modal-small">
+      <div class="cbb-modal-head">
+        <h2 class="cbb-modal-title" id="cbb-confirm-title">Confirm</h2>
+        <button type="button" class="cbb-icon-btn" id="cbb-confirm-close" aria-label="Cancel" title="Cancel">&#10005;</button>
+      </div>
+      <p class="cbb-modal-lead" id="cbb-confirm-message"></p>
+      <div class="cbb-modal-actions">
+        <button type="button" class="cbb-btn cbb-btn-ghost" id="cbb-confirm-cancel">Cancel</button>
+        <button type="button" class="cbb-btn cbb-btn-danger" id="cbb-confirm-ok">Remove</button>
+      </div>
+    </div>
+  </div>
+
+</div>
