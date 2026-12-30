@@ -1,0 +1,774 @@
+<!--
+  =========================================================================
+  THE SCREEN OBJECTION - companion article for cortexcanada.ca
+  Route: /screen-objection  (slug "screen-objection")
+  - Fourth essay in the series: future-society-possibilities.html +
+    future-scarcity-list.html + enough-economy.html + more-economy.html
+  - One fragment only: the CMS owns the document, head and body
+  - No site header or footer here; the platform chrome renders around it
+  - All CSS is scoped under .cx-so so nothing leaks
+  - One root, one h1, one scoped style block, one IIFE script (progress bar)
+  - Content: the objection; what dopamine addiction really is; the
+    productivity claim; the real dropouts; the natural experiment; the
+    economics of free screens; the demand map under the screen; attention
+    damage; three futures and signals; builders and investors; Q&A;
+    further reading
+  - SEO (set on the CMS page object):
+    title "The Screen Objection: Would People Rather Stay Indoors?"
+    description "Social media and games trained a generation on cheap digital
+    reward. Once work is optional, will people still want what the outside
+    world sells - or will demand shrink to a screen and a bed?"
+  =========================================================================
+-->
+<div class="cx-page cx-so" id="cx-so-top">
+
+  <style>
+    /* ================= tokens (scoped to .cx-so) ================= */
+    .cx-so {
+      --cx-ink: #0f172a;
+      --cx-ink-2: #334155;
+      --cx-muted: #4b5a6b;
+      --cx-line: #e2ded4;
+      --cx-line-2: #efebe2;
+      --cx-surface: #ffffff;
+      --cx-surface-2: #f7f5ef;
+      --cx-surface-3: #efede6;
+      --cx-accent: var(--gw-color-primary, #0f766e);
+      --cx-accent-ink: #0b5c56;
+      --cx-gold: #b45309;
+      --cx-gold-ink: #8a4b10;
+      --cx-gold-soft: #fbf3e4;
+      --cx-red-ink: #8f1d14;
+      --cx-red-soft: #fbefec;
+      --cx-green-ink: #1c5a30;
+      --cx-green-soft: #eef6ef;
+      --cx-blue-ink: #1d4f8a;
+      --cx-blue-soft: #e8f0fb;
+      --cx-radius: 16px;
+
+      position: relative;
+      display: block;
+      background: #ffffff;
+      color: var(--cx-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ================= reset inside the root =================
+       :where() keeps these at the lowest specificity, so any
+       component class defined below can override a margin or padding. */
+    .cx-so *,
+    .cx-so *::before,
+    .cx-so *::after { box-sizing: border-box; }
+    .cx-so :where(h1, h2, h3, h4) { margin: 0; }
+    .cx-so :where(p) { margin: 0 0 1.1em; }
+    .cx-so :where(p:last-child) { margin-bottom: 0; }
+    .cx-so :where(ul, ol) { margin: 0 0 1.1em; padding-left: 1.2em; }
+    .cx-so :where(img, svg) { max-width: 100%; height: auto; }
+    .cx-so a { color: var(--cx-accent-ink); text-underline-offset: 2.5px; text-decoration-thickness: 1px; }
+    .cx-so strong { font-weight: 700; color: #0b1322; }
+
+    .cx-so a:focus-visible,
+    .cx-so summary:focus-visible,
+    .cx-so .cx-so-scroll:focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 3px; border-radius: 4px; }
+
+    /* ================= layout ================= */
+    .cx-so-wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding-left: clamp(18px, 4vw, 40px); padding-right: clamp(18px, 4vw, 40px); }
+    .cx-so-main { padding: clamp(16px, 2.4vw, 28px) 0 clamp(56px, 8vw, 104px); }
+    .cx-so-prose { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* ================= reading progress ================= */
+    .cx-so-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin-bottom: -4px; pointer-events: none; }
+    .cx-so-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cx-accent), var(--cx-gold)); border-radius: 0 4px 4px 0; transition: transform .08s linear; will-change: transform; }
+
+    /* ================= hero ================= */
+    .cx-so-hero { position: relative; overflow: hidden; padding: clamp(40px, 6.5vw, 84px) 0 clamp(30px, 4.5vw, 54px); border-bottom: 1px solid var(--cx-line-2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+    .cx-so-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, .05) 1px, transparent 1px); background-size: 68px 68px; -webkit-mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); }
+    .cx-so-hero-in { position: relative; z-index: 1; }
+    .cx-so-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-so-kicker::before { content: ""; flex: 0 0 auto; width: 24px; height: 2px; border-radius: 2px; background: var(--cx-accent); }
+    .cx-so-title { max-width: 920px; font-size: clamp(2.05rem, 6.4vw, 3.65rem); line-height: 1.06; letter-spacing: -.028em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-so-title em { font-style: normal; color: var(--cx-accent-ink); }
+    .cx-so-lede { max-width: 760px; margin: 22px 0 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.55; letter-spacing: -.005em; color: var(--cx-ink-2); }
+    .cx-so-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin: 22px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-so-meta span[aria-hidden="true"] { color: #b3a58f; }
+    .cx-so-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 880px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .cx-so-glance li { display: flex; align-items: baseline; gap: 11px; padding: 12px 14px; border: 1px solid var(--cx-line); border-radius: 12px; background: rgba(255, 255, 255, .72); }
+    .cx-so-glance b { flex: 0 0 auto; font-size: 1.55rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-so-glance span { font-size: 13px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= writer byline ================= */
+    .cx-so-writer { display: flex; align-items: center; gap: 13px; margin: 24px 0 0; }
+    .cx-so-writer-photo { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--cx-line); border-radius: 50%; overflow: hidden; background: var(--cx-surface-3); color: #a89c86; }
+    .cx-so-writer-photo svg,
+    .cx-so-writer-photo img { display: block; width: 100%; height: 100%; }
+    .cx-so-writer-photo img { object-fit: cover; }
+    .cx-so-writer-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .cx-so-writer-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-so-writer-name { font-size: 16px; font-weight: 700; letter-spacing: -.005em; line-height: 1.35; color: var(--cx-ink); }
+    .cx-so-writer + .cx-so-meta { margin-top: 16px; }
+
+    /* ================= table of contents ================= */
+    .cx-so-toc { max-width: 920px; margin: clamp(24px, 4vw, 40px) auto 0; padding: 22px clamp(18px, 3vw, 28px); border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-so-toc-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-so-toc-list { counter-reset: cx-toc; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+    .cx-so-toc-list li { counter-increment: cx-toc; margin: 0; }
+    .cx-so-toc-list a { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; font-size: 14.5px; line-height: 1.35; font-weight: 500; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-so-toc-list a::before { content: counter(cx-toc, decimal-leading-zero); flex: 0 0 22px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-so-toc-list a:hover { color: var(--cx-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .cx-so-toc-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px dashed var(--cx-line); font-size: 13px; line-height: 1.6; color: var(--cx-muted); }
+
+    /* ================= sections ================= */
+    .cx-so-sec { padding-top: clamp(38px, 5vw, 64px); scroll-margin-top: 86px; }
+    .cx-so-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-so-sec > h2 { margin: 0 0 20px; font-size: clamp(1.55rem, 3.6vw, 2.15rem); line-height: 1.14; letter-spacing: -.022em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-so-sec > h3 { margin: 30px 0 10px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-so-topwrap { margin: 20px 0 0; text-align: right; }
+    .cx-so-toplink { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--cx-muted); text-decoration: none; }
+    .cx-so-toplink:hover { color: var(--cx-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= callouts ================= */
+    .cx-so-callout { margin: 26px 0; padding: 20px 22px; border: 1px solid var(--cx-line-2); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-so-callout .cx-so-callout-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-so-callout .cx-so-callout-big { font-size: clamp(17px, 2vw, 19px); line-height: 1.5; font-weight: 600; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-so-callout--warn { border-left-color: var(--cx-red-ink); background: var(--cx-red-soft); }
+    .cx-so-callout--warn .cx-so-callout-label { color: var(--cx-red-ink); }
+    .cx-so-callout--good { border-left-color: var(--cx-green-ink); background: var(--cx-green-soft); }
+    .cx-so-callout--good .cx-so-callout-label { color: var(--cx-green-ink); }
+    .cx-so-callout--note { border-left-color: var(--cx-gold); background: var(--cx-gold-soft); }
+    .cx-so-callout--note .cx-so-callout-label { color: var(--cx-gold-ink); }
+
+    /* ================= bullet + numbered lists ================= */
+    .cx-so-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+    .cx-so-list > li { position: relative; margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-so-list > li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 7px; height: 7px; border-radius: 2px; background: var(--cx-accent); transform: rotate(45deg); }
+    .cx-so-numbered { counter-reset: cx-num; list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+    .cx-so-numbered > li { counter-increment: cx-num; position: relative; margin: 0; padding-left: 34px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-so-numbered > li::before { content: counter(cx-num); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); color: var(--cx-ink-2); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ================= tables ================= */
+    .cx-so-tablewrap { margin: 20px 0 8px; }
+    .cx-so-scroll-hint { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--cx-muted); }
+    .cx-so-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-so-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    .cx-so-table--wide { min-width: 760px; }
+    .cx-so-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cx-so-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--cx-muted); background: var(--cx-surface-2); border-bottom: 1px solid var(--cx-line); white-space: nowrap; }
+    .cx-so-table td { padding: 12px 14px; vertical-align: top; color: var(--cx-ink-2); border-bottom: 1px solid var(--cx-line-2); overflow-wrap: break-word; }
+    .cx-so-table tr:last-child td { border-bottom: 0; }
+    .cx-so-table td:first-child { color: var(--cx-ink); font-weight: 600; }
+
+    /* ================= split cards ================= */
+    .cx-so-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 22px 0; }
+    .cx-so-split-card { padding: 18px 18px 16px; border: 1px solid var(--cx-line); border-top: 3px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-so-split-card--muted { border-top-color: var(--cx-gold); }
+    .cx-so-split h3 { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-so-split ul { margin: 0; padding-left: 1.1em; }
+    .cx-so-split li { margin: 0 0 6px; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-so-split li:last-child { margin-bottom: 0; }
+
+    /* ================= three futures ================= */
+    .cx-so-futures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0; }
+    .cx-so-future { display: flex; flex-direction: column; padding: 18px 18px 16px; border: 1px solid var(--cx-line); border-top: 3px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-so-future-tag { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-so-future h3 { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-so-future p { margin: 0 0 .8em; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-so-future p:last-child { margin-bottom: 0; }
+    .cx-so-future--win { border-top-color: var(--cx-red-ink); }
+    .cx-so-future--win .cx-so-future-tag { color: var(--cx-red-ink); }
+    .cx-so-future--floor .cx-so-future-tag { color: var(--cx-accent-ink); }
+    .cx-so-future--pendulum { border-top-color: var(--cx-green-ink); }
+    .cx-so-future--pendulum .cx-so-future-tag { color: var(--cx-green-ink); }
+
+    /* ================= FAQ ================= */
+    .cx-so-faq { margin: 0 0 10px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-so-faq summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 16px 46px 16px 18px; cursor: pointer; list-style: none; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--cx-ink); }
+    .cx-so-faq summary::-webkit-details-marker { display: none; }
+    .cx-so-faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 500; line-height: 1; color: var(--cx-accent-ink); }
+    .cx-so-faq[open] summary::after { content: "-"; }
+    .cx-so-faq summary:hover { color: var(--cx-accent-ink); }
+    .cx-so-faq[open] { border-color: #c9d6d2; }
+    .cx-so-faq-n { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1.5; color: var(--cx-accent-ink); }
+    .cx-so-faq-a { padding: 0 18px 18px; color: var(--cx-ink-2); font-size: 15.5px; line-height: 1.65; }
+    .cx-so-faq-a p { margin: 0 0 .9em; }
+
+    /* ================= further reading ================= */
+    .cx-so-bib { list-style: none; margin: 12px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+    .cx-so-bib li { margin: 0; padding: 12px 14px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.45; color: var(--cx-ink-2); }
+    .cx-so-bib b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--cx-ink); }
+    .cx-so-bib span { display: block; font-size: 12.5px; color: var(--cx-muted); }
+
+    /* ================= end note ================= */
+    .cx-so-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--cx-line); font-size: 13px; line-height: 1.55; color: var(--cx-muted); }
+    .cx-so-end p { margin: 0; }
+    .cx-so-end a { font-weight: 600; text-decoration: none; }
+    .cx-so-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= responsive ================= */
+    @media (max-width: 900px) {
+      .cx-so-split { grid-template-columns: 1fr; }
+      .cx-so-futures { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .cx-so-scroll-hint { display: block; }
+      .cx-so-toc-list { grid-template-columns: 1fr; gap: 0; }
+      .cx-so-bib { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .cx-so-glance { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cx-so-split-card { padding: 16px 16px 14px; }
+      .cx-so-future { padding: 16px 16px 14px; }
+      .cx-so-callout { padding: 16px 16px; }
+    }
+
+    /* ================= print + motion ================= */
+    @media print {
+      .cx-so-progress,
+      .cx-so-toc,
+      .cx-so-hero::before { display: none !important; }
+      .cx-so-hero { padding: 0 0 24px; background: none; border-bottom: 1px solid #999; }
+      .cx-so-main { padding: 12px 0 0; }
+      .cx-so-sec { padding-top: 28px; }
+      .cx-so-split-card,
+      .cx-so-future,
+      .cx-so-faq,
+      .cx-so-callout { break-inside: avoid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cx-so *,
+      .cx-so *::before,
+      .cx-so *::after { transition: none !important; }
+    }
+  </style>
+
+  <div class="cx-so-progress" aria-hidden="true"><span></span></div>
+
+  <!-- ============================== HERO ============================== -->
+  <header class="cx-so-hero">
+    <div class="cx-so-wrap cx-so-hero-in">
+      <p class="cx-so-kicker">Companion essay - screens, attention and the outside world</p>
+      <h1 class="cx-so-title">The screen objection: <em>would people rather stay indoors?</em></h1>
+      <p class="cx-so-lede">This is the fourth essay in the series. The third, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>, argued that once work is optional, people will spend on health, experience, belonging, mastery and presence - things only the real world can supply. This essay takes the strongest objection to that argument: that a generation trained on cheap digital reward will want less from the outside world, not more. If the objection is right, the enough economy is a sofa, a screen and a delivery slot. It deserves a serious answer.</p>
+
+      <!--
+        WRITER BYLINE - placeholder, fill in later:
+        - name: replace the text "Writer name" inside .cx-so-writer-name
+        - photo: replace the svg inside .cx-so-writer-photo with an img element
+          (styled automatically at 54px round, object-fit cover). Use:
+          img src="PHOTO_URL" alt="AUTHOR_NAME" width="54" height="54" loading="lazy" decoding="async"
+      -->
+      <div class="cx-so-writer">
+        <span class="cx-so-writer-photo" aria-hidden="true">
+          <svg viewBox="0 0 54 54" role="presentation" focusable="false">
+            <circle cx="27" cy="21" r="10" fill="currentColor"></circle>
+            <path d="M7 54c0-11 9-18 20-18s20 7 20 18Z" fill="currentColor"></path>
+          </svg>
+        </span>
+        <span class="cx-so-writer-text">
+          <span class="cx-so-writer-label">Written by</span>
+          <span class="cx-so-writer-name">Writer name</span>
+        </span>
+      </div>
+
+      <p class="cx-so-meta"><span>Published 28 December 2026</span><span aria-hidden="true">&#183;</span><span>About 22 min read</span><span aria-hidden="true">&#183;</span><span>Fourth essay in the series</span></p>
+      <ul class="cx-so-glance">
+        <li><b>3</b><span>futures for the screen</span></li>
+        <li><b>10</b><span>demands put to the screen test</span></li>
+        <li><b>6</b><span>signals to watch</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="cx-so-main">
+    <div class="cx-so-wrap">
+
+      <!-- ============================== CONTENTS ============================== -->
+      <nav class="cx-so-toc" aria-label="In this article">
+        <p class="cx-so-toc-title">In this article</p>
+        <ol class="cx-so-toc-list">
+          <li><a href="#cx-so-objection">The objection</a></li>
+          <li><a href="#cx-so-mechanism">What "dopamine addiction" actually is</a></li>
+          <li><a href="#cx-so-productivity">Is the next generation less productive?</a></li>
+          <li><a href="#cx-so-withdrawal">What withdrawal really looks like</a></li>
+          <li><a href="#cx-so-reopening">The natural experiment</a></li>
+          <li><a href="#cx-so-zero">The economics of free screens</a></li>
+          <li><a href="#cx-so-demand">The demand map under the screen</a></li>
+          <li><a href="#cx-so-attention">The deeper risk: attention damage</a></li>
+          <li><a href="#cx-so-futures">Three futures and the signals to watch</a></li>
+          <li><a href="#cx-so-builders">What it means for builders and investors</a></li>
+          <li><a href="#cx-so-qa">Questions and answers</a></li>
+          <li><a href="#cx-so-reading">Further reading</a></li>
+        </ol>
+        <p class="cx-so-toc-note">The series: <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a> &#183; <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a> &#183; <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a> &#183; <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> &#183; <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a></p>
+      </nav>
+
+      <article class="cx-so-body cx-so-prose">
+
+        <!-- ============================== PART 1 ============================== -->
+        <section class="cx-so-sec" id="cx-so-objection">
+          <p class="cx-so-eyebrow">Part 1</p>
+          <h2>The objection</h2>
+          <p>Start with the objection as its holders state it, because the weak version is easy to knock down. The claim is not that people are lazy. It is that the last fifteen years rebuilt the reward system of a generation around screens. Social media, short video and games hand out small, fast, unpredictable rewards - a like, a win, a streak, a notification - and the products that hand them out are designed to keep a person scrolling and playing for as long as possible.</p>
+          <p>The young, who grew up inside this, are said to be less able to concentrate, less willing to work and less interested in leaving the room. Now add the premise of the third essay: a basic income and a broad share of ownership cover the essentials, and nobody has to work. Why would anyone leave? The prediction is that a large part of the population will live mostly online - games, streams, short video, synthetic companions - will not want much from the outside world, and will not pay for the trips, clubs, classes and leagues the enough economy depends on. Demand does not grow into the real world. It shrinks to a screen and a bed.</p>
+          <p>That is a serious objection. If it is right, the demand map of the third essay describes a minority hobby rather than an economy, and the emptiness industry is not a side effect of enough but its main event. This essay takes the objection the way the first essay took the Hawaii problem: state it at full strength, look at what is actually known, and see what survives.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">The objection in one sentence</span>
+            <p class="cx-so-callout-big">A generation trained on cheap digital reward will not want what the outside world is selling - so an economy of enough ends in a sofa, a screen and a delivery slot.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 2 ============================== -->
+        <section class="cx-so-sec" id="cx-so-mechanism">
+          <p class="cx-so-eyebrow">Part 2</p>
+          <h2>What "dopamine addiction" actually is</h2>
+          <p>"Dopamine addiction" is a popular shorthand, and the science behind it is more specific. The World Health Organization lists gaming disorder in its classification of diseases, and clinicians do see people whose use of games, gambling or feeds has taken over their lives. But the mechanism is not chemical dependence in the way nicotine, alcohol or opioids work. There is no substance in the phone. What the research describes is compulsion built by design:</p>
+
+          <ol class="cx-so-numbered">
+            <li><strong>Variable rewards.</strong> The next video, the next pull of the slot, the next notification might be the good one. Unpredictable reward is the oldest trick in the book - it is what makes gambling machines work.</li>
+            <li><strong>No stopping point.</strong> Infinite scroll, autoplay, the next episode, the next match. There is no natural end to the session, so ending it takes a decision rather than arriving at a door.</li>
+            <li><strong>Social validation.</strong> Likes, comments, followers, streaks, read receipts: other people's attention, delivered in countable form.</li>
+            <li><strong>Loss aversion.</strong> A streak you do not want to break, a score you do not want to lose, a message you have not answered.</li>
+            <li><strong>Personalisation.</strong> The feed learns what holds you and gets better at it every week. No human editor could compete with that.</li>
+          </ol>
+
+          <p>Designers have a polite name for this - persuasive design - and critics have a plainer one. The important point is that it is a product problem before it is a personal one. A chemical addiction is treated as a medical condition inside the person. Engineered compulsion is a design, business-model and regulation problem. If the mechanism is design, then the same phone that holds someone for four hours can run an app with a stopping point, and the same state that regulates gambling can regulate the loot box.</p>
+          <p>One more distinction before the evidence: games and feeds are not the same thing. A game has rules, goals, skill, feedback and an ending, and it can be competitive, social and creative. Feeds are passive and endless. A match can train attention, planning and teamwork; a feed trains interruption. Games have their own slot-machine genes - loot boxes, loss mechanics - but that is a design choice again, not the medium itself.</p>
+
+          <div class="cx-so-tablewrap">
+            <p class="cx-so-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-so-scroll" tabindex="0" role="region" aria-label="The claims about screens and young people, and where the evidence stands on each">
+              <table class="cx-so-table">
+                <caption>The claims about screens and young people, and where the evidence stands</caption>
+                <thead><tr><th scope="col">Claim</th><th scope="col">Where the evidence stands</th></tr></thead>
+                <tbody>
+                  <tr><td>Compulsion by design</td><td>Well supported. Variable rewards, endless supply and social validation are documented mechanics; the same "machine zone" has been studied in slot-machine players.</td></tr>
+                  <tr><td>Time displacement and lost sleep</td><td>Well supported. Heavy phone use crowds out sleep, study and face-to-face time, especially for teenagers.</td></tr>
+                  <tr><td>Phones caused the rise in teen mental illness</td><td>Contested. Haidt (2024) argues the 2012 rewiring caused it; Odgers (2024) and others find the international evidence inconsistent and the causal claims too strong.</td></tr>
+                  <tr><td>Addiction in the chemical sense</td><td>Not supported. The problem is behavioural and designed, not a substance dependence.</td></tr>
+                  <tr><td>Games are the same as social feeds</td><td>Not supported. Games are structured and skill-based; the harm is in specific gambling-like mechanics and endless designs.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The honest state of the evidence is this: the mechanics are real, the time and sleep costs are real, the mental illness question is open, and "addiction" is a word that flatters the product. A feed does not need to alter brain chemistry to take four hours of a life.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">The useful conclusion</span>
+            <p class="cx-so-callout-big">Engineered compulsion is a design problem, not a moral failing. That is good news: designs can be changed.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 3 ============================== -->
+        <section class="cx-so-sec" id="cx-so-productivity">
+          <p class="cx-so-eyebrow">Part 3</p>
+          <h2>Is the next generation less productive?</h2>
+          <p>The second half of the objection is a claim about output: the new generation is not that productive. It is worth separating what that could mean. Productivity is output per hour worked, and it is hard enough to compare across industries, let alone across generations or between a world with AI and a world without.</p>
+
+          <ol class="cx-so-numbered">
+            <li><strong>Every generation has been called lazy.</strong> The complaint is older than the smartphone and has been made about every cohort on record. Repetition is not evidence.</li>
+            <li><strong>What has changed is attention.</strong> Short-form video, notifications and the phone in the pocket have made interruption the default. Teachers in many countries report more trouble holding a class; people of every age check their phones dozens of times an hour.</li>
+            <li><strong>What has not changed is ambition.</strong> Young people still say they want careers, families, homes and recognition. What has changed are the conditions: expensive housing, credential inflation, and a first job that no longer buys a life.</li>
+            <li><strong>AI changes the measurement.</strong> This is the first generation whose tools do much of the writing, coding and analysis that used to define entry-level work. Output and skill stop moving together. "Productivity" may rise while attention falls.</li>
+          </ol>
+
+          <p>So what is the fair conclusion? That the young are not less ambitious, and that something real has happened to their attention. Both can be true. The resource that matters in an economy of enough is not willingness - it is the capacity to stay with a difficult thing for a hundred hours. Craft, care, training and mastery are all built in hundred-hour blocks. Fragmented attention is the one input the screen takes away.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">The serious version of the worry</span>
+            <p class="cx-so-callout-big">It is not that the young will not work. It is that they may want the outcome and be unable to hold the line.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 4 ============================== -->
+        <section class="cx-so-sec" id="cx-so-withdrawal">
+          <p class="cx-so-eyebrow">Part 4</p>
+          <h2>What withdrawal really looks like</h2>
+          <p>Is there already a population living mostly on the screen and little in the outside world? Yes - and it is worth looking at where it appeared and what it followed.</p>
+
+          <div class="cx-so-tablewrap">
+            <p class="cx-so-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-so-scroll" tabindex="0" role="region" aria-label="Four real cases of withdrawal, what each is, and what it seems to track">
+              <table class="cx-so-table">
+                <caption>Four real cases of withdrawal, what each is, and what it seems to track</caption>
+                <thead><tr><th scope="col">Phenomenon</th><th scope="col">What it is</th><th scope="col">What it seems to track</th></tr></thead>
+                <tbody>
+                  <tr><td>Hikikomori (Japan)</td><td>Teenagers and adults withdrawn from school, work and social life for months or years, mostly in their family homes. Official estimates put the number above a million.</td><td>A heavy school ladder, pressure to conform, visible failure, family shame. The phenomenon was named in the 1990s, before the smartphone.</td></tr>
+                  <tr><td>NEETs (Europe and elsewhere)</td><td>Young people not in employment, education or training.</td><td>Weak local labour markets, expensive housing, skill mismatch.</td></tr>
+                  <tr><td>Lying flat, let it rot (China)</td><td>Giving up the long-hours, property-and-marriage ladder and doing the minimum instead.</td><td>Overwork, high costs, blocked mobility: a generation that finds the ladder harder to climb than its parents did.</td></tr>
+                  <tr><td>Boomerang adults (North America, Europe)</td><td>Young adults living with their parents into their thirties.</td><td>Rent, housing shortage, student debt.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The pattern is consistent: withdrawal grows where opportunity is blocked and failure is visible and lasting. These are not pictures of "enough". They are pictures of a world that grades people from childhood and punishes those who fall behind. The screen did not cause the withdrawal; it made the withdrawal bearable.</p>
+          <p>That matters for the objection. It assumes that cheap digital reward makes people withdraw even when the world is open and the floor is secure. The real cases point the other way: people withdraw when the world refuses them. Remove the falling - the rent, the humiliation, the credential that no longer buys anything - and much of the reason to disappear goes with it. That is an argument, not a proof. Some people will retreat whatever the world offers. But the direction is the opposite of the one the objection predicts.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">What the dropouts suggest</span>
+            <p class="cx-so-callout-big">The screen is where people go when the outside world has refused them. Make the world less cruel and the room gets easier to leave.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 5 ============================== -->
+        <section class="cx-so-sec" id="cx-so-reopening">
+          <p class="cx-so-eyebrow">Part 5</p>
+          <h2>The natural experiment</h2>
+          <p>We do not have to imagine the test. For a year or more from 2020, the outside world was closed. Work, school, shopping, dating, worship, sport and concerts all moved online for millions of people. If the screen could replace the outside world, that was the year it would have proved it.</p>
+          <p>What happened is instructive. Streaming, gaming and social media jumped; then the world reopened, and the physical world came back hard. International travel climbed back towards its old record. Live music sold more tickets than ever. Restaurants, sport and schools refilled. People did not stay on the sofa. They went back.</p>
+
+          <div class="cx-so-split">
+            <div class="cx-so-split-card">
+              <h3>Came back after reopening</h3>
+              <ul>
+                <li>Travel and holidays abroad</li>
+                <li>Live music, festivals and theatre</li>
+                <li>Restaurants, bars and cafes</li>
+                <li>School, sport and in-person gatherings</li>
+              </ul>
+            </div>
+            <div class="cx-so-split-card cx-so-split-card--muted">
+              <h3>Did not fully return</h3>
+              <ul>
+                <li>Cinema admissions in many markets</li>
+                <li>The five-day office</li>
+                <li>Much of retail shopping and routine meetings</li>
+              </ul>
+            </div>
+          </div>
+
+          <p>So the screen is not a replacement; it is a filter. It keeps the cheap hours and hands back the expensive ones. It keeps the evening episode and loses the wedding; keeps the group chat and loses the dinner; keeps the highlight reel and loses the trip. That is the same conclusion the demand map will reach from the other side: the screen wins the low-effort version of a need, and loses the part made of body, place and risk.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">The lesson of the lockdowns</span>
+            <p class="cx-so-callout-big">The screen is a floor, not a ceiling. It holds the cheap hours and hands back the ones people remember.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 6 ============================== -->
+        <section class="cx-so-sec" id="cx-so-zero">
+          <p class="cx-so-eyebrow">Part 6</p>
+          <h2>The economics of free screens</h2>
+          <p>Why does the screen win the first hours? Mostly price. The marginal cost of one more hour of video, game or feed is close to zero to produce - the content already exists and the server is cheap - and often zero to the viewer, because advertising pays for it. The real-world alternative costs an entry fee, a journey, getting dressed and the risk of an awkward evening. For a tired person with a phone, the screen wins the cheapest hour every time.</p>
+          <p>The business model shapes the result. In the attention industry the user is not the customer. The advertiser is the customer and the user is the inventory, which means the product is designed to maximise time, not satisfaction. Time-rich, money-limited people are exactly the market this industry wants. If the floor arrives, the first years of "enough" will likely be a boom for cheap digital entertainment. The emptiness industry of the third essay could be one of the largest industries of the transition.</p>
+          <p>But the returns fall. Two findings from research on time and wellbeing get in the way of the simple story. The first is adaptation: the tenth hour of short video is not the first. The second is that people do not rate passive screen time very highly. In the day-reconstruction studies of Kahneman and Krueger, watching TV sits in the middle of the list - better than the commute, worse than friendship, exercise or intimacy. The screen fills the hours; it does not fill the need. What that produces is not a population that wants nothing. It is a population that wants something it cannot name - which is the market the real world is selling into.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">The limit of free</span>
+            <p class="cx-so-callout-big">Free is the screen's whole advantage - and its limit. The cheapest hour is rarely the one people remember.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 7 ============================== -->
+        <section class="cx-so-sec" id="cx-so-demand">
+          <p class="cx-so-eyebrow">Part 7</p>
+          <h2>The demand map under the screen</h2>
+          <p>Now put the objection to the demand map directly. The third essay listed ten needs that spending moves to once the floor is covered. For each one, the question is simple: can the screen substitute?</p>
+
+          <div class="cx-so-tablewrap">
+            <p class="cx-so-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-so-scroll" tabindex="0" role="region" aria-label="The demand map under the screen: what a screen can replace, what it cannot, and the verdict">
+              <table class="cx-so-table cx-so-table--wide">
+                <caption>The demand map under the screen: what a screen can replace, what it cannot, and the verdict</caption>
+                <thead><tr><th scope="col">Need</th><th scope="col">What the screen can replace</th><th scope="col">What it cannot replace</th><th scope="col">Verdict</th></tr></thead>
+                <tbody>
+                  <tr><td>Health and healthspan</td><td>Apps, tracking, advice, telemedicine, sleep aids</td><td>A body that has been moved, fed and treated; a clinic; a coach who sees you</td><td>Stays real</td></tr>
+                  <tr><td>Experience</td><td>Games, VR, streaming, virtual events, travel videos</td><td>Being there: weather, risk, smell, memory, the story you tell afterwards</td><td>Splits</td></tr>
+                  <tr><td>Belonging</td><td>Group chats, online communities, streams, followers</td><td>A person who notices you were gone; a table; touch</td><td>Splits</td></tr>
+                  <tr><td>Status</td><td>Leaderboards, follower counts, achievements, ranks</td><td>Respect from people whose judgement matters; a face in a place</td><td>Splits</td></tr>
+                  <tr><td>Mastery</td><td>Tutorials, courses, simulators, solo practice</td><td>A teacher who sees what you cannot; a real contest with real stakes</td><td>Splits</td></tr>
+                  <tr><td>Meaning</td><td>Content about meaning; a conversation with an AI</td><td>Being needed by someone; a responsibility that is actually yours</td><td>Stays real</td></tr>
+                  <tr><td>Beauty</td><td>Images, music, film, virtual worlds</td><td>Standing in front of a thing; a garden; the light in a room</td><td>Stays real</td></tr>
+                  <tr><td>Authenticity</td><td>Verification, labels, records</td><td>The person, the live moment, the original</td><td>Stays real</td></tr>
+                  <tr><td>Convenience</td><td>Nearly everything: delivery, agents, admin, shopping</td><td>Almost nothing - this is the screen's home ground</td><td>Screen wins</td></tr>
+                  <tr><td>Trust</td><td>Reviews, ratings, reputation systems, escrow</td><td>Someone with judgement and something at stake</td><td>Splits</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The table carries the argument. The screen does not replace the demand map; it takes the bottom half of nearly every row - the cheapest version of the need - and leaves the top half to the world. Read the verdicts: one outright win for the screen, five splits, four that stay real. That is not a world that stops wanting what the outside world sells. It is a world with a free digital floor and a smaller, dearer real ceiling.</p>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">The one-line answer</span>
+            <p class="cx-so-callout-big">The screen owns the default. The world owns the deliberate.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 8 ============================== -->
+        <section class="cx-so-sec" id="cx-so-attention">
+          <p class="cx-so-eyebrow">Part 8</p>
+          <h2>The deeper risk: attention damage</h2>
+          <p>The objection has a stronger version than "people will not want". The stronger version is that people will still want, and will be unable to do. They will want to be healthy and not exercise, want to learn and not read past a page, want friends and not leave the room. The scarce input in an economy of enough is not desire. It is sustained attention.</p>
+          <p>Craft, care and training all run on delayed reward: the pay-off arrives after the tenth session, not the tenth second. School once taught the habit; work enforced it. The feed trains the opposite - every few seconds a new chance, no need to stay. If the feed wins the habit, the demand map does not disappear; the supply does. There will be fewer people who can sit still long enough to become a coach, a carer, a maker or a surgeon, while more people want their services. Wages for real skills go up. The failure of the screen future would not be an economy of couch potatoes; it would be an economy of attention poverty - people who want the good life and cannot stay with anything long enough to build it.</p>
+          <p>Willpower is an unfair fight. One person against a system measured, tested and optimised to keep them watching is a public-health problem, not a character problem - the same reason "eat less, move more" was never enough. What works is friction (the phone in another room, the app with an end), regulation (child protection, dark patterns, gambling mechanics) and, above all, a schedule and other people. That is the practical meaning of the third essay's most underrated opportunity: structure. Leagues, classes, cohorts, coaches, deadlines - things that hold a person in place until the delayed reward arrives.</p>
+          <p>One guard against overstating it: not all screen time is damage. Competitive games, music production, coding and online learning are lean-in use - they demand attention and return skill. The difference is between the screen as a tool you pick up and the feed as a current that carries you. The demand map treats the lean-in screen as an ally of the real world, not its rival.</p>
+
+          <aside class="cx-so-callout cx-so-callout--warn">
+            <span class="cx-so-callout-label">The real fear</span>
+            <p class="cx-so-callout-big">Not that people will stop wanting a good life - that they will lose the ability to sit still long enough to build one.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 9 ============================== -->
+        <section class="cx-so-sec" id="cx-so-futures">
+          <p class="cx-so-eyebrow">Part 9</p>
+          <h2>Three futures and the signals to watch</h2>
+          <p>Pull the threads together. The screen is cheap, endless and well designed. The outside world is effortful and worth more per hour. Which wins depends on design, regulation and habit - so the honest forecast is not one future but three.</p>
+
+          <div class="cx-so-futures">
+            <article class="cx-so-future cx-so-future--win">
+              <span class="cx-so-future-tag">Future 1 - the drawn curtain</span>
+              <h3>The screen wins</h3>
+              <p>A large share of the population lives on the floor plus free digital. Rooms stay closed; the outside world becomes a service for the minority who still want it; the emptiness industry is the largest business in the economy.</p>
+              <p>It needs cheap synthetic companions, no serious limits on attention, and a generation that was never given a reason to leave.</p>
+            </article>
+            <article class="cx-so-future cx-so-future--floor">
+              <span class="cx-so-future-tag">Future 2 - the screen is the floor</span>
+              <h3>The real world is the ceiling</h3>
+              <p>Screens take the cheapest hours of almost everyone, and the real world keeps the hours that matter: care, health, tickets, travel, clubs, dinner, sport. Most people scroll more than they admit and still pay, every month, for things a screen cannot do.</p>
+              <p>The likeliest one: the screen is the default, the real world is the deliberate.</p>
+            </article>
+            <article class="cx-so-future cx-so-future--pendulum">
+              <span class="cx-so-future-tag">Future 3 - the pendulum</span>
+              <h3>The real world comes back</h3>
+              <p>After a period of saturation the counter-trend hardens: phone-free schools, analog clubs, dumb phones, venues that take your phone at the door, boredom as a service. A screen-saturated generation raises its children differently, and "real" becomes a status good.</p>
+              <p>It grows out of Future 2: the premium for the real becomes a movement.</p>
+            </article>
+          </div>
+
+          <p>The three are not exclusive. The likeliest path is Future 2 with a strong dose of Future 1 in the first years - a screen boom before the counter-trend finds its feet - and Future 3 as the reaction. Watch these signals.</p>
+
+          <div class="cx-so-tablewrap">
+            <p class="cx-so-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-so-scroll" tabindex="0" role="region" aria-label="Six signals that would show which screen future is arriving">
+              <table class="cx-so-table">
+                <caption>Six signals that would show which screen future is arriving</caption>
+                <thead><tr><th scope="col">Signal</th><th scope="col">What it would tell us</th></tr></thead>
+                <tbody>
+                  <tr><td>Time-use surveys of people who no longer work</td><td>Hours of passive screen time against out-of-home, social and active time - the real scoreboard for this argument</td></tr>
+                  <tr><td>Attendance at live events, travel and participation sport after the floor arrives</td><td>If they keep rising, the demand map holds</td></tr>
+                  <tr><td>The size of the attention-protection market: dumb phones, blockers, phone-free venues, parental tools</td><td>A fast-growing counter-market says the screen is not the ceiling</td></tr>
+                  <tr><td>Revenue from synthetic companions against revenue from real-world memberships</td><td>If the synthetic outsells the real, the objection is winning</td></tr>
+                  <tr><td>The share of 18 to 25 year olds not in work, education or training - and the share who rarely leave home</td><td>The hikikomori signal</td></tr>
+                  <tr><td>What the first enough households actually spend on, in order</td><td>Rent, food, phone and delivery will come first; the question is what comes next</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside class="cx-so-callout">
+            <span class="cx-so-callout-label">A testable claim</span>
+            <p class="cx-so-callout-big">The objection is not a mood; it is a forecast. These six numbers will settle it within a generation.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 10 ============================== -->
+        <section class="cx-so-sec" id="cx-so-builders">
+          <p class="cx-so-eyebrow">Part 10</p>
+          <h2>What it means for builders and investors</h2>
+          <p>If the objection is partly right - and the table in Part 7 suggests it is right about the cheapest hours - what follows for the people building the enough economy?</p>
+
+          <h3>For builders</h3>
+          <ul class="cx-so-list">
+            <li><strong>Treat the screen as distribution, not as the enemy.</strong> The club, course, league or trip that cannot be found and filled on a screen will not be found at all. Build the audience online; sell the room.</li>
+            <li><strong>Sell the reason to leave the house.</strong> Not "a cooking class", but "a table with the same nine people on Tuesday". The product has to beat the feed for the same hour, not beat the concert.</li>
+            <li><strong>Build the phone-off layer.</strong> Baskets at the door, phone-free venues and retreats, seasons that end, events where the point is that nothing is being recorded. The attention-protection market is the direct counter-trend to the screen, and it can carry a premium.</li>
+            <li><strong>Build structure.</strong> Cohorts, start dates, coaches, teams, real deadlines, a score that is kept. The third essay called structure the most underrated opportunity; this essay shows why.</li>
+            <li><strong>Sell what cannot be streamed.</strong> Health, care, food, touch, sport, travel, live performance, making - anything whose value depends on a body being present.</li>
+            <li><strong>If you build on the screen, build the lean-in version.</strong> Competitive games, learning, tools for makers, communities with names and duties - not the feed. The screen's best business is the one its users do not forget.</li>
+          </ul>
+
+          <h3>For investors</h3>
+          <ol class="cx-so-numbered">
+            <li><strong>The attention-protection market.</strong> Dumb phones, blockers, parental tools, phone-free venues, digital-diet coaching, retreats. It is small today and grows with the problem.</li>
+            <li><strong>The real premium.</strong> Live events, hospitality, sport, travel, care, health: when the screen takes the cheap hours, the real hours price higher.</li>
+            <li><strong>Proof of the human.</strong> Live, original, made by a person, verified - the authenticity row of the demand map, and the premium for it.</li>
+            <li><strong>The care economy.</strong> The least sensitive to the screen: bodies cannot be scrolled.</li>
+            <li><strong>The screen itself, with care.</strong> Gaming and social products are large markets, but attention extraction is the bet whose business model invites regulation - child safety, dark patterns, gambling mechanics, data use.</li>
+            <li><strong>What to avoid.</strong> Subscription feeds without a community, content businesses with no ritual, anything whose only advantage is more hours of the same.</li>
+          </ol>
+
+          <p>The usual caveat stands: this is analysis, not financial advice. The biggest risk to any of it is political - the rules on attention, on data and on the floor itself can change the arithmetic quickly.</p>
+
+          <aside class="cx-so-callout cx-so-callout--good">
+            <span class="cx-so-callout-label">The opportunity</span>
+            <p class="cx-so-callout-big">Build for the person who has been on the screen for six hours and wants, more than anything, a reason to stand up.</p>
+          </aside>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 11 ============================== -->
+        <section class="cx-so-sec" id="cx-so-qa">
+          <p class="cx-so-eyebrow">Part 11</p>
+          <h2>Questions and answers</h2>
+          <p>This section grows as questions arrive. Each question gets a short answer and, where it helps, a pointer into the article.</p>
+
+          <details class="cx-so-faq" open>
+            <summary><span class="cx-so-faq-n">Q1</span><span>Isn't this just the old panic about new media?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>Partly. Radio, cinema, television, comics and video games each got the same warning, and the record is mixed: some warnings were early and right, others were wrong. What is different now is that the phone is in the pocket, the feed is personalised and the reward arrives every few seconds. The right response is neither panic nor dismissal - it is to look at the mechanics and the data, then decide what to regulate.</p>
+            </div>
+          </details>
+
+          <details class="cx-so-faq">
+            <summary><span class="cx-so-faq-n">Q2</span><span>Are games as bad as social media?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>No. A game is structured: rules, skill, feedback, an end. It can build concentration, teamwork and strategy, and some of the strongest online communities are built around games. The harm in games comes from specific design choices that copy gambling - loot boxes, loss mechanics, endless play - and from the hours. Feeds are designed for passive, endless scrolling. The lean-in screen is different from the lean-back screen.</p>
+            </div>
+          </details>
+
+          <details class="cx-so-faq">
+            <summary><span class="cx-so-faq-n">Q3</span><span>If people stay indoors, who pays for the clubs and cafes?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>Not everyone stays indoors - Part 7 shows where the screen cannot follow. And the spending pattern changes: the enough budget buys fewer cars, clothes and things, and concentrates on fewer, larger purchases - a trip, a season of classes, a health programme, a good table. That is a smaller but higher-value market, which is what "the real world is the ceiling" means.</p>
+            </div>
+          </details>
+
+          <details class="cx-so-faq">
+            <summary><span class="cx-so-faq-n">Q4</span><span>Could AI companions replace real people?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>This is the strongest version of the objection. A companion that always agrees, never leaves and costs little fills the empty evenings cheaply. But what people want from friendship is to be seen by someone who could also not see them - a witness, not a mirror. Synthetic company will take a large share of the low-cost companionship hours and make loneliness cheaper to bear without making it smaller. The real relationships that remain will matter more, not less. This is the signal to watch.</p>
+            </div>
+          </details>
+
+          <details class="cx-so-faq">
+            <summary><span class="cx-so-faq-n">Q5</span><span>Is the next generation really less productive?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>The evidence supports neither the slur nor complacency. Ambition looks much the same; attention is more fragmented; how productivity will even be measured in an AI economy is unsettled. What is clear is that sustained attention is the scarce input of an economy of enough, and the screen is in the business of taking it.</p>
+            </div>
+          </details>
+
+          <details class="cx-so-faq">
+            <summary><span class="cx-so-faq-n">Q6</span><span>What should a parent take from this?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>Protect sleep and delay the feed, but do not try to win the fight alone. The strongest protections are not willpower: a school with clear rules, clubs, coaches, and other adults who expect things of your child. The general point is the same at any age: the counterweight to the screen is not a ban. It is a fuller schedule and real people.</p>
+            </div>
+          </details>
+
+          <details class="cx-so-faq">
+            <summary><span class="cx-so-faq-n">Q7</span><span>So what is the answer to the objection?</span></summary>
+            <div class="cx-so-faq-a">
+              <p>The screen wins the cheapest hours; the world keeps the expensive ones. That is enough for the enough economy to survive, but not enough for it to be comfortable. The businesses and policies that matter are the ones that make the outside world worth the effort: structure, presence and protection for attention. The third essay's demand map stands, minus the bottom half of every row.</p>
+            </div>
+          </details>
+
+          <p class="cx-so-topwrap"><a class="cx-so-toplink" href="#cx-so-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 12 ============================== -->
+        <section class="cx-so-sec" id="cx-so-reading">
+          <p class="cx-so-eyebrow">Part 12</p>
+          <h2>Further reading</h2>
+          <p>Books and papers behind the argument - plus the other essays in the series.</p>
+
+          <ul class="cx-so-bib">
+            <li><b>Amusing Ourselves to Death</b><span>Neil Postman, 1985</span></li>
+            <li><b>The Shallows</b><span>Nicholas Carr, 2010</span></li>
+            <li><b>Alone Together</b><span>Sherry Turkle, 2011</span></li>
+            <li><b>Addiction by Design</b><span>Natasha Dow Schull, 2012</span></li>
+            <li><b>Hikikomori: Adolescence without End</b><span>Tamaki Saito, 1998</span></li>
+            <li><b>Irresistible</b><span>Adam Alter, 2017</span></li>
+            <li><b>iGen</b><span>Jean M. Twenge, 2017</span></li>
+            <li><b>Digital Minimalism</b><span>Cal Newport, 2019</span></li>
+            <li><b>Stolen Focus</b><span>Johann Hari, 2022</span></li>
+            <li><b>The Anxious Generation</b><span>Jonathan Haidt, 2024</span></li>
+            <li><b>The great rewiring: is social media really behind an epidemic of teenage mental illness?</b><span>Candice L. Odgers, Nature, 2024</span></li>
+          </ul>
+
+          <div class="cx-so-end">
+            <p>This is the fourth essay in a series with <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a>, <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a>, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>, <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> and <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a>. It is a living draft: new evidence and signals are added as they are argued through.</p>
+            <p><a href="#cx-so-top">&#8593; Back to top</a></p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('.cx-so');
+      if (!root || root.getAttribute('data-cx-so-ready') === '1') { return; }
+      root.setAttribute('data-cx-so-ready', '1');
+
+      var progressBar = root.querySelector('.cx-so-progress span');
+      if (!progressBar) { return; }
+
+      var frameRequested = false;
+      var stopWatchingRoute = null;
+
+      function updateProgress() {
+        frameRequested = false;
+        if (!document.body.contains(root)) { cleanup(); return; }
+        var rootRect = root.getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var totalScrollable = rootRect.height - viewportHeight;
+        if (totalScrollable <= 0) {
+          progressBar.style.transform = 'scaleX(0)';
+          return;
+        }
+        var scrolledDistance = -rootRect.top;
+        var progressRatio = scrolledDistance / totalScrollable;
+        if (progressRatio < 0) { progressRatio = 0; }
+        if (progressRatio > 1) { progressRatio = 1; }
+        progressBar.style.transform = 'scaleX(' + progressRatio.toFixed(4) + ')';
+      }
+
+      function onScrollOrResize() {
+        if (frameRequested) { return; }
+        frameRequested = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(updateProgress);
+        } else {
+          updateProgress();
+        }
+      }
+
+      function cleanup() {
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+        if (typeof stopWatchingRoute === 'function') {
+          var stop = stopWatchingRoute;
+          stopWatchingRoute = null;
+          stop();
+        }
+      }
+
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize);
+      updateProgress();
+
+      if (window.gw && typeof window.gw.onRouteChange === 'function') {
+        stopWatchingRoute = window.gw.onRouteChange(function () { cleanup(); });
+      }
+    })();
+  </script>
+</div>

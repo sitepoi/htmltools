@@ -1,5 +1,22 @@
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-html-tool-rules.txt — VERSION 3.22 — 2026-12-15
+html-tool-rules.txt — VERSION 3.23 — 2026-12-29
+
+CHANGELOG v3.23: NEW GLOBAL REQUIREMENT - SHARED BUCKET DOCUMENTS AND DOCUMENT
+BUDGET. Firestore bills one read per document and caps one document at 1 MiB, so
+a tool that stores one item per document, or keeps its whole growing collection
+in the record value, pays per item on every open. Tools with a growing
+collection (tasks, notes, history, logs, chat rows, cached results) must group
+many items into periodic bucket documents (cap each bucket, e.g. 400 items or
+480 KB, and split into numbered parts when full), keep ONE small index document
+in the same type with its object id cached in the record so a normal open reads
+the index plus the active period only (never query a growing type at boot),
+load older buckets on demand, diff-sync only changed parts, roll open items into
+the new period, and carry a shared versioned item contract (schemaVersion,
+sourceApp, workspaceId, parentTaskId, links) so several apps can read and link
+the same items through one `-uniconbaseapps` platform type instead of private
+copies. A tool must keep a visible dual-mode fallback to its record value when
+object CRUD is off. Reference implementation: TaskCompass build 2026-12-28-2
+(tasks-uniconbaseapps monthly buckets). NO SDK contract changed.
 
 CHANGELOG v3.22: NEW SDK — SERVER-SIDE EXTERNAL CONNECTIONS (D-HTMLT-67).
 `tool.requestConnections(cb)` lists the connections this field may use (never a
@@ -190,6 +207,104 @@ comfortable to read on a normal laptop without browser zoom:
 
   Applies to ALL tool types and every section of a tool, including drawers,
   modals, tables, badges, empty states and help panels.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+GLOBAL REQUIREMENT - SHARED BUCKET DOCUMENTS AND DOCUMENT BUDGET (MANDATORY)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Firestore bills ONE READ PER DOCUMENT and caps ONE DOCUMENT at 1 MiB. A tool
+that stores one item per document, or loads its whole growing collection into
+its own record value, pays a read per item on every open and eventually hits
+the cap. Every tool that stores a GROWING collection (tasks, notes, history
+rows, log entries, chat transcripts, cached results) MUST follow these rules:
+
+  1. MANY ATOMIC ITEMS PER DOCUMENT (BUCKET DOCUMENTS). Never create one
+     document per item when the tool loads many items on open. Group small
+     items of the same kind into BUCKET documents: one document holds an
+     array of many atomic items (for example a month of tasks). A bucket is
+     read as a whole (1 read) and written as a whole (1 write per changed
+     bucket).
+
+  2. PARTITION BY PERIOD, NEVER BY TYPE NAME. A bucket carries a `period`
+     field INSIDE the document (month `YYYY-MM` is the default; week or day
+     is fine for very busy data). The object type is the CONTAINER of the
+     items and stays plural and period-free: `tasks-uniconbaseapps`, not
+     `monthly_tasks_...`. Renaming a type that already holds objects is a
+     data migration; adding a period value is not.
+
+  3. SPLIT LARGE BUCKETS INTO NUMBERED PARTS. Cap each bucket well below the
+     1 MiB document limit, for example 400 items OR 480 KB of serialized
+     items. When a period exceeds the cap, split it into numbered parts
+     (`part: 1..N`, names like `Tasks 2026-12` and `Tasks 2026-12 part 2`),
+     the same idea as large tool code chunked into numbered documents and
+     joined on load. Shrinking the data deletes the surplus parts.
+
+  4. ONE SMALL INDEX DOCUMENT + A CACHED POINTER. requestObjects('query') has
+     no filters and returns EVERY document of the type, 1 read each. Never
+     query a growing type on every boot. Keep ONE small index document in the
+     same type (for example { kind: 'index', activePeriod, buckets: [{ objectId,
+     period, part }] }) and cache its object id in the tool record value (for
+     example storage.indexObjectId). Boot = get the index (1 read) + get only
+     the buckets needed now (normally the active period). A query is allowed
+     only on first discovery, when no cached id exists yet.
+
+  5. LOAD OLDER BUCKETS ON DEMAND. Do not read history at boot. Show the older
+     periods in the UI (for example "Earlier months") and read one period only
+     when the user opens it (1 read per part). Never rewrite a bucket just
+     because it was loaded.
+
+  6. DIFF-SYNC, NEVER REWRITE EVERYTHING. Keep a snapshot per loaded bucket;
+     on change write ONLY the parts whose item JSON changed (one part at a time
+     or in one batch) and rewrite the index ONLY when the bucket list or the
+     active period changed. On a version conflict reload the bucket and retry
+     ONCE; a second failure stops the sync and shows a visible error with a
+     Retry action.
+
+  7. KEEP THE RECORD VALUE LIGHT. The tool record value holds only small
+     state: settings, UI state, profile and the pointer fields (index object
+     id, active period, mode). Growing collections live in the bucket
+     documents. A record that still carries old items migrates them into the
+     bucket store on the first object-enabled boot and then saves `tasks: []`
+     (its items array empty).
+
+  8. ROLLOVER FOR TIME BUCKETS. On the first open of a new period, move the
+     OPEN items from the previous active period into the new period bucket
+     (one sync; tell the user how many moved) and leave finished items in
+     their period as history.
+
+  9. SHARED, VERSIONED ITEM CONTRACT FOR CROSS-APP DATA. When more than one
+     tool needs the same collection, use ONE shared platform helper type
+     (see GLOBAL REQUIREMENT - HELPER APPLICATION IDS; ids end with
+     `-uniconbaseapps`) instead of private copies per app. Every item carries
+     the documented contract fields so other apps can read, link and combine
+     the same items: `schemaVersion`, `sourceApp`, `workspaceId`,
+     `parentTaskId` and `links: [{ objectType, objectId, role }]` (cap the
+     links, e.g. 12). Each consuming tool declares the type with its intent in
+     its param hints and docs. Consumers MUST skip index documents
+     (`kind: 'index'`) and tolerate unknown extra fields.
+
+  10. DUAL MODE WITH A VISIBLE FALLBACK. When tool.requestObjects is missing
+      or the field parameter allowObjectCRUD is not 'yes', the tool MUST keep
+      working from its record value (record mode) and say why in the UI, never
+      hard-fail. When a field previously used the bucket store but lost
+      access, keep working from the record and show the reason. A visible
+      status line (type, buckets loaded, last sync) and a Retry button for
+      failed loads or syncs are required.
+
+  11. WIPE AND IMPORT RE-READ THE INDEX FIRST. Deleting or replacing all items
+      must reload the index before deleting, so buckets created by another
+      tab or app after this session opened are not orphaned.
+
+  READ-COST CHECK (the rule in one line per open):
+    per-item documents = N reads for N items;
+    bucket documents   = 1 index read + the parts of the active period (usually 1).
+  If a new tool's boot would read one document per item, or dump its whole
+  growing collection into the record, the design MUST change before any code
+  is written.
+
+  Built by: TaskCompass build 2026-12-28-2 (tasks-uniconbaseapps monthly
+  buckets, index + cached pointer, numbered parts, rollover, dual mode).
+  Applies to ALL tool types.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -2301,6 +2416,13 @@ HARD RULES
 ✓  Readable typography: body text 15-16px, labels/hints 11.5-13px — NEVER
    9-10px for content the user must read; solve density with layout, cards and
    spacing, not smaller fonts. See GLOBAL REQUIREMENT - READABLE TYPOGRAPHY.
+✓  Document budget: growing collections go into periodic bucket documents
+   (many items per document, capped and split into numbered parts) listed by
+   one small index document whose object id is cached in the record; boot reads
+   the index + active period only, older periods load on demand, sync writes
+   only changed parts, items follow the shared versioned contract so other apps
+   can read and link them, and object CRUD off falls back visibly to the record
+   value. See GLOBAL REQUIREMENT - SHARED BUCKET DOCUMENTS AND DOCUMENT BUDGET.
 ✓  Always call tool.declareParams() for EVERY param your tool reads
 ✓  Always call tool.reportMissingParams() inside tool.onReady() if required
    params are missing — this triggers a warning banner in the CMS UI so

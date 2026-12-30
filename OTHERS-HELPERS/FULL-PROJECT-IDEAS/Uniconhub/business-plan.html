@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>UniconHub Business Plan - The AI Workspace for Every Vertical</title>
+  <!--
+  BUSINESS PLAN - UniconHub
+  Document type: business plan (BP). This is not a tool specification.
+  It uses the shared document design system so every plan reads the same way:
+  sidebar contents, Plan / Execution / Risks tabs, an execution panel generated
+  from section 15, an ideas backlog in section 16 and a risk register in
+  section 17.
+  Decision prefix for this plan: D-UBP.
+  Style rules: hyphens only, no em dashes, no emoji, white background.
+  Private working document: not indexed, not linked from any public site.
+  -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../../../_docs/assets/ssot.css" />
+  <script src="../../../_docs/assets/ssot.js" defer="defer"></script>
+</head>
+<body>
+
+  <!-- ── Table of contents - a closed drawer opened with the menu button ── -->
+  <div id="sidebar-overlay"></div>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button id="sidebar-close" class="sidebar-close" aria-label="Close table of contents">&#10005;</button>
+      <div class="sidebar-doc-name">Business plan</div>
+      <div class="sidebar-doc-title">UniconHub - The AI Workspace for [vertical]</div>
+    </div>
+    <nav id="sidebar-toc" aria-label="Table of contents"></nav>
+    <div class="sidebar-footer">
+      <span>v1.0</span>
+      <span id="sidebar-progress"></span>
+    </div>
+  </aside>
+  <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Open table of contents">&#9776;</button>
+
+  <!-- ── Execution panel - generated from section 15 ── -->
+  <aside id="task-panel">
+    <header class="task-panel-header">
+      <span class="task-panel-title">Execution plan</span>
+      <button id="task-panel-show-all" class="task-panel-show-all">Show all groups</button>
+      <span class="task-panel-header-right">
+        <span id="task-panel-risk-count" class="task-panel-risk-count" title="Open risks - click to open the risk register"></span>
+        <span id="task-panel-progress" class="task-panel-progress">0/0</span>
+      </span>
+    </header>
+    <div class="task-panel-progress-bar"><div id="task-panel-progress-fill"></div></div>
+    <div id="task-panel-groups"></div>
+    <div class="task-panel-footer">Progress is saved in this browser. Click a task to jump to its details.</div>
+  </aside>
+  <button id="task-panel-toggle" class="task-panel-toggle" aria-label="Open execution plan">Tasks</button>
+
+  <div id="content">
+
+  <nav id="tab-bar">
+    <button class="tab-button active" data-tab="document">Plan</button>
+    <button class="tab-button" data-tab="tasks">Execution</button>
+    <button class="tab-button" data-tab="risks">Risks</button>
+  </nav>
+
+  <div id="view-document" class="view">
+  <h1>UniconHub Business Plan: The AI Workspace for [vertical]</h1>
+  <p class="meta">
+    UniconHub sells vertical workspaces. Each one is called The AI Workspace for [vertical] and holds every tool a
+    small business in that trade needs: the vertical-specific tools, one shared record of customers, work, money
+    and files, an AI layer in every tool, and an AI app builder for anything missing. Every vertical tool is also
+    sold and advertised on its own as a standalone product. The generic tools - files, invoices, calendar, notes,
+    documents, forms, website - live inside every workspace for every need but are never advertised. This plan
+    states the model, the vertical list, the tool packs, pricing, the vertical gates, the numbers and the rules
+    that decide when to start, pause or stop a vertical.
+  </p>
+  <table>
+    <tr><th>Document type</th><td>Business plan</td></tr>
+    <tr><th>Version</th><td>1.0</td></tr>
+    <tr><th>Last updated</th><td>2026-12-29</td></tr>
+    <tr><th>Status</th><td><span class="doc-status status-active">ACTIVE PLAN</span></td></tr>
+    <tr><th>Owner</th><td>Founder</td></tr>
+    <tr><th>Visibility</th><td>Private working document - not indexed, not linked from any public site</td></tr>
+    <tr><th>Planning horizon</th><td>24 months detailed, 5 years directional</td></tr>
+    <tr><th>Scope</th><td>The UniconHub workspace line: vertical packs (The AI Workspace for [vertical]), standalone tool sales, the generic tool layer, shared data, the AI layer, AI-built custom apps and the vertical portfolio.</td></tr>
+    <tr><th>Out of scope</th><td>Tool-level specifications (each tool has its own SSOT document), tenant websites, the personal P-V line, enterprise contracts.</td></tr>
+    <tr><th>Related documents</th><td><a href="marketing-plan.html">marketing-plan.html</a> (UniconHub Marketing Plan); <a href="vertical-comparison.html">vertical-comparison.html</a> (Vertical Entry Scorecard - where to enter first); <a href="../start-now-playbook.html#plan-16">../start-now-playbook.html</a> (plan 16, the platform idea and its bigger-version box); <a href="../../../UNICON-TOOLS/tools-catalog/tool-ideas-catalog.json">tool-ideas-catalog.json</a> (238 tool ideas); <a href="../../../UNICON-TOOLS/application-catalog/application-ideas-catalog.json">application-ideas-catalog.json</a> (449 application concepts)</td></tr>
+  </table>
+
+  <!-- ── At-a-glance summary (decision, task and idea counters fill automatically) ── -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-decisions">0</div>
+      <div class="summary-label">Decisions settled</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-tasks">0/0</div>
+      <div class="summary-label">Tasks done <span id="kpi-tasks-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-ideas">0/0</div>
+      <div class="summary-label">Ideas done <span id="kpi-ideas-pct" class="summary-pct"></span></div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big" id="kpi-status">-</div>
+      <div class="summary-label">Plan status</div>
+    </div>
+  </div>
+
+  <h2 id="sec-summary">1. Executive summary</h2>
+  <p>UniconHub already owns the production line: a CMS with a sandboxed html-tool runtime, 79 built single-file tools, a catalog of 238 tool ideas and 449 application concepts sorted into 16 vertical families, and AI builders that generate pages, apps, decks, documents and videos of content at near-zero marginal cost. What is missing is one clear commercial shape. This plan gives it one: <strong>the vertical workspace</strong>.</p>
+  <p><strong>The offer.</strong> For each vertical there is one branded workspace - <em>The AI Workspace for [vertical]</em>. It contains every vertical tool the trade needs, a shared record of customers, jobs, invoices, documents and files, an AI assistant in every tool, and an app builder that creates any missing tool inside the workspace with AI. One login, one bill, one place the company data lives.</p>
+  <p><strong>The acquisition engine.</strong> Every vertical-specific tool is also a standalone product with its own landing page, price and advertisement: one tool, one pain, one price. The tool page sells the tool and then shows the workspace that includes it. The generic tools - files, invoices, calendar, tasks, notes, documents, forms, website - are included in every workspace for every need but are <strong>never advertised and never sold on their own</strong>. They are the quiet backbone that makes the workspace complete after the visitor comes in through a vertical tool.</p>
+  <p><strong>The sequence.</strong> Six verticals in year 1, one at a time, each with 4 - 6 advertised wedge tools and a full pack of 10 - 15 vertical tools. A new vertical opens only when the previous one clears the gate in section 7.7.</p>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="summary-big">6</div>
+      <div class="summary-label">Verticals live in year 1</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big">30+</div>
+      <div class="summary-label">Advertised tool pages</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big">120</div>
+      <div class="summary-label">Paying accounts, Dec 2027</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-big">$10.9K</div>
+      <div class="summary-label">MRR exit, Dec 2027</div>
+    </div>
+  </div>
+  <p class="ok"><strong>Non-negotiable rule.</strong> Advertise the tool. Sell the workspace. Keep them with the data. Generic tools stay inside; they are never a campaign, a landing page or a price point of their own.</p>
+  <p class="ok"><strong>Vertical gate.</strong> A new vertical opens only after the previous vertical reaches 25 paying accounts with at least 70 percent renewal at day 90. The chosen vertical must first pass the six tests in section 7.1.</p>
+
+  <h2 id="sec-market">2. Market opportunity</h2>
+
+  <h3>2.1 The problem: SaaS sprawl in small business</h3>
+  <p>A 10 - 50 person company does not buy one system; it collects subscriptions one problem at a time: a form tool, an invoicing tool, a file folder, a scheduling app, a CRM, a document editor, and two or three trade-specific apps. Every one has its own login, its own price, its own copy of the customer list and its own way of doing things. Nothing talks to anything.</p>
+  <table>
+    <tr><th>What the firm ends up with</th><th>Typical monthly cost</th><th>What still goes wrong</th></tr>
+    <tr><td>4 - 8 generic subscriptions (files, invoices, forms, docs, CRM, calendar)</td><td>$40 - $250</td><td>Data entered two or three times; exports never match</td></tr>
+    <tr><td>1 - 3 trade-specific tools (job board, grant tracker, checklist app)</td><td>$60 - $300</td><td>Built for one job; nothing else in the business sees the data</td></tr>
+    <tr><td>Spreadsheets and paper doing the rest</td><td>$0 cash, hours of staff time</td><td>Version chaos; the owner is the integration layer</td></tr>
+  </table>
+  <p>Generic suites answer "we have a tool for that" for the whole world, not for one trade. Vertical SaaS answers one trade but charges a lot, covers a narrow slice and rarely lets a company build the one missing tool. The gap in the middle is a workspace that is complete for one trade, cheap enough for a small firm, and extensible by the customer with AI.</p>
+
+  <h3>2.2 The buyer</h3>
+  <table>
+    <tr><th>Attribute</th><th>What is true for the six first verticals</th></tr>
+    <tr><td>Who buys</td><td>Owner, office manager or operations person; the same person who signs up online and sends the first invoice</td></tr>
+    <tr><td>Firm size</td><td>1 - 50 staff; 1 - 10 people using the workspace</td></tr>
+    <tr><td>Budget</td><td>$50 - $300 a month for the right fit; will spend more if it replaces three subscriptions</td></tr>
+    <tr><td>Trigger</td><td>A search for one job ("grant report template", "cleaning checklist app"), a broken spreadsheet, a new audit or funder, a new employee, or a price rise from a current tool</td></tr>
+    <tr><td>Decision time</td><td>Days, not months; self-serve when the page shows templates, a live tour and a clear price</td></tr>
+    <tr><td>What they hate</td><td>Setup projects, blank canvases, "configure your own workflow", annual contracts they cannot leave</td></tr>
+  </table>
+
+  <h3>2.3 Market size (directional)</h3>
+  <p>These are order-of-magnitude planning numbers, not research. They are used only to size the funnel and the year targets; section 12 names the assumptions to verify.</p>
+  <table>
+    <tr><th>Level</th><th>Assumption</th><th>Number</th></tr>
+    <tr><td>Firms in the 16 vertical families (Canada + US, English)</td><td>Tax and business registry counts, 1 - 200 staff</td><td>About 2.5 million</td></tr>
+    <tr><td>Reachable with paid + organic search in year 1 - 2</td><td>The six Tier 1 verticals only</td><td>About 380,000 firms</td></tr>
+    <tr><td>Serviceable: firms already paying for 3+ subscriptions at $30+ a month</td><td>About 12 percent of the reachable set</td><td>About 45,000 firms</td></tr>
+    <tr><td>Year 3 target share</td><td>1,000 paying accounts</td><td>About 2 percent of the serviceable set</td></tr>
+  </table>
+
+  <h3>2.4 Why now</h3>
+  <ul>
+    <li><strong>AI changed the cost of a tool.</strong> A single-file HTML tool can be specified, generated, tested and shipped in hours with the existing AI builders. The long tail of small tools is finally cheap enough to build for small trades.</li>
+    <li><strong>The asset already exists.</strong> UniconHub holds 79 built tools, 238 catalogued tool ideas, 449 application concepts and a full vertical taxonomy - enough raw material for 16 complete packs without a research phase.</li>
+    <li><strong>Small firms are tired of per-seat suites.</strong> Price rises and feature bloat push owners to look for a narrower, cheaper, complete option for their trade.</li>
+    <li><strong>Vertical SaaS left the long tail open.</strong> The established vertical vendors serve the top of each trade with sales teams and big contracts; a 6-person cleaning company or a 40-student tutoring center is not worth their call.</li>
+    <li><strong>AI made custom apps real.</strong> A company can describe a tool and have it built on the shared data inside its workspace - something no suite offers to a small firm.</li>
+  </ul>
+
+  <h3>2.5 What UniconHub already owns</h3>
+  <table>
+    <tr><th>Asset</th><th>What it is</th><th>How this plan uses it</th></tr>
+    <tr><td>html-tool runtime (UniconHub CMS)</td><td>Sandboxed single-file HTML tools with a host SDK, object storage, files, permissions and a parent relay (requestObjects, requestAI, requestUpload, requestExportPdf, requestSendEmail)</td><td>The workspace shell, every vertical tool, the generic layer and custom apps all run on it</td></tr>
+    <tr><td>79 built tools</td><td>Education, nonprofit, finance, HR, restaurant, warehouse, events and general productivity tools</td><td>Seed stock for the first six vertical packs (see section 7)</td></tr>
+    <tr><td>238 tool ideas and 449 application concepts</td><td>Catalogued with vertical codes, users, TAM/SAM/SOM notes and licensing types</td><td>The build queue for every vertical pack</td></tr>
+    <tr><td>Vertical taxonomy</td><td>16 business vertical families (B-V-01 to B-V-16) with 67 sub-verticals, plus 7 personal families</td><td>The vertical list and the workspace names</td></tr>
+    <tr><td>AI builders</td><td>WebpageBuilder, VibeCodingHTMLAppBuilder, AIChatPresentationBuilder, NewsGenerator, AIFlyerBuilder, AILegalFormattedDocumentBuilder, AIJobDescriptionWriter, BrandSetGenerator, ImageEditingTools</td><td>Custom app builder, website module, document module, marketing content</td></tr>
+    <tr><td>Application Store tooling</td><td>ApplicationStoreItem, catalogs, publish state, store listings</td><td>Tool listings, the marketplace in year 2 and creator tools</td></tr>
+    <tr><td>Public forms intake</td><td>form-submission-uniconbaseapps API with per-site destinations (already live for tenant sites)</td><td>Every workspace form, website form and lead capture</td></tr>
+  </table>
+
+  <h3>2.6 The constraint</h3>
+  <p>One founder, AI tooling and a small cash budget. The plan cannot win by breadth of features; it wins by being complete for one trade at a time, at a price a small firm can approve in a day, with a tool hook the buyer finds by searching for their problem.</p>
+
+  <h2 id="sec-offer">3. Product and offer</h2>
+
+  <h3>3.1 Three layers</h3>
+  <table>
+    <tr><th>Layer</th><th>What it is</th><th>Advertised?</th><th>Sold as</th></tr>
+    <tr><td>Vertical tools</td><td>Trade-specific tools (grant workflow, job and quote board, essay evaluator, tenant hub...)</td><td>Yes - each has its own page and campaign</td><td>Standalone $29 - $79 a month, and included in the vertical workspace</td></tr>
+    <tr><td>Generic tools</td><td>Everyday utilities every firm needs: files, customers, invoices, expenses, payments, calendar, tasks, notes, documents, presentations, website, forms, email, images</td><td>Never</td><td>Included in every workspace plan</td></tr>
+    <tr><td>Platform</td><td>One login, roles, shared records, permissions, AI assistant, custom app builder, templates, export</td><td>Never on its own</td><td>Included in every workspace plan; the reason the workspace is worth keeping</td></tr>
+  </table>
+
+  <h3>3.2 What the workspace looks like</h3>
+  <table>
+    <tr><th>Module</th><th>What the user does there</th></tr>
+    <tr><td>Home</td><td>Today: overdue invoices, deadlines, tasks, new form submissions, AI suggestions</td></tr>
+    <tr><td>Records (vertical-named)</td><td>Customers, donors, tenants, students, patients or properties - the same shared record model, labelled for the trade</td></tr>
+    <tr><td>Work</td><td>Jobs, grants, matters, courses, projects or requests - the trade's core workflow with its own tools</td></tr>
+    <tr><td>Money</td><td>Quotes, invoices, expenses, payments, budgets and receipts</td></tr>
+    <tr><td>Files</td><td>Every attachment stored against its record: photos, contracts, certificates, reports</td></tr>
+    <tr><td>Documents</td><td>Letters, contracts, reports and proposals generated from the records with AI</td></tr>
+    <tr><td>Calendar and tasks</td><td>One shared calendar and task list across the firm</td></tr>
+    <tr><td>Forms</td><td>Public forms whose submissions land straight in the records</td></tr>
+    <tr><td>Website</td><td>A mini-site built on the WebpageBuilder with forms wired to the workspace</td></tr>
+    <tr><td>Apps</td><td>The vertical pack tools, the generic tools, and any custom app built with AI</td></tr>
+    <tr><td>AI assistant</td><td>Ask across the workspace records; summarise a file; draft a letter, report or email</td></tr>
+    <tr><td>Team and settings</td><td>Members, roles, billing plan, export and data settings</td></tr>
+  </table>
+
+  <h3>3.3 Generic layer: inside every workspace, never advertised</h3>
+  <p>These modules are included in every plan. They are not sold or marketed by name; they exist so the visitor who came for one vertical tool finds every everyday need already covered once inside.</p>
+  <table>
+    <tr><th>Generic module</th><th>What it covers</th><th>Built asset today</th></tr>
+    <tr><td>Customers and companies</td><td>Contacts, companies, history, notes</td><td>CustomerProfile, CompanyProfile</td></tr>
+    <tr><td>Files</td><td>Folders, uploads, attachments per record, export</td><td>AssetDrive</td></tr>
+    <tr><td>Invoices and expenses</td><td>Invoices, receipts, expense capture, reports</td><td>InvoiceAndExpenseCollector, RevenueBasedInvoiceBuilder</td></tr>
+    <tr><td>Payments</td><td>Dues, requests, approvals, payment history</td><td>PaymentsManagement</td></tr>
+    <tr><td>Budgets</td><td>Annual budgets, scenarios, actuals</td><td>CompanyBudgetBuilder</td></tr>
+    <tr><td>Calendar</td><td>Shared multi-user events with visibility</td><td>SharedCalendar</td></tr>
+    <tr><td>Tasks</td><td>Sprint, recurring and work item boards</td><td>WorkItemManager, SprintTaskManager, RecurringTaskManager</td></tr>
+    <tr><td>Notes and minutes</td><td>Meeting notes with actions</td><td>MeetingNotes</td></tr>
+    <tr><td>Documents</td><td>Rich documents, AI legal-style documents, job descriptions</td><td>HTMLContentEditorAndViewer, AILegalFormattedDocumentBuilder, AIJobDescriptionWriter</td></tr>
+    <tr><td>Presentations and flyers</td><td>Decks, flyers, brand sets</td><td>AIChatPresentationBuilder, AIFlyerBuilder, BrandSetGenerator</td></tr>
+    <tr><td>Website</td><td>Mini-site pages and shared sources</td><td>WebpageBuilder, WebsiteSharedSourceBuilder</td></tr>
+    <tr><td>News and content</td><td>News pages and updates</td><td>NewsGenerator</td></tr>
+    <tr><td>Forms</td><td>Public forms, honeypot, per-destination submissions</td><td>Public forms API, FormSubmissionViewer</td></tr>
+    <tr><td>Email</td><td>Light shared inbox for the firm</td><td>WebmailClient</td></tr>
+    <tr><td>Images</td><td>Convert, crop, resize, compress, annotate</td><td>ImageEditingTools</td></tr>
+    <tr><td>People and time</td><td>Staff records, timesheets, daily logs, attendance</td><td>EmployeeDataCollection, StaffTimesheet, EmployeeDailyLogs, AttendanceChecker</td></tr>
+    <tr><td>Translation</td><td>Whole-document translation</td><td>HtmlBulkTranslator</td></tr>
+    <tr><td>Custom app builder</td><td>Describe a tool; AI builds it on the shared data</td><td>VibeCodingHTMLAppBuilder</td></tr>
+    <tr><td>AI assistant</td><td>One assistant across records, files and documents</td><td>New - shared platform layer (T-26)</td></tr>
+  </table>
+
+  <h3>3.4 What a vertical pack contains</h3>
+  <ul>
+    <li><strong>4 - 6 advertised wedge tools.</strong> Each solves one searchable problem and has its own landing page, price and campaign.</li>
+    <li><strong>10 - 15 vertical tools in total</strong> - the wedge tools plus the rest of the trade's everyday tools, included in the workspace plan.</li>
+    <li><strong>The generic layer</strong> (section 3.3) included in every workspace.</li>
+    <li><strong>Vertical labels and sample data.</strong> "Customers" becomes "Donors", "Students" or "Tenants"; the trial workspace is pre-filled so a visitor sees their own trade in 60 seconds.</li>
+    <li><strong>Onboarding checklist:</strong> import a CSV, pick the first three tools, invite one person - done in under an hour.</li>
+    <li><strong>Six tool landing pages and one workspace page</strong> named The AI Workspace for [vertical] (section 6).</li>
+  </ul>
+
+  <h3>3.5 Custom apps built with AI</h3>
+  <p>Inside a workspace, any member with permission describes a tool in plain language; the app builder generates a single-file HTML tool that inherits the workspace login, records, files and AI assistant. The app is reviewed (by the firm's owner for tenant apps, by UniconHub for shared templates), versioned, and appears in the workspace app bar. Custom apps are how "different tools for different needs" is solved without building a hundred variants: one shared data model, any number of generated views on top of it.</p>
+  <ul>
+    <li><strong>Included:</strong> 1 custom app on Team, 3 on Business; extra apps hosted at $49 a month.</li>
+    <li><strong>Custom build service:</strong> $500 - $2,500 one-time for a scoped app built by UniconHub.</li>
+    <li><strong>Guardrails:</strong> only the workspace's own data, declared permissions, no external scripts, versioned with rollback, removal restores the previous state.</li>
+  </ul>
+
+  <h3>3.6 What the product is not</h3>
+  <ul>
+    <li>It is not a clone of Word, Excel, PowerPoint or Drive. Generic tools are small utilities, framed by job ("Files", "Invoices", "Calendar"), never office suites.</li>
+    <li>It is not a marketplace at launch. Creators come after 100 paying accounts (year 2).</li>
+    <li>It is not an enterprise platform. No custom contracts, no procurement cycles, no white-label in year 1.</li>
+  </ul>
+
+  <h2 id="sec-pricing">4. Pricing and unit economics</h2>
+
+  <h3>4.1 Plans</h3>
+  <table>
+    <tr><th>Plan</th><th>Price</th><th>Included</th><th>Best for</th></tr>
+    <tr><td>Single tool</td><td>$29 - $79 a month per tool</td><td>One advertised vertical tool, 1 user, 100 MB files, limited AI actions</td><td>The visitor who searched for one job and is not ready for a workspace yet</td></tr>
+    <tr><td>Workspace Starter</td><td>$99 a month</td><td>3 users; 5 vertical tools of the chosen pack; every generic tool; 1 GB files; AI assistant (fair use)</td><td>The 1 - 5 person firm</td></tr>
+    <tr><td>Workspace Team</td><td>$199 a month</td><td>10 users; all vertical tools of the pack; 1 custom app; 10 GB files; more AI actions; custom domain form and website</td><td>The 5 - 25 person firm</td></tr>
+    <tr><td>Workspace Business</td><td>$349 a month</td><td>25 users; all vertical tools; 3 custom apps; 50 GB files; priority support; data migration session</td><td>The 25 - 50 person firm or multi-location</td></tr>
+    <tr><td>Custom app build</td><td>$500 - $2,500 one-time</td><td>A scoped tool built by UniconHub on the customer's workspace data</td><td>Customers with one process nothing covers</td></tr>
+  </table>
+  <ul>
+    <li>Annual billing: 2 months free on every plan.</li>
+    <li>Extra users beyond the plan limit: $12 per user per month.</li>
+    <li>Extra hosted custom app beyond the plan: $49 a month.</li>
+    <li>Data migration from spreadsheets or an export of a current tool: included in Business, $150 flat on other plans.</li>
+    <li>30-day money-back guarantee on the first workspace payment.</li>
+  </ul>
+
+  <h3>4.2 Unit economics</h3>
+  <table>
+    <tr><th>Metric</th><th>Year 1 target</th><th>Year 2 - 3 target</th><th>How it is measured</th></tr>
+    <tr><td>Tool-only ARPU</td><td>$49 a month</td><td>$49 a month</td><td>Stripe or merchant-of-record average</td></tr>
+    <tr><td>Workspace ARPU (blended over tiers)</td><td>$149 a month in year 1, $179 in year 2</td><td>$189</td><td>Billing data</td></tr>
+    <tr><td>Gross margin</td><td>85 percent after AI, hosting and billing fees</td><td>87 percent</td><td>Revenue minus AI cost, hosting, merchant fees</td></tr>
+    <tr><td>Monthly churn</td><td>5 percent in year 1</td><td>3.5 percent</td><td>Logo churn per plan</td></tr>
+    <tr><td>Lifetime value (workspace)</td><td>About $2,500</td><td>About $4,000</td><td>ARPU x gross margin / monthly churn</td></tr>
+    <tr><td>Lifetime value (tool only)</td><td>About $830</td><td>About $830</td><td>ARPU x gross margin / churn</td></tr>
+    <tr><td>Blended CAC target</td><td>$250 maximum</td><td>$300 maximum</td><td>Marketing spend / new paying accounts</td></tr>
+    <tr><td>Payback</td><td>Under 4 months</td><td>Under 3 months</td><td>CAC / monthly gross profit per account</td></tr>
+  </table>
+
+  <h3>4.3 Why the tool-led funnel improves the math</h3>
+  <p>A tool-only buyer pays $49 and costs less to acquire (the ad matches one search). After 90 days, the target is that 30 percent of them move to a workspace at $149 - the same customer, three times the revenue, and a much lower chance of leaving because the data is now shared. The plan therefore tracks two numbers on every campaign: tool trial to paid, and tool buyer to workspace within 90 days.</p>
+
+  <h3>4.4 Pricing rules</h3>
+  <ul>
+    <li>The workspace never goes below $99 a month. Discounts are given as a free month or an add-on, not as a lower price.</li>
+    <li>Tool discounts exist only as annual billing (2 months free). No coupon codes below $29.</li>
+    <li>One free template or checklist page per vertical can be given away as the lead magnet; the tool itself has a 14-day free trial.</li>
+    <li>Price changes are tested on new verticals first (T-35), never on the whole base at once.</li>
+  </ul>
+
+  <h2 id="sec-competition">5. Competition and positioning</h2>
+
+  <h3>5.1 Four competitor groups</h3>
+  <table>
+    <tr><th>Group</th><th>Examples (general market knowledge)</th><th>What they win at</th><th>Where they fail for our buyer</th><th>Our line</th></tr>
+    <tr><td>Horizontal suites</td><td>Microsoft 365, Google Workspace, Zoho, Notion, Airtable</td><td>Everything generic, free or cheap, familiar</td><td>Nothing is shaped for one trade; the owner has to build the trade workflow or pay a consultant</td><td>We never compete on documents, spreadsheets or drive; we include small versions and win on the trade</td></tr>
+    <tr><td>Vertical SaaS</td><td>Established trade platforms with sales teams</td><td>Depth in one vertical, trust, integrations</td><td>Expensive, slow to add small tools, closed - the firm cannot build its own tool</td><td>Complete enough at one third the price, plus AI-built custom tools on shared data</td></tr>
+    <tr><td>No-code builders</td><td>Canvas-style app builders</td><td>Flexibility for people who like to build</td><td>A small firm owner does not want a canvas; they want a finished tool and templates</td><td>Finished tools first; the builder is for the one missing piece, not for the whole workspace</td></tr>
+    <tr><td>Spreadsheets and paper</td><td>Excel files, printed forms, WhatsApp groups</td><td>Free, known, flexible</td><td>Data loss, no shared view, no reminders, no AI</td><td>Import the spreadsheet, then replace it with one tool the same week</td></tr>
+  </table>
+
+  <h3>5.2 Positioning statement</h3>
+  <p class="ok"><strong>For a small firm in [vertical], UniconHub is The AI Workspace for [vertical]: every tool the trade needs, in one place, sharing one set of customers, jobs, invoices and files - plus an AI builder for anything missing. Unlike a big suite or a single-purpose app, it is shaped for the trade, priced for a small firm, and never loses the firm's data.</strong></p>
+
+  <h3>5.3 The moat</h3>
+  <ul>
+    <li><strong>Shared data and permissions.</strong> A single tool can be copied. A workspace holding the customer list, jobs, files and invoices is expensive to leave.</li>
+    <li><strong>Build velocity.</strong> 79 built tools, 238 catalogued ideas and AI builders mean a new wedge tool ships in days, not quarters - so the packs stay ahead of niche demand.</li>
+    <li><strong>Granularity.</strong> Sub-verticals the big vendors ignore (weekend schools, cleaning crews, property managers) get a complete workspace at a price nobody big will chase.</li>
+    <li><strong>Compounding catalog.</strong> Every tool page ranks, every workspace page lists the pack, every pack links back to the tools - the funnel gets cheaper the more packs exist.</li>
+  </ul>
+
+  <h3>5.4 What we do not compete with</h3>
+  <ul>
+    <li>No generic office-suite clone, no email-suite replacement, no browser or operating system.</li>
+    <li>No POS, payments processing, payroll or tax filing - workers' comp, tax and money movement stay with licensed providers; export and import connect to them.</li>
+    <li>No enterprise procurement, no custom contracts above the Business plan.</li>
+  </ul>
+
+  <h2 id="sec-gtm">6. Go-to-market: the tool-led wedge</h2>
+
+  <h3>6.1 The loop</h3>
+  <ol>
+    <li><strong>Ad or search result</strong> for one job: "grant report template", "cleaning checklist app", "tenant maintenance tracker".</li>
+    <li><strong>Tool landing page</strong> explains the job, shows a 45-second demo, price and a 14-day trial.</li>
+    <li><strong>Tool trial.</strong> The buyer does the job in the tool. A strip on the page and in the app says: this tool is part of The AI Workspace for [vertical].</li>
+    <li><strong>Workspace trial.</strong> One click starts the whole workspace with sample data in the same trade - the tool they liked, plus customers, files, invoices and the rest of the pack.</li>
+    <li><strong>Workspace paid.</strong> The firm imports its data, invites a second person, and starts sending real invoices and files through the workspace.</li>
+    <li><strong>More tools and custom apps.</strong> The workspace becomes the place the firm works; the tool pages keep bringing new firms into the loop.</li>
+  </ol>
+
+  <h3>6.2 Rules of the funnel</h3>
+  <ul>
+    <li>Every vertical tool has its own landing page and price. One tool, one pain, one price.</li>
+    <li>Generic tools never get a landing page, a campaign or a standalone price. They are listed once on the workspace page under "Included in every workspace".</li>
+    <li>Every tool page links to its workspace page; every workspace page names its advertised tools and links to them.</li>
+    <li>The only promise made in a tool ad is the tool's job. The workspace benefits (shared data, one bill) appear on the page and inside the app, not in the ad headline.</li>
+    <li>No "AI-powered" headline without a verb: "draft a grant report from your numbers in 20 minutes" beats "AI-powered reporting".</li>
+  </ul>
+
+  <h3>6.3 First 10 customers per vertical</h3>
+  <table>
+    <tr><th>Move</th><th>Target</th><th>What counts as done</th></tr>
+    <tr><td>20 conversations before anything is built</td><td>Owners in the vertical, found in public award notices, directories, associations, local groups</td><td>10 real problems ranked; 3 names for the wedge tool</td></tr>
+    <tr><td>5 free pilot workspaces</td><td>Firms that already bought a similar tool or keep a spreadsheet</td><td>Each moved one real workflow in within 14 days</td></tr>
+    <tr><td>First paid: 10 accounts</td><td>Mix of tool-only and workspace</td><td>Money received from 10 different firms</td></tr>
+    <tr><td>Referrals</td><td>Every paying firm asked at day 60</td><td>2 referrals per 10 accounts</td></tr>
+  </table>
+
+  <h3>6.4 Thirty-day launch sequence for a new vertical</h3>
+  <ol>
+    <li><strong>Days 1 - 5:</strong> finalise the pack list (section 7), sample data and the four wedge tool pages.</li>
+    <li><strong>Days 6 - 10:</strong> publish the workspace page The AI Workspace for [vertical], pricing, 60-second tour.</li>
+    <li><strong>Days 11 - 15:</strong> 2 how-to pages and the one free template; 20-call list built.</li>
+    <li><strong>Days 16 - 22:</strong> 5 pilot workspaces opened; 3 filling the workspace with real data.</li>
+    <li><strong>Days 23 - 30:</strong> first paid accounts; first two testimonials; paid search test budget switched on only for pages with at least 3 percent trial signup (marketing plan decision D-UMP-05).</li>
+  </ol>
+
+  <h3>6.5 Partners</h3>
+  <p>Bookkeepers, IT consultants and trade associations already talk to exactly the right buyers. Partners get 20 percent recurring for 12 months on every account they bring; in exchange they get a partner page, a demo workspace and a tool set for their own work. Partner content lives in the marketing plan (section 11).</p>
+
+  <h3>6.6 Sales rules</h3>
+  <ul>
+    <li>Self-serve only for plans under $500: the page, the trial and the emails do the selling.</li>
+    <li>Human calls only for custom app builds, Business plan prospects and the first 10 customers of a new vertical.</li>
+    <li>No annual contracts required, no setup fees, no phone support in year 1.</li>
+  </ul>
+
+  <h2 id="sec-verticals">7. Vertical portfolio and tool packs</h2>
+
+  <h3>7.1 Six tests for a vertical</h3>
+  <p>Score each test 0 - 2. A vertical opens only with a total of 9 or more out of 12.</p>
+  <table>
+    <tr><th>Test</th><th>0 points</th><th>2 points</th></tr>
+    <tr><td>T1 - Tool coverage</td><td>Nothing exists; 40+ hours to a first wedge tool</td><td>3+ vertical tools exist or build in 30 hours or less</td></tr>
+    <tr><td>T2 - Buyer count</td><td>Fewer than 2,000 firms in Canada and the US</td><td>5,000+ firms in Canada and the US</td></tr>
+    <tr><td>T3 - Urgent searchable pain</td><td>No phrase a buyer would type; low urgency</td><td>Clear search phrases and a recurring deadline or fine</td></tr>
+    <tr><td>T4 - Competitive room</td><td>A dominant vertical platform locks the segment with contracts</td><td>No dominant platform for the small firm; price umbrella above $200 a month</td></tr>
+    <tr><td>T5 - Shared data is real</td><td>Each task stands alone (a calculator)</td><td>Customers, jobs, files and money are reused across tools</td></tr>
+    <tr><td>T6 - Founder reach</td><td>Cannot name 20 owners or find them in 2 weeks</td><td>20 owners reachable in 2 weeks through associations, groups or calls</td></tr>
+  </table>
+
+  <h3>7.2 The master list: 16 vertical families</h3>
+  <p>The vertical names come from the UniconHub taxonomy (B-V-01 to B-V-16, 67 sub-verticals). Catalog counts are tool ideas (T) and application concepts (A) already in the workspace catalogs.</p>
+  <table>
+    <tr><th>Code</th><th>Vertical family</th><th>Workspace name</th><th>Sub-verticals</th><th>Catalog T / A</th><th>Tier</th></tr>
+    <tr><td>B-V-01</td><td>Education and Training</td><td>The AI Workspace for Tutoring Centers</td><td>K-12 Schools, Higher Education, Tutoring and Test Prep, Corporate Training and LMS, Vocational Training, Early Years and Childcare</td><td>16 / 31</td><td>1</td></tr>
+    <tr><td>B-V-02</td><td>Food and Beverage</td><td>The AI Workspace for Restaurants and Cafes</td><td>Restaurants and Cafes, Catering, Bars and Nightlife, Food Delivery and Ghost Kitchens, Grocery and Meal Kits</td><td>8 / 21</td><td>2</td></tr>
+    <tr><td>B-V-03</td><td>Health and Wellness</td><td>The AI Workspace for Clinics</td><td>Clinics and Practices, Dental, Mental Health, Fitness and Gyms, Pharmacy, Senior Care, Salons and Spa, Veterinary and Pet Services</td><td>6 / 24</td><td>2</td></tr>
+    <tr><td>B-V-04</td><td>Nonprofit and Community</td><td>The AI Workspace for Nonprofits</td><td>Fundraising Campaigns, Grants, Donations and Pledges, Volunteers, Membership and Clubs, Religious and Community Organizations</td><td>10 / 22</td><td>1</td></tr>
+    <tr><td>B-V-05</td><td>Real Estate and Property</td><td>The AI Workspace for Property Managers</td><td>Sales and Rentals, Property Management, Valuation and Listings</td><td>3 / 14</td><td>1</td></tr>
+    <tr><td>B-V-06</td><td>Retail and E-Commerce</td><td>The AI Workspace for Retail Stores</td><td>Store Operations, Product and Catalog, Orders and Fulfillment, Marketplaces</td><td>4 / 19</td><td>2</td></tr>
+    <tr><td>B-V-07</td><td>Logistics and Transport</td><td>The AI Workspace for Transport Companies</td><td>Fleet and Dispatch, Warehousing, Shipping and Delivery, Public Transit</td><td>6 / 19</td><td>2</td></tr>
+    <tr><td>B-V-08</td><td>Construction and Trades</td><td>The AI Workspace for Contractors</td><td>Contractors, Job Sites and Inspections, Equipment Rental, Building Materials</td><td>4 / 11</td><td>1</td></tr>
+    <tr><td>B-V-09</td><td>Professional Services</td><td>The AI Workspace for Accounting Firms</td><td>Legal Firms, Accounting Firms, Consulting, Marketing Agencies</td><td>4 / 29</td><td>1</td></tr>
+    <tr><td>B-V-10</td><td>Hospitality and Travel</td><td>The AI Workspace for Hotels and Venues</td><td>Hotels and Lodging, Travel Agencies, Tours and Attractions, Event Venues</td><td>4 / 13</td><td>3</td></tr>
+    <tr><td>B-V-11</td><td>Home Services</td><td>The AI Workspace for Cleaning Companies</td><td>Cleaning, Landscaping, Repair and Maintenance, Home Improvement and Decor</td><td>5 / 12</td><td>1</td></tr>
+    <tr><td>B-V-12</td><td>Events and Entertainment</td><td>The AI Workspace for Sports Clubs</td><td>Event Planning, Ticketing, Sports Clubs, Media and Publishing</td><td>4 / 12</td><td>2</td></tr>
+    <tr><td>B-V-13</td><td>Manufacturing</td><td>The AI Workspace for Manufacturers</td><td>Production and BOM, Quality Control, Maintenance</td><td>3 / 10</td><td>3</td></tr>
+    <tr><td>B-V-14</td><td>Agriculture</td><td>The AI Workspace for Farms</td><td>Farm Management, Livestock, Produce and Distribution</td><td>3 / 8</td><td>3</td></tr>
+    <tr><td>B-V-15</td><td>Automotive</td><td>The AI Workspace for Auto Service Shops</td><td>Dealerships, Service Shops, Rental and Fleet</td><td>3 / 16</td><td>2</td></tr>
+    <tr><td>B-V-16</td><td>Insurance</td><td>The AI Workspace for Insurance Agencies</td><td>Agencies and Brokers, Claims and Policy Admin</td><td>0 / 0</td><td>3</td></tr>
+  </table>
+  <p class="note">Sub-verticals inside a Tier 1 or Tier 2 family open as their own named workspace when the pack reuses at least 70 percent of the family data model: Legal Firms, Marketing Agencies, Dental, Veterinary, Salons and Spa, Early Years and Childcare, Catering, Landscaping. The personal line (P-V-01 to P-V-07) is not part of this plan.</p>
+
+  <h3>7.3 Tier 1 verticals - full packs (months 0 - 12)</h3>
+  <p>These six open in order. Each block is the complete pack to prepare before selling the workspace: the advertised wedge tools, the full vertical tool list, the existing assets and the first builds.</p>
+
+  <h3>7.3.1 Nonprofits - The AI Workspace for Nonprofits</h3>
+  <table>
+    <tr><th>Wedge tool (advertised alone)</th><th>The job</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Grant Workflow Manager</td><td>Track every grant from eligibility to report</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Fundraising Campaign Manager</td><td>Run a campaign with targets, donors and updates</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Volunteer Hour Tracker and Awards</td><td>Log hours, print award letters and reports</td><td>$39</td><td>New</td></tr>
+    <tr><td>Grant Impact Reporter</td><td>Turn project numbers into a funder-ready report</td><td>$39</td><td>New</td></tr>
+    <tr><td>Pledge and Donation Tracker</td><td>Pledges, receipts and follow-ups</td><td>$39</td><td>Built</td></tr>
+    <tr><td>Event Volunteer Manager</td><td>Shifts for one event or gala</td><td>$29</td><td>Built</td></tr>
+  </table>
+  <p><strong>Full pack areas.</strong> Grants: Grant Planner (built), Grant Workflow Manager (built), CSJ Grant Application (built), Grant Impact Reporter (new), funder report templates. Fundraising and donors: Fundraising Campaign Manager (built), Pledge and Donation Tracker (built), Recurring Giving Manager (new), Gala and Event Fundraiser Manager (new), donation receipts. Volunteers: Volunteer Profile (built), Volunteer Management (built, refresh), Event Volunteer Manager (built), Volunteer Hour Tracker and Awards (new), screening checklist and waiver form. Programs and members: Membership and Clubs register (new), Weekly Mentorship Logs (built), Daily Supervision Logs (built), Matchmaking (built), Activity Record (built), Attendance Checker (built). Client-facing: mini-site website with donation and volunteer forms, annual report presentation, newsletter (NewsGenerator). Money and admin: invoices and receipts, expenses, Payments Management (built), Company Budget Builder (built), Calendar, Tasks, Files, Meeting Notes.</p>
+  <p class="note"><strong>Build first:</strong> Volunteer Hour Tracker and Awards; Grant Impact Reporter; Recurring Giving Manager; Gala and Event Fundraiser Manager; Membership and Clubs register. <strong>Existing tools to reuse:</strong> 11 built tools already in this catalog family (T10 / A22).</p>
+
+  <h3>7.3.2 Tutoring Centers - The AI Workspace for Tutoring Centers</h3>
+  <table>
+    <tr><th>Wedge tool (advertised alone)</th><th>The job</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Essay Evaluator</td><td>Rubric-based grading with progress tracking</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Curriculum Builder</td><td>Build a program with lessons, chapters and tasks</td><td>$59</td><td>Built</td></tr>
+    <tr><td>Attendance Checker</td><td>Daily attendance and absence follow-up</td><td>$29</td><td>Built</td></tr>
+    <tr><td>Student Application File Builder</td><td>Application files for schools and scholarships</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Weekend School Manager</td><td>Students, payments, attendance and progress for a weekend program</td><td>$59</td><td>Built</td></tr>
+    <tr><td>Self-Paced Course by Section</td><td>Lessons and quizzes that track progress per section</td><td>$79</td><td>Built</td></tr>
+  </table>
+  <p><strong>Full pack areas.</strong> Students: Student Record (built), Student File Builder (built), Attendance Checker (built), Activity Record (built), Daily Supervision Logs (built), Weekly Mentorship Logs (built). Teaching and assessment: Curriculum Builder (built), Hierarchy Item Checklist Manager (built), Essay Subject Builder (built), Essay Evaluator (built), Self-Paced Course by Section (built), quiz builder (new), certificate and report card builder (new). Classes and scheduling: Shared Calendar (built), Class and Timetable Board (new), Parent-Teacher Communication Hub (new), announcements. Money: Invoices and receipts, Payments Management (built), Revenue-Based Invoice Builder (built), Tuition Plan and Payment Tracker (new). Office: Files, documents (transcripts, letters), registration forms, website with registration form, presentations, NewsGenerator. People: Staff Timesheet (built), Staff Training Verification (built), Event Volunteer Manager (built), mentor assignments.</p>
+  <p class="note"><strong>Build first:</strong> Parent-Teacher Communication Hub; Class and Timetable Board; Certificate and Report Card Builder; Tuition Plan and Payment Tracker. <strong>Existing tools to reuse:</strong> 15 built tools in this catalog family (T16 / A31).</p>
+
+  <h3>7.3.3 Accounting Firms - The AI Workspace for Accounting Firms</h3>
+  <table>
+    <tr><th>Wedge tool (advertised alone)</th><th>The job</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Invoice and Expense Collector</td><td>Invoices, receipts and expense scanning</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Revenue-Based Invoice Builder</td><td>Branded invoices from a company profile</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Payments Management</td><td>Dues, requests, approvals and payment history</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Client Onboarding and Document Collector</td><td>Request list, upload links and reminders</td><td>$49</td><td>New</td></tr>
+    <tr><td>Matter and Deadline Manager</td><td>Client deadlines, filings and renewals</td><td>$49</td><td>New</td></tr>
+    <tr><td>SRED Documentation Builder</td><td>SRED project documentation</td><td>$59</td><td>Built</td></tr>
+  </table>
+  <p><strong>Full pack areas.</strong> Clients: client register (CustomerProfile, CompanyProfile built), Client Onboarding and Document Collector (new), Engagement and Deliverable Tracker (new), client portal forms. Work: Matter and Deadline Manager (new), Work Item Manager (built), Sprint and Recurring Task Managers (built), Staff Timesheet (built), Meeting Notes (built), engagement letters (EmploymentAgreementBuilder, AILegalFormattedDocumentBuilder built). Money: Revenue-Based Invoice Builder (built), Invoice and Expense Collector (built), Payments Management (built), Company Budget Builder (built), Staff Fund Ledger (built), expense reports. Firm admin: HtmlBulkTranslator (built), Files (AssetDrive built), SharedCalendar (built), website, WebmailClient (built), presentations, AI Job Description Writer (built).</p>
+  <p class="note"><strong>Build first:</strong> Client Onboarding and Document Collector; Matter and Deadline Manager; Engagement and Deliverable Tracker; Client Portal page (forms plus file requests). <strong>Existing tools to reuse:</strong> 12 built tools in this catalog family (T4 / A29).</p>
+
+  <h3>7.3.4 Contractors - The AI Workspace for Contractors</h3>
+  <table>
+    <tr><th>Wedge tool (advertised alone)</th><th>The job</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Job and Quote Board</td><td>Quote, job stages and change orders</td><td>$49</td><td>New</td></tr>
+    <tr><td>Site Safety and Progress Log</td><td>Daily site log with photos</td><td>$39</td><td>New</td></tr>
+    <tr><td>Material Takeoff and Order Sheet</td><td>Quantities, supplier orders and receipts</td><td>$39</td><td>New</td></tr>
+    <tr><td>Incident and Accident Report</td><td>Report a site incident in 10 minutes</td><td>$29</td><td>Built</td></tr>
+    <tr><td>Staff Permit and Ticket Management</td><td>Licences, permits and expiry alerts</td><td>$29</td><td>Built</td></tr>
+    <tr><td>Equipment Rental Tracker</td><td>Who has what, due dates and costs</td><td>$29</td><td>New</td></tr>
+  </table>
+  <p><strong>Full pack areas.</strong> Sales and jobs: Job and Quote Board (new), customer and property register, job photos and files, warranty log, progress billing (new). Site operations: Site Safety and Progress Log (new), Site Setup Guide (built), Incident and Accident Report (built), Staff Permit and Ticket Management (built), Hierarchy Item Checklist Manager (built, inspections), toolbox talks. Crew: Staff Timesheet (built), Employee Data Collection (built), Staff Training Verification (built), Employee Daily Logs (built). Materials and equipment: Material Takeoff and Order Sheet (new), Equipment Rental Tracker (new), Warehouse Manager (built), material receipts. Money: Invoice and Expense Collector (built), Payments Management (built), Company Budget Builder (built). Client-facing: website with quote form, quote presentation, documents and contracts, calendar, tasks, files.</p>
+  <p class="note"><strong>Build first:</strong> Job and Quote Board; Site Safety and Progress Log; Material Takeoff and Order Sheet; Equipment Rental Tracker; Progress Billing. <strong>Existing tools to reuse:</strong> 6 built tools fit directly (incident, permits, checklists, site setup, timesheet, warehouse).</p>
+
+  <h3>7.3.5 Cleaning Companies - The AI Workspace for Cleaning Companies</h3>
+  <table>
+    <tr><th>Wedge tool (advertised alone)</th><th>The job</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Cleaning Job and Checklist App</td><td>Jobs, checklists, photo proof and client sign-off</td><td>$39</td><td>New</td></tr>
+    <tr><td>Quote and Booking Form</td><td>Quote, confirm and schedule a job</td><td>$29</td><td>New</td></tr>
+    <tr><td>Client and Site Register</td><td>Sites, contacts and access notes</td><td>$29</td><td>New</td></tr>
+    <tr><td>Staff Timesheet</td><td>Hours by job and crew</td><td>$29</td><td>Built</td></tr>
+    <tr><td>Invoice and Expense Collector</td><td>Invoices and supplies costs</td><td>$39</td><td>Built</td></tr>
+    <tr><td>Incident and Near-Miss Report</td><td>Report damage or injury on site</td><td>$29</td><td>Built</td></tr>
+  </table>
+  <p><strong>Full pack areas.</strong> Clients and sites: Client and Site Register (new), access notes, contracts and terms, reviews and testimonials. Jobs: Cleaning Job and Checklist App (new), recurring job calendar, Quote and Booking Form (new), photo proof, client sign-off. People: Staff Timesheet (built), Staff Training Verification (built), Employee Data Collection (built), Daily Logs (built), Incident and Near-Miss Report (built). Supplies: Supplies and Inventory Tracker (new), purchase orders (Warehouse Manager built). Money: invoicing and expenses (built), Payments Management (built), payment reminders. Growth: website with booking form, review requests, flyers (AIFlyerBuilder built), presentations, files, calendar.</p>
+  <p class="note"><strong>Build first:</strong> Cleaning Job and Checklist App; Client and Site Register; Quote and Booking Form; Supplies and Inventory Tracker. <strong>Sibling:</strong> the Landscaping pack (B-V-11-b) shares 60 percent of this pack - Lawn and Landscape Route Planner is already in the catalog - and opens as The AI Workspace for Landscapers once Cleaning clears the gate.</p>
+
+  <h3>7.3.6 Property Managers - The AI Workspace for Property Managers</h3>
+  <table>
+    <tr><th>Wedge tool (advertised alone)</th><th>The job</th><th>Price</th><th>Status</th></tr>
+    <tr><td>Landlord and Tenant Hub</td><td>Properties, units, tenants and leases</td><td>$59</td><td>New</td></tr>
+    <tr><td>Maintenance Request Tracker</td><td>Requests from form to work order to sign-off</td><td>$49</td><td>New</td></tr>
+    <tr><td>Rental Comparables Finder</td><td>Comparable rents and listings</td><td>$39</td><td>New</td></tr>
+    <tr><td>Listing Showcase and Lead Capture</td><td>A listing page with leads</td><td>$39</td><td>New</td></tr>
+    <tr><td>Payments Management</td><td>Rent, deposits, dues and history</td><td>$49</td><td>Built</td></tr>
+    <tr><td>Invoice and Expense Collector</td><td>Property expenses and receipts</td><td>$39</td><td>Built</td></tr>
+  </table>
+  <p><strong>Full pack areas.</strong> Properties and tenants: Landlord and Tenant Hub (new), Listing Showcase and Lead Capture (new), tenant screening checklist, notices and letters. Maintenance: Maintenance Request Tracker (new), vendor register, Incident and Accident Report (built), inspection checklists (Hierarchy Item Checklist Manager built). Money: Payments Management (built), Invoice and Expense Collector (built), Rent Ledger and Owner Statement (new), Company Budget Builder (built). Leasing: Rental Comparables Finder (new), listing website pages (WebpageBuilder built), application form. Office: Files (AssetDrive built), SharedCalendar (built), tasks (built), MeetingNotes (built), documents, website, WebmailClient (built).</p>
+  <p class="note"><strong>Build first:</strong> Landlord and Tenant Hub; Maintenance Request Tracker; Rent Ledger and Owner Statement; Listing Showcase and Lead Capture. <strong>Existing tools to reuse:</strong> 5 built tools fit directly (payments, invoices, budget, checklists, calendar).</p>
+
+  <h3>7.4 Tier 2 verticals (months 6 - 18)</h3>
+  <table>
+    <tr><th>Workspace name</th><th>First advertised tools</th><th>Positioning note</th></tr>
+    <tr><td>The AI Workspace for Restaurants and Cafes</td><td>Menu Engineering and Allergy Matrix; Restaurant Menu and Content Manager; Catering Event Manager; Restaurant Order Manager (built); Restaurant Order Taking App (built); Bar Inventory and Pour Cost</td><td>Back office only - menu, catering, staff, inventory. Never POS; Toast and Square own the counter.</td></tr>
+    <tr><td>The AI Workspace for Clinics</td><td>Clinic Front Desk Suite; Therapy Notes and Intake; Caregiver Log and Meds Tracker; patient forms and consent; appointment calendar; invoicing</td><td>Privacy-first; no clinical claims; forms and records only.</td></tr>
+    <tr><td>The AI Workspace for Transport Companies</td><td>Driver Compliance Pack; Bus Company Work Orders (built); Dispatch Board; Last-Mile Delivery Run Sheet; Warehouse Manager (built); Incident Report (built)</td><td>Small fleets and bus companies; compliance documents first.</td></tr>
+    <tr><td>The AI Workspace for Sports Clubs</td><td>Club Team and Fixture Manager; Sports Tournament Manager (built); Community Event Ticketing; Event Planning Command Center; volunteer manager (built); registration forms</td><td>Volunteer-run clubs; seasons and fees.</td></tr>
+    <tr><td>The AI Workspace for Auto Service Shops</td><td>Auto Service Job and Parts Desk; Rental Fleet Check-in/out; Dealership Lead and Test Drive Desk; inspection checklist; invoices; permits</td><td>Independent shops, not dealer groups.</td></tr>
+    <tr><td>The AI Workspace for Retail Stores</td><td>Retail Store Ops Binder; Catalog Enrichment Studio; Small Seller Fulfillment Desk; Furniture Store Manager (built); Warehouse Manager (built); orders</td><td>Independent single-store and two-store owners.</td></tr>
+  </table>
+
+  <h3>7.5 Tier 3 verticals (months 18 - 36)</h3>
+  <table>
+    <tr><th>Workspace name</th><th>Seed tools from the catalog</th><th>Why later</th></tr>
+    <tr><td>The AI Workspace for Hotels and Venues</td><td>Guest Ledger and Housekeeping Board; Itinerary Builder and Voucher Desk; Tour Booking and Roster Manager; Venue Inquiry and Contract Tracker</td><td>Booking systems are entrenched; start with events and housekeeping side tools.</td></tr>
+    <tr><td>The AI Workspace for Manufacturers</td><td>BOM and Routing Sheet Builder; QC Inspection Log; Machine Maintenance Scheduler</td><td>Fewer small firms; longer sales cycle.</td></tr>
+    <tr><td>The AI Workspace for Farms</td><td>Farm Plot and Crop Planner; Livestock Herd Register; Produce Lot and Trace Tracker</td><td>Seasonal buying; needs a trusted local partner.</td></tr>
+    <tr><td>The AI Workspace for Insurance Agencies</td><td>No catalog ideas yet - research first: policy and renewal tracker; claims tracker; client submission pack; commission statements</td><td>Catalog is empty for this family; run the six tests before committing.</td></tr>
+  </table>
+
+  <h3>7.6 The generic layer in every workspace</h3>
+  <p>The generic modules listed in section 3.3 ship inside every workspace plan at every tier. They are never a campaign, never a landing page, never a standalone product. They exist so that a customer who arrives through one vertical tool never needs to buy another generic subscription - and so the shared records (customer, file, invoice, document, form) have a home every tool can use.</p>
+
+  <h3>7.7 The vertical gate</h3>
+  <p class="ok"><strong>Gate to open vertical N+1:</strong> vertical N must have 25 paying accounts, at least 70 percent of accounts renewed at day 90, and at least 8 of those accounts on a workspace plan (not tool-only). If the gate is not met by day 120 after launch, the vertical is frozen at its current pack and the next vertical does not open.</p>
+
+  <h2 id="sec-platform">8. Shared data, AI and platform</h2>
+
+  <h3>8.1 Why shared data is the product</h3>
+  <p>The workspace is not a folder of links. Its value is that every tool reads and writes the same records: a customer created by a form submission is the same customer an invoice is sent to; a file uploaded on a job is attached to that job, its invoice and its safety log; a document drafted with AI pulls the customer, job and amount from the same records. That is what makes leaving expensive and what every generic module quietly supports.</p>
+
+  <h3>8.2 Shared record types</h3>
+  <table>
+    <tr><th>Record</th><th>What it holds</th><th>Used by</th></tr>
+    <tr><td>Customer or company</td><td>Name, contacts, addresses, tags, notes, vertical fields</td><td>Every vertical tool, invoices, documents, forms</td></tr>
+    <tr><td>Work item (job, grant, matter, course, request)</td><td>Status, dates, amounts, vertical fields, linked customer</td><td>Vertical tools, calendar, tasks, invoices, files</td></tr>
+    <tr><td>Document and template</td><td>Generated or uploaded documents, versions</td><td>Documents, vertical tools, AI assistant</td></tr>
+    <tr><td>File</td><td>Uploads and photos attached to any record</td><td>All modules</td></tr>
+    <tr><td>Invoice and payment</td><td>Lines, tax, status, payments</td><td>Money modules, vertical tools</td></tr>
+    <tr><td>Form submission</td><td>Answers from a public form, destination record</td><td>Forms, records, vertical tools</td></tr>
+    <tr><td>Task and event</td><td>Owners, dates, reminders</td><td>Calendar, tasks, vertical tools</td></tr>
+    <tr><td>Member and role</td><td>User, role, permissions</td><td>Everything</td></tr>
+  </table>
+  <p class="note">Vertical fields and labels live in the pack manifest (T-03): the same record model read as Donors, Students, Tenants or Patients depending on the pack.</p>
+
+  <h3>8.3 The AI layer</h3>
+  <ul>
+    <li><strong>One gateway for every tool:</strong> the existing requestAI path becomes a metered assistant service with per-workspace quotas (fair use per plan).</li>
+    <li><strong>What AI does in the workspace:</strong> summarise and extract from uploaded files; draft letters, reports, quotes and emails from records; answer questions across the workspace; fill vertical tools (for example the Grant Impact Reporter).</li>
+    <li><strong>Never cross-tenant:</strong> prompts only include records from the caller's workspace; permissions apply to AI answers exactly as they apply to screens.</li>
+    <li><strong>Transparent usage:</strong> the workspace shows AI actions used this month; when a plan limit is reached the user is offered an upgrade, never silently cut off.</li>
+  </ul>
+
+  <h3>8.4 The custom app builder</h3>
+  <ol>
+    <li>The user describes the tool in a sentence ("track our van service dates and send the driver a reminder").</li>
+    <li>The builder generates a single-file HTML tool on the same runtime, pre-wired to the workspace records and AI.</li>
+    <li>UniconHub (or the tenant owner for private apps) reviews the app: permissions declared, no external scripts, no data outside the workspace, size within limits.</li>
+    <li>The app is installed in the workspace app bar, versioned, and can be shared as a template to other workspaces of the same vertical.</li>
+    <li>Sharing a custom app as a vertical template is how the catalog grows from customer demand.</li>
+  </ol>
+
+  <h3>8.5 Platform dependencies and constraints</h3>
+  <table>
+    <tr><th>Dependency</th><th>Constraint</th><th>Plan response</th></tr>
+    <tr><td>UniconHub CMS objects and fields</td><td>Single documents have a size budget (about 1 MB per object); tools run in a sandboxed iframe with the window.tool SDK</td><td>Records are stored as separate objects, never one big blob; files live in file storage; tools stay single-file HTML</td></tr>
+    <tr><td>AI gateway</td><td>Single-shot per call; token cost varies by model</td><td>Meter per workspace; summarise long inputs; cache results</td></tr>
+    <tr><td>Public forms API</td><td>Per-site destination object type; origin allowlist</td><td>One destination type per vertical pack; workspace-origin pages added on signup</td></tr>
+    <tr><td>Billing</td><td>No billing exists today</td><td>Merchant of record (T-06) so sales tax is handled from day one</td></tr>
+  </table>
+
+  <h3>8.6 Security, privacy and ownership</h3>
+  <ul>
+    <li><strong>Ownership:</strong> the customer's data belongs to the customer. Full export of records (CSV and JSON) and files (zip) is a visible button in settings on every plan, not a support request.</li>
+    <li><strong>Isolation:</strong> every query, file and AI call is scoped to the workspace; server-side permission checks on every request.</li>
+    <li><strong>Roles:</strong> owner, manager, staff and viewer; the owner can restrict per module.</li>
+    <li><strong>Audit:</strong> every shared record write keeps who, when and what changed.</li>
+    <li><strong>Privacy page and data processing terms</strong> published before the first paid account; sub-processors listed (hosting, AI provider, merchant of record, email).</li>
+  </ul>
+
+  <h2 id="sec-roadmap">9. Roadmap and milestones</h2>
+
+  <h3>9.1 Year 1 quarters</h3>
+  <table>
+    <tr><th>Quarter</th><th>Verticals live</th><th>Advertised tool pages</th><th>Paying accounts</th><th>MRR exit</th><th>Main work</th></tr>
+    <tr><td>Q1 2027</td><td>1 - Nonprofits</td><td>6</td><td>10</td><td>$0.9K</td><td>Workspace shell, shared records, billing, Nonprofit pack, first 10 customers</td></tr>
+    <tr><td>Q2 2027</td><td>3 - Nonprofits, Tutoring, Accounting</td><td>18</td><td>35</td><td>$3.2K</td><td>Tutoring and Accounting packs, tool page engine, first content</td></tr>
+    <tr><td>Q3 2027</td><td>5 - plus Contractors, Cleaning</td><td>30</td><td>70</td><td>$6.4K</td><td>Contractors and Cleaning packs, AI layer, paid search tests</td></tr>
+    <tr><td>Q4 2027</td><td>6 - plus Property Managers</td><td>36</td><td>120</td><td>$10.9K</td><td>Property pack, custom app builder v0, year 2 plan</td></tr>
+  </table>
+
+  <h3>9.2 Milestones</h3>
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Milestone</th><th>Exit criteria</th></tr>
+    <tr><td>M1</td><td>2027-02-28</td><td>Workspace shell and shared records live</td><td>A pilot workspace holds customers, files and an invoice shared by two tools</td></tr>
+    <tr><td>M2</td><td>2027-03-31</td><td>First vertical live with 10 paying accounts</td><td>10 firms paid; at least 3 on a workspace plan; 6 tool pages indexed</td></tr>
+    <tr><td>M3</td><td>2027-06-30</td><td>Three verticals, 35 accounts</td><td>Gate passed for Nonprofits; Tutoring and Accounting launched</td></tr>
+    <tr><td>M4</td><td>2027-09-30</td><td>Five verticals, 70 accounts, $6K MRR</td><td>Contractors and Cleaning launched; AI layer live in every workspace</td></tr>
+    <tr><td>M5</td><td>2027-12-31</td><td>Six verticals, 120 accounts, $10.9K MRR</td><td>Property Managers launched; custom app builder used by 10 workspaces</td></tr>
+    <tr><td>M6</td><td>2028-06-30</td><td>Nine verticals, 230 accounts</td><td>Tier 2 opened: Restaurants, Clinics, Transport</td></tr>
+    <tr><td>M7</td><td>2028-12-31</td><td>350 accounts, $32K MRR, marketplace beta</td><td>10 custom apps shared as templates; creator upload flow live</td></tr>
+  </table>
+
+  <h3>9.3 Year 2 - 3 direction</h3>
+  <ul>
+    <li>All 16 vertical families opened or partnered, with sub-vertical packs (Legal Firms, Dental, Salons, Landscaping and others) where the data model reuses 70 percent.</li>
+    <li>Creator marketplace: outside builders publish tools for a vertical pack and earn 80 percent.</li>
+    <li>API and webhooks on the shared records for firms with an accountant or an IT provider.</li>
+    <li>Mobile "field mode" tools (photos, signatures, offline checklists) for trades.</li>
+  </ul>
+
+  <h3>9.4 Gates and kill rules</h3>
+  <table>
+    <tr><th>Rule</th><th>Trigger</th><th>Action</th></tr>
+    <tr><td>Vertical gate</td><td>75 accounts and 70 percent renewal at day 90 not reached by day 120</td><td>Freeze the vertical; no new vertical opens until the gate is met</td></tr>
+    <tr><td>Tool kill rule</td><td>A tool page under 1 percent trial signup after 300 visits</td><td>Rewrite the page once; if still under 1 percent, retire the page and fold the tool into the workspace only</td></tr>
+    <tr><td>Churn tripwire</td><td>Workspace churn above 6 percent for two months</td><td>Stop new tool launches; fix onboarding and the first-week checklist before anything else</td></tr>
+    <tr><td>AI cost tripwire</td><td>AI cost above 12 percent of revenue for two months</td><td>Tighten quotas, move default tasks to the cheaper model, review heavy tools</td></tr>
+  </table>
+
+  <h2 id="sec-financials">10. Financial plan</h2>
+
+  <h3>10.1 Revenue model</h3>
+  <p>MRR = tool-only accounts x $49 + workspace accounts x blended workspace ARPU + hosted extra custom apps x $49. One-time revenue comes from custom app builds ($500 - $2,500) and migration fees ($150). Annual prepay brings 2 months of cash forward.</p>
+
+  <h3>10.2 Year 1 base case by quarter</h3>
+  <table>
+    <tr><th>Quarter</th><th>Tool-only accounts</th><th>Workspace accounts</th><th>Total accounts</th><th>MRR exit</th><th>Collected revenue</th></tr>
+    <tr><td>Q1 2027</td><td>6</td><td>4</td><td>10</td><td>$890</td><td>$2.1K</td></tr>
+    <tr><td>Q2 2027</td><td>20</td><td>15</td><td>35</td><td>$3,215</td><td>$7.6K</td></tr>
+    <tr><td>Q3 2027</td><td>40</td><td>30</td><td>70</td><td>$6,430</td><td>$14.8K</td></tr>
+    <tr><td>Q4 2027</td><td>70</td><td>50</td><td>120</td><td>$10,880</td><td>$26.5K</td></tr>
+    <tr><td>Year 1</td><td>70 exit</td><td>50 exit</td><td>120 exit</td><td>$10.9K exit</td><td>About $51K</td></tr>
+  </table>
+
+  <h3>10.3 Year 2 - 3 base case</h3>
+  <table>
+    <tr><th>Year</th><th>Verticals live</th><th>Exit accounts</th><th>Exit MRR</th><th>Collected revenue</th><th>Main assumptions</th></tr>
+    <tr><td>Year 2 (2028)</td><td>12</td><td>450 (220 tool, 230 workspace)</td><td>About $52K</td><td>About $240K</td><td>ARPU $179; churn 4 percent; 2 more hires</td></tr>
+    <tr><td>Year 3 (2029)</td><td>16 + sub-verticals</td><td>1,000 (400 tool, 600 workspace)</td><td>About $133K</td><td>About $900K</td><td>ARPU $189; churn 3.5 percent; marketplace starts</td></tr>
+  </table>
+
+  <h3>10.4 Costs, year 1</h3>
+  <table>
+    <tr><th>Cost line</th><th>Q1 monthly</th><th>Q4 monthly</th><th>Note</th></tr>
+    <tr><td>Hosting and CMS platform</td><td>$150</td><td>$300</td><td>Tenant count grows; file storage follows usage</td></tr>
+    <tr><td>AI usage</td><td>Variable</td><td>Variable</td><td>Target under 10 percent of revenue</td></tr>
+    <tr><td>Merchant of record fees</td><td>About 5 percent + $0.50</td><td>About 5 percent + $0.50</td><td>Handles sales tax internationally</td></tr>
+    <tr><td>Domains, email and small tools</td><td>$80</td><td>$80</td><td>Fixed</td></tr>
+    <tr><td>Content and design contractor</td><td>$0</td><td>$400</td><td>Template pages, videos</td></tr>
+    <tr><td>Paid search tests</td><td>$0</td><td>$800</td><td>Only behind pages with at least 3 percent trial signup</td></tr>
+    <tr><td>VA and support</td><td>$0</td><td>$1,200</td><td>From month 10</td></tr>
+    <tr><td><strong>Fixed total (excluding AI and billing fees)</strong></td><td><strong>About $230</strong></td><td><strong>About $2,780</strong></td><td>Break-even expected in Q4 2027 around $4.5K MRR</td></tr>
+  </table>
+
+  <h3>10.5 Sensitivity: what changes the outcome most</h3>
+  <table>
+    <tr><th>Variable</th><th>Pessimistic</th><th>Base</th><th>Strong</th><th>Effect on year 2 exit MRR</th></tr>
+    <tr><td>Tool to workspace upgrade within 90 days</td><td>15 percent</td><td>30 percent</td><td>40 percent</td><td>$52K base becomes about $40K / $61K</td></tr>
+    <tr><td>Workspace monthly churn</td><td>6 percent</td><td>4 percent</td><td>3 percent</td><td>Changes year 2 exit by -$14K to +$18K</td></tr>
+    <tr><td>Verticals that clear the gate</td><td>6 of 12</td><td>10 of 12</td><td>12 of 12</td><td>Each vertical that clears adds about $4K - $6K MRR at year 2</td></tr>
+  </table>
+
+  <h3>10.6 Cash need</h3>
+  <p>Under $10,000 of external cash beyond founder time for the first 12 months. The plan is designed to be cash-light: the tools are AI-built on existing infrastructure, paid marketing starts only behind pages that already convert, and every vertical pays for the next one (section 7.7).</p>
+
+  <h2 id="sec-metrics">11. Metrics and review cadence</h2>
+
+  <h3>11.1 Weekly scorecard</h3>
+  <table>
+    <tr><th>Metric</th><th>Target</th><th>Source</th></tr>
+    <tr><td>Trial signups per advertised tool</td><td>At least 3 per tool per week by month 3</td><td>Analytics events</td></tr>
+    <tr><td>Tool trial to paid</td><td>25 percent</td><td>Billing</td></tr>
+    <tr><td>Tool buyer to workspace within 90 days</td><td>30 percent</td><td>Billing and account plan field</td></tr>
+    <tr><td>New paying accounts</td><td>10 per month by month 6</td><td>Billing</td></tr>
+    <tr><td>Monthly churn</td><td>5 percent or lower</td><td>Billing</td></tr>
+    <tr><td>MRR</td><td>On the section 10 curve</td><td>Billing</td></tr>
+    <tr><td>Blended CAC</td><td>$250 or lower</td><td>Marketing spend / new accounts</td></tr>
+    <tr><td>AI cost as percent of revenue</td><td>10 percent or lower</td><td>Gateway usage report</td></tr>
+  </table>
+
+  <h3>11.2 Monthly vertical scorecard</h3>
+  <p>Every live vertical gets one row per month: accounts, workspace share, renewals, trial signups per tool, custom app requests, top three support questions, gate status. A vertical that misses its gate by day 120 is frozen at the monthly review, not in a hallway conversation.</p>
+
+  <h3>11.3 Quarterly review</h3>
+  <ol>
+    <li>Update section 12 assumptions with measured numbers; replace the value used.</li>
+    <li>Revise the vertical order in section 7 based on gate results.</li>
+    <li>Close, add or reopen decisions in section 13; add new questions to section 14.</li>
+    <li>Move ideas from section 16 into the execution plan or mark them Ignored with a reason.</li>
+    <li>Bump the version in the change log (section 18).</li>
+  </ol>
+
+  <h3>11.4 Day-90 review questions</h3>
+  <ul>
+    <li>Did 10 firms pay from the wedge tools without a discount?</li>
+    <li>What share moved to a workspace plan, and did they share real data (a customer, a file, an invoice)?</li>
+    <li>Which single tool page produced most signups, and why?</li>
+    <li>What did the first 5 support emails ask for that a template or video would answer?</li>
+    <li>Which assumption in section 12 was wrong, and what was the measured value?</li>
+    <li>Is the gate met - yes (open the next vertical) or no (freeze and fix)?</li>
+  </ul>
+
+  <h2 id="sec-assumptions">12. Assumptions to validate</h2>
+  <table>
+    <tr><th>ID</th><th>Assumption</th><th>Value used</th><th>How to verify</th><th>Verify by</th></tr>
+    <tr><td>A-01</td><td>Standalone tool price a small firm will pay</td><td>$29 - $79 a month</td><td>First 10 tool sales per vertical; pricing test on new verticals only</td><td>2027-03-31</td></tr>
+    <tr><td>A-02</td><td>Workspace price accepted at $99 / $199 / $349</td><td>$149 blended year 1</td><td>First 10 workspace payments; plan mix</td><td>2027-04-30</td></tr>
+    <tr><td>A-03</td><td>Tool trial to paid conversion</td><td>25 percent</td><td>Billing data after 60 days per tool</td><td>2027-05-31</td></tr>
+    <tr><td>A-04</td><td>Tool buyer to workspace upgrade within 90 days</td><td>30 percent</td><td>Billing and plan-change data</td><td>2027-09-30</td></tr>
+    <tr><td>A-05</td><td>Build time for one wedge tool with AI</td><td>12 - 30 hours</td><td>Time log on the first 8 tools</td><td>2027-04-30</td></tr>
+    <tr><td>A-06</td><td>AI cost per workspace per month</td><td>$6 - $12</td><td>Gateway usage report per tenant</td><td>2027-06-30</td></tr>
+    <tr><td>A-07</td><td>Monthly churn</td><td>5 percent year 1, 3.5 percent year 2</td><td>Billing cohort report</td><td>2027-10-31</td></tr>
+    <tr><td>A-08</td><td>Organic share of signups</td><td>50 percent or more</td><td>Analytics source report</td><td>2027-09-30</td></tr>
+    <tr><td>A-09</td><td>Blended CAC</td><td>$250 or lower</td><td>Spend divided by new accounts</td><td>2027-11-30</td></tr>
+    <tr><td>A-10</td><td>Support load per 100 accounts</td><td>4 emails a day up to 100 accounts</td><td>Inbox count and time log</td><td>2027-12-31</td></tr>
+    <tr><td>A-11</td><td>Reachable market in the six Tier 1 verticals</td><td>380,000 firms, 45,000 serviceable</td><td>Registry counts plus search volume for tool phrases</td><td>2027-06-30</td></tr>
+    <tr><td>A-12</td><td>Pack reuse between sibling sub-verticals</td><td>70 percent or more</td><td>Build effort for Landscaping vs Cleaning pack</td><td>2028-03-31</td></tr>
+  </table>
+  <p class="note">When measured data contradicts an assumption, replace the value here and record the change in section 18. The plan follows the data, not the other way round.</p>
+
+  <h2 id="sec-decisions">13. Decisions already settled</h2>
+  <p>These choices are closed. Reopening one requires a new row with a date and a reason.</p>
+  <table>
+    <tr><th>ID</th><th>Date</th><th>Decision</th><th>Rationale</th></tr>
+    <tr><td>D-UBP-01</td><td>2026-12-29</td><td>Sell vertical workspaces named The AI Workspace for [vertical], not one horizontal suite.</td><td>Completeness for one trade is what a small firm buys; a generic suite loses to the giants.</td></tr>
+    <tr><td>D-UBP-02</td><td>2026-12-29</td><td>Every vertical tool is also sold and advertised alone; every tool page links to its workspace page.</td><td>The tool is the search hook; the workspace is the revenue.</td></tr>
+    <tr><td>D-UBP-03</td><td>2026-12-29</td><td>Generic tools are included in every workspace and are never advertised or sold on their own.</td><td>They complete the workspace after signup; marketing them invites comparison with free suites.</td></tr>
+    <tr><td>D-UBP-04</td><td>2026-12-29</td><td>One shared record model for all verticals; vertical packs change labels, fields and templates, not the core.</td><td>One platform to build and maintain; packs stay cheap to open.</td></tr>
+    <tr><td>D-UBP-05</td><td>2026-12-29</td><td>All tools stay single-file HTML tools on the UniconHub CMS runtime; the workspace is the shell and shared records they read and write.</td><td>Uses the existing production line; no new infrastructure in year 1.</td></tr>
+    <tr><td>D-UBP-06</td><td>2026-12-29</td><td>Prices: tool $29 - $79 a month; workspace $99 / $199 / $349; custom app $500 - $2,500 one-time; annual = 2 months free.</td><td>Priced between one tool and a vertical SaaS contract; easy to approve in a day.</td></tr>
+    <tr><td>D-UBP-07</td><td>2026-12-29</td><td>First six verticals: Nonprofits, Tutoring Centers, Accounting Firms, Contractors, Cleaning Companies, Property Managers.</td><td>Existing tools, clear search pain, reachable buyers, shared data is real (section 7.3).</td></tr>
+    <tr><td>D-UBP-08</td><td>2026-12-29</td><td>Vertical gate: 25 paying accounts, 70 percent renewal at day 90, at least 8 on a workspace plan, before the next vertical opens.</td><td>Focus is the scarce resource; a quiet vertical left open drains both time and cash.</td></tr>
+    <tr><td>D-UBP-09</td><td>2026-12-29</td><td>No generic office-suite clones; generic modules are named by job (Files, Invoices, Calendar), never as Word, Excel, Drive or PowerPoint alternatives.</td><td>Generic features are expected to be free; naming a clone invites a comparison we cannot win.</td></tr>
+    <tr><td>D-UBP-10</td><td>2026-12-29</td><td>Custom apps are generated with AI on the same runtime, inherit the shared data and permissions, and are reviewed before appearing in a workspace.</td><td>Gives every firm the exact variant it needs without a hundred hand-built apps.</td></tr>
+    <tr><td>D-UBP-11</td><td>2026-12-29</td><td>The moat is the shared data, permissions, AI layer and pack library; individual tools are treated as copyable.</td><td>Keeps investment on the layer that creates switching cost.</td></tr>
+    <tr><td>D-UBP-12</td><td>2026-12-29</td><td>Customer data belongs to the customer: full export (CSV and JSON plus files) on every plan, deletion on request, per-tenant isolation.</td><td>Trust is the price of holding a firm's records; easy exit is what makes entry safe.</td></tr>
+    <tr><td>D-UBP-13</td><td>2026-12-29</td><td>Start market: Canada and United States, English only, prices in USD with CAD shown at fixed parity.</td><td>One language, one currency, the largest English SMB pool reachable by search.</td></tr>
+    <tr><td>D-UBP-14</td><td>2026-12-29</td><td>Creator marketplace opens only after 100 paying accounts and 10 working vertical packs; 80/20 split.</td><td>A marketplace with no demand only adds support load.</td></tr>
+    <tr><td>D-UBP-15</td><td>2026-12-29</td><td>No enterprise contracts, no procurement sales and no white-label in year 1.</td><td>One founder; every enterprise deal is a project that stops the packs.</td></tr>
+    <tr><td>D-UBP-16</td><td>2026-12-29</td><td>AI is metered per workspace with fair-use quotas; every tool offers an AI action; limits prompt an upgrade, never a silent block.</td><td>Keeps AI cost bounded and makes AI a visible part of the value.</td></tr>
+    <tr><td>D-UBP-17</td><td>2026-12-29</td><td>Support is in-product help, email and short videos only; no phone support in year 1.</td><td>Keeps support cost inside the plan price for a solo operator.</td></tr>
+    <tr><td>D-UBP-18</td><td>2026-12-29</td><td>This plan is a business plan, not a specification; tool details live in each tool SSOT; this document is revised quarterly.</td><td>Keeps planning documents readable as plans.</td></tr>
+  </table>
+
+  <h2 id="sec-questions">14. Open questions</h2>
+  <ol>
+    <li><strong>Q-01 - Brand structure.</strong> One domain where every workspace lives under the UniconHub brand, or one domain per vertical with UniconHub as the parent. Needed before the first workspace page is published. Decision due 2027-01-05.</li>
+    <li><strong>Q-02 - First vertical.</strong> Nonprofits, Tutoring Centers or Accounting Firms for the January launch. The plan assumes Nonprofits first because 11 tools already exist. Decision due 2027-01-05.</li>
+    <li><strong>Q-03 - Billing provider.</strong> Merchant of record (Paddle, Lemon Squeezy) versus direct processor with tax handling. Decision due 2027-01-10.</li>
+    <li><strong>Q-04 - Workspace shell form.</strong> Build the workspace as one html-tool on the CMS, or as a separate application reading the same CMS objects. Decision due 2027-01-15.</li>
+    <li><strong>Q-05 - Trial shape.</strong> 14-day trial on every tool and workspace versus a free plan limited to one tool. Decision due 2027-01-20.</li>
+    <li><strong>Q-06 - Currency and tax display.</strong> USD everywhere, or USD with CAD parity display in Canada. Decision due 2027-01-20.</li>
+    <li><strong>Q-07 - Single tool price.</strong> One uniform price ($49) or keep the $29 - $79 range per tool. Decision due 2027-01-25.</li>
+    <li><strong>Q-08 - AI credits.</strong> Included fair-use quota only, or an add-on pack for heavy users. Decision due 2027-01-25.</li>
+    <li><strong>Q-09 - Custom app ownership.</strong> The customer owns the custom app and can export it, or the workspace hosts a licensed tool. Decision due 2027-02-01.</li>
+    <li><strong>Q-10 - Email module.</strong> Keep the light WebmailClient inbox as the workspace email, or connect an external mailbox only. Decision due 2027-02-15.</li>
+    <li><strong>Q-11 - Non-English.</strong> French and Turkish packs in year 1, or English only until year 2. Decision due 2027-03-31.</li>
+    <li><strong>Q-12 - Marketplace timing.</strong> Confirm the 100-account and 10-pack trigger for the creator marketplace, or raise it. Decision due 2027-06-30.</li>
+  </ol>
+
+  <h2 id="sec-execution">15. Execution plan</h2>
+  <p>Ordered backlog. Tasks are grouped into phases that ship together. Click a task to expand its details; tick the checkbox when it is done. Progress is saved in this browser and shown in the sidebar and the execution panel.</p>
+  <div class="dor-dod-grid">
+    <div class="dor-dod-box">
+      <strong>Ready to start</strong> when:
+      <ul>
+        <li>The requirement is written in section 3, 6 or 7.</li>
+        <li>The decision is settled in section 13.</li>
+        <li>It belongs to exactly one phase.</li>
+        <li>The vertical or tool page it unlocks is known.</li>
+      </ul>
+    </div>
+    <div class="dor-dod-box">
+      <strong>Done</strong> when:
+      <ul>
+        <li>All tasks in the phase are checked.</li>
+        <li>Its open risks are solved or accepted in section 17.</li>
+        <li>The gate in section 7.7 or 9.4 has been checked.</li>
+        <li>This plan is updated in the same change.</li>
+      </ul>
+    </div>
+  </div>
+  <ul>
+    <li><strong class="status-mandatory">Mandatory</strong> - required for the first paid workspace; do first.</li>
+    <li><strong class="status-valuable">Very valuable</strong> - strong benefit; schedule soon.</li>
+    <li><strong class="status-small">Very small thing</strong> - cheap cleanup; do when touching the area.</li>
+    <li><strong class="status-optional">Optional - needs decision</strong> - unclear benefit or a product decision is required; see section 14.</li>
+  </ul>
+
+  <div class="task-stats-bar">
+    <div class="task-stats-progress"><div id="task-stats-fill"></div></div>
+    <span id="task-stats-label">Tasks: 0 done (0%) - 0 waiting (0%)</span>
+  </div>
+
+  <section class="task-group" data-release-group="UP-1" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 0: Foundation - workspace shell and shared records</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">ONE PUSH - do not split</span>
+      <span class="task-group-progress" data-group-progress="UP-1">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-1"></div></div>
+    <p class="task-group-note">Why these belong together: a vertical workspace is only a workspace when every tool reads and writes the same records. Shipping tools without the shell and the shared records turns UniconHub into a folder of unrelated apps - the exact thing the plan says it is not.</p>
+
+    <div class="task-item" data-task-id="T-01" data-group="UP-1" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-01</span>
+          <span class="task-title">Workspace shell v0: organisation account, members, roles, module rail</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-01 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> there is no place a firm signs in and sees its whole workspace: home, records, files, money, documents, calendar, apps.</p>
+          <p><strong>How we will solve it:</strong> build the shell as one html-tool: organisation account, member invitations, roles (owner, manager, staff, viewer), module rail and the App bar that hosts vertical and generic tools.</p>
+          <p><strong>Benefit:</strong> every tool plugging into the shell becomes part of one product with one login.</p>
+          <p><strong>Status:</strong> NOT STARTED - see Q-04</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-02" data-group="UP-1" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-02</span>
+          <span class="task-title">Shared records model: customers, work items, invoices, documents, files, forms, tasks</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-02 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> today each tool keeps its own data in its own record; nothing is shared across tools.</p>
+          <p><strong>How we will solve it:</strong> define the shared record model from section 8.2 as CMS objects with a common access layer and permission checks; one customer, one work item, one invoice, one file, one form submission shape.</p>
+          <p><strong>Benefit:</strong> switching cost and the AI assistant both depend on this one layer.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-03" data-group="UP-1" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-03</span>
+          <span class="task-title">Vertical pack manifest: labels, fields, templates, sample data</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-03 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> every vertical needs its own words and sample data without forking the platform code.</p>
+          <p><strong>How we will solve it:</strong> one JSON manifest per vertical: record labels (Donors, Students, Tenants), extra fields, tool list with advertised flags, templates, sample records and onboarding steps.</p>
+          <p><strong>Benefit:</strong> opening a new vertical becomes data work, not a new codebase.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-04" data-group="UP-1" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-04</span>
+          <span class="task-title">Trial workspace with sample data per vertical</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-04 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> a small firm owner will not build a workspace to find out what it does.</p>
+          <p><strong>How we will solve it:</strong> one-click trial that seeds the workspace from the pack manifest: sample customers, a sample job, a sample invoice, files and two tools already in use.</p>
+          <p><strong>Benefit:</strong> the visitor sees their own trade in 60 seconds; the trial becomes the best demo page.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-05" data-group="UP-1" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-05</span>
+          <span class="task-title">Full export: records as CSV and JSON, files as zip, delete workspace</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-05 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> a firm will not put its records on a small platform without a visible way out.</p>
+          <p><strong>How we will solve it:</strong> a settings button that exports every shared record as CSV and JSON and every file as a zip; a delete action with an explicit confirmation and a 30-day backup window.</p>
+          <p><strong>Benefit:</strong> makes D-UBP-12 real; removes the biggest trust objection in sales calls.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="UP-2" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 1: Billing, onboarding and the tool-page engine</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">SEQUENTIAL</span>
+      <span class="task-group-progress" data-group-progress="UP-2">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-2"></div></div>
+    <p class="task-group-note">Why these belong together: a tool page without a way to pay and a way to start a workspace is a brochure. These four tasks make the first dollar possible.</p>
+
+    <div class="task-item" data-task-id="T-06" data-group="UP-2" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-06</span>
+          <span class="task-title">Billing: plans, 14-day trials, plan limits, merchant of record</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-06 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> there is no billing, no trials and no plan limits today.</p>
+          <p><strong>How we will solve it:</strong> open a merchant-of-record account, model the five plans from section 4.1, wire trial end, plan limits (users, tools, files, apps) and the 30-day money-back rule.</p>
+          <p><strong>Benefit:</strong> every page and every trial can take money and handle sales tax from day one.</p>
+          <p><strong>Status:</strong> NOT STARTED - see Q-03</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-07" data-group="UP-2" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-07</span>
+          <span class="task-title">Signup to workspace onboarding wizard</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-07 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the first hour decides whether a small firm ever comes back.</p>
+          <p><strong>How we will solve it:</strong> four steps: choose the vertical, import a CSV or start from sample data, pick the first three tools, invite one person. Measure completion of all four.</p>
+          <p><strong>Benefit:</strong> raises activation and lowers early churn; gives every new workspace a real first record.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-08" data-group="UP-2" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-08</span>
+          <span class="task-title">Tool landing page template with the workspace strip</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-08 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> every advertised tool needs the same converting page, built once, not hand-made 36 times.</p>
+          <p><strong>How we will solve it:</strong> one template: job headline, demo video, 3 benefits, screenshots, price, trial button, FAQ, and the workspace strip ("This tool is part of The AI Workspace for [vertical]") linking to the workspace page.</p>
+          <p><strong>Benefit:</strong> a new tool page takes minutes, and every page consistently feeds the workspace page.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-09" data-group="UP-2" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-09</span>
+          <span class="task-title">Funnel analytics: trial signup, trial to paid, tool to workspace, page source</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-09 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> without per-page numbers the kill rule in section 9.4 cannot be applied.</p>
+          <p><strong>How we will solve it:</strong> track page view, trial start, first real record, paid, plan change; store the landing page on the account.</p>
+          <p><strong>Benefit:</strong> every weekly scorecard number in section 11 comes from here.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="UP-3" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 2: First vertical - Nonprofits</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">GATE M2 - 10 paying accounts</span>
+      <span class="task-group-progress" data-group-progress="UP-3">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-3"></div></div>
+    <p class="task-group-note">Why these belong together: the first vertical proves the whole model - tool pages, workspace, price, onboarding and support - before a second pack is opened.</p>
+
+    <div class="task-item" data-task-id="T-10" data-group="UP-3" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-10</span>
+          <span class="task-title">Finalise the Nonprofit pack: 12 tools, labels, sample data, onboarding</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-10 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the pack must feel complete for a charity director before the first page is published.</p>
+          <p><strong>How we will solve it:</strong> assemble the list from section 7.3.1: 11 built tools plus the new builds, labels (Donors, Grants, Volunteers), sample records and the first-week checklist.</p>
+          <p><strong>Benefit:</strong> one finished pack a director would pay $99 - $199 for on the first call.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-11" data-group="UP-3" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-11</span>
+          <span class="task-title">Build the missing Nonprofit wedge tools: Volunteer Hour Tracker and Awards, Grant Impact Reporter</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-11 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the two most searched jobs are not covered by the built tools yet.</p>
+          <p><strong>How we will solve it:</strong> build both as single-file html-tools on the shared records with AI assistance; test with 3 charities before publishing pages.</p>
+          <p><strong>Benefit:</strong> two new search hooks plus the first proof that a wedge tool builds in under 30 hours.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-12" data-group="UP-3" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-12</span>
+          <span class="task-title">Publish 6 tool pages and The AI Workspace for Nonprofits page</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-12 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> no page means no search entry and no place to send a prospect.</p>
+          <p><strong>How we will solve it:</strong> use the T-08 template for the 6 wedge tools and build the workspace page with pricing, tool grid, tour video and FAQ (marketing plan section 7).</p>
+          <p><strong>Benefit:</strong> the complete front door for the first vertical.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-13" data-group="UP-3" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-13</span>
+          <span class="task-title">20 discovery calls with charity directors; 5 free pilot workspaces</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-13 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the pack must be tested against real workflows before selling at full price.</p>
+          <p><strong>How we will solve it:</strong> 20 calls in 3 weeks from association lists and public grant notices; open 5 pilot workspaces and move one real workflow in each within 14 days.</p>
+          <p><strong>Benefit:</strong> the first testimonials and the list of what to fix before the paid launch.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-14" data-group="UP-3" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-14</span>
+          <span class="task-title">First 10 paying Nonprofit accounts (M2)</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-14 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the first vertical has to prove people pay before anything else is built.</p>
+          <p><strong>How we will solve it:</strong> convert the pilot workspaces and tool trials; money received from 10 different organisations, at least 3 on a workspace plan.</p>
+          <p><strong>Benefit:</strong> unlocks the Tutoring and Accounting packs under the gate rule.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="UP-4" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 3: Verticals 2 and 3 - Tutoring Centers and Accounting Firms</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">GATE M3 - 35 accounts</span>
+      <span class="task-group-progress" data-group-progress="UP-4">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-4"></div></div>
+    <p class="task-group-note">Why these belong together: both packs mostly reuse built tools, so they prove the pack model can open a new vertical in weeks instead of months.</p>
+
+    <div class="task-item" data-task-id="T-15" data-group="UP-4" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-15</span>
+          <span class="task-title">Finalise Tutoring pack: 14 tools, labels, sample data; build Parent-Teacher Communication Hub</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-15 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the education catalog already holds 15 built tools but they are not packed as one workspace.</p>
+          <p><strong>How we will solve it:</strong> assemble section 7.3.2; label records Students, Classes, Fees; build the one missing wedge tool; seed sample data.</p>
+          <p><strong>Benefit:</strong> the fastest pack to complete because the tools already exist.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-16" data-group="UP-4" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-16</span>
+          <span class="task-title">Publish 6 Tutoring tool pages and The AI Workspace for Tutoring Centers page</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-16 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> needs the same complete front door as the first vertical.</p>
+          <p><strong>How we will solve it:</strong> T-08 template for Essay Evaluator, Curriculum Builder, Attendance Checker, Student Application File Builder, Weekend School Manager, Self-Paced Course by Section; plus the workspace page.</p>
+          <p><strong>Benefit:</strong> six search hooks aimed at tutoring and weekend-school owners.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-17" data-group="UP-4" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-17</span>
+          <span class="task-title">Finalise Accounting Firms pack: 12 tools; build Client Onboarding and Document Collector, Matter and Deadline Manager</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-17 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the built finance tools cover money but not the client chase that accountants hate.</p>
+          <p><strong>How we will solve it:</strong> assemble section 7.3.3; build the two new wedge tools; label records Clients, Engagements, Filings; sample data.</p>
+          <p><strong>Benefit:</strong> a pack that replaces the client-document email chase - an easy demo.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-18" data-group="UP-4" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-18</span>
+          <span class="task-title">Publish 6 Accounting tool pages and The AI Workspace for Accounting Firms page</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-18 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> needs the complete front door for the third vertical.</p>
+          <p><strong>How we will solve it:</strong> T-08 template for Invoice and Expense Collector, Revenue-Based Invoice Builder, Payments Management, Client Onboarding and Document Collector, Matter and Deadline Manager, SRED Documentation Builder; plus the workspace page.</p>
+          <p><strong>Benefit:</strong> three verticals live, each with six advertised tools.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-19" data-group="UP-4" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-19</span>
+          <span class="task-title">Gate check: 25 paying accounts and 70 percent renewal before vertical 4</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-19 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> opening vertical 4 too early would repeat the sprawl mistake.</p>
+          <p><strong>How we will solve it:</strong> run the gate in section 7.7 on the first vertical's cohort; record the result in section 11.2.</p>
+          <p><strong>Benefit:</strong> keeps the plan honest with itself.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="UP-5" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 4: Verticals 4 to 6 - Contractors, Cleaning, Property Managers</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">GATE M5 - 120 accounts, $10.9K MRR</span>
+      <span class="task-group-progress" data-group-progress="UP-5">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-5"></div></div>
+    <p class="task-group-note">Why these belong together: these three packs need the most new tools, and they share one data shape (customers, sites, jobs, invoices) so they are built as one wave.</p>
+
+    <div class="task-item" data-task-id="T-20" data-group="UP-5" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-20</span>
+          <span class="task-title">Finalise Contractors pack: build Job and Quote Board, Site Safety and Progress Log, Material Takeoff, Equipment Rental Tracker</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-20 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> contractors need four new tools before the pack feels complete.</p>
+          <p><strong>How we will solve it:</strong> build the four wedge tools plus Progress Billing on the shared records; wrap the 6 built tools (incident, permits, checklists, site setup, timesheet, warehouse) into the pack.</p>
+          <p><strong>Benefit:</strong> the first pack aimed at the highest-value trade buyers in the list.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-21" data-group="UP-5" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-21</span>
+          <span class="task-title">Finalise Cleaning pack: build Cleaning Job and Checklist App, Client and Site Register, Quote and Booking Form, Supplies Tracker</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-21 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> cleaning crews run on checklists, photos and proof - none of it exists yet as a tool.</p>
+          <p><strong>How we will solve it:</strong> build the checklist app first (the wedge), then the register, booking and supplies tools; reuse the built timesheet, invoice and incident tools.</p>
+          <p><strong>Benefit:</strong> the simplest pack to demo and the sibling base for Landscaping.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-22" data-group="UP-5" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-22</span>
+          <span class="task-title">Finalise Property Managers pack: build Landlord and Tenant Hub, Maintenance Request Tracker, Rent Ledger and Owner Statement</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-22 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> property managers need units, tenants, rent and maintenance in one record; only the money tools exist today.</p>
+          <p><strong>How we will solve it:</strong> build the tenant hub, maintenance tracker, rent ledger, owner statement and listing showcase; wrap Payments, Expense Collector, Budget Builder, checklists and calendar.</p>
+          <p><strong>Benefit:</strong> completes the six-vertical year 1 portfolio.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-23" data-group="UP-5" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-23</span>
+          <span class="task-title">Publish 18 tool pages and 3 workspace pages (Contractors, Cleaning, Property Managers)</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-23 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> 30+ advertised tools by year end need the pages to exist.</p>
+          <p><strong>How we will solve it:</strong> T-08 template for the three packs (6 tools each) plus the three workspace pages with the exact naming from section 7.</p>
+          <p><strong>Benefit:</strong> the full year 1 funnel is live.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-24" data-group="UP-5" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-24</span>
+          <span class="task-title">First paid search tests behind pages that already convert</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-24 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> paid ads can waste a small budget before the message is proven.</p>
+          <p><strong>How we will solve it:</strong> $500 - $800 a month cap, only on tool pages with at least 3 percent trial signup and CAC under $300; weekly report.</p>
+          <p><strong>Benefit:</strong> paid traffic becomes a multiplier on proven pages, not a test of ideas.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-25" data-group="UP-5" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-25</span>
+          <span class="task-title">Year 1 gate: 6 verticals live, 120 paying accounts, $10.9K MRR</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-25 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the plan needs a hard checkpoint before year 2 spending and hiring.</p>
+          <p><strong>How we will solve it:</strong> run the day-90 style review on all six verticals; record accounts, renewals and gate status in section 11.2; revise this plan (v1.1).</p>
+          <p><strong>Benefit:</strong> year 2 starts from measured numbers, not hope.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="UP-6" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 5: Platform - AI layer, custom apps, data depth</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">PARALLEL WITH VERTICALS</span>
+      <span class="task-group-progress" data-group-progress="UP-6">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-6"></div></div>
+    <p class="task-group-note">Why these belong together: the AI layer and the app builder are what make the workspace more than a bundle. They can be built alongside the verticals but must be live before year 2 pricing.</p>
+
+    <div class="task-item" data-task-id="T-26" data-group="UP-6" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-26</span>
+          <span class="task-title">One metered AI gateway for every tool (assistant, extraction, drafting) with per-workspace quotas</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-26 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> every tool calls AI on its own; cost is invisible and usage cannot be limited per plan.</p>
+          <p><strong>How we will solve it:</strong> route every AI call through one gateway with workspace id, action type, quota and usage display; cheap default model for routine tasks.</p>
+          <p><strong>Benefit:</strong> AI cost stays under the 10 percent target and AI becomes a visible plan feature.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-27" data-group="UP-6" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-27</span>
+          <span class="task-title">Shared record access API for tools (manifest plus permission enforcement)</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-27 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> tools need a standard way to read and write shared records without each one inventing its own storage.</p>
+          <p><strong>How we will solve it:</strong> a documented request shape on the host SDK: declared record types per tool, permission check on every read and write, no access to undeclared records.</p>
+          <p><strong>Benefit:</strong> makes the shared-data promise safe and repeatable for 30+ tools and every custom app.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-28" data-group="UP-6" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-28</span>
+          <span class="task-title">Custom app builder v0: prompt to single-file app wired to the workspace records</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-28 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> every firm has one process no pack covers; hand-building it does not scale.</p>
+          <p><strong>How we will solve it:</strong> take VibeCodingHTMLAppBuilder as the base, add the workspace manifest (records, permissions, AI helper) to the prompt, and generate a runnable app it can install into the workspace app bar.</p>
+          <p><strong>Benefit:</strong> the differentiator no suite offers to a small firm.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-29" data-group="UP-6" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-29</span>
+          <span class="task-title">Custom app review, sandbox, versioning and tenant app bar</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-29 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> generated apps touch real company data and cannot be trusted unreviewed.</p>
+          <p><strong>How we will solve it:</strong> a review checklist (permissions declared, no external scripts, size limits), sandboxed run, version history with rollback, and an install/uninstall flow per workspace.</p>
+          <p><strong>Benefit:</strong> makes D-UBP-10 real without opening a security hole.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-30" data-group="UP-6" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-30</span>
+          <span class="task-title">Import and export connectors: CSV, spreadsheet exports, accounting exports</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-30 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> switching cost is decided on day one: if the customer cannot bring the spreadsheet in, the trial ends.</p>
+          <p><strong>How we will solve it:</strong> a mapping screen for CSV and spreadsheet exports per shared record, plus common accounting export formats; the reverse runs through T-05 export.</p>
+          <p><strong>Benefit:</strong> raises activation and makes migration a selling point, not a service.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-31" data-group="UP-6" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-31</span>
+          <span class="task-title">Creator template and upload flow: share a custom app as a vertical template</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-31 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the catalog needs a way to grow from customer and partner demand.</p>
+          <p><strong>How we will solve it:</strong> a private template flow first (share inside the same vertical), then an Application Store submission flow with review and the 80/20 split from D-UBP-14.</p>
+          <p><strong>Benefit:</strong> turns custom builds into reusable pack tools; prepares the marketplace.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="task-group" data-release-group="UP-7" data-group-status="planned">
+    <header class="task-group-header">
+      <span class="task-group-name">Phase 6: Year 2 - scale, Tier 2 verticals, marketplace</span>
+      <span class="group-status-chip" data-group-status-chip></span>
+      <span class="task-group-badge">GATE M7 - 350 accounts</span>
+      <span class="task-group-progress" data-group-progress="UP-7">0/0</span>
+    </header>
+    <div class="task-group-progress-bar"><div class="task-group-progress-fill" data-group-progress-fill="UP-7"></div></div>
+    <p class="task-group-note">Why these belong together: these tasks spend money, so they come only after year 1 proves the gate, the price and the data layer.</p>
+
+    <div class="task-item" data-task-id="T-32" data-group="UP-7" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-32</span>
+          <span class="task-title">Hire a VA for support and one contract tool builder</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-32 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the founder cannot build six packs, sell and answer email alone.</p>
+          <p><strong>How we will solve it:</strong> a part-time VA for first-line support and content uploads from month 10; a contract builder paid per shipped tool from Q1 2028.</p>
+          <p><strong>Benefit:</strong> keeps the founder on packs and sales.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-33" data-group="UP-7" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-33</span>
+          <span class="task-title">Open Tier 2 verticals 7 to 12 with the same tests and gate</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-mandatory">Mandatory</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-33 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> growth after six verticals needs new packs without abandoning the rules.</p>
+          <p><strong>How we will solve it:</strong> Restaurants, Clinics, Transport, Sports Clubs, Auto Service Shops and Retail Stores in order, each behind the six tests and the vertical gate.</p>
+          <p><strong>Benefit:</strong> reaches 12 verticals and about 450 accounts by the end of 2028.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-34" data-group="UP-7" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-34</span>
+          <span class="task-title">Creator marketplace beta (80/20) after 100 paying accounts and 10 packs</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-34 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the long tail of tools is larger than one founder can build.</p>
+          <p><strong>How we will solve it:</strong> open Application Store submissions for vertical tools; review each; revenue share 80/20; quality bar equal to in-house packs.</p>
+          <p><strong>Benefit:</strong> pack growth decouples from founder hours.</p>
+          <p><strong>Status:</strong> NOT STARTED - see Q-12</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-35" data-group="UP-7" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-35</span>
+          <span class="task-title">Price test on new verticals: $129 / $249 / $399</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-optional">Optional - needs decision</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-35 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> after the AI layer and custom apps ship, the workspace may be underpriced.</p>
+          <p><strong>How we will solve it:</strong> test the higher tiers on new verticals only; compare trial to paid and plan mix against the $99 / $199 / $349 base.</p>
+          <p><strong>Benefit:</strong> raises ARPU without touching the existing customer base.</p>
+          <p><strong>Status:</strong> NOT STARTED - needs a decision in section 14</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="task-item" data-task-id="T-36" data-group="UP-7" data-task-status="not-started">
+      <details>
+        <summary>
+          <span class="task-id">T-36</span>
+          <span class="task-title">Year 2 review and plan revision (v2.0)</span>
+          <span class="task-status-chip" data-task-status-chip></span>
+          <span class="task-priority status-valuable">Very valuable</span>
+          <input type="checkbox" class="task-done-checkbox" aria-label="Mark T-36 as done" />
+        </summary>
+        <div class="task-details">
+          <p><strong>Problem it solves:</strong> the plan must follow measured data, not the original guesses.</p>
+          <p><strong>How we will solve it:</strong> update assumptions, vertical order, pricing and the financial model with 12 months of real numbers; republish as v2.0.</p>
+          <p><strong>Benefit:</strong> keeps the document a working plan.</p>
+          <p><strong>Status:</strong> NOT STARTED</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <h2 id="sec-ideas">16. Ideas backlog</h2>
+  <p>Future ideas live here until they are decided. An agreed idea moves to the execution plan with a priority; a rejected idea is marked Ignored with the reason.</p>
+  <div class="idea-stats-bar">
+    <div class="idea-stats-progress"><div id="idea-stats-fill"></div></div>
+    <span id="idea-stats-label">Ideas: 0 done (0%) - 0 waiting (0%) - 0 ignored</span>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-01" data-idea-status="discussing">
+    <details>
+      <summary>
+        <span class="idea-id">I-01</span>
+        <span class="idea-title">Trial with sample data and a 3-step guided first task</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-01 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> every trial opens pre-filled with a sample firm and one guided task ("send your first invoice", "log a volunteer shift").</p>
+        <p><strong>Why:</strong> the fastest way to show the value of shared data is to let the new user finish one real job in minute two.</p>
+        <p><strong>Discussion / outcome:</strong> part of T-04; add the guided task once the first vertical passes 10 accounts.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-02" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-02</span>
+        <span class="idea-title">"Tool of the month" inside every workspace of the vertical</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-02 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a new tool or template is surfaced on the workspace Home each month with a one-click add.</p>
+        <p><strong>Why:</strong> increases the number of tools each account uses, which is the best predictor of renewal.</p>
+        <p><strong>Discussion / outcome:</strong> add with the second pack release.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-03" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-03</span>
+        <span class="idea-title">Annual prepay with bonus AI credits</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-03 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> pay 10 months upfront and get 12 months plus a block of extra AI actions.</p>
+        <p><strong>Why:</strong> brings cash forward and locks the year.</p>
+        <p><strong>Discussion / outcome:</strong> test after 50 workspace accounts; keep the 2-months-free rule intact.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-04" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-04</span>
+        <span class="idea-title">Customer advisory group: 10 owners per vertical</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-04 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a short monthly call with 10 paying owners of the same vertical to pick the next two tools.</p>
+        <p><strong>Why:</strong> the pack order should come from customers, not from the catalog alone.</p>
+        <p><strong>Discussion / outcome:</strong> start with the first vertical after 10 paying accounts.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-05" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-05</span>
+        <span class="idea-title">Data migration assistant: Excel or current tool export to workspace</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-05 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> upload a spreadsheet, map columns with AI, import customers and invoices in one pass.</p>
+        <p><strong>Why:</strong> "can I bring my sheet?" is the most common objection in a trial.</p>
+        <p><strong>Discussion / outcome:</strong> covered in T-30 at basic level; expand after the first vertical.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-06" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-06</span>
+        <span class="idea-title">Local partner network: bookkeepers and IT consultants</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-06 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> partners bring clients for 20 percent recurring for 12 months and get a partner workspace.</p>
+        <p><strong>Why:</strong> one partner can bring ten small firms that already trust them.</p>
+        <p><strong>Discussion / outcome:</strong> run from the marketing plan (section 11); formalise a partner page after 50 accounts.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-07" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-07</span>
+        <span class="idea-title">Public changelog per vertical ("what was added to your workspace")</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-07 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a dated list per vertical of new tools, templates and fixes, linked from the workspace page.</p>
+        <p><strong>Why:</strong> proves the pack is alive and gives customers a reason to open Home.</p>
+        <p><strong>Discussion / outcome:</strong> start when the second vertical opens.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-08" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-08</span>
+        <span class="idea-title">Mobile field mode tools for trades (photos, signatures, offline checklists)</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-08 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> phone-first versions of the checklist, site log and incident tools that keep working without signal.</p>
+        <p><strong>Why:</strong> contractors and cleaning crews work with a phone in hand, not a laptop.</p>
+        <p><strong>Discussion / outcome:</strong> plan for year 2 after the Contractors and Cleaning packs prove demand; see section 9.3.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-09" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-09</span>
+        <span class="idea-title">API and webhooks on shared records</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-09 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> read and write customers, invoices and work items from the firm's other systems; webhook on new form submission or invoice paid.</p>
+        <p><strong>Why:</strong> firms with an accountant or IT provider will ask how the workspace connects.</p>
+        <p><strong>Discussion / outcome:</strong> year 2-3 direction (section 9.3).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-10" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-10</span>
+        <span class="idea-title">Per-vertical benchmark report ("how does your firm compare")</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-10 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> an opt-in quarterly report comparing voluntary anonymous numbers across firms in the same vertical.</p>
+        <p><strong>Why:</strong> a reason to open the workspace and a marketing story for the vertical page.</p>
+        <p><strong>Discussion / outcome:</strong> only with explicit opt-in and enough accounts per vertical (50+).</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-11" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-11</span>
+        <span class="idea-title">Vertical template packs built by outside experts (paid pack authors)</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-11 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a consultant in one trade authors the templates and sample data for a sub-vertical pack for a flat fee plus revenue share.</p>
+        <p><strong>Why:</strong> local knowledge is faster to buy than to research.</p>
+        <p><strong>Discussion / outcome:</strong> test with one sub-vertical in year 2.</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="idea-item" data-idea-id="I-12" data-idea-status="new">
+    <details>
+      <summary>
+        <span class="idea-id">I-12</span>
+        <span class="idea-title">Status page and public roadmap per vertical</span>
+        <span class="idea-status-chip" data-idea-status-chip></span>
+        <input type="checkbox" class="idea-done-checkbox" aria-label="Mark I-12 as done" />
+      </summary>
+      <div class="idea-details">
+        <p><strong>Idea:</strong> a simple page showing what is live, what is planned and the monthly uptime of the workspace.</p>
+        <p><strong>Why:</strong> small firms trust a product more when they can see it is maintained.</p>
+        <p><strong>Discussion / outcome:</strong> cheap to build; do after the second vertical opens.</p>
+      </div>
+    </details>
+  </div>
+
+  <h2 id="sec-risks">17. Risks and mitigations</h2>
+  <p>Every risk of this plan, linked to its phase. Review every open risk at the monthly review: solve it (tick the checkbox) or accept it with a reason and a date.</p>
+  <div class="risk-stats-bar">
+    <div class="risk-stats-progress"><div id="risk-stats-fill"></div></div>
+    <span id="risk-stats-label">Risks: 0 open - 0 solved - 0 accepted (0% solved)</span>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-01" data-group="UP-1" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-01</span>
+        <span class="risk-title">Tool sprawl: too many verticals and tools at once</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-01 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> sections 7 and 15, all vertical phases.</p>
+        <p><strong>What can go wrong:</strong> six half-open verticals, none complete, nothing renewed, the catalog grows faster than paying customers.</p>
+        <p><strong>Likelihood / impact:</strong> high likelihood if left unmanaged, high impact.</p>
+        <p><strong>Mitigation:</strong> the vertical gate (D-UBP-08); one campaign per vertical at a time; the six tests; the tool kill rule.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-02" data-group="UP-1" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-02</span>
+        <span class="risk-title">Shared data arrives late and the workspace is only a folder of links</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-02 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-01, T-02, T-27; verticals 2+.</p>
+        <p><strong>What can go wrong:</strong> tools are grouped in a menu but do not share records; the bundle is easy to replace and does not justify the workspace price.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, critical impact.</p>
+        <p><strong>Mitigation:</strong> shell and shared records ship in Phase 0 before the second pack; every pack must show one shared record in its demo; the waitlist of tool pages does not open before T-02 is done.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-03" data-group="UP-1" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-03</span>
+        <span class="risk-title">Generic tools feel weak next to free suites</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-03 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> section 3.3 and every workspace.</p>
+        <p><strong>What can go wrong:</strong> a customer opens "Documents" or "Files", finds a basic tool, and loses trust in the whole workspace.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, medium impact.</p>
+        <p><strong>Mitigation:</strong> keep generic tools small but genuinely finished; name them by job, never as office-suite alternatives; hide what is not ready; the vertical tool is always the star of the demo.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-04" data-group="UP-2" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-04</span>
+        <span class="risk-title">Support overload from non-technical buyers</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-04 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-07, T-10, T-32; all vertical launches.</p>
+        <p><strong>What can go wrong:</strong> sixty emails a day from trial users, founder time consumed, packs delayed.</p>
+        <p><strong>Likelihood / impact:</strong> high likelihood, high impact.</p>
+        <p><strong>Mitigation:</strong> onboarding wizard and sample data (T-04, T-07); short help videos per tool (T-08); FAQ on every page; VA from month 10; no phone support in year 1 (D-UBP-17).</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-05" data-group="UP-6" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-05</span>
+        <span class="risk-title">AI cost runs above the plan price</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-05 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-26; all AI actions.</p>
+        <p><strong>What can go wrong:</strong> a few heavy workspaces consume AI worth more than their subscription.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, high impact.</p>
+        <p><strong>Mitigation:</strong> one metered gateway with quotas per plan; cheap default model; usage visible in the workspace; the 12 percent tripwire in section 9.4; upgrade prompt instead of silent block.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-06" data-group="UP-3" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-06</span>
+        <span class="risk-title">A big vendor bundles the same vertical pack</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-06 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> all verticals.</p>
+        <p><strong>What can go wrong:</strong> a suite or vertical platform adds a similar bundle for free or as an add-on.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, medium impact for sub-vertical packs; low for niche packs.</p>
+        <p><strong>Mitigation:</strong> stay in the sub-verticals and price points the big vendors ignore; keep build speed high; win on shared data and the AI app builder; never fight on generic features.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-07" data-group="UP-1" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-07</span>
+        <span class="risk-title">Platform dependency: CMS object limits and single-document size budgets</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-07 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-02, T-27; every record.</p>
+        <p><strong>What can go wrong:</strong> a workspace outgrows the about 1 MB single-object budget, or object counts become slow or costly.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, medium impact.</p>
+        <p><strong>Mitigation:</strong> store records as separate objects (never one blob); files in file storage; pagination on lists; usage tests at 10,000 records before the second vertical; export as the escape hatch.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-08" data-group="UP-3" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-08</span>
+        <span class="risk-title">Churn after month two: the tool did its job, the workspace was never used</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-08 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-07, T-14; every tool buyer.</p>
+        <p><strong>What can go wrong:</strong> the buyer used one tool once, never added a second person or a shared record, and cancels.</p>
+        <p><strong>Likelihood / impact:</strong> high likelihood, high impact on LTV.</p>
+        <p><strong>Mitigation:</strong> push three tools and one invited person in the first 7 days; the tool-to-workspace upgrade email sequence; the day-30 review; save offer on cancel (marketing plan section 10).</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-09" data-group="UP-2" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-09</span>
+        <span class="risk-title">International sales tax and billing complexity</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-09 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-06.</p>
+        <p><strong>What can go wrong:</strong> selling to US states and Canadian provinces without tax handling creates filings and penalties.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, medium impact.</p>
+        <p><strong>Mitigation:</strong> merchant of record from day one (Q-03); one price list in USD; annual invoices for those who need them.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-10" data-group="UP-6" data-risk-level="high" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-10</span>
+        <span class="risk-title">Security incident or data leak across tenants</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-10 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-27, T-29; every shared record and AI call.</p>
+        <p><strong>What can go wrong:</strong> a permission bug or a generated app reaches another tenant's records; a breach ends trust before it starts.</p>
+        <p><strong>Likelihood / impact:</strong> low likelihood with discipline, critical impact.</p>
+        <p><strong>Mitigation:</strong> server-side permission checks on every read and write; tenant id on every query; AI prompts built only from the caller's records; custom app review; backups; a short security page; test tenant isolation before every release.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-11" data-group="UP-7" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-11</span>
+        <span class="risk-title">Founder time bottleneck: building, selling and supporting at once</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-11 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> all phases.</p>
+        <p><strong>What can go wrong:</strong> the founder becomes the onboarding team, the support desk and the pack builder; launches slip and quality drops.</p>
+        <p><strong>Likelihood / impact:</strong> high likelihood, high impact.</p>
+        <p><strong>Mitigation:</strong> one vertical at a time; the pack manifest makes builds repeatable; AI builders do first drafts; VA from month 10; no phone support; no enterprise deals in year 1.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-12" data-group="UP-5" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-12</span>
+        <span class="risk-title">Ad spend exceeds payback on a weak page</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-12 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> T-24; all paid search.</p>
+        <p><strong>What can go wrong:</strong> a small monthly budget disappears into clicks that never start a trial.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, medium impact.</p>
+        <p><strong>Mitigation:</strong> D-UMP-05 - paid ads start only behind pages with at least 3 percent trial signup; $800 monthly cap in year 1; weekly report; kill a keyword after 100 clicks with no trial.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-13" data-group="UP-3" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-13</span>
+        <span class="risk-title">A single tool is copied and undercuts the price</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-13 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> every advertised tool.</p>
+        <p><strong>What can go wrong:</strong> a competitor builds a similar checklist app at $19 a month.</p>
+        <p><strong>Likelihood / impact:</strong> high likelihood on simple tools, low impact if the workspace holds.</p>
+        <p><strong>Mitigation:</strong> treat tools as copyable (D-UBP-11); never let the tool or its page be the whole offer; the shared records, pack breadth, AI and app builder are the defense; the page always sells the workspace too.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <div class="risk-item" data-risk-id="R-14" data-group="UP-4" data-risk-level="medium" data-risk-status="open">
+    <details>
+      <summary>
+        <span class="risk-id">R-14</span>
+        <span class="risk-title">Wrong vertical choice: a pack with tools but no urgency</span>
+        <span class="risk-severity-chip" data-risk-severity-chip></span>
+        <span class="risk-status-chip" data-risk-status-chip></span>
+        <input type="checkbox" class="risk-solved-checkbox" aria-label="Mark R-14 as solved" />
+      </summary>
+      <div class="risk-details">
+        <p><strong>Applies to:</strong> section 7.1, every new vertical.</p>
+        <p><strong>What can go wrong:</strong> a pack is built for a vertical whose buyers feel no pain, search nothing and renew nothing.</p>
+        <p><strong>Likelihood / impact:</strong> medium likelihood, high impact on time.</p>
+        <p><strong>Mitigation:</strong> the six tests score 9 of 12 before building; 20 conversations before the pack is finalised; the vertical gate freezes anything that misses 25 accounts by day 120; reopening the vertical order is a quarterly review item.</p>
+        <p><strong>Last review:</strong> 2026-12-29 - open</p>
+      </div>
+    </details>
+  </div>
+
+  <h2 id="sec-changelog">18. Change log</h2>
+  <table>
+    <tr><th>Date</th><th>Version</th><th>What changed</th></tr>
+    <tr><td>2026-12-29</td><td>1.0</td><td>First version: the vertical workspace model (The AI Workspace for [vertical]), standalone tool advertising, the never-advertised generic layer, the three layers, pricing and unit economics, competition, the tool-led funnel, the 16-vertical master list with the six Tier 1 full packs, shared data and AI layer, year 1 roadmap, financial model, metrics, 12 assumptions, 18 decisions, 12 open questions, 36 execution tasks in 7 phases, 12 ideas and 14 risks.</td></tr>
+  </table>
+
+  <div class="footer">
+    UniconHub Business Plan - version 1.0 - 2026-12-29.
+    Advertise the tool. Sell the workspace. Keep them with the data. Open one vertical at a time and let the gate decide the next.
+  </div>
+  </div><!-- /#view-document -->
+
+  <div id="view-tasks" class="view" style="display:none">
+    <h1>Execution board</h1>
+    <p>Every task of every phase with full details, generated live from section 15. Tick a checkbox here or in the Plan view - both stay in sync.</p>
+    <div id="task-board-view" class="task-board-view"></div>
+  </div>
+
+  <div id="view-risks" class="view" style="display:none">
+    <h1>Risk dashboard</h1>
+    <p>All business risks by level, with open, accepted and solved state. Tick the checkbox here or in section 17 - both stay in sync.</p>
+    <div id="risk-dashboard" class="risk-dashboard"></div>
+  </div>
+
+  </div><!-- /#content -->
+</body>
+</html>

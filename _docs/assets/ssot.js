@@ -104,9 +104,9 @@
           var viewElement = byId(TAB_VIEWS[tabName]);
           if (viewElement) { viewElement.style.display = tabName === button.dataset.tab ? '' : 'none'; }
         });
-        if (button.dataset.tab === 'tasks') { renderTaskBoard(); }
-        if (button.dataset.tab === 'push') { renderPushGateView(); }
-        if (button.dataset.tab === 'risks') { renderRiskDashboard(); }
+        if (button.dataset.tab === 'tasks') { renderTaskBoard(masterGroups); }
+        if (button.dataset.tab === 'push') { renderPushGateView(masterGroups, masterRisks); }
+        if (button.dataset.tab === 'risks') { renderRiskDashboard(masterRisks); }
       });
     });
   }
@@ -598,6 +598,155 @@
     refreshStatistics(masterGroups, masterRisks, masterIdeas);
   }
 
+  // ---------- TaskCompass handoff (copy open tasks for the Tasks tab) ----------
+  // The envelope is pasted into TaskCompass (Settings - Paste tasks from a tool
+  // SSOT). scripts/taskcompass-send.js produces the same envelope from Node so
+  // the docs never have to be opened in a browser. Any shape change here bumps
+  // TASKCOMPASS_ENVELOPE_VERSION and is applied in both producers + TaskCompass.
+  var TASKCOMPASS_ENVELOPE_KIND = 'taskcompass-incoming';
+  var TASKCOMPASS_ENVELOPE_VERSION = 1;
+
+  function currentToolPath() {
+    var pathname = '';
+    try { pathname = decodeURIComponent(window.location.pathname || ''); }
+    catch (error) { pathname = window.location.pathname || ''; }
+    var docsIndex = pathname.lastIndexOf('/docs/ssot.html');
+    var prefix = docsIndex !== -1 ? pathname.slice(0, docsIndex) : pathname.replace(/\/[^/]*$/, '');
+    var repoMarker = '/HTMLBasedTools/';
+    var markerIndex = prefix.lastIndexOf(repoMarker);
+    if (markerIndex !== -1) { prefix = prefix.slice(markerIndex + repoMarker.length); }
+    return prefix.replace(/^\/+|\/+$/g, '');
+  }
+  function currentToolName() {
+    var heading = document.querySelector('#view-document h1') || document.querySelector('h1');
+    var headingText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (headingText) { return headingText; }
+    var titleText = String(document.title || '')
+      .replace(/\s+-\s+Technical Source of Truth.*$/i, '')
+      .replace(/\s+SSOT.*$/i, '')
+      .trim();
+    return titleText || 'Unknown tool';
+  }
+  function taskPriorityText(taskElement) {
+    var priorityNode = taskElement.querySelector('.task-priority');
+    return priorityNode ? priorityNode.textContent.replace(/\s+/g, ' ').trim() : '';
+  }
+  function taskDetailsText(taskElement) {
+    var details = taskElement.querySelector('.task-details');
+    if (!details) { return ''; }
+    var paragraphs = all('p', details);
+    if (!paragraphs.length) { return details.textContent.replace(/\s+/g, ' ').trim(); }
+    var lines = [];
+    paragraphs.forEach(function (paragraph) {
+      var strong = paragraph.querySelector('strong');
+      var lineText = '';
+      if (strong && paragraph.firstElementChild === strong) {
+        var labelText = strong.textContent.replace(/\s+/g, ' ').trim();
+        var restText = paragraph.textContent.replace(/\s+/g, ' ').trim().slice(labelText.length).trim();
+        lineText = labelText + (restText ? ' ' + restText : '');
+      } else {
+        lineText = paragraph.textContent.replace(/\s+/g, ' ').trim();
+      }
+      if (lineText) { lines.push(lineText); }
+    });
+    return lines.join('\n');
+  }
+  function collectOpenTasksForTaskCompass(groups) {
+    var openTasks = [];
+    groups.forEach(function (group) {
+      var groupName = group.nameElement
+        ? group.nameElement.textContent.replace(/\s+/g, ' ').trim()
+        : group.key;
+      group.tasks.forEach(function (task) {
+        var effectiveStatus = taskEffectiveStatus(task);
+        if (effectiveStatus === 'done' || effectiveStatus === 'ignored') { return; }
+        openTasks.push({
+          ssotTaskId: task.id,
+          title: task.title,
+          group: groupName,
+          priority: taskPriorityText(task.element),
+          status: effectiveStatus,
+          details: taskDetailsText(task.element),
+        });
+      });
+    });
+    return openTasks;
+  }
+  function buildTaskCompassEnvelope(groups) {
+    return {
+      kind: TASKCOMPASS_ENVELOPE_KIND,
+      schemaVersion: TASKCOMPASS_ENVELOPE_VERSION,
+      source: 'ssot',
+      toolName: currentToolName(),
+      toolPath: currentToolPath(),
+      generatedAt: new Date().toISOString(),
+      tasks: collectOpenTasksForTaskCompass(groups),
+    };
+  }
+  function legacyCopyText(text) {
+    try {
+      var helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', 'readonly');
+      helper.style.position = 'fixed';
+      helper.style.left = '-9999px';
+      document.body.appendChild(helper);
+      helper.select();
+      var copied = document.execCommand('copy');
+      document.body.removeChild(helper);
+      return copied;
+    } catch (error) { return false; }
+  }
+  function copyTextForTaskCompass(text, onDone) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () { onDone(true); }, function () {
+        onDone(legacyCopyText(text));
+      });
+      return;
+    }
+    onDone(legacyCopyText(text));
+  }
+  function wireTaskCompassCopyBar() {
+    var tasksView = byId('view-tasks');
+    if (!tasksView || byId('ssot-tc-copy')) { return; }
+    var copyBar = document.createElement('div');
+    copyBar.className = 'ssot-tc-bar';
+    copyBar.innerHTML = '<button type="button" class="ssot-tc-copy-btn" id="ssot-tc-copy">Copy open tasks for TaskCompass</button>'
+      + '<span class="ssot-tc-status" id="ssot-tc-status" role="status" aria-live="polite"></span>'
+      + '<textarea class="ssot-tc-manual" id="ssot-tc-manual" rows="5" readonly="readonly" hidden="hidden" aria-label="Open tasks JSON"></textarea>';
+    var heading = tasksView.querySelector('h1');
+    if (heading && heading.parentNode) { heading.parentNode.insertBefore(copyBar, heading.nextSibling); }
+    else { tasksView.insertBefore(copyBar, tasksView.firstChild); }
+    var copyButton = byId('ssot-tc-copy');
+    var statusElement = byId('ssot-tc-status');
+    var manualArea = byId('ssot-tc-manual');
+    copyButton.addEventListener('click', function () {
+      var envelope = buildTaskCompassEnvelope(masterGroups);
+      if (!envelope.tasks.length) {
+        statusElement.textContent = 'No open tasks to copy - every task is done or ignored.';
+        manualArea.hidden = true;
+        manualArea.value = '';
+        return;
+      }
+      var envelopeJson = JSON.stringify(envelope);
+      copyTextForTaskCompass(envelopeJson, function (copied) {
+        if (copied) {
+          statusElement.textContent = 'Copied ' + envelope.tasks.length + ' open task'
+            + (envelope.tasks.length === 1 ? '' : 's') + ' for ' + envelope.toolName
+            + '. Paste them in TaskCompass: Settings - Paste tasks from a tool SSOT.';
+          manualArea.hidden = true;
+          manualArea.value = '';
+        } else {
+          statusElement.textContent = 'Clipboard is blocked here - select the JSON below and copy it (Ctrl+C), then paste it in TaskCompass.';
+          manualArea.hidden = false;
+          manualArea.value = envelopeJson;
+          manualArea.focus();
+          manualArea.select();
+        }
+      });
+    });
+  }
+
   // ---------- boot ----------
   function boot() {
     buildTableOfContents();
@@ -609,6 +758,7 @@
     masterIdeas = collectIdeas();
     applyStoredCheckboxState(masterGroups, masterRisks, masterIdeas);
     wireCheckboxPersistence(masterGroups, masterRisks, masterIdeas);
+    wireTaskCompassCopyBar();
     var showAllButton = byId('task-panel-show-all');
     if (showAllButton) {
       showAllButton.addEventListener('click', function () {

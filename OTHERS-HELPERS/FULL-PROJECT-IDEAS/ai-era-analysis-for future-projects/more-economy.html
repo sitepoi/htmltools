@@ -1,0 +1,826 @@
+<!--
+  =========================================================================
+  THE MORE ECONOMY - companion article for cortexcanada.ca
+  Route: /more-economy  (slug "more-economy")
+  - Fifth essay in the series: future-society-possibilities.html +
+    future-scarcity-list.html + enough-economy.html + screen-objection.html
+  - One fragment only: the CMS owns the document, head and body
+  - No site header or footer here; the platform chrome renders around it
+  - All CSS is scoped under .cx-mo so nothing leaks
+  - One root, one h1, one scoped style block, one IIFE script (progress bar)
+  - Content: demand without a supplier; nine unmet needs; why they stay
+    unsolved; the cost of not solving; the unopened frontier (deep earth,
+    deep ocean, underground, air, ocean surface, space); how the impossible
+    becomes ordinary; the four samples; the tools that lift all of them;
+    the wealth of solving what no one has solved; builders and investors;
+    Q&A; further reading
+  - SEO (set on the CMS page object):
+    title "The More Economy: What People Need and Cannot Get Yet"
+    description "The needs that have no supplier yet - travel, health, food,
+    materials, water, energy - and the unopened frontiers (deep earth, deep
+    ocean, underground, air, orbit) where the next supply of MORE can come from."
+  =========================================================================
+-->
+<div class="cx-page cx-mo" id="cx-mo-top">
+
+  <style>
+    /* ================= tokens (scoped to .cx-mo) ================= */
+    .cx-mo {
+      --cx-ink: #0f172a;
+      --cx-ink-2: #334155;
+      --cx-muted: #4b5a6b;
+      --cx-line: #e2ded4;
+      --cx-line-2: #efebe2;
+      --cx-surface: #ffffff;
+      --cx-surface-2: #f7f5ef;
+      --cx-surface-3: #efede6;
+      --cx-accent: var(--gw-color-primary, #0f766e);
+      --cx-accent-ink: #0b5c56;
+      --cx-gold: #b45309;
+      --cx-gold-ink: #8a4b10;
+      --cx-gold-soft: #fbf3e4;
+      --cx-red-ink: #8f1d14;
+      --cx-red-soft: #fbefec;
+      --cx-green-ink: #1c5a30;
+      --cx-green-soft: #eef6ef;
+      --cx-blue-ink: #1d4f8a;
+      --cx-blue-soft: #e8f0fb;
+      --cx-radius: 16px;
+
+      position: relative;
+      display: block;
+      background: #ffffff;
+      color: var(--cx-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ================= reset inside the root =================
+       :where() keeps these at the lowest specificity, so any
+       component class defined below can override a margin or padding. */
+    .cx-mo *,
+    .cx-mo *::before,
+    .cx-mo *::after { box-sizing: border-box; }
+    .cx-mo :where(h1, h2, h3, h4) { margin: 0; }
+    .cx-mo :where(p) { margin: 0 0 1.1em; }
+    .cx-mo :where(p:last-child) { margin-bottom: 0; }
+    .cx-mo :where(ul, ol) { margin: 0 0 1.1em; padding-left: 1.2em; }
+    .cx-mo :where(img, svg) { max-width: 100%; height: auto; }
+    .cx-mo a { color: var(--cx-accent-ink); text-underline-offset: 2.5px; text-decoration-thickness: 1px; }
+    .cx-mo strong { font-weight: 700; color: #0b1322; }
+
+    .cx-mo a:focus-visible,
+    .cx-mo summary:focus-visible,
+    .cx-mo .cx-mo-scroll:focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 3px; border-radius: 4px; }
+
+    /* ================= layout ================= */
+    .cx-mo-wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding-left: clamp(18px, 4vw, 40px); padding-right: clamp(18px, 4vw, 40px); }
+    .cx-mo-main { padding: clamp(16px, 2.4vw, 28px) 0 clamp(56px, 8vw, 104px); }
+    .cx-mo-prose { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* ================= reading progress ================= */
+    .cx-mo-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin-bottom: -4px; pointer-events: none; }
+    .cx-mo-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cx-accent), var(--cx-gold)); border-radius: 0 4px 4px 0; transition: transform .08s linear; will-change: transform; }
+
+    /* ================= hero ================= */
+    .cx-mo-hero { position: relative; overflow: hidden; padding: clamp(40px, 6.5vw, 84px) 0 clamp(30px, 4.5vw, 54px); border-bottom: 1px solid var(--cx-line-2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+    .cx-mo-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, .05) 1px, transparent 1px); background-size: 68px 68px; -webkit-mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); }
+    .cx-mo-hero-in { position: relative; z-index: 1; }
+    .cx-mo-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-mo-kicker::before { content: ""; flex: 0 0 auto; width: 24px; height: 2px; border-radius: 2px; background: var(--cx-accent); }
+    .cx-mo-title { max-width: 920px; font-size: clamp(2.05rem, 6.4vw, 3.65rem); line-height: 1.06; letter-spacing: -.028em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-mo-title em { font-style: normal; color: var(--cx-accent-ink); }
+    .cx-mo-lede { max-width: 760px; margin: 22px 0 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.55; letter-spacing: -.005em; color: var(--cx-ink-2); }
+    .cx-mo-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin: 22px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-mo-meta span[aria-hidden="true"] { color: #b3a58f; }
+    .cx-mo-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 880px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .cx-mo-glance li { display: flex; align-items: baseline; gap: 11px; padding: 12px 14px; border: 1px solid var(--cx-line); border-radius: 12px; background: rgba(255, 255, 255, .72); }
+    .cx-mo-glance b { flex: 0 0 auto; font-size: 1.55rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-mo-glance span { font-size: 13px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= writer byline ================= */
+    .cx-mo-writer { display: flex; align-items: center; gap: 13px; margin: 24px 0 0; }
+    .cx-mo-writer-photo { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--cx-line); border-radius: 50%; overflow: hidden; background: var(--cx-surface-3); color: #a89c86; }
+    .cx-mo-writer-photo svg,
+    .cx-mo-writer-photo img { display: block; width: 100%; height: 100%; }
+    .cx-mo-writer-photo img { object-fit: cover; }
+    .cx-mo-writer-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .cx-mo-writer-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-mo-writer-name { font-size: 16px; font-weight: 700; letter-spacing: -.005em; line-height: 1.35; color: var(--cx-ink); }
+    .cx-mo-writer + .cx-mo-meta { margin-top: 16px; }
+
+    /* ================= table of contents ================= */
+    .cx-mo-toc { max-width: 920px; margin: clamp(24px, 4vw, 40px) auto 0; padding: 22px clamp(18px, 3vw, 28px); border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-mo-toc-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-mo-toc-list { counter-reset: cx-toc; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+    .cx-mo-toc-list li { counter-increment: cx-toc; margin: 0; }
+    .cx-mo-toc-list a { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; font-size: 14.5px; line-height: 1.35; font-weight: 500; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-mo-toc-list a::before { content: counter(cx-toc, decimal-leading-zero); flex: 0 0 22px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-mo-toc-list a:hover { color: var(--cx-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .cx-mo-toc-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px dashed var(--cx-line); font-size: 13px; line-height: 1.6; color: var(--cx-muted); }
+
+    /* ================= sections ================= */
+    .cx-mo-sec { padding-top: clamp(38px, 5vw, 64px); scroll-margin-top: 86px; }
+    .cx-mo-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-mo-sec > h2 { margin: 0 0 20px; font-size: clamp(1.55rem, 3.6vw, 2.15rem); line-height: 1.14; letter-spacing: -.022em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-mo-sec > h3 { margin: 30px 0 10px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-mo-topwrap { margin: 20px 0 0; text-align: right; }
+    .cx-mo-toplink { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--cx-muted); text-decoration: none; }
+    .cx-mo-toplink:hover { color: var(--cx-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= callouts ================= */
+    .cx-mo-callout { margin: 26px 0; padding: 20px 22px; border: 1px solid var(--cx-line-2); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-mo-callout .cx-mo-callout-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-mo-callout .cx-mo-callout-big { font-size: clamp(17px, 2vw, 19px); line-height: 1.5; font-weight: 600; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-mo-callout--warn { border-left-color: var(--cx-red-ink); background: var(--cx-red-soft); }
+    .cx-mo-callout--warn .cx-mo-callout-label { color: var(--cx-red-ink); }
+    .cx-mo-callout--good { border-left-color: var(--cx-green-ink); background: var(--cx-green-soft); }
+    .cx-mo-callout--good .cx-mo-callout-label { color: var(--cx-green-ink); }
+    .cx-mo-callout--note { border-left-color: var(--cx-gold); background: var(--cx-gold-soft); }
+    .cx-mo-callout--note .cx-mo-callout-label { color: var(--cx-gold-ink); }
+
+    /* ================= bullet + numbered lists ================= */
+    .cx-mo-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+    .cx-mo-list > li { position: relative; margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-mo-list > li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 7px; height: 7px; border-radius: 2px; background: var(--cx-accent); transform: rotate(45deg); }
+    .cx-mo-numbered { counter-reset: cx-num; list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+    .cx-mo-numbered > li { counter-increment: cx-num; position: relative; margin: 0; padding-left: 34px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-mo-numbered > li::before { content: counter(cx-num); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); color: var(--cx-ink-2); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ================= tables ================= */
+    .cx-mo-tablewrap { margin: 20px 0 8px; }
+    .cx-mo-scroll-hint { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--cx-muted); }
+    .cx-mo-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-mo-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    .cx-mo-table--wide { min-width: 760px; }
+    .cx-mo-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cx-mo-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--cx-muted); background: var(--cx-surface-2); border-bottom: 1px solid var(--cx-line); white-space: nowrap; }
+    .cx-mo-table td { padding: 12px 14px; vertical-align: top; color: var(--cx-ink-2); border-bottom: 1px solid var(--cx-line-2); overflow-wrap: break-word; }
+    .cx-mo-table tr:last-child td { border-bottom: 0; }
+    .cx-mo-table td:first-child { color: var(--cx-ink); font-weight: 600; }
+
+    /* ================= nine unmet needs ================= */
+    .cx-mo-needs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .cx-mo-need { display: flex; flex-direction: column; padding: 16px 16px 14px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-mo-need h3 { margin: 0 0 8px; font-size: 1rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-mo-need p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-mo-need p:last-child { margin-bottom: 0; }
+    .cx-mo-need b { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-mo-need p:last-child b { color: var(--cx-green-ink); }
+
+    /* ================= the four samples ================= */
+    .cx-mo-sample { margin: 20px 0; padding: 18px 20px 16px; border: 1px solid var(--cx-line); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: #fff; }
+    .cx-mo-sample h3 { margin: 0 0 8px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); }
+    .cx-mo-sample p { margin: 0 0 .65em; font-size: 15px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-mo-sample p:last-child { margin-bottom: 0; }
+    .cx-mo-prize { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--cx-line); }
+    .cx-mo-prize b { display: inline-block; margin-right: 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cx-accent-ink); }
+
+    /* ================= FAQ ================= */
+    .cx-mo-faq { margin: 0 0 10px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-mo-faq summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 16px 46px 16px 18px; cursor: pointer; list-style: none; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--cx-ink); }
+    .cx-mo-faq summary::-webkit-details-marker { display: none; }
+    .cx-mo-faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 500; line-height: 1; color: var(--cx-accent-ink); }
+    .cx-mo-faq[open] summary::after { content: "-"; }
+    .cx-mo-faq summary:hover { color: var(--cx-accent-ink); }
+    .cx-mo-faq[open] { border-color: #c9d6d2; }
+    .cx-mo-faq-n { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1.5; color: var(--cx-accent-ink); }
+    .cx-mo-faq-a { padding: 0 18px 18px; color: var(--cx-ink-2); font-size: 15.5px; line-height: 1.65; }
+    .cx-mo-faq-a p { margin: 0 0 .9em; }
+
+    /* ================= further reading ================= */
+    .cx-mo-bib { list-style: none; margin: 12px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+    .cx-mo-bib li { margin: 0; padding: 12px 14px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.45; color: var(--cx-ink-2); }
+    .cx-mo-bib b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--cx-ink); }
+    .cx-mo-bib span { display: block; font-size: 12.5px; color: var(--cx-muted); }
+
+    /* ================= end note ================= */
+    .cx-mo-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--cx-line); font-size: 13px; line-height: 1.55; color: var(--cx-muted); }
+    .cx-mo-end p { margin: 0; }
+    .cx-mo-end a { font-weight: 600; text-decoration: none; }
+    .cx-mo-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= responsive ================= */
+    @media (max-width: 760px) {
+      .cx-mo-scroll-hint { display: block; }
+      .cx-mo-toc-list { grid-template-columns: 1fr; gap: 0; }
+      .cx-mo-bib { grid-template-columns: 1fr; }
+      .cx-mo-needs { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .cx-mo-glance { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cx-mo-need { padding: 14px 14px 12px; }
+      .cx-mo-sample { padding: 16px 16px 14px; }
+      .cx-mo-callout { padding: 16px 16px; }
+    }
+
+    /* ================= print + motion ================= */
+    @media print {
+      .cx-mo-progress,
+      .cx-mo-toc,
+      .cx-mo-hero::before { display: none !important; }
+      .cx-mo-hero { padding: 0 0 24px; background: none; border-bottom: 1px solid #999; }
+      .cx-mo-main { padding: 12px 0 0; }
+      .cx-mo-sec { padding-top: 28px; }
+      .cx-mo-need,
+      .cx-mo-sample,
+      .cx-mo-faq,
+      .cx-mo-callout { break-inside: avoid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cx-mo *,
+      .cx-mo *::before,
+      .cx-mo *::after { transition: none !important; }
+    }
+  </style>
+
+  <div class="cx-mo-progress" aria-hidden="true"><span></span></div>
+
+  <!-- ============================== HERO ============================== -->
+  <header class="cx-mo-hero">
+    <div class="cx-mo-wrap cx-mo-hero-in">
+      <p class="cx-mo-kicker">Companion essay - the needs that have no solution yet</p>
+      <h1 class="cx-mo-title">The more economy: <em>what people need</em> and cannot get yet</h1>
+      <p class="cx-mo-lede">This is the fifth essay in the series. The third, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>, mapped what people will pay for once the floor is covered. The fourth, <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a>, asked whether they will even leave the room. This one asks a larger question: what do people need today that nobody can sell them because the thing does not exist yet - and who will build it? Not more of the same. MORE: more people included, more kinds of things, more places opened.</p>
+
+      <!--
+        WRITER BYLINE - placeholder, fill in later:
+        - name: replace the text "Writer name" inside .cx-mo-writer-name
+        - photo: replace the svg inside .cx-mo-writer-photo with an img element
+          (styled automatically at 54px round, object-fit cover). Use:
+          img src="PHOTO_URL" alt="AUTHOR_NAME" width="54" height="54" loading="lazy" decoding="async"
+      -->
+      <div class="cx-mo-writer">
+        <span class="cx-mo-writer-photo" aria-hidden="true">
+          <svg viewBox="0 0 54 54" role="presentation" focusable="false">
+            <circle cx="27" cy="21" r="10" fill="currentColor"></circle>
+            <path d="M7 54c0-11 9-18 20-18s20 7 20 18Z" fill="currentColor"></path>
+          </svg>
+        </span>
+        <span class="cx-mo-writer-text">
+          <span class="cx-mo-writer-label">Written by</span>
+          <span class="cx-mo-writer-name">Writer name</span>
+        </span>
+      </div>
+
+      <p class="cx-mo-meta"><span>Published 28 December 2026</span><span aria-hidden="true">&#183;</span><span>About 26 min read</span><span aria-hidden="true">&#183;</span><span>Fifth essay in the series</span></p>
+      <ul class="cx-mo-glance">
+        <li><b>9</b><span>needs that have no supplier yet</span></li>
+        <li><b>6</b><span>frontiers we have not opened</span></li>
+        <li><b>6</b><span>tools that lift all of them</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="cx-mo-main">
+    <div class="cx-mo-wrap">
+
+      <!-- ============================== CONTENTS ============================== -->
+      <nav class="cx-mo-toc" aria-label="In this article">
+        <p class="cx-mo-toc-title">In this article</p>
+        <ol class="cx-mo-toc-list">
+          <li><a href="#cx-mo-question">The question: demand without a supplier</a></li>
+          <li><a href="#cx-mo-needs">What people need today and cannot get</a></li>
+          <li><a href="#cx-mo-why">Why these needs are still unsolved</a></li>
+          <li><a href="#cx-mo-cost">The cost of not solving them</a></li>
+          <li><a href="#cx-mo-frontier">The world we have not opened</a></li>
+          <li><a href="#cx-mo-recipe">How the impossible becomes ordinary</a></li>
+          <li><a href="#cx-mo-samples">The four samples, taken seriously</a></li>
+          <li><a href="#cx-mo-tools">The tools that lift all of them</a></li>
+          <li><a href="#cx-mo-wealth">The wealth of solving what no one has solved</a></li>
+          <li><a href="#cx-mo-builders">What it means for builders and investors</a></li>
+          <li><a href="#cx-mo-qa">Questions and answers</a></li>
+          <li><a href="#cx-mo-reading">Further reading</a></li>
+        </ol>
+        <p class="cx-mo-toc-note">The series: <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a> &#183; <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a> &#183; <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a> &#183; <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> &#183; <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a></p>
+      </nav>
+
+      <article class="cx-mo-body cx-mo-prose">
+
+        <!-- ============================== PART 1 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-question">
+          <p class="cx-mo-eyebrow">Part 1</p>
+          <h2>The question: demand without a supplier</h2>
+          <p>The third essay mapped the demand that exists. Once the floor is covered and work is optional, people spend on health, experience, belonging, mastery and presence. This essay asks a harder question. What do people need that nobody can sell them today, because the thing does not exist? Not expensive - missing. Not rationed - not yet invented.</p>
+          <p>There are two kinds of scarcity. The first is the scarcity of the first essay: things that exist and are limited - land, attention, seats at the top. The second is the scarcity of this essay: things that would be ordinary if we knew how to make them, and are not, because we do not. Hunger in a world that already grows enough calories. A cure for a disease that kills millions. The metals for the machines we want to build. A family that has never seen the sea.</p>
+          <p>Human wants do not stop at the shelf. Demand is not a fixed list of goods; it is a direction. As soon as a thing becomes possible, people want it, and then want more of it. That is what MORE means here - more people included, more kinds of things, more places opened, more capability per life. It is not greed for more of the same. It is the appetite for what has not been made yet.</p>
+
+          <aside class="cx-mo-callout">
+            <span class="cx-mo-callout-label">The whole essay in one line</span>
+            <p class="cx-mo-callout-big">Enough is a floor. More is a direction.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 2 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-needs">
+          <p class="cx-mo-eyebrow">Part 2</p>
+          <h2>What people need today and cannot get</h2>
+          <p>Here are nine needs. Each is real, large and unmet today - and each is an order with no supplier. The four that everyone names come first; the rest follow the same pattern. For each, the second line is what solved looks like.</p>
+
+          <div class="cx-mo-needs">
+            <article class="cx-mo-need">
+              <h3>Travel the world</h3>
+              <p><b>Today</b> The large majority of people alive have never taken a flight. For a working family, an intercontinental trip is a once-in-a-lifetime purchase.</p>
+              <p><b>Solved</b> Seeing another country is as ordinary as taking a bus: affordable, quick and open at the border.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Longer, healthier life</h3>
+              <p><b>Today</b> At least half the world lacks access to essential health services; 100 million people are pushed into extreme poverty by medical bills every year.</p>
+              <p><b>Solved</b> Care free at the point of use for everyone; disease caught early; a hundred healthy years as a normal expectation.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Food for all</h3>
+              <p><b>Today</b> About 700 million people are hungry, more than two billion are food insecure, and a third of all food is lost or wasted.</p>
+              <p><b>Solved</b> Enough good food for ten billion people, produced within the planet's limits, with nobody hungry.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>No scarcity of minerals</h3>
+              <p><b>Today</b> The energy transition is short of copper, lithium, nickel and rare earths. Ore grades are falling and supply is concentrated in a few countries.</p>
+              <p><b>Solved</b> Materials are abundant because they are recycled, substituted and sourced where nobody has dug yet - and no country can hold the world to ransom over one element.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Clean water for all</h3>
+              <p><b>Today</b> About 2.2 billion people lack safely managed drinking water.</p>
+              <p><b>Solved</b> Clean water anywhere, made with energy so cheap that the sea becomes a tap.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Energy without a bill</h3>
+              <p><b>Today</b> Roughly 700 million people still live without electricity, and everywhere energy is the input that caps what else is possible.</p>
+              <p><b>Solved</b> Clean energy so abundant that its cost stops shaping decisions - the floor under every other solution on this list.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Safety and peace</h3>
+              <p><b>Today</b> War, crime and instability still consume the savings and the young people of whole countries.</p>
+              <p><b>Solved</b> Security without mass armies: early warning, enforceable rules, and prosperity that removes the causes.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Knowledge for all</h3>
+              <p><b>Today</b> Some 250 million children and young people are out of school, and seven in ten ten-year-olds in low- and middle-income countries cannot read a simple story.</p>
+              <p><b>Solved</b> A tutor for every person, at a price nobody notices, teaching to mastery.</p>
+            </article>
+            <article class="cx-mo-need">
+              <h3>Time of your own</h3>
+              <p><b>Today</b> Chores, waiting and bureaucracy eat hours that people would spend on family, craft or rest.</p>
+              <p><b>Solved</b> Machines take the chores and the queues; people keep the hours.</p>
+            </article>
+          </div>
+
+          <p>Notice that none of these is a product that exists at a higher price. There is no luxury version of a cure that does not exist, no premium airline to a frontier nobody has opened. The need is not expensive. It is unserved.</p>
+
+          <aside class="cx-mo-callout">
+            <span class="cx-mo-callout-label">An order book, not a wish list</span>
+            <p class="cx-mo-callout-big">Every line on the list has customers and no supplier. That is what an unbuilt market looks like.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 3 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-why">
+          <p class="cx-mo-eyebrow">Part 3</p>
+          <h2>Why these needs are still unsolved</h2>
+          <p>If the need is that large, why has no market solved it? Six reasons. Each one is also a place where a builder can push.</p>
+
+          <ol class="cx-mo-numbered">
+            <li><strong>The neediest cannot pay.</strong> Markets answer demand that comes with money. The patient who cannot afford the medicine is not a customer; the family that cannot afford the flight is not a passenger. The largest unmet needs sit outside the market until someone widens who counts as a customer - through insurance, public procurement, aid, or a cost so low that the price stops mattering.</li>
+            <li><strong>The physics is hard and the horizon is long.</strong> A new drug can take a decade, a new grid a decade more, a frontier a generation. Capital that needs its money back in three years will not fund a twenty-five-year answer.</li>
+            <li><strong>The commons belongs to nobody.</strong> The deep ocean, the atmosphere, the orbit and the seabed are shared by all and owned by none. So no one pays for the map, the safety standards or the clean-up - and everyone waits for someone else to go first.</li>
+            <li><strong>The rules were built for the last century.</strong> Permits, grid connections, building codes, clinical trials and air routes were each written to be safe in an older world. Together they add up to a large tax on building anything new.</li>
+            <li><strong>The knowledge is a public good.</strong> A solution is easy to copy and hard to sell. The firm that spends twenty years learning to cure a disease cannot stop others from learning it too, so it invests less than the need deserves. Patents, prizes and public funding are attempts to fix that - imperfect ones.</li>
+            <li><strong>The fear of MORE.</strong> The right answer to wasteful consumption is not to stop wanting; it is to want better things. Limiting waste is sensible. Limiting human capability is a different idea that sometimes wears the same clothes.</li>
+          </ol>
+
+          <p>Read the six together and something changes. None of them says the problem is impossible. Each says the market, the rules or the money is pointed the wrong way. That is a design flaw, and design flaws can be fixed.</p>
+
+          <aside class="cx-mo-callout">
+            <span class="cx-mo-callout-label">What the six reasons add up to</span>
+            <p class="cx-mo-callout-big">Markets serve need that comes with money. The big unmet needs are the ones where the money is not there yet - a market-design problem, not a law of nature.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 4 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-cost">
+          <p class="cx-mo-eyebrow">Part 4</p>
+          <h2>The cost of not solving them</h2>
+          <p>The gap between what is possible and what exists is not a neutral fact. It is a bill, paid every day.</p>
+
+          <ul class="cx-mo-list">
+            <li>A child who dies of a disease that a vaccine could prevent has paid for a missing solution.</li>
+            <li>A country that cannot afford to feed its people pays in stunted children and in unrest.</li>
+            <li>A world that cannot make copper cheaply will fight over the copper it has - the scarcity politics of the second essay.</li>
+            <li>A person whose health fails at sixty pays with the last twenty years of their life.</li>
+            <li>A bright teenager with no school pays with the work they never get to do.</li>
+          </ul>
+
+          <p>Most of what looks like a natural tax on humanity - hunger, disease, wasted talent - is the price of unfinished science and unbuilt infrastructure. It looks like fate. It is a project list.</p>
+
+          <aside class="cx-mo-callout cx-mo-callout--warn">
+            <span class="cx-mo-callout-label">The daily bill</span>
+            <p class="cx-mo-callout-big">An unsolved problem is not neutral. Someone pays for it every day.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 5 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-frontier">
+          <p class="cx-mo-eyebrow">Part 5</p>
+          <h2>The world we have not opened</h2>
+          <p>Look at where human activity actually happens. It is a thin film on a sphere: a few buildings tall, a few hundred metres into the sea, a few kilometres of road, a narrow band of air. Above, below and beyond that film is most of the planet - and almost none of it has been opened by capability.</p>
+          <p>How thin the film is:</p>
+
+          <ul class="cx-mo-list">
+            <li>The deepest hole ever drilled is the Kola Superdeep Borehole, 12.26 kilometres down, finished in 1989. That is about 0.2% of the way to the centre of the Earth. The mantle has never been reached.</li>
+            <li>The crust under the oceans is five to ten kilometres thick; under the continents, thirty to seventy. The deepest mine in the world reaches about four.</li>
+            <li>The ocean covers 71% of the surface, and more than 80% of it has never been mapped, observed or explored in detail. Only about a quarter of the seafloor is mapped at high resolution.</li>
+            <li>Fewer than a thousand people have been to space in more than sixty years of trying - and more than 10,000 active satellites now circle overhead.</li>
+            <li>The stratosphere, twenty to fifty kilometres up, is almost empty: aviation keeps to narrow corridors and weather balloons pass through.</li>
+          </ul>
+
+          <p>None of this is empty space. It is unbuilt. Six domains, in one table:</p>
+
+          <div class="cx-mo-tablewrap">
+            <p class="cx-mo-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-mo-scroll" tabindex="0" role="region" aria-label="Six frontiers we have not opened: what has been reached, what is untouched, and what it could give">
+              <table class="cx-mo-table cx-mo-table--wide">
+                <caption>Six frontiers we have not opened: what has been reached, what is untouched, and what it could give</caption>
+                <thead><tr><th scope="col">Frontier</th><th scope="col">What has been reached</th><th scope="col">What is still untouched</th><th scope="col">What it could give</th></tr></thead>
+                <tbody>
+                  <tr><td>Deep Earth</td><td>A 12.26 km borehole (1989) and mines about 4 km deep</td><td>The mantle; rock too hot and deep for today's drills; deep heat and deep rock</td><td>Baseload clean energy, new ores, storage, the history of the planet</td></tr>
+                  <tr><td>Deep ocean</td><td>Fishing to about 1 km; offshore oil and gas; a few research dives</td><td>More than 80% of the ocean; the seafloor and its nodule fields - the Clarion-Clipperton Zone alone is a Pacific expanse the size of Europe</td><td>Nickel, cobalt, copper, manganese; new biology and medicine; carbon storage</td></tr>
+                  <tr><td>Underground land</td><td>Basements, sewers, subways, mines and tunnels</td><td>The volume below most cities and fields; heat, caverns, resilient space</td><td>Land without using land; geothermal heat; storage; shorter routes; shelter</td></tr>
+                  <tr><td>Airspace</td><td>Airliners in corridors; drones below 120 m in some countries</td><td>The stratosphere; high-altitude platforms, airships, air taxis at scale, freight lanes in the sky</td><td>Connectivity, observation, freight, speed, weather and climate sensing</td></tr>
+                  <tr><td>Ocean surface and shallow sea</td><td>Shipping, fishing, offshore oil and gas; offshore wind in some seas</td><td>Floating solar, farms and desalination at sea; floating neighbourhoods</td><td>Energy, food, water, and room to live without taking land</td></tr>
+                  <tr><td>Space</td><td>More than 10,000 active satellites; fewer than 1,000 visitors; twelve people have walked on the Moon</td><td>The Moon's polar ice; asteroids; Mars; manufacturing in orbit; solar power from space</td><td>Energy, metals (a metallic asteroid could hold more metal than humanity has ever mined), and a second home for civilization</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Read the right-hand column again. Heat under the ground, metals under the sea, room under the city, platforms above the sky, energy and materials in orbit: each is a new supply of something real. The first two essays asked who gets the seats at the table. This one asks how many more tables there are - and how much more room to set them.</p>
+          <p>Who owns the frontier? The outlines are already written. The 1982 Law of the Sea Convention calls the deep seabed beyond national waters "the common heritage of mankind" and sets up an authority to license mining. The 1967 Outer Space Treaty forbids any nation from claiming the Moon, a planet or an orbit. The 1959 Antarctic Treaty freezes territorial claims and makes a whole continent a scientific reserve. The rule from the main essay applies: the frontier must not become a few private kingdoms, nor a commons so locked that nothing is ever built.</p>
+          <p>That is why the order matters. In the deep sea, where ecosystems are barely studied, the case for slowing down is strong - not never, but not blind. In orbit, the debris is already a warning: more than a million fragments larger than a centimetre, moving at several kilometres a second. A frontier is not a gold rush. It is a long lease, with rules and a landlord - and the landlord is everyone.</p>
+
+          <aside class="cx-mo-callout">
+            <span class="cx-mo-callout-label">The map of MORE</span>
+            <p class="cx-mo-callout-big">Heat under the ground, metals under the sea, room under the city, space above the sky - and the rule that none of it becomes another thing to fight over.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 6 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-recipe">
+          <p class="cx-mo-eyebrow">Part 6</p>
+          <h2>How the impossible becomes ordinary</h2>
+          <p>None of this is a fantasy. It is a repeat of the past. Every "impossible" need that was ever solved followed the same path - and the path is open.</p>
+
+          <div class="cx-mo-tablewrap">
+            <p class="cx-mo-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-mo-scroll" tabindex="0" role="region" aria-label="Six needs that were impossible and then solved, and the turning point that made them ordinary">
+              <table class="cx-mo-table">
+                <caption>Six needs that were impossible and then solved, and the turning point that made them ordinary</caption>
+                <thead><tr><th scope="col">Need</th><th scope="col">The turning point</th><th scope="col">What became ordinary</th></tr></thead>
+                <tbody>
+                  <tr><td>Food for more people</td><td>Haber-Bosch: synthetic nitrogen, 1909</td><td>Fertiliser that today supports about half the world's food supply</td></tr>
+                  <tr><td>Flight</td><td>The Wright Flyer: twelve seconds, thirty-six metres, 1903</td><td>More than four billion passenger journeys a year, a century later</td></tr>
+                  <tr><td>Infection</td><td>Penicillin, 1928; mass production in the 1940s</td><td>Smallpox eradicated by 1980; life expectancy up by decades</td></tr>
+                  <tr><td>Light</td><td>The incandescent bulb, 1879; the grid, then the LED</td><td>A night of reading costs a small fraction of a day's wage</td></tr>
+                  <tr><td>Information</td><td>The web, 1991; the smartphone, 2007</td><td>More computing in a pocket than in a 1980s computer room</td></tr>
+                  <tr><td>Medicine by instruction</td><td>mRNA vaccines, 2020</td><td>A platform that went from a sequence to an authorised vaccine in eleven months</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Five steps appear in every one of them:</p>
+
+          <ol class="cx-mo-numbered">
+            <li><strong>Understand it.</strong> Someone learns the mechanism - germ theory, nitrogen fixation, electromagnetism, the code of life.</li>
+            <li><strong>Prove it.</strong> One working example that costs a fortune and may not work the second time.</li>
+            <li><strong>Build it for many.</strong> Factories, grids, routes, clinical trials, supply chains - the unglamorous middle.</li>
+            <li><strong>Make it cheap.</strong> A cost curve that bends by a factor of ten, then a hundred. This is the step most often skipped.</li>
+            <li><strong>Make it ordinary.</strong> It stops being a miracle and becomes a line in a household budget.</li>
+          </ol>
+
+          <p>The fourth step is the whole game. Invention is not abundance: a cure that costs $100,000 is not a cure for the poor. What turns a breakthrough into a need met is a curve that keeps falling. Solar plants fell about 90% in installed cost between 2010 and 2023. Sequencing a human genome fell from $2.7 billion for the first one to a few hundred dollars. Launch fell roughly tenfold in the 2010s. Every one of those looked impossible until the price fell through the floor.</p>
+
+          <aside class="cx-mo-callout">
+            <span class="cx-mo-callout-label">The rule of the cost curve</span>
+            <p class="cx-mo-callout-big">Invention is not abundance. A breakthrough becomes abundance when the price falls by a factor of a hundred.</p>
+          </aside>
+
+          <p>So the question for every need on the list is not "can we do it once?" It is "what would make it cheap enough to do for everyone?" That is the work of the next economy.</p>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 7 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-samples">
+          <p class="cx-mo-eyebrow">Part 7</p>
+          <h2>The four samples, taken seriously</h2>
+          <p>Now take the four samples on the list and look at them properly: what stands in the way, what solved looks like, and what is already moving.</p>
+
+          <div class="cx-mo-sample">
+            <h3>Travel the world</h3>
+            <p><strong>The gap.</strong> Travel is priced by three things: energy, time and borders. Low-cost airlines proved that price, not distance, decides who travels - and still the large majority of people alive have never flown. For the working poor an intercontinental trip is measured in years of income; for billions, the visa alone ends the plan.</p>
+            <p><strong>Solved looks like.</strong> A family sees another country the way it visits the next city: a budget, a long weekend, a border that is a formality, and a link that runs on time.</p>
+            <p><strong>What is moving.</strong> Sustainable aviation fuel and new airframes; a second attempt at supersonic flight; high-speed rail where the distances suit it; open skies and simpler visas; and remote work, which lets a traveller stay longer and spend less in each place.</p>
+            <p class="cx-mo-prize"><b>The prize to build</b> A long-haul seat that costs what a short-haul seat does today - and does not cook the planet.</p>
+          </div>
+
+          <div class="cx-mo-sample">
+            <h3>Longer and healthier life</h3>
+            <p><strong>The gap.</strong> Medicine is better at rescuing people than at keeping them well. Half the world cannot reach essential services; in the other half, chronic disease takes a decade off the end of life, and the last years are often the most expensive and the least wanted.</p>
+            <p><strong>Solved looks like.</strong> Care free at the point of use for everyone; disease found early, when it is cheap to fix; drugs, devices and tests priced for the many; and ageing treated like what it is - a biological process that can be studied and slowed.</p>
+            <p><strong>What is moving.</strong> AI reading scans and triaging patients in places with no radiologist; mRNA as a rapid factory for vaccines; CRISPR gene editing in the clinic; GLP-1 drugs turning obesity from a moral story into a treatable disease; blood tests that find cancer early; and the first serious trials of drugs aimed at ageing itself.</p>
+            <p class="cx-mo-prize"><b>The prize to build</b> A doctor on every phone, a cheap blood test that finds cancer early, and a pill that slows the clock.</p>
+          </div>
+
+          <div class="cx-mo-sample">
+            <h3>Food for all</h3>
+            <p><strong>The gap.</strong> The world already grows more than enough calories, and still about 700 million people are hungry and close to three billion cannot afford a healthy diet. A third of the food is lost or wasted, and food systems take about a third of the world's greenhouse gases.</p>
+            <p><strong>Solved looks like.</strong> Ten billion people eating well within the planet's limits: yields rising where the hunger is, waste near zero, and protein, fruit and vegetables produced without taking more land and water.</p>
+            <p><strong>What is moving.</strong> The first green revolution - Borlaug's wheat, modern rice, synthetic nitrogen - showed that a decade of science can double a harvest. The second is under way: cheap satellites and sensors, gene editing, nitrogen-fixing cereals and better photosynthesis, precision fermentation for protein, vertical farms for greens, and aquaculture - which in 2022 overtook wild-caught fish for the first time.</p>
+            <p class="cx-mo-prize"><b>The prize to build</b> A cereal that feeds itself from the air, a greenhouse that runs on seawater, and protein fermenting in a tank at a price below chicken.</p>
+          </div>
+
+          <div class="cx-mo-sample">
+            <h3>No scarcity of minerals and elements</h3>
+            <p><strong>The gap.</strong> The energy transition is also a mining transition. An electric car needs about six times the minerals of a petrol one; an offshore wind farm about nine times the minerals of a gas plant. Ore grades are falling, supply chains run through a handful of countries, and the ocean floor has barely been surveyed.</p>
+            <p><strong>Solved looks like.</strong> Materials stop being a choke point: recycled, substituted, and sourced from places nobody has dug - and no country can hold the world to ransom over a teaspoon of one element.</p>
+            <p><strong>What is moving.</strong> Sodium and iron batteries replacing lithium and cobalt; recycling at scale; leaching that wrings more from old rock; lithium from geothermal brines - the Salton Sea alone is estimated to hold enough for hundreds of millions of electric cars; the first seabed surveys; and, far off, the metallic asteroid.</p>
+            <p class="cx-mo-prize"><b>The prize to build</b> A battery that is fully recyclable, and a robot that can work four kilometres under the sea or four kilometres down a hole without a person on the end of a cable.</p>
+          </div>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 8 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-tools">
+          <p class="cx-mo-eyebrow">Part 8</p>
+          <h2>The tools that lift all of them</h2>
+          <p>Some solutions belong to one need. Some lift every need at once. Six of the second kind are worth watching.</p>
+
+          <ol class="cx-mo-numbered">
+            <li><strong>Energy too cheap to think about.</strong> Every need on the list is, at bottom, an energy question. Desalination, fertiliser, recycling, drilling, flight, computing: all of them are ways of converting energy into something else. When clean energy becomes truly cheap - solar and storage, enhanced geothermal, fission, one day fusion - the price of every other solution falls with it. That is why energy is the first frontier and the last.</li>
+            <li><strong>AI as a science engine.</strong> For most of history the limit of discovery was human imagination. Machine learning has begun to search spaces too large for human intuition: protein structures (AlphaFold, 2020), millions of candidate crystals (GNoME, 2023), new antibiotics (2024). The bottleneck is moving from "can we think of it?" to "can we test it?" - a job for robots and capital.</li>
+            <li><strong>Robots that go where people cannot.</strong> The deep ocean, the deep mine, the volcano, the night shift, the vacuum: places where a human body is expensive, at risk or simply impossible. Remote and autonomous machines are the only way frontier work becomes cheap. The frontier will not be opened by heroes. It will be opened by machines that can stand the pressure, the heat and the cold.</li>
+            <li><strong>Biology as the cheapest factory.</strong> Microbes that make protein, enzymes, materials and medicine; crops that feed themselves from the air; gene editing that writes tolerance for drought and disease. Biology has had 3.8 billion years of practice; we have been reading its code for about seventy. Its costs follow the curve software did.</li>
+            <li><strong>Materials by design.</strong> A hundred and eighteen elements, and the useful combinations are still mostly unexplored. Computing now proposes new alloys, catalysts and battery chemistry in days rather than decades. Sodium, iron and silicon are already doing work that a decade ago required lithium, cobalt and rare earths.</li>
+            <li><strong>Cheap launch and the orbital layer.</strong> Reusable rockets cut the price of reaching orbit by roughly an order of magnitude in the 2010s. When a platform gets ten times cheaper it stops being about the payload and starts being about the platform: global connectivity, weather, soil moisture, methane leaks, disaster relief, a daily picture of the whole planet. Space is not an escape from Earth. It is the view from above that makes the rest cheaper.</li>
+          </ol>
+
+          <p>Notice what the six have in common: each is a machine for making something else cheaper. The next economy is not one industry. It is a set of cost curves.</p>
+
+          <aside class="cx-mo-callout">
+            <span class="cx-mo-callout-label">Cost curves, not products</span>
+            <p class="cx-mo-callout-big">The tools that matter most are not the things you buy. They are the curves that make everything else cheaper.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 9 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-wealth">
+          <p class="cx-mo-eyebrow">Part 9</p>
+          <h2>The wealth of solving what no one has solved</h2>
+          <p>Now the sentence at the centre of this essay: whoever wants to be wealthy should work on the problems that have no solution today.</p>
+          <p>That is not moral advice. It is a description of where the money has always come from. The large fortunes of the last two centuries were made by making an impossible thing ordinary.</p>
+
+          <ul class="cx-mo-list">
+            <li><strong>Light.</strong> Rockefeller's kerosene replaced whale oil and made a night's reading cheap.</li>
+            <li><strong>Movement.</strong> Ford's line put a car within reach of an ordinary worker.</li>
+            <li><strong>Distance.</strong> Boeing and Airbus turned a fragile machine into a scheduled service.</li>
+            <li><strong>Computing.</strong> Intel, TSMC and the rest made arithmetic cheap enough to put a chip in everything.</li>
+            <li><strong>Information.</strong> Google, Amazon and the rest made the world's knowledge and shops a tap away.</li>
+            <li><strong>Health.</strong> Moderna's mRNA turned a ten-year platform into a ten-month vaccine - and a fortune.</li>
+            <li><strong>Access to orbit.</strong> SpaceX made the rocket reusable and the launch price a fraction of its old self.</li>
+            <li><strong>Weight.</strong> GLP-1 drugs turned a problem medicine had given up on into one of the largest markets in the world.</li>
+          </ul>
+
+          <p>None of them began with a market. Each began with a solution looking for a cost curve. A solved problem becomes a business when three things line up: the science says it is possible, the cost curve says it can be cheap, and the rules say it can be sold. Where one of the three is missing, the need stays unmet - and whoever supplies the missing piece captures most of the value.</p>
+          <p>There is a catch. The people who need the cure the most cannot pay for it; the people who need the water the most cannot pay for the pipe. A market cannot be funded by its poorest customer. Five mechanisms bridge that gap:</p>
+
+          <ul class="cx-mo-list">
+            <li><strong>The state as first customer.</strong> Modern airliners, computers, vaccines and the internet were all pulled into the world by a public buyer: a defence order, a mission, a procurement contract. Public procurement is how a society says "we want this" in the only language that always works.</li>
+            <li><strong>Advance market commitments.</strong> In 2009, donors promised $1.5 billion to buy 200 million doses of a new pneumonia vaccine if somebody could make it at a price poor countries could afford. A guaranteed buyer turned a charity case into a business case.</li>
+            <li><strong>Prizes.</strong> The X Prize, the Longitude Prize, the moonshot contests: a prize is a little money attached to a great deal of reputation and a public scoreboard.</li>
+            <li><strong>Guarantees and missions.</strong> The moon programme, the polio campaign, the green revolution: a ten-year goal, a budget, and a scoreboard that makes failure visible and success famous.</li>
+            <li><strong>Paying for the outcome, not the pill.</strong> Payers who pay for a cure rather than a lifetime of treatment, for a harvest rather than a tonne of fertiliser, for clean water rather than a tanker - these change the arithmetic of who invests in what.</li>
+          </ul>
+
+          <p>The wealth, when it arrives, is not a bigger slice of a fixed pie. It is new industries, new wages, new exports, new security. The country that makes the cheapest battery or the cheapest launch does not just get rich; it stops being dependent. And the biggest wins compound: a cure unlocks the science for ten more; cheap energy unlocks everything on the list. That is why these are the richest places to work. You are not competing for a share of a market that exists. You are creating the market that does not exist yet.</p>
+
+          <aside class="cx-mo-callout cx-mo-callout--good">
+            <span class="cx-mo-callout-label">The sentence to remember</span>
+            <p class="cx-mo-callout-big">The biggest market is the one that does not exist yet. The fortune goes to the one who makes it.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 10 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-builders">
+          <p class="cx-mo-eyebrow">Part 10</p>
+          <h2>What it means for builders and investors</h2>
+          <p>If this is the map, what does a person actually do with it?</p>
+          <p>The companion essay <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a> turns this map into a calendar: sixty-four businesses across eight horizons, from three months to twenty years, each with the reason its window is open now.</p>
+
+          <h3>For builders</h3>
+          <ul class="cx-mo-list">
+            <li><strong>Start from the bill, not from the idea.</strong> The easiest unsolved problems are the ones where someone is already paying too much: the city short of water, the hospital paying for paperwork, the factory short of lithium, the farmer losing a harvest. Follow the money that is being lost.</li>
+            <li><strong>Aim at the cost curve.</strong> A demonstration that costs a hundred thousand dollars is a paper; the same thing at a hundredth of the price is a market. Ask of every idea: what would make this ten times cheaper in ten years? If there is no answer, keep looking.</li>
+            <li><strong>Build for the bottom of the market first.</strong> Design for a person with two dollars a day; if it works there, it works everywhere - and the whole world becomes the customer.</li>
+            <li><strong>Pick the long game with a short leash.</strong> A twenty-year science programme survives on milestones: a working demo in two years, a pilot in four, a cost curve in six. Funders kill programmes without milestones, not programmes with ambition.</li>
+            <li><strong>Make friends with the state.</strong> The first customer on every frontier has usually been a government: a procurement order, a mission, a licence, a guaranteed purchase. That is not a compromise of enterprise; it is how every large infrastructure business has begun.</li>
+            <li><strong>Publish the safety case.</strong> A frontier needs standards, evidence and public consent. Open proof and open data buy more altitude than secrecy.</li>
+            <li><strong>What to avoid.</strong> Moonshot language on a three-year clock; "innovation" that is the same product at a higher price; and anything whose "more" is paid for by the systems we depend on. Move fast and break things does not survive a century.</li>
+          </ul>
+
+          <h3>For investors</h3>
+          <ol class="cx-mo-numbered">
+            <li><strong>The cost-curve companies.</strong> Firms whose whole story is that they can cut a price by 20% a year: solar, storage, heat pumps, drilling, desalination, sequencing, launch. The curve is the moat.</li>
+            <li><strong>Picks and shovels for the frontier.</strong> Robots for deep sea and deep rock; sensors; drilling; the software that runs a mine, a farm or a grid.</li>
+            <li><strong>Biology as manufacturing.</strong> Fermentation, gene editing, and the instruments behind a cheap protein or a fast vaccine.</li>
+            <li><strong>The infrastructure layer.</strong> Geothermal, transmission, storage, water: long-lived, regulated and enormous.</li>
+            <li><strong>Outcome markets.</strong> Funds and structures that pay for results - vaccines, verified emissions, restored forests, cured patients - with public money sharing the risk.</li>
+            <li><strong>Patience, and the politics.</strong> A twenty-five-year asset needs twenty-five-year money. The biggest risk to any frontier investment is political: the rules of the commons, licensing and the ownership question of the first essay.</li>
+            <li><strong>What to avoid.</strong> Hype dressed as a moonshot; anything that needs a subsidy forever; story stocks with no cost curve; and "more" that turns out to be a bigger bill for someone poorer.</li>
+          </ol>
+
+          <p>The usual caveat: this is analysis, not financial advice. The rules on the frontier - who owns it, who may build there, who shares the gain - will change the arithmetic faster than any technology.</p>
+
+          <aside class="cx-mo-callout cx-mo-callout--good">
+            <span class="cx-mo-callout-label">The one-sentence strategy</span>
+            <p class="cx-mo-callout-big">Make the impossible cheap, and own the curve on the way down.</p>
+          </aside>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 11 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-qa">
+          <p class="cx-mo-eyebrow">Part 11</p>
+          <h2>Questions and answers</h2>
+          <p>This section grows as questions arrive. Each question gets a short answer and, where it helps, a pointer into the article.</p>
+
+          <details class="cx-mo-faq" open>
+            <summary><span class="cx-mo-faq-n">Q1</span><span>Isn't MORE the problem? Isn't endless growth what is wrecking the planet?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>More of the same is. The more economy is about more capability per unit of material: more health, more food and more knowledge on less land, less energy and less waste. The transition itself needs more mining, more energy and more science before it can use less. Frugality without capability is just a shorter life.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q2</span><span>Why would a company work on something with no market?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Some do, more slowly than the need deserves. That is why the market design matters: the state buys the first units, a guarantee covers the risk, a prize or a patent protects the margin, and a payer with money pays for the outcome. Get the design right and the same energy that built the internet turns to cures and water.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q3</span><span>What about the risks - deep-sea mining, space debris, another gold rush?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Real, which is why the rules come first. A frontier can go two ways: a commons under early rules - the seabed authority, the Outer Space Treaty, the Antarctic model - or a free-for-all whose bill is paid by the next generation. In the deep sea, where ecosystems are barely known, the case for slowing down is strong. The case for never going is not.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q4</span><span>Who owns the frontier?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Nobody yet - and that is the fight of the century. The gates from the main essay apply: whoever owns the port, the spectrum, the launch pad and the licence owns the access. The frontier should be open to talent, protected from capture, and shared in the gains.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q5</span><span>If robots and AI do the work, why is more human work the answer?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Because the work at the frontier is the work machines cannot do first: deciding what to want, judging what is safe, doing the science, standing in the field, caring about the result. Every solved frontier trades drudgery for new work - that has been the pattern since farming. The enough economy freed the time. The more economy gives it a purpose.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q6</span><span>When this list is solved, won't people want something else?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Yes - and that is the point. Human wants do not end at a finished list; they expand with what becomes possible. The telescope, the microscope and the airplane each created more wants than they satisfied. The only real question is whether the new wants lift people or trap them. The fourth essay takes that one: watch the cheapest hours.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q7</span><span>What would prove you right?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Watch price curves, not announcements. Launch cost per kilogram. Drilling cost per metre. The price of a drug that came out of an AI-discovery pipeline. A cancer blood test on a pharmacy shelf. A nitrogen-fixing cereal in field trials. A deep-sea robot that costs less than a research ship. When three of those bend, the frontier is open.</p>
+            </div>
+          </details>
+
+          <details class="cx-mo-faq">
+            <summary><span class="cx-mo-faq-n">Q8</span><span>Where does a normal person fit into this?</span></summary>
+            <div class="cx-mo-faq-a">
+              <p>Three ways: choose a problem big enough to outlast your career; put your money in the cost curves rather than the hype; and, as a citizen, ask for procurement, prizes and rules from your government. Whatever the role, the same sentence applies: pick something that is impossible today and help make it boring.</p>
+            </div>
+          </details>
+
+          <p class="cx-mo-topwrap"><a class="cx-mo-toplink" href="#cx-mo-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 12 ============================== -->
+        <section class="cx-mo-sec" id="cx-mo-reading">
+          <p class="cx-mo-eyebrow">Part 12</p>
+          <h2>Further reading</h2>
+          <p>Books and papers behind the argument - plus the other essays in the series.</p>
+
+          <ul class="cx-mo-bib">
+            <li><b>The Beginning of Infinity</b><span>David Deutsch, 2011</span></li>
+            <li><b>The Great Stagnation</b><span>Tyler Cowen, 2011</span></li>
+            <li><b>The Second Machine Age</b><span>Erik Brynjolfsson and Andrew McAfee, 2014</span></li>
+            <li><b>The Rise and Fall of American Growth</b><span>Robert J. Gordon, 2016</span></li>
+            <li><b>The Prosperity Paradox</b><span>Clayton M. Christensen, Efosa Ojomo and Karen Dillon, 2019</span></li>
+            <li><b>More from Less</b><span>Andrew McAfee, 2019</span></li>
+            <li><b>The Case for Space</b><span>Robert Zubrin, 2019</span></li>
+            <li><b>Where Is My Flying Car?</b><span>J. Storrs Hall, 2021</span></li>
+            <li><b>The Brilliant Abyss</b><span>Helen Scales, 2021</span></li>
+            <li><b>How the World Really Works</b><span>Vaclav Smil, 2022</span></li>
+            <li><b>A City on Mars</b><span>Kelly Weinersmith and Zach Weinersmith, 2023</span></li>
+            <li><b>Abundance</b><span>Ezra Klein and Derek Thompson, 2025</span></li>
+          </ul>
+
+          <div class="cx-mo-end">
+            <p>This is the fifth essay in a series with <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a>, <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a>, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>, <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> and <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a>. It is a living draft: new frontiers and solutions are added as they are argued through.</p>
+            <p><a href="#cx-mo-top">&#8593; Back to top</a></p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('.cx-mo');
+      if (!root || root.getAttribute('data-cx-mo-ready') === '1') { return; }
+      root.setAttribute('data-cx-mo-ready', '1');
+
+      var progressBar = root.querySelector('.cx-mo-progress span');
+      if (!progressBar) { return; }
+
+      var frameRequested = false;
+      var stopWatchingRoute = null;
+
+      function updateProgress() {
+        frameRequested = false;
+        if (!document.body.contains(root)) { cleanup(); return; }
+        var rootRect = root.getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var totalScrollable = rootRect.height - viewportHeight;
+        if (totalScrollable <= 0) {
+          progressBar.style.transform = 'scaleX(0)';
+          return;
+        }
+        var scrolledDistance = -rootRect.top;
+        var progressRatio = scrolledDistance / totalScrollable;
+        if (progressRatio < 0) { progressRatio = 0; }
+        if (progressRatio > 1) { progressRatio = 1; }
+        progressBar.style.transform = 'scaleX(' + progressRatio.toFixed(4) + ')';
+      }
+
+      function onScrollOrResize() {
+        if (frameRequested) { return; }
+        frameRequested = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(updateProgress);
+        } else {
+          updateProgress();
+        }
+      }
+
+      function cleanup() {
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+        if (typeof stopWatchingRoute === 'function') {
+          var stop = stopWatchingRoute;
+          stopWatchingRoute = null;
+          stop();
+        }
+      }
+
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize);
+      updateProgress();
+
+      if (window.gw && typeof window.gw.onRouteChange === 'function') {
+        stopWatchingRoute = window.gw.onRouteChange(function () { cleanup(); });
+      }
+    })();
+  </script>
+</div>

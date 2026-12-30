@@ -1,0 +1,1435 @@
+<!--
+  =========================================================================
+  FUTURE SOCIETY POSSIBILITIES - article page for cortexcanada.ca
+  Route: /future-society-possibilities  (slug "future-society-possibilities")
+  - Companion article: future-scarcity-list.html (linked from the "Written in 2026" note)
+  - One fragment only: the CMS owns the document, head and body
+  - No site header or footer here; the platform chrome renders around it
+  - All CSS is scoped under .cx-fsp so nothing leaks
+  - One root, one h1, one scoped style block, one IIFE script (progress bar)
+  - Content: the AI-ownership / "Hawaii problem" argument restated, a
+    nine-category scarcity list (Part 2), the human comparison instinct
+    (Part 4), three scenarios, a six-layer solution stack, what will not
+    work, signals to watch, a growing Q&A (Part 11) and further reading
+  - Living article: new questions are appended to Part 11 as they arrive
+  - SEO (set on the CMS page object):
+    title "Future Society Possibilities: Who Owns the Machines When AI Does the Work?"
+    description "AI could make almost everything cheap, but land, attention and
+    power stay scarce. A long read on the risk of a permanent ownership class
+    and the rules that could keep the next economy open."
+  =========================================================================
+-->
+<div class="cx-page cx-fsp" id="cx-fsp-top">
+
+  <style>
+    /* ================= tokens (scoped to .cx-fsp) ================= */
+    .cx-fsp {
+      --cx-ink: #0f172a;
+      --cx-ink-2: #334155;
+      --cx-muted: #4b5a6b;
+      --cx-line: #e2ded4;
+      --cx-line-2: #efebe2;
+      --cx-surface: #ffffff;
+      --cx-surface-2: #f7f5ef;
+      --cx-surface-3: #efede6;
+      --cx-accent: var(--gw-color-primary, #0f766e);
+      --cx-accent-ink: #0b5c56;
+      --cx-gold: #b45309;
+      --cx-gold-ink: #8a4b10;
+      --cx-gold-soft: #fbf3e4;
+      --cx-red-ink: #8f1d14;
+      --cx-red-soft: #fbefec;
+      --cx-green-ink: #1c5a30;
+      --cx-green-soft: #eef6ef;
+      --cx-radius: 16px;
+
+      position: relative;
+      display: block;
+      background: #ffffff;
+      color: var(--cx-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ================= reset inside the root =================
+       :where() keeps these at the lowest specificity, so any
+       component class defined below can override a margin or padding. */
+    .cx-fsp *,
+    .cx-fsp *::before,
+    .cx-fsp *::after { box-sizing: border-box; }
+    .cx-fsp :where(h1, h2, h3, h4) { margin: 0; }
+    .cx-fsp :where(p) { margin: 0 0 1.1em; }
+    .cx-fsp :where(p:last-child) { margin-bottom: 0; }
+    .cx-fsp :where(ul, ol) { margin: 0 0 1.1em; padding-left: 1.2em; }
+    .cx-fsp :where(img, svg) { max-width: 100%; height: auto; }
+    .cx-fsp a { color: var(--cx-accent-ink); text-underline-offset: 2.5px; text-decoration-thickness: 1px; }
+    .cx-fsp strong { font-weight: 700; color: #0b1322; }
+
+    .cx-fsp a:focus-visible,
+    .cx-fsp summary:focus-visible,
+    .cx-fsp .cx-fsp-scroll:focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 3px; border-radius: 4px; }
+
+    /* ================= layout ================= */
+    .cx-fsp-wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding-left: clamp(18px, 4vw, 40px); padding-right: clamp(18px, 4vw, 40px); }
+    .cx-fsp-main { padding: clamp(16px, 2.4vw, 28px) 0 clamp(56px, 8vw, 104px); }
+    .cx-fsp-prose { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* ================= reading progress ================= */
+    .cx-fsp-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin-bottom: -4px; pointer-events: none; }
+    .cx-fsp-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cx-accent), var(--cx-gold)); border-radius: 0 4px 4px 0; transition: transform .08s linear; will-change: transform; }
+
+    /* ================= hero ================= */
+    .cx-fsp-hero { position: relative; overflow: hidden; padding: clamp(40px, 6.5vw, 84px) 0 clamp(30px, 4.5vw, 54px); border-bottom: 1px solid var(--cx-line-2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+    .cx-fsp-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, .05) 1px, transparent 1px); background-size: 68px 68px; -webkit-mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); }
+    .cx-fsp-hero-in { position: relative; z-index: 1; }
+    .cx-fsp-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-fsp-kicker::before { content: ""; flex: 0 0 auto; width: 24px; height: 2px; border-radius: 2px; background: var(--cx-accent); }
+    .cx-fsp-title { max-width: 920px; font-size: clamp(2.05rem, 6.4vw, 3.65rem); line-height: 1.06; letter-spacing: -.028em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsp-title em { font-style: normal; color: var(--cx-accent-ink); }
+    .cx-fsp-lede { max-width: 760px; margin: 22px 0 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.55; letter-spacing: -.005em; color: var(--cx-ink-2); }
+    .cx-fsp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin: 22px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-fsp-meta span[aria-hidden="true"] { color: #b3a58f; }
+    .cx-fsp-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 880px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .cx-fsp-glance li { display: flex; align-items: baseline; gap: 11px; padding: 12px 14px; border: 1px solid var(--cx-line); border-radius: 12px; background: rgba(255, 255, 255, .72); }
+    .cx-fsp-glance b { flex: 0 0 auto; font-size: 1.55rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-fsp-glance span { font-size: 13px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= writer byline ================= */
+    .cx-fsp-writer { display: flex; align-items: center; gap: 13px; margin: 24px 0 0; }
+    .cx-fsp-writer-photo { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--cx-line); border-radius: 50%; overflow: hidden; background: var(--cx-surface-3); color: #a89c86; }
+    .cx-fsp-writer-photo svg,
+    .cx-fsp-writer-photo img { display: block; width: 100%; height: 100%; }
+    .cx-fsp-writer-photo img { object-fit: cover; }
+    .cx-fsp-writer-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .cx-fsp-writer-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-fsp-writer-name { font-size: 16px; font-weight: 700; letter-spacing: -.005em; line-height: 1.35; color: var(--cx-ink); }
+    .cx-fsp-writer + .cx-fsp-meta { margin-top: 16px; }
+
+    /* ================= table of contents ================= */
+    .cx-fsp-toc { max-width: 920px; margin: clamp(24px, 4vw, 40px) auto 0; padding: 22px clamp(18px, 3vw, 28px); border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-fsp-toc-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-fsp-toc-list { counter-reset: cx-toc; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+    .cx-fsp-toc-list li { counter-increment: cx-toc; margin: 0; }
+    .cx-fsp-toc-list a { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; font-size: 14.5px; line-height: 1.35; font-weight: 500; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-fsp-toc-list a::before { content: counter(cx-toc, decimal-leading-zero); flex: 0 0 22px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-fsp-toc-list a:hover { color: var(--cx-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .cx-fsp-toc-layers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--cx-line); }
+    .cx-fsp-toc-layers-label { margin-right: 4px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-fsp-toc-layers a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--cx-line); border-radius: 999px; background: #fff; font-size: 13px; line-height: 1.3; font-weight: 600; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-fsp-toc-layers a b { color: var(--cx-accent-ink); font-weight: 800; }
+    .cx-fsp-toc-layers a:hover { border-color: var(--cx-accent); color: var(--cx-ink); }
+
+    /* ================= sections ================= */
+    .cx-fsp-sec { padding-top: clamp(38px, 5vw, 64px); scroll-margin-top: 86px; }
+    .cx-fsp-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-fsp-sec > h2 { margin: 0 0 20px; font-size: clamp(1.55rem, 3.6vw, 2.15rem); line-height: 1.14; letter-spacing: -.022em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsp-sec > h3 { margin: 30px 0 10px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsp-topwrap { margin: 20px 0 0; text-align: right; }
+    .cx-fsp-toplink { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--cx-muted); text-decoration: none; }
+    .cx-fsp-toplink:hover { color: var(--cx-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= quote ================= */
+    .cx-fsp-quote { margin: 26px 0; padding: 22px 24px 18px 26px; border: 0; border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-fsp-quote p { font-size: clamp(16.5px, 1.9vw, 18px); line-height: 1.6; font-weight: 500; letter-spacing: -.005em; color: var(--cx-ink); }
+
+    /* ================= callouts ================= */
+    .cx-fsp-callout { margin: 26px 0; padding: 20px 22px; border: 1px solid var(--cx-line-2); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-fsp-callout .cx-fsp-callout-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-fsp-callout .cx-fsp-callout-big { font-size: clamp(17px, 2vw, 19px); line-height: 1.5; font-weight: 600; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-fsp-callout--warn { border-left-color: var(--cx-red-ink); background: var(--cx-red-soft); }
+    .cx-fsp-callout--warn .cx-fsp-callout-label { color: var(--cx-red-ink); }
+    .cx-fsp-callout--good { border-left-color: var(--cx-green-ink); background: var(--cx-green-soft); }
+    .cx-fsp-callout--good .cx-fsp-callout-label { color: var(--cx-green-ink); }
+    .cx-fsp-callout--note { border-left-color: var(--cx-gold); background: var(--cx-gold-soft); }
+    .cx-fsp-callout--note .cx-fsp-callout-label { color: var(--cx-gold-ink); }
+
+    /* ================= abundant vs scarce ================= */
+    .cx-fsp-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+    .cx-fsp-split-col { padding: 20px 20px 18px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsp-split-col--ab { border-top: 3px solid var(--cx-accent); }
+    .cx-fsp-split-col--sc { border-top: 3px solid var(--cx-gold); }
+    .cx-fsp-split-title { margin: 0 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; line-height: 1.3; color: var(--cx-ink); }
+    .cx-fsp-split-list { list-style: none; margin: 0; padding: 0; }
+    .cx-fsp-split-list li { position: relative; margin: 0 0 8px; padding-left: 17px; font-size: 14.5px; line-height: 1.5; color: var(--cx-ink-2); }
+    .cx-fsp-split-list li:last-child { margin-bottom: 0; }
+    .cx-fsp-split-list li::before { content: ""; position: absolute; left: 2px; top: .58em; width: 6px; height: 6px; border-radius: 50%; background: var(--cx-accent); }
+    .cx-fsp-split-col--sc .cx-fsp-split-list li::before { background: var(--cx-gold); }
+
+    /* ================= the scarcity list ================= */
+    .cx-fsp-scarcity-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 22px 0 16px; }
+    .cx-fsp-scarcity-card { padding: 18px 18px 16px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsp-scarcity-head { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+    .cx-fsp-scarcity-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px; background: var(--cx-gold-soft); color: var(--cx-gold-ink); font-size: 12.5px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .cx-fsp-scarcity-title { margin: 0; font-size: 1.02rem; line-height: 1.3; letter-spacing: -.01em; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsp-scarcity-why { margin: 0 0 12px; font-size: 13.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-fsp-scarcity-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .cx-fsp-scarcity-items li { margin: 0; padding: 4px 11px; border: 1px solid var(--cx-line-2); border-radius: 999px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= four gates ================= */
+    .cx-fsp-gates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+    .cx-fsp-gate { padding: 20px 20px 18px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsp-gate-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0 0 12px; border-radius: 9px; background: var(--cx-surface-3); color: var(--cx-accent-ink); font-size: 13px; font-weight: 800; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+    .cx-fsp-gate-title { margin: 0 0 6px; font-size: 1.05rem; line-height: 1.3; letter-spacing: -.01em; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsp-gate p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--cx-ink-2); }
+
+    /* ================= scenarios ================= */
+    .cx-fsp-scenarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+    .cx-fsp-scenario { display: flex; flex-direction: column; padding: 22px 20px 20px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsp-scenario--a { border-top: 4px solid var(--cx-red-ink); }
+    .cx-fsp-scenario--b { border-top: 4px solid var(--cx-gold); }
+    .cx-fsp-scenario--c { border-top: 4px solid var(--cx-green-ink); }
+    .cx-fsp-scenario-tag { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1.3; color: var(--cx-muted); }
+    .cx-fsp-scenario-title { margin: 0 0 8px; font-size: 1.14rem; line-height: 1.25; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsp-scenario p { margin: 0 0 .85em; font-size: 14.5px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-fsp-scenario .cx-fsp-scenario-meta { margin: auto 0 0; padding-top: 14px; border-top: 1px dashed var(--cx-line); font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-fsp-scenario-meta b { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cx-ink-2); }
+
+    /* ================= tables ================= */
+    .cx-fsp-tablewrap { margin: 20px 0 8px; }
+    .cx-fsp-scroll-hint { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--cx-muted); }
+    .cx-fsp-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-fsp-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    .cx-fsp-table--wide { min-width: 760px; }
+    .cx-fsp-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cx-fsp-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--cx-muted); background: var(--cx-surface-2); border-bottom: 1px solid var(--cx-line); white-space: nowrap; }
+    .cx-fsp-table td { padding: 12px 14px; vertical-align: top; color: var(--cx-ink-2); border-bottom: 1px solid var(--cx-line-2); overflow-wrap: break-word; }
+    .cx-fsp-table tr:last-child td { border-bottom: 0; }
+    .cx-fsp-table td:first-child { color: var(--cx-ink); font-weight: 600; }
+    .cx-fsp-dir { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }
+    .cx-fsp-dir--down { background: var(--cx-green-soft); color: var(--cx-green-ink); }
+    .cx-fsp-dir--up { background: #e8f0fb; color: #1d4f8a; }
+    .cx-fsp-dir--rules { background: var(--cx-gold-soft); color: var(--cx-gold-ink); }
+
+    /* ================= layers + levers ================= */
+    .cx-fsp-layers { display: grid; gap: 18px; margin: 24px 0 8px; }
+    .cx-fsp-layer { border: 1px solid var(--cx-line); border-radius: 20px; background: #fff; overflow: hidden; scroll-margin-top: 86px; }
+    .cx-fsp-layer-head { display: flex; align-items: flex-start; gap: 16px; padding: 22px 22px 0; }
+    .cx-fsp-layer-badge { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 14px; background: var(--cx-accent-ink); color: #fff; font-size: 1.35rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .cx-fsp-layer-headtext { min-width: 0; }
+    .cx-fsp-layer-head .cx-fsp-eyebrow { margin-bottom: 4px; }
+    .cx-fsp-layer-title { margin: 0 0 6px; font-size: clamp(1.16rem, 2vw, 1.36rem); line-height: 1.22; letter-spacing: -.015em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsp-layer-goal { margin: 0; font-size: 14.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-fsp-layer-body { padding: 16px 22px 22px; }
+    .cx-fsp-layer-body > p { font-size: 15.5px; line-height: 1.65; }
+    .cx-fsp-levers { counter-reset: cx-lever; list-style: none; margin: 16px 0 20px; padding: 0; display: grid; gap: 14px; }
+    .cx-fsp-levers > li { counter-increment: cx-lever; position: relative; margin: 0; padding-left: 38px; font-size: 15.5px; line-height: 1.62; color: var(--cx-ink-2); }
+    .cx-fsp-levers > li::before { content: counter(cx-lever); position: absolute; left: 0; top: 2px; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; background: var(--cx-surface-3); color: var(--cx-ink-2); font-size: 12.5px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .cx-fsp-levers > li > strong:first-child { color: var(--cx-ink); }
+    .cx-fsp-levers em { color: var(--cx-ink-2); }
+
+    /* ================= bullet + numbered lists ================= */
+    .cx-fsp-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+    .cx-fsp-list > li { position: relative; margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-fsp-list > li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 7px; height: 7px; border-radius: 2px; background: var(--cx-accent); transform: rotate(45deg); }
+    .cx-fsp-numbered { counter-reset: cx-num; list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+    .cx-fsp-numbered > li { counter-increment: cx-num; position: relative; margin: 0; padding-left: 34px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-fsp-numbered > li::before { content: counter(cx-num); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); color: var(--cx-ink-2); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ================= comparison ladder ================= */
+    .cx-fsp-ladder { list-style: none; counter-reset: cx-rung; margin: 22px 0; padding: 0; display: grid; gap: 8px; }
+    .cx-fsp-ladder li { counter-increment: cx-rung; position: relative; margin: 0; padding: 12px 16px 12px 50px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 15px; line-height: 1.5; color: var(--cx-ink-2); }
+    .cx-fsp-ladder li::before { content: counter(cx-rung); position: absolute; left: 14px; top: 11px; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid var(--cx-line); border-radius: 999px; background: #fff; color: var(--cx-accent-ink); font-size: 12px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .cx-fsp-ladder li strong { color: var(--cx-ink); }
+
+    /* ================= tips ================= */
+    .cx-fsp-tips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .cx-fsp-tip { padding: 16px 18px; border: 1px solid var(--cx-line); border-radius: 14px; background: var(--cx-surface-2); }
+    .cx-fsp-tip > strong { display: block; margin: 0 0 5px; font-size: 15.5px; line-height: 1.35; color: var(--cx-ink); }
+    .cx-fsp-tip p { margin: 0; font-size: 14.5px; line-height: 1.55; color: var(--cx-ink-2); }
+
+    /* ================= FAQ ================= */
+    .cx-fsp-faq { margin: 0 0 10px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-fsp-faq summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 16px 46px 16px 18px; cursor: pointer; list-style: none; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsp-faq summary::-webkit-details-marker { display: none; }
+    .cx-fsp-faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 500; line-height: 1; color: var(--cx-accent-ink); }
+    .cx-fsp-faq[open] summary::after { content: "-"; }
+    .cx-fsp-faq summary:hover { color: var(--cx-accent-ink); }
+    .cx-fsp-faq[open] { border-color: #c9d6d2; }
+    .cx-fsp-faq-n { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1.5; color: var(--cx-accent-ink); }
+    .cx-fsp-faq-a { padding: 0 18px 18px; color: var(--cx-ink-2); font-size: 15.5px; line-height: 1.65; }
+    .cx-fsp-faq-a p { margin: 0 0 .9em; }
+
+    /* ================= further reading ================= */
+    .cx-fsp-readlist { list-style: none; margin: 12px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+    .cx-fsp-readlist li { margin: 0; padding: 12px 14px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.45; color: var(--cx-ink-2); }
+    .cx-fsp-readlist b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsp-readlist span { display: block; font-size: 12.5px; color: var(--cx-muted); }
+
+    /* ================= end note ================= */
+    .cx-fsp-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--cx-line); font-size: 13px; line-height: 1.55; color: var(--cx-muted); }
+    .cx-fsp-end p { margin: 0; }
+    .cx-fsp-end a { font-weight: 600; text-decoration: none; }
+    .cx-fsp-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= responsive ================= */
+    @media (max-width: 880px) {
+      .cx-fsp-scenarios { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .cx-fsp-scroll-hint { display: block; }
+      .cx-fsp-toc-list { grid-template-columns: 1fr; gap: 0; }
+      .cx-fsp-readlist { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .cx-fsp-glance { grid-template-columns: 1fr; }
+      .cx-fsp-split { grid-template-columns: 1fr; }
+      .cx-fsp-scarcity-list { grid-template-columns: 1fr; }
+      .cx-fsp-gates { grid-template-columns: 1fr; }
+      .cx-fsp-tips { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cx-fsp-layer-head { gap: 12px; padding: 18px 16px 0; }
+      .cx-fsp-layer-body { padding: 14px 16px 18px; }
+      .cx-fsp-layer-badge { width: 40px; height: 40px; border-radius: 12px; font-size: 1.2rem; }
+      .cx-fsp-levers > li { padding-left: 32px; }
+      .cx-fsp-levers > li::before { width: 22px; height: 22px; font-size: 12px; }
+      .cx-fsp-quote { padding: 18px 18px 16px 20px; }
+      .cx-fsp-callout { padding: 16px 16px; }
+      .cx-fsp-split-col { padding: 16px 16px 14px; }
+      .cx-fsp-scarcity-card { padding: 16px 16px 14px; }
+      .cx-fsp-gate { padding: 16px 16px 14px; }
+      .cx-fsp-scenario { padding: 18px 16px 16px; }
+    }
+
+    /* ================= print + motion ================= */
+    @media print {
+      .cx-fsp-progress,
+      .cx-fsp-toc,
+      .cx-fsp-hero::before { display: none !important; }
+      .cx-fsp-hero { padding: 0 0 24px; background: none; border-bottom: 1px solid #999; }
+      .cx-fsp-main { padding: 12px 0 0; }
+      .cx-fsp-sec { padding-top: 28px; }
+      .cx-fsp-layer,
+      .cx-fsp-scenario,
+      .cx-fsp-split-col,
+      .cx-fsp-scarcity-card,
+      .cx-fsp-faq,
+      .cx-fsp-callout { break-inside: avoid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cx-fsp *,
+      .cx-fsp *::before,
+      .cx-fsp *::after { transition: none !important; }
+    }
+  </style>
+
+  <div class="cx-fsp-progress" aria-hidden="true"><span></span></div>
+
+  <!-- ============================== HERO ============================== -->
+  <header class="cx-fsp-hero">
+    <div class="cx-fsp-wrap cx-fsp-hero-in">
+      <p class="cx-fsp-kicker">AI, ownership and the future of society</p>
+      <h1 class="cx-fsp-title">Future society possibilities: <em>who owns the machines</em> when AI does the work?</h1>
+      <p class="cx-fsp-lede">Artificial intelligence could soon make food, energy, medicine and manufactured goods far cheaper - cheap enough, perhaps, that no one has to work to survive. That settles the question of income. It does not settle the question of power. If a few people own the land, the energy, the models and the robots, everyone else becomes a comfortable tenant in a world they cannot shape.</p>
+
+      <!--
+        WRITER BYLINE - placeholder, fill in later:
+        - name: replace the text "Writer name" inside .cx-fsp-writer-name
+        - photo: replace the svg inside .cx-fsp-writer-photo with an img element
+          (styled automatically at 54px round, object-fit cover). Use:
+          img src="PHOTO_URL" alt="AUTHOR_NAME" width="54" height="54" loading="lazy" decoding="async"
+      -->
+      <div class="cx-fsp-writer">
+        <span class="cx-fsp-writer-photo" aria-hidden="true">
+          <svg viewBox="0 0 54 54" role="presentation" focusable="false">
+            <circle cx="27" cy="21" r="10" fill="currentColor"></circle>
+            <path d="M7 54c0-11 9-18 20-18s20 7 20 18Z" fill="currentColor"></path>
+          </svg>
+        </span>
+        <span class="cx-fsp-writer-text">
+          <span class="cx-fsp-writer-label">Written by</span>
+          <span class="cx-fsp-writer-name">Writer name</span>
+        </span>
+      </div>
+
+      <p class="cx-fsp-meta"><span>Published 28 December 2026</span><span aria-hidden="true">&#183;</span><span>About 45 min read</span><span aria-hidden="true">&#183;</span><span>Updated as new questions arrive</span></p>
+      <ul class="cx-fsp-glance">
+        <li><b>1</b><span>thing AI cannot manufacture: more land</span></li>
+        <li><b>4</b><span>gates that decide who holds power</span></li>
+        <li><b>6</b><span>layers of solutions that could keep the future open</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="cx-fsp-main">
+    <div class="cx-fsp-wrap">
+
+      <!-- ============================== CONTENTS ============================== -->
+      <nav class="cx-fsp-toc" aria-label="In this article">
+        <p class="cx-fsp-toc-title">In this article</p>
+        <ol class="cx-fsp-toc-list">
+          <li><a href="#cx-fsp-question">The question</a></li>
+          <li><a href="#cx-fsp-scarcity">The Hawaii problem: scarcity does not disappear</a></li>
+          <li><a href="#cx-fsp-ubi">Why a basic income is not enough</a></li>
+          <li><a href="#cx-fsp-comparison">The comparison instinct: why more is never enough</a></li>
+          <li><a href="#cx-fsp-gates">The four gates of power</a></li>
+          <li><a href="#cx-fsp-futures">Three futures (and a warning about the state)</a></li>
+          <li><a href="#cx-fsp-solutions">What to do: a six-layer solution stack</a></li>
+          <li><a href="#cx-fsp-wont-work">What will not work on its own</a></li>
+          <li><a href="#cx-fsp-person">What one person can do</a></li>
+          <li><a href="#cx-fsp-signals">Signals to watch</a></li>
+          <li><a href="#cx-fsp-qa">Questions and answers</a></li>
+          <li><a href="#cx-fsp-reading">Further reading</a></li>
+        </ol>
+        <div class="cx-fsp-toc-layers">
+          <span class="cx-fsp-toc-layers-label">The stack</span>
+          <a href="#cx-fsp-layer-1"><b>1</b> Ownership</a>
+          <a href="#cx-fsp-layer-2"><b>2</b> Entry</a>
+          <a href="#cx-fsp-layer-3"><b>3</b> Institutions</a>
+          <a href="#cx-fsp-layer-4"><b>4</b> Force</a>
+          <a href="#cx-fsp-layer-5"><b>5</b> Allocation</a>
+          <a href="#cx-fsp-layer-6"><b>6</b> Timing</a>
+        </div>
+      </nav>
+
+      <article class="cx-fsp-body cx-fsp-prose">
+
+        <!-- ============================== PART 1 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-question">
+          <p class="cx-fsp-eyebrow">Part 1</p>
+          <h2>The question</h2>
+          <p>Most discussions about AI and the economy stay close to a single worry: will there be enough money, and enough work? That is the wrong centre of gravity. The harder question is older than AI: <strong>who owns the productive assets, and who gets to decide what is done with them?</strong></p>
+
+          <blockquote class="cx-fsp-quote">
+            <p>"If a limited number of people own the production and the land, the others have no opportunity to be wealthy anymore. We cannot promise unlimited life opportunities to everyone - 100 million people cannot possibly fly to Hawaii by private jet - but as human nature, everyone wants it. So there should be an economy and a way to achieve wealth. Even a basic income, or distributing shares of production companies, will be limited. Wealthy people will not want to share what they have. They have more political influence, nobody will be able to force them to share, and they can even have robot guards to protect them from other potential human threats. So it looks like chaos may happen."</p>
+          </blockquote>
+
+          <p>The argument has three steps, and each one is hard to argue with:</p>
+          <ol class="cx-fsp-numbered">
+            <li><strong>Abundance will be partial.</strong> AI and robotics can make many things cheap, but not more land, more Hawaii, or more status.</li>
+            <li><strong>Ownership will concentrate, then harden.</strong> Whoever owns the scarce inputs collects the gains - and passes them on.</li>
+            <li><strong>Power follows ownership.</strong> Money buys influence; influence writes the rules; and with enough automation, it may even buy security.</li>
+          </ol>
+
+          <p>The usual replies do not meet the argument. "Prices will fall for everything" ignores the things that cannot fall. "We will tax the robots" assumes a government strong enough to tax them - which is exactly what the argument puts in doubt. "We will share out the wealth" returns to the original question: who makes the owners share?</p>
+
+          <p>This article treats the argument as a design problem. It asks what is actually scarce, why a basic income cannot solve this alone, where power really sits - and then sets out six layers of solutions that are already being tested somewhere in the world.</p>
+
+          <aside class="cx-fsp-callout">
+            <span class="cx-fsp-callout-label">The question underneath the question</span>
+            <p class="cx-fsp-callout-big">Not "will there be enough?" but "who will own it, and who decides?"</p>
+          </aside>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 2 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-scarcity">
+          <p class="cx-fsp-eyebrow">Part 2</p>
+          <h2>The Hawaii problem: scarcity does not disappear</h2>
+          <p>Start with the example that started the question, because it is doing more work than it looks. Why can't 100 million people fly to Hawaii on a private jet? Not because money is missing. Because there is a fixed amount of coastline, a fixed number of runways, a fixed set of villas with an ocean view, and a fixed number of July sunsets.</p>
+          <p>Economics has a name for this distinction: goods that can be replicated, and goods that cannot. AI is extraordinarily good at the first kind, and nearly helpless against the second. When a good can be copied at almost zero cost - a book, a piece of software, an hour of tutoring, a design, a diagnosis - competition pushes the price toward zero. When a good cannot be copied, new money has nowhere to go but the price.</p>
+
+          <div class="cx-fsp-split">
+            <div class="cx-fsp-split-col cx-fsp-split-col--ab">
+              <h3 class="cx-fsp-split-title">Becomes abundant, or much cheaper</h3>
+              <ul class="cx-fsp-split-list">
+                <li>Software, analysis, writing, design and translation</li>
+                <li>Digital entertainment, tutoring and courses</li>
+                <li>Routine administration, accounting and customer service</li>
+                <li>Many manufactured goods, if energy and materials are cheap</li>
+                <li>Basic diagnosis and monitoring, with humans still accountable</li>
+                <li>Task-by-task robot labour, rented rather than owned</li>
+              </ul>
+            </div>
+            <div class="cx-fsp-split-col cx-fsp-split-col--sc">
+              <h3 class="cx-fsp-split-title">Stays scarce</h3>
+              <ul class="cx-fsp-split-list">
+                <li>Land and location</li>
+                <li>Nature and natural resources</li>
+                <li>Energy and infrastructure capacity</li>
+                <li>Frontier compute and AI inputs</li>
+                <li>Time-bound experiences</li>
+                <li>Attention, trust and relationships</li>
+                <li>Position, status and access</li>
+                <li>Lawful authority and licences</li>
+                <li>Authenticity and provenance</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 id="cx-fsp-scarcity-list">The scarcity list</h3>
+          <p>Here is the full inventory as it stands in 2026. Every entry shares three properties: it cannot be produced in greater quantity at will, AI has no way to make another one, and people want it anyway. The categories matter more than any single example, because each one behaves differently when demand rises - and some entries are scarcer today than they will be if transport, farming and schooling change as much as AI promises.</p>
+
+          <div class="cx-fsp-scarcity-list">
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">01</span>
+                <h4 class="cx-fsp-scarcity-title">Land and location</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">You can build taller, but there is only one coastline, one view and one quiet street.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Beachfront and ocean views</li>
+                <li>Prime city-centre blocks</li>
+                <li>Top floors with a view</li>
+                <li>Quiet streets and privacy</li>
+                <li>Land near good schools and transit</li>
+                <li>Islands, estates and seclusion</li>
+                <li>Historic sites and original buildings</li>
+                <li>A specific address or postcode</li>
+                <li>Farmland with fertile soil</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">02</span>
+                <h4 class="cx-fsp-scarcity-title">Nature and natural resources</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">The planet's stock is fixed, or renews far more slowly than demand.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Fresh water: rivers and aquifers</li>
+                <li>Fertile topsoil</li>
+                <li>Rare earths, lithium, cobalt and copper</li>
+                <li>High-grade metal ores</li>
+                <li>Oil, gas and uranium for remaining uses</li>
+                <li>Wild fish stocks and wild food</li>
+                <li>Clean air, dark skies and wilderness</li>
+                <li>Coral reefs, old-growth forest, biodiversity</li>
+                <li>Gold and other stores of value</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">03</span>
+                <h4 class="cx-fsp-scarcity-title">Energy and infrastructure</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">The grid, the runway and the port take years to build, and they have to be somewhere.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Grid connections and firm capacity</li>
+                <li>Prime wind, solar, hydro and geothermal sites</li>
+                <li>Land with power and water for data centres</li>
+                <li>Airport slots and runway capacity</li>
+                <li>Port berths and shipping lanes</li>
+                <li>Rail paths and rights of way</li>
+                <li>Radio spectrum</li>
+                <li>Water rights</li>
+                <li>Fibre routes and cable landings</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">04</span>
+                <h4 class="cx-fsp-scarcity-title">Compute and AI inputs</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">AI needs physical things too: chips, power, cooling and rare human judgement.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Frontier training compute</li>
+                <li>Advanced chips and advanced packaging</li>
+                <li>Fab capacity and EUV equipment</li>
+                <li>High-bandwidth memory</li>
+                <li>Electricity and cooling water for data centres</li>
+                <li>Rare, clean, legally usable data</li>
+                <li>Expert human feedback and evaluation</li>
+                <li>Top AI researchers and their time</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">05</span>
+                <h4 class="cx-fsp-scarcity-title">Time-bound experiences</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">A moment cannot be stored, copied or rescheduled.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>A specific week or season</li>
+                <li>A sunset, a bloom, a migration</li>
+                <li>Live concerts, finals and festivals</li>
+                <li>A great performer in their prime</li>
+                <li>Your child's early years</li>
+                <li>Your own youth and healthspan</li>
+                <li>A wedding day, a reunion</li>
+                <li>The front row, the best table</li>
+                <li>Being there before it changes</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">06</span>
+                <h4 class="cx-fsp-scarcity-title">Attention, trust and relationships</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">The value is in the person, not in the output.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>The attention of someone who matters</li>
+                <li>Friendship, love and intimacy</li>
+                <li>Trust and a good reputation</li>
+                <li>A doctor who knows you</li>
+                <li>A great teacher or mentor</li>
+                <li>Care from another human being</li>
+                <li>Being listened to</li>
+                <li>Community and belonging</li>
+                <li>Your own focus</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">07</span>
+                <h4 class="cx-fsp-scarcity-title">Position, status and access</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">If everyone has it, it stops being the same thing.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Top leadership roles</li>
+                <li>Political office</li>
+                <li>Fame and audience share</li>
+                <li>Seats at the most selective universities</li>
+                <li>A place at the best school or hospital</li>
+                <li>Top awards, titles and rankings</li>
+                <li>Access to exclusive circles and people</li>
+                <li>An invitation to the room where it happens</li>
+                <li>Being first, or a world record</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">08</span>
+                <h4 class="cx-fsp-scarcity-title">Lawful authority, rights and licences</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">You cannot compute your way to legal permission.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Votes and elected office</li>
+                <li>Judges, juries and legal authority</li>
+                <li>The legitimate use of force</li>
+                <li>Spectrum, aviation, mining and banking licences</li>
+                <li>Planning, building, water and emissions permits</li>
+                <li>Patents, copyrights and trademarks</li>
+                <li>Citizenship and residency of a desired country</li>
+                <li>Exclusive concessions and monopoly rights</li>
+              </ul>
+            </article>
+
+            <article class="cx-fsp-scarcity-card">
+              <div class="cx-fsp-scarcity-head">
+                <span class="cx-fsp-scarcity-num" aria-hidden="true">09</span>
+                <h4 class="cx-fsp-scarcity-title">Authenticity and provenance</h4>
+              </div>
+              <p class="cx-fsp-scarcity-why">A copy destroys the thing people wanted in the first place.</p>
+              <ul class="cx-fsp-scarcity-items">
+                <li>Original artworks</li>
+                <li>Signed books and first editions</li>
+                <li>Handmade craft</li>
+                <li>A live human performance</li>
+                <li>True stories and real testimony</li>
+                <li>Handwritten letters and personal notes</li>
+                <li>A specific person's presence or signature</li>
+                <li>Historical artefacts and memorabilia</li>
+                <li>Verified real photographs</li>
+                <li>Anything made before AI could make it</li>
+              </ul>
+            </article>
+
+          </div>
+
+          <p>Some of these can be expanded a little by policy: more housing, more power, more chips, more parks, more graduates. Others cannot be expanded at all: one sunset, one person's attention, one top position. The line between the two is where practical policy still has room - and it is why Layer 5 needs more than one rule for allocating scarce things.</p>
+
+          <aside class="cx-fsp-callout cx-fsp-callout--note">
+            <span class="cx-fsp-callout-label">Written in 2026, not 2050</span>
+            <p>This list is a snapshot, not a law of nature. Some entries are scarce only because of today's arrangements. "Land near good schools and transit" assumes that people commute to jobs and that a good school is tied to an address. "Farmland with fertile soil" assumes that food needs soil, sun and hands. If work becomes optional, cars drive themselves and cost little, learning runs through AI tutors, and robots farm more efficiently than people, those lines move or disappear. What survives an economy of abundance - and what becomes newly scarce - is taken up in the companion article, <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a>.</p>
+          </aside>
+
+          <aside class="cx-fsp-callout">
+            <span class="cx-fsp-callout-label">The Hawaii problem</span>
+            <p class="cx-fsp-callout-big">A raise for everyone is still a raise. But if the thing people want cannot be produced in greater quantity, the raise mostly shows up as a higher price.</p>
+          </aside>
+
+          <p>When everyone can afford more of the same fixed supply, the allocation rule does not change. Bidding goes higher. The winners are still the people with the most to bid. A society can double every income and keep exactly the same queue for the oceanfront.</p>
+
+          <p>That does not make money useless or a basic income pointless. It means that <strong>distributing income and allocating scarce things are two different problems</strong>, and the second one needs its own answer. Layer 5 lays out the options - markets, auctions, queues, lotteries, public provision and ownership - and argues for using them deliberately, instead of letting the richest bidder settle everything by default.</p>
+
+          <p>The example also shows that scarcity is not only physical. It is also <em>positional</em>. A private jet is not valuable only because it is fast; it is valuable because very few people have one. Part of what people mean by "wealth" is rank. Rank cannot be universalised by definition: if everyone has a jet, it stops being a status good. Any honest account of the future has to say this out loud. <strong>We can remove poverty, but we cannot remove hierarchy.</strong> The goal is not a society in which nobody is richer; it is a society in which the rich are not a closed caste.</p>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 3 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-ubi">
+          <p class="cx-fsp-eyebrow">Part 3</p>
+          <h2>Why a basic income is not enough</h2>
+          <p>Universal basic income (UBI) is the most popular answer to automation, and it is easy to see why. It is simple, it protects everyone, and it treats people as free agents rather than as jobseekers. But it answers only half of the problem.</p>
+
+          <h3>What a basic income does well</h3>
+          <ul class="cx-fsp-list">
+            <li><strong>It sets a floor.</strong> No one starves; no one is trapped in a bad job for rent money.</li>
+            <li><strong>It gives bargaining power.</strong> The ability to say no is real leverage.</li>
+            <li><strong>It pays for unpaid work.</strong> Care, study and community work have value that no market pays for.</li>
+            <li><strong>It is simple.</strong> A universal payment is cheap to administer and hard to defraud at scale.</li>
+            <li><strong>It stabilises demand</strong> in a world where wages are falling.</li>
+          </ul>
+
+          <h3>What a basic income does not do</h3>
+          <ul class="cx-fsp-list">
+            <li><strong>It does not transfer ownership.</strong> The land, the robots, the models and the energy stay where they are. A basic income is a subscription to the economy, not a share in it.</li>
+            <li><strong>It is a flow, not a stock.</strong> It depends on tax paid every year. If owners can move, wait or lobby, the flow can be reduced.</li>
+            <li><strong>It can raise prices on fixed-supply goods.</strong> Rent absorbs a large part of any flat payment in a place where housing cannot expand.</li>
+            <li><strong>It does not build a ladder.</strong> A floor is not a ladder. A survival income is not capital, and very few firms are started on it.</li>
+            <li><strong>It is politically fragile.</strong> A majority living on a transfer from a minority is always a target for anyone who wants to cut that minority's taxes.</li>
+          </ul>
+
+          <p>The twentieth century's middle class was not built mainly by transfers. It was built by three things at once: broad ownership of productive assets - through pensions, savings, and in some places housing and co-operatives; a labour market in which ordinary work paid enough to save; and progressive taxation. AI and automation weaken the second. That leaves ownership and taxation to carry the load.</p>
+
+          <aside class="cx-fsp-callout">
+            <span class="cx-fsp-callout-label">The short version</span>
+            <p class="cx-fsp-callout-big">UBI is a floor. Ownership is a ladder. A society needs both - and the ladder is the part AI makes urgent.</p>
+          </aside>
+
+          <h3>The share-distribution idea, and its missing half</h3>
+          <p>Giving every citizen shares in the productive companies is a genuine step beyond a basic income, because it gives people a stock rather than a flow. It runs into four hard questions:</p>
+          <ol class="cx-fsp-numbered">
+            <li><strong>What shares?</strong> Only publicly listed shares are easy to give away. The most important AI assets - models, compute contracts, private equity, power purchase agreements - are held privately.</li>
+            <li><strong>What stops the sale?</strong> A one-time grant becomes cash within a year for many recipients, and the cash goes to consumption rather than ownership.</li>
+            <li><strong>What stops re-concentration?</strong> Winners buy out losers, shares cluster, and inheritance re-concentrates the pile within two generations.</li>
+            <li><strong>Who gets the vote?</strong> A share with voting rights is a share of control. A share without them is a savings bond with extra steps.</li>
+          </ol>
+          <p>These are design problems, not reasons to give up. Layer 1 of the solution stack deals with each of them: permanent citizen funds, employee ownership trusts, and anti-concentration rules that do not sunset.</p>
+          <p>And there is one more limit, which no amount of ownership can remove: the human habit of measuring ourselves against each other. Part 4 takes it up.</p>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 4 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-comparison">
+          <p class="cx-fsp-eyebrow">Part 4</p>
+          <h2>The comparison instinct: why more is never enough</h2>
+          <p>Part 3 described a basic income as a floor without a ladder. There is a second objection, older than economics: even a ladder may not be enough, because people do not measure their lives from zero. They measure them from where the people around them stand.</p>
+
+          <ol class="cx-fsp-ladder">
+            <li><strong>Health.</strong> A child who is ill wants only to be well.</li>
+            <li><strong>Food.</strong> A child who is hungry wants only something to eat.</li>
+            <li><strong>Safety.</strong> A child who is afraid wants only to feel safe.</li>
+            <li><strong>A place among others.</strong> A roof, a school, a phone: what the other children have.</li>
+            <li><strong>More than the neighbours.</strong> The comfortable child wants what the richer child has.</li>
+            <li><strong>The next summit.</strong> The billionaire measures himself against the hundred-billionaire.</li>
+          </ol>
+          <p>There is no seventh rung called "enough". Once the lower needs are met, the ladder is built out of comparisons. Psychology calls the treadmill of rising expectations hedonic adaptation; economists study the same thing as positional goods and relative income; Ren&#233; Girard called it mimetic desire - we want what others want, because they want it. The names differ. The pattern is the same: the target moves as soon as you reach it.</p>
+
+          <aside class="cx-fsp-callout">
+            <span class="cx-fsp-callout-label">The horizon moves</span>
+            <p class="cx-fsp-callout-big">"Enough" is not a number. It is a position. A society can raise every income and still leave everyone feeling behind, because the raise lifts the baseline for everyone at once.</p>
+          </aside>
+
+          <h3>Why free things do not end the wanting</h3>
+          <p>Every technology optimist has a version of the same promise: once AI and robots produce enough, everything can be given away and ambition will settle. That is half right. AI can make food, medicine, energy, software, entertainment and routine services cheaper - in some cases nearly free. It cannot make a person's position in the queue cheaper. As the basics become cheap, attention, status, access and comparison take up more of the mind.</p>
+          <p>The same is true of money transfers. A basic income removes the fear of the bottom rung. It does not remove the ladder. Give everyone a decent home and someone will want the one with a view. Give everyone a view, and someone will want the house on the hill above it. This is not greed in any special sense. It is the ordinary way human attention works.</p>
+          <p>The evidence is old and fairly consistent. Happiness research, from the Easterlin paradox onward, finds that income raises wellbeing a great deal where people lack the basics, and much less once they have them. Relative position - where a person sits compared with their reference group - matters a lot. Social media has made that reference group global and the comparison continuous: a child in a rich country now measures their life against the most curated lives on the planet, every day.</p>
+          <p>This does not make abundance worthless, or a basic income pointless. It means something sharper. <strong>Abundance settles survival; it does not settle comparison.</strong> A society has to design for the second problem too.</p>
+
+          <h3>Competition turns comparison into a contest</h3>
+          <p>The comparison instinct has a good face. The same drive that makes people envious makes them train, build, study and try to be better. The question is not how to switch the instinct off - it cannot be switched off - but what kind of contest it gets pointed at.</p>
+          <p>The worst outcome is not a society that competes too much. It is a society with no legitimate way to compete. When there is no fair contest for wealth, status, power and access, the contest does not stop. It moves to whatever is available: cheating, queue-jumping, favouritism, black markets, crime, extremism, violence. A society that removes the visible ladder does not become equal. It becomes a place where people fight for the rungs in the dark.</p>
+          <p>That is the sense in which fair competition is a form of peace. It turns envy and ambition into effort, and gives the child at the back a gate to run through. Remove the gate, and some of them will go around it.</p>
+
+          <aside class="cx-fsp-callout cx-fsp-callout--warn">
+            <span class="cx-fsp-callout-label">The choice is not competition or no competition</span>
+            <p>It is fair competition, or the unfair kinds: cheating, connections, crime and force.</p>
+          </aside>
+
+          <h3>Today's race is neither fair nor visible</h3>
+          <p>None of this says the present race is fair. It is not. Birth decides much of the starting line; capital buys access; the rules meant to keep the contest open are written by the people who are winning it. And most people have little time to notice. They are working all day in the race, and the shape of the track is hard to see from inside it. Resentment builds without an address to go to. That is a dangerous condition in any society - and an explosive one in a rich one.</p>
+          <p>A fair competition cannot be wished into being by good manners. It has to be built into the rules of wealth, status, governance and access - before anyone is so far ahead that they can change those rules.</p>
+
+          <h3>What a fair competition looks like</h3>
+          <p>Fairness is not a feeling. It is a list of conditions that can be written down, inspected and enforced. These are the ones that matter.</p>
+
+          <ol class="cx-fsp-numbered">
+            <li><strong>A floor before the race.</strong> No one should have to compete for health, food or safety. Basic services and a basic income set the floor; the contest starts above it, not below it.</li>
+            <li><strong>Equal standing at the start.</strong> Birth, family wealth and postcode must not decide the starting line. Good public schools, universal health care and inheritance rules are competition policy, not charity.</li>
+            <li><strong>Open entry.</strong> Anyone can start a firm, buy compute, publish, bid or run for office. Barriers to entry are how contests turn into clubs.</li>
+            <li><strong>Clear, public rules.</strong> The same rules for everyone, published in advance and applied by independent referees. Ambiguity favours the strongest.</li>
+            <li><strong>Transparent scores.</strong> People can see who owns what, who pays what, who won and why. Without that, comparison turns into rumour.</li>
+            <li><strong>Win, lose, and re-enter.</strong> Winners are rewarded; losers are not destroyed. A floor catches them, fair bankruptcy rules release them, and the way back in stays open.</li>
+            <li><strong>No permanent winners.</strong> Inheritance taxes, antitrust, sunset clauses and term limits: anything that stops today's winner from writing tomorrow's rules.</li>
+            <li><strong>Different rules for different contests.</strong> Votes decide political power. Lotteries or schedules allocate scarce access. Honours mark status. Not everything should be an auction.</li>
+            <li><strong>Time to look up.</strong> People need time and information to judge whether the race is fair. A society in which everyone works all day cannot see its own track.</li>
+          </ol>
+
+          <aside class="cx-fsp-callout">
+            <span class="cx-fsp-callout-label">The fair-competition test</span>
+            <p class="cx-fsp-callout-big">Can a newcomer enter? Can a loser come back? Can a winner stay forever? Can the referee be bought? Is the scoreboard public?</p>
+          </aside>
+
+          <div class="cx-fsp-tablewrap">
+            <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="Four contests - wealth, status, governance and access - and what fair means in each">
+              <table class="cx-fsp-table cx-fsp-table--wide">
+                <caption>Four contests and what a fair competition means in each</caption>
+                <thead><tr><th scope="col">Contest</th><th scope="col">Fair means</th><th scope="col">Breaks today when</th></tr></thead>
+                <tbody>
+                  <tr><td>Wealth</td><td>You can win by building something people want, and you cannot inherit the referee.</td><td>Starting lines are set by parents; monopoly rents; tax havens.</td></tr>
+                  <tr><td>Status</td><td>Earned, open to all and not bought.</td><td>Fame bought with attention; inherited celebrity; access sold to the highest bidder.</td></tr>
+                  <tr><td>Governance</td><td>One person, one vote; anyone can stand; independent referees.</td><td>Money in politics; lobbying; unequal access to officials.</td></tr>
+                  <tr><td>Access and other desired things</td><td>Published criteria; queues or lotteries for scarce things; public provision.</td><td>Insider lists; auctioned seats; hidden waiting lists.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3>Totally fair is the standard, not the destination</h3>
+          <p>Can any real competition be totally fair? Not literally. Luck cannot be abolished, referees are human, and a rule that closes one unfairness can open another. But "totally fair" is still the right standard to hold a society to, because it reduces to three testable things: every unequal result must be justifiable by a rule everyone can see; every person must be able to enter the contest; and no winner may stay a winner forever.</p>
+          <p>A fair competition is not one in which everyone wins. It is one in which nobody is disqualified before the start, and nobody can win forever. That is what makes inequality tolerable - and what keeps it from turning into violence.</p>
+          <p>Part 5 shows where that track is built: ownership, entry, force and allocation. Part 7 sets out how to build it.</p>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 5 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-gates">
+          <p class="cx-fsp-eyebrow">Part 5</p>
+          <h2>The four gates of power</h2>
+          <p>The argument is not really about money. It is about power, and in an automated economy power can be checked at four gates. Think of them as four questions to ask of any proposal - and of any future.</p>
+
+          <div class="cx-fsp-gates">
+            <div class="cx-fsp-gate">
+              <span class="cx-fsp-gate-num" aria-hidden="true">01</span>
+              <h3 class="cx-fsp-gate-title">Who owns production?</h3>
+              <p>The robots, factories, AI models, data, energy and land. Ownership decides where the gains of automated work land: in wages, in tax, or in rent.</p>
+            </div>
+            <div class="cx-fsp-gate">
+              <span class="cx-fsp-gate-num" aria-hidden="true">02</span>
+              <h3 class="cx-fsp-gate-title">Who can create new wealth?</h3>
+              <p>Market entry: who can get compute, capital, customers and permits. A market with prices but no entry is not a market. It is a club.</p>
+            </div>
+            <div class="cx-fsp-gate">
+              <span class="cx-fsp-gate-num" aria-hidden="true">03</span>
+              <h3 class="cx-fsp-gate-title">Who controls physical power?</h3>
+              <p>Autonomous security, infrastructure, energy and the legitimate use of force. Economic power only becomes a threat when it begins to own coercion.</p>
+            </div>
+            <div class="cx-fsp-gate">
+              <span class="cx-fsp-gate-num" aria-hidden="true">04</span>
+              <h3 class="cx-fsp-gate-title">Who allocates scarce things?</h3>
+              <p>Whoever writes the rules for land, permits, spectrum, water, travel and access decides who enjoys the best of life.</p>
+            </div>
+          </div>
+
+          <p>Each gate can be tested. If the same small group gives the same answer to all four, the society is no longer a market economy with inequality. It is a power structure with a market attached. If the answers are different - and can change over time - the society stays open.</p>
+
+          <div class="cx-fsp-tablewrap">
+            <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="The four gates of power: the old answer, the AI-era risk, and what keeps each gate open">
+              <table class="cx-fsp-table cx-fsp-table--wide">
+                <caption>The four gates of power, the industrial-era answer, the AI-era risk, and the safeguards that keep each gate open</caption>
+                <thead>
+                  <tr><th scope="col">Gate</th><th scope="col">The old answer</th><th scope="col">The AI-era risk</th><th scope="col">What keeps it open</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Ownership</td><td>Shareholders, dispersed pensions, and firms that needed workers and customers.</td><td>A handful own compute, models, energy and robotics; the assets inherit.</td><td>Citizen funds, capital endowments, antitrust, land and inheritance rules.</td></tr>
+                  <tr><td>Entry</td><td>A factory needed capital, but a shop could be opened from savings.</td><td>Compute, data, robot capacity and distribution are controlled by incumbents.</td><td>Public compute, interoperability, portability, one-day registration.</td></tr>
+                  <tr><td>Force</td><td>The state held a near-monopoly on legitimate violence.</td><td>Private autonomous security outruns public capacity and controls its own supply chain.</td><td>Registries, licensing, a ban on private lethal autonomy, public control of infrastructure.</td></tr>
+                  <tr><td>Allocation</td><td>Mostly markets, with public provision and lotteries for some access.</td><td>Market price becomes the only rule, so the richest win every scarce good.</td><td>Commons, auctions, caps and lotteries, progressive consumption taxes.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The rest of this article works through each gate. But first: what actually happens if all four close?</p>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 6 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-futures">
+          <p class="cx-fsp-eyebrow">Part 6</p>
+          <h2>Three futures (and a warning about the state)</h2>
+          <p>What used to be science fiction is now a set of branches - and which branch a society ends up on depends on choices made in the next decade.</p>
+
+          <div class="cx-fsp-scenarios">
+            <article class="cx-fsp-scenario cx-fsp-scenario--a">
+              <span class="cx-fsp-scenario-tag">Scenario A</span>
+              <h3 class="cx-fsp-scenario-title">Technological feudalism</h3>
+              <p>A small ownership class controls the productive assets, the land, the AI and the security. The majority receives enough to live comfortably, but has no realistic path to wealth or influence. Status becomes hereditary.</p>
+              <p>You are not a citizen with a claim on the future. You are a long-term guest on someone else's infrastructure.</p>
+              <p class="cx-fsp-scenario-meta"><b>Early warning signs</b>Inherited fortunes rising, market entry falling, private autonomous security legal, ownership rules unenforceable.</p>
+            </article>
+            <article class="cx-fsp-scenario cx-fsp-scenario--b">
+              <span class="cx-fsp-scenario-tag">Scenario B</span>
+              <h3 class="cx-fsp-scenario-title">Political and economic conflict</h3>
+              <p>Concentration produces resistance. Governments, citizens, unions, rival owners and states struggle over the ownership of AI, land and infrastructure. Sometimes it ends in reform. Often it ends in unrest, confiscation, capital flight or violence.</p>
+              <p class="cx-fsp-scenario-meta"><b>Early warning signs</b>Collapse of public trust, tax strikes, expropriation proposals, clashes between private forces and public authority.</p>
+            </article>
+            <article class="cx-fsp-scenario cx-fsp-scenario--c">
+              <span class="cx-fsp-scenario-tag">Scenario C</span>
+              <h3 class="cx-fsp-scenario-title">A competitive ownership economy</h3>
+              <p>Society builds rules that keep ownership broad and contestable. Ordinary people can start firms, rent robot capacity, buy compute and reach customers. Wealth can be created by newcomers again. Inequality exists, but it is not inherited.</p>
+              <p class="cx-fsp-scenario-meta"><b>Signs of health</b>New firm entry rising, independent model providers, a rising ownership share for the bottom half, robot registries in force.</p>
+            </article>
+          </div>
+
+          <p>Only Scenario C is both free and stable. Scenario A is stable until it is not: it depends on a majority with no stake staying passive. Scenario B is what happens when that majority stops being passive. The path from A to B is usually shorter than the path from A to C.</p>
+
+          <aside class="cx-fsp-callout cx-fsp-callout--warn">
+            <span class="cx-fsp-callout-label">A warning about the obvious alternative</span>
+            <p>If the danger is an ownership class that controls the state, the answer is not to hand the state everything instead. A state that owns the models, the compute, the robots and the security has concentrated both kinds of power the argument was worried about into one hand. Public infrastructure can be a vital counterweight - public compute, public funds, public data, public land. But the goal is <strong>pluralism</strong>: many owners, not one owner, and a state strong enough to enforce rules that bind everyone, including itself.</p>
+          </aside>
+
+          <p>None of these outcomes is fated. A society's future will depend on the rules it sets - and on whether it sets them before the technology is strong enough to write the rules itself.</p>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 7 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-solutions">
+          <p class="cx-fsp-eyebrow">Part 7</p>
+          <h2>What to do: a six-layer solution stack</h2>
+          <p>The good news is that the structure of the problem is not new. Every element of it - concentrated land, inherited wealth, private force, scarce access - has an answer somewhere, and most of those answers have been tried. What is new is the speed and the scale.</p>
+          <p>The solutions work as a <strong>stack</strong>. A layer holds only if the layers around it hold:</p>
+          <ul class="cx-fsp-list">
+            <li><strong>Layer 1 changes who owns the assets.</strong></li>
+            <li><strong>Layer 2 changes who can create new assets.</strong></li>
+            <li><strong>Layer 3 keeps the rule-maker independent of the rule-owner.</strong></li>
+            <li><strong>Layer 4 keeps force under public control.</strong></li>
+            <li><strong>Layer 5 decides how scarce things are allocated.</strong></li>
+            <li><strong>Layer 6 sets the timing</strong>, because rules written after the concentration are much harder to write at all.</li>
+          </ul>
+
+          <div class="cx-fsp-tablewrap">
+            <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="The six layers of the solution stack: gate protected, signature policies, and why each layer matters">
+              <table class="cx-fsp-table cx-fsp-table--wide">
+                <caption>The six-layer solution stack at a glance</caption>
+                <thead>
+                  <tr><th scope="col">Layer</th><th scope="col">Gate protected</th><th scope="col">Signature policies</th><th scope="col">Why it matters</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>1. Ownership</td><td>Who owns production</td><td>Capital endowments, citizen wealth funds, land value tax, inheritance limits, antitrust</td><td>Broadens the stock of capital, not only the flow of income</td></tr>
+                  <tr><td>2. Entry</td><td>Who can create wealth</td><td>Public compute, robot rental markets, portability, simple registration, procurement set-asides</td><td>Keeps new wealth possible without old money</td></tr>
+                  <tr><td>3. Institutions</td><td>Who writes the rules</td><td>Political finance limits, independent regulators, supermajority entrenchment, citizens' assemblies</td><td>Stops the ownership group from also becoming the government</td></tr>
+                  <tr><td>4. Force</td><td>Who controls coercion</td><td>Robot registries, licensing, a ban on private lethal autonomy, compute checks, public infrastructure</td><td>Prevents private arms from outrunning public authority</td></tr>
+                  <tr><td>5. Allocation</td><td>Who gets scarce things</td><td>Commons, auctions, visitor caps, lotteries, progressive consumption tax</td><td>Replaces "the richest bidder wins" with deliberately chosen rules</td></tr>
+                  <tr><td>6. Timing</td><td>When the rules are written</td><td>Transparency first, competition second, ownership third, force in advance</td><td>Rules set after concentration are much harder to change</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="cx-fsp-layers">
+
+            <!-- LAYER 1 -->
+            <article class="cx-fsp-layer" id="cx-fsp-layer-1">
+              <header class="cx-fsp-layer-head">
+                <div class="cx-fsp-layer-badge" aria-hidden="true">1</div>
+                <div class="cx-fsp-layer-headtext">
+                  <p class="cx-fsp-eyebrow">Layer 1 of 6</p>
+                  <h3 class="cx-fsp-layer-title">Make ownership universal and contestable</h3>
+                  <p class="cx-fsp-layer-goal">Every citizen should hold a stake in the productive economy, and no ownership should be permanent or beyond challenge.</p>
+                </div>
+              </header>
+              <div class="cx-fsp-layer-body">
+                <p>This layer supplies the half that a basic income is missing. It does not try to make everyone rich by handing out income. It distributes the ownership of capital - the thing that keeps generating income when work no longer does.</p>
+
+                <ol class="cx-fsp-levers">
+                  <li><strong>A universal capital endowment (baby bonds, stakeholder accounts).</strong> Every child receives an account at birth, funded from general revenue or resource rents, invested in a diversified fund and available around age 18 to 25 for education, a home deposit, business capital or a share portfolio. Bruce Ackerman and Anne Alstott made the case in <em>The Stakeholder Society</em> (1999); the "baby bonds" proposals in the United States and the United Kingdom's Child Trust Fund (2002-2011) are partial versions. <em>Design note:</em> it has to be big enough to change a life, paid at the age when it can change one, and invested by default rather than spent by default.</li>
+                  <li><strong>Citizen wealth funds.</strong> A public fund owns a permanent portfolio - resource rents, land, spectrum, a share of AI infrastructure - and pays a universal dividend. Alaska's Permanent Fund has done this since 1976 (dividends since 1982); Norway's Government Pension Fund Global, from 1990, is the savings model. The AI-era version routes a share of public asset proceeds - land leases, spectrum, data, licensing, public compute - into a fund whose dividend per citizen rises with automation. <em>Design note:</em> independent governance, formula-bound deposits, a supermajority needed for withdrawals, and ownership registered per citizen rather than left to the government of the day. The point is not only the money. It is that the population owns a share of the machine.</li>
+                  <li><strong>Employee ownership and voice.</strong> A claim on the firm you work for: employee ownership trusts (United Kingdom, 2014), employee stock ownership plans (United States), worker co-operatives (Mondragon, since 1956, and the co-operative districts of Emilia-Romagna). Germany's co-determination law of 1976 seats employee representatives on the supervisory boards of large companies. <em>Why:</em> profit per worker rises in automated firms. If the people who work there, vote there and buy there have a claim on those profits, concentration slows.</li>
+                  <li><strong>Land: tax the value, not the work.</strong> A land value tax (Henry George, 1879) charges an annual levy on the unimproved value of land rather than on buildings and improvements. Public land leases - Singapore's 99-year leasehold system covers most of its public housing - land banking, transparent registries and more housing supply multiply access to location without handing the whole location to one landlord class. <em>Why:</em> you cannot make more Hawaii. You can make sure the value created by everyone's proximity is shared by everyone, and you can build more places that feel like Hawaii.</li>
+                  <li><strong>Inheritance rules that break dynasties.</strong> Progressive estate taxes, limits on perpetual trusts, transparency for trusts and foundations, and possibly a hard inheritance cap. Andrew Carnegie's 1889 essay <em>The Gospel of Wealth</em> made the classic case: "the man who dies thus rich dies disgraced." The point is not envy of a fine house. It is an economy in which dying is not a business model.</li>
+                  <li><strong>Competition at the infrastructure layer.</strong> Treat frontier compute, cloud, model access, data and robotics platforms as infrastructure: interoperability and portability obligations, a ban on self-preferencing and exclusive contracts, merger review that counts concentration, and possibly structural separation between infrastructure and the applications on top. Precedents: the break-ups of Standard Oil (1911) and AT&amp;T (1984), the Microsoft case (2001), and the EU Digital Markets Act (2022), which sets conduct rules for large gatekeeper platforms. <em>Why:</em> there cannot be a competitive economy on top if the inputs at the bottom belong to one firm.</li>
+                </ol>
+
+                <div class="cx-fsp-tablewrap">
+                  <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+                  <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="Layer 1 levers, what each one fixes, a working example, and the main risk">
+                    <table class="cx-fsp-table cx-fsp-table--wide">
+                      <caption>Layer 1 levers: what each one fixes, a working example, and its main risk</caption>
+                      <thead><tr><th scope="col">Lever</th><th scope="col">What it fixes</th><th scope="col">Working example</th><th scope="col">Main risk</th></tr></thead>
+                      <tbody>
+                        <tr><td>Capital endowment</td><td>Makes ownership universal</td><td>Stakeholder Society; baby bonds proposals</td><td>Inflation; weak returns; misuse</td></tr>
+                        <tr><td>Citizen wealth fund</td><td>Turns public assets into a universal dividend</td><td>Alaska Permanent Fund; Norway's GPFG</td><td>Capture by politicians</td></tr>
+                        <tr><td>Employee ownership</td><td>Shares profit with the people who work there</td><td>ESOPs; UK Employee Ownership Trusts; co-operatives</td><td>Weak governance; limited to employees</td></tr>
+                        <tr><td>Land value tax</td><td>Shares the value of location</td><td>Estonia; Pennsylvania split-rate; Singapore leaseholds</td><td>Assessment; owner resistance</td></tr>
+                        <tr><td>Inheritance rules</td><td>Breaks dynasty capital</td><td>Estate taxes; trust law reform</td><td>Capital flight; avoidance</td></tr>
+                        <tr><td>Infrastructure competition</td><td>Keeps entry possible</td><td>EU Digital Markets Act; antitrust break-ups</td><td>Over-regulation; slower investment</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- LAYER 2 -->
+            <article class="cx-fsp-layer" id="cx-fsp-layer-2">
+              <header class="cx-fsp-layer-head">
+                <div class="cx-fsp-layer-badge" aria-hidden="true">2</div>
+                <div class="cx-fsp-layer-headtext">
+                  <p class="cx-fsp-eyebrow">Layer 2 of 6</p>
+                  <h3 class="cx-fsp-layer-title">Make wealth creation accessible</h3>
+                  <p class="cx-fsp-layer-goal">An ordinary person with a modest stake should be able to build a new firm - not only find a new job.</p>
+                </div>
+              </header>
+              <div class="cx-fsp-layer-body">
+                <p>Redistribution debates are about who gets what. This layer is about who can make new things. Wealth creation, not only wealth distribution, is the real ladder. In an AI economy the cost of starting a firm could fall enormously - or it could rise, if the inputs a firm needs (compute, robot time, data, distribution, payments) are owned by a handful of incumbents.</p>
+
+                <ol class="cx-fsp-levers">
+                  <li><strong>Public AI and compute as a utility.</strong> Publicly funded compute centres and foundation-model access sold at cost, the way electricity and water are sold. If compute is the new electricity, a handful of firms should not own the meter. National research clouds and public data programmes are the first versions of this.</li>
+                  <li><strong>Robot capacity as a service, in a real market.</strong> Standard contracts, open interfaces and neutral exchanges for renting robot time, factory capacity and logistics - with no lock-in, so a firm can move its data, models and workflows to another provider.</li>
+                  <li><strong>Portability and interoperability rights.</strong> A business built on one platform must be able to leave with what it built: data portability, model portability (the right to take a fine-tuned model with you), fair API access, and right-to-repair for equipment. Number portability in telecoms and open banking are the everyday precedents; the EU Digital Markets Act writes the same idea into platform rules.</li>
+                  <li><strong>Radical simplicity in starting a business.</strong> Registration in one day at one counter; simple small-business tax; a right to a basic business bank account; payment networks regulated as infrastructure rather than as toll gates.</li>
+                  <li><strong>Procurement set-asides.</strong> Public buyers spend enormous sums. Reserve a fixed share of contracts for new and small firms, publish every tender openly, and pay on time. This is one of the few entry levers governments already control.</li>
+                  <li><strong>Portable benefits.</strong> Health cover, insurance, pensions and training attached to the person rather than the employer, so that a career of many small projects is not a downhill slide.</li>
+                  <li><strong>Education for agency, not just coding.</strong> The scarce skill of an AI economy is directing agents: specifying work, checking output, judging quality, knowing cost. Financial literacy, negotiation and statistics belong in the same curriculum. Free, public and lifelong.</li>
+                  <li><strong>Access to customers.</strong> The hardest barrier is often distribution: being found. Interoperable marketplaces, messaging and search rules, and public directories let a new firm reach customers without paying an incumbent's toll.</li>
+                </ol>
+
+                <aside class="cx-fsp-callout cx-fsp-callout--good">
+                  <span class="cx-fsp-callout-label">The minimum-viable-entry test</span>
+                  <p>Ask it of any AI-era policy: can one person, starting with a laptop and a small loan, buy compute at a published price, rent a robot for a day, find a customer, get paid, and leave if the provider misbehaves? If the answer is no, entry is closed - whatever the price.</p>
+                </aside>
+
+                <div class="cx-fsp-tablewrap">
+                  <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+                  <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="Layer 2 levers, what each one fixes, a working instrument, and the main risk">
+                    <table class="cx-fsp-table cx-fsp-table--wide">
+                      <caption>Layer 2 levers: what each one fixes, a working instrument, and its main risk</caption>
+                      <thead><tr><th scope="col">Lever</th><th scope="col">What it fixes</th><th scope="col">Working example</th><th scope="col">Main risk</th></tr></thead>
+                      <tbody>
+                        <tr><td>Public compute</td><td>Ends the private gate on compute</td><td>National research clouds; public utilities</td><td>Underinvestment; slow service</td></tr>
+                        <tr><td>Robot and manufacturing as a service</td><td>Ends the gate on physical production</td><td>Industrial equipment rental; contract manufacturing</td><td>Safety; platform capture</td></tr>
+                        <tr><td>Portability and interoperability</td><td>Ends lock-in</td><td>Phone number portability; open banking; EU Digital Markets Act</td><td>Security; compliance cost</td></tr>
+                        <tr><td>One-day business registration</td><td>Lowers the legal cost of entry</td><td>One-stop registries</td><td>Fraud risk (manage with audits)</td></tr>
+                        <tr><td>Procurement set-asides</td><td>Gives new firms a first buyer</td><td>Small-firm quotas in public tenders</td><td>Favouritism if not audited</td></tr>
+                        <tr><td>Portable benefits</td><td>Makes non-standard work survivable</td><td>Portable pension and health accounts</td><td>Administration; funding</td></tr>
+                        <tr><td>Agent-directing education</td><td>Builds economic agency</td><td>Public libraries; adult education; apprenticeships</td><td>Curricula lag</td></tr>
+                        <tr><td>Customer access rules</td><td>Ends the gate on distribution</td><td>Open marketplaces; search neutrality rules</td><td>Enforcement</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- LAYER 3 -->
+            <article class="cx-fsp-layer" id="cx-fsp-layer-3">
+              <header class="cx-fsp-layer-head">
+                <div class="cx-fsp-layer-badge" aria-hidden="true">3</div>
+                <div class="cx-fsp-layer-headtext">
+                  <p class="cx-fsp-eyebrow">Layer 3 of 6</p>
+                  <h3 class="cx-fsp-layer-title">Separate political power from economic power</h3>
+                  <p class="cx-fsp-layer-goal">The people who write the rules should not be the people the rules are written about.</p>
+                </div>
+              </header>
+              <div class="cx-fsp-layer-body">
+                <p>The concern is right that nobody can force the wealthy to share. But this is not a law of nature. It is an institutional outcome. A law binds the richest person in a democracy only when the law is legitimate, enforced and written before the money can capture the people who write it. Once the rule-writer is bought, there is nothing left to appeal to. Layer 3 is about keeping the rule-writer unbought.</p>
+
+                <ol class="cx-fsp-levers">
+                  <li><strong>Political finance limits and disclosure.</strong> Caps on donations and campaign spending; real-time disclosure of large donors; a register of lobbying contacts that includes AI policy; cooling-off periods before senior officials join the firms they regulated. Disclosure laws, the EU's transparency register and lobbying registers elsewhere are the existing scaffolding.</li>
+                  <li><strong>Independent regulators with stability by design.</strong> Long fixed terms, removal only for cause, protected budgets, open rulemaking and public data. An agency that changes staff with every election cannot enforce rules against a dynasty.</li>
+                  <li><strong>Entrenchment: supermajorities for the rules that matter.</strong> If a rule is meant to survive concentrated wealth - competition, ownership, welfare - make it a constitutional rule that needs a supermajority to change. Germany's "eternal clause" (Article 79(3) of the Basic Law) is the known model: some commitments are placed beyond a simple majority on purpose.</li>
+                  <li><strong>Deliberative institutions: citizens' assemblies.</strong> Randomly selected citizens, balanced information, expert testimony, public deliberation. Ireland's citizens' assembly reshaped constitutional questions in 2018; France's climate convention fed proposals into legislation; the German-speaking Community of Belgium has run a permanent citizens' council since 2019. Use them for the rules of the automated economy. Sortition is not a utopia - it is what juries already are.</li>
+                  <li><strong>Ownership transparency.</strong> A register of beneficial owners for companies, trusts and land; an ownership census of AI infrastructure - compute, models, energy, robots; routine public statistics on ownership concentration. It is hard to debate what cannot be seen.</li>
+                  <li><strong>Media and attention pluralism.</strong> Limits on cross-ownership of media and platforms, strong public broadcasting, and transparency about how platforms rank what people see. Attention is a political resource, and it should not be owned like a private estate.</li>
+                  <li><strong>Federalism and local experiment.</strong> Cities and regions can legislate on land, registries, procurement and robot rules years before national governments move. A national floor stops the race to the bottom.</li>
+                  <li><strong>International coordination where money can flee.</strong> The OECD/G20 agreement of 2021 on a 15% global minimum corporate tax is the template; beneficial ownership registers and cooperation on wealth taxes are the next steps.</li>
+                </ol>
+              </div>
+            </article>
+
+            <!-- LAYER 4 -->
+            <article class="cx-fsp-layer" id="cx-fsp-layer-4">
+              <header class="cx-fsp-layer-head">
+                <div class="cx-fsp-layer-badge" aria-hidden="true">4</div>
+                <div class="cx-fsp-layer-headtext">
+                  <p class="cx-fsp-eyebrow">Layer 4 of 6</p>
+                  <h3 class="cx-fsp-layer-title">Keep force under public control</h3>
+                  <p class="cx-fsp-layer-goal">Automation must not turn economic inequality into an imbalance of physical power.</p>
+                </div>
+              </header>
+              <div class="cx-fsp-layer-body">
+                <p>This is the most uncomfortable layer, and the place where the question of robot guards cuts deepest. History is full of private armies - warlords, mercenaries, company security forces. They ended when states became strong enough to disarm them, not when they were persuaded. The difference today is that an automated guard force needs far fewer people and far more capital. That makes it easier to own, and easier for a state to lose control of.</p>
+
+                <ol class="cx-fsp-levers">
+                  <li><strong>Registry, licence, insurance, logs.</strong> Every autonomous security system - aerial, ground, marine - registered like a vehicle or an aircraft: serial number, owner, operator, insurance, tamper-evident logs and a remote stop for unlawful use. No anonymous robots.</li>
+                  <li><strong>A ban on private lethal autonomous weapons.</strong> Armed autonomous systems held only by the state, under lawful authority and human accountability. Private security uses non-lethal tools only. No machine should decide alone to kill a person; and no private person should own a machine that can.</li>
+                  <li><strong>No legal personhood for robots or AI.</strong> Liability stays with owners, operators and manufacturers. Strict liability and compulsory insurance for harm from autonomous systems. When a robot hurts someone, the question is not what the robot intended. It is who put it on the street.</li>
+                  <li><strong>Supply-chain chokepoints.</strong> Frontier compute is a chokepoint like enriched uranium: licensing above thresholds, identity checks for large compute buyers, export controls on advanced chips and equipment, and reporting on the largest training runs. This is the start of a nuclear-style safeguards regime for the most capable systems.</li>
+                  <li><strong>Public control of critical infrastructure.</strong> The grid, water, telecoms, payment rails, digital identity, navigation and internet root services run as regulated utilities, with public step-in rights in an emergency. A robot force cannot refuel, repair or get paid without these systems. Whoever controls them sets the limit on private force.</li>
+                  <li><strong>International rules for military autonomy.</strong> The United Nations has discussed lethal autonomous weapons since 2014 under the Convention on Certain Conventional Weapons. The aim is a binding treaty: no fully autonomous targeting of people, human command accountability, limits on autonomous swarms.</li>
+                  <li><strong>Legitimacy as infrastructure.</strong> The deepest protection against private force is not a rule but a fact of politics: people defend a state that feels like theirs. That is why the other layers matter. A population with a stake, a voice and a future will not hand the monopoly on force to whoever can afford the most robots.</li>
+                </ol>
+              </div>
+            </article>
+
+            <!-- LAYER 5 -->
+            <article class="cx-fsp-layer" id="cx-fsp-layer-5">
+              <header class="cx-fsp-layer-head">
+                <div class="cx-fsp-layer-badge" aria-hidden="true">5</div>
+                <div class="cx-fsp-layer-headtext">
+                  <p class="cx-fsp-eyebrow">Layer 5 of 6</p>
+                  <h3 class="cx-fsp-layer-title">Choose how scarce things are allocated</h3>
+                  <p class="cx-fsp-layer-goal">Decide in public which rule applies to each scarce thing. Do not let the richest bidder be the default answer to all of them.</p>
+                </div>
+              </header>
+              <div class="cx-fsp-layer-body">
+                <p>The Hawaii problem has no technological fix. It has a choice-of-rule fix. Every scarce thing has to be allocated somehow, and every mechanism has a different pattern of winners and losers. The mistake is to pretend there is one rule - "let the market decide" - when the market is actually a family of rules, and someone chooses them.</p>
+
+                <div class="cx-fsp-tablewrap">
+                  <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+                  <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="Allocation mechanisms: how each decides, what it is good at, and its weakness">
+                    <table class="cx-fsp-table cx-fsp-table--wide">
+                      <caption>Six ways to allocate a scarce thing, and what each is good and bad at</caption>
+                      <thead><tr><th scope="col">Mechanism</th><th scope="col">How it decides</th><th scope="col">Good at</th><th scope="col">Weak at</th></tr></thead>
+                      <tbody>
+                        <tr><td>Market price</td><td>Highest willingness to pay</td><td>Most goods; innovation; quick allocation</td><td>Rich people win everything scarce</td></tr>
+                        <tr><td>Auction</td><td>Highest bid for a public asset</td><td>Spectrum, mineral rights, land leases, landing slots</td><td>Still money-weighted</td></tr>
+                        <tr><td>Queue or rotation</td><td>First come, or time-share</td><td>Popular days, visiting hours, scheduling</td><td>Waiting costs fall hardest on the poor</td></tr>
+                        <tr><td>Lottery</td><td>Random draw</td><td>Peak permits, limited seats, admissions</td><td>Feels arbitrary; only fair for some goods</td></tr>
+                        <tr><td>Public provision</td><td>Society builds more of it</td><td>Beaches, parks, transit, libraries, schools</td><td>Tax cost; political will</td></tr>
+                        <tr><td>Ownership</td><td>Existing owners decide</td><td>Homes, heirlooms, family business</td><td>Insiders keep it; old inequality inherits</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <p>Each mechanism has its place. The design question is which one to use for which good, and who receives the proceeds.</p>
+
+                <ol class="cx-fsp-levers">
+                  <li><strong>Expand the commons wherever you can.</strong> Public coastlines, parks, rail, beaches, libraries, pools and free school meals: some of the best things in a society should be free at the point of use, so that access is not settled by income.</li>
+                  <li><strong>Auction finite public assets and give the revenue to everyone.</strong> Spectrum, mineral rights, airport slots, public land leases: sell them to the highest bidder, then put the proceeds into the citizen wealth fund (Layer 1). Money still wins the auction. But the price everyone pays comes back to everyone.</li>
+                  <li><strong>Caps and lotteries for peak demand.</strong> Where a place cannot expand - a national park, a historic site, a shoreline - cap visitor numbers, allocate peak permits by lottery and spread access across the year. Park and hiking-permit lotteries are the familiar precedent.</li>
+                  <li><strong>Time-based and fractional access.</strong> Time-share and rotation rights for finite places and equipment. If ownership is divided by time as well as by money, many more people can use the scarce thing.</li>
+                  <li><strong>A progressive consumption tax to slow the positional race.</strong> Tax the top of spending more heavily - yachts, private jets, ultra-luxury homes - and pay the revenue into the citizen fund. Robert Frank's argument is that positional spending is a race nobody wins, so it is better to slow the top of the race than to hobble the bottom.</li>
+                  <li><strong>Lotteries for part of the most valued places.</strong> Elite universities, concert seats, licensing slots: keep eligibility transparent, and allocate a share of the places by lottery among qualified candidates so that status is not simply inherited.</li>
+                  <li><strong>Cap-and-dividend for environmental limits.</strong> Where a physical limit exists - carbon, water, fish stocks - cap use, auction the permits and share the revenue equally. The limit is enforced and the rent is shared.</li>
+                  <li><strong>Public quality where it matters most.</strong> A society whose best hospital, school or park is public and good is a society in which money buys fewer of the good things in life.</li>
+                </ol>
+
+                <aside class="cx-fsp-callout">
+                  <span class="cx-fsp-callout-label">Be honest about the summit</span>
+                  <p>Not everyone can have a private island. Say so. What everyone can have is a good floor, a fair shot and, through a citizen fund and public provision, a real chance of some time at the top.</p>
+                </aside>
+              </div>
+            </article>
+
+            <!-- LAYER 6 -->
+            <article class="cx-fsp-layer" id="cx-fsp-layer-6">
+              <header class="cx-fsp-layer-head">
+                <div class="cx-fsp-layer-badge" aria-hidden="true">6</div>
+                <div class="cx-fsp-layer-headtext">
+                  <p class="cx-fsp-eyebrow">Layer 6 of 6</p>
+                  <h3 class="cx-fsp-layer-title">Act before the window closes</h3>
+                  <p class="cx-fsp-layer-goal">Write the rules while the owners still need the public - not after.</p>
+                </div>
+              </header>
+              <div class="cx-fsp-layer-body">
+                <p>The darkest line in the original question is "no one will be able to force them to share." That becomes true after a point. Before that point, owners still need workers, consumers, supply chains, public infrastructure and legitimacy. Afterwards they may need far fewer. The window in which rules can be written - and enforced - is the decade we are in, not the one after the transition.</p>
+
+                <ol class="cx-fsp-levers">
+                  <li><strong>Transparency first.</strong> Beneficial ownership registers, an ownership census of AI infrastructure, reporting on autonomous systems. The first day has to be about seeing clearly.</li>
+                  <li><strong>Competition next.</strong> Interoperability, portability, media pluralism, antitrust - while markets are still forming and concentration is still embarrassing to defend.</li>
+                  <li><strong>Ownership third.</strong> Capital endowments, citizen funds, land value tax, inheritance reform. These take years to build and decades to pay off. Starting early is the whole point.</li>
+                  <li><strong>Force in advance.</strong> Robot registries, licences, a ban on private lethal autonomy, compute licensing, a treaty process - written before there is a private robot army to write around, because writing them afterwards is a war, not a law.</li>
+                  <li><strong>Coordinate continuously.</strong> Money, weapons and models all cross borders. A global minimum tax, beneficial ownership registers, compute governance and an autonomous weapons treaty are not luxuries of idealism. They are the difference between a rule and a suggestion.</li>
+                </ol>
+
+                <aside class="cx-fsp-callout">
+                  <span class="cx-fsp-callout-label">The three-generation test</span>
+                  <p class="cx-fsp-callout-big">For any rule, ask: could the grandchildren of today's richest person legally undo this in fifty years? If yes, it is a speed bump, not a rule. Write rules that survive three generations - or they will not survive one.</p>
+                </aside>
+
+                <aside class="cx-fsp-callout cx-fsp-callout--good">
+                  <span class="cx-fsp-callout-label">What success looks like in 2050</span>
+                  <p>Every 18-year-old owns a capital account fed by public assets. AI infrastructure is sold like a utility, at published prices. A new firm can rent robot time and buy compute the way it buys electricity. Land value and inheritance are taxed. The wealthiest cannot buy the rule-writer. Robots that use force are licensed, serial-numbered and owned only by the state. None of this is utopian - every piece is at work somewhere today, at small scale.</p>
+                </aside>
+              </div>
+            </article>
+
+          </div>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 8 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-wont-work">
+          <p class="cx-fsp-eyebrow">Part 8</p>
+          <h2>What will not work on its own</h2>
+          <p>Most of the ideas people reach for first are real but incomplete. Naming their limits is part of the design.</p>
+
+          <div class="cx-fsp-tablewrap">
+            <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="Tempting answers, what each gets right, and what each misses">
+              <table class="cx-fsp-table cx-fsp-table--wide">
+                <caption>Tempting answers to the automation problem, what each gets right, and what each misses</caption>
+                <thead><tr><th scope="col">Tempting answer</th><th scope="col">What it gets right</th><th scope="col">What it misses</th></tr></thead>
+                <tbody>
+                  <tr><td>A basic income alone</td><td>Puts a floor under everyone; gives bargaining power</td><td>Does not change ownership; can lift the price of scarce land and housing; politically fragile</td></tr>
+                  <tr><td>A society with no competition</td><td>Removes the visible ladder</td><td>The comparison instinct does not leave; competition moves to connections, crime, politics or violence</td></tr>
+                  <tr><td>A one-time share distribution</td><td>Starts every citizen with a share of the economy</td><td>Shares get sold or reconcentrate; private assets cannot be given away; voting control is unresolved</td></tr>
+                  <tr><td>Taxing robots</td><td>Captures some of the gain</td><td>A tax is a flow; who collects it and who owns the base are the very questions at stake; the money needs a destination such as a citizen fund</td></tr>
+                  <tr><td>Wealth caps</td><td>Directly limits extreme fortunes</td><td>Easy to avoid without transparency and global coordination; caps a fortune but not political power</td></tr>
+                  <tr><td>Price controls on land and housing</td><td>Protects people now</td><td>Shortages, rationing and black markets; better to expand supply and use transparent allocation rules</td></tr>
+                  <tr><td>State ownership of everything</td><td>Ends the private monopoly</td><td>Makes the state the monopoly, putting economic and coercive power in one hand. Pluralism is not the same as substitution</td></tr>
+                  <tr><td>Stopping AI and robotics</td><td>Buys time</td><td>Does not change who owns what already exists; slows productivity; others go ahead anyway</td></tr>
+                  <tr><td>"We will cross that bridge when we come to it"</td><td>Avoids premature rules</td><td>By the time concentration is obvious, the owners hold the power and the next rule is written by conflict, not consent</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 9 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-person">
+          <p class="cx-fsp-eyebrow">Part 9</p>
+          <h2>What one person can do</h2>
+          <p>Individual choices cannot solve a systemic problem. But the habits of ownership and participation are the same ones a democratic economy needs, and they can be learned now.</p>
+
+          <div class="cx-fsp-tips">
+            <div class="cx-fsp-tip"><strong>Own something productive.</strong><p>Not only a salary: a diversified long-term portfolio, a pension, a small business, a share in a co-operative. Even small, regular ownership is a different position in the economy from consumption alone.</p></div>
+            <div class="cx-fsp-tip"><strong>Learn to direct AI agents.</strong><p>The most valuable skill of the next decade is not writing code. It is specifying work, checking output and knowing the cost - the thing that turns one person into a small firm.</p></div>
+            <div class="cx-fsp-tip"><strong>Ask for a share where you work.</strong><p>Equity, an employee ownership plan, a co-operative route. If a firm becomes more productive per worker, the people who work there should share in that.</p></div>
+            <div class="cx-fsp-tip"><strong>Use your pension as an owner.</strong><p>Pension funds are universal owners. They are not always run for members' long-term interest. Governance matters: read, attend, vote, ask.</p></div>
+            <div class="cx-fsp-tip"><strong>Engage in local decisions.</strong><p>Land use, housing, procurement, registries and police powers are decided close to home. Local government is where the rules of the AI era will be tested first.</p></div>
+            <div class="cx-fsp-tip"><strong>Back the institutions that build access.</strong><p>Credit unions, co-operatives, libraries, public media, local news, adult education. The ability to learn and to be heard is capital too.</p></div>
+          </div>
+
+          <p>And keep looking. The worst outcome is not only a political one; it is an attention failure - a public that stops watching. Part 10 lists what to watch.</p>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 10 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-signals">
+          <p class="cx-fsp-eyebrow">Part 10</p>
+          <h2>Signals to watch</h2>
+          <p>The scenarios in Part 6 are branches. Which branch is winning is not a matter of opinion; it is measurable. These are the dials worth watching between now and 2040.</p>
+
+          <div class="cx-fsp-tablewrap">
+            <p class="cx-fsp-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-fsp-scroll" tabindex="0" role="region" aria-label="Signals to watch, the healthy direction for each, and why it matters">
+              <table class="cx-fsp-table cx-fsp-table--wide">
+                <caption>Signals to watch, the healthy direction for each, and why it matters</caption>
+                <thead><tr><th scope="col">Signal</th><th scope="col">Healthy direction</th><th scope="col">Why it matters</th></tr></thead>
+                <tbody>
+                  <tr><td>Share of productive capital owned by the wealthiest 1%</td><td><span class="cx-fsp-dir cx-fsp-dir--down">Falling</span></td><td>The single best measure of whether the ownership class is closing.</td></tr>
+                  <tr><td>Inherited share of the largest fortunes</td><td><span class="cx-fsp-dir cx-fsp-dir--down">Falling</span></td><td>Shows whether wealth is a ladder or a caste.</td></tr>
+                  <tr><td>Business formation in AI-intensive sectors</td><td><span class="cx-fsp-dir cx-fsp-dir--up">Rising</span></td><td>Whether AI lowers or raises the cost of entry.</td></tr>
+                  <tr><td>Concentration in compute, cloud, models, robotics and energy</td><td><span class="cx-fsp-dir cx-fsp-dir--down">Falling</span></td><td>Whether the infrastructure gates are closing.</td></tr>
+                  <tr><td>Number of independent frontier model providers</td><td><span class="cx-fsp-dir cx-fsp-dir--up">Rising</span></td><td>Whether capability itself stays contestable.</td></tr>
+                  <tr><td>Legal status of private autonomous security</td><td><span class="cx-fsp-dir cx-fsp-dir--rules">Licensed only</span></td><td>Whether coercion is being privatised.</td></tr>
+                  <tr><td>Lobbying and political spending on AI policy</td><td><span class="cx-fsp-dir cx-fsp-dir--rules">Capped and disclosed</span></td><td>Whether the rule-writer is being bought.</td></tr>
+                  <tr><td>Cost of a starter firm: compute, data and distribution</td><td><span class="cx-fsp-dir cx-fsp-dir--down">Falling</span></td><td>The practical test of entry.</td></tr>
+                  <tr><td>Ownership share of the bottom half</td><td><span class="cx-fsp-dir cx-fsp-dir--up">Rising</span></td><td>Whether growth is shared.</td></tr>
+                  <tr><td>Public trust: "does the system work for people like me?"</td><td><span class="cx-fsp-dir cx-fsp-dir--up">Rising</span></td><td>Whether the next change comes as reform or as conflict.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside class="cx-fsp-callout cx-fsp-callout--note">
+            <span class="cx-fsp-callout-label">How to read the dials</span>
+            <p>None of these numbers settles what will happen. But together they say which future is arriving - and where the next round of laws should aim.</p>
+          </aside>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 11 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-qa">
+          <p class="cx-fsp-eyebrow">Part 11</p>
+          <h2>Questions and answers</h2>
+          <p>This section grows as questions arrive. Each question gets a short answer and, where it helps, a pointer back to the relevant part of the article.</p>
+
+          <details class="cx-fsp-faq" open>
+            <summary><span class="cx-fsp-faq-n">Q1</span><span>Can everyone be a wealthy person?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>Not if "wealthy" means a private island or a jet. Those are positional goods: their value is in being scarce. What can be universal is the floor, the ladder and the ownership. A society in which every citizen owns a capital account, has a good home and has a real chance at the top is not a contradiction. It is a rich society with an open top - which is a different thing from a society of billionaires.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q2</span><span>Would a universal basic income not solve the problem?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>It solves survival, not power. A basic income is a subscription to the economy, not a share of it. Pair it with citizen ownership (Layer 1) and an open market (Layer 2) and it becomes part of a solution. Alone, it is a floor without a ladder.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q3</span><span>Why not simply share out the shares of the AI companies?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>It is the right direction and the wrong finish line. Most of the important AI assets are private and cannot be handed out; shares that are handed out get sold; the pile re-concentrates; and voting control is unresolved. The durable version is a permanent citizen fund (Layer 1) plus rules that stop re-concentration.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q4</span><span>Can't the government just tax the rich?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>A tax is a flow. The rich can move, lobby, wait or leave. Tax is useful and necessary, but it is only as strong as the transparency, the international coordination and the political independence behind it. A tax without Layer 3 is a suggestion.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q5</span><span>Could the rich really have robot guards?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>Not if the state keeps the monopoly on force and control of the supply chain. An autonomous guard needs energy, chips, spare parts, software and lawful infrastructure - every one a point of leverage. The danger is not that one rich person owns robots. It is that the state loses control of those chokepoints, or is itself captured. That is why Layer 4 exists.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q6</span><span>Is this socialism or capitalism?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>Neither label fits well. It is a mixed ownership economy: private, co-operative, public and personal, with competition to keep all of them honest. Markets are a tool. Concentration is the failure mode.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q7</span><span>What happens to jobs?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>Jobs will not vanish all at once, but the bargaining power of labour will fall. Some work will shrink; care, craft, community, enterprise and public goods will grow. The point of the ownership agenda is that losing the wage should not mean losing the future. Work is not the only source of purpose, and an economy should stop pretending that it is.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q8</span><span>What can be done now, before the technology is fully here?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>Four things. Make ownership visible: beneficial owners, land, compute, robots. Write competition and portability rules for AI infrastructure while the market is still young. Start a citizens' fund and capital accounts from public assets that already exist. And put robot registries and a ban on private lethal autonomy into law before there is anything to register.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q9</span><span>Which layer matters most?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>No layer is enough alone, but Layer 3 is the keystone: if the rule-writer is captured, every other layer can be repealed. Layer 1 is the foundation: ownership is what stops power from silently re-concentrating. Protect the rule-writer and broaden ownership, and the rest has a chance.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q10</span><span>Is all of this too pessimistic?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>The article is not pessimistic about technology. AI could free people from drudgery on a scale no earlier industrial revolution managed. It is pessimistic about forgetting that technology lands inside an economy, and an economy is a set of rules about ownership and force. Rules can be written. That is the whole point.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsp-faq">
+            <summary><span class="cx-fsp-faq-n">Q11</span><span>Would producing more, and giving it away, not end the wanting?</span></summary>
+            <div class="cx-fsp-faq-a">
+              <p>It ends hunger; it does not end comparison. Once the floor is reached, "enough" becomes a social position, and the comparison moves up a rung. That is why a rich society can be full of people who feel poor - and why a fair competition matters as much as a floor. Part 4 sets out the conditions.</p>
+            </div>
+          </details>
+
+          <p class="cx-fsp-topwrap"><a class="cx-fsp-toplink" href="#cx-fsp-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 12 ============================== -->
+        <section class="cx-fsp-sec" id="cx-fsp-reading">
+          <p class="cx-fsp-eyebrow">Part 12</p>
+          <h2>Further reading</h2>
+          <p>Books, laws and programmes worth studying if you want to go deeper into the arguments above. None of them is a blueprint; each is a working part of one.</p>
+
+          <h3>Books and papers</h3>
+          <ul class="cx-fsp-readlist">
+            <li><b>Progress and Poverty</b><span>Henry George, 1879</span></li>
+            <li><b>The Gospel of Wealth</b><span>Andrew Carnegie, 1889</span></li>
+            <li><b>Deceit, Desire and the Novel</b><span>Ren&#233; Girard, 1961</span></li>
+            <li><b>A Theory of Justice</b><span>John Rawls, 1971</span></li>
+            <li><b>Does Economic Growth Improve the Human Lot? Some Empirical Evidence</b><span>Richard Easterlin, 1974</span></li>
+            <li><b>Social Limits to Growth</b><span>Fred Hirsch, 1976</span></li>
+            <li><b>Governing the Commons</b><span>Elinor Ostrom, 1990</span></li>
+            <li><b>The Stakeholder Society</b><span>Bruce Ackerman and Anne Alstott, 1999</span></li>
+            <li><b>Luxury Fever</b><span>Robert H. Frank, 1999</span></li>
+            <li><b>Falling Behind</b><span>Robert H. Frank, 2007</span></li>
+            <li><b>The Entrepreneurial State</b><span>Mariana Mazzucato, 2013</span></li>
+            <li><b>Who Owns the Future?</b><span>Jaron Lanier, 2013</span></li>
+            <li><b>Capital and Ideology</b><span>Thomas Piketty, 2019</span></li>
+            <li><b>The Narrow Corridor</b><span>Daron Acemoglu and James A. Robinson, 2019</span></li>
+            <li><b>Tasks, Automation, and the Rise in U.S. Wage Inequality</b><span>Daron Acemoglu and Pascual Restrepo, Econometrica, 2022</span></li>
+            <li><b>Limitarianism: The Case Against Extreme Wealth</b><span>Ingrid Robeyns, 2024</span></li>
+          </ul>
+
+          <h3>Laws, institutions and programmes</h3>
+          <ul class="cx-fsp-readlist">
+            <li><b>Alaska Permanent Fund</b><span>1976; citizen dividends since 1982</span></li>
+            <li><b>Norway's Government Pension Fund Global</b><span>1990</span></li>
+            <li><b>Singapore's public housing leaseholds</b><span>land kept in public ownership, 99-year leases</span></li>
+            <li><b>Germany's co-determination law</b><span>1976; employee seats on large company boards</span></li>
+            <li><b>United Kingdom Employee Ownership Trusts</b><span>2014</span></li>
+            <li><b>Mondragon Corporation</b><span>worker co-operative federation, since 1956</span></li>
+            <li><b>EU Digital Markets Act</b><span>2022; conduct rules for gatekeeper platforms</span></li>
+            <li><b>OECD/G20 global minimum tax</b><span>2021 agreement, 15% minimum rate</span></li>
+            <li><b>UN talks on lethal autonomous weapons</b><span>Convention on Certain Conventional Weapons, since 2014</span></li>
+            <li><b>Citizens' assemblies</b><span>Ireland 2016-2018; France's climate convention; Belgium's permanent citizens' council (2019)</span></li>
+          </ul>
+
+          <h3>Data to follow</h3>
+          <ul class="cx-fsp-readlist">
+            <li><b>World Inequality Report</b><span>World Inequality Lab</span></li>
+            <li><b>AI Index</b><span>Stanford Institute for Human-Centered AI</span></li>
+            <li><b>Business formation statistics</b><span>national statistics offices</span></li>
+            <li><b>Ownership registers</b><span>company, land and trust registries</span></li>
+          </ul>
+
+          <div class="cx-fsp-end">
+            <p>This article is a living draft. New questions are added to Part 11 as they arrive, and the solution stack in Part 7 is meant to be argued with.</p>
+            <p><a href="#cx-fsp-top">&#8593; Back to top</a></p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('.cx-fsp');
+      if (!root || root.getAttribute('data-cx-fsp-ready') === '1') { return; }
+      root.setAttribute('data-cx-fsp-ready', '1');
+
+      var progressBar = root.querySelector('.cx-fsp-progress span');
+      if (!progressBar) { return; }
+
+      var frameRequested = false;
+      var stopWatchingRoute = null;
+
+      function updateProgress() {
+        frameRequested = false;
+        if (!document.body.contains(root)) { cleanup(); return; }
+        var rootRect = root.getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var totalScrollable = rootRect.height - viewportHeight;
+        if (totalScrollable <= 0) {
+          progressBar.style.transform = 'scaleX(0)';
+          return;
+        }
+        var scrolledDistance = -rootRect.top;
+        var progressRatio = scrolledDistance / totalScrollable;
+        if (progressRatio < 0) { progressRatio = 0; }
+        if (progressRatio > 1) { progressRatio = 1; }
+        progressBar.style.transform = 'scaleX(' + progressRatio.toFixed(4) + ')';
+      }
+
+      function onScrollOrResize() {
+        if (frameRequested) { return; }
+        frameRequested = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(updateProgress);
+        } else {
+          updateProgress();
+        }
+      }
+
+      function cleanup() {
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+        if (typeof stopWatchingRoute === 'function') {
+          var stop = stopWatchingRoute;
+          stopWatchingRoute = null;
+          stop();
+        }
+      }
+
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize);
+      updateProgress();
+
+      if (window.gw && typeof window.gw.onRouteChange === 'function') {
+        stopWatchingRoute = window.gw.onRouteChange(function () { cleanup(); });
+      }
+    })();
+  </script>
+</div>

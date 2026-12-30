@@ -1,0 +1,748 @@
+<!--
+  =========================================================================
+  THE ENOUGH ECONOMY - companion article for cortexcanada.ca
+  Route: /enough-economy  (slug "enough-economy")
+  - Third essay in the series: future-society-possibilities.html +
+    future-scarcity-list.html + screen-objection.html + more-economy.html
+  - One fragment only: the CMS owns the document, head and body
+  - No site header or footer here; the platform chrome renders around it
+  - All CSS is scoped under .cx-en so nothing leaks
+  - One root, one h1, one scoped style block, one IIFE script (progress bar)
+  - Content: enough-not-unlimited; what work gave us; nine uses of time;
+    the demand map; ten shifts; three Tuesdays; entrepreneurs; investors;
+    the emptiness industry; Q&A; further reading
+  - SEO (set on the CMS page object):
+    title "The Enough Economy: What People Do, Pay For and Build When Work Is Optional"
+    description "A basic income plus broad ownership covers the essentials - enough,
+    not unlimited. What will people do all day, what will they pay for, what becomes
+    more requested, and where are the businesses and investments of the next economy?"
+  =========================================================================
+-->
+<div class="cx-page cx-en" id="cx-en-top">
+
+  <style>
+    /* ================= tokens (scoped to .cx-en) ================= */
+    .cx-en {
+      --cx-ink: #0f172a;
+      --cx-ink-2: #334155;
+      --cx-muted: #4b5a6b;
+      --cx-line: #e2ded4;
+      --cx-line-2: #efebe2;
+      --cx-surface: #ffffff;
+      --cx-surface-2: #f7f5ef;
+      --cx-surface-3: #efede6;
+      --cx-accent: var(--gw-color-primary, #0f766e);
+      --cx-accent-ink: #0b5c56;
+      --cx-gold: #b45309;
+      --cx-gold-ink: #8a4b10;
+      --cx-gold-soft: #fbf3e4;
+      --cx-red-ink: #8f1d14;
+      --cx-red-soft: #fbefec;
+      --cx-green-ink: #1c5a30;
+      --cx-green-soft: #eef6ef;
+      --cx-blue-ink: #1d4f8a;
+      --cx-blue-soft: #e8f0fb;
+      --cx-radius: 16px;
+
+      position: relative;
+      display: block;
+      background: #ffffff;
+      color: var(--cx-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ================= reset inside the root =================
+       :where() keeps these at the lowest specificity, so any
+       component class defined below can override a margin or padding. */
+    .cx-en *,
+    .cx-en *::before,
+    .cx-en *::after { box-sizing: border-box; }
+    .cx-en :where(h1, h2, h3, h4) { margin: 0; }
+    .cx-en :where(p) { margin: 0 0 1.1em; }
+    .cx-en :where(p:last-child) { margin-bottom: 0; }
+    .cx-en :where(ul, ol) { margin: 0 0 1.1em; padding-left: 1.2em; }
+    .cx-en :where(img, svg) { max-width: 100%; height: auto; }
+    .cx-en a { color: var(--cx-accent-ink); text-underline-offset: 2.5px; text-decoration-thickness: 1px; }
+    .cx-en strong { font-weight: 700; color: #0b1322; }
+
+    .cx-en a:focus-visible,
+    .cx-en summary:focus-visible,
+    .cx-en .cx-en-scroll:focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 3px; border-radius: 4px; }
+
+    /* ================= layout ================= */
+    .cx-en-wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding-left: clamp(18px, 4vw, 40px); padding-right: clamp(18px, 4vw, 40px); }
+    .cx-en-main { padding: clamp(16px, 2.4vw, 28px) 0 clamp(56px, 8vw, 104px); }
+    .cx-en-prose { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* ================= reading progress ================= */
+    .cx-en-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin-bottom: -4px; pointer-events: none; }
+    .cx-en-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cx-accent), var(--cx-gold)); border-radius: 0 4px 4px 0; transition: transform .08s linear; will-change: transform; }
+
+    /* ================= hero ================= */
+    .cx-en-hero { position: relative; overflow: hidden; padding: clamp(40px, 6.5vw, 84px) 0 clamp(30px, 4.5vw, 54px); border-bottom: 1px solid var(--cx-line-2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+    .cx-en-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, .05) 1px, transparent 1px); background-size: 68px 68px; -webkit-mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); }
+    .cx-en-hero-in { position: relative; z-index: 1; }
+    .cx-en-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-en-kicker::before { content: ""; flex: 0 0 auto; width: 24px; height: 2px; border-radius: 2px; background: var(--cx-accent); }
+    .cx-en-title { max-width: 920px; font-size: clamp(2.05rem, 6.4vw, 3.65rem); line-height: 1.06; letter-spacing: -.028em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-en-title em { font-style: normal; color: var(--cx-accent-ink); }
+    .cx-en-lede { max-width: 760px; margin: 22px 0 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.55; letter-spacing: -.005em; color: var(--cx-ink-2); }
+    .cx-en-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin: 22px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-en-meta span[aria-hidden="true"] { color: #b3a58f; }
+    .cx-en-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 880px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .cx-en-glance li { display: flex; align-items: baseline; gap: 11px; padding: 12px 14px; border: 1px solid var(--cx-line); border-radius: 12px; background: rgba(255, 255, 255, .72); }
+    .cx-en-glance b { flex: 0 0 auto; font-size: 1.55rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-en-glance span { font-size: 13px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= writer byline ================= */
+    .cx-en-writer { display: flex; align-items: center; gap: 13px; margin: 24px 0 0; }
+    .cx-en-writer-photo { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--cx-line); border-radius: 50%; overflow: hidden; background: var(--cx-surface-3); color: #a89c86; }
+    .cx-en-writer-photo svg,
+    .cx-en-writer-photo img { display: block; width: 100%; height: 100%; }
+    .cx-en-writer-photo img { object-fit: cover; }
+    .cx-en-writer-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .cx-en-writer-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-en-writer-name { font-size: 16px; font-weight: 700; letter-spacing: -.005em; line-height: 1.35; color: var(--cx-ink); }
+    .cx-en-writer + .cx-en-meta { margin-top: 16px; }
+
+    /* ================= table of contents ================= */
+    .cx-en-toc { max-width: 920px; margin: clamp(24px, 4vw, 40px) auto 0; padding: 22px clamp(18px, 3vw, 28px); border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-en-toc-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-en-toc-list { counter-reset: cx-toc; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+    .cx-en-toc-list li { counter-increment: cx-toc; margin: 0; }
+    .cx-en-toc-list a { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; font-size: 14.5px; line-height: 1.35; font-weight: 500; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-en-toc-list a::before { content: counter(cx-toc, decimal-leading-zero); flex: 0 0 22px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-en-toc-list a:hover { color: var(--cx-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .cx-en-toc-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px dashed var(--cx-line); font-size: 13px; line-height: 1.6; color: var(--cx-muted); }
+
+    /* ================= sections ================= */
+    .cx-en-sec { padding-top: clamp(38px, 5vw, 64px); scroll-margin-top: 86px; }
+    .cx-en-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-en-sec > h2 { margin: 0 0 20px; font-size: clamp(1.55rem, 3.6vw, 2.15rem); line-height: 1.14; letter-spacing: -.022em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-en-sec > h3 { margin: 30px 0 10px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-en-topwrap { margin: 20px 0 0; text-align: right; }
+    .cx-en-toplink { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--cx-muted); text-decoration: none; }
+    .cx-en-toplink:hover { color: var(--cx-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= callouts ================= */
+    .cx-en-callout { margin: 26px 0; padding: 20px 22px; border: 1px solid var(--cx-line-2); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-en-callout .cx-en-callout-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-en-callout .cx-en-callout-big { font-size: clamp(17px, 2vw, 19px); line-height: 1.5; font-weight: 600; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-en-callout--warn { border-left-color: var(--cx-red-ink); background: var(--cx-red-soft); }
+    .cx-en-callout--warn .cx-en-callout-label { color: var(--cx-red-ink); }
+    .cx-en-callout--good { border-left-color: var(--cx-green-ink); background: var(--cx-green-soft); }
+    .cx-en-callout--good .cx-en-callout-label { color: var(--cx-green-ink); }
+    .cx-en-callout--note { border-left-color: var(--cx-gold); background: var(--cx-gold-soft); }
+    .cx-en-callout--note .cx-en-callout-label { color: var(--cx-gold-ink); }
+
+    /* ================= bullet + numbered lists ================= */
+    .cx-en-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+    .cx-en-list > li { position: relative; margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-en-list > li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 7px; height: 7px; border-radius: 2px; background: var(--cx-accent); transform: rotate(45deg); }
+    .cx-en-numbered { counter-reset: cx-num; list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+    .cx-en-numbered > li { counter-increment: cx-num; position: relative; margin: 0; padding-left: 34px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-en-numbered > li::before { content: counter(cx-num); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); color: var(--cx-ink-2); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ================= tables ================= */
+    .cx-en-tablewrap { margin: 20px 0 8px; }
+    .cx-en-scroll-hint { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--cx-muted); }
+    .cx-en-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-en-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    .cx-en-table--wide { min-width: 760px; }
+    .cx-en-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cx-en-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--cx-muted); background: var(--cx-surface-2); border-bottom: 1px solid var(--cx-line); white-space: nowrap; }
+    .cx-en-table td { padding: 12px 14px; vertical-align: top; color: var(--cx-ink-2); border-bottom: 1px solid var(--cx-line-2); overflow-wrap: break-word; }
+    .cx-en-table tr:last-child td { border-bottom: 0; }
+    .cx-en-table td:first-child { color: var(--cx-ink); font-weight: 600; }
+
+    /* ================= nine uses of time ================= */
+    .cx-en-dos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .cx-en-do { display: flex; flex-direction: column; padding: 16px 16px 14px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-en-do h3 { margin: 0 0 6px; font-size: 1rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-en-do p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-en-do-pay { margin: auto 0 0; padding-top: 10px; border-top: 1px dashed var(--cx-line); font-size: 13.5px; line-height: 1.5; color: var(--cx-ink-2); }
+    .cx-en-do-pay b { display: block; margin-bottom: 3px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--cx-accent-ink); }
+
+    /* ================= three Tuesdays ================= */
+    .cx-en-tues { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0; }
+    .cx-en-tue { display: flex; flex-direction: column; padding: 18px 18px 16px; border: 1px solid var(--cx-line); border-top: 3px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-en-tue-tag { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-en-tue h3 { margin: 0 0 8px; font-size: 1.05rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-en-tue p { margin: 0 0 .8em; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-en-tue p:last-child { margin-bottom: 0; }
+
+    /* ================= FAQ ================= */
+    .cx-en-faq { margin: 0 0 10px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-en-faq summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 16px 46px 16px 18px; cursor: pointer; list-style: none; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--cx-ink); }
+    .cx-en-faq summary::-webkit-details-marker { display: none; }
+    .cx-en-faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 500; line-height: 1; color: var(--cx-accent-ink); }
+    .cx-en-faq[open] summary::after { content: "-"; }
+    .cx-en-faq summary:hover { color: var(--cx-accent-ink); }
+    .cx-en-faq[open] { border-color: #c9d6d2; }
+    .cx-en-faq-n { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1.5; color: var(--cx-accent-ink); }
+    .cx-en-faq-a { padding: 0 18px 18px; color: var(--cx-ink-2); font-size: 15.5px; line-height: 1.65; }
+    .cx-en-faq-a p { margin: 0 0 .9em; }
+
+    /* ================= further reading ================= */
+    .cx-en-bib { list-style: none; margin: 12px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+    .cx-en-bib li { margin: 0; padding: 12px 14px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.45; color: var(--cx-ink-2); }
+    .cx-en-bib b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--cx-ink); }
+    .cx-en-bib span { display: block; font-size: 12.5px; color: var(--cx-muted); }
+
+    /* ================= end note ================= */
+    .cx-en-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--cx-line); font-size: 13px; line-height: 1.55; color: var(--cx-muted); }
+    .cx-en-end p { margin: 0; }
+    .cx-en-end a { font-weight: 600; text-decoration: none; }
+    .cx-en-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= responsive ================= */
+    @media (max-width: 900px) {
+      .cx-en-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cx-en-tues { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .cx-en-scroll-hint { display: block; }
+      .cx-en-toc-list { grid-template-columns: 1fr; gap: 0; }
+      .cx-en-bib { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .cx-en-glance { grid-template-columns: 1fr; }
+      .cx-en-dos { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cx-en-do { padding: 14px 14px 12px; }
+      .cx-en-tue { padding: 16px 16px 14px; }
+      .cx-en-callout { padding: 16px 16px; }
+    }
+
+    /* ================= print + motion ================= */
+    @media print {
+      .cx-en-progress,
+      .cx-en-toc,
+      .cx-en-hero::before { display: none !important; }
+      .cx-en-hero { padding: 0 0 24px; background: none; border-bottom: 1px solid #999; }
+      .cx-en-main { padding: 12px 0 0; }
+      .cx-en-sec { padding-top: 28px; }
+      .cx-en-do,
+      .cx-en-tue,
+      .cx-en-faq,
+      .cx-en-callout { break-inside: avoid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cx-en *,
+      .cx-en *::before,
+      .cx-en *::after { transition: none !important; }
+    }
+  </style>
+
+  <div class="cx-en-progress" aria-hidden="true"><span></span></div>
+
+  <!-- ============================== HERO ============================== -->
+  <header class="cx-en-hero">
+    <div class="cx-en-wrap cx-en-hero-in">
+      <p class="cx-en-kicker">Companion essay - work, time and demand after AI</p>
+      <h1 class="cx-en-title">The enough economy: <em>what people do, pay for and build</em> when work is optional</h1>
+      <p class="cx-en-lede">This is the third essay in the series. The first, <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a>, asked who owns the machines. The second, <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a>, asked what stays scarce when those machines make everything cheap. This one starts from a modest promise: a basic income and a broad share of ownership cover the essentials - enough, not unlimited. Work becomes optional, time becomes abundant, money stays finite. What will people do with their days, what will they pay for, what will they want more of - and where are the businesses and investments of this economy?</p>
+
+      <!--
+        WRITER BYLINE - placeholder, fill in later:
+        - name: replace the text "Writer name" inside .cx-en-writer-name
+        - photo: replace the svg inside .cx-en-writer-photo with an img element
+          (styled automatically at 54px round, object-fit cover). Use:
+          img src="PHOTO_URL" alt="AUTHOR_NAME" width="54" height="54" loading="lazy" decoding="async"
+      -->
+      <div class="cx-en-writer">
+        <span class="cx-en-writer-photo" aria-hidden="true">
+          <svg viewBox="0 0 54 54" role="presentation" focusable="false">
+            <circle cx="27" cy="21" r="10" fill="currentColor"></circle>
+            <path d="M7 54c0-11 9-18 20-18s20 7 20 18Z" fill="currentColor"></path>
+          </svg>
+        </span>
+        <span class="cx-en-writer-text">
+          <span class="cx-en-writer-label">Written by</span>
+          <span class="cx-en-writer-name">Writer name</span>
+        </span>
+      </div>
+
+      <p class="cx-en-meta"><span>Published 28 December 2026</span><span aria-hidden="true">&#183;</span><span>About 15 min read</span><span aria-hidden="true">&#183;</span><span>Third essay in the series</span></p>
+      <ul class="cx-en-glance">
+        <li><b>6</b><span>functions that work used to provide</span></li>
+        <li><b>9</b><span>ways people will spend their time</span></li>
+        <li><b>10</b><span>demand shifts to build for</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="cx-en-main">
+    <div class="cx-en-wrap">
+
+      <!-- ============================== CONTENTS ============================== -->
+      <nav class="cx-en-toc" aria-label="In this article">
+        <p class="cx-en-toc-title">In this article</p>
+        <ol class="cx-en-toc-list">
+          <li><a href="#cx-en-premise">The premise: enough, not unlimited</a></li>
+          <li><a href="#cx-en-functions">What work was really giving us</a></li>
+          <li><a href="#cx-en-activities">What people will do all day</a></li>
+          <li><a href="#cx-en-pay">What people will pay for</a></li>
+          <li><a href="#cx-en-shifts">What becomes more requested</a></li>
+          <li><a href="#cx-en-tuesdays">Three Tuesdays in 2040</a></li>
+          <li><a href="#cx-en-ventures">What this means for entrepreneurs</a></li>
+          <li><a href="#cx-en-invest">What it means for investors</a></li>
+          <li><a href="#cx-en-empty">The emptiness industry</a></li>
+          <li><a href="#cx-en-qa">Questions and answers</a></li>
+          <li><a href="#cx-en-reading">Further reading</a></li>
+        </ol>
+        <p class="cx-en-toc-note">The series: <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a> &#183; <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a> &#183; <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> &#183; <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> &#183; <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a></p>
+      </nav>
+
+      <article class="cx-en-body cx-en-prose">
+
+        <!-- ============================== PART 1 ============================== -->
+        <section class="cx-en-sec" id="cx-en-premise">
+          <p class="cx-en-eyebrow">Part 1</p>
+          <h2>The premise: enough, not unlimited</h2>
+          <p>Start with the scenario the first two essays lead to. AI and robots do most of the work. A basic income and a broad share of ownership cover the essentials: housing, food, health, energy, connectivity and a little more. Nobody has to work to survive. But nobody has unlimited money either. The income is enough - not infinite. Prices still exist. Choices still have to be made.</p>
+          <p>That difference matters. "Post-scarcity" is the wrong name for this world. It is an economy with a secure floor and a long tail of scarcity above it: limited budgets, limited land, limited attention, limited places at the top, limited time with the people we love.</p>
+          <p>So the useful questions are not about survival but about demand. When the floor is covered and the day is free, what will people do? What will they pay for? What will they want more of? And where will the next generation of entrepreneurs and investors find something worth building?</p>
+          <p>One warning before the map. This is not a prediction of a single future. It is an inventory of the demand that appears once the urgency of survival leaves the room. Different countries will provide the floor differently - cash, services, ownership dividends, public work - and the details will change the numbers. The shape of the demand will look recognisable in all of them.</p>
+
+          <aside class="cx-en-callout">
+            <span class="cx-en-callout-label">Enough, not infinite</span>
+            <p class="cx-en-callout-big">The economy after work is not an economy without money. It is an economy where money buys fewer things - and more of everything else: time, health, connection, meaning, status and play.</p>
+          </aside>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 2 ============================== -->
+        <section class="cx-en-sec" id="cx-en-functions">
+          <p class="cx-en-eyebrow">Part 2</p>
+          <h2>What work was really giving us</h2>
+          <p>To see what people will do without work, first ask what work was doing for them. A job paid a wage. It also performed five quieter jobs:</p>
+
+          <ol class="cx-en-numbered">
+            <li><strong>Income.</strong> The obvious one - and the one a basic income replaces.</li>
+            <li><strong>Time structure.</strong> The day, the week and the year had a shape: shifts, deadlines, weekends, holidays.</li>
+            <li><strong>Social contact.</strong> Colleagues, customers, the ordinary company of other people.</li>
+            <li><strong>Identity and status.</strong> "I am a teacher." "I lead a team." A way to answer "what do you do?"</li>
+            <li><strong>Collective purpose.</strong> Being part of something larger than your own household.</li>
+            <li><strong>Activity.</strong> Something to use your energy and skill on.</li>
+          </ol>
+
+          <p>The sociologist Marie Jahoda named these "the latent functions of work". The point is simple: when work becomes optional, only the first function is replaced by a transfer. The other five do not disappear. They have to be found somewhere else - or they are missed.</p>
+          <p>That gap is what "full-time emptiness" means. It is not that people will sit still; most will be busier than they were before. It is that the scaffolding of the day is gone. Hours can be filled with content. It is much harder to fill them with structure, company, identity, a purpose and a use for your hands.</p>
+          <p>Some people will keep working by choice - paid, unpaid, part-time, at their own craft. The evidence from retirement and job loss points the same way: income loss hurts, but the loss of structure, contact and status hurts too, and often lasts longer. Give people a floor and they do not stop wanting to be needed.</p>
+
+          <aside class="cx-en-callout">
+            <span class="cx-en-callout-label">What work was really providing</span>
+            <p class="cx-en-callout-big">A wage, a calendar, a social club, an identity, a team and a use for your hands. Take the wage out and the other five are the real agenda.</p>
+          </aside>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 3 ============================== -->
+        <section class="cx-en-sec" id="cx-en-activities">
+          <p class="cx-en-eyebrow">Part 3</p>
+          <h2>What people will do all day</h2>
+          <p>If structure, contact, identity, purpose and activity are the demand, what are the activities that meet it? Nine patterns cover most of what people will do. Each one is already a market; each one grows when time stops being sold by the hour.</p>
+
+          <div class="cx-en-dos">
+            <article class="cx-en-do">
+              <h3>Create</h3>
+              <p>Making things: games, stories, music, videos, code, furniture, gardens, clothes, small businesses.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>tools, materials, studio and maker space, distribution, an audience - and help finishing.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Learn</h3>
+              <p>Languages, instruments, history, trades, sport, degrees taken for love instead of a wage.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>teachers, coaches, courses, kits, apprenticeships, and a group to learn with.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Care</h3>
+              <p>Children, parents, friends, neighbours, pets, the local park. Care is the largest unpaid industry in the world.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>reliable child and elder care, home visits, training, respite - and someone to organise it.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Compete</h3>
+              <p>Amateur leagues, tournaments, game ladders, races, awards and rankings.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>leagues, coaching, equipment, travel, entry fees and trophies that mean something.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Connect</h3>
+              <p>Friendship, dating, clubs, dinners, retreats, neighbourhood life.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>membership, events, matchmaking, venues - and reasons to come together.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Play</h3>
+              <p>Games, travel, hobbies, immersive experiences, sport.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>tickets, trips, gear and annual memberships.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Perform</h3>
+              <p>Streaming, music, theatre, dance, comedy, cosplay, storytelling.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>instruments, wardrobe, space, training - and an audience.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Rest and health</h3>
+              <p>Sleep, exercise, therapy, meditation, recovery, good food.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>gyms, clinics, therapy, coaching, retreats and programmes that promise a longer healthspan.</div>
+            </article>
+            <article class="cx-en-do">
+              <h3>Serve</h3>
+              <p>Volunteering, local politics, mentoring, community leadership, faith.</p>
+              <div class="cx-en-do-pay"><b>People pay for</b>training, tools, member support - and financing the mission itself.</div>
+            </article>
+          </div>
+
+          <aside class="cx-en-callout">
+            <span class="cx-en-callout-label">The common thread</span>
+            <p class="cx-en-callout-big">Read the nine again: the product is not the thing. It is a reason to show up, a time in the week, and other people to do it with.</p>
+          </aside>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 4 ============================== -->
+        <section class="cx-en-sec" id="cx-en-pay">
+          <p class="cx-en-eyebrow">Part 4</p>
+          <h2>What people will pay for</h2>
+          <p>Put the nine activities together and a demand map appears. With the floor covered, spending moves from "stuff" to the qualities that make a life feel like one's own.</p>
+
+          <div class="cx-en-tablewrap">
+            <p class="cx-en-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-en-scroll" tabindex="0" role="region" aria-label="The demand map: what people will buy once they have enough, and why the price holds">
+              <table class="cx-en-table cx-en-table--wide">
+                <caption>The demand map: what people will buy once they have enough, and why the price holds</caption>
+                <thead><tr><th scope="col">Need</th><th scope="col">What people will buy</th><th scope="col">Why the price holds</th></tr></thead>
+                <tbody>
+                  <tr><td>Health and healthspan</td><td>Prevention, fitness, mental health, sleep, good food</td><td>Nobody says "I have enough health"; demand rises with time</td></tr>
+                  <tr><td>Experience</td><td>Travel, events, courses, hobbies, adventures</td><td>Memories cannot be bought later; time is the one thing no one can save</td></tr>
+                  <tr><td>Belonging</td><td>Clubs, dinners, retreats, friendship and dating services</td><td>Loneliness hurts; synthetic company is not the same need</td></tr>
+                  <tr><td>Status</td><td>Brands, access, awards, invitations</td><td>Positional: the value is the gap to others</td></tr>
+                  <tr><td>Mastery</td><td>Teachers, coaches, kits, competition</td><td>A skill becomes an identity when a job is no longer one</td></tr>
+                  <tr><td>Meaning</td><td>Faith, causes, legacy, mentoring</td><td>"Why?" is not answered by more things</td></tr>
+                  <tr><td>Beauty</td><td>Art, design, decor, fashion, gardens</td><td>People notice beauty for as long as they are alive</td></tr>
+                  <tr><td>Authenticity</td><td>Handmade, live, original, verified</td><td>Copies are free; proof of a person is not</td></tr>
+                  <tr><td>Convenience</td><td>Agents, home services, life admin</td><td>People want their time back for the rest of this table</td></tr>
+                  <tr><td>Trust</td><td>Verification, insurance, escrow, guides</td><td>When anyone can make anything, trust is the scarce good</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Notice what nearly every row has in common. The product is another person's presence, skill or judgement - or a proof that a person was really there. The things that can be manufactured cheaply do not appear in this table at all. That is the clue to the rest of the article.</p>
+          <p>The map above is the demand that already exists. The companion essay <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> takes the next question: what do people need that no one can sell them yet because the thing does not exist - and where is the frontier where it could come from?</p>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 5 ============================== -->
+        <section class="cx-en-sec" id="cx-en-shifts">
+          <p class="cx-en-eyebrow">Part 5</p>
+          <h2>What becomes more requested</h2>
+          <p>Read the demand map as a list of shifts: ten ways what people ask for moves once they have enough.</p>
+
+          <ol class="cx-en-numbered">
+            <li><strong>From stuff to time.</strong> Less spending on goods, more on experiences, courses, tickets, travel and people.</li>
+            <li><strong>From mass to curated.</strong> Not more choice - someone trusted to choose for them: guides, curators, coaches.</li>
+            <li><strong>From watching to playing.</strong> People want to play, make, compete and perform, not just watch other people do it.</li>
+            <li><strong>From individual to communal.</strong> Clubs, choirs, dinners, leagues, neighbourhood institutions: a group to belong to.</li>
+            <li><strong>From cheap to real.</strong> Handmade, live, original, local, verified - and a premium for proof.</li>
+            <li><strong>From owning to belonging.</strong> Ownership of things gets cheaper; membership of a place or a group gets dearer.</li>
+            <li><strong>From global to local.</strong> Local food, local makers, local places, local people.</li>
+            <li><strong>From content to guidance.</strong> Information is free; feedback, mentorship and accountability are not.</li>
+            <li><strong>From comfort to healthspan.</strong> Health becomes a lifelong project rather than a repair after the fact.</li>
+            <li><strong>From labour to craft.</strong> Doing something well for its own sake: mastery, sport, art, making.</li>
+          </ol>
+
+          <p>None of these shifts is a law. Each is a door. An entrepreneur sees a market; a citizen sees a set of qualities worth protecting; a regulator sees a place where a bad actor can build a trap.</p>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 6 ============================== -->
+        <section class="cx-en-sec" id="cx-en-tuesdays">
+          <p class="cx-en-eyebrow">Part 6</p>
+          <h2>Three Tuesdays in 2040</h2>
+          <p>It is easier to see the shape of this demand in three ordinary Tuesdays.</p>
+
+          <div class="cx-en-tues">
+            <article class="cx-en-tue">
+              <span class="cx-en-tue-tag">The maker - 44</span>
+              <h3>Furniture, classes, a robot arm</h3>
+              <p>Her basic income covers the flat and the food. At nine she opens a small furniture studio; the cutting and sanding are done by a robot arm she books by the hour. Two afternoon classes, a local market on Saturdays, a few online orders.</p>
+              <p>She earns less than she did as an accountant. She says she is busier, less tired, and finally good at something.</p>
+            </article>
+            <article class="cx-en-tue">
+              <span class="cx-en-tue-tag">The carer - 52</span>
+              <h3>Nine neighbours, fourteen elders</h3>
+              <p>Three of the nine once worked in warehouses and logistics. They run a care co-op: paid by the public care budget and by families, and setting their own rota. Tuesday is the long walk and the shared cooking.</p>
+              <p>"The hours are not fewer," she says. "There is more purpose per hour."</p>
+            </article>
+            <article class="cx-en-tue">
+              <span class="cx-en-tue-tag">The competitor - 19</span>
+              <h3>Training full-time to get faster</h3>
+              <p>Guaranteed a floor, she trains full-time for the national obstacle-race circuit. She coaches children on Thursday afternoons and has a small sponsor. Her income is mostly the basic one.</p>
+              <p>Her occupation, she says, is getting faster.</p>
+            </article>
+          </div>
+
+          <p>None of these lives is wealthy. None is empty. Each is organised around something the old economy used to supply automatically: a schedule, a role, other people, and a reason to get up.</p>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 7 ============================== -->
+        <section class="cx-en-sec" id="cx-en-ventures">
+          <p class="cx-en-eyebrow">Part 7</p>
+          <h2>What this means for entrepreneurs</h2>
+          <p>If those demands are real, where do new companies come from? Most of the best opportunities share a shape: they give structure and belonging to people with time, they sell other humans' presence or skill, and they fit a modest budget or a small premium.</p>
+
+          <div class="cx-en-tablewrap">
+            <p class="cx-en-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-en-scroll" tabindex="0" role="region" aria-label="Venture ideas for the enough economy: what each sells, how it makes money, and why it grows">
+              <table class="cx-en-table cx-en-table--wide">
+                <caption>Twelve venture shapes for the enough economy</caption>
+                <thead><tr><th scope="col">Venture</th><th scope="col">What it sells</th><th scope="col">How it makes money</th><th scope="col">Why it grows</th></tr></thead>
+                <tbody>
+                  <tr><td>Clubhouses and third places</td><td>A room where people belong - cafe, library, workshop, bar</td><td>Membership, food, events</td><td>Time-rich, lonely people need a place; screens cannot supply one</td></tr>
+                  <tr><td>Amateur leagues and tournaments</td><td>Season leagues, coaching, championships</td><td>Fees, sponsors, equipment</td><td>Competition gives fitness and status</td></tr>
+                  <tr><td>Skill studios</td><td>Languages, instruments, sport, craft, trades</td><td>Classes, memberships, kits</td><td>Learning is a main use of free time, and people want teachers</td></tr>
+                  <tr><td>Care co-ops</td><td>Elder care, child care, home visits</td><td>Public budgets plus family subscriptions</td><td>Ageing and reliability: people want one real person responsible</td></tr>
+                  <tr><td>Longevity and performance clinics</td><td>Prevention, sleep, fitness, therapy</td><td>Subscriptions, tests, programmes</td><td>Healthspan is the first luxury of "enough"</td></tr>
+                  <tr><td>Experience design and travel</td><td>Themed trips, festivals, retreats</td><td>Tickets, commissions</td><td>People collect memories, not things</td></tr>
+                  <tr><td>Creator studios and distribution</td><td>Editing, publishing, audience, rights for makers</td><td>Fees, revenue share</td><td>Creation is universal; being found is not</td></tr>
+                  <tr><td>Provenance and verification</td><td>"Made by a human" labels, authenticity, ownership records</td><td>Per-item fees, subscriptions</td><td>Copies are free; proof is scarce</td></tr>
+                  <tr><td>Life-admin agents</td><td>Managing the household's AI agents, bills, bookings</td><td>Monthly subscription</td><td>Abundance creates coordination fatigue</td></tr>
+                  <tr><td>Community food and dinners</td><td>Dining clubs, co-op kitchens, food halls</td><td>Memberships, tickets</td><td>Eating together is the oldest social technology</td></tr>
+                  <tr><td>Guides, mentors and companions</td><td>Matching people to teachers, mentors, guides</td><td>Take rate, subscription</td><td>Guidance is scarce in an information-rich world</td></tr>
+                  <tr><td>Unmediated spaces</td><td>No-AI cafes, silent libraries, offline retreats</td><td>Membership, day passes</td><td>Quiet becomes a premium good</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <h3>Principles that make them work</h3>
+          <ul class="cx-en-list">
+            <li><strong>Sell participation, not content.</strong> The customer wants to do the thing, not watch someone else do it.</li>
+            <li><strong>Price into the enough budget.</strong> Memberships from the price of a few cups of coffee; premium versions for those with more.</li>
+            <li><strong>Build community as the moat.</strong> Software can be copied; a town's Tuesday league cannot.</li>
+            <li><strong>Sell the human.</strong> Use AI in the back office; never between the customer and the person they came for.</li>
+            <li><strong>Give structure.</strong> Seasons, schedules, rituals, welcomes, small duties for members.</li>
+            <li><strong>Lower the social cost of joining.</strong> Design for the shy, the new and the alone.</li>
+            <li><strong>Go local first.</strong> One neighbourhood, one town - then the next.</li>
+            <li><strong>What to avoid:</strong> attention extraction, disposable mass goods, commodity content, and anything whose only value is "more".</li>
+          </ul>
+
+          <aside class="cx-en-callout">
+            <span class="cx-en-callout-label">The pattern</span>
+            <p class="cx-en-callout-big">The best business of the enough economy is not more of everything. It is a room, a schedule, a guide, a group - and a reason to come back next Tuesday.</p>
+          </aside>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 8 ============================== -->
+        <section class="cx-en-sec" id="cx-en-invest">
+          <p class="cx-en-eyebrow">Part 8</p>
+          <h2>What it means for investors</h2>
+          <p>For an investor, the demand map is a compass. Capital will flow to whatever becomes scarce, dear and recurring - and away from whatever becomes free.</p>
+
+          <ol class="cx-en-numbered">
+            <li><strong>Scarce real assets.</strong> Land in places people want, water, energy sites, infrastructure, forests and recreation land. These are the assets from the scarcity essay that keep their value.</li>
+            <li><strong>The care and health economy.</strong> Health care, elder care, child care, fitness, mental health, longevity: services people use again every week.</li>
+            <li><strong>Community infrastructure.</strong> Neighbourhood venues, clubs, events, local platforms and memberships: businesses with the network effect of a place.</li>
+            <li><strong>Trust infrastructure.</strong> Verification, identity, escrow, insurance, curation, provenance: the tollbooths of an abundant market.</li>
+            <li><strong>Creator and participation tools.</strong> Marketplaces and tools for the makers, coaches, leagues and hosts of Part 3.</li>
+            <li><strong>The boring real economy.</strong> Housing, utilities, logistics, infrastructure - steady, regulated returns that look unglamorous next to AI.</li>
+            <li><strong>Your own portfolio.</strong> Health, relationships, skills, community, time - plus broad ownership (index funds, citizen funds) so you own a piece of the machine.</li>
+          </ol>
+
+          <p>What to avoid is equally clear: attention-extraction businesses (the emptiness industry of Part 9), disposable mass goods, commodity content, labour arbitrage, and firms whose only moat is a licence that the next reform can remove.</p>
+          <p>This is analysis, not financial advice; the biggest risk to any of it is political. The rules that set the floor, the taxes and the ownership of AI infrastructure can change the arithmetic quickly - which is the subject of the first essay.</p>
+
+          <aside class="cx-en-callout cx-en-callout--good">
+            <span class="cx-en-callout-label">Where the price goes</span>
+            <p class="cx-en-callout-big">From things that can be copied to things that cannot: places, health, presence, trust, proof - and other people's time.</p>
+          </aside>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 9 ============================== -->
+        <section class="cx-en-sec" id="cx-en-empty">
+          <p class="cx-en-eyebrow">Part 9</p>
+          <h2>The emptiness industry</h2>
+          <p>Not everything that fills time deserves the name of work or play. The same abundance that makes time free also makes it a market; and the cheapest products aimed at empty hours can consume the person rather than fill the day.</p>
+          <p>Some of it will be obvious: gambling dressed as a game, feeds engineered to never end, synthetic companions that charge by the hour, schemes that sell a dream of status. Some of it will be ordinary: endless cheap entertainment that leaves people more tired than before.</p>
+          <p>This is the danger of an economy of enough. A market will always be found for comfort, and some of the most profitable businesses of the next century may be the ones that turn surplus time into addiction rather than into a full life.</p>
+          <p>The counterweights are not complicated, only expensive: public places and libraries, sport, community and the arts; limits on gambling and dark patterns; protection for children in the attention economy; and fair competition for status (Part 4 of the first essay) so that the need to be seen is channelled into contests that leave people better off.</p>
+          <p>The strongest version of this warning has its own essay: <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> asks whether cheap digital reward makes people want less from the outside world. Its answer is that the screen wins the cheapest hours, not the ones that matter.</p>
+
+          <aside class="cx-en-callout cx-en-callout--warn">
+            <span class="cx-en-callout-label">The emptiness industry</span>
+            <p class="cx-en-callout-big">What captures a person's free time rather than filling it. The most profitable company of 2040 might be the one that gives people a good reason to leave their phone at home.</p>
+          </aside>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 10 ============================== -->
+        <section class="cx-en-sec" id="cx-en-qa">
+          <p class="cx-en-eyebrow">Part 10</p>
+          <h2>Questions and answers</h2>
+          <p>This section grows as questions arrive. Each question gets a short answer and, where it helps, a pointer into the article.</p>
+
+          <details class="cx-en-faq" open>
+            <summary><span class="cx-en-faq-n">Q1</span><span>Do people really stop working?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>Some will; many will not. Work becomes a choice, not a requirement: fewer hours, on your own terms, more meaning, sometimes paid and often not. The point is that no one is forced.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q2</span><span>If everyone has enough, won't prices rise?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>That is the Hawaii problem from the first essay: extra money lands on the things that cannot be produced faster. Scarcity is a gap, not a property, and the rules of ownership and allocation decide who gets what.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q3</span><span>What will people buy first?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>Relief, then connection: a better home, health, travel to see family, an experience, a course, a club. Luxury is rarely the first purchase; being able to breathe is.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q4</span><span>Where will the jobs come from?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>Nearly all of the growth is between people: care, teaching, coaching, events, health, community, experience design, verification. The work becomes more human, not less - but it changes shape, pay and count.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q5</span><span>Isn't this just tourism and cafes?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>Hospitality is the visible edge. Underneath are larger industries: care, health, education, community infrastructure, provenance, creator tools and the life admin of a world full of agents.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q6</span><span>What is the most underrated opportunity?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>Structure. Things that give shape to a week: leagues, classes, clubs, rituals, seasons. People will pay for a schedule they care about.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q7</span><span>What should one person invest in?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>The scarce things you can carry: health, skills, relationships, community - and ownership in a broad fund, so the machines pay you a dividend too.</p>
+            </div>
+          </details>
+
+          <details class="cx-en-faq">
+            <summary><span class="cx-en-faq-n">Q8</span><span>Won't people just stay on their phones?</span></summary>
+            <div class="cx-en-faq-a">
+              <p>The screen is cheap, endless and well designed, so it takes the cheapest hours of almost everyone. It does not replace the rest. The companion essay <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> puts every demand in Part 4 to the screen test and finds one outright win for the screen, five splits and four that stay real.</p>
+            </div>
+          </details>
+
+          <p class="cx-en-topwrap"><a class="cx-en-toplink" href="#cx-en-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 11 ============================== -->
+        <section class="cx-en-sec" id="cx-en-reading">
+          <p class="cx-en-eyebrow">Part 11</p>
+          <h2>Further reading</h2>
+          <p>Books and papers behind the argument - plus the two companion essays.</p>
+
+          <ul class="cx-en-bib">
+            <li><b>The Theory of the Leisure Class</b><span>Thorstein Veblen, 1899</span></li>
+            <li><b>A Theory of Human Motivation</b><span>Abraham Maslow, 1943</span></li>
+            <li><b>Man's Search for Meaning</b><span>Viktor Frankl, 1946</span></li>
+            <li><b>Work, Employment, and Unemployment: Values, Theories, and Approaches in Social Research</b><span>Marie Jahoda, 1981</span></li>
+            <li><b>Luxury Fever</b><span>Robert H. Frank, 1999</span></li>
+            <li><b>The Experience Economy</b><span>B. Joseph Pine II and James H. Gilmore, 1999</span></li>
+            <li><b>Development as Freedom</b><span>Amartya Sen, 1999</span></li>
+            <li><b>Bowling Alone</b><span>Robert D. Putnam, 2000</span></li>
+            <li><b>The Attention Merchants</b><span>Tim Wu, 2016</span></li>
+            <li><b>Bullshit Jobs</b><span>David Graeber, 2018</span></li>
+          </ul>
+
+          <div class="cx-en-end">
+            <p>This is the third essay in a series with <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a>, <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a>, <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a>, <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> and <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a>. It is a living draft: new demand shifts and venture ideas are added as they are argued through.</p>
+            <p><a href="#cx-en-top">&#8593; Back to top</a></p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('.cx-en');
+      if (!root || root.getAttribute('data-cx-en-ready') === '1') { return; }
+      root.setAttribute('data-cx-en-ready', '1');
+
+      var progressBar = root.querySelector('.cx-en-progress span');
+      if (!progressBar) { return; }
+
+      var frameRequested = false;
+      var stopWatchingRoute = null;
+
+      function updateProgress() {
+        frameRequested = false;
+        if (!document.body.contains(root)) { cleanup(); return; }
+        var rootRect = root.getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var totalScrollable = rootRect.height - viewportHeight;
+        if (totalScrollable <= 0) {
+          progressBar.style.transform = 'scaleX(0)';
+          return;
+        }
+        var scrolledDistance = -rootRect.top;
+        var progressRatio = scrolledDistance / totalScrollable;
+        if (progressRatio < 0) { progressRatio = 0; }
+        if (progressRatio > 1) { progressRatio = 1; }
+        progressBar.style.transform = 'scaleX(' + progressRatio.toFixed(4) + ')';
+      }
+
+      function onScrollOrResize() {
+        if (frameRequested) { return; }
+        frameRequested = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(updateProgress);
+        } else {
+          updateProgress();
+        }
+      }
+
+      function cleanup() {
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+        if (typeof stopWatchingRoute === 'function') {
+          var stop = stopWatchingRoute;
+          stopWatchingRoute = null;
+          stop();
+        }
+      }
+
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize);
+      updateProgress();
+
+      if (window.gw && typeof window.gw.onRouteChange === 'function') {
+        stopWatchingRoute = window.gw.onRouteChange(function () { cleanup(); });
+      }
+    })();
+  </script>
+</div>

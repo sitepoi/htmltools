@@ -1,0 +1,1055 @@
+<!--
+  =========================================================================
+  THE FUTURE SCARCITY LIST - companion article for cortexcanada.ca
+  Route: /future-scarcity-list  (slug "future-scarcity-list")
+  - Companion to future-society-possibilities.html
+  - One fragment only: the CMS owns the document, head and body
+  - No site header or footer here; the platform chrome renders around it
+  - All CSS is scoped under .cx-fsl so nothing leaks
+  - One root, one h1, one scoped style block, one IIFE script (progress bar)
+  - Content: scarcity is a gap, not a property; five kinds of scarcity plus
+    one made by abundance; two test cases; the 2026 list re-read; the new
+    scarcities; policy; the 2050 list; Q&A; further reading
+  - SEO (set on the CMS page object):
+    title "The Future Scarcity List: What Stays Scarce When AI Makes Everything Cheap"
+    description "The 2026 scarcity list was a snapshot. Once transport, farming,
+    schooling and compute change, some scarcities dissolve and new ones appear.
+    A guide to the scarcity that survives abundance."
+  =========================================================================
+-->
+<div class="cx-page cx-fsl" id="cx-fsl-top">
+
+  <style>
+    /* ================= tokens (scoped to .cx-fsl) ================= */
+    .cx-fsl {
+      --cx-ink: #0f172a;
+      --cx-ink-2: #334155;
+      --cx-muted: #4b5a6b;
+      --cx-line: #e2ded4;
+      --cx-line-2: #efebe2;
+      --cx-surface: #ffffff;
+      --cx-surface-2: #f7f5ef;
+      --cx-surface-3: #efede6;
+      --cx-accent: var(--gw-color-primary, #0f766e);
+      --cx-accent-ink: #0b5c56;
+      --cx-gold: #b45309;
+      --cx-gold-ink: #8a4b10;
+      --cx-gold-soft: #fbf3e4;
+      --cx-red-ink: #8f1d14;
+      --cx-red-soft: #fbefec;
+      --cx-green-ink: #1c5a30;
+      --cx-green-soft: #eef6ef;
+      --cx-blue-ink: #1d4f8a;
+      --cx-blue-soft: #e8f0fb;
+      --cx-radius: 16px;
+
+      position: relative;
+      display: block;
+      background: #ffffff;
+      color: var(--cx-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ================= reset inside the root =================
+       :where() keeps these at the lowest specificity, so any
+       component class defined below can override a margin or padding. */
+    .cx-fsl *,
+    .cx-fsl *::before,
+    .cx-fsl *::after { box-sizing: border-box; }
+    .cx-fsl :where(h1, h2, h3, h4) { margin: 0; }
+    .cx-fsl :where(p) { margin: 0 0 1.1em; }
+    .cx-fsl :where(p:last-child) { margin-bottom: 0; }
+    .cx-fsl :where(ul, ol) { margin: 0 0 1.1em; padding-left: 1.2em; }
+    .cx-fsl :where(img, svg) { max-width: 100%; height: auto; }
+    .cx-fsl a { color: var(--cx-accent-ink); text-underline-offset: 2.5px; text-decoration-thickness: 1px; }
+    .cx-fsl strong { font-weight: 700; color: #0b1322; }
+
+    .cx-fsl a:focus-visible,
+    .cx-fsl summary:focus-visible,
+    .cx-fsl .cx-fsl-scroll:focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 3px; border-radius: 4px; }
+
+    /* ================= layout ================= */
+    .cx-fsl-wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding-left: clamp(18px, 4vw, 40px); padding-right: clamp(18px, 4vw, 40px); }
+    .cx-fsl-main { padding: clamp(16px, 2.4vw, 28px) 0 clamp(56px, 8vw, 104px); }
+    .cx-fsl-prose { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* ================= reading progress ================= */
+    .cx-fsl-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin-bottom: -4px; pointer-events: none; }
+    .cx-fsl-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cx-accent), var(--cx-gold)); border-radius: 0 4px 4px 0; transition: transform .08s linear; will-change: transform; }
+
+    /* ================= hero ================= */
+    .cx-fsl-hero { position: relative; overflow: hidden; padding: clamp(40px, 6.5vw, 84px) 0 clamp(30px, 4.5vw, 54px); border-bottom: 1px solid var(--cx-line-2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+    .cx-fsl-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, .05) 1px, transparent 1px); background-size: 68px 68px; -webkit-mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); }
+    .cx-fsl-hero-in { position: relative; z-index: 1; }
+    .cx-fsl-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-fsl-kicker::before { content: ""; flex: 0 0 auto; width: 24px; height: 2px; border-radius: 2px; background: var(--cx-accent); }
+    .cx-fsl-title { max-width: 920px; font-size: clamp(2.05rem, 6.4vw, 3.65rem); line-height: 1.06; letter-spacing: -.028em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsl-title em { font-style: normal; color: var(--cx-accent-ink); }
+    .cx-fsl-lede { max-width: 760px; margin: 22px 0 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.55; letter-spacing: -.005em; color: var(--cx-ink-2); }
+    .cx-fsl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin: 22px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-fsl-meta span[aria-hidden="true"] { color: #b3a58f; }
+    .cx-fsl-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 880px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .cx-fsl-glance li { display: flex; align-items: baseline; gap: 11px; padding: 12px 14px; border: 1px solid var(--cx-line); border-radius: 12px; background: rgba(255, 255, 255, .72); }
+    .cx-fsl-glance b { flex: 0 0 auto; font-size: 1.55rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-fsl-glance span { font-size: 13px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= writer byline ================= */
+    .cx-fsl-writer { display: flex; align-items: center; gap: 13px; margin: 24px 0 0; }
+    .cx-fsl-writer-photo { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--cx-line); border-radius: 50%; overflow: hidden; background: var(--cx-surface-3); color: #a89c86; }
+    .cx-fsl-writer-photo svg,
+    .cx-fsl-writer-photo img { display: block; width: 100%; height: 100%; }
+    .cx-fsl-writer-photo img { object-fit: cover; }
+    .cx-fsl-writer-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .cx-fsl-writer-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-fsl-writer-name { font-size: 16px; font-weight: 700; letter-spacing: -.005em; line-height: 1.35; color: var(--cx-ink); }
+    .cx-fsl-writer + .cx-fsl-meta { margin-top: 16px; }
+
+    /* ================= table of contents ================= */
+    .cx-fsl-toc { max-width: 920px; margin: clamp(24px, 4vw, 40px) auto 0; padding: 22px clamp(18px, 3vw, 28px); border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-fsl-toc-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-fsl-toc-list { counter-reset: cx-toc; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+    .cx-fsl-toc-list li { counter-increment: cx-toc; margin: 0; }
+    .cx-fsl-toc-list a { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; font-size: 14.5px; line-height: 1.35; font-weight: 500; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-fsl-toc-list a::before { content: counter(cx-toc, decimal-leading-zero); flex: 0 0 22px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-fsl-toc-list a:hover { color: var(--cx-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .cx-fsl-toc-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px dashed var(--cx-line); font-size: 13px; line-height: 1.5; color: var(--cx-muted); }
+
+    /* ================= sections ================= */
+    .cx-fsl-sec { padding-top: clamp(38px, 5vw, 64px); scroll-margin-top: 86px; }
+    .cx-fsl-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-fsl-sec > h2 { margin: 0 0 20px; font-size: clamp(1.55rem, 3.6vw, 2.15rem); line-height: 1.14; letter-spacing: -.022em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsl-sec > h3 { margin: 30px 0 10px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-fsl-topwrap { margin: 20px 0 0; text-align: right; }
+    .cx-fsl-toplink { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--cx-muted); text-decoration: none; }
+    .cx-fsl-toplink:hover { color: var(--cx-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= callouts ================= */
+    .cx-fsl-callout { margin: 26px 0; padding: 20px 22px; border: 1px solid var(--cx-line-2); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-fsl-callout .cx-fsl-callout-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-fsl-callout .cx-fsl-callout-big { font-size: clamp(17px, 2vw, 19px); line-height: 1.5; font-weight: 600; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-fsl-callout--warn { border-left-color: var(--cx-red-ink); background: var(--cx-red-soft); }
+    .cx-fsl-callout--warn .cx-fsl-callout-label { color: var(--cx-red-ink); }
+    .cx-fsl-callout--good { border-left-color: var(--cx-green-ink); background: var(--cx-green-soft); }
+    .cx-fsl-callout--good .cx-fsl-callout-label { color: var(--cx-green-ink); }
+    .cx-fsl-callout--note { border-left-color: var(--cx-gold); background: var(--cx-gold-soft); }
+    .cx-fsl-callout--note .cx-fsl-callout-label { color: var(--cx-gold-ink); }
+
+    /* ================= pills ================= */
+    .cx-fsl-tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; letter-spacing: .08em; line-height: 1.45; text-transform: uppercase; white-space: nowrap; }
+    .cx-fsl-tag--fade { background: var(--cx-gold-soft); color: var(--cx-gold-ink); }
+    .cx-fsl-tag--stay { background: var(--cx-green-soft); color: var(--cx-green-ink); }
+    .cx-fsl-tag--mixed { background: var(--cx-blue-soft); color: var(--cx-blue-ink); }
+    .cx-fsl-tag--rule { background: var(--cx-surface-3); color: var(--cx-ink-2); }
+    .cx-fsl-tag--new { background: var(--cx-red-soft); color: var(--cx-red-ink); }
+
+    /* ================= kinds of scarcity ================= */
+    .cx-fsl-kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 24px 0; }
+    .cx-fsl-kind { padding: 18px 18px 16px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsl-kind-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; }
+    .cx-fsl-kind-title { margin: 0; font-size: 1.08rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-fsl-kind-ask { margin: 0 0 6px; font-size: 14.5px; line-height: 1.5; font-weight: 600; color: var(--cx-ink); }
+    .cx-fsl-kind-text { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+    .cx-fsl-kind-ex { margin: 0; font-size: 15px; line-height: 1.5; color: var(--cx-ink-2); }
+    .cx-fsl-kind-ex strong { color: var(--cx-ink); }
+
+    /* ================= bullet + numbered lists ================= */
+    .cx-fsl-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+    .cx-fsl-list > li { position: relative; margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-fsl-list > li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 7px; height: 7px; border-radius: 2px; background: var(--cx-accent); transform: rotate(45deg); }
+    .cx-fsl-numbered { counter-reset: cx-num; list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+    .cx-fsl-numbered > li { counter-increment: cx-num; position: relative; margin: 0; padding-left: 34px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-fsl-numbered > li::before { content: counter(cx-num); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); color: var(--cx-ink-2); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ================= tables ================= */
+    .cx-fsl-tablewrap { margin: 20px 0 8px; }
+    .cx-fsl-scroll-hint { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--cx-muted); }
+    .cx-fsl-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-fsl-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    .cx-fsl-table--wide { min-width: 760px; }
+    .cx-fsl-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cx-fsl-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--cx-muted); background: var(--cx-surface-2); border-bottom: 1px solid var(--cx-line); white-space: nowrap; }
+    .cx-fsl-table td { padding: 12px 14px; vertical-align: top; color: var(--cx-ink-2); border-bottom: 1px solid var(--cx-line-2); overflow-wrap: break-word; }
+    .cx-fsl-table tr:last-child td { border-bottom: 0; }
+    .cx-fsl-table td:first-child { color: var(--cx-ink); font-weight: 600; }
+
+    /* ================= verdict cards (2026 list, re-read) ================= */
+    .cx-fsl-verdicts { display: grid; gap: 14px; margin: 22px 0; }
+    .cx-fsl-verdict { padding: 18px 20px 16px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsl-verdict-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 0 10px; }
+    .cx-fsl-verdict-num { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; background: var(--cx-surface-3); color: var(--cx-accent-ink); font-size: 12.5px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+    .cx-fsl-verdict-title { margin: 0; font-size: 1.05rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-fsl-verdict-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+    .cx-fsl-verdict-col-title { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-fsl-vlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .cx-fsl-vlist li { position: relative; margin: 0; padding-left: 15px; font-size: 14px; line-height: 1.5; color: var(--cx-ink-2); }
+    .cx-fsl-vlist li::before { content: ""; position: absolute; left: 2px; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--cx-accent); }
+    .cx-fsl-vlist--fade li::before { background: var(--cx-gold); }
+    .cx-fsl-vlist--stay li::before { background: var(--cx-green-ink); }
+
+    /* ================= new scarcities ================= */
+    .cx-fsl-new { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 22px 0; }
+    .cx-fsl-newcard { padding: 18px 18px 16px; border: 1px solid var(--cx-line); border-top: 3px solid var(--cx-gold); border-radius: var(--cx-radius); background: #fff; }
+    .cx-fsl-newcard h3 { margin: 0 0 6px; font-size: 1rem; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-fsl-newcard p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--cx-ink-2); }
+
+    /* ================= the 2050 list tiles ================= */
+    .cx-fsl-final { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+    .cx-fsl-finalcard { padding: 16px 16px 14px; border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-fsl-finaltitle { margin: 0 0 10px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.4; color: var(--cx-accent-ink); }
+    .cx-fsl-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .cx-fsl-chips li { margin: 0; padding: 4px 10px; border: 1px solid var(--cx-line); border-radius: 999px; background: #fff; font-size: 13.5px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= FAQ ================= */
+    .cx-fsl-faq { margin: 0 0 10px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-fsl-faq summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 16px 46px 16px 18px; cursor: pointer; list-style: none; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsl-faq summary::-webkit-details-marker { display: none; }
+    .cx-fsl-faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 500; line-height: 1; color: var(--cx-accent-ink); }
+    .cx-fsl-faq[open] summary::after { content: "-"; }
+    .cx-fsl-faq summary:hover { color: var(--cx-accent-ink); }
+    .cx-fsl-faq[open] { border-color: #c9d6d2; }
+    .cx-fsl-faq-n { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1.5; color: var(--cx-accent-ink); }
+    .cx-fsl-faq-a { padding: 0 18px 18px; color: var(--cx-ink-2); font-size: 15.5px; line-height: 1.65; }
+    .cx-fsl-faq-a p { margin: 0 0 .9em; }
+
+    /* ================= further reading ================= */
+    .cx-fsl-bib { list-style: none; margin: 12px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+    .cx-fsl-bib li { margin: 0; padding: 12px 14px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.45; color: var(--cx-ink-2); }
+    .cx-fsl-bib b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--cx-ink); }
+    .cx-fsl-bib span { display: block; font-size: 12.5px; color: var(--cx-muted); }
+
+    /* ================= end note ================= */
+    .cx-fsl-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--cx-line); font-size: 13px; line-height: 1.55; color: var(--cx-muted); }
+    .cx-fsl-end p { margin: 0; }
+    .cx-fsl-end a { font-weight: 600; text-decoration: none; }
+    .cx-fsl-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= responsive ================= */
+    @media (max-width: 860px) {
+      .cx-fsl-final { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .cx-fsl-scroll-hint { display: block; }
+      .cx-fsl-toc-list { grid-template-columns: 1fr; gap: 0; }
+      .cx-fsl-bib { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .cx-fsl-glance { grid-template-columns: 1fr; }
+      .cx-fsl-kinds { grid-template-columns: 1fr; }
+      .cx-fsl-new { grid-template-columns: 1fr; }
+      .cx-fsl-verdict-cols { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cx-fsl-final { grid-template-columns: 1fr; }
+      .cx-fsl-kind { padding: 16px 16px 14px; }
+      .cx-fsl-verdict { padding: 16px 16px 14px; }
+      .cx-fsl-newcard { padding: 16px 16px 14px; }
+      .cx-fsl-callout { padding: 16px 16px; }
+    }
+
+    /* ================= print + motion ================= */
+    @media print {
+      .cx-fsl-progress,
+      .cx-fsl-toc,
+      .cx-fsl-hero::before { display: none !important; }
+      .cx-fsl-hero { padding: 0 0 24px; background: none; border-bottom: 1px solid #999; }
+      .cx-fsl-main { padding: 12px 0 0; }
+      .cx-fsl-sec { padding-top: 28px; }
+      .cx-fsl-kind,
+      .cx-fsl-verdict,
+      .cx-fsl-finalcard,
+      .cx-fsl-newcard,
+      .cx-fsl-faq,
+      .cx-fsl-callout { break-inside: avoid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cx-fsl *,
+      .cx-fsl *::before,
+      .cx-fsl *::after { transition: none !important; }
+    }
+  </style>
+
+  <div class="cx-fsl-progress" aria-hidden="true"><span></span></div>
+
+  <!-- ============================== HERO ============================== -->
+  <header class="cx-fsl-hero">
+    <div class="cx-fsl-wrap cx-fsl-hero-in">
+      <p class="cx-fsl-kicker">Companion essay - AI, scarcity and abundance</p>
+      <h1 class="cx-fsl-title">The future scarcity list: <em>what stays scarce</em> when AI makes everything cheap</h1>
+      <p class="cx-fsl-lede">The scarcity list in <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a> describes 2026: land near the station, farmland with good soil, seats at a selective university. None of those is a law of nature. Change the technology and the rules, and the list changes with them. This second pass sorts every entry by what actually makes it scarce - and asks which scarcities survive an age of abundance.</p>
+
+      <!--
+        WRITER BYLINE - placeholder, fill in later:
+        - name: replace the text "Writer name" inside .cx-fsl-writer-name
+        - photo: replace the svg inside .cx-fsl-writer-photo with an img element
+          (styled automatically at 54px round, object-fit cover). Use:
+          img src="PHOTO_URL" alt="AUTHOR_NAME" width="54" height="54" loading="lazy" decoding="async"
+      -->
+      <div class="cx-fsl-writer">
+        <span class="cx-fsl-writer-photo" aria-hidden="true">
+          <svg viewBox="0 0 54 54" role="presentation" focusable="false">
+            <circle cx="27" cy="21" r="10" fill="currentColor"></circle>
+            <path d="M7 54c0-11 9-18 20-18s20 7 20 18Z" fill="currentColor"></path>
+          </svg>
+        </span>
+        <span class="cx-fsl-writer-text">
+          <span class="cx-fsl-writer-label">Written by</span>
+          <span class="cx-fsl-writer-name">Writer name</span>
+        </span>
+      </div>
+
+      <p class="cx-fsl-meta"><span>Published 28 December 2026</span><span aria-hidden="true">&#183;</span><span>About 14 min read</span><span aria-hidden="true">&#183;</span><span>Companion essay</span></p>
+      <ul class="cx-fsl-glance">
+        <li><b>5</b><span>kinds of scarcity - plus one made by abundance</span></li>
+        <li><b>9</b><span>2026 categories re-read</span></li>
+        <li><b>9</b><span>categories in the 2050 list</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="cx-fsl-main">
+    <div class="cx-fsl-wrap">
+
+      <!-- ============================== CONTENTS ============================== -->
+      <nav class="cx-fsl-toc" aria-label="In this article">
+        <p class="cx-fsl-toc-title">In this article</p>
+        <ol class="cx-fsl-toc-list">
+          <li><a href="#cx-fsl-snapshot">The list was a snapshot</a></li>
+          <li><a href="#cx-fsl-kinds">Five kinds of scarcity (plus one)</a></li>
+          <li><a href="#cx-fsl-cases">Two test cases</a></li>
+          <li><a href="#cx-fsl-reread">The 2026 list, re-read</a></li>
+          <li><a href="#cx-fsl-new">What abundance makes scarce</a></li>
+          <li><a href="#cx-fsl-policy">What follows for policy</a></li>
+          <li><a href="#cx-fsl-final">The 2050 scarcity list</a></li>
+          <li><a href="#cx-fsl-qa">Questions and answers</a></li>
+          <li><a href="#cx-fsl-reading">Further reading</a></li>
+        </ol>
+        <p class="cx-fsl-toc-note">The series: <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a> &#183; <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a> &#183; <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> &#183; <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> &#183; <a data-ic-nav-href="/when-to-build" href="/when-to-build">When to build</a></p>
+      </nav>
+
+      <article class="cx-fsl-body cx-fsl-prose">
+
+        <!-- ============================== PART 1 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-snapshot">
+          <p class="cx-fsl-eyebrow">Part 1</p>
+          <h2>The list was a snapshot</h2>
+          <p>The companion article prints a list of things that are scarce in 2026: land, water, minerals, grid capacity, compute, specific times, attention, status, authority and authenticity. It also says plainly that the list describes 2026. This article is the second pass.</p>
+          <p>A scarcity is not a property of a thing. It is a gap - between what people want and what the world can supply, under the technology they have, the rules they live by, and the comparison in their heads. Change any of the three and the gap moves.</p>
+          <p><strong>Technology</strong> changes supply. A car can become cheap enough that almost every household has one, and the land next to the tram stop loses its premium. Robot farms can make food land-light. AI tutors can put an excellent lesson in every home.</p>
+          <p><strong>Rules</strong> change what may be supplied and who may own it: licences, zoning, spectrum, planning permission, patents, permits, citizenship. A rule can keep something scarce for a century - or dissolve the scarcity by lunchtime.</p>
+          <p><strong>Wants</strong> change too. Part 4 of the companion article described the comparison instinct: once the floor is reached, "enough" becomes a social position and the target moves. Some scarcities exist only because the neighbours have the thing.</p>
+
+          <aside class="cx-fsl-callout">
+            <span class="cx-fsl-callout-label">The first question</span>
+            <p class="cx-fsl-callout-big">A scarcity is a gap, not a property. Ask not "is it scarce?" but "what holds it scarce - and will that still be true?"</p>
+          </aside>
+
+          <p>The rest of this article is a method for answering that question. First the kinds of scarcity. Then two worked examples. Then the 2026 list, category by category. Then what abundance makes scarce. Then the 2050 list, and the policy that follows from it.</p>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 2 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-kinds">
+          <p class="cx-fsl-eyebrow">Part 2</p>
+          <h2>Five kinds of scarcity (plus one)</h2>
+          <p>Sort every entry by the mechanism that holds the gap open. There are five kinds with us today - and a sixth that abundance creates.</p>
+
+          <div class="cx-fsl-kinds">
+            <article class="cx-fsl-kind">
+              <div class="cx-fsl-kind-head">
+                <h3 class="cx-fsl-kind-title">Today-only</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--fade">Dissolves</span>
+              </div>
+              <p class="cx-fsl-kind-ask">Does it matter only because of today's systems?</p>
+              <p class="cx-fsl-kind-text">When the system changes - where people work, how schools are assigned, how food is grown, what a car costs - the demand or the substitute changes with it. The price falls to the value of the thing itself.</p>
+              <p class="cx-fsl-kind-ex"><strong>2026 examples:</strong> land near transit; land near good schools; farmland with fertile soil.</p>
+            </article>
+
+            <article class="cx-fsl-kind">
+              <div class="cx-fsl-kind-head">
+                <h3 class="cx-fsl-kind-title">Transitional</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--fade">Fades with capacity</span>
+              </div>
+              <p class="cx-fsl-kind-ask">Is it scarce only until supply catches up?</p>
+              <p class="cx-fsl-kind-text">Capacity grows, efficiency improves and prices fall over ten to thirty years. It stays scarce only if a race keeps pushing the frontier faster than production can follow.</p>
+              <p class="cx-fsl-kind-ex"><strong>2026 examples:</strong> frontier compute; advanced chips; power for data centres; robot factories; top AI researchers.</p>
+            </article>
+
+            <article class="cx-fsl-kind">
+              <div class="cx-fsl-kind-head">
+                <h3 class="cx-fsl-kind-title">Physical</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--stay">Stays</span>
+              </div>
+              <p class="cx-fsl-kind-ask">Can more of it exist at any price?</p>
+              <p class="cx-fsl-kind-text">Supply cannot grow. Demand may even rise as everything else gets cheap, so the thing has to be allocated by some rule - a market, a queue, a lottery, a commons.</p>
+              <p class="cx-fsl-kind-ex"><strong>2026 examples:</strong> one coastline; one view; one sunset; quiet; biodiversity; the time of someone in demand.</p>
+            </article>
+
+            <article class="cx-fsl-kind">
+              <div class="cx-fsl-kind-head">
+                <h3 class="cx-fsl-kind-title">Positional</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--mixed">Stays - needs a referee</span>
+              </div>
+              <p class="cx-fsl-kind-ask">Is the value in the thing itself, or in the gap to everyone else?</p>
+              <p class="cx-fsl-kind-text">Abundance cannot make everyone first. The scarcity stays; what can change is the fairness of the contest for it, and how much the losers lose.</p>
+              <p class="cx-fsl-kind-ex"><strong>2026 examples:</strong> top jobs; fame; awards; invitations; "the best table".</p>
+            </article>
+
+            <article class="cx-fsl-kind">
+              <div class="cx-fsl-kind-head">
+                <h3 class="cx-fsl-kind-title">Institutional</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--rule">A choice</span>
+              </div>
+              <p class="cx-fsl-kind-ask">Is a rule keeping it scarce?</p>
+              <p class="cx-fsl-kind-text">The scarcity is a policy, not a fact. The answer is to decide whether the rule should exist at all - and, if it should, to run it openly and review it on a schedule.</p>
+              <p class="cx-fsl-kind-ex"><strong>2026 examples:</strong> spectrum; licences; permits; patents; citizenship; legal authority.</p>
+            </article>
+
+            <article class="cx-fsl-kind">
+              <div class="cx-fsl-kind-head">
+                <h3 class="cx-fsl-kind-title">Made by abundance</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--new">New</span>
+              </div>
+              <p class="cx-fsl-kind-ask">What becomes valuable precisely because everything else is cheap?</p>
+              <p class="cx-fsl-kind-text">As copies, content and synthetic experiences multiply, the things that cannot be copied or synthesized move to the front of the queue - and some of them were not on any list before.</p>
+              <p class="cx-fsl-kind-ex"><strong>2050 candidates:</strong> proof a human made it; real attention; quiet; shared facts; wild places; climate refuges.</p>
+            </article>
+          </div>
+
+          <aside class="cx-fsl-callout">
+            <span class="cx-fsl-callout-label">One entry, several kinds</span>
+            <p>A plot of land is physical. Land near a good school carries a today-only premium. A plot inside an exclusive enclave is positional. A plot with a planning permit is institutional. The filter works on <strong>what makes it scarce</strong>, not on the noun.</p>
+          </aside>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 3 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-cases">
+          <p class="cx-fsl-eyebrow">Part 3</p>
+          <h2>Two test cases</h2>
+          <p>Two entries from the 2026 list show the filters working.</p>
+
+          <h3>Case 1: Land near good schools and transit</h3>
+          <p>The premium on this land is built from two prices: the commute and the school.</p>
+          <p><strong>The commute.</strong> Why do you need to be near transit? Because tomorrow morning you go to work. If income comes from ownership and a basic floor rather than a wage, the daily commute loses most of its purpose. And if things are cheap to reproduce, the household can have a car - a self-driving one, probably electric and probably shared. The new bottleneck is road space, congestion and parking, not proximity to a station. The premium moves from "near transit" to "near a road that is not jammed", and then to "a place worth being in".</p>
+          <p><strong>The school.</strong> A good school is scarce because a good lesson is tied to a building, and the building is tied to an address. If every child has a world-class AI tutor, plus human mentors and a local peer group, the gap in lesson quality shrinks. What survives is not the geography of schooling but its social side: peers, credentials and networks. Those are positional goods, not location goods.</p>
+          <p><strong>Verdict:</strong> today-only for the location premium; positional for the credential.</p>
+
+          <h3>Case 2: Farmland with fertile soil</h3>
+          <p>Farmland is scarce today because food needs soil, sun, water and hands. Every one of those assumptions is under pressure:</p>
+          <ul class="cx-fsl-list">
+            <li><strong>Robots and precision farming</strong> cut the hands needed and raise the yield per hectare.</li>
+            <li><strong>Vertical farms, greenhouses, fermentation and lab-grown protein</strong> decouple food from soil and weather.</li>
+            <li><strong>Cheap energy</strong> makes fertiliser, desalination and indoor growing cheaper.</li>
+            <li><strong>Cheap transport and storage</strong> let food come from wherever it grows best.</li>
+          </ul>
+          <p>If food becomes cheap, fertile soil stops being fought over. The land is repriced by its next-best use: solar farms, housing, restored nature, data centres. And the land that is still scarce is scarce as <em>land</em> - a place - not as farmland. The soil's fertility was a feature of the food system, not of the earth.</p>
+          <p><strong>Verdict:</strong> today-only as a food input; physical as land.</p>
+
+          <div class="cx-fsl-tablewrap">
+            <p class="cx-fsl-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-fsl-scroll" tabindex="0" role="region" aria-label="Two test cases: why each was scarce in 2026, what happens in 2050, and the verdict">
+              <table class="cx-fsl-table cx-fsl-table--wide">
+                <caption>Two test cases: why each was scarce in 2026, what happens in 2050, and the verdict</caption>
+                <thead><tr><th scope="col">Entry</th><th scope="col">Scarce in 2026 because</th><th scope="col">In 2050</th><th scope="col">Verdict</th></tr></thead>
+                <tbody>
+                  <tr><td>Land near good schools and transit</td><td>Catchment areas; the daily commute</td><td>AI tutors; autonomous cars; work optional</td><td>Today-only (location); positional (credential)</td></tr>
+                  <tr><td>Farmland with fertile soil</td><td>Food needs soil, sun and hands</td><td>Robot farms; vertical farms; lab protein; cheap energy</td><td>Today-only as farmland; physical as land</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 4 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-reread">
+          <p class="cx-fsl-eyebrow">Part 4</p>
+          <h2>The 2026 list, re-read</h2>
+          <p>Here is the 2026 list from the companion article, with the filters run over it. For each category: what fades as abundance arrives, what survives or changes, and the verdict that follows.</p>
+
+          <div class="cx-fsl-verdicts">
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">01</span>
+                <h3 class="cx-fsl-verdict-title">Land and location</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--mixed">Mixed</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Land near transit and jobs</li>
+                    <li>Land near good schools</li>
+                    <li>Office-driven city-centre prices</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>Beachfront and views</li>
+                    <li>Quiet and privacy</li>
+                    <li>Islands and seclusion</li>
+                    <li>Historic sites and original buildings</li>
+                    <li>Specific addresses as status</li>
+                    <li>Places with good climate and nature</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">02</span>
+                <h3 class="cx-fsl-verdict-title">Nature and natural resources</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--stay">Mostly stays</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Fertile topsoil, as a food input</li>
+                    <li>Oil, gas and uranium for fuel</li>
+                    <li>High-grade ores where recycling and substitution reach</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>Fresh water</li>
+                    <li>Clean air and dark skies</li>
+                    <li>Wilderness and biodiversity</li>
+                    <li>Coral reefs and old-growth forest</li>
+                    <li>Wild fish stocks</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">03</span>
+                <h3 class="cx-fsl-verdict-title">Energy and infrastructure</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--fade">Transitional</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Grid connection queues</li>
+                    <li>Prime wind, solar, hydro and geothermal sites</li>
+                    <li>Data-centre power and cooling</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>Airport slots, port berths, rail paths - business travel fades, leisure may grow</li>
+                    <li>Radio spectrum, water rights, cable landings - a rules question</li>
+                    <li>The land beneath all of it</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">04</span>
+                <h3 class="cx-fsl-verdict-title">Compute and AI inputs</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--fade">Transitional</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Frontier training compute; advanced chips and packaging</li>
+                    <li>Fab capacity and EUV equipment; high-bandwidth memory</li>
+                    <li>Data-centre electricity and cooling</li>
+                    <li>Clean data and expert feedback</li>
+                    <li>Top AI researchers and their time</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>The newest generation - for as long as a race keeps pushing the frontier</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">05</span>
+                <h3 class="cx-fsl-verdict-title">Time-bound experiences</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--stay">Stays - in specific moments</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Ordinary free time - most people will have more of it, not less; the risk is a surplus</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>A specific week or season</li>
+                    <li>A sunset, a bloom, a migration</li>
+                    <li>Live finals and festivals</li>
+                    <li>A great performer in their prime</li>
+                    <li>Your child's early years; your own healthspan</li>
+                    <li>A wedding day, a reunion; the front row</li>
+                    <li>Being there before it changes</li>
+                    <li>The time of people in demand</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">06</span>
+                <h3 class="cx-fsl-verdict-title">Attention, trust and relationships</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--stay">Stays, and gets dearer</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Information and first explanations from a doctor or teacher</li>
+                    <li>Routine advice and routine company</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>The attention of someone who matters</li>
+                    <li>Friendship, love and intimacy</li>
+                    <li>Trust and a good reputation</li>
+                    <li>A doctor who knows you; a great teacher or mentor</li>
+                    <li>Care from another human being</li>
+                    <li>Being listened to; community and belonging</li>
+                    <li>Your own focus</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">07</span>
+                <h3 class="cx-fsl-verdict-title">Position, status and access</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--mixed">Positional</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Seats at selective universities, if credentials unbundle</li>
+                    <li>A place at the best school or hospital, if AI spreads quality</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>Top leadership roles; political office</li>
+                    <li>Fame and audience share</li>
+                    <li>Top awards, titles and rankings</li>
+                    <li>Access to exclusive circles and people</li>
+                    <li>An invitation to the room where it happens</li>
+                    <li>Being first, or a world record</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">08</span>
+                <h3 class="cx-fsl-verdict-title">Lawful authority, rights and licences</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--rule">Institutional</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Nothing by itself - AI does not vote, judge or license</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays - until the law changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>Votes and elected office; judges and legal authority</li>
+                    <li>The legitimate use of force</li>
+                    <li>Licences and permits; patents and copyrights</li>
+                    <li>Citizenship and residency</li>
+                    <li>Exclusive concessions and monopoly rights</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+            <article class="cx-fsl-verdict">
+              <div class="cx-fsl-verdict-head">
+                <span class="cx-fsl-verdict-num" aria-hidden="true">09</span>
+                <h3 class="cx-fsl-verdict-title">Authenticity and provenance</h3>
+                <span class="cx-fsl-tag cx-fsl-tag--stay">Stays, and gets stronger</span>
+              </div>
+              <div class="cx-fsl-verdict-cols">
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Fades with abundance</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--fade">
+                    <li>Nothing</li>
+                  </ul>
+                </div>
+                <div>
+                  <p class="cx-fsl-verdict-col-title">Stays or changes</p>
+                  <ul class="cx-fsl-vlist cx-fsl-vlist--stay">
+                    <li>Original artworks; signed books and first editions</li>
+                    <li>Handmade craft; a live human performance</li>
+                    <li>True stories and real testimony</li>
+                    <li>Handwritten letters; a specific person's presence or signature</li>
+                    <li>Historical artefacts; verified real photographs</li>
+                    <li>Anything made before AI could make it</li>
+                  </ul>
+                </div>
+              </div>
+            </article>
+
+          </div>
+
+          <p>Read across the cards and a pattern appears. What fades is everything that was scarce because of an input, an address or a capacity. What stays is everything that is a place, a moment, a person, a position, a rule or an origin. Abundance flattens the first group and sharpens the second.</p>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 5 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-new">
+          <p class="cx-fsl-eyebrow">Part 5</p>
+          <h2>What abundance makes scarce</h2>
+          <p>So far this has been about old entries changing value. Abundance also creates new scarcity: when copies, content and synthetic experiences are free, the things that cannot be copied or synthesized move to the front of the queue.</p>
+
+          <div class="cx-fsl-new">
+            <article class="cx-fsl-newcard">
+              <h3>Proof of human origin</h3>
+              <p>As perfect fakes become cheap, certainty that a person made something - or was actually there - becomes a premium good: origin labels, verified provenance, live performance.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Real attention</h3>
+              <p>The attention of a person who knows you, listens to you and can disagree with you. Synthetic attention is endless; real attention is scarce.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Quiet and unmediated time</h3>
+              <p>Hours without feeds, rooms without sensors, a walk where nobody can reach you. As interfaces multiply, silence and privacy rise in price.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Shared reality</h3>
+              <p>Facts most people accept, a source both sides trust, a common story. When anyone can generate any claim, agreement itself becomes scarce.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Wild nature</h3>
+              <p>A planet that is not engineered: dark skies, wild rivers, coral reefs, old-growth forest, silence. The more the built world expands, the more the untouched world is worth.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Climate refuges</h3>
+              <p>Cool, water-rich, stable places as the climate shifts. Not scarce like a luxury good - scarce like a lifeboat.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Unassisted achievement</h3>
+              <p>Sport without enhancement, art without AI, a craft done by hand, a child's own work. Having done it yourself becomes a distinct category.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>A structure for the day</h3>
+              <p>When work no longer fills the day, time stops being the scarce thing. What is missing is a shape for it: projects, rituals, obligations, somewhere to be. Too much unstructured time is its own problem.</p>
+            </article>
+            <article class="cx-fsl-newcard">
+              <h3>Being needed</h3>
+              <p>A purpose, a place in a group, people who rely on you. Abundance can supply entertainment; it does not supply being needed.</p>
+            </article>
+          </div>
+
+          <aside class="cx-fsl-callout">
+            <span class="cx-fsl-callout-label">A different kind of shortage</span>
+            <p class="cx-fsl-callout-big">The sixth kind of scarcity does not come from shortage. It comes from the flood.</p>
+          </aside>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 6 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-policy">
+          <p class="cx-fsl-eyebrow">Part 6</p>
+          <h2>What follows for policy</h2>
+          <p>The filters are not an academic exercise. Each kind of scarcity calls for a different response - and the worst mistakes come from treating all of them the same way.</p>
+
+          <ol class="cx-fsl-numbered">
+            <li><strong>If it is today-only, do not build a wall around it.</strong> Do not turn a temporary advantage into a permanent institution. A school-district boundary or a zoning rule protecting a use that automation is about to change is a wall that will outlast the need.</li>
+            <li><strong>If it is transitional, keep it contestable and rent it rather than sell it.</strong> Licences with sunset clauses, public utilities, capacity auctions, antitrust, no permanent monopolies on compute, energy or robot factories.</li>
+            <li><strong>If it is physical, decide its allocation rule in public.</strong> Commons, auctions, caps, lotteries, public provision - the toolkit in Layer 5 of the companion article. Do not leave the answer to the richest bidder by default.</li>
+            <li><strong>If it is positional, referee the contest fairly.</strong> A floor, equal standing at the start, open entry, transparent scores and no permanent winners - the conditions in Part 4 of the companion article. The scarcity stays; the fairness can be designed.</li>
+            <li><strong>If it is institutional, ask whether it should exist at all.</strong> Every licence, permit, spectrum grant, patent and citizenship rule is a decision. Review it, date it, publish it.</li>
+            <li><strong>If abundance makes it scarce, protect and expand it.</strong> Protect wild land and quiet; label synthetic content; give people control over their likeness and voice; guarantee time and space that are not mediated.</li>
+          </ol>
+
+          <aside class="cx-fsl-callout cx-fsl-callout--good">
+            <span class="cx-fsl-callout-label">Scarcity policy in one sentence</span>
+            <p class="cx-fsl-callout-big">Rent the transitional, share the physical, referee the positional, question the institutional - and protect what abundance makes precious.</p>
+          </aside>
+
+          <p>The distinction is practical. Tax or subsidise an entry without knowing which kind of scarcity it is, and you will probably subsidise the wrong thing - or build a permanent institution around a temporary gap.</p>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 7 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-final">
+          <p class="cx-fsl-eyebrow">Part 7</p>
+          <h2>The 2050 scarcity list</h2>
+          <p>Put the survivor entries and the new ones together, and a shorter list appears. It is not a list of everything valuable. It is the list of what many people will want, and what abundance cannot deliver.</p>
+
+          <div class="cx-fsl-final">
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Place</h3>
+              <ul class="cx-fsl-chips">
+                <li>Coastline and views</li>
+                <li>Quiet and dark skies</li>
+                <li>Climate-stable places</li>
+                <li>Historic sites</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Time</h3>
+              <ul class="cx-fsl-chips">
+                <li>A child's early years</li>
+                <li>Healthspan</li>
+                <li>A specific sunset</li>
+                <li>Being there</li>
+                <li>Time of people in demand</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">People</h3>
+              <ul class="cx-fsl-chips">
+                <li>Real attention</li>
+                <li>Friendship and love</li>
+                <li>Trust</li>
+                <li>A doctor who knows you</li>
+                <li>Being listened to</li>
+                <li>Being needed</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Position</h3>
+              <ul class="cx-fsl-chips">
+                <li>Top roles</li>
+                <li>Fame and audience</li>
+                <li>Awards and rankings</li>
+                <li>Invitations</li>
+                <li>Being first</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Power</h3>
+              <ul class="cx-fsl-chips">
+                <li>Votes and office</li>
+                <li>Legal authority</li>
+                <li>Legitimate force</li>
+                <li>Public licences</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Truth</h3>
+              <ul class="cx-fsl-chips">
+                <li>Shared facts</li>
+                <li>Verified provenance</li>
+                <li>Sources both sides accept</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Origin</h3>
+              <ul class="cx-fsl-chips">
+                <li>Original artworks</li>
+                <li>Handmade craft</li>
+                <li>Live performance</li>
+                <li>Proof of human</li>
+                <li>Pre-AI objects</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Nature</h3>
+              <ul class="cx-fsl-chips">
+                <li>Biodiversity</li>
+                <li>Wild places</li>
+                <li>Clean air</li>
+                <li>Fresh water</li>
+              </ul>
+            </article>
+            <article class="cx-fsl-finalcard">
+              <h3 class="cx-fsl-finaltitle">Quiet &amp; unassisted</h3>
+              <ul class="cx-fsl-chips">
+                <li>Unmediated time</li>
+                <li>Offline places</li>
+                <li>Unassisted skill</li>
+                <li>Rooms without sensors</li>
+              </ul>
+            </article>
+          </div>
+
+          <p>Everything else - the tram stop, the school catchment, the fertile field, the wait for a chip - either belongs to a different list, or is waiting for supply to catch up.</p>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 8 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-qa">
+          <p class="cx-fsl-eyebrow">Part 8</p>
+          <h2>Questions and answers</h2>
+          <p>This section grows as questions arrive. Each question gets a short answer and, where it helps, a pointer into the article.</p>
+
+          <details class="cx-fsl-faq" open>
+            <summary><span class="cx-fsl-faq-n">Q1</span><span>Isn't land always scarce?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>Land is. "Land near a good school" is not: the school premium belongs to today's catchment rules and today's lesson quality. The filter separates the land from the use.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsl-faq">
+            <summary><span class="cx-fsl-faq-n">Q2</span><span>If food becomes cheap, what happens to farmland?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>It stops being scarce as a food input and is priced by its next-best use - solar, housing, restored nature. The land stays scarce; the soil premium fades.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsl-faq">
+            <summary><span class="cx-fsl-faq-n">Q3</span><span>Will status ever disappear?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>No. Positional scarcity is the one kind abundance cannot touch, because its whole value is the gap. What can change is the fairness of the contest - and how much the losers lose.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsl-faq">
+            <summary><span class="cx-fsl-faq-n">Q4</span><span>What about compute and energy?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>Transitional, not physical. Capacity can grow and efficiency improves; the frontier stays scarce only if a race keeps pushing it. Keep it contestable, and do not build a permanent monopoly around a temporary gap.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsl-faq">
+            <summary><span class="cx-fsl-faq-n">Q5</span><span>What gets more valuable as AI gets better?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>Anything that proves a human was there: originals, live performance, real attention, handmade things, shared facts, wild nature, quiet.</p>
+            </div>
+          </details>
+
+          <details class="cx-fsl-faq">
+            <summary><span class="cx-fsl-faq-n">Q6</span><span>Is the 2050 list a prediction?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>No. It is a way to read the present. The value is in the question it asks of every scarce thing: what holds this scarce - and will that still be true?</p>
+            </div>
+          </details>
+
+          <details class="cx-fsl-faq">
+            <summary><span class="cx-fsl-faq-n">Q7</span><span>If nobody has to work, won't time become scarce?</span></summary>
+            <div class="cx-fsl-faq-a">
+              <p>The opposite for most people: free time becomes abundant, and the general problem is a surplus of it, not a shortage. What stays scarce is the time of people in demand - top specialists, performers, leaders, anyone everyone wants a piece of - and particular, unrepeatable moments. For everyone else the task is not saving time but finding a structure and a purpose for it - the subject of the third essay, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>.</p>
+            </div>
+          </details>
+
+          <p class="cx-fsl-topwrap"><a class="cx-fsl-toplink" href="#cx-fsl-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 9 ============================== -->
+        <section class="cx-fsl-sec" id="cx-fsl-reading">
+          <p class="cx-fsl-eyebrow">Part 9</p>
+          <h2>Further reading</h2>
+          <p>Books and papers behind the filters - plus the companion article.</p>
+
+          <ul class="cx-fsl-bib">
+            <li><b>Progress and Poverty</b><span>Henry George, 1879</span></li>
+            <li><b>Deceit, Desire and the Novel</b><span>Ren&#233; Girard, 1961</span></li>
+            <li><b>Does Economic Growth Improve the Human Lot? Some Empirical Evidence</b><span>Richard Easterlin, 1974</span></li>
+            <li><b>Social Limits to Growth</b><span>Fred Hirsch, 1976</span></li>
+            <li><b>Governing the Commons</b><span>Elinor Ostrom, 1990</span></li>
+            <li><b>Luxury Fever</b><span>Robert H. Frank, 1999</span></li>
+            <li><b>The Narrow Corridor</b><span>Daron Acemoglu and James A. Robinson, 2019</span></li>
+            <li><b>Tasks, Automation, and the Rise in U.S. Wage Inequality</b><span>Daron Acemoglu and Pascual Restrepo, 2022</span></li>
+          </ul>
+
+          <div class="cx-fsl-end">
+            <p>This article is a companion to <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a>. It is a living draft: new entries are added as they are argued through.</p>
+            <p><a href="#cx-fsl-top">&#8593; Back to top</a></p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('.cx-fsl');
+      if (!root || root.getAttribute('data-cx-fsl-ready') === '1') { return; }
+      root.setAttribute('data-cx-fsl-ready', '1');
+
+      var progressBar = root.querySelector('.cx-fsl-progress span');
+      if (!progressBar) { return; }
+
+      var frameRequested = false;
+      var stopWatchingRoute = null;
+
+      function updateProgress() {
+        frameRequested = false;
+        if (!document.body.contains(root)) { cleanup(); return; }
+        var rootRect = root.getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var totalScrollable = rootRect.height - viewportHeight;
+        if (totalScrollable <= 0) {
+          progressBar.style.transform = 'scaleX(0)';
+          return;
+        }
+        var scrolledDistance = -rootRect.top;
+        var progressRatio = scrolledDistance / totalScrollable;
+        if (progressRatio < 0) { progressRatio = 0; }
+        if (progressRatio > 1) { progressRatio = 1; }
+        progressBar.style.transform = 'scaleX(' + progressRatio.toFixed(4) + ')';
+      }
+
+      function onScrollOrResize() {
+        if (frameRequested) { return; }
+        frameRequested = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(updateProgress);
+        } else {
+          updateProgress();
+        }
+      }
+
+      function cleanup() {
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+        if (typeof stopWatchingRoute === 'function') {
+          var stop = stopWatchingRoute;
+          stopWatchingRoute = null;
+          stop();
+        }
+      }
+
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize);
+      updateProgress();
+
+      if (window.gw && typeof window.gw.onRouteChange === 'function') {
+        stopWatchingRoute = window.gw.onRouteChange(function () { cleanup(); });
+      }
+    })();
+  </script>
+</div>

@@ -1,0 +1,890 @@
+<!--
+  =========================================================================
+  WHEN TO BUILD - companion article for cortexcanada.ca
+  Route: /when-to-build  (slug "when-to-build")
+  - Sixth essay in the series: future-society-possibilities.html +
+    future-scarcity-list.html + enough-economy.html + screen-objection.html +
+    more-economy.html
+  - One fragment only: the CMS owns the document, head and body
+  - No site header or footer here; the platform chrome renders around it
+  - All CSS is scoped under .cx-wb so nothing leaks
+  - One root, one h1, one scoped style block, one IIFE script (progress bar)
+  - Content: why timing is the business; the four clocks and the horizon
+    map; eight horizons (3 months, 6 months, 1 year, 2 years, 3 years, 5
+    years, 10 years, 20 years) with eight business ideas each (64 ideas);
+    how to choose a horizon; Q&A; further reading
+  - SEO (set on the CMS page object):
+    title "When to Build: Business Ideas for 3 Months, 6 Months, 1 Year, 2, 3, 5, 10 and 20 Years"
+    description "Sixty-four business ideas on eight time horizons - from a
+    three-month cash business to a twenty-year frontier - and why each
+    window is open now."
+  =========================================================================
+-->
+<div class="cx-page cx-wb" id="cx-wb-top">
+
+  <style>
+    /* ================= tokens (scoped to .cx-wb) ================= */
+    .cx-wb {
+      --cx-ink: #0f172a;
+      --cx-ink-2: #334155;
+      --cx-muted: #4b5a6b;
+      --cx-line: #e2ded4;
+      --cx-line-2: #efebe2;
+      --cx-surface: #ffffff;
+      --cx-surface-2: #f7f5ef;
+      --cx-surface-3: #efede6;
+      --cx-accent: var(--gw-color-primary, #0f766e);
+      --cx-accent-ink: #0b5c56;
+      --cx-gold: #b45309;
+      --cx-gold-ink: #8a4b10;
+      --cx-gold-soft: #fbf3e4;
+      --cx-red-ink: #8f1d14;
+      --cx-red-soft: #fbefec;
+      --cx-green-ink: #1c5a30;
+      --cx-green-soft: #eef6ef;
+      --cx-blue-ink: #1d4f8a;
+      --cx-blue-soft: #e8f0fb;
+      --cx-radius: 16px;
+
+      position: relative;
+      display: block;
+      background: #ffffff;
+      color: var(--cx-ink);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.7;
+      text-align: left;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    /* ================= reset inside the root =================
+       :where() keeps these at the lowest specificity, so any
+       component class defined below can override a margin or padding. */
+    .cx-wb *,
+    .cx-wb *::before,
+    .cx-wb *::after { box-sizing: border-box; }
+    .cx-wb :where(h1, h2, h3, h4) { margin: 0; }
+    .cx-wb :where(p) { margin: 0 0 1.1em; }
+    .cx-wb :where(p:last-child) { margin-bottom: 0; }
+    .cx-wb :where(ul, ol) { margin: 0 0 1.1em; padding-left: 1.2em; }
+    .cx-wb :where(img, svg) { max-width: 100%; height: auto; }
+    .cx-wb a { color: var(--cx-accent-ink); text-underline-offset: 2.5px; text-decoration-thickness: 1px; }
+    .cx-wb strong { font-weight: 700; color: #0b1322; }
+
+    .cx-wb a:focus-visible,
+    .cx-wb summary:focus-visible,
+    .cx-wb .cx-wb-scroll:focus-visible { outline: 2px solid var(--cx-accent); outline-offset: 3px; border-radius: 4px; }
+
+    /* ================= layout ================= */
+    .cx-wb-wrap { width: 100%; max-width: 1140px; margin: 0 auto; padding-left: clamp(18px, 4vw, 40px); padding-right: clamp(18px, 4vw, 40px); }
+    .cx-wb-main { padding: clamp(16px, 2.4vw, 28px) 0 clamp(56px, 8vw, 104px); }
+    .cx-wb-prose { width: 100%; max-width: 780px; margin: 0 auto; }
+
+    /* ================= reading progress ================= */
+    .cx-wb-progress { position: sticky; top: 0; z-index: 40; height: 4px; margin-bottom: -4px; pointer-events: none; }
+    .cx-wb-progress span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: 0 50%; background: linear-gradient(90deg, var(--cx-accent), var(--cx-gold)); border-radius: 0 4px 4px 0; transition: transform .08s linear; will-change: transform; }
+
+    /* ================= hero ================= */
+    .cx-wb-hero { position: relative; overflow: hidden; padding: clamp(40px, 6.5vw, 84px) 0 clamp(30px, 4.5vw, 54px); border-bottom: 1px solid var(--cx-line-2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+    .cx-wb-hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(15, 23, 42, .05) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, .05) 1px, transparent 1px); background-size: 68px 68px; -webkit-mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); mask-image: radial-gradient(640px 340px at 82% 8%, #000 0%, transparent 78%); }
+    .cx-wb-hero-in { position: relative; z-index: 1; }
+    .cx-wb-kicker { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-wb-kicker::before { content: ""; flex: 0 0 auto; width: 24px; height: 2px; border-radius: 2px; background: var(--cx-accent); }
+    .cx-wb-title { max-width: 920px; font-size: clamp(2.05rem, 6.4vw, 3.65rem); line-height: 1.06; letter-spacing: -.028em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-wb-title em { font-style: normal; color: var(--cx-accent-ink); }
+    .cx-wb-lede { max-width: 760px; margin: 22px 0 0; font-size: clamp(17px, 2vw, 20px); line-height: 1.55; letter-spacing: -.005em; color: var(--cx-ink-2); }
+    .cx-wb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin: 22px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--cx-muted); }
+    .cx-wb-meta span[aria-hidden="true"] { color: #b3a58f; }
+    .cx-wb-glance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; max-width: 880px; margin: 30px 0 0; padding: 0; list-style: none; }
+    .cx-wb-glance li { display: flex; align-items: baseline; gap: 11px; padding: 12px 14px; border: 1px solid var(--cx-line); border-radius: 12px; background: rgba(255, 255, 255, .72); }
+    .cx-wb-glance b { flex: 0 0 auto; font-size: 1.55rem; line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-wb-glance span { font-size: 13px; line-height: 1.4; color: var(--cx-ink-2); }
+
+    /* ================= writer byline ================= */
+    .cx-wb-writer { display: flex; align-items: center; gap: 13px; margin: 24px 0 0; }
+    .cx-wb-writer-photo { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border: 1px solid var(--cx-line); border-radius: 50%; overflow: hidden; background: var(--cx-surface-3); color: #a89c86; }
+    .cx-wb-writer-photo svg,
+    .cx-wb-writer-photo img { display: block; width: 100%; height: 100%; }
+    .cx-wb-writer-photo img { object-fit: cover; }
+    .cx-wb-writer-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .cx-wb-writer-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; color: var(--cx-muted); }
+    .cx-wb-writer-name { font-size: 16px; font-weight: 700; letter-spacing: -.005em; line-height: 1.35; color: var(--cx-ink); }
+    .cx-wb-writer + .cx-wb-meta { margin-top: 16px; }
+
+    /* ================= table of contents ================= */
+    .cx-wb-toc { max-width: 920px; margin: clamp(24px, 4vw, 40px) auto 0; padding: 22px clamp(18px, 3vw, 28px); border: 1px solid var(--cx-line); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-wb-toc-title { margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-wb-toc-list { counter-reset: cx-toc; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+    .cx-wb-toc-list li { counter-increment: cx-toc; margin: 0; }
+    .cx-wb-toc-list a { display: flex; align-items: baseline; gap: 11px; padding: 6px 0; font-size: 14.5px; line-height: 1.35; font-weight: 500; color: var(--cx-ink-2); text-decoration: none; }
+    .cx-wb-toc-list a::before { content: counter(cx-toc, decimal-leading-zero); flex: 0 0 22px; font-size: 12px; font-weight: 700; letter-spacing: .03em; color: var(--cx-accent-ink); font-variant-numeric: tabular-nums; }
+    .cx-wb-toc-list a:hover { color: var(--cx-ink); text-decoration: underline; text-underline-offset: 3px; }
+    .cx-wb-toc-note { margin: 16px 0 0; padding-top: 14px; border-top: 1px dashed var(--cx-line); font-size: 13px; line-height: 1.6; color: var(--cx-muted); }
+
+    /* ================= sections ================= */
+    .cx-wb-sec { padding-top: clamp(38px, 5vw, 64px); scroll-margin-top: 86px; }
+    .cx-wb-eyebrow { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--cx-accent-ink); }
+    .cx-wb-sec > h2 { margin: 0 0 20px; font-size: clamp(1.55rem, 3.6vw, 2.15rem); line-height: 1.14; letter-spacing: -.022em; font-weight: 800; color: var(--cx-ink); text-wrap: balance; }
+    .cx-wb-sec > h3 { margin: 30px 0 10px; font-size: clamp(1.08rem, 1.6vw, 1.24rem); line-height: 1.3; letter-spacing: -.012em; font-weight: 700; color: var(--cx-ink); text-wrap: balance; }
+    .cx-wb-topwrap { margin: 20px 0 0; text-align: right; }
+    .cx-wb-toplink { display: inline-block; font-size: 12.5px; font-weight: 600; letter-spacing: .02em; color: var(--cx-muted); text-decoration: none; }
+    .cx-wb-toplink:hover { color: var(--cx-accent-ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= callouts ================= */
+    .cx-wb-callout { margin: 26px 0; padding: 20px 22px; border: 1px solid var(--cx-line-2); border-left: 4px solid var(--cx-accent); border-radius: var(--cx-radius); background: var(--cx-surface-2); }
+    .cx-wb-callout .cx-wb-callout-label { display: block; margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--cx-muted); }
+    .cx-wb-callout .cx-wb-callout-big { font-size: clamp(17px, 2vw, 19px); line-height: 1.5; font-weight: 600; letter-spacing: -.01em; color: var(--cx-ink); }
+    .cx-wb-callout--warn { border-left-color: var(--cx-red-ink); background: var(--cx-red-soft); }
+    .cx-wb-callout--warn .cx-wb-callout-label { color: var(--cx-red-ink); }
+    .cx-wb-callout--good { border-left-color: var(--cx-green-ink); background: var(--cx-green-soft); }
+    .cx-wb-callout--good .cx-wb-callout-label { color: var(--cx-green-ink); }
+    .cx-wb-callout--note { border-left-color: var(--cx-gold); background: var(--cx-gold-soft); }
+    .cx-wb-callout--note .cx-wb-callout-label { color: var(--cx-gold-ink); }
+
+    /* ================= bullet + numbered lists ================= */
+    .cx-wb-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 9px; }
+    .cx-wb-list > li { position: relative; margin: 0; padding-left: 20px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-wb-list > li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 7px; height: 7px; border-radius: 2px; background: var(--cx-accent); transform: rotate(45deg); }
+    .cx-wb-numbered { counter-reset: cx-num; list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 10px; }
+    .cx-wb-numbered > li { counter-increment: cx-num; position: relative; margin: 0; padding-left: 34px; font-size: 15.5px; line-height: 1.6; color: var(--cx-ink-2); }
+    .cx-wb-numbered > li::before { content: counter(cx-num); position: absolute; left: 0; top: 2px; width: 22px; height: 22px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); color: var(--cx-ink-2); font-size: 12px; font-weight: 800; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    /* ================= tables ================= */
+    .cx-wb-tablewrap { margin: 20px 0 8px; }
+    .cx-wb-scroll-hint { display: none; margin: 0 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--cx-muted); }
+    .cx-wb-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-wb-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    .cx-wb-table--wide { min-width: 760px; }
+    .cx-wb-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    .cx-wb-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--cx-muted); background: var(--cx-surface-2); border-bottom: 1px solid var(--cx-line); white-space: nowrap; }
+    .cx-wb-table td { padding: 12px 14px; vertical-align: top; color: var(--cx-ink-2); border-bottom: 1px solid var(--cx-line-2); overflow-wrap: break-word; }
+    .cx-wb-table tr:last-child td { border-bottom: 0; }
+    .cx-wb-table td:first-child { color: var(--cx-ink); font-weight: 600; }
+
+    /* ================= horizon clock banner ================= */
+    .cx-wb-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--cx-line); border-left: 4px solid var(--cx-accent); border-radius: 14px; background: var(--cx-surface-2); }
+    .cx-wb-clock-time { flex: 0 0 auto; font-size: 1.45rem; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: var(--cx-accent-ink); }
+    .cx-wb-clock-rule { flex: 1 1 260px; font-size: 15px; line-height: 1.5; font-weight: 600; color: var(--cx-ink); }
+
+    /* ================= FAQ ================= */
+    .cx-wb-faq { margin: 0 0 10px; border: 1px solid var(--cx-line); border-radius: 14px; background: #fff; }
+    .cx-wb-faq summary { position: relative; display: flex; align-items: baseline; gap: 12px; padding: 16px 46px 16px 18px; cursor: pointer; list-style: none; font-size: 16px; line-height: 1.4; font-weight: 700; color: var(--cx-ink); }
+    .cx-wb-faq summary::-webkit-details-marker { display: none; }
+    .cx-wb-faq summary::after { content: "+"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 500; line-height: 1; color: var(--cx-accent-ink); }
+    .cx-wb-faq[open] summary::after { content: "-"; }
+    .cx-wb-faq summary:hover { color: var(--cx-accent-ink); }
+    .cx-wb-faq[open] { border-color: #c9d6d2; }
+    .cx-wb-faq-n { flex: 0 0 auto; padding: 2px 8px; border: 1px solid var(--cx-line); border-radius: 999px; background: var(--cx-surface-2); font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1.5; color: var(--cx-accent-ink); }
+    .cx-wb-faq-a { padding: 0 18px 18px; color: var(--cx-ink-2); font-size: 15.5px; line-height: 1.65; }
+    .cx-wb-faq-a p { margin: 0 0 .9em; }
+
+    /* ================= further reading ================= */
+    .cx-wb-bib { list-style: none; margin: 12px 0 26px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+    .cx-wb-bib li { margin: 0; padding: 12px 14px; border: 1px solid var(--cx-line-2); border-radius: 12px; background: var(--cx-surface-2); font-size: 14px; line-height: 1.45; color: var(--cx-ink-2); }
+    .cx-wb-bib b { display: block; margin-bottom: 2px; font-weight: 700; color: var(--cx-ink); }
+    .cx-wb-bib span { display: block; font-size: 12.5px; color: var(--cx-muted); }
+
+    /* ================= end note ================= */
+    .cx-wb-end { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 24px; margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--cx-line); font-size: 13px; line-height: 1.55; color: var(--cx-muted); }
+    .cx-wb-end p { margin: 0; }
+    .cx-wb-end a { font-weight: 600; text-decoration: none; }
+    .cx-wb-end a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* ================= responsive ================= */
+    @media (max-width: 760px) {
+      .cx-wb-scroll-hint { display: block; }
+      .cx-wb-toc-list { grid-template-columns: 1fr; gap: 0; }
+      .cx-wb-bib { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .cx-wb-glance { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .cx-wb-clock { padding: 12px 14px; }
+      .cx-wb-clock-time { font-size: 1.3rem; }
+      .cx-wb-callout { padding: 16px 16px; }
+    }
+
+    /* ================= print + motion ================= */
+    @media print {
+      .cx-wb-progress,
+      .cx-wb-toc,
+      .cx-wb-hero::before { display: none !important; }
+      .cx-wb-hero { padding: 0 0 24px; background: none; border-bottom: 1px solid #999; }
+      .cx-wb-main { padding: 12px 0 0; }
+      .cx-wb-sec { padding-top: 28px; }
+      .cx-wb-clock,
+      .cx-wb-faq,
+      .cx-wb-callout { break-inside: avoid; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .cx-wb *,
+      .cx-wb *::before,
+      .cx-wb *::after { transition: none !important; }
+    }
+  </style>
+
+  <div class="cx-wb-progress" aria-hidden="true"><span></span></div>
+
+  <!-- ============================== HERO ============================== -->
+  <header class="cx-wb-hero">
+    <div class="cx-wb-wrap cx-wb-hero-in">
+      <p class="cx-wb-kicker">Companion essay - a business calendar from three months to twenty years</p>
+      <h1 class="cx-wb-title">When to build: <em>a business timeline</em> from three months to twenty years</h1>
+      <p class="cx-wb-lede">This is the sixth essay in the series. <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a> mapped what people will pay for when work is optional. <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> asked whether the demand will show up. <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a> asked what people need that does not exist yet. This one turns the map into a calendar: sixty-four businesses across eight time horizons, each with the reason its window is open now.</p>
+
+      <!--
+        WRITER BYLINE - placeholder, fill in later:
+        - name: replace the text "Writer name" inside .cx-wb-writer-name
+        - photo: replace the svg inside .cx-wb-writer-photo with an img element
+          (styled automatically at 54px round, object-fit cover). Use:
+          img src="PHOTO_URL" alt="AUTHOR_NAME" width="54" height="54" loading="lazy" decoding="async"
+      -->
+      <div class="cx-wb-writer">
+        <span class="cx-wb-writer-photo" aria-hidden="true">
+          <svg viewBox="0 0 54 54" role="presentation" focusable="false">
+            <circle cx="27" cy="21" r="10" fill="currentColor"></circle>
+            <path d="M7 54c0-11 9-18 20-18s20 7 20 18Z" fill="currentColor"></path>
+          </svg>
+        </span>
+        <span class="cx-wb-writer-text">
+          <span class="cx-wb-writer-label">Written by</span>
+          <span class="cx-wb-writer-name">Writer name</span>
+        </span>
+      </div>
+
+      <p class="cx-wb-meta"><span>Published 28 December 2026</span><span aria-hidden="true">&#183;</span><span>About 24 min read</span><span aria-hidden="true">&#183;</span><span>Sixth essay in the series</span></p>
+      <ul class="cx-wb-glance">
+        <li><b>8</b><span>time horizons, 3 months to 20 years</span></li>
+        <li><b>64</b><span>business ideas, eight per horizon</span></li>
+        <li><b>4</b><span>clocks that decide the window</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <div class="cx-wb-main">
+    <div class="cx-wb-wrap">
+
+      <!-- ============================== CONTENTS ============================== -->
+      <nav class="cx-wb-toc" aria-label="In this article">
+        <p class="cx-wb-toc-title">In this article</p>
+        <ol class="cx-wb-toc-list">
+          <li><a href="#cx-wb-timing">Why timing is the business</a></li>
+          <li><a href="#cx-wb-clocks">The four clocks and the horizon map</a></li>
+          <li><a href="#cx-wb-3m">3 months: sell what people already wish they had</a></li>
+          <li><a href="#cx-wb-6m">6 months: the price just fell</a></li>
+          <li><a href="#cx-wb-1y">1 year: the jobs changed first</a></li>
+          <li><a href="#cx-wb-2y">2 years: the services shortage</a></li>
+          <li><a href="#cx-wb-3y">3 years: the trust layer</a></li>
+          <li><a href="#cx-wb-5y">5 years: when robots leave the warehouse</a></li>
+          <li><a href="#cx-wb-10y">10 years: the real-world premium and the institutions</a></li>
+          <li><a href="#cx-wb-20y">20 years: open a frontier</a></li>
+          <li><a href="#cx-wb-choose">How to choose the horizon that is yours</a></li>
+          <li><a href="#cx-wb-qa">Questions and answers</a></li>
+          <li><a href="#cx-wb-reading">Further reading</a></li>
+        </ol>
+        <p class="cx-wb-toc-note">The series: <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a> &#183; <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a> &#183; <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a> &#183; <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> &#183; <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a></p>
+      </nav>
+
+      <article class="cx-wb-body cx-wb-prose">
+
+        <!-- ============================== PART 1 ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-timing">
+          <p class="cx-wb-eyebrow">Part 1</p>
+          <h2>Why timing is the business</h2>
+          <p>Four companies had the right idea at the wrong hour. Webvan built online grocery delivery in 1999 and was gone by 2001; Instacart built it again in 2012 and became ordinary. General Magic built a handheld communicator in 1994; the iPhone arrived in 2007. AT&amp;T showed the Picturephone at the 1964 World's Fair; video calls took another half-century and a pandemic. Kozmo delivered almost anything in an hour in 1999; DoorDash did it from 2013. None of those failures was stupid. Each was early. The customer, the cost or the rule had not arrived.</p>
+          <p>This is the sixth essay in the series. The third, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>, mapped what people will spend on when work is optional. The fourth, <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a>, asked whether the demand will show up at all. The fifth, <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a>, asked what people need that does not exist yet. This one is the calendar: eight windows, eight businesses in each, from the cash business you could start this quarter to the frontier project that takes twenty years.</p>
+          <p>Every entry answers the same three questions. What does it sell? Why is this window open now? How does it make money? The answers come from the earlier essays: the demand for health, experience, belonging, mastery and presence; the harms and counter-trends of the attention economy; the unmet needs and unopened frontiers of the fifth essay; and the simple rule that a market opens when a cost falls, a buyer appears or a rule changes.</p>
+          <p>One warning before the list. This is not a promise of profit and not investment advice. It is a way to see the moments other people walk past.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The first rule of timing</span>
+            <p class="cx-wb-callout-big">Being early and being wrong look the same on the bank statement.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 2 ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-clocks">
+          <p class="cx-wb-eyebrow">Part 2</p>
+          <h2>The four clocks and the horizon map</h2>
+          <p>Timing is not a mood. Four clocks decide whether an idea is early, on time or late.</p>
+
+          <ol class="cx-wb-numbered">
+            <li><strong>The cost clock.</strong> A technology becomes a business when its price crosses a threshold a new buyer can afford. Watch the cost per unit - per task, per call, per mile, per robot hour. The window opens when the cost falls by a factor of ten and closes when every competitor can buy the same tool.</li>
+            <li><strong>The trust clock.</strong> Buyers adopt when they believe it is safe: first the enthusiasts, then the regulated professionals, then everyone else. Trust moves slower than technology, and it is what keeps a window open long enough for a patient operator.</li>
+            <li><strong>The money clock.</strong> Budgets run on cycles: annual plans, grant rounds, election terms, building seasons. An offer that arrives after the budget line is set waits a year; one that arrives before the panic gets the line.</li>
+            <li><strong>The rule clock.</strong> Regulation sets the boundary: licences, liability, safety and privacy. When a rule tightens, compliance becomes a moat for whoever is already inside it; when a rule opens, new entrants flood in.</li>
+          </ol>
+
+          <p>An idea is on time when all four clocks say yes: the cost has fallen, buyers trust it, a budget exists and the rules allow it. If one clock is missing you can still build - you will simply be paying for the clock that is not there yet.</p>
+
+          <h3>The horizon map</h3>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="The horizon map: eight time horizons, the rule for each, who pays, and the main risk">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>The horizon map: eight time horizons, the rule for each, who pays, and the main risk</caption>
+                <thead><tr><th scope="col">Horizon</th><th scope="col">The rule</th><th scope="col">Who pays</th><th scope="col">The risk</th></tr></thead>
+                <tbody>
+                  <tr><td>3 months</td><td>Sell what people already wish they had</td><td>Buyers who exist today</td><td>Undercutting; the work does not compound</td></tr>
+                  <tr><td>6 months</td><td>Sell what just got ten times cheaper</td><td>Buyers who could not buy before</td><td>The toolmaker moves your margin</td></tr>
+                  <tr><td>1 year</td><td>Sell the bridge to the new job market</td><td>Employers and workers</td><td>The shift is slower than you think</td></tr>
+                  <tr><td>2 years</td><td>Sell reliable service to people short of time</td><td>Households and public budgets</td><td>Labour costs and permits</td></tr>
+                  <tr><td>3 years</td><td>Sell trust in a flooded market</td><td>Brands, families and regulators</td><td>Rules lag; audits cost</td></tr>
+                  <tr><td>5 years</td><td>Run the robots; do not try to build them</td><td>Companies and utilities</td><td>Hardware and lending cycles</td></tr>
+                  <tr><td>10 years</td><td>Own the real-world premium and the institutions</td><td>Human needs and city budgets</td><td>Politics; patient capital</td></tr>
+                  <tr><td>20 years</td><td>Open a frontier</td><td>States and the world</td><td>Everything long-term</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Now the list itself: eight horizons, eight businesses each.</p>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 3: 3 MONTHS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-3m">
+          <p class="cx-wb-eyebrow">Part 3 - Horizon 1</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">3 months</span>
+            <span class="cx-wb-clock-rule">No new technology, no new permission. Sell what people already regret not buying.</span>
+          </div>
+          <h2>3 months: sell what people already wish they had</h2>
+          <p>Nothing on this horizon needs a new law, a new platform or a new belief. The customer already pays for a worse version. The window is open because the tools got cheap, everyone is busy, and nobody has packaged the fix locally. These are cash businesses: they pay now and prove that you can sell.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the three-month horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the three-month horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>AI visibility studio</td><td>Getting local firms named in AI answers and map results: audits, citation clean-up, content</td><td>Buyers now ask an assistant first and owners see the phone go quiet</td><td>Fixed-fee audit, then a monthly retainer</td></tr>
+                  <tr><td>Missed-call recovery</td><td>AI reception and booking for trades, salons and clinics</td><td>Voice agents are finally good enough for a plumber's phone; the installation is not done</td><td>Set-up fee plus a per-booking fee</td></tr>
+                  <tr><td>AI paper studio</td><td>Grants, tenders, permits and compliance packs: drafted in days, signed by a reviewer</td><td>First drafts are cheap now; judgement and liability are not</td><td>Per document, rush fee, success fee</td></tr>
+                  <tr><td>AI training for one industry</td><td>Half-day and six-week courses built for accountants, nurses, teachers or sales teams</td><td>Every employer wants it; general AI courses do not speak their language</td><td>Per seat, corporate blocks</td></tr>
+                  <tr><td>AI rescue shop</td><td>Fixing half-built automations, wrong chatbots and junk content left by the first wave</td><td>DIY and cheap agencies left a trail of broken work, and there is no one to call</td><td>Diagnostic fee plus a rebuild contract</td></tr>
+                  <tr><td>Estate-clearance concierge</td><td>Valuing, photographing, listing and clearing a family home in three weeks</td><td>Families emptying a parent's house face a mountain of stuff and no end-to-end service</td><td>Commission on sales plus a clearance fee</td></tr>
+                  <tr><td>Elder-tech concierge</td><td>Home set-up of devices, alerts and video calls for older parents, with a monthly help line</td><td>Families are already asking; adult children pay for peace of mind</td><td>Installation fee plus a monthly subscription</td></tr>
+                  <tr><td>Fractional AI operator</td><td>A part-time operator who runs the tools and processes: delivery, not advice</td><td>Small firms need a person, not a consultancy and not a full-time hire</td><td>Monthly retainer, two to five days</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The window closes when every agency offers the same service at the same price - usually within twelve to eighteen months. Take the cash and move to a later horizon.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 3-month test</span>
+            <p class="cx-wb-callout-big">If you have to explain why the buyer needs it, the timing is wrong. Sell what they already wish they had.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 4: 6 MONTHS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-6m">
+          <p class="cx-wb-eyebrow">Part 4 - Horizon 2</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">6 months</span>
+            <span class="cx-wb-clock-rule">The price just fell tenfold. Sell it to the buyers who could not afford it before.</span>
+          </div>
+          <h2>6 months: the price just fell</h2>
+          <p>Six months is the price-threshold horizon. A capability that cost a small fortune a year ago now costs a coffee; a buyer who could not say yes last year can say yes now. The winners are usually not the toolmakers. They are the people who take the cheaper tool to the buyer who was previously priced out.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the six-month horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the six-month horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Localisation studio</td><td>Dubbing, subtitles and voice-matched localisation of video for creators, course sellers and exporters</td><td>Voice cloning and lip-sync crossed the price line; professional dubbing did not</td><td>Per minute, monthly volume contracts</td></tr>
+                  <tr><td>Bookkeeping department</td><td>Full bookkeeping, payroll preparation and month-end packs for 5 to 50-person firms</td><td>Document models removed most data entry; accountants are still short</td><td>Fixed monthly fee per company</td></tr>
+                  <tr><td>Licence-exam coaching pods</td><td>Small cohorts for nursing, accountancy, trades and graduate exams: AI tutor plus a human coach</td><td>A tutor for everyone is finally cheap; pass rates carry the price</td><td>Course fee, pass guarantee, employer funding</td></tr>
+                  <tr><td>Field-service assistant</td><td>Photo and voice diagnosis of broken equipment, with model-specific repair guides for technicians</td><td>Vision models can read a boiler panel; every trade is one person short</td><td>Per technician per month, sold to firms</td></tr>
+                  <tr><td>Compliance calendar</td><td>Watches rule changes and deadlines, drafts the forms, sends one clear list</td><td>Rules multiply faster than small firms can read them</td><td>Monthly subscription per location</td></tr>
+                  <tr><td>Recovery desk</td><td>Unpaid invoices, supplier claims, insurance and chargebacks: the paperwork done for a share</td><td>The claims are small, the paperwork is big, and AI made the paperwork cheap</td><td>Success fee, 20 to 30 percent</td></tr>
+                  <tr><td>Publishing studio for authors</td><td>Editing, cover, audiobook and launch plan: one shop for self-publishers</td><td>Editing and narration costs fell sharply and the market keeps growing</td><td>Fixed packages, rights share</td></tr>
+                  <tr><td>Clinic notes service</td><td>Trained AI scribes and templates for private clinics: consults documented, letters drafted</td><td>Doctors spend more time typing than with patients; the tools are ready and the workflow is not</td><td>Per doctor per month</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The risk of this horizon is the toolmaker's next price cut. Build the customer list and the workflow, not the tool - the list is yours, the tool is not.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 6-month question</span>
+            <p class="cx-wb-callout-big">What did you say no to last year because it was too expensive? Ask again this year.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 5: 1 YEAR ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-1y">
+          <p class="cx-wb-eyebrow">Part 5 - Horizon 3</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">1 year</span>
+            <span class="cx-wb-clock-rule">The jobs changed first. Sell the bridge between the old job and the new one.</span>
+          </div>
+          <h2>1 year: the jobs changed first</h2>
+          <p>A year is the labour-market horizon. Layoffs and new roles have both arrived; recruiters are stretched; schools are two years behind; employers need people who can do the hybrid job that did not exist last spring. The business is not a course. It is a path from where people are to where the work is.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the one-year horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the one-year horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Industry reskilling academy</td><td>Twelve-week training that ends in a placement for AI operations, energy trades or care roles</td><td>Employers cannot hire what does not exist yet; graduates hold the proof</td><td>Tuition, employer placement fee, outcomes share</td></tr>
+                  <tr><td>Guild for hybrid roles</td><td>A managed agency that trains, vets and places agent supervisors, AI ops managers and workflow editors</td><td>A new job title appears before any school teaches it</td><td>Margin on placed staff, retainer</td></tr>
+                  <tr><td>Verified skills credential</td><td>Practical exams and portfolio checks, with proctoring and a registry employers trust</td><td>Diplomas no longer show what a person can do; employers want evidence</td><td>Exam fee, employer licence, yearly renewal</td></tr>
+                  <tr><td>Managed back office</td><td>Taking over invoicing, payroll, payment chasing and reporting with AI plus a small team</td><td>Small firms do not want tools; they want the function gone</td><td>Per-employee monthly fee</td></tr>
+                  <tr><td>Care workforce company</td><td>Recruiting, training, scheduling and supervising home carers and care aides</td><td>Ageing demography against a labour shortage; families cannot vet alone</td><td>Care contracts, public budgets, margin on hours</td></tr>
+                  <tr><td>Energy-trades school</td><td>Fast training and placement for heat pumps, solar, storage and grid work</td><td>The transition needs hands and not enough are being trained</td><td>Public funding, employer fees, apprentice margin</td></tr>
+                  <tr><td>AI compliance desk</td><td>AI inventories, risk assessments and procurement answers for mid-market firms</td><td>Buyers, insurers and regulators now ask for the paperwork before they sign</td><td>Retainer, audit fee</td></tr>
+                  <tr><td>Venture studio for spare people</td><td>A studio that turns displaced teams into new products: the firm brings people, you bring the method</td><td>Big firms have capacity and no project; people want a second act</td><td>Equity, studio fee, secondment fee</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>A curriculum can be copied; a placement network cannot. Build the employer list first and the course second.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 1-year test</span>
+            <p class="cx-wb-callout-big">Can you name the employer who will hire the person you train? If not, it is a school without a market.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 6: 2 YEARS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-2y">
+          <p class="cx-wb-eyebrow">Part 6 - Horizon 4</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">2 years</span>
+            <span class="cx-wb-clock-rule">The shortage is now of people and time. Sell reliable service at a fair price.</span>
+          </div>
+          <h2>2 years: the services shortage</h2>
+          <p>Two years out, the missing thing is not software. It is a person who reliably shows up. Rich countries are older, labour is short in care, construction, energy and hospitality, and people who got their hours back want the chores gone. The winners are operators: a tight back office gives them better unit economics than the traditional service business.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the two-year horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the two-year horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Home care co-op</td><td>Subscription care plans, a named care navigator, AI scheduling and family updates</td><td>An ageing wave plus a shortage of reliable agencies; families pay for continuity</td><td>Monthly care plans, public funding</td></tr>
+                  <tr><td>Healthspan club</td><td>Annual screening, coaching, sleep, nutrition, GLP-1 management and prevention programmes</td><td>People now buy prevention; the waiting lists at clinics show demand</td><td>Annual membership, tests and programmes</td></tr>
+                  <tr><td>Ageing-in-place retrofits</td><td>Home assessment to grab rails, sensors, stair lifts and lighting, installed in a day</td><td>People want to stay home; care homes cost more</td><td>Project fee, finance partnership</td></tr>
+                  <tr><td>Life-admin company</td><td>Bills, claims, insurance, taxes, subscriptions and bookings: an agent plus a human</td><td>Admin is the tax on being alive, and time is the new money</td><td>Monthly household subscription, family plans</td></tr>
+                  <tr><td>Leagues and clubs operator</td><td>Adult leagues, classes, choirs and walking clubs: seasons, venues, coaches and a reason to show up</td><td>The demand for structure already exists and the supply is tiny</td><td>Membership, sponsorship, venue deals</td></tr>
+                  <tr><td>Local energy installer</td><td>Fixed-price heat pumps, solar with storage, insulation and smart tariffs</td><td>Grants and energy prices make payback work; good installers are booked out</td><td>Installation margin, service plans</td></tr>
+                  <tr><td>Small-group travel company</td><td>Curated trips for people with time and a modest budget: local hosts, one region at a time</td><td>Travel is no longer only a luxury; the mid-market is underserved</td><td>Per-trip margin, trip subscriptions</td></tr>
+                  <tr><td>After-school care network</td><td>School pickup, homework support, sport and clubs until six</td><td>Parents work longer, schools are underfunded, and the gap is wide</td><td>Membership, employer subsidies</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>In this horizon the customer can tell whether you showed up. The differentiator is reliability, not technology - the software is only how you afford it.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 2-year test</span>
+            <p class="cx-wb-callout-big">Is there a named person who will be upset if the service fails? If yes, you have a business. If not, you have a tool.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 7: 3 YEARS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-3y">
+          <p class="cx-wb-eyebrow">Part 7 - Horizon 5</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">3 years</span>
+            <span class="cx-wb-clock-rule">Everything is fake and cluttered. Sell trust, proof and quiet.</span>
+          </div>
+          <h2>3 years: the trust layer</h2>
+          <p>Three years in, the flood has arrived: every workflow has an agent, every market has synthetic content, and buyers cannot tell who is real, what is true or who is liable. The trust layer and the de-cluttering layer become industries - and the counter-market to the screen starts to pay.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the three-year horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the three-year horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Human-made certification</td><td>Audit, label and registry for verified human-made goods and human-performed services</td><td>Copies are free; proof of a person is not</td><td>Membership, per-item fee, registry access</td></tr>
+                  <tr><td>Curated marketplaces</td><td>Expert-vetted makers, guides, tutors and venues: few, chosen, accountable</td><td>People want someone trusted to choose for them</td><td>Take rate, subscription</td></tr>
+                  <tr><td>Agent control panel</td><td>Identity, permissions, spending limits and audit logs for a household's AI agents</td><td>Families will have five agents and no idea what they are allowed to do</td><td>Monthly subscription, insurance add-on</td></tr>
+                  <tr><td>AI incident insurance</td><td>Liability cover and risk assessment for firms that deploy AI workflows</td><td>Courts and boards start asking who is accountable</td><td>Premiums, risk audit fees</td></tr>
+                  <tr><td>Attention-protection business</td><td>Phone-free venues, digital-diet coaching, focus devices and family plans</td><td>The screen essay's counter-trend: parents, schools and employers pay</td><td>Membership, venue fees, hardware margin</td></tr>
+                  <tr><td>Independent AI audit firm</td><td>Testing, bias, safety and process audits with a certificate buyers recognise</td><td>Procurement and regulation make third-party assurance compulsory</td><td>Per-audit fee, annual contracts</td></tr>
+                  <tr><td>De-slop studio</td><td>Cleaning up the first AI wave: content, customer service, code and data</td><td>Firms hired cheap, shipped junk, and now need it fixed</td><td>Project fees, retainers</td></tr>
+                  <tr><td>Screen-health programmes</td><td>Clinics and school programmes for attention, sleep and anxiety tied to devices</td><td>Screen harm is a health category now; parents ask every term</td><td>School contracts, family programmes</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Trust is slow to earn and fast to lose. In this horizon the operator with a reputation for saying no has an advantage over the operator who says yes to everything.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 3-year test</span>
+            <p class="cx-wb-callout-big">Do buyers ask "but is it real?" If they do, you are on time. If they have not asked yet, you are early. If they stopped asking, you are late.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 8: 5 YEARS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-5y">
+          <p class="cx-wb-eyebrow">Part 8 - Horizon 6</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">5 years</span>
+            <span class="cx-wb-clock-rule">The robots leave the warehouse. Run them; do not try to build them.</span>
+          </div>
+          <h2>5 years: when robots leave the warehouse</h2>
+          <p>Five years is the horizon where physical AI becomes a service. Robots will not take every job; they will take shifts - night, dirty, heavy, repetitive - where the cost per hour beats a person in some places. Most of the money will be made by the operators and the aftermarket: the fleet, the installers, the maintenance, the insurance and the data.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the five-year horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the five-year horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Robot fleet operator</td><td>Robots as a service: cleaning, pallet handling, inspection and security patrols</td><td>Buyers want the shift done, not a robot to maintain</td><td>Per shift, per site, subscriptions</td></tr>
+                  <tr><td>Mid-market robotics integrator</td><td>Retrofitting arms, cameras and sensors into 20 to 500-person factories</td><td>The technology is here, the integrators are not, and manufacturing is coming home</td><td>Integration projects, service contracts</td></tr>
+                  <tr><td>Robot maintenance and parts</td><td>Repair depots, refurbished actuators and sensors, spare parts, field service</td><td>A fleet of thousands needs a garage; the aftermarket often beats the margin of the sale</td><td>Service contracts, parts margin</td></tr>
+                  <tr><td>Robot training data and simulation</td><td>Teleoperation data collection, edge-case libraries and sim-to-real testing</td><td>Every robot maker needs the equivalent of a driving school</td><td>Data contracts, lab fees</td></tr>
+                  <tr><td>Robotics insurance and certification</td><td>Safety audits, certification and policies for robot fleets</td><td>Insurers and regulators need somebody to check the machine</td><td>Audit fees, premiums, licences</td></tr>
+                  <tr><td>Robotic materials recovery</td><td>Sorting and recovery of copper, aluminium, lithium and rare earths</td><td>Secondary supply becomes strategic, and sorting pays by the tonne</td><td>Material margin, per-tonne fees</td></tr>
+                  <tr><td>Deep-earth and deep-sea robot services</td><td>Inspection, drilling support and maintenance at 4,000 metres</td><td>Geothermal, offshore wind and mining need work at depths nobody can reach</td><td>Per-day rates, service contracts</td></tr>
+                  <tr><td>Robotic construction and prefab</td><td>Factory-made housing modules and site robots for assembly</td><td>Housing shortage and skills shortage meet automation</td><td>Unit margin, licensing, developer partnerships</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>It is a mistake to enter this horizon as a manufacturer. The manufacturers will pick one or two winners; the operators, integrators and maintainers will pick up the customers they cannot serve.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 5-year test</span>
+            <p class="cx-wb-callout-big">Would you rather own the robot or the contract? Own the contract.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 9: 10 YEARS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-10y">
+          <p class="cx-wb-eyebrow">Part 9 - Horizon 7</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">10 years</span>
+            <span class="cx-wb-clock-rule">The enough economy arrives. Own the real-world premium and the institutions.</span>
+          </div>
+          <h2>10 years: the real-world premium and the institutions</h2>
+          <p>Ten years is when the first serious "enough" countries exist: secure floors, most office work done by agents, ordinary physical work done by machines. The great fortunes of this horizon are built now, because they need a decade of trust, licences, land and brand. Two waves meet: the real-world premium of the fourth essay and the care economy of the third.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the ten-year horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the ten-year horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Longevity clinic chain</td><td>Healthspan clinics: prevention, diagnostics, longevity programmes, membership</td><td>Ageing populations and preventive medicine shift to a subscription model</td><td>Membership, procedures, drug programmes</td></tr>
+                  <tr><td>Care networks</td><td>Elder care, childcare and community care combined: one operator, one standard</td><td>The largest human industry in a rich, old society, with public budgets behind it</td><td>Public contracts, family subscriptions</td></tr>
+                  <tr><td>Third places and social clubs</td><td>Membership venues, leagues and cafes where the point is other people</td><td>Time-rich, lonely people need a room a screen cannot supply</td><td>Membership, food, events</td></tr>
+                  <tr><td>Experience and travel brands</td><td>Curated trips, retreats, festivals and learning journeys</td><td>Memories are the thing no one can buy later</td><td>Ticket margin, subscription, brand</td></tr>
+                  <tr><td>Mastery academies</td><td>Schools and programmes that teach to mastery, with outcome guarantees</td><td>Knowledge is free; coaching, peers and proof are not</td><td>Tuition, employer funding, outcomes</td></tr>
+                  <tr><td>Water, heat and grid companies</td><td>Desalination, deep geothermal, storage and distribution infrastructure</td><td>The frontier essay's energy and water needs, at regulated returns</td><td>Utility returns, long-term contracts</td></tr>
+                  <tr><td>Verified-human leaders</td><td>Brands and marketplaces whose promise is a real person on the other side</td><td>Authenticity becomes the premium in an abundant world</td><td>Product margin, membership, certification</td></tr>
+                  <tr><td>Attention and mental-health institutes</td><td>Treating the harms of the empty economy: attention, addiction and loneliness</td><td>Screen harm is a chronic condition by then; states and employers pay</td><td>Clinical fees, public contracts, employer plans</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Institutions cannot be rushed. That is why the entrants who start today will look unbeatable in ten years.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 10-year test</span>
+            <p class="cx-wb-callout-big">Does it compound trust, land or licences? If it can be copied in a year, it belongs to a shorter horizon.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 10: 20 YEARS ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-20y">
+          <p class="cx-wb-eyebrow">Part 10 - Horizon 8</p>
+          <div class="cx-wb-clock">
+            <span class="cx-wb-clock-time">20 years</span>
+            <span class="cx-wb-clock-rule">Open a frontier. Solve the need that has no solution yet.</span>
+          </div>
+          <h2>20 years: open a frontier</h2>
+          <p>Twenty years is the horizon of century projects: the things that need a generation of capital, permission and science. These are the businesses of the fifth essay - the unmet needs and the unopened frontiers - and the ones that will be what the great industrial companies of the twentieth century were to their age.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Eight business ideas for the twenty-year horizon: what each sells, why now, and how it makes money">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Eight business ideas for the twenty-year horizon</caption>
+                <thead><tr><th scope="col">Business</th><th scope="col">What it sells</th><th scope="col">Why now</th><th scope="col">How it makes money</th></tr></thead>
+                <tbody>
+                  <tr><td>Lunar and orbital infrastructure</td><td>Lunar ice harvesting, orbital manufacturing, stations, debris removal and logistics</td><td>Every space agency has a Moon plan; nobody has built the supply chain</td><td>Government contracts, payload fees, services</td></tr>
+                  <tr><td>Space-based energy and compute</td><td>Solar power satellites and orbital data centres</td><td>AI's energy appetite outgrows the grid while launch costs keep falling</td><td>Power contracts, compute leases</td></tr>
+                  <tr><td>Ocean infrastructure</td><td>Deep-sea mining, seabed mapping, offshore desalination and aquaculture</td><td>Minerals, water and protein all run into the same frontier</td><td>Licences, commodity sales, services</td></tr>
+                  <tr><td>Deep geothermal and fusion supply chains</td><td>Drilling, superconducting magnets, tritium systems, turbines</td><td>The energy superabundance that ends scarcity and climate as limits</td><td>Equipment, licences, power contracts</td></tr>
+                  <tr><td>Longevity biotech</td><td>Ageing drugs, gene therapies, organ bioengineering</td><td>The science is at the edge of a breakthrough and the market is every human</td><td>Milestone payments, licences</td></tr>
+                  <tr><td>Materials at element scale</td><td>Asteroid-derived metals, new alloys, low-carbon steel and cement</td><td>The periodic table is the final constraint, and demand keeps rising</td><td>Commodity sales, licences</td></tr>
+                  <tr><td>Continental water</td><td>Desalination, water transport and reuse at a regional scale</td><td>Dry regions will pay any price that is not war</td><td>Utility returns, inter-state contracts</td></tr>
+                  <tr><td>New cities and resilience institutions</td><td>Frontier cities with their own charters, and archives of knowledge and biodiversity</td><td>The world will need places to house and back up civilisation</td><td>Land, charters, services, governments</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>Most of these will look absurd for ten years and obvious for a hundred. That is the price of the horizon - and the reason the wealth is there.</p>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The 20-year test</span>
+            <p class="cx-wb-callout-big">Would you still be proud to have started it in 2026? If the answer survives that question, start.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 11 ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-choose">
+          <p class="cx-wb-eyebrow">Part 11</p>
+          <h2>How to choose the horizon that is yours</h2>
+          <p>A horizon is not a mood. It is a function of what you already have. The shortest horizon you can deliver is usually the right place to start, whatever your ambition.</p>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Which horizon fits which starting point: the builder profile, the horizon to start at, and the reason">
+              <table class="cx-wb-table">
+                <caption>Which horizon fits which starting point</caption>
+                <thead><tr><th scope="col">If you are...</th><th scope="col">Start at</th><th scope="col">Because</th></tr></thead>
+                <tbody>
+                  <tr><td>An operator with industry contacts</td><td>3 to 6 months</td><td>You can name twenty buyers; trust is your first clock</td></tr>
+                  <tr><td>A technician, installer or field engineer</td><td>6 months to 2 years</td><td>The offer needs installation or certification</td></tr>
+                  <tr><td>A teacher, recruiter or coach</td><td>1 to 2 years</td><td>The labour market is the product</td></tr>
+                  <tr><td>A scientist or engineer with a lab</td><td>3 to 20 years</td><td>The cost clock needs a lab or a licence</td></tr>
+                  <tr><td>An investor or venture studio</td><td>5 to 20 years</td><td>You can fund a portfolio and wait</td></tr>
+                  <tr><td>A creator with an audience</td><td>6 months to 3 years</td><td>Distribution is solved; the product is the risk</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p>The practical version is the cash ladder: fund the horizon you cannot afford with the horizon that is cheapest to prove. A three-month service pays for a five-year bet. Most long-horizon fortunes were financed this way - a cash business in the present buying time in the future.</p>
+
+          <h3>Six questions before you start</h3>
+
+          <ol class="cx-wb-numbered">
+            <li><strong>Who has already budgeted for this?</strong> A buyer with a line item beats a market with a need.</li>
+            <li><strong>What just got ten times cheaper - or will be by the time you are ready?</strong> That is your clock.</li>
+            <li><strong>Who are your first ten customers, by name?</strong> If you cannot list them, you are not on the 3-month horizon yet.</li>
+            <li><strong>What must exist for this to work that does not exist yet?</strong> That is either your cost, your risk or your moat.</li>
+            <li><strong>What does it cost to be a year early - and can you afford it?</strong> Being early is a bill, not a compliment.</li>
+            <li><strong>What would have to be true for you to quit?</strong> Write it down before you start.</li>
+          </ol>
+
+          <h3>Too early, on time, too late</h3>
+
+          <div class="cx-wb-tablewrap">
+            <p class="cx-wb-scroll-hint">Swipe the table sideways to see all columns.</p>
+            <div class="cx-wb-scroll" tabindex="0" role="region" aria-label="Too early, on time and too late: what each looks like across five signals">
+              <table class="cx-wb-table cx-wb-table--wide">
+                <caption>Too early, on time and too late: what each looks like across five signals</caption>
+                <thead><tr><th scope="col">Signal</th><th scope="col">Too early</th><th scope="col">On time</th><th scope="col">Too late</th></tr></thead>
+                <tbody>
+                  <tr><td>What buyers say</td><td>"Interesting" - and no budget line</td><td>They have a line item and ask how soon</td><td>They ask you to beat five quotes</td></tr>
+                  <tr><td>Who the rivals are</td><td>None, and no category</td><td>A few clumsy players</td><td>Consolidated brands</td></tr>
+                  <tr><td>Unit cost</td><td>Ten times too expensive to deliver</td><td>Falling fast through the threshold</td><td>A commodity</td></tr>
+                  <tr><td>The sales cycle</td><td>You educate; every deal is custom</td><td>Demo, pilot, signature: weeks</td><td>You compete on price</td></tr>
+                  <tr><td>The words you use</td><td>You have to invent the category name</td><td>"We do X for Y" lands in one sentence</td><td>The sentence is everywhere</td></tr>
+                  <tr><td>Who you can hire</td><td>Nobody has done it</td><td>The first experienced people exist</td><td>Everyone has ten years of it</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <aside class="cx-wb-callout">
+            <span class="cx-wb-callout-label">The rule of the ladder</span>
+            <p class="cx-wb-callout-big">Pick the shortest horizon your resources can survive. Use it to fund the longest one you believe.</p>
+          </aside>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 12 ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-qa">
+          <p class="cx-wb-eyebrow">Part 12</p>
+          <h2>Questions and answers</h2>
+          <p>This section grows as questions arrive. Each question gets a short answer and, where it helps, a pointer into the article.</p>
+
+          <details class="cx-wb-faq" open>
+            <summary><span class="cx-wb-faq-n">Q1</span><span>Which horizon should I pick?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>The shortest one your resources can survive, to fund the longest one you believe. A horizon is chosen by assets - time, money, skills, contacts - not by taste. Part 11 maps the common starting points.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q2</span><span>Are these predictions?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>No. They are windows. If the cost clock moves faster, the idea moves earlier; if the rule clock stalls, it moves later. The list is a set of clocks, not a prophecy.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q3</span><span>What is the difference between a good idea and a well-timed one?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>A year, usually. Online grocery, the smartphone and video calling were all built decades before they worked - Webvan before Instacart, General Magic before the iPhone, the Picturephone before Zoom. The idea was right; the clocks were not.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q4</span><span>Why start with the small things? Aren't the big ones where the wealth is?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>Yes - and the small ones are how you buy the time to get there. Most long-horizon fortunes were funded by a short-horizon cash business. Start with what pays this year; keep the option on what pays in ten.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q5</span><span>What if AI improves faster than you think?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>It moves the cost clock forward for software businesses - much of the 6-month to 2-year list gets cheaper sooner. Institutions, licences and land do not move faster. Watch the clocks, not the press releases.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q6</span><span>Won't robots and AI just do all of this?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>They do the work. Someone still has to sell it, sign for it, be accountable and be trusted. Every idea on this list puts you on the selling side of the machine, not the side being sold.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q7</span><span>I have no money. What can I start in three months?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>Sell a service you can deliver this month to a buyer you can name this week. The 3-month list needs no capital; it needs a list of twenty people and the nerve to call them.</p>
+            </div>
+          </details>
+
+          <details class="cx-wb-faq">
+            <summary><span class="cx-wb-faq-n">Q8</span><span>How do I know when the window is closing?</span></summary>
+            <div class="cx-wb-faq-a">
+              <p>When buyers stop asking what it is, start comparing your price on the first call, and your competitors' logos appear on the same slide. That is the signal to move up to the next horizon.</p>
+            </div>
+          </details>
+
+          <p class="cx-wb-topwrap"><a class="cx-wb-toplink" href="#cx-wb-top">&#8593; Back to top</a></p>
+        </section>
+
+        <!-- ============================== PART 13 ============================== -->
+        <section class="cx-wb-sec" id="cx-wb-reading">
+          <p class="cx-wb-eyebrow">Part 13</p>
+          <h2>Further reading</h2>
+          <p>Books behind the argument - plus the other essays in the series.</p>
+
+          <ul class="cx-wb-bib">
+            <li><b>Capitalism, Socialism and Democracy</b><span>Joseph A. Schumpeter, 1942</span></li>
+            <li><b>Crossing the Chasm</b><span>Geoffrey A. Moore, 1991</span></li>
+            <li><b>The Innovator's Dilemma</b><span>Clayton M. Christensen, 1997</span></li>
+            <li><b>The Lean Startup</b><span>Eric Ries, 2011</span></li>
+            <li><b>The Innovators</b><span>Walter Isaacson, 2014</span></li>
+            <li><b>Zero to One</b><span>Peter Thiel and Blake Masters, 2014</span></li>
+            <li><b>The Hard Thing About Hard Things</b><span>Ben Horowitz, 2014</span></li>
+            <li><b>Play Bigger</b><span>Al Ramadan, Dave Peterson, Christopher Lochhead and Kevin Maney, 2016</span></li>
+            <li><b>Competing Against Luck</b><span>Clayton M. Christensen, Taddy Hall, Karen Dillon and David S. Duncan, 2016</span></li>
+            <li><b>The Technology Trap</b><span>Carl Benedikt Frey, 2019</span></li>
+            <li><b>The Cold Start Problem</b><span>Andrew Chen, 2021</span></li>
+            <li><b>Where Is My Flying Car?</b><span>J. Storrs Hall, 2021</span></li>
+          </ul>
+
+          <div class="cx-wb-end">
+            <p>This is the sixth essay in a series with <a data-ic-nav-href="/future-society-possibilities" href="/future-society-possibilities">Future society possibilities</a>, <a data-ic-nav-href="/future-scarcity-list" href="/future-scarcity-list">The future scarcity list</a>, <a data-ic-nav-href="/enough-economy" href="/enough-economy">The enough economy</a>, <a data-ic-nav-href="/screen-objection" href="/screen-objection">The screen objection</a> and <a data-ic-nav-href="/more-economy" href="/more-economy">The more economy</a>. It is a living draft: new ideas are added as the windows open and close.</p>
+            <p><a href="#cx-wb-top">&#8593; Back to top</a></p>
+          </div>
+        </section>
+
+      </article>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var root = document.querySelector('.cx-wb');
+      if (!root || root.getAttribute('data-cx-wb-ready') === '1') { return; }
+      root.setAttribute('data-cx-wb-ready', '1');
+
+      var progressBar = root.querySelector('.cx-wb-progress span');
+      if (!progressBar) { return; }
+
+      var frameRequested = false;
+      var stopWatchingRoute = null;
+
+      function updateProgress() {
+        frameRequested = false;
+        if (!document.body.contains(root)) { cleanup(); return; }
+        var rootRect = root.getBoundingClientRect();
+        var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+        var totalScrollable = rootRect.height - viewportHeight;
+        if (totalScrollable <= 0) {
+          progressBar.style.transform = 'scaleX(0)';
+          return;
+        }
+        var scrolledDistance = -rootRect.top;
+        var progressRatio = scrolledDistance / totalScrollable;
+        if (progressRatio < 0) { progressRatio = 0; }
+        if (progressRatio > 1) { progressRatio = 1; }
+        progressBar.style.transform = 'scaleX(' + progressRatio.toFixed(4) + ')';
+      }
+
+      function onScrollOrResize() {
+        if (frameRequested) { return; }
+        frameRequested = true;
+        if (window.requestAnimationFrame) {
+          window.requestAnimationFrame(updateProgress);
+        } else {
+          updateProgress();
+        }
+      }
+
+      function cleanup() {
+        window.removeEventListener('scroll', onScrollOrResize);
+        window.removeEventListener('resize', onScrollOrResize);
+        if (typeof stopWatchingRoute === 'function') {
+          var stop = stopWatchingRoute;
+          stopWatchingRoute = null;
+          stop();
+        }
+      }
+
+      window.addEventListener('scroll', onScrollOrResize, { passive: true });
+      window.addEventListener('resize', onScrollOrResize);
+      updateProgress();
+
+      if (window.gw && typeof window.gw.onRouteChange === 'function') {
+        stopWatchingRoute = window.gw.onRouteChange(function () { cleanup(); });
+      }
+    })();
+  </script>
+</div>

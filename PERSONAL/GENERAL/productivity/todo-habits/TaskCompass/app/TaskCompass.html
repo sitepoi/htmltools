@@ -1,0 +1,297 @@
+<!-- html build 2026-12-30-5 -->
+<div id="app" class="tc-app">
+	<header class="tc-topbar" aria-label="Tool status">
+		<span class="tc-save-state" id="tc-save-state" title="Save state">Saved</span>
+		<span class="tc-build-badge" id="tc-build-badge">tool build</span>
+		<span class="tc-ai-pill" id="tc-ai-pill" title="AI relay status">AI: checking</span>
+		<span class="tc-user-chip" id="tc-user-chip"></span>
+	</header>
+
+	<div class="tc-readonly-banner" id="tc-readonly-banner" hidden>Read-only view - you can browse the tasks but not change them.</div>
+	<div class="tc-store-banner" id="tc-store-banner" role="status" hidden></div>
+
+	<div class="tc-layout">
+		<aside class="tc-sidebar" aria-label="Views">
+			<div class="tc-side-add">
+				<button type="button" class="tc-add-btn" id="tc-add-open" data-action="open-add" aria-haspopup="dialog" aria-controls="tc-add-panel" aria-expanded="false"><span class="tc-add-btn-plus" aria-hidden="true">+</span><span>Add task</span></button>
+			</div>
+			<nav class="tc-nav" id="tc-nav"></nav>
+		</aside>
+
+		<main class="tc-main">
+			<!-- FOCUS VIEW -->
+			<section class="tc-view" id="tc-view-focus">
+				<div class="tc-view-head">
+					<h1 id="tc-greeting">Good morning</h1>
+					<p class="tc-sub" id="tc-focus-sub"></p>
+				</div>
+
+				<div class="tc-welcome" id="tc-welcome" hidden>
+					<h2>Your plate is empty - start with one thing</h2>
+					<p>Click <strong>Add task</strong> and type one small thing. TaskCompass keeps all your work in one place, then shows you what to do next and breaks the boring jobs into small steps.</p>
+					<div class="tc-welcome-actions">
+						<button type="button" class="tc-btn tc-btn-primary" id="tc-welcome-add">Add your first task</button>
+						<button type="button" class="tc-btn" id="tc-welcome-example">Load example tasks</button>
+					</div>
+				</div>
+
+				<div id="tc-focus-body">
+					<div class="tc-stats" id="tc-focus-stats"></div>
+
+					<section class="tc-card tc-guide-card">
+						<div class="tc-card-head">
+							<div>
+								<h2 class="tc-card-title">Where do I start?</h2>
+								<p class="tc-card-sub">Let the AI look at everything on your plate and pick the best next actions.</p>
+							</div>
+							<button type="button" class="tc-btn tc-btn-primary" id="tc-guide-run">Guide me</button>
+						</div>
+						<div class="tc-guide-controls">
+							<div class="tc-control">
+								<span class="tc-control-label">Time I have now</span>
+								<div class="tc-chip-row" id="tc-time-chips"></div>
+							</div>
+							<div class="tc-control">
+								<span class="tc-control-label">Energy</span>
+								<div class="tc-chip-row" id="tc-energy-chips"></div>
+							</div>
+						</div>
+						<div id="tc-guide-result"></div>
+					</section>
+
+					<div class="tc-focus-grid">
+						<section class="tc-card">
+							<div class="tc-card-head">
+								<div>
+									<h2 class="tc-card-title">Do now</h2>
+									<p class="tc-card-sub" id="tc-do-now-sub"></p>
+								</div>
+							</div>
+							<div id="tc-do-now"></div>
+						</section>
+
+						<section class="tc-card">
+							<div class="tc-card-head">
+								<div>
+									<h2 class="tc-card-title">Quick wins</h2>
+									<p class="tc-card-sub" id="tc-quickwins-sub"></p>
+								</div>
+							</div>
+							<div id="tc-quickwins-list"></div>
+						</section>
+					</div>
+
+					<section class="tc-card">
+						<div class="tc-card-head">
+							<div>
+								<h2 class="tc-card-title">Waiting on others</h2>
+								<p class="tc-card-sub" id="tc-waiting-sub"></p>
+							</div>
+						</div>
+						<div id="tc-waiting-list"></div>
+					</section>
+				</div>
+			</section>
+
+			<!-- TASK LIST VIEW (all tasks + one view per area) -->
+			<section class="tc-view" id="tc-view-tasks" hidden>
+				<div class="tc-view-head">
+					<h1 id="tc-list-title">All tasks</h1>
+					<p class="tc-sub" id="tc-list-sub"></p>
+				</div>
+
+				<section class="tc-card tc-apps-card" id="tc-apps-board" hidden>
+					<div class="tc-card-head">
+						<div>
+							<h2 class="tc-card-title" id="tc-apps-board-title">Apps</h2>
+							<p class="tc-card-sub" id="tc-apps-board-sub">Group your apps, then click one to see its tasks. Create groups and assign apps in Settings.</p>
+						</div>
+					</div>
+					<div class="tc-chip-row tc-apps-group-chips" id="tc-apps-group-chips"></div>
+					<div class="tc-apps-grid" id="tc-apps-grid"></div>
+				</section>
+
+				<div class="tc-toolbar" id="tc-list-toolbar">
+					<input type="search" class="tc-input tc-search" id="tc-search" placeholder="Search tasks" aria-label="Search tasks">
+					<select class="tc-input tc-select" id="tc-project-filter" aria-label="Filter by project"></select>
+					<select class="tc-input tc-select" id="tc-sort" aria-label="Sort tasks">
+						<option value="smart">Smart order</option>
+						<option value="due">Due date</option>
+						<option value="new">Newest first</option>
+						<option value="alpha">A to Z</option>
+					</select>
+					<label class="tc-check-line tc-toolbar-check"><input type="checkbox" id="tc-show-done"> <span>Show completed</span></label>
+				</div>
+
+				<section class="tc-card tc-marketing-card" id="tc-marketing-panel" hidden>
+					<div class="tc-card-head">
+						<div>
+							<h2 class="tc-card-title">Marketing ideas</h2>
+							<p class="tc-card-sub">Ask the AI for the next practical actions to sell what you build.</p>
+						</div>
+						<button type="button" class="tc-btn tc-btn-ai" id="tc-marketing-ai-btn">Suggest marketing actions</button>
+					</div>
+					<div id="tc-marketing-result"></div>
+				</section>
+
+				<div id="tc-task-list"></div>
+			</section>
+
+			<!-- DONE VIEW -->
+			<section class="tc-view" id="tc-view-done" hidden>
+				<div class="tc-view-head tc-view-head-row">
+					<div>
+						<h1>Done</h1>
+						<p class="tc-sub" id="tc-done-sub"></p>
+					</div>
+					<button type="button" class="tc-btn tc-btn-danger-ghost" id="tc-done-clear">Clear completed</button>
+				</div>
+				<div class="tc-chip-row tc-done-area-chips" id="tc-done-area-chips" role="group" aria-label="Filter completed tasks by category" hidden></div>
+				<div id="tc-done-list"></div>
+				<div id="tc-done-history"></div>
+			</section>
+
+			<!-- SETTINGS VIEW -->
+			<section class="tc-view" id="tc-view-settings" hidden>
+				<div class="tc-view-head">
+					<h1>Settings</h1>
+					<p class="tc-sub">Small adjustments for how TaskCompass works for you.</p>
+				</div>
+
+				<div class="tc-settings-tabs" id="tc-settings-tabs" role="tablist" aria-label="Settings sections"></div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-general" role="tabpanel">
+			<section class="tc-card">
+					<h2 class="tc-card-title">Your name</h2>
+					<p class="tc-card-sub">Used in the greeting on the Focus view. Leave it empty to use your CMS account name.</p>
+					<input type="text" class="tc-input tc-input-wide" id="tc-settings-name" maxlength="80" placeholder="Your first name">
+				</section>
+
+				<section class="tc-card">
+					<h2 class="tc-card-title">Categories</h2>
+					<p class="tc-card-sub">The categories in the left menu, the Add task panel and the Done view. Rename any category, add your own or remove ones you do not use - tasks in a removed category move to the first remaining one.</p>
+					<div class="tc-manage-list" id="tc-areas-list"></div>
+					<div class="tc-manage-add">
+						<input type="text" class="tc-input" id="tc-area-new" maxlength="40" placeholder="New category name">
+						<button type="button" class="tc-btn" id="tc-area-add">Add</button>
+					</div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-projects" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">Projects and groups</h2>
+					<p class="tc-card-sub">Each category keeps its own tree - category &gt; app group &gt; app. Rename names in place, pick another group in the Group list to move an app to another group, add apps straight inside a group, reorder with the arrows, or click Sort A-Z to sort a category by name. Apps created with <code>#name</code> in a task land in that task's category.</p>
+					<div class="tc-tree" id="tc-projects-tree"></div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-people" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">People</h2>
+					<p class="tc-card-sub">People who ask you for work and the people you delegate to. Used with <code>@name</code>.</p>
+					<div class="tc-manage-list" id="tc-people-list"></div>
+					<div class="tc-manage-add">
+						<input type="text" class="tc-input" id="tc-person-new" maxlength="80" placeholder="New person name">
+						<button type="button" class="tc-btn" id="tc-person-add">Add</button>
+					</div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-data" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">Data</h2>
+					<p class="tc-card-sub">Tasks live in the shared <code>tasks-uniconbaseapps</code> bucket documents (one document per month, split into parts when large) and the record keeps only light state. Nothing leaves the platform except the AI requests you start yourself.</p>
+					<div class="tc-store-status" id="tc-store-status"></div>
+					<div class="tc-manage-actions">
+						<button type="button" class="tc-btn" id="tc-export-btn">Export JSON</button>
+						<button type="button" class="tc-btn" id="tc-import-btn">Import JSON</button>
+						<button type="button" class="tc-btn" id="tc-copy-settings-btn">Copy settings</button>
+						<button type="button" class="tc-btn" id="tc-paste-settings-btn">Paste settings</button>
+						<button type="button" class="tc-btn" id="tc-ssot-paste-btn">Paste tasks from a tool SSOT</button>
+						<button type="button" class="tc-btn" id="tc-store-retry" hidden>Retry sync</button>
+						<button type="button" class="tc-btn tc-btn-danger-ghost" id="tc-wipe-btn">Delete all tasks</button>
+					</div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-help" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">How TaskCompass works</h2>
+					<ul class="tc-about-list">
+						<li><strong>Categories.</strong> The left menu, the Add task panel and the Done view follow the categories you set in Settings. Start with five: Quick wins (small personal tasks), Requests (work people ask you for), Apps (your software projects), Delegated (tasks you gave to other people - add who you gave it to and the app tracks the handoff and follow-up) and Marketing (websites, content, selling). Rename them, add your own or remove ones you do not use.</li>
+						<li><strong>Done view.</strong> Completed tasks are grouped by category; the chips at the top filter the list to one category.</li>
+						<li><strong>Projects, apps and groups.</strong> Every category has its own tree: category &gt; app group &gt; app. Marketing can keep its own projects (for example Website or Demo videos) while Apps keeps its own apps. The left menu lists the categories and their app groups only (apps stay on the category board, so the menu never grows with every app). Settings has tabs - open the Projects &amp; groups tab for the full tree: rename names in place, pick another group in the Group list to move an app to another group, add apps straight inside a group, reorder with the arrows or click Sort A-Z to sort a category by name.</li>
+						<li><strong>Focus view.</strong> Ranks the best next actions by due dates, follow-ups, priority and the time you have right now.</li>
+						<li><strong>Boring tasks.</strong> Break them into small steps and do only the next one - the task completes when the last step is ticked.</li>
+						<li><strong>Duplicate a task.</strong> The Duplicate button in the task editor creates a new open copy (new ids, all steps unticked, images and links kept, title ending in " (copy)") and opens it in the editor with the name selected so you can turn it into a new task.</li>
+						<li><strong>Tasks from a tool SSOT.</strong> Copy open tasks from a tool's SSOT document (its Tasks tab has a "Copy open tasks for TaskCompass" button, or run the VS Code task "TaskCompass: copy open SSOT tasks"), then click "Paste tasks from a tool SSOT" here. They are added to Apps under the tool's project, keep a link to the SSOT, and are skipped when the same SSOT task is pasted again.</li>
+						<li><strong>Rename and move settings.</strong> Categories, apps and app groups are renamed right in Settings - type the new name and leave the field. "Copy settings" copies your categories, app groups, apps (with their category and order), people, name and view preferences (no tasks); paste them in another TaskCompass with "Paste settings" to start a new month or a new record with the same setup.</li>
+						<li><strong>AI guide.</strong> "Guide me" reads your whole list and returns a short plan with reasons. Step breakdown, handoff plans and marketing ideas use the same AI relay.</li>
+						<li><strong>Add task panel.</strong> One click on Add task (left menu) slides the side panel in. Enter adds the task and keeps the panel open for the next one; Esc closes it. Type <code>#</code> in the title to pick an app from the list for the selected category (arrow keys, Enter or a click inserts its full name); <code>#InvoiceApp</code> or <code>#Invoice</code> also find Invoice App, and an unknown <code>#NewApp</code> becomes a new app in that category automatically. <code>@person</code> and <code>!15</code> minutes work the same way.</li>
+					</ul>
+				</section>
+			</div>
+		</section>
+		</main>
+	</div>
+
+	<div class="tc-drawer-overlay" id="tc-drawer-overlay" data-action="close-drawer"></div>
+	<aside class="tc-drawer" id="tc-drawer" aria-hidden="true" aria-label="Task details">
+		<div class="tc-drawer-body" id="tc-drawer-body"></div>
+	</aside>
+
+	<div class="tc-add-overlay" id="tc-add-overlay" data-action="close-add"></div>
+	<aside class="tc-add-panel" id="tc-add-panel" role="dialog" aria-modal="true" aria-label="Add task" aria-hidden="true">
+		<div class="tc-add-body">
+			<div class="tc-add-top">
+				<div>
+					<div class="tc-add-heading">Add task</div>
+					<div class="tc-add-sub">Start with one line - the details are optional.</div>
+				</div>
+				<button type="button" class="tc-drawer-close" data-action="close-add" aria-label="Close add task">&#10005;</button>
+			</div>
+			<div class="tc-add-title-wrap">
+				<input type="text" class="tc-add-title" id="tc-capture-input" maxlength="300" autocomplete="off" placeholder="What needs doing?" aria-label="Task title" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tc-capture-app-suggestions">
+				<div class="tc-suggest" id="tc-capture-app-suggestions" role="listbox" aria-label="App suggestions" hidden></div>
+			</div>
+			<div class="tc-add-block">
+				<span class="tc-add-label">Category</span>
+				<div class="tc-area-pills" id="tc-capture-areas" role="group" aria-label="Category for the new task"></div>
+				<p class="tc-add-area-hint" id="tc-capture-area-hint"></p>
+			</div>
+			<div class="tc-add-block">
+				<span class="tc-add-label">Description</span>
+				<textarea class="tc-input tc-add-desc" id="tc-capture-desc" rows="4" maxlength="8000" placeholder="Optional context, links, or what done looks like"></textarea>
+			</div>
+			<div class="tc-add-block">
+				<span class="tc-add-label">Details</span>
+				<div class="tc-form-grid">
+					<label class="tc-field"><span class="tc-field-label" id="tc-capture-project-label">Project (optional)</span><input type="text" class="tc-input" id="tc-capture-project" list="tc-add-project-options" maxlength="80" placeholder="Type or pick" autocomplete="off"></label>
+					<label class="tc-field"><span class="tc-field-label" id="tc-capture-person-label">Person (optional)</span><input type="text" class="tc-input" id="tc-capture-person" list="tc-add-person-options" maxlength="80" placeholder="Name" autocomplete="off"></label>
+					<label class="tc-field"><span class="tc-field-label">Due date</span><input type="date" class="tc-input" id="tc-capture-due"></label>
+					<label class="tc-field"><span class="tc-field-label">Estimate</span><select class="tc-input" id="tc-capture-estimate"></select></label>
+					<label class="tc-field"><span class="tc-field-label">Priority</span><select class="tc-input" id="tc-capture-priority"></select></label>
+				</div>
+				<label class="tc-check-line"><input type="checkbox" id="tc-capture-low-energy"> <span>Boring or low-energy task - help me do it in small steps</span></label>
+			</div>
+			<p class="tc-add-hint">Shortcuts in the title fill the fields above: type <code>#</code> to pick one of your apps (a new name becomes a new app), <code>@person</code>, <code>!15</code> minutes.</p>
+			<div class="tc-add-actions">
+				<span class="tc-capture-status" id="tc-capture-status" role="status" aria-live="polite"></span>
+				<button type="button" class="tc-btn tc-btn-primary" id="tc-capture-add">Add task</button>
+			</div>
+			<datalist id="tc-add-project-options"></datalist>
+			<datalist id="tc-add-person-options"></datalist>
+		</div>
+	</aside>
+
+	<div class="tc-modal-overlay" id="tc-modal-overlay">
+		<div class="tc-modal" role="dialog" aria-modal="true" aria-label="Dialog">
+			<div id="tc-modal-box"></div>
+		</div>
+	</div>
+</div>

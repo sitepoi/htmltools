@@ -1,0 +1,2002 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Start now playbook - private working document</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --ink2: #334155;
+    --muted: #4b5a6b;
+    --line: #e2ded4;
+    --line2: #efebe2;
+    --surface: #ffffff;
+    --surface2: #f7f5ef;
+    --surface3: #efede6;
+    --accent: #0f766e;
+    --accent-ink: #0b5c56;
+    --gold: #b45309;
+    --gold-ink: #8a4b10;
+    --gold-soft: #fbf3e4;
+    --red-ink: #8f1d14;
+    --red-soft: #fbefec;
+    --green-ink: #1c5a30;
+    --green-soft: #eef6ef;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--ink);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: clamp(16px, 3vw, 32px); padding-right: clamp(16px, 3vw, 32px); }
+  h1, h2, h3, h4 { margin: 0; }
+  p { margin: 0 0 1em; }
+  a { color: var(--accent-ink); text-underline-offset: 2.5px; }
+  a:focus-visible, textarea:focus-visible, input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  strong, b { font-weight: 700; }
+
+  /* ---------- sticky task bar ---------- */
+  .progressbar { position: sticky; top: 0; z-index: 40; background: rgba(255, 255, 255, .95); border-bottom: 1px solid var(--line2); }
+  .pb-in { display: flex; align-items: center; gap: 14px; height: 40px; }
+  .pb-title { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .pbtrack { flex: 1 1 auto; height: 5px; border-radius: 99px; background: var(--line2); overflow: hidden; }
+  .pbtrack .bar { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: 99px; transition: width .15s ease; }
+  .count { font-size: 12.5px; font-weight: 700; color: var(--accent-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 44px 0 28px; border-bottom: 1px solid var(--line2); background: radial-gradient(1100px 420px at 88% -10%, rgba(15, 118, 110, .16), transparent 62%), radial-gradient(760px 380px at 2% 112%, rgba(180, 83, 9, .10), transparent 64%), linear-gradient(180deg, #faf8f3 0%, #ffffff 100%); }
+  .badge { display: inline-block; margin: 0 0 14px; padding: 4px 10px; border: 1px solid #ecd9b8; border-radius: 999px; background: var(--gold-soft); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-ink); }
+  h1 { max-width: 980px; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.025em; font-weight: 800; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--accent-ink); }
+  .lede { max-width: 820px; margin: 18px 0 0; font-size: clamp(16.5px, 1.8vw, 19px); line-height: 1.55; color: var(--ink2); }
+  .meta { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; margin: 20px 0 0; padding: 0; }
+  .stats li { display: flex; align-items: baseline; gap: 9px; padding: 9px 13px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .75); }
+  .stats b { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; color: var(--accent-ink); line-height: 1; }
+  .stats span { font-size: 12.5px; color: var(--ink2); }
+  .quicknav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 20px 0 0; }
+  .quicknav a { font-size: 13.5px; font-weight: 600; color: var(--accent-ink); text-decoration: none; border-bottom: 1px dashed rgba(11, 92, 86, .4); }
+  .quicknav a:hover { border-bottom-style: solid; }
+
+  /* ---------- blocks ---------- */
+  .block { padding-top: clamp(30px, 4vw, 52px); scroll-margin-top: 54px; }
+  .block > h2 { font-size: clamp(1.45rem, 3vw, 1.9rem); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 12px; font-weight: 800; text-wrap: balance; }
+  .block > h3 { font-size: clamp(1.08rem, 1.8vw, 1.24rem); letter-spacing: -.01em; line-height: 1.3; margin: 22px 0 8px; font-weight: 700; }
+  .lead { color: var(--ink2); font-size: 15.5px; }
+  .note { color: var(--muted); font-size: 14px; }
+
+  .rules { counter-reset: r; list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .rules li { counter-increment: r; position: relative; padding: 13px 16px 12px 48px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); font-size: 14.5px; line-height: 1.55; color: var(--ink2); }
+  .rules li::before { content: counter(r); position: absolute; left: 14px; top: 13px; width: 24px; height: 24px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 12px; font-weight: 800; line-height: 22px; text-align: center; color: var(--accent-ink); }
+  .rules b { color: var(--ink); }
+
+  /* ---------- tables ---------- */
+  .tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: #fff; margin: 14px 0 20px; }
+  .grid-table { width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+  .grid-table caption { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .grid-table th { padding: 11px 14px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); background: var(--surface2); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .grid-table td { padding: 11px 14px; vertical-align: top; border-bottom: 1px solid var(--line2); color: var(--ink2); }
+  .grid-table tr:last-child td { border-bottom: 0; }
+  .grid-table td:first-child { color: var(--ink); font-weight: 600; }
+  .grid-table a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .grid-table a:hover { color: var(--accent-ink); text-decoration: underline; }
+  .grid-table .num { color: var(--accent-ink); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .grid-table--wide { min-width: 920px; }
+  .tag { display: inline-block; margin-left: 5px; padding: 1px 7px; border: 1px solid #e6d9c1; border-radius: 999px; background: var(--gold-soft); color: var(--gold-ink); font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .blank td { height: 34px; }
+
+  /* ---------- callouts ---------- */
+  .callout { margin: 18px 0; padding: 15px 18px; border: 1px solid var(--line2); border-left: 4px solid var(--accent); border-radius: 14px; background: var(--surface2); }
+  .callout h3 { font-size: 15px; font-weight: 800; margin: 0 0 6px; }
+  .callout p, .callout li { font-size: 14.5px; line-height: 1.55; color: var(--ink2); }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout ul, .callout ol { margin: 6px 0 0; padding-left: 1.2em; }
+  .callout li { margin-bottom: 4px; }
+  .callout--warn { border-left-color: var(--red-ink); background: var(--red-soft); }
+  .callout--good { border-left-color: var(--green-ink); background: var(--green-soft); }
+
+  /* ---------- picks ---------- */
+  .picks { margin: 6px 0 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface2); }
+  .picks h3 { font-size: 15.5px; margin: 0 0 8px; font-weight: 800; }
+  .picks ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; }
+  .picks li { font-size: 14px; line-height: 1.5; color: var(--ink2); }
+  .picks b { color: var(--ink); }
+
+  /* ---------- scores ---------- */
+  .verdicts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; }
+  .verdict { padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 14px; background: #fff; }
+  .verdict-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+  .verdict-num { font-size: 13px; font-weight: 800; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .verdict h3 { flex: 1 1 auto; font-size: 1.05rem; font-weight: 800; letter-spacing: -.01em; }
+  .verdict-score { flex: 0 0 auto; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface2); font-size: 13px; font-weight: 800; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .verdict p { font-size: 14px; line-height: 1.55; color: var(--ink2); margin: 0 0 6px; }
+  .verdict p:last-child { margin-bottom: 0; }
+  .verdict-first b { color: var(--ink); }
+  @media (max-width: 980px) { .verdicts { grid-template-columns: 1fr; } }
+
+  /* ---------- plan cards ---------- */
+  .plan { margin: 24px 0 0; border: 1px solid var(--line); border-radius: 18px; background: #fff; scroll-margin-top: 58px; }
+  .plan-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px; padding: 18px 20px 10px; }
+  .plan-head > div { flex: 1 1 260px; min-width: 0; }
+  .plan-score { flex: 0 0 auto; margin-left: auto; padding: 5px 10px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); text-align: center; line-height: 1.15; }
+  .plan-score small { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .plan-score b { font-size: 1.2rem; font-weight: 800; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .plan-num { flex: 0 0 auto; font-size: 1.55rem; font-weight: 800; line-height: 1.1; letter-spacing: -.03em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .plan-title { font-size: 1.3rem; line-height: 1.2; letter-spacing: -.015em; font-weight: 800; }
+  .plan-pitch { margin: 5px 0 0; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+  .plan-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 6px 0 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--surface2); }
+  .plan-facts > div { padding: 9px 14px; border-right: 1px solid var(--line); }
+  .plan-facts > div:last-child { border-right: 0; }
+  .plan-facts dt { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); line-height: 1.4; }
+  .plan-facts dd { margin: 2px 0 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+  .plan-brief { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; padding: 14px 20px 2px; }
+  .plan-brief h4 { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--accent-ink); margin: 0 0 6px; }
+  .plan-brief ul { margin: 0; padding-left: 1.1em; }
+  .plan-brief li, .plan-brief p { font-size: 14px; line-height: 1.5; color: var(--ink2); margin: 0 0 4px; }
+  .plan-brief p:last-child { margin-bottom: 0; }
+  .plan-vision { margin: 14px 20px 0; padding: 14px 16px 12px; border: 1px solid #ecd9b8; border-left: 4px solid var(--gold); border-radius: 14px; background: var(--gold-soft); }
+  .plan-vision h4 { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--gold-ink); margin: 0 0 6px; }
+  .plan-vision p, .plan-vision li { font-size: 14px; line-height: 1.55; color: var(--ink2); }
+  .plan-vision p { margin: 0 0 8px; }
+  .plan-vision p:last-child { margin-bottom: 0; }
+  .plan-vision ul { margin: 0 0 8px; padding-left: 1.1em; }
+  .plan-vision li { margin: 0 0 3px; }
+  .plan-vision b { color: var(--ink); }
+  .plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 14px 20px 6px; }
+  .phase { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 10px; background: #fff; }
+  .phase h4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; font-size: 13.5px; font-weight: 800; letter-spacing: .01em; margin: 0 0 8px; }
+  .phase h4 span { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .phase--before { border-top: 3px solid var(--gold); }
+  .phase--launch { border-top: 3px solid var(--accent); }
+  .phase--after { border-top: 3px solid var(--green-ink); }
+  .checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .checklist li { font-size: 13.5px; line-height: 1.45; color: var(--ink2); }
+  .checklist label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+  .checklist input { flex: 0 0 auto; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); cursor: pointer; }
+  .checklist li.is-done span { color: #8c96a6; text-decoration: line-through; }
+  .plan-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 18px; padding: 8px 20px 0; }
+  .plan-kill { margin: 0; flex: 1 1 420px; font-size: 13px; line-height: 1.5; color: var(--ink2); }
+  .plan-kill b { color: var(--ink); }
+  .plan-progress { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .mini { display: inline-block; width: 64px; height: 5px; border-radius: 99px; background: var(--line2); overflow: hidden; }
+  .mini i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 99px; transition: width .15s; }
+  .plan-progress b { font-weight: 800; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+  .plan-notes { padding: 8px 20px 16px; }
+  .plan-notes label { display: block; margin: 0 0 4px; font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .plan-notes textarea { width: 100%; min-height: 54px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
+  .plan-notes textarea::placeholder { color: #9aa3b2; }
+
+  /* ---------- footer ---------- */
+  .foot { margin-top: 36px; border-top: 1px solid var(--line); background: var(--surface2); padding: 18px 0 30px; }
+  .foot-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+  .foot p { margin: 0; font-size: 13px; color: var(--muted); }
+  .reset { padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .reset:hover { border-color: var(--red-ink); color: var(--red-ink); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 980px) {
+    .plan-grid { grid-template-columns: 1fr; }
+    .plan-brief { grid-template-columns: 1fr; gap: 10px; }
+    .rules { grid-template-columns: 1fr; }
+    .picks ul { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 700px) {
+    .plan-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .plan-facts > div:nth-child(2) { border-right: 0; }
+    .plan-facts > div:nth-child(1), .plan-facts > div:nth-child(2) { border-bottom: 1px solid var(--line); }
+    .pb-title { display: none; }
+  }
+  @media (max-width: 480px) {
+    .plan-head { padding: 14px 14px 8px; }
+    .plan-brief { padding: 12px 14px 0; }
+    .plan-vision { margin: 12px 14px 0; }
+    .plan-grid { padding: 12px 14px 4px; }
+    .plan-meta { padding: 8px 14px 0; }
+    .plan-notes { padding: 8px 14px 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; }
+  }
+  @media print {
+    .progressbar, .quicknav, .reset { display: none !important; }
+    body { font-size: 11pt; }
+    .plan-head { break-after: avoid; }
+    .phase { break-inside: avoid; }
+    .tablewrap { overflow: visible; }
+    .grid-table { min-width: 0; }
+    a { color: #000; text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progressbar" aria-hidden="true">
+  <div class="wrap pb-in">
+    <span class="pb-title">Start now playbook</span>
+    <span class="pbtrack"><span class="bar"></span></span>
+    <span class="count">0 / 0</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="badge">Private - not for publication</p>
+    <h1>Start now: <em>19 businesses</em>, their plans, scores and the milestones before, during and after market</h1>
+    <p class="lede">A working document for one person. Twelve of these can be started this month with almost no money. Seven are your own ideas, scored honestly and given their own milestone plans. Each plan says what to do before market, at launch and after market, with a target for day 90 and a rule for when to quit or double down.</p>
+    <p class="meta">Edition 4 - 29 December 2026 &#183; Tick boxes and notes are saved in this browser only.</p>
+    <ul class="stats">
+      <li><b>19</b><span>ideas, scored and planned</span></li>
+      <li><b>4 weeks</b><span>from decision to first sale</span></li>
+      <li><b>Day 90</b><span>decide: scale, hold or switch</span></li>
+    </ul>
+    <nav class="quicknav" aria-label="Page sections">
+      <a href="#how-to">How to use</a>
+      <a href="#cadence">The 4-week cadence</a>
+      <a href="#list">The list at a glance</a>
+      <a href="#outcome">Software or service?</a>
+      <a href="#scores">Scores: your seven ideas</a>
+      <a href="#plans">The 19 plans</a>
+      <a href="#scorecard">Scorecard and reviews</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="block" id="how-to">
+    <h2>How to use this</h2>
+    <ol class="rules">
+      <li><b>Pick one idea, not three.</b> Choose the one where you can name ten potential buyers today.</li>
+      <li><b>Sell before you build.</b> The first version is one page, one price and ten conversations. No logo, no company and no website until someone pays.</li>
+      <li><b>Ten conversations before day 14.</b> Ask what they do now, what it costs and what would make them switch. Do not pitch.</li>
+      <li><b>Charge from day one.</b> Discount the first two pilots for a testimonial. Never make them free forever.</li>
+      <li><b>Day 30 and day 90 reviews.</b> If the milestone is missed twice, change the idea, not the target.</li>
+      <li><b>Big ideas run on a bigger clock.</b> Plans 13 - 16, 18 and 19 carry month markers after launch. Their day-90 milestone is a paid proof or a pilot proposal - not a contract.</li>
+    </ol>
+  </section>
+
+  <section class="block" id="cadence">
+    <h2>The four-week cadence</h2>
+    <p class="lead">Every plan below runs on this rhythm. The names change; the weeks do not.</p>
+
+    <div class="tablewrap">
+      <table class="grid-table">
+        <caption>Week-by-week cadence from decision to repeatable sales</caption>
+        <thead><tr><th scope="col">Week</th><th scope="col">What you finish</th><th scope="col">The proof it worked</th></tr></thead>
+        <tbody>
+          <tr><td>Week 1</td><td>Offer, price and a list of 50 names</td><td>You can say the offer in one sentence; 50 names are on one sheet</td></tr>
+          <tr><td>Week 2</td><td>10 conversations and one demo or sample</td><td>Three people ask "how much?"</td></tr>
+          <tr><td>Week 3</td><td>Two pilots running</td><td>Money has been received at least once</td></tr>
+          <tr><td>Week 4</td><td>On market: announce and 100 outreach messages</td><td>1 - 3 paying clients, or a pipeline that will pay next week</td></tr>
+          <tr><td>Weeks 5 - 6</td><td>One case study; price raised once</td><td>A client agrees to be named</td></tr>
+          <tr><td>Weeks 7 - 8</td><td>The same package sold twice</td><td>Fixed scope, fixed price, delivered in under a week</td></tr>
+          <tr><td>Weeks 9 - 12</td><td>Systemise; hire a helper or a VA; day-90 review</td><td>3 - 5 clients or $2k+ a month; a written decision to scale, hold or switch</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout--warn">
+      <h3>If day 30 arrives with no paying customer</h3>
+      <p>Do one of these three things, in this order:</p>
+      <ol>
+        <li><b>Change the buyer.</b> Same offer, someone with a bigger budget or a more urgent problem.</li>
+        <li><b>Change the offer.</b> Same buyer, a smaller first step at a lower price.</li>
+        <li><b>Change the idea.</b> Pick the next plan and restart the four weeks.</li>
+      </ol>
+      <p>Do not cut the price to zero. Free pilots attract opinions, not customers.</p>
+    </div>
+  </section>
+
+  <section class="block" id="list">
+    <h2>The list at a glance</h2>
+    <p class="lead">Nineteen ideas: the twelve start-now plans, plus your seven own ideas scored honestly. Click a name to jump to the plan. The score is the 100-point check explained in the next section.</p>
+
+    <div class="tablewrap">
+      <table class="grid-table grid-table--wide">
+        <caption>Nineteen ideas: cost, time to first customer, time to market, the 90-day target and the score</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Idea</th><th scope="col">Start-up cost</th><th scope="col">First customer</th><th scope="col">On market</th><th scope="col">90-day target</th><th scope="col">Score</th></tr></thead>
+        <tbody>
+          <tr><td class="num">01</td><td><a href="#plan-1">AI visibility studio</a></td><td>$0 - $200</td><td>2 - 3 weeks</td><td>Week 3</td><td>3 - 5 clients, $2k - $5k a month</td><td class="num">73</td></tr>
+          <tr><td class="num">02</td><td><a href="#plan-2">Missed-call recovery</a></td><td>$100 - $400</td><td>2 - 4 weeks</td><td>Week 3</td><td>4 - 8 installs, $1.5k - $4k a month</td><td class="num">70</td></tr>
+          <tr><td class="num">03</td><td><a href="#plan-3">AI paper studio</a></td><td>$0 - $100</td><td>1 - 3 weeks</td><td>Week 2</td><td>4 - 8 documents, $2k - $6k a month</td><td class="num">72</td></tr>
+          <tr><td class="num">04</td><td><a href="#plan-4">AI training for one industry</a></td><td>$0 - $200</td><td>3 - 5 weeks</td><td>Week 4</td><td>3 - 5 workshops, $3k - $8k a month</td><td class="num">70</td></tr>
+          <tr><td class="num">05</td><td><a href="#plan-5">AI rescue shop</a></td><td>$0</td><td>1 - 3 weeks</td><td>Week 2</td><td>3 - 5 rescues plus retainers, $3k - $8k a month</td><td class="num">73</td></tr>
+          <tr><td class="num">06</td><td><a href="#plan-6">Estate-clearance concierge</a></td><td>$200 - $1,000</td><td>2 - 4 weeks</td><td>Week 3</td><td>2 - 4 homes a month, $3k - $8k</td><td class="num">61</td></tr>
+          <tr><td class="num">07</td><td><a href="#plan-7">Elder-tech concierge</a></td><td>$100 - $300</td><td>2 - 4 weeks</td><td>Week 3</td><td>10 - 20 households, $1.5k - $3k a month</td><td class="num">63</td></tr>
+          <tr><td class="num">08</td><td><a href="#plan-8">Fractional AI operator</a></td><td>$0</td><td>2 - 4 weeks</td><td>Week 3</td><td>2 - 4 retainers, $4k - $12k a month</td><td class="num">80</td></tr>
+          <tr><td class="num">09</td><td><a href="#plan-9">Bookkeeping catch-up sprint</a></td><td>$0 - $150</td><td>1 - 3 weeks</td><td>Week 2</td><td>4 - 8 clean-ups plus monthly clients, $3k - $8k a month</td><td class="num">69</td></tr>
+          <tr><td class="num">10</td><td><a href="#plan-10">Short-form video editing</a></td><td>$0 - $100</td><td>2 - 4 weeks</td><td>Week 3</td><td>3 - 6 clients, $2k - $6k a month</td><td class="num">63</td></tr>
+          <tr><td class="num">11</td><td><a href="#plan-11">Niche B2B newsletter</a></td><td>$0 - $50</td><td>4 - 8 weeks</td><td>Week 4</td><td>500 - 1,000 readers, 1 - 2 sponsors, $500 - $2k a month</td><td class="num">55</td></tr>
+          <tr><td class="num">12</td><td><a href="#plan-12">CRM and spreadsheet rescue</a></td><td>$0 - $100</td><td>2 - 3 weeks</td><td>Week 3</td><td>3 - 5 projects plus subscriptions, $3k - $8k a month</td><td class="num">67</td></tr>
+          <tr><td class="num">13</td><td><a href="#plan-13">Subject-dossier newsroom</a> <span class="tag">your idea</span></td><td>$0 - $300</td><td>4 - 8 weeks</td><td>Week 8</td><td>50 - 100 paid readers or 2 sponsors, $1k - $4k a month</td><td class="num">70</td></tr>
+          <tr><td class="num">14</td><td><a href="#plan-14">Sovereign AI workspace</a> <span class="tag">your idea</span></td><td>$500 - $5,000</td><td>3 - 9 months</td><td>Week 8, proposal</td><td>1 signed pilot (25 - 50 seats) and the security pack</td><td class="num">67</td></tr>
+          <tr><td class="num">15</td><td><a href="#plan-15">Intercity cargo sharing</a> <span class="tag">your idea</span></td><td>$200 - $1,500</td><td>3 - 6 weeks</td><td>Week 5</td><td>100 deliveries, 15 drivers, 1 - 2 business accounts</td><td class="num">53</td></tr>
+          <tr><td class="num">16</td><td><a href="#plan-16">Universal tool platform</a> <span class="tag">your idea</span></td><td>$0 - $500</td><td>3 - 6 months</td><td>Week 10</td><td>2 - 5 paying organisations, $300 - $1.5k a month</td><td class="num">67</td></tr>
+          <tr><td class="num">17</td><td><a href="#plan-17">Pre-built website studio</a> <span class="tag">your idea</span></td><td>$0 - $200</td><td>2 - 3 weeks</td><td>Week 3</td><td>10 - 15 sites sold, $10k - $15k plus hosting</td><td class="num">76</td></tr>
+          <tr><td class="num">18</td><td><a href="#plan-18">Tender shortlist and go/no-go</a> <span class="tag">your idea</span></td><td>$0 - $300</td><td>4 - 8 weeks</td><td>Week 6</td><td>3 - 5 companies at $400 - $1.2k a month</td><td class="num">71</td></tr>
+          <tr><td class="num">19</td><td><a href="#plan-19">AI curriculum and education studio</a> <span class="tag">your idea</span></td><td>$0 - $200</td><td>2 - 3 weeks</td><td>Week 3</td><td>2 - 3 programmes, $3k - $8k a month</td><td class="num">76</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="picks">
+      <h3>Pick in 30 seconds</h3>
+      <ul>
+        <li><b>You can talk to anyone:</b> 01, 02, 08</li>
+        <li><b>You know a trade from the inside:</b> 02, 04, 08</li>
+        <li><b>You write well and like detail:</b> 03, 10, 11</li>
+        <li><b>You are organised and patient:</b> 06, 07, 09, 12</li>
+        <li><b>You have a car and a strong back:</b> 06, 07</li>
+        <li><b>You can post every day:</b> 10, 11</li>
+        <li><b>You want recurring income quickly:</b> 02, 08, 09, 12</li>
+        <li><b>You have a small audience already:</b> 10, 11, 03</li>
+        <li><b>You already built the news generator:</b> 13</li>
+        <li><b>You can reach public-sector buyers:</b> 14</li>
+        <li><b>You know a corridor and its drivers:</b> 15</li>
+        <li><b>You already own the tools and the host:</b> 16</li>
+        <li><b>You have a CMS and a website builder:</b> 17</li>
+        <li><b>You like reading long documents:</b> 18</li>
+        <li><b>You already build curriculum and self-paced courses:</b> 19</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" id="outcome">
+    <h2>Software or service? Sell the outcome</h2>
+    <p class="lead">A tool can be sold as software, or it can stay in the back office while you sell the finished result. Make that choice per tool and per buyer - not once for everything.</p>
+
+    <div class="tablewrap">
+      <table class="grid-table">
+        <caption>Software vs productized service: which model fits the buyer</caption>
+        <thead><tr><th scope="col">Sell the software when...</th><th scope="col">Sell the service when...</th></tr></thead>
+        <tbody>
+          <tr><td>The buyer wants to do the work and will learn a repeatable workflow</td><td>The buyer wants the job done and will pay for a finished result</td></tr>
+          <tr><td>Setup is simple and the workflow is standard across buyers</td><td>Each job needs judgment, checking or a deliverable before it reaches the buyer's customer</td></tr>
+          <tr><td>You can reach many buyers through a self-serve funnel</td><td>You can find 10 - 100 buyers by hand and close in days</td></tr>
+          <tr><td>Support is docs and AI, with no account-specific work</td><td>You can productize one fixed scope, fixed price and fixed turnaround</td></tr>
+          <tr><td>Recurring subscriptions are the goal and price is $29 - $299 a month</td><td>The result is worth $500 - $5,000 a project plus a monthly hosting or licence fee</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><b>Your tool can stay invisible.</b> The client does not need a tour of your software stack; they buy the outcome. A tender client buys a weekly shortlist and go/no-go memo, not "an AI research tool". A course buyer buys a ready curriculum and student progress reports, not "a curriculum builder". Your software is the production line that lets you deliver faster and more consistently than a manual agency.</p>
+
+    <div class="callout callout--good">
+      <h3>Rules for selling the outcome with a tool as back office</h3>
+      <ol>
+        <li><b>Name the result, not the feature.</b> Sell the report, the course, the cleaned file, the finished site or the trained team. The tool is how you deliver.</li>
+        <li><b>Productize one deliverable.</b> Fixed scope, fixed price, fixed turnaround and one sample pack. Custom work is how a service becomes a job.</li>
+        <li><b>Stay honest about how it is made.</b> You do not have to expose every internal tool, but do not hide who does the work, what is AI-assisted, how client data is handled or what is guaranteed. State the limits in plain terms: no guaranteed tender award and no guaranteed exam score.</li>
+        <li><b>Keep the software as margin.</b> Reuse the same templates, records and workflow across clients. Do not hand over or rebuild the back office for every buyer.</li>
+        <li><b>Let demand pick the ending.</b> If buyers repeatedly ask to use the tool themselves, spin off a self-serve product later. If they keep paying for the outcome, stay a productized service.</li>
+      </ol>
+    </div>
+
+    <div class="callout callout--warn">
+      <h3>Apply it to all your tools</h3>
+      <p><b>Service-first is usually the better first test when the buyer needs a result and you already have the tool:</b> curriculum and online education (plan 19), tender shortlist (plan 18), pre-built websites (plan 17), AI paper studio (plan 3), AI training for one industry (plan 4), bookkeeping catch-up (plan 9) and CRM cleanup (plan 12). <b>Software-first is better when the buyer wants a simple recurring workflow with no judgment and will self-serve:</b> a form builder, checklist tracker, booking sheet or small records tool.</p>
+    </div>
+
+    <p class="note">The question is not "is this a good tool?" It is: does the buyer want to do the job, or want the job done? Sell the tool when they want to do it; sell the outcome when they want it done.</p>
+  </section>
+
+  <section class="block" id="scores">
+    <h2>Scores: your seven ideas</h2>
+    <p class="lead">Your seven ideas, run through the same 100-point check. Six marks, each 1 to 10: profit (25%), speed to first cash (15%), timing (15%), fit with what you already have (15%), moat (15%) and safety if it fails (15%).</p>
+
+    <div class="tablewrap">
+      <table class="grid-table">
+        <caption>Your seven ideas scored across six marks and weighted to a score out of 100</caption>
+        <thead><tr><th scope="col">Idea</th><th scope="col">Profit</th><th scope="col">Speed</th><th scope="col">Timing</th><th scope="col">Fit</th><th scope="col">Moat</th><th scope="col">Safety</th><th scope="col">Score</th></tr></thead>
+        <tbody>
+          <tr><td>13. Subject-dossier newsroom</td><td>7</td><td>5</td><td>8</td><td>10</td><td>6</td><td>6</td><td class="num">70</td></tr>
+          <tr><td>14. Sovereign AI workspace</td><td>8</td><td>3</td><td>9</td><td>6</td><td>7</td><td>6</td><td class="num">67</td></tr>
+          <tr><td>15. Intercity cargo sharing</td><td>6</td><td>5</td><td>7</td><td>5</td><td>4</td><td>4</td><td class="num">53</td></tr>
+          <tr><td>16. Universal tool platform</td><td>8</td><td>3</td><td>7</td><td>10</td><td>6</td><td>5</td><td class="num">67</td></tr>
+          <tr><td>17. Pre-built website studio</td><td>7</td><td>10</td><td>8</td><td>10</td><td>3</td><td>8</td><td class="num">76</td></tr>
+          <tr><td>18. Tender shortlist and go/no-go</td><td>8</td><td>5</td><td>8</td><td>8</td><td>6</td><td>7</td><td class="num">71</td></tr>
+          <tr><td>19. AI curriculum and education studio</td><td>7</td><td>8</td><td>8</td><td>10</td><td>5</td><td>8</td><td class="num">76</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="verdicts">
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">13</span><h3>Subject-dossier newsroom</h3><span class="verdict-score">70</span></div>
+        <p><b>Verdict: build it - the strongest of the four original ideas.</b> The news generator already makes the content cheap, and an archive on one subject gets more valuable every week. The trap is "a news website": general news has no money. Pick one subject whose readers have a budget - a regulation, a sector, a city file - and charge from week 8.</p>
+        <p class="verdict-first"><b>First move:</b> choose the subject and publish 20 back-dated entries as a free dossier page before asking anyone to pay.</p>
+      </article>
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">14</span><h3>Sovereign AI workspace</h3><span class="verdict-score">67</span></div>
+        <p><b>Verdict: real and durable, but not a start-now business in the three-month sense.</b> Demand is real (public bodies, law firms, clinics, school boards with data-residency rules) and the political tailwind is real. Do not build a model and do not buy GPUs: rent Canadian compute, wrap a Canadian model, and sell the compliance layer - data flow, audit logs, privacy assessment, procurement answers. Expect 3 to 9 months to a first paid pilot.</p>
+        <p class="verdict-first"><b>First move:</b> five discovery calls with one buyer type, then a 50-seat pilot proposal at a fixed price.</p>
+      </article>
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">15</span><h3>Intercity cargo sharing</h3><span class="verdict-score">53</span></div>
+        <p><b>Verdict: the weakest of your seven - only narrow.</b> A low-frequency two-sided marketplace with insurance, theft and illegal-goods liability is a hard first business. It can work as one corridor, one kind of sender and one kind of driver, once insurance and the rulebook are written - and after two weeks of manual, concierge deliveries. Skip the national app until then.</p>
+        <p class="verdict-first"><b>First move:</b> one corridor and ten drivers recruited by hand; the first 25 deliveries done on a spreadsheet and a group chat.</p>
+      </article>
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">16</span><h3>Universal tool platform</h3><span class="verdict-score">67</span></div>
+        <p><b>Verdict: best fit, slowest clock.</b> You already own the raw material - the tools and the host. But "software that runs all software" is a research project with giants in the room. The sellable version is a private tool workspace for one kind of organisation: one login, shared data, permissions, one bill. Sell to 3 organisations before building a marketplace.</p>
+        <p class="verdict-first"><b>First move:</b> pick one niche, package 10 existing tools into one workspace, and charge $99 - $299 a month to 3 design partners.</p>
+      </article>
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">17</span><h3>Pre-built website studio</h3><span class="verdict-score">76</span></div>
+        <p><b>Verdict: the fastest cash of your seven, and the best use of what you already own - but the moat is thin.</b> The work is real: most small firms have an old site that looks bad on a phone, and you already have the CMS, the website builder and the host, so a better site costs you a few hours, not a project. Build it before the call ("it is already done - $1,000 and $20 a month") and you skip the hardest part of selling. The risk: anyone can copy a website, and some owners will not care. The defender is not the website - it is the recurring hosting, the care plan and one repeatable trade niche.</p>
+        <p class="verdict-first"><b>First move:</b> pick one trade in one city, build three spec sites, and call twenty owners a day until two agree to a viewing.</p>
+      </article>
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">18</span><h3>Tender shortlist and go/no-go</h3><span class="verdict-score">71</span></div>
+        <p><b>Verdict: real pain and real recurring revenue, on a slower clock than 17.</b> Small firms waste hours reading tender portals and still miss the ones they could win. A weekly report that says "we reviewed 47, these 6 fit you, here is why, bid or skip" is easy to sell and easy to renew. Two cautions: the buyer is conservative, so the first month must be a cheap paid pilot, not a promise; and you must respect each portal's terms - use official alerts, feeds and manual review, never scrape behind a login. AI can read the tenders; you sell the judgement.</p>
+        <p class="verdict-first"><b>First move:</b> pick one sector and region, find 20 firms from public award notices, and deliver one hand-made report free to two of them.</p>
+      </article>
+      <article class="verdict">
+        <div class="verdict-head"><span class="verdict-num">19</span><h3>AI curriculum and education studio</h3><span class="verdict-score">76</span></div>
+        <p><b>Verdict: strong fit and fast cash - sell the finished education, not the software.</b> You already own the Curriculum Builder and Self-Paced Education tools, so the delivery cost of one programme is low and the buyer sees a complete result: lessons, quizzes, study content, presentations and progress reports. The trap is trying to sell "online courses" to everyone; that is a paid-ads business with low prices and high churn. Start with tutoring centers, trainers or coaches who already have subject expertise but no structured programme. Keep the tools as your back office, charge for the curriculum and the student outcome, and add a monthly licence for hosting and reporting.</p>
+        <p class="verdict-first"><b>First move:</b> pick one buyer type and one programme outcome; build one sample module and a student progress report; offer a paid pilot to two buyers before building the full course.</p>
+      </article>
+    </div>
+
+    <p class="note">Your seven ideas now score between 53 and 76 (best: pre-built website studio and AI curriculum and education studio, both 76). For comparison, the twelve start-now plans score between 55 and 80 (best: fractional AI operator, 80; median 69.5). The scores are one reading of the same rubric, not a guarantee. The larger ideas stop at a paid proof or a pilot at day 90, not at a contract - review them at month 12.</p>
+  </section>
+
+  <section class="block" id="plans">
+    <h2>The 19 plans</h2>
+    <p class="lead">Twelve start-now plans plus your seven own ideas. Each has the same shape: quick facts, the offer, the first customers, then the three phases with tick boxes. Tick as you go - the bars save in this browser.</p>
+
+    <!-- ============================================================ PLAN 1 -->
+    <article class="plan" id="plan-1">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">01</span>
+        <div>
+          <h3 class="plan-title">AI visibility studio</h3>
+          <p class="plan-pitch">Get local firms named in AI answers and map results. You audit where they show up, fix what is missing, and report every month.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $200</dd></div>
+        <div><dt>First customer</dt><dd>2 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>3 - 5 clients, $2k - $5k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>AI visibility audit, $300 - $600:</b> ten prompts, a one-page scorecard, five fixes.</li>
+            <li><b>Fix sprint, $800 - $1,500:</b> listings, schema, answer pages, citations.</li>
+            <li><b>Monthly watch, $150 - $400:</b> ten prompt checks and a short report each month.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Dentists, clinics, law firms, HVAC firms, realtors and restaurants in one region. Start with owners you already know; then local business groups and the Chamber.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p1-1"><span><b>Wk 1:</b> Pick one trade in one region. Run ten AI prompts on ten firms and screenshot the results.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-2"><span><b>Wk 1:</b> Build the one-page audit template: ten prompts, a score out of ten, three fixes.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-3"><span><b>Wk 1:</b> List 50 firms with the owner's name and email or phone.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-4"><span><b>Wk 2:</b> Send ten owners the free five-prompt check: "Can I show you what an AI says about your firm?"</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-5"><span><b>Wk 2:</b> Deliver two free mini-audits; ask for a testimonial and a referral.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-6"><span><b>Wk 2:</b> One-page site with a booking link live; contract and payment link ready.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p1-7"><span><b>Wk 3:</b> Announce with one anonymised finding: "6 of 10 clinics in [city] are invisible to AI answers."</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-8"><span><b>Wk 3:</b> Send the paid audit offer to the 50 names; follow up after three days.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-9"><span><b>Wk 3:</b> Sell the first audit ($300 - $600); deliver within five working days.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-10"><span><b>Wk 4:</b> Offer the fix sprint at the end of every audit; close one.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-11"><span><b>Wk 4:</b> Publish one case study; ask each client for one referral.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p1-12"><span><b>Wk 5 - 6:</b> Make the audit a fixed product; raise the price after three testimonials.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-13"><span><b>Wk 6:</b> Turn audits into monthly monitoring - the recurring product.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-14"><span><b>Wk 8:</b> Write the "AI visibility for [trade]" guide as a lead magnet.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-15"><span><b>Wk 10:</b> Reach 5 paying clients; a VA takes over the research.</span></label></li>
+            <li><label><input type="checkbox" data-task="p1-16"><span><b>Wk 12:</b> Day-90 review: 3 - 5 clients, $2k - $5k a month; scale or re-niche.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 30 offers produce fewer than 3 paid audits, change the niche or the price. If three pay, raise the price and lead with monthly monitoring.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p1">Notes</label>
+        <textarea id="note-p1" data-note="p1" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 2 -->
+    <article class="plan" id="plan-2">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">02</span>
+        <div>
+          <h3 class="plan-title">Missed-call recovery</h3>
+          <p class="plan-pitch">Local service businesses lose jobs every week to missed calls. You install an AI receptionist that answers, books and texts back.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$100 - $400</dd></div>
+        <div><dt>First customer</dt><dd>2 - 4 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>4 - 8 installs, $1.5k - $4k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Done-for-you setup, $400 - $800:</b> forwarding, AI receptionist, after-hours cover, SMS follow-up.</li>
+            <li><b>Monthly management, $99 - $249 per business:</b> the tool, tuning and a monthly summary.</li>
+            <li><b>Door opener:</b> the free after-hours missed-call test.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Plumbers, electricians, HVAC, roofers, salons, dental offices, tow trucks, cleaners. Find them on Google Maps, in trade groups and through suppliers.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p2-1"><span><b>Wk 1:</b> Pick one trade; call 20 firms after 5 pm and log who answers.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-2"><span><b>Wk 1:</b> Build a demo line: an AI receptionist for a fictional firm with services, prices and a calendar.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-3"><span><b>Wk 1:</b> Choose the platform; test call quality, booking and transfer to the owner; note the costs.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-4"><span><b>Wk 2:</b> Have ten owner conversations: "How many calls do you miss after hours?"</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-5"><span><b>Wk 2:</b> Run a free 7-day pilot for a friendly firm; count missed calls and bookings before and after.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-6"><span><b>Wk 2:</b> One-pager with three tiers; contract template; payment link.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p2-7"><span><b>Wk 3:</b> First paid setup goes live; forward the number and test every path.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-8"><span><b>Wk 3:</b> Send 30 owners their own after-hours test result.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-9"><span><b>Wk 4:</b> Install three systems; collect a review and a one-line case study.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-10"><span><b>Wk 4:</b> Start a referral offer: $150 for every owner who introduces you.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-11"><span><b>Wk 4:</b> Build the 60-minute onboarding checklist and a short owner video.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p2-12"><span><b>Wk 5 - 6:</b> Sell 5 - 8 businesses in the same trade; standardise the setup.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-13"><span><b>Wk 7 - 8:</b> Add overflow answering when lines are busy; raise the monthly fee.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-14"><span><b>Wk 10:</b> Ask every client for a Google review and one referral.</span></label></li>
+            <li><label><input type="checkbox" data-task="p2-15"><span><b>Wk 12:</b> Day-90 review: 4 - 8 installs, $1.5k - $4k a month; keep or change the trade.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 20 demos do not produce 3 paid installs, change the trade or the price. If they do, raise the setup fee and push the monthly plan.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p2">Notes</label>
+        <textarea id="note-p2" data-note="p2" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 3 -->
+    <article class="plan" id="plan-3">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">03</span>
+        <div>
+          <h3 class="plan-title">AI paper studio</h3>
+          <p class="plan-pitch">Grant applications, tender responses, permits and compliance packs: drafted in days by you plus AI - and signed by a human.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $100</dd></div>
+        <div><dt>First customer</dt><dd>1 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 2</dd></div>
+        <div><dt>90-day target</dt><dd>4 - 8 documents, $2k - $6k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Grant or tender application, $400 - $1,500:</b> or $60 - $100 an hour.</li>
+            <li><b>Document pack, $600 - $1,500:</b> policies, permits and procedures.</li>
+            <li><b>Grant watch, $150 - $400 a month:</b> a deadline list plus one application a quarter.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Charities, arts groups, small municipalities, care homes and builders bidding on tenders. Start with last year's grant winners, local nonprofit networks, town halls and LinkedIn.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p3-1"><span><b>Wk 1:</b> Pick one document type you can credibly write - grants for community groups, or tender responses for builders.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-2"><span><b>Wk 1:</b> Produce two sample documents and the checklist of what a funder requires.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-3"><span><b>Wk 1:</b> List every local winner of the last grant round - they are your prospects.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-4"><span><b>Wk 2:</b> Ten conversations with organisations that have a deadline in the next 60 days.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-5"><span><b>Wk 2:</b> Sell one pilot at half price for a testimonial; one-page site, contract and payment link.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p3-6"><span><b>Wk 3:</b> Deliver the first paid document; record your hours to price the next one.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-7"><span><b>Wk 3:</b> Publish the deadline calendar: "10 grants due next month for local charities."</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-8"><span><b>Wk 4:</b> Pitch 20 organisations with their deadline in the subject line.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-9"><span><b>Wk 4:</b> Deliver 3 - 4 documents; ask each client for one referral.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-10"><span><b>Wk 4:</b> Confirm the intake form: the client supplies the source material.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p3-11"><span><b>Wk 5 - 6:</b> Build a reusable section library; raise the price 25%.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-12"><span><b>Wk 7 - 8:</b> Sell the grant-watch retainer to past clients (recurring).</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-13"><span><b>Wk 10:</b> Partner with a bookkeeper or accountant for mutual referrals.</span></label></li>
+            <li><label><input type="checkbox" data-task="p3-14"><span><b>Wk 12:</b> Day-90 review: 4 - 8 documents, $2k - $6k a month; add a contract writer if full.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 20 pitched organisations do not buy 2 documents, change the document type. If they do, raise prices and sell retainers.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p3">Notes</label>
+        <textarea id="note-p3" data-note="p3" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 4 -->
+    <article class="plan" id="plan-4">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">04</span>
+        <div>
+          <h3 class="plan-title">AI training for one industry</h3>
+          <p class="plan-pitch">Teach one industry to use AI: a hands-on workshop, the right examples, and templates people actually use on Monday.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $200</dd></div>
+        <div><dt>First customer</dt><dd>3 - 5 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 4</dd></div>
+        <div><dt>90-day target</dt><dd>3 - 5 workshops, $3k - $8k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>In-house workshop, $1,200 - $2,500:</b> three hours, up to 15 people.</li>
+            <li><b>Four-week team course, $2,500 - $5,000.</b></li>
+            <li><b>Open workshop, $150 a seat.</b> Templates pack, $500 - $1,000.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Associations, chambers, accounting firms, clinics, brokerages, law firms, manufacturers and school boards. Reach them through association events, LinkedIn and professional bodies.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 3</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p4-1"><span><b>Wk 1:</b> Pick one profession. Interview five people about their day and where AI fails them.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-2"><span><b>Wk 1:</b> Build the three-hour workshop around five hands-on exercises using their real documents.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-3"><span><b>Wk 2:</b> Run a free 45-minute taster for a local group; collect feedback and testimonials.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-4"><span><b>Wk 2:</b> Build the template pack: prompt sheet, checklist, three workflows.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-5"><span><b>Wk 3:</b> Price and package: in-house $1,500; open session $150 a seat; team course $3,000.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-6"><span><b>Wk 3:</b> One-pager for association decision-makers; feedback form and booking link.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 4 - 5</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p4-7"><span><b>Wk 4:</b> Pitch ten associations and twenty firms with the taster on offer.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-8"><span><b>Wk 4:</b> Sell the first open workshop; book a room for 12 seats.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-9"><span><b>Wk 5:</b> Deliver; film a 30-second testimonial; ask who else should take it.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-10"><span><b>Wk 5:</b> Sell one in-house workshop; take a 50% deposit before the day.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 6 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p4-11"><span><b>Wk 6 - 7:</b> Turn the agenda into a repeatable deck and workbook.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-12"><span><b>Wk 8 - 9:</b> Sell the four-week course to one large employer; report hours saved.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-13"><span><b>Wk 10 - 11:</b> Launch a monthly open workshop; raise in-house pricing.</span></label></li>
+            <li><label><input type="checkbox" data-task="p4-14"><span><b>Wk 12:</b> Day-90 review: 3 - 5 paid workshops, $3k - $8k a month; keep the best format.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 20 pitches to associations and firms do not sell one workshop, change industry. If it sells, raise the in-house price and push the four-week course.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p4">Notes</label>
+        <textarea id="note-p4" data-note="p4" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 5 -->
+    <article class="plan" id="plan-5">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">05</span>
+        <div>
+          <h3 class="plan-title">AI rescue shop</h3>
+          <p class="plan-pitch">Fix what the first AI wave broke: half-built automations, broken chatbots, junk content and bad data.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0</dd></div>
+        <div><dt>First customer</dt><dd>1 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 2</dd></div>
+        <div><dt>90-day target</dt><dd>3 - 5 rescues plus retainers, $3k - $8k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Triage, $150:</b> 60 minutes and a written list of what is broken and what it costs.</li>
+            <li><b>Rebuild, $800 - $3,000 per project.</b></li>
+            <li><b>Watchdog retainer, $300 - $800 a month:</b> weekly tests and fixes.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Firms that already bought tools or hired agencies: brokerages, e-commerce stores, marketing agencies, operations teams. Start with LinkedIn, local business groups and agencies.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p5-1"><span><b>Wk 1:</b> List the six tools you can repair; build two clean demo repairs.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-2"><span><b>Wk 1:</b> Write the triage form (five questions) and a "what we fix" one-pager.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-3"><span><b>Wk 2:</b> Ask ten people: "What did you buy this year that never got finished?"</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-4"><span><b>Wk 2:</b> Do two low-price rescues from your network for testimonials.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-5"><span><b>Wk 2:</b> Service page, calendar link and a simple diagnosis invoice.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p5-6"><span><b>Wk 3:</b> Post the triage offer: "60 minutes, $150, a written list of what is broken."</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-7"><span><b>Wk 3:</b> Message 30 companies; deliver the first triage; quote the rebuild within 48 hours.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-8"><span><b>Wk 4:</b> Publish a before/after of one fix; ask for a referral to a peer or agency.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-9"><span><b>Wk 4:</b> Close 2 - 3 paid rescues; start a failure library.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p5-10"><span><b>Wk 5 - 6:</b> Package the three most common rescues at fixed prices.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-11"><span><b>Wk 7 - 8:</b> Convert one-time rescues into the watchdog retainer.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-12"><span><b>Wk 9 - 10:</b> Recruit two agencies as an overflow repair partner.</span></label></li>
+            <li><label><input type="checkbox" data-task="p5-13"><span><b>Wk 12:</b> Day-90 review: 3 - 5 rescues plus retainers, $3k - $8k a month.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 30 messages produce no triage conversions, rewrite the message to one exact failure. If rescues repeat, make the retainer the product.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p5">Notes</label>
+        <textarea id="note-p5" data-note="p5" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 6 -->
+    <article class="plan" id="plan-6">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">06</span>
+        <div>
+          <h3 class="plan-title">Estate-clearance concierge</h3>
+          <p class="plan-pitch">Empty a parent's house in three weeks: value it, sell it, clear it, hand over the keys.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$200 - $1,000</dd></div>
+        <div><dt>First customer</dt><dd>2 - 4 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>2 - 4 homes a month, $3k - $8k</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Full clearance:</b> 10 - 15% commission on items sold, plus an $800 - $2,000 clearance fee.</li>
+            <li><b>Downsizing move, $500 - $1,500.</b></li>
+            <li><b>Lead magnet:</b> the "Emptying a parent's house in 21 days" checklist.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Adult children aged 45 - 70, plus realtors, estate lawyers, funeral homes and retirement residences. Reach them through referral partners, local groups and direct postcards.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p6-1"><span><b>Wk 1:</b> Pick a territory. Learn the rules: auction houses, consignment, donation receipts, dump fees.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-2"><span><b>Wk 1:</b> Meet one auctioneer, one consignment shop, one charity and one junk removal firm.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-3"><span><b>Wk 1:</b> Write the contract and price sheet; check insurance and storage.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-4"><span><b>Wk 2:</b> Visit five realtors and two estate lawyers; ask what they need from a clear-out service.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-5"><span><b>Wk 2:</b> Write the 21-day checklist as the lead magnet; set up a Google Business profile.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-6"><span><b>Wk 2:</b> Do one discounted clearance for a testimonial and before/after photos.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p6-7"><span><b>Wk 3:</b> Post the checklist in local groups and hand it to 20 referral points.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-8"><span><b>Wk 3:</b> Offer free 15-minute walkthroughs; book the first two paid jobs.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-9"><span><b>Wk 4:</b> Deliver; document the timeline and photos; ask for a review.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-10"><span><b>Wk 4:</b> Ask the family and the realtor for a referral in writing.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p6-11"><span><b>Wk 5 - 6:</b> Add a one-page "what sold for what" report for each family.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-12"><span><b>Wk 7 - 8:</b> Hold a quarterly valuation day; list the best items online.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-13"><span><b>Wk 9 - 10:</b> Hire a helper for lifting and loading; standardise the calendar.</span></label></li>
+            <li><label><input type="checkbox" data-task="p6-14"><span><b>Wk 12:</b> Day-90 review: 2 - 4 homes a month, $3k - $8k; add a territory or a helper.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 10 walkthroughs turn into fewer than 2 paid jobs, fix the price or the referral partners. If it works, hire a helper.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p6">Notes</label>
+        <textarea id="note-p6" data-note="p6" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 7 -->
+    <article class="plan" id="plan-7">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">07</span>
+        <div>
+          <h3 class="plan-title">Elder-tech concierge</h3>
+          <p class="plan-pitch">Set up technology for older parents so they can stay home: devices, alerts, video calls, and a number to call when it breaks.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$100 - $300</dd></div>
+        <div><dt>First customer</dt><dd>2 - 4 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>10 - 20 households, $1.5k - $3k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Home setup visit, $150 - $300:</b> Wi-Fi, video doorbell, medical alert, phone or tablet, family video calls, a printed guide.</li>
+            <li><b>Care plan, $25 - $60 a month:</b> help line, two visits a year, device checks.</li>
+            <li><b>Family app setup, $50:</b> an add-on.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Adult children of parents living alone. Start with seniors' centres, retirement residence managers, home-care agencies, pharmacies and libraries.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p7-1"><span><b>Wk 1:</b> Pick three packages - basic, fall-risk, dementia-friendly - and list every device and its cost.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-2"><span><b>Wk 1:</b> Write the 20-minute safety check script and a one-page price sheet.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-3"><span><b>Wk 1:</b> Print a large-type family guide with photos of the finished set-up.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-4"><span><b>Wk 2:</b> Talk to ten adult children and three retirement-home managers.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-5"><span><b>Wk 2:</b> Do two low-cost installs for reviews; get a police record check.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-6"><span><b>Wk 2:</b> Booking page and a phone number with voicemail; simple invoice.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p7-7"><span><b>Wk 3:</b> Put flyers at seniors' centres, pharmacies and libraries.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-8"><span><b>Wk 3:</b> Give one talk: "Can you hear me now? Tech for staying home."</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-9"><span><b>Wk 4:</b> Three paid installs; take photos; ask for a Google review at handover.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-10"><span><b>Wk 4:</b> Partner with a home-care agency: they refer families, you do not compete.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p7-11"><span><b>Wk 5 - 6:</b> Standardise the kit; open a wholesale account with the device supplier.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-12"><span><b>Wk 7 - 8:</b> Add a monthly check-in call and convert installs to care plans.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-13"><span><b>Wk 10:</b> Ask every family for two referrals - sibling, friend or neighbour.</span></label></li>
+            <li><label><input type="checkbox" data-task="p7-14"><span><b>Wk 12:</b> Day-90 review: 10 - 20 households, $1.5k - $3k a month.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 2 talks and 200 flyers yield fewer than 3 installs, sell to the adult children instead. If it works, add a second district.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p7">Notes</label>
+        <textarea id="note-p7" data-note="p7" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 8 -->
+    <article class="plan" id="plan-8">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">08</span>
+        <div>
+          <h3 class="plan-title">Fractional AI operator</h3>
+          <p class="plan-pitch">Be the part-time person who runs a small company's AI tools: choose, set up, document and train - delivery, not advice.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0</dd></div>
+        <div><dt>First customer</dt><dd>2 - 4 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>2 - 4 retainers, $4k - $12k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Two days a month, $1,500 - $3,000:</b> workflow fixes, training, one person to call.</li>
+            <li><b>Build sprint, $2,000 - $5,000:</b> one workflow end-to-end.</li>
+            <li><b>CEO report monthly:</b> hours saved, tool costs, next three fixes.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Firms of 10 - 50 people: agencies, dental groups, law firms, manufacturers, property managers. Reach them through LinkedIn, the Chamber, your old work network and accountants.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p8-1"><span><b>Wk 1:</b> Pick a sector you know. Pick three workflows you can improve in a week.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-2"><span><b>Wk 1:</b> Build the 90-minute "AI ops mapping" session: 12 questions and a plan page.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-3"><span><b>Wk 2:</b> Have ten owner conversations: "What takes your team the most time each week?"</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-4"><span><b>Wk 2:</b> Run two free mapping sessions; leave each with three workflows and estimated savings.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-5"><span><b>Wk 2:</b> Set up your own stack: automation tools, prompt library, invoice and contract.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p8-6"><span><b>Wk 3:</b> Sell the first two-day pilot ($1,000) to one firm; deliver within a week.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-7"><span><b>Wk 3:</b> Present findings to the CEO; propose a two-day monthly retainer.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-8"><span><b>Wk 4:</b> Sign retainer #1; ask for one referral to a peer firm.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-9"><span><b>Wk 4:</b> Post an "hours saved" case study with permission.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p8-10"><span><b>Wk 5 - 6:</b> Write your delivery kit: onboarding form, audit template, report deck.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-11"><span><b>Wk 7 - 8:</b> Sell retainers #2 and #3 in the same sector; raise the price after #1.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-12"><span><b>Wk 10:</b> Subcontract build work to a freelancer; you keep the relationship.</span></label></li>
+            <li><label><input type="checkbox" data-task="p8-13"><span><b>Wk 12:</b> Day-90 review: 2 - 4 retainers, $4k - $12k a month.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 20 conversations do not produce one paid pilot, change the sector or the message. If two firms sign, sell recurring days and stop selling audits.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p8">Notes</label>
+        <textarea id="note-p8" data-note="p8" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 9 -->
+    <article class="plan" id="plan-9">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">09</span>
+        <div>
+          <h3 class="plan-title">Bookkeeping catch-up sprint</h3>
+          <p class="plan-pitch">Clean up a year of messy books in two weeks: receipts, reconciliations, sales tax and a closing meeting.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $150</dd></div>
+        <div><dt>First customer</dt><dd>1 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 2</dd></div>
+        <div><dt>90-day target</dt><dd>4 - 8 clean-ups plus monthly clients, $3k - $8k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Catch-up sprint, $800 - $2,500:</b> 6 - 18 months of records cleaned, fixed scope.</li>
+            <li><b>Monthly bookkeeping after the clean-up:</b> $300 - $800 a month.</li>
+            <li><b>Tax-season priority sprint, $1,500 - $3,000</b> (January to March).</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Trades, clinics, salons, cafes and online sellers. Find them through accountants' overflow lists, local small business groups and banks.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p9-1"><span><b>Wk 1:</b> Pick the software; write the client checklist: bank access, receipts, invoices, previous filings.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-2"><span><b>Wk 1:</b> Build the one-pager: "Clean books in two weeks" with three price tiers.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-3"><span><b>Wk 2:</b> Visit five accountants: "Send me the clients whose books you do not want to fix."</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-4"><span><b>Wk 2:</b> Talk to ten owners who are behind on their books.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-5"><span><b>Wk 2:</b> One discounted clean-up for a testimonial.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p9-6"><span><b>Wk 3:</b> Post in five local groups; message 20 prospects; offer a 15-minute "how far behind are you?" call.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-7"><span><b>Wk 3:</b> Deliver the first two paid sprints in ten working days each.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-8"><span><b>Wk 4:</b> Ask for a review and offer monthly bookkeeping.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-9"><span><b>Wk 4:</b> Prepare the tax-deadline offer for next month.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p9-10"><span><b>Wk 5 - 6:</b> Build the document portal and template reconciliations.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-11"><span><b>Wk 7 - 8:</b> Convert every sprint to a monthly client; raise the sprint price.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-12"><span><b>Wk 10:</b> Hire a junior bookkeeper for data entry; you do the review.</span></label></li>
+            <li><label><input type="checkbox" data-task="p9-13"><span><b>Wk 12:</b> Day-90 review: 4 - 8 clean-ups plus 3 - 5 monthly clients, $3k - $8k a month.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 10 owner conversations yield no clean-up, go to the accountants. If three sprints convert to monthly, sell monthly only.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p9">Notes</label>
+        <textarea id="note-p9" data-note="p9" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 10 -->
+    <article class="plan" id="plan-10">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">10</span>
+        <div>
+          <h3 class="plan-title">Short-form video editing</h3>
+          <p class="plan-pitch">Take one long video or podcast a week and turn it into 20 short clips - captioned, on-brand and posted on schedule.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $100</dd></div>
+        <div><dt>First customer</dt><dd>2 - 4 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>3 - 6 clients, $2k - $6k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Weekly clip pack, $500 - $1,200 a month:</b> 12 - 20 vertical clips from existing content.</li>
+            <li><b>One-off content day, $500:</b> an hour of shooting, ten clips.</li>
+            <li><b>Channel add-on, $200 - $400 a month:</b> posting and comment triage.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Realtors, coaches, consultants, advisors, clinics, restaurants and podcasters. Start with podcasters and YouTubers who post inconsistently; then LinkedIn and local groups.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p10-1"><span><b>Wk 1:</b> Pick one niche. Cut three sample clips from three prospects' public videos.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-2"><span><b>Wk 1:</b> Set up the editing stack and a caption and hook template library.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-3"><span><b>Wk 2:</b> Send the samples: "I cut three clips from your last podcast. Want to see them?"</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-4"><span><b>Wk 2:</b> Sell the first month at 50% for two clients with a case-study promise.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-5"><span><b>Wk 2:</b> One-page site, contract, delivery folder, weekly schedule.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p10-6"><span><b>Wk 3:</b> Send the 3-clip demo to 30 prospects, one per day.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-7"><span><b>Wk 3:</b> Post one of your own clips every day for two weeks.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-8"><span><b>Wk 4:</b> Deliver the first packs; track views and followers; note the best hooks.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-9"><span><b>Wk 4:</b> Ask each client for one referral; reward it with an extra clip pack.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p10-10"><span><b>Wk 5 - 6:</b> Standardise the workflow; set a 48-hour turnaround.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-11"><span><b>Wk 7 - 8:</b> Add 2 - 3 clients in the same niche; raise prices for new ones.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-12"><span><b>Wk 10:</b> Hire an editor for the rough cut; you do quality control and client calls.</span></label></li>
+            <li><label><input type="checkbox" data-task="p10-13"><span><b>Wk 12:</b> Day-90 review: 3 - 6 clients, $2k - $6k a month; retainers are the product.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 30 demos do not produce 2 paid clients, change the niche. If 3 clients convert, hire an editor and raise prices.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p10">Notes</label>
+        <textarea id="note-p10" data-note="p10" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 11 -->
+    <article class="plan" id="plan-11">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">11</span>
+        <div>
+          <h3 class="plan-title">Niche B2B newsletter</h3>
+          <p class="plan-pitch">A weekly email for one small industry: the news, the tools and the numbers its owners need - paid for by the vendors who sell to them.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $50</dd></div>
+        <div><dt>First customer</dt><dd>4 - 8 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 4</dd></div>
+        <div><dt>90-day target</dt><dd>500 - 1,000 readers, 1 - 2 sponsors, $500 - $2k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Weekly email, free.</b></li>
+            <li><b>Sponsors, $250 - $800 per issue;</b> founding sponsor: 8 issues for $1,500 - $3,000.</li>
+            <li><b>Paid resource or directory, $49 - $199 a year.</b></li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>First the readers: owners and managers in one narrow trade. Then the sponsors: software vendors, insurers, recruiters and suppliers selling into that trade.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 3</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p11-1"><span><b>Wk 1:</b> Pick one niche and write the promise: "One email a week: 3 links, 1 tip, 1 number you can use."</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-2"><span><b>Wk 1:</b> List 50 topics and 30 sources - news, forums, product launches, job ads.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-3"><span><b>Wk 2:</b> Set up the email platform and a landing page; get 50 names by direct messages.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-4"><span><b>Wk 2:</b> Write issues 1 - 3 in advance; build a one-page media kit with reader numbers and rates.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-5"><span><b>Wk 3:</b> Send issue 1; share it in five communities and on LinkedIn.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 5</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p11-6"><span><b>Wk 3 - 4:</b> Publish every week on the same day; reply to every reply.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-7"><span><b>Wk 4:</b> Add a referral line: "Know someone? Forward this."</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-8"><span><b>Wk 5:</b> Send the media kit to 20 vendors; offer a founding sponsor rate.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-9"><span><b>Wk 5:</b> Sign the first sponsor for $200 - $400; send an opens-and-clicks report.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 6 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p11-10"><span><b>Wk 6 - 8:</b> Grow to 500 readers; keep the weekly promise; add one recurring feature.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-11"><span><b>Wk 8 - 10:</b> Sell a second sponsor at the published rate.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-12"><span><b>Wk 11:</b> Write a paid report or directory as a second revenue line.</span></label></li>
+            <li><label><input type="checkbox" data-task="p11-13"><span><b>Wk 12:</b> Day-90 review: 500 - 1,000 readers, 1 - 2 sponsors, $500 - $2k a month.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If after six issues you are under 200 readers, change the promise or the niche. If sponsors renew, raise the rate.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p11">Notes</label>
+        <textarea id="note-p11" data-note="p11" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 12 -->
+    <article class="plan" id="plan-12">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">12</span>
+        <div>
+          <h3 class="plan-title">CRM and spreadsheet rescue</h3>
+          <p class="plan-pitch">Small firms run on a mess of spreadsheets and stale CRMs. You clean, merge and automate them so the business can see its own numbers.</p>
+        </div>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $100</dd></div>
+        <div><dt>First customer</dt><dd>2 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>3 - 5 projects plus subscriptions, $3k - $8k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Data rescue, $800 - $2,500:</b> dedupe, standardise fields, fix the pipeline, three reports.</li>
+            <li><b>Migration, $1,500 - $4,000:</b> spreadsheets to a CRM, or old CRM to new.</li>
+            <li><b>Monthly reporting, $200 - $500 a month:</b> a dashboard plus a 30-minute call.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Firms of 5 - 50 people using spreadsheets for customers: builders, distributors, clinics, charities, sales teams. Reach them through LinkedIn, the Chamber and accountants.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p12-1"><span><b>Wk 1:</b> Pick one tooling stack; build the one-page "data health check" with five signs.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-2"><span><b>Wk 1:</b> Build a before/after sample dashboard for a fictional company.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-3"><span><b>Wk 2:</b> Ask ten owners: "Do you trust your customer list?" Most say no.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-4"><span><b>Wk 2:</b> Run two free health checks; report five findings each.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-5"><span><b>Wk 2:</b> Price sheet, contract and one-page site ready.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p12-6"><span><b>Wk 3:</b> Post "3 signs your CRM is lying to you"; message 50 firms.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-7"><span><b>Wk 3:</b> Deliver the first paid rescue in two weeks with a walkthrough.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-8"><span><b>Wk 4:</b> Close two more jobs; ask for a referral to their software vendor.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-9"><span><b>Wk 4:</b> Publish a redacted before/after dashboard.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p12-10"><span><b>Wk 5 - 6:</b> Standardise the checklist, scripts and reporting template.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-11"><span><b>Wk 7 - 8:</b> Sell reporting subscriptions to past projects; raise project prices.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-12"><span><b>Wk 10:</b> Partner with a CRM vendor or IT provider for overflow work.</span></label></li>
+            <li><label><input type="checkbox" data-task="p12-13"><span><b>Wk 12:</b> Day-90 review: 3 - 5 projects plus 2 subscriptions, $3k - $8k a month.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 20 conversations produce no paid health check, stop selling "data" and sell the exact pain. When 3 jobs close, turn reporting into a subscription.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p12">Notes</label>
+        <textarea id="note-p12" data-note="p12" placeholder="Next action, people to call, prices tried..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 13 -->
+    <article class="plan" id="plan-13">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">13</span>
+        <div>
+          <h3 class="plan-title">Subject-dossier newsroom</h3>
+          <p class="plan-pitch">One subject, followed forever: every article, decision, player and number in one timeline, so a reader understands the whole story - not just today's headline.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 70 out of 100"><small>Score</small><b>70</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $300</dd></div>
+        <div><dt>First revenue</dt><dd>4 - 8 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 8, paid launch</dd></div>
+        <div><dt>90-day target</dt><dd>50 - 100 paid readers or 2 sponsors, $1k - $4k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Free:</b> the dossier page - timeline, players, key numbers, sources.</li>
+            <li><b>Paid membership, $15 a month or $149 a year:</b> weekly brief, alerts, full archive.</li>
+            <li><b>Sponsor slot, $500 - $2,000 a month:</b> one non-competing vendor per subject.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Professionals who must follow the subject for work - consultants, lawyers, officials, buyers, investors. The free dossier finds them; LinkedIn groups, associations and conferences confirm them.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p13-1"><span><b>Wk 1:</b> Choose one subject with money in it - a regulation, a sector, a city file - and write the promise: "Everything that happens in X, updated every week."</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-2"><span><b>Wk 1:</b> Build the dossier structure in NewsGenerator: timeline, players, key numbers, decisions, sources, open questions.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-3"><span><b>Wk 2:</b> Seed the archive with 20 back-dated entries covering the last two years; link a source for every item.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-4"><span><b>Wk 2:</b> Publish the free dossier page and a weekly email sign-up; add a "founding member" tier.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-5"><span><b>Wk 3:</b> Interview 10 people who follow the subject for work; ask what they would pay to know earlier.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-6"><span><b>Wk 3:</b> Set the price - $15 a month or $149 a year; sponsor slot $750 a month; write the sponsor one-pager.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-7"><span><b>Wk 4:</b> Publish three weekly issues; open the paid tier to the list at a founding price for the first 25.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 5 - 8</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p13-8"><span><b>Wk 5:</b> Launch day: the dossier, the first weekly issue and a "this week in X" summary; tell every association and group.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-9"><span><b>Wk 5:</b> Pitch 15 possible sponsors - vendors who sell to this audience - at a founding rate.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-10"><span><b>Wk 6:</b> Bring in the first 10 paid readers; ask each one what to cover next.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-11"><span><b>Wk 7:</b> Publish a "what changed this month" summary as the shareable asset; post it in five groups.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-12"><span><b>Wk 8:</b> First sponsor or 25 paid readers; lock the cadence: one issue a week, never skipped.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Months 3 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p13-13"><span><b>Month 3:</b> 50 - 100 paid readers or 2 sponsors, $1k - $4k a month; automate the drafts in NewsGenerator.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-14"><span><b>Month 4:</b> Move the founding price to the public price; add an annual plan with two months free.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-15"><span><b>Month 6:</b> Add one more reason to pay: alerts, a monthly data table or a monthly subscriber call.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-16"><span><b>Month 9:</b> Start subject #2 only after subject #1 passes $2k a month; reuse the template.</span></label></li>
+            <li><label><input type="checkbox" data-task="p13-17"><span><b>Month 12:</b> 300 subscribers or $8k a month; hire a part-time editor; decide: one deep subject or a network of five.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If after 12 weekly issues you have fewer than 25 paid readers and no sponsor, the subject or the promise is wrong. If sponsors renew and readers stay, add a second subject.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p13">Notes</label>
+        <textarea id="note-p13" data-note="p13" placeholder="Subject, sources, sponsors, prices..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 14 -->
+    <article class="plan" id="plan-14">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">14</span>
+        <div>
+          <h3 class="plan-title">Sovereign AI workspace</h3>
+          <p class="plan-pitch">Private AI chat and document assistant that runs only on Canadian infrastructure: Canadian data centres, Canadian models, and the compliance paperwork to prove it.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 67 out of 100"><small>Score</small><b>67</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$500 - $5,000</dd></div>
+        <div><dt>First revenue</dt><dd>3 - 9 months</dd></div>
+        <div><dt>On market</dt><dd>Week 8, pilot proposal</dd></div>
+        <div><dt>90-day target</dt><dd>1 signed pilot (25 - 50 seats) and the security pack</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Pilot, $5,000 - $15,000 for 90 days:</b> 50 seats, private chat, document Q&amp;A, admin, audit logs, a data-residency statement.</li>
+            <li><b>Annual, $25 - $50 per seat a month:</b> minimum 50 seats; hosted in Canada or on-premise.</li>
+            <li><b>Compliance pack, $3,000 - $10,000:</b> security review, privacy assessment, incident response, procurement answers.</li>
+            <li><b>Onboarding and training, $2,000 - $5,000.</b></li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Municipalities, school boards, libraries, law firms, clinics, housing authorities and Crown corporations. Procurement portals, council agendas, association events - start where a data-residency objection already exists.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p14-1"><span><b>Wk 1:</b> Pick one buyer type with a real budget and a real data-residency rule (a city, a school board, a law firm).</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-2"><span><b>Wk 1:</b> Choose the stack: a Canadian-owned data centre or private cloud plus a Canadian model provider, with an open-weight fallback. No US-hosted APIs.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-3"><span><b>Wk 2:</b> Write the one-page data flow: where prompts go, where logs live, who can read them, what never leaves Canada.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-4"><span><b>Wk 2:</b> Run five discovery calls: "What can't you use the US tools for today, and who says no?"</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-5"><span><b>Wk 3:</b> Build the 50-user demo: chat, document upload, admin, audit log and a residency note; no billing yet.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-6"><span><b>Wk 3:</b> Draft the security pack: architecture, SOC 2 plan, provincial privacy mapping, incident response, references.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-7"><span><b>Wk 4:</b> Write the pilot proposal - fixed scope, 90 days, one price - and a procurement-ready answer sheet.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 5 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p14-8"><span><b>Wk 5:</b> Send the pilot proposal to 10 named buyers; ask for a 20-minute procurement-path call.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-9"><span><b>Wk 6:</b> Answer the first security questionnaire; fix the two gaps it exposes.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-10"><span><b>Wk 7:</b> Partner with a Canadian managed-service provider or data centre: one of you sells, the other delivers.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-11"><span><b>Wk 8:</b> Present to one committee or council; get the pilot onto a budget line or an approved vendor list.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-12"><span><b>Wk 10:</b> Sign a paid pilot - even one department, 25 - 50 seats.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-13"><span><b>Wk 12:</b> Pilot live: users onboarded; record the before/after data (hours saved, documents answered).</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Months 4 - 24</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p14-14"><span><b>Month 4:</b> Pilot review with the buyer: usage, hours saved, issues fixed.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-15"><span><b>Month 6:</b> Convert the pilot to an annual contract at per-seat pricing; get a reference letter.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-16"><span><b>Month 9:</b> Close a second buyer of the same type; reuse the security pack.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-17"><span><b>Month 12:</b> Get onto one standing offer or vendor list; start SOC 2 and ISO 27001.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-18"><span><b>Month 18:</b> 5 customers and $25k+ in monthly recurring revenue - or sell to a partner.</span></label></li>
+            <li><label><input type="checkbox" data-task="p14-19"><span><b>Month 24:</b> Decide: raise, partner, or become an acquisition target for a Canadian cloud or defence firm.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If after 10 proposals no buyer agrees to a paid pilot, the buyer type or the story is wrong. If one pilot converts to an annual contract, double: same buyer type, a second city, a standing offer.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p14">Notes</label>
+        <textarea id="note-p14" data-note="p14" placeholder="Buyers met, data-centre partner, pilot terms..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 15 -->
+    <article class="plan" id="plan-15">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">15</span>
+        <div>
+          <h3 class="plan-title">Intercity cargo sharing</h3>
+          <p class="plan-pitch">People drive between cities with empty boots every day. Match them with senders who need a parcel moved today - small, fast, and paid as a cost share.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 53 out of 100"><small>Score</small><b>53</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$200 - $1,500</dd></div>
+        <div><dt>First revenue</dt><dd>3 - 6 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 5, concierge pilot</dd></div>
+        <div><dt>90-day target</dt><dd>100 deliveries, 15 drivers, 1 - 2 business accounts</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Sender pays $25 - $90 per parcel,</b> by size and distance; the driver sets or accepts the price.</li>
+            <li><b>Driver keeps 80 - 85%;</b> the platform keeps 15 - 20%.</li>
+            <li><b>Business plan, $99 - $299 a month</b> for a shop that ships every week.</li>
+            <li><b>Add-ons:</b> photo proof and signature; box and label kit $5 - $10.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Small shops that ship to the next city (auto parts, bike shops, print shops, e-commerce returns) and individuals. Drivers: students, sales reps, commuters and ride-share drivers.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 3</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p15-1"><span><b>Wk 1:</b> Pick ONE corridor (city A to city B, 2 - 5 hours apart) and list where the daily drivers are: universities, commuter towns, sales routes.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-2"><span><b>Wk 1:</b> Get the legal and insurance answer in writing: what may be carried, the maximum value, who is liable, what a driver's policy covers. Find a cargo rider.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-3"><span><b>Wk 1:</b> Write the rulebook: 20 kg max; no food, animals, cash or dangerous goods; sealed boxes; photo proof at both ends.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-4"><span><b>Wk 2:</b> Recruit 10 drivers in person (campus boards, local Facebook groups, ride-share forums) at $30 - $60 a run.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-5"><span><b>Wk 2:</b> Sign 5 senders: local shops that ship weekly. Make the first delivery free.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-6"><span><b>Wk 3:</b> Run the operation as a concierge: a shared sheet, one phone number, manual matching, a payment link.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-7"><span><b>Wk 3:</b> Write the terms and a simple "request a delivery" form.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 4 - 8</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p15-8"><span><b>Wk 4:</b> Launch the corridor: a one-page site, a tracking sheet and a group chat; announce in local business groups.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-9"><span><b>Wk 5:</b> Reach 25 paid deliveries; write down every failure - late, damaged, no-show.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-10"><span><b>Wk 6:</b> Convert two repeat senders to a monthly plan with a dedicated contact.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-11"><span><b>Wk 7:</b> Recruit 10 more drivers for the return direction - most loads are one-way.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-12"><span><b>Wk 8:</b> 100 deliveries and 15 drivers; only now decide whether an app is worth building.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 9 - 12, Months 4 - 6</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p15-13"><span><b>Wk 9 - 10:</b> Add a second corridor only after corridor #1 runs 4+ deliveries a day.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-14"><span><b>Wk 11:</b> Add deposits and ratings; ban the first bad actor to protect trust.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-15"><span><b>Wk 12:</b> Day-90 review: 100 deliveries, 1 - 2 business accounts. The unit is take rate x deliveries minus support cost.</span></label></li>
+            <li><label><input type="checkbox" data-task="p15-16"><span><b>Month 4 - 6:</b> Build the smallest app that removes the spreadsheet; the real product is the insurance, the terms and the trust rules.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If after 4 weeks on the corridor you cannot find 10 drivers and 10 senders, pick a different corridor. If five business senders cover your costs, close the network, go invitation-only and go deep.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p15">Notes</label>
+        <textarea id="note-p15" data-note="p15" placeholder="Corridor, drivers, senders, insurance notes..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 16 -->
+    <article class="plan" id="plan-16">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">16</span>
+        <div>
+          <h3 class="plan-title">Universal tool platform</h3>
+          <p class="plan-pitch">You already have the tools and the host. Turn them into the one window where a business runs all its small software: one login, shared data, permissions, one bill.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 67 out of 100"><small>Score</small><b>67</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $500</dd></div>
+        <div><dt>First revenue</dt><dd>3 - 6 months</dd></div>
+        <div><dt>On market</dt><dd>Week 10, design partners</dd></div>
+        <div><dt>90-day target</dt><dd>2 - 5 paying organisations, $300 - $1,500 a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Team workspace, $99 - $299 a month:</b> shared tool library, logins, data per tool, permissions, export.</li>
+            <li><b>Template pack, $299 - $999 once:</b> 10 - 20 tools for one niche.</li>
+            <li><b>Custom tool build, $500 - $2,500 per tool.</b> Later: a creator marketplace at 80/20.</li>
+            <li><b>Out of scope for launch:</b> "software that runs all software" in one go. That is the end state, built one layer at a time (see "The bigger version" below); the sellable product now is the private workspace.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Small organisations that pay for 5 - 15 little subscriptions: property managers, clinics, construction offices, agencies, schools. Begin with people who already use one of your tools.</p>
+        </div>
+      </div>
+      <div class="plan-vision">
+        <h4>The bigger version: hundreds of tools, shared data, AI in everything</h4>
+        <p>Every SaaS product solves one problem and does it well - so a business ends up with fifteen subscriptions, fifteen logins, fifteen things to learn and fifteen data silos that someone has to wire together. The end state of this plan is the opposite: one platform where hundreds of small tools live side by side, every tool can reach the same company data within its permissions, every tool has AI built in, and a company can describe a tool it is missing and have it built inside the platform with AI.</p>
+        <ul>
+          <li><b>Hundreds of integrated tools, one workspace:</b> your library, template packs and outside creators - one login, one bill, no integration project per tool.</li>
+          <li><b>Shared data with permissions:</b> one company record, one customer list, one file store; each tool reads and writes only what its permission allows. This data layer is the real lock-in.</li>
+          <li><b>Custom apps built with AI:</b> a company describes what it needs and the AI writes a single-file app that inherits the same login, data and AI helpers - shipped in minutes, not in a quarter.</li>
+          <li><b>AI in every tool:</b> the same assistant layer - summarise, extract, draft, answer questions from the company's own data - instead of every SaaS selling its own add-on.</li>
+        </ul>
+        <p><b>Is it possible? Yes - one layer at a time.</b> You already own the raw pieces: single-file tools, the host and the CMS, the HTML tool builder and AI generation. The order is: one niche workspace, then template packs and creators, then the shared data layer and AI runtime, then AI-built custom apps. The obstacles are trust (companies put real data on a platform), tenant isolation, guardrails for AI-written apps and the suite vendors - so sell the small working version first and let each layer pay for the next.</p>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 6</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p16-1"><span><b>Wk 1:</b> Choose one niche and write the promise: "Run your 15 small tools from one link - with logins, shared data and no spreadsheets."</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-2"><span><b>Wk 1:</b> Pick the 10 most useful tools already in the library; rewrite one as the flagship.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-3"><span><b>Wk 2:</b> Build the shared shell: sign-in, organisation workspace, per-tool storage, sharing, export.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-4"><span><b>Wk 2:</b> Add a "run this tool" view inside the shell; every tool stays a single-file app in an iframe.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-5"><span><b>Wk 3:</b> Build one template pack for the niche: 12 tools with sample data and a three-minute tour.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-6"><span><b>Wk 3:</b> Put up pricing and a demo workspace; record a two-minute walkthrough.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-7"><span><b>Wk 4:</b> Invite 10 design partners - people who already use a tool or a spreadsheet - at half price for feedback.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-8"><span><b>Wk 4:</b> Ask 5 of them to move one real workflow in; watch what breaks.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-9"><span><b>Wk 5:</b> Fix the three biggest blockers: invites, data import, permissions.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-10"><span><b>Wk 6:</b> Commit to one wedge: "property managers' toolkit" or "clinic admin toolkit".</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 7 - 10</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p16-11"><span><b>Wk 7:</b> Publish the template pack and the one-page pitch; launch to the waitlist.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-12"><span><b>Wk 8:</b> Onboard 2 paying organisations; set their tools up on a 30-minute call.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-13"><span><b>Wk 9:</b> Publish a case study: "they replaced 6 subscriptions with one workspace".</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-14"><span><b>Wk 10:</b> 2 - 5 paying organisations; raise the price for the next cohort; add an annual plan.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Months 3 - 18</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p16-15"><span><b>Month 3:</b> 5 paying organisations; self-serve checkout; onboarding down to 15 minutes.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-16"><span><b>Month 4 - 6:</b> Template packs #2 and #3 for the same niche; hire a support person.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-17"><span><b>Month 6 - 9:</b> Invite the first outside creator to publish a tool; open an 80/20 revenue share.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-18"><span><b>Month 9 - 12:</b> 25 organisations and $5k a month; test usage pricing for heavy tools.</span></label></li>
+            <li><label><input type="checkbox" data-task="p16-19"><span><b>Month 12 - 18:</b> Decide: go marketplace (creators) or stay vertical (one niche, deep).</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If after 10 design-partner conversations nobody will pay $99 a month, the tools are not a product yet - change the niche or the shared data. If 3 organisations pay, double: one niche, more templates, outsource the building.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p16">Notes</label>
+        <textarea id="note-p16" data-note="p16" placeholder="Niche, tools, design partners, prices..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 17 -->
+    <article class="plan" id="plan-17">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">17</span>
+        <div>
+          <h3 class="plan-title">Pre-built website studio</h3>
+          <p class="plan-pitch">Find small firms with an old site, build the better site before you call, and sell it finished: $1,000 CAD once and $20 a month to host it on your own CMS.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 76 out of 100"><small>Score</small><b>76</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $200</dd></div>
+        <div><dt>First revenue</dt><dd>2 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>10 - 15 sites sold, $10k - $15k plus hosting</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Pre-built site, $1,000 CAD once:</b> 5 pages, mobile-first, real copy and photos from their old site, contact form, map and click-to-call. Built before the first call.</li>
+            <li><b>Hosting and CMS, $20 a month:</b> on your own CMS and website builder - the client can edit text themselves.</li>
+            <li><b>Care plan, $50 - $100 a month:</b> backups, two small edits a month, updates and a yearly review.</li>
+            <li><b>Add-ons:</b> new photos $200, rewritten copy $300, local SEO $300, Google Business profile $100.</li>
+            <li><b>Out of scope:</b> online stores, custom software and anything you cannot deliver in a week.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Plumbers, roofers, electricians, dentists, restaurants, driving schools, cleaners, landscapers and other local trades and shops found on Google Maps with an outdated or non-mobile site. Start in one city; local chambers and business groups help.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 2</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p17-1"><span><b>Wk 1:</b> Pick one trade and one city; list 50 local firms whose site is old, slow or broken on a phone.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-2"><span><b>Wk 1:</b> Build 3 spec sites from their public content and photos - finished before the first call.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-3"><span><b>Wk 1:</b> Write the phone script and the one-line promise: "I built you a better website - if you want it, it is live this week for $1,000 and $20 a month."</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-4"><span><b>Wk 1:</b> Record a 45-second screen walk-through of one spec site for the follow-up email and text.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-5"><span><b>Wk 2:</b> Call 10 owners with a draft; ask only "would you like it live, or what would you change?" - fix the script and the demo.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-6"><span><b>Wk 2:</b> Set up a demo link, a simple order form, an invoice template and one-page terms: deposit, 5-day delivery, hosting month to month.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-7"><span><b>Wk 2:</b> Check telemarketing, do-not-call and consent rules for your province before dialing; keep a call log and respect every "no".</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 3 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p17-8"><span><b>Wk 3:</b> Call 20 prospect owners a day, sharing the demo link; aim for 2 - 3 sales that week.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-9"><span><b>Wk 3:</b> Deliver each sold site in 5 days or less; register the domain in the client's name and give them the CMS login.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-10"><span><b>Wk 4:</b> Collect 2 testimonials and offer $100 off for each referral that signs.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-11"><span><b>Wk 4:</b> 5 - 6 sites sold; publish before/after screenshots of every site with permission.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-12"><span><b>Wk 4:</b> On market: post two before/after examples a week in local business groups.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Weeks 5 - 12, Months 3 - 6</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p17-13"><span><b>Wk 5 - 6:</b> Standardise the build - template, checklist, photos, copy - so one site takes under 2 hours.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-14"><span><b>Wk 7 - 8:</b> Bring a VA or a junior builder to do first drafts; you only review and close.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-15"><span><b>Wk 9 - 12:</b> Offer every client a care plan and local SEO add-on; target half of them taking one.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-16"><span><b>Day 90:</b> 10 - 15 sites sold ($10k - $15k) plus $200 - $300 a month hosting and care; review at day 90.</span></label></li>
+            <li><label><input type="checkbox" data-task="p17-17"><span><b>Month 3 - 6:</b> Productise one trade and test a $1,500 price with ads, referrals and follow-ups.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 50 calls do not produce 2 demos viewed, your demo is not better enough - or the trade is wrong. If 10 sites sell, raise the price to $1,500 and sell care plans to everyone.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p17">Notes</label>
+        <textarea id="note-p17" data-note="p17" placeholder="Niches, prospects, demos, prices..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 18 -->
+    <article class="plan" id="plan-18">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">18</span>
+        <div>
+          <h3 class="plan-title">Tender shortlist and go/no-go</h3>
+          <p class="plan-pitch">Read every public tender for a company's sectors and region, match them to what the company can actually win, and send one weekly report: how many were reviewed, which fit, why - bid or skip.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 71 out of 100"><small>Score</small><b>71</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $300</dd></div>
+        <div><dt>First revenue</dt><dd>4 - 8 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 6</dd></div>
+        <div><dt>90-day target</dt><dd>3 - 5 companies at $400 - $1,200 a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Weekly shortlist, $400 - $1,200 a month:</b> every suitable tender in their sectors and region, with the fit reason, deadline and documents needed.</li>
+            <li><b>Go/no-go memo, $250 each:</b> one page on a big tender - mandatory criteria, gaps, partner needed, effort to bid.</li>
+            <li><b>Bid-preparation support, $1,000 - $3,000 per bid:</b> checklist, forms and drafts - later, once trust is built.</li>
+            <li><b>One-off sector report, $200 - $500:</b> "what tendered in your sector last quarter and who won."</li>
+            <li><b>Out of scope:</b> guaranteeing a win, bidding on the client's behalf, or hiding where the data came from.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>10 - 200 person firms that bid on public work: cleaning, security, landscaping, IT services, construction, electrical, HVAC, staffing, catering, training. Find them in public award notices on CanadaBuys and provincial and municipal portals, on LinkedIn and through chambers of commerce.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 4</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p18-1"><span><b>Wk 1:</b> Pick one sector and one region; list 20 companies that have won public contracts - from award notices, not guesses.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-2"><span><b>Wk 1:</b> Build the capability matrix template: certifications, insurance, bonding limit, licence, crew size, service area, largest contract.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-3"><span><b>Wk 2:</b> Set up intake from official sources: CanadaBuys and provincial and municipal portals, alerts and feeds. Read each portal's terms - never scrape behind a login.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-4"><span><b>Wk 2:</b> Write the go/no-go rulebook: first a mandatory pass/fail (deadline, licence, insurance, bonding, region), then a 1 - 10 fit score on capability, capacity, past wins and margin.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-5"><span><b>Wk 2:</b> Interview 6 target companies: how many tenders they see in a month, how long they spend reading, how many they bid and how many they win.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-6"><span><b>Wk 3:</b> Build one report template: tenders reviewed, go, maybe, no-go, why, deadline, estimated effort, documents needed.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-7"><span><b>Wk 3:</b> Run 3 weekly reports by hand for 2 free pilot companies; ask after each one what was wrong or missing.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-8"><span><b>Wk 4:</b> Write plain terms: a research service, no guarantee of awards, public sources cited, liability capped.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 5 - 8</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p18-9"><span><b>Wk 5:</b> Offer a paid first month at $250 to 10 companies from the list; use the free sector report as the hook.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-10"><span><b>Wk 6:</b> Deliver report #1 to 2 payers on the same weekday; confirm every tender exists on the official portal.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-11"><span><b>Wk 6:</b> Publish one content post: "How many tenders last month in [sector], and what they paid". Send it to 20 firms.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-12"><span><b>Wk 7:</b> Sign the first 3 paying companies; put the weekly deadline and report day in writing.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-13"><span><b>Wk 8:</b> Lock the weekly rhythm: Monday scan, Tuesday go/no-go verdicts, Wednesday report. On market.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Months 3 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p18-14"><span><b>Month 3:</b> 3 - 5 companies at $400 - $1,200 a month; drop any sector that produced too few bids.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-15"><span><b>Month 3 - 4:</b> Add bid-preparation for your best-fit tenders - $1,000 - $3,000 a bid.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-16"><span><b>Month 4 - 6:</b> Open sector #2 with the same rulebook; keep one report template and one weekly calendar.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-17"><span><b>Month 6 - 9:</b> Add a win tracker: which shortlisted tenders they bid, who won, at what price.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-18"><span><b>Month 9 - 12:</b> 10 customers; hire a researcher for the Monday scan; raise the price.</span></label></li>
+            <li><label><input type="checkbox" data-task="p18-19"><span><b>Month 12:</b> 15 - 25 customers at $500 - $1,000 a month; decide: more sectors, or bid writing as the main product.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 10 companies do not pay for a second month after the free trial, the report is not saving them enough time. If they renew twice, raise the price and sell bid writing.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p18">Notes</label>
+        <textarea id="note-p18" data-note="p18" placeholder="Sector, buyers, portals, matrix..."></textarea>
+      </div>
+    </article>
+
+    <!-- ============================================================ PLAN 19 -->
+    <article class="plan" id="plan-19">
+      <header class="plan-head">
+        <span class="plan-num" aria-hidden="true">19</span>
+        <div>
+          <h3 class="plan-title">AI curriculum and education studio</h3>
+          <p class="plan-pitch">Build a ready-to-teach course or programme with your Curriculum Builder and Self-Paced Education tools, then sell the finished education as a cohort, a licensed programme or a paid course. The tools stay your back office; the buyer pays for the outcome.</p>
+        </div>
+        <span class="plan-score" aria-label="Score 76 out of 100"><small>Score</small><b>76</b></span>
+      </header>
+      <dl class="plan-facts">
+        <div><dt>Start-up cost</dt><dd>$0 - $200</dd></div>
+        <div><dt>First revenue</dt><dd>2 - 3 weeks</dd></div>
+        <div><dt>On market</dt><dd>Week 3</dd></div>
+        <div><dt>90-day target</dt><dd>2 - 3 programmes, $3k - $8k a month</dd></div>
+      </dl>
+      <div class="plan-brief">
+        <div>
+          <h4>The offer</h4>
+          <ul>
+            <li><b>Curriculum sprint, $1,500 - $4,000:</b> one complete programme - learning outcomes, module outline, lesson materials, study content, quiz and answer key, presentation slides and a student progress plan.</li>
+            <li><b>Self-paced course delivery, $300 - $800 a month per programme:</b> hosted section-by-section course, student progress tracking, parent or manager reports and support for content questions.</li>
+            <li><b>Cohort or licence package, $3,000 - $8,000 per programme:</b> curriculum plus a branded learner experience, onboarding materials and a train-the-trainer session for a training company or tutoring center.</li>
+            <li><b>Refresh and assessment add-on, $300 - $800 per term:</b> updated materials, new practice questions and progress-report review.</li>
+            <li><b>Out of scope:</b> accredited diplomas, guaranteed exam scores, replacing a licensed teacher or tutor, or hiding who does the work and how student data is handled.</li>
+          </ul>
+        </div>
+        <div>
+          <h4>First 10 customers</h4>
+          <p>Tutoring centers, training companies, professional associations, coaches and small schools that already have subject experts and paying students but no structured self-paced programme. Start with the 10 buyers you already know; then ask for referrals from every pilot.</p>
+        </div>
+      </div>
+      <div class="plan-grid">
+        <section class="phase phase--before">
+          <h4>Before market <span>Weeks 1 - 3</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p19-1"><span><b>Wk 1:</b> Pick one buyer type and one outcome. Write the promise as "a ready [N]-week [subject] programme with lessons, quizzes and progress reports", not "we sell software".</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-2"><span><b>Wk 1:</b> Choose one flagship programme; build one sample module in Curriculum Builder and one Self-Paced Education student view; save a screenshot and a sample progress report.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-3"><span><b>Wk 1:</b> List 30 buyers with the programme they wish they could sell and the price they already charge.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-4"><span><b>Wk 2:</b> Run 10 conversations: what they teach now, how they deliver it, what proof students or parents need and what would make them buy a finished programme.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-5"><span><b>Wk 2:</b> Package two offers: a paid pilot (one module or first cohort, $750 - $1,500, credited toward the full build) and a complete programme ($2,500 - $5,000 plus hosting).</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-6"><span><b>Wk 2:</b> Put plain terms on one page: content ownership or licence, refunds, human review of AI-assisted drafts, student privacy and no guaranteed results.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-7"><span><b>Wk 3:</b> Sell a paid pilot to two buyers; collect a deposit and name the subject expert who will review each module.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-8"><span><b>Wk 3:</b> Test the full student journey end to end: onboarding message, section unlock, lesson, quiz, progress report and sharing link.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--launch">
+          <h4>Launch <span>Weeks 4 - 6</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p19-9"><span><b>Wk 4:</b> Build programme #1 with your tools; have the buyer's subject expert review every module and approve it in writing.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-10"><span><b>Wk 4:</b> Set delivery rules: learner onboarding, support scope for content questions, report schedule and response time. Price live tutoring separately.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-11"><span><b>Wk 5:</b> Launch the first cohort; collect completion, confidence and before/after feedback; ask for a testimonial and a referral.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-12"><span><b>Wk 5:</b> Offer the full programme and monthly hosting to the pilot buyer; ask for two referrals.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-13"><span><b>Wk 6:</b> Sell programme #2 at full price; confirm scope, price, review rounds and launch date. No custom work outside scope.</span></label></li>
+          </ul>
+        </section>
+        <section class="phase phase--after">
+          <h4>After market <span>Months 3 - 12</span></h4>
+          <ul class="checklist">
+            <li><label><input type="checkbox" data-task="p19-14"><span><b>Month 3:</b> 2 - 3 paid programmes at $3k - $8k a month; measure hours and margin per programme and drop the lowest-value work.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-15"><span><b>Month 3 - 4:</b> Productize the best programme; reuse 70 - 80% of the core content across buyers with limited customization.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-16"><span><b>Month 4 - 6:</b> Add a term licence or per-student price; publish one case study with completion and progress results.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-17"><span><b>Month 6 - 9:</b> Add a second programme or a train-the-trainer workshop; train a reviewer or VA so your own hours do not cap revenue.</span></label></li>
+            <li><label><input type="checkbox" data-task="p19-18"><span><b>Month 9 - 12:</b> 6 - 10 recurring programme clients or 3 - 5 direct cohorts; decide: licensed curriculum, service studio or self-serve tool later.</span></label></li>
+          </ul>
+        </section>
+      </div>
+      <div class="plan-meta">
+        <p class="plan-kill"><b>Kill or double:</b> If 10 buyer conversations do not produce 2 paid pilots in 30 days, the promise is too broad or the buyer has no budget. If programme #1 sells twice, productize it and raise the price. Do not switch to selling the tool unless at least 5 buyers ask to use it themselves.</p>
+        <p class="plan-progress"><span class="mini" aria-hidden="true"><i></i></span><b>0 / 0</b> steps</p>
+      </div>
+      <div class="plan-notes">
+        <label for="note-p19">Notes</label>
+        <textarea id="note-p19" data-note="p19" placeholder="Buyer type, programme outcomes, pilot buyers, prices, review feedback..."></textarea>
+      </div>
+    </article>
+
+  </section>
+
+  <section class="block" id="scorecard">
+    <h2>The weekly scorecard</h2>
+    <p class="lead">Print this page, or copy the rows into a notebook. Fill it in every Friday. One idea, one row per week, no exceptions.</p>
+
+    <div class="tablewrap">
+      <table class="grid-table">
+        <caption>Weekly scorecard: blank rows for the first 13 weeks of one idea</caption>
+        <thead><tr><th scope="col">Week</th><th scope="col">Conversations</th><th scope="col">Proposals</th><th scope="col">Paying clients</th><th scope="col">Cash collected</th><th scope="col">Next week's one action</th></tr></thead>
+        <tbody>
+          <tr class="blank"><td>1</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>2</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>3</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>4</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>5</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>6</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>7</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>8</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>9</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>10</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>11</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>12</td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr class="blank"><td>13</td><td></td><td></td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout callout--good">
+      <h3>Day 90 review: seven questions, written answers</h3>
+      <ol>
+        <li>Revenue in the last 30 days?</li>
+        <li>How many clients - and are they in one niche?</li>
+        <li>Which activity produced every client? Double it.</li>
+        <li>Can you raise the price 20% without losing the next deal?</li>
+        <li>Which delivery step took longest? Systemise it or outsource it.</li>
+        <li>Score it again with the same six marks. Did the number move?</li>
+        <li>Decision: scale, hold, or change the idea?</li>
+      </ol>
+    </div>
+
+    <div class="callout">
+      <h3>Where to go from here</h3>
+      <p>If a plan works, the next stage is the longer horizons in <b>When to build</b>. If a plan misses twice, go back to <a href="#list">the list</a> and pick the next one whose first ten customers you can name.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p>Private working document - not for publication. Edition 4 - 29 December 2026.</p>
+    <button type="button" class="reset" id="reset-all">Clear all ticks and notes</button>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'cx-start-now-playbook-v1';
+  var state = { checks: {}, notes: {} };
+  try {
+    var raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state.checks = parsed.checks || {};
+        state.notes = parsed.notes || {};
+      }
+    }
+  } catch (err) {
+    /* storage unavailable - the page still works without saving */
+  }
+
+  function save() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      /* ignore quota or privacy-mode errors */
+    }
+  }
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[type="checkbox"][data-task]'));
+  var notes = Array.prototype.slice.call(document.querySelectorAll('textarea[data-note]'));
+  var plans = Array.prototype.slice.call(document.querySelectorAll('.plan'));
+
+  function syncBox(box) {
+    var li = box.closest ? box.closest('li') : null;
+    if (li) { li.classList.toggle('is-done', box.checked); }
+  }
+
+  function countChecked() {
+    var checked = 0;
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].checked) { checked++; }
+    }
+    return checked;
+  }
+
+  function updateProgress() {
+    var totalChecked = 0;
+    for (var i = 0; i < plans.length; i++) {
+      var plan = plans[i];
+      var planBoxes = plan.querySelectorAll('input[type="checkbox"][data-task]');
+      var done = 0;
+      for (var j = 0; j < planBoxes.length; j++) {
+        if (planBoxes[j].checked) { done++; }
+      }
+      totalChecked += done;
+      var count = plan.querySelector('.plan-progress b');
+      if (count) { count.textContent = done + ' / ' + planBoxes.length; }
+      var fill = plan.querySelector('.plan-progress .mini i');
+      if (fill) { fill.style.width = planBoxes.length ? (done / planBoxes.length * 100).toFixed(1) + '%' : '0%'; }
+    }
+    var bar = document.querySelector('.pbtrack .bar');
+    var label = document.querySelector('.progressbar .count');
+    var total = boxes.length;
+    if (bar) { bar.style.width = total ? (totalChecked / total * 100).toFixed(1) + '%' : '0%'; }
+    if (label) { label.textContent = totalChecked + ' / ' + total; }
+  }
+
+  for (var b = 0; b < boxes.length; b++) {
+    (function (box) {
+      var key = box.getAttribute('data-task');
+      box.checked = !!state.checks[key];
+      syncBox(box);
+      box.addEventListener('change', function () {
+        if (box.checked) { state.checks[key] = 1; } else { delete state.checks[key]; }
+        syncBox(box);
+        save();
+        updateProgress();
+      });
+    })(boxes[b]);
+  }
+
+  for (var n = 0; n < notes.length; n++) {
+    (function (textarea) {
+      var key = textarea.getAttribute('data-note');
+      textarea.value = state.notes[key] || '';
+      textarea.addEventListener('input', function () {
+        if (textarea.value) { state.notes[key] = textarea.value; } else { delete state.notes[key]; }
+        save();
+      });
+    })(notes[n]);
+  }
+
+  updateProgress();
+
+  var resetButton = document.getElementById('reset-all');
+  if (resetButton) {
+    resetButton.addEventListener('click', function () {
+      if (!window.confirm('Clear all ticks and notes for every plan?')) { return; }
+      state = { checks: {}, notes: {} };
+      save();
+      for (var i = 0; i < boxes.length; i++) { boxes[i].checked = false; syncBox(boxes[i]); }
+      for (var j = 0; j < notes.length; j++) { notes[j].value = ''; }
+      updateProgress();
+    });
+  }
+})();
+</script>
+
+</body>
+</html>

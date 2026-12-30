@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskCompass — Test Harness</title>
+<link rel="stylesheet" href="TaskCompass.css">
+<style>
+body { padding-top: 30px !important; }
+#app { min-height: calc(100vh - 30px); }
+#th-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 9998; background: #0f172a; color: #e6edf5; font-family: system-ui; font-size: 11px; padding: 5px 14px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#th-bar strong { color: #2dd4bf; letter-spacing: .5px; }
+#th-bar .sep { color: #475569; }
+#th-bar button { border: none; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-size: 10px; font-family: system-ui; font-weight: 600; }
+#th-bar .btn-load { background: #0d9488; color: #fff; }
+#th-bar .btn-clear { background: #dc2626; color: #fff; }
+#th-bar .btn-reload { background: #16a34a; color: #fff; }
+#th-bar .hint { color: #64748b; font-size: 10px; }
+/* bare mode (?bare=1): screenshots show the REAL app only - no harness bar */
+body.th-bare { padding-top: 0 !important; }
+body.th-bare #th-bar { display: none !important; }
+body.th-bare #app { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="th-bar">
+  <strong>TEST HARNESS — TaskCompass</strong><span class="sep">|</span>
+  <button class="btn-load" id="th-load-sample">Load Sample Data</button>
+  <button class="btn-clear" id="th-clear">Clear All</button>
+  <button class="btn-reload" id="th-reload">Reload</button>
+  <span class="sep">|</span>
+  <span class="hint">Ctrl+Shift+R = Read-Only</span>
+  <span class="sep">|</span>
+  <span class="hint">Ctrl+Shift+D = Dump DB</span>
+  <span class="sep">|</span>
+  <span class="hint">Mock AI is active</span>
+  <span class="sep">|</span>
+  <a class="hint" id="th-inline-link" href="?inlinejs=1" style="color:#5eead4;">Inline JS mode</a>
+</div>
+
+<!-- TOOL HTML START -->
+<!-- html build 2026-12-30-5 -->
+<div id="app" class="tc-app">
+	<header class="tc-topbar" aria-label="Tool status">
+		<span class="tc-save-state" id="tc-save-state" title="Save state">Saved</span>
+		<span class="tc-build-badge" id="tc-build-badge">tool build</span>
+		<span class="tc-ai-pill" id="tc-ai-pill" title="AI relay status">AI: checking</span>
+		<span class="tc-user-chip" id="tc-user-chip"></span>
+	</header>
+
+	<div class="tc-readonly-banner" id="tc-readonly-banner" hidden>Read-only view - you can browse the tasks but not change them.</div>
+	<div class="tc-store-banner" id="tc-store-banner" role="status" hidden></div>
+
+	<div class="tc-layout">
+		<aside class="tc-sidebar" aria-label="Views">
+			<div class="tc-side-add">
+				<button type="button" class="tc-add-btn" id="tc-add-open" data-action="open-add" aria-haspopup="dialog" aria-controls="tc-add-panel" aria-expanded="false"><span class="tc-add-btn-plus" aria-hidden="true">+</span><span>Add task</span></button>
+			</div>
+			<nav class="tc-nav" id="tc-nav"></nav>
+		</aside>
+
+		<main class="tc-main">
+			<!-- FOCUS VIEW -->
+			<section class="tc-view" id="tc-view-focus">
+				<div class="tc-view-head">
+					<h1 id="tc-greeting">Good morning</h1>
+					<p class="tc-sub" id="tc-focus-sub"></p>
+				</div>
+
+				<div class="tc-welcome" id="tc-welcome" hidden>
+					<h2>Your plate is empty - start with one thing</h2>
+					<p>Click <strong>Add task</strong> and type one small thing. TaskCompass keeps all your work in one place, then shows you what to do next and breaks the boring jobs into small steps.</p>
+					<div class="tc-welcome-actions">
+						<button type="button" class="tc-btn tc-btn-primary" id="tc-welcome-add">Add your first task</button>
+						<button type="button" class="tc-btn" id="tc-welcome-example">Load example tasks</button>
+					</div>
+				</div>
+
+				<div id="tc-focus-body">
+					<div class="tc-stats" id="tc-focus-stats"></div>
+
+					<section class="tc-card tc-guide-card">
+						<div class="tc-card-head">
+							<div>
+								<h2 class="tc-card-title">Where do I start?</h2>
+								<p class="tc-card-sub">Let the AI look at everything on your plate and pick the best next actions.</p>
+							</div>
+							<button type="button" class="tc-btn tc-btn-primary" id="tc-guide-run">Guide me</button>
+						</div>
+						<div class="tc-guide-controls">
+							<div class="tc-control">
+								<span class="tc-control-label">Time I have now</span>
+								<div class="tc-chip-row" id="tc-time-chips"></div>
+							</div>
+							<div class="tc-control">
+								<span class="tc-control-label">Energy</span>
+								<div class="tc-chip-row" id="tc-energy-chips"></div>
+							</div>
+						</div>
+						<div id="tc-guide-result"></div>
+					</section>
+
+					<div class="tc-focus-grid">
+						<section class="tc-card">
+							<div class="tc-card-head">
+								<div>
+									<h2 class="tc-card-title">Do now</h2>
+									<p class="tc-card-sub" id="tc-do-now-sub"></p>
+								</div>
+							</div>
+							<div id="tc-do-now"></div>
+						</section>
+
+						<section class="tc-card">
+							<div class="tc-card-head">
+								<div>
+									<h2 class="tc-card-title">Quick wins</h2>
+									<p class="tc-card-sub" id="tc-quickwins-sub"></p>
+								</div>
+							</div>
+							<div id="tc-quickwins-list"></div>
+						</section>
+					</div>
+
+					<section class="tc-card">
+						<div class="tc-card-head">
+							<div>
+								<h2 class="tc-card-title">Waiting on others</h2>
+								<p class="tc-card-sub" id="tc-waiting-sub"></p>
+							</div>
+						</div>
+						<div id="tc-waiting-list"></div>
+					</section>
+				</div>
+			</section>
+
+			<!-- TASK LIST VIEW (all tasks + one view per area) -->
+			<section class="tc-view" id="tc-view-tasks" hidden>
+				<div class="tc-view-head">
+					<h1 id="tc-list-title">All tasks</h1>
+					<p class="tc-sub" id="tc-list-sub"></p>
+				</div>
+
+				<section class="tc-card tc-apps-card" id="tc-apps-board" hidden>
+					<div class="tc-card-head">
+						<div>
+							<h2 class="tc-card-title" id="tc-apps-board-title">Apps</h2>
+							<p class="tc-card-sub" id="tc-apps-board-sub">Group your apps, then click one to see its tasks. Create groups and assign apps in Settings.</p>
+						</div>
+					</div>
+					<div class="tc-chip-row tc-apps-group-chips" id="tc-apps-group-chips"></div>
+					<div class="tc-apps-grid" id="tc-apps-grid"></div>
+				</section>
+
+				<div class="tc-toolbar" id="tc-list-toolbar">
+					<input type="search" class="tc-input tc-search" id="tc-search" placeholder="Search tasks" aria-label="Search tasks">
+					<select class="tc-input tc-select" id="tc-project-filter" aria-label="Filter by project"></select>
+					<select class="tc-input tc-select" id="tc-sort" aria-label="Sort tasks">
+						<option value="smart">Smart order</option>
+						<option value="due">Due date</option>
+						<option value="new">Newest first</option>
+						<option value="alpha">A to Z</option>
+					</select>
+					<label class="tc-check-line tc-toolbar-check"><input type="checkbox" id="tc-show-done"> <span>Show completed</span></label>
+				</div>
+
+				<section class="tc-card tc-marketing-card" id="tc-marketing-panel" hidden>
+					<div class="tc-card-head">
+						<div>
+							<h2 class="tc-card-title">Marketing ideas</h2>
+							<p class="tc-card-sub">Ask the AI for the next practical actions to sell what you build.</p>
+						</div>
+						<button type="button" class="tc-btn tc-btn-ai" id="tc-marketing-ai-btn">Suggest marketing actions</button>
+					</div>
+					<div id="tc-marketing-result"></div>
+				</section>
+
+				<div id="tc-task-list"></div>
+			</section>
+
+			<!-- DONE VIEW -->
+			<section class="tc-view" id="tc-view-done" hidden>
+				<div class="tc-view-head tc-view-head-row">
+					<div>
+						<h1>Done</h1>
+						<p class="tc-sub" id="tc-done-sub"></p>
+					</div>
+					<button type="button" class="tc-btn tc-btn-danger-ghost" id="tc-done-clear">Clear completed</button>
+				</div>
+				<div class="tc-chip-row tc-done-area-chips" id="tc-done-area-chips" role="group" aria-label="Filter completed tasks by category" hidden></div>
+				<div id="tc-done-list"></div>
+				<div id="tc-done-history"></div>
+			</section>
+
+			<!-- SETTINGS VIEW -->
+			<section class="tc-view" id="tc-view-settings" hidden>
+				<div class="tc-view-head">
+					<h1>Settings</h1>
+					<p class="tc-sub">Small adjustments for how TaskCompass works for you.</p>
+				</div>
+
+				<div class="tc-settings-tabs" id="tc-settings-tabs" role="tablist" aria-label="Settings sections"></div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-general" role="tabpanel">
+			<section class="tc-card">
+					<h2 class="tc-card-title">Your name</h2>
+					<p class="tc-card-sub">Used in the greeting on the Focus view. Leave it empty to use your CMS account name.</p>
+					<input type="text" class="tc-input tc-input-wide" id="tc-settings-name" maxlength="80" placeholder="Your first name">
+				</section>
+
+				<section class="tc-card">
+					<h2 class="tc-card-title">Categories</h2>
+					<p class="tc-card-sub">The categories in the left menu, the Add task panel and the Done view. Rename any category, add your own or remove ones you do not use - tasks in a removed category move to the first remaining one.</p>
+					<div class="tc-manage-list" id="tc-areas-list"></div>
+					<div class="tc-manage-add">
+						<input type="text" class="tc-input" id="tc-area-new" maxlength="40" placeholder="New category name">
+						<button type="button" class="tc-btn" id="tc-area-add">Add</button>
+					</div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-projects" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">Projects and groups</h2>
+					<p class="tc-card-sub">Each category keeps its own tree - category &gt; app group &gt; app. Rename names in place, pick another group in the Group list to move an app to another group, add apps straight inside a group, reorder with the arrows, or click Sort A-Z to sort a category by name. Apps created with <code>#name</code> in a task land in that task's category.</p>
+					<div class="tc-tree" id="tc-projects-tree"></div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-people" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">People</h2>
+					<p class="tc-card-sub">People who ask you for work and the people you delegate to. Used with <code>@name</code>.</p>
+					<div class="tc-manage-list" id="tc-people-list"></div>
+					<div class="tc-manage-add">
+						<input type="text" class="tc-input" id="tc-person-new" maxlength="80" placeholder="New person name">
+						<button type="button" class="tc-btn" id="tc-person-add">Add</button>
+					</div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-data" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">Data</h2>
+					<p class="tc-card-sub">Tasks live in the shared <code>tasks-uniconbaseapps</code> bucket documents (one document per month, split into parts when large) and the record keeps only light state. Nothing leaves the platform except the AI requests you start yourself.</p>
+					<div class="tc-store-status" id="tc-store-status"></div>
+					<div class="tc-manage-actions">
+						<button type="button" class="tc-btn" id="tc-export-btn">Export JSON</button>
+						<button type="button" class="tc-btn" id="tc-import-btn">Import JSON</button>
+						<button type="button" class="tc-btn" id="tc-copy-settings-btn">Copy settings</button>
+						<button type="button" class="tc-btn" id="tc-paste-settings-btn">Paste settings</button>
+						<button type="button" class="tc-btn" id="tc-ssot-paste-btn">Paste tasks from a tool SSOT</button>
+						<button type="button" class="tc-btn" id="tc-store-retry" hidden>Retry sync</button>
+						<button type="button" class="tc-btn tc-btn-danger-ghost" id="tc-wipe-btn">Delete all tasks</button>
+					</div>
+				</section>
+
+				</div>
+
+			<div class="tc-settings-panel" id="tc-settings-panel-help" role="tabpanel" hidden>
+			<section class="tc-card">
+					<h2 class="tc-card-title">How TaskCompass works</h2>
+					<ul class="tc-about-list">
+						<li><strong>Categories.</strong> The left menu, the Add task panel and the Done view follow the categories you set in Settings. Start with five: Quick wins (small personal tasks), Requests (work people ask you for), Apps (your software projects), Delegated (tasks you gave to other people - add who you gave it to and the app tracks the handoff and follow-up) and Marketing (websites, content, selling). Rename them, add your own or remove ones you do not use.</li>
+						<li><strong>Done view.</strong> Completed tasks are grouped by category; the chips at the top filter the list to one category.</li>
+						<li><strong>Projects, apps and groups.</strong> Every category has its own tree: category &gt; app group &gt; app. Marketing can keep its own projects (for example Website or Demo videos) while Apps keeps its own apps. The left menu lists the categories and their app groups only (apps stay on the category board, so the menu never grows with every app). Settings has tabs - open the Projects &amp; groups tab for the full tree: rename names in place, pick another group in the Group list to move an app to another group, add apps straight inside a group, reorder with the arrows or click Sort A-Z to sort a category by name.</li>
+						<li><strong>Focus view.</strong> Ranks the best next actions by due dates, follow-ups, priority and the time you have right now.</li>
+						<li><strong>Boring tasks.</strong> Break them into small steps and do only the next one - the task completes when the last step is ticked.</li>
+						<li><strong>Duplicate a task.</strong> The Duplicate button in the task editor creates a new open copy (new ids, all steps unticked, images and links kept, title ending in " (copy)") and opens it in the editor with the name selected so you can turn it into a new task.</li>
+						<li><strong>Tasks from a tool SSOT.</strong> Copy open tasks from a tool's SSOT document (its Tasks tab has a "Copy open tasks for TaskCompass" button, or run the VS Code task "TaskCompass: copy open SSOT tasks"), then click "Paste tasks from a tool SSOT" here. They are added to Apps under the tool's project, keep a link to the SSOT, and are skipped when the same SSOT task is pasted again.</li>
+						<li><strong>Rename and move settings.</strong> Categories, apps and app groups are renamed right in Settings - type the new name and leave the field. "Copy settings" copies your categories, app groups, apps (with their category and order), people, name and view preferences (no tasks); paste them in another TaskCompass with "Paste settings" to start a new month or a new record with the same setup.</li>
+						<li><strong>AI guide.</strong> "Guide me" reads your whole list and returns a short plan with reasons. Step breakdown, handoff plans and marketing ideas use the same AI relay.</li>
+						<li><strong>Add task panel.</strong> One click on Add task (left menu) slides the side panel in. Enter adds the task and keeps the panel open for the next one; Esc closes it. Type <code>#</code> in the title to pick an app from the list for the selected category (arrow keys, Enter or a click inserts its full name); <code>#InvoiceApp</code> or <code>#Invoice</code> also find Invoice App, and an unknown <code>#NewApp</code> becomes a new app in that category automatically. <code>@person</code> and <code>!15</code> minutes work the same way.</li>
+					</ul>
+				</section>
+			</div>
+		</section>
+		</main>
+	</div>
+
+	<div class="tc-drawer-overlay" id="tc-drawer-overlay" data-action="close-drawer"></div>
+	<aside class="tc-drawer" id="tc-drawer" aria-hidden="true" aria-label="Task details">
+		<div class="tc-drawer-body" id="tc-drawer-body"></div>
+	</aside>
+
+	<div class="tc-add-overlay" id="tc-add-overlay" data-action="close-add"></div>
+	<aside class="tc-add-panel" id="tc-add-panel" role="dialog" aria-modal="true" aria-label="Add task" aria-hidden="true">
+		<div class="tc-add-body">
+			<div class="tc-add-top">
+				<div>
+					<div class="tc-add-heading">Add task</div>
+					<div class="tc-add-sub">Start with one line - the details are optional.</div>
+				</div>
+				<button type="button" class="tc-drawer-close" data-action="close-add" aria-label="Close add task">&#10005;</button>
+			</div>
+			<div class="tc-add-title-wrap">
+				<input type="text" class="tc-add-title" id="tc-capture-input" maxlength="300" autocomplete="off" placeholder="What needs doing?" aria-label="Task title" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tc-capture-app-suggestions">
+				<div class="tc-suggest" id="tc-capture-app-suggestions" role="listbox" aria-label="App suggestions" hidden></div>
+			</div>
+			<div class="tc-add-block">
+				<span class="tc-add-label">Category</span>
+				<div class="tc-area-pills" id="tc-capture-areas" role="group" aria-label="Category for the new task"></div>
+				<p class="tc-add-area-hint" id="tc-capture-area-hint"></p>
+			</div>
+			<div class="tc-add-block">
+				<span class="tc-add-label">Description</span>
+				<textarea class="tc-input tc-add-desc" id="tc-capture-desc" rows="4" maxlength="8000" placeholder="Optional context, links, or what done looks like"></textarea>
+			</div>
+			<div class="tc-add-block">
+				<span class="tc-add-label">Details</span>
+				<div class="tc-form-grid">
+					<label class="tc-field"><span class="tc-field-label" id="tc-capture-project-label">Project (optional)</span><input type="text" class="tc-input" id="tc-capture-project" list="tc-add-project-options" maxlength="80" placeholder="Type or pick" autocomplete="off"></label>
+					<label class="tc-field"><span class="tc-field-label" id="tc-capture-person-label">Person (optional)</span><input type="text" class="tc-input" id="tc-capture-person" list="tc-add-person-options" maxlength="80" placeholder="Name" autocomplete="off"></label>
+					<label class="tc-field"><span class="tc-field-label">Due date</span><input type="date" class="tc-input" id="tc-capture-due"></label>
+					<label class="tc-field"><span class="tc-field-label">Estimate</span><select class="tc-input" id="tc-capture-estimate"></select></label>
+					<label class="tc-field"><span class="tc-field-label">Priority</span><select class="tc-input" id="tc-capture-priority"></select></label>
+				</div>
+				<label class="tc-check-line"><input type="checkbox" id="tc-capture-low-energy"> <span>Boring or low-energy task - help me do it in small steps</span></label>
+			</div>
+			<p class="tc-add-hint">Shortcuts in the title fill the fields above: type <code>#</code> to pick one of your apps (a new name becomes a new app), <code>@person</code>, <code>!15</code> minutes.</p>
+			<div class="tc-add-actions">
+				<span class="tc-capture-status" id="tc-capture-status" role="status" aria-live="polite"></span>
+				<button type="button" class="tc-btn tc-btn-primary" id="tc-capture-add">Add task</button>
+			</div>
+			<datalist id="tc-add-project-options"></datalist>
+			<datalist id="tc-add-person-options"></datalist>
+		</div>
+	</aside>
+
+	<div class="tc-modal-overlay" id="tc-modal-overlay">
+		<div class="tc-modal" role="dialog" aria-modal="true" aria-label="Dialog">
+			<div id="tc-modal-box"></div>
+		</div>
+	</div>
+</div>
+<!-- TOOL HTML END -->
+
+<!-- ══ MOCK TOOL SDK ══ -->
+<script>
+(function () {
+	var STORAGE_KEY = 'taskcompass_test_db';
+	var OBJECTS_KEY = 'taskcompass_test_objects';
+	var saveRequests = 0;
+	var readOnly = false;
+	var currentUser = null;
+	var fields = {};
+	var storedValue = null;
+	var listeners = { valueChange: [], readonlyChange: [], userChange: [], fieldsChange: [] };
+
+	try {
+		if (new URLSearchParams(window.location.search).get('fresh') === '1') localStorage.removeItem(STORAGE_KEY);
+	} catch (e) {}
+
+	function load() { try { var raw = localStorage.getItem(STORAGE_KEY); storedValue = raw ? JSON.parse(raw) : null; } catch (e) { storedValue = null; } }
+	function save(value) { storedValue = value; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); } catch (e) {} }
+	function loadObjects() { try { var raw = localStorage.getItem(OBJECTS_KEY); var parsed = raw ? JSON.parse(raw) : []; return Array.isArray(parsed) ? parsed : []; } catch (e) { return []; } }
+	function saveObjects(list) { try { localStorage.setItem(OBJECTS_KEY, JSON.stringify(list)); } catch (e) {} }
+	function fire(name, argument) { (listeners[name] || []).forEach(function (callback) { try { callback(argument); } catch (error) { console.error('[harness listener]', error); } }); }
+
+	var DEFAULTS = { allowAi: 'yes', allowObjectCRUD: 'yes', tasksObjectType: 'tasks-uniconbaseapps', allowUpload: 'yes', allowBinaryUpload: 'yes' };
+
+	function mockAiResponse(prompt, context) {
+		var ctx = {};
+		try { ctx = JSON.parse(context || '{}'); } catch (e) { ctx = {}; }
+		if (prompt.indexOf('TASKCOMPASS_PLAN') !== -1) {
+			var allTasks = ctx.tasks || [];
+			var actionable = allTasks.filter(function (task) { return task.status !== 'waiting'; });
+			if (!actionable.length) actionable = allTasks;
+			var picks = actionable.slice(0, Math.min(3, actionable.length)).map(function (task, index) {
+				return {
+					taskId: task.id,
+					reason: index === 0 ? 'Already due - clear it first' : (index === 1 ? 'Fits the time you have' : 'Keeps an app moving forward'),
+					nextAction: task.nextStep || ('Work on: ' + task.title),
+					minutes: task.nextStepMinutes || task.estimateMinutes || 15
+				};
+			});
+			return JSON.stringify({
+				intro: 'Start with what is already due, then take one small step on the rest.',
+				picks: picks,
+				later: [],
+				tip: 'Do only the next step - do not open the whole task at once.'
+			});
+		}
+		if (prompt.indexOf('TASKCOMPASS_BREAKDOWN') !== -1) {
+			var task = ctx.task || {};
+			var shortTitle = String(task.title || 'the task').slice(0, 60);
+			return JSON.stringify({ steps: [
+				{ text: 'Write down what done looks like for: ' + shortTitle, minutes: 5 },
+				{ text: 'Do a quick rough first pass', minutes: 15 },
+				{ text: 'Fix the weakest part and check the result', minutes: 10 },
+				{ text: 'Finish and mark it done', minutes: 5 }
+			] });
+		}
+		if (prompt.indexOf('TASKCOMPASS_DELEGATE') !== -1) {
+			var delegateTask = ctx.task || {};
+			var personName = ctx.person || 'there';
+			return JSON.stringify({
+				title: String(delegateTask.title || 'Hand off the task'),
+				deliverable: 'A finished result that matches the steps below.',
+				steps: [
+					{ text: 'Read the brief and ask anything unclear', minutes: 10 },
+					{ text: 'Do the first usable version', minutes: 30 },
+					{ text: 'Check it against the brief', minutes: 15 },
+					{ text: 'Send it back for review', minutes: 5 }
+				],
+				message: 'Hi ' + String(personName).split(' ')[0] + ',\n\nCould you take this on: ' + String(delegateTask.title || '') + '\n\nSteps:\n1. Read the brief and ask anything unclear\n2. Do the first usable version\n3. Check it against the brief\n4. Send it back for review\n\nThanks!',
+				followUpInDays: 3
+			});
+		}
+		if (prompt.indexOf('TASKCOMPASS_MARKETING') !== -1) {
+			var firstProject = (ctx.projects && ctx.projects[0]) || '';
+			return JSON.stringify({
+				intro: 'Show the result first, then make the next step easy to take.',
+				tasks: [
+					{ title: 'Rewrite the landing page headline around one clear result', why: 'Visitors decide in seconds whether they understand the value.', estimateMinutes: 30, projectName: firstProject, steps: [{ text: 'Write 3 headline options', minutes: 10 }, { text: 'Pick one and tighten the first sentence', minutes: 10 }, { text: 'Update the page', minutes: 10 }] },
+					{ title: 'Record a 60-second demo of one real task', why: 'A short demo shows more than a long feature list.', estimateMinutes: 60, projectName: firstProject, steps: [{ text: 'Write 4 lines of script', minutes: 10 }, { text: 'Record the screen', minutes: 20 }, { text: 'Trim and add captions', minutes: 20 }] },
+					{ title: 'Post a before/after story on one social channel', why: 'Real use cases get shared more than announcements.', estimateMinutes: 20, projectName: firstProject, steps: [{ text: 'Pick the clearest screenshot', minutes: 5 }, { text: 'Write a short story around it', minutes: 10 }, { text: 'Post and reply to comments', minutes: 5 }] }
+				],
+				tip: 'One clear call to action beats three.'
+			});
+		}
+		return 'TaskCompass mock reply. Ask for the guide, a step breakdown, a handoff plan or marketing ideas.';
+	}
+
+	window.tool = {
+		onReady: function (callback) { load(); callback(storedValue, fields); },
+		getValue: function () { return storedValue; },
+		setValue: function (value) { save(value); fire('valueChange', value); },
+		onValueChange: function (callback) { listeners.valueChange.push(callback); },
+		getFields: function () { return fields; },
+		setField: function (id, value) { fields[id] = value; },
+		setFields: function (values) { Object.assign(fields, values); },
+		watchField: function (id, callback) { listeners.fieldsChange.push(callback); },
+		onFieldsChange: function (callback) { listeners.fieldsChange.push(callback); },
+		param: function (name, fallback) {
+			try {
+				var query = new URLSearchParams(window.location.search);
+				if (query.get('store') === 'record' && name === 'allowObjectCRUD') return 'no';
+				var queryValue = query.get(name);
+				if (queryValue !== null && queryValue !== '') return queryValue;
+			} catch (e) {}
+			return DEFAULTS[name] !== undefined ? DEFAULTS[name] : fallback;
+		},
+		isReadOnly: function () { return readOnly; },
+		onReadonlyChange: function (callback) { listeners.readonlyChange.push(callback); },
+		_setReadOnly: function (value) { readOnly = !!value; fire('readonlyChange', readOnly); },
+		_toggleReadOnly: function () { this._setReadOnly(!readOnly); },
+		getUser: function () {
+			if (currentUser) return currentUser;
+			return { id: 'u1', name: 'Alex Carter', email: 'alex@example.com', roles: ['admin', 'editor'], effectiveAccess: { isViewer: true, isEditor: true, isManager: true }, locale: 'en-CA' };
+		},
+		onUserChange: function (callback) { listeners.userChange.push(callback); },
+		getPermittedUsers: function () { return [{ id: 'u1', name: 'Alex Carter', email: 'alex@example.com' }]; },
+		reportValid: function () {},
+		notify: function (message, severity) {
+			severity = severity || 'info';
+			var colors = { info: '#4338ca', success: '#15803d', warning: '#b45309', error: '#b91c1c' };
+			var toast = document.createElement('div');
+			toast.style.cssText = 'position:fixed;bottom:20px;left:20px;z-index:99999;background:' + (colors[severity] || '#333') + ';color:#fff;padding:10px 18px;border-radius:8px;font-family:system-ui;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.35);max-width:380px';
+			toast.textContent = '[CMS] ' + message;
+			document.body.appendChild(toast);
+			setTimeout(function () { toast.style.opacity = '0'; toast.style.transition = 'opacity .3s'; setTimeout(function () { toast.remove(); }, 300); }, 3000);
+		},
+		resize: function () {},
+		openUrl: function (url) { try { window.open(url, '_blank'); } catch (e) {} },
+		openObjectDetail: function () {},
+		declareOutput: function () {},
+		declareParams: function (params) { console.log('[harness] declareParams:', params.map(function (param) { return param.name; }).join(', ')); },
+		reportMissingParams: function (missing, message) { console.warn('[harness] reportMissingParams:', missing, message); },
+		requestObjects: function (action, params, callback) {
+			setTimeout(function () {
+				try {
+					var objects = loadObjects();
+					if (action === 'query') {
+						var objectType = params.mainObjectType;
+						callback(null, { objects: objects.filter(function (object) { return object.cmsObjectType === objectType; }) });
+						return;
+					}
+					if (action === 'get') {
+						var match = null;
+						objects.forEach(function (object) { if (object.id === params.objectId) match = object; });
+						callback(null, { object: match ? JSON.parse(JSON.stringify(match)) : null });
+						return;
+					}
+					if (action === 'create') {
+						var created = {
+							id: 'obj_' + Math.random().toString(36).slice(2, 10),
+							name: params.name || '',
+							cmsObjectType: params.mainObjectType,
+							productData: { data_categoriesBased: JSON.parse(JSON.stringify((params.productData && params.productData.data_categoriesBased) || {})) },
+							created: new Date().toISOString(),
+							updated: new Date().toISOString()
+						};
+						objects.push(created);
+						saveObjects(objects);
+						callback(null, { object: JSON.parse(JSON.stringify(created)) });
+						return;
+					}
+					if (action === 'update') {
+						var target = null;
+						objects.forEach(function (object) { if (object.id === params.objectId) target = object; });
+						if (!target) { callback('Object not found: ' + params.objectId, null); return; }
+						if (params.name) target.name = params.name;
+						if (params.productData && params.productData.data_categoriesBased) {
+							var current = (target.productData && target.productData.data_categoriesBased) || {};
+							var patch = params.productData.data_categoriesBased;
+							Object.keys(patch).forEach(function (key) { current[key] = JSON.parse(JSON.stringify(patch[key])); });
+							target.productData = { data_categoriesBased: current };
+						}
+						target.updated = new Date().toISOString();
+						saveObjects(objects);
+						callback(null, { ok: true, object: JSON.parse(JSON.stringify(target)) });
+						return;
+					}
+					if (action === 'delete') {
+						saveObjects(objects.filter(function (object) { return object.id !== params.objectId; }));
+						callback(null, { ok: true });
+						return;
+					}
+					callback('Unknown object action: ' + action, null);
+				} catch (error) { callback(String((error && error.message) || error), null); }
+			}, 15);
+		},
+		requestSave: function (callback) {
+			saveRequests++;
+			console.log('[harness] requestSave #' + saveRequests);
+			setTimeout(function () { if (typeof callback === 'function') callback(null, true); }, 20);
+		},
+		requestAI: function (prompt, context, callback) {
+			console.log('[harness] requestAI — prompt length:', prompt.length, 'context length:', (context || '').length);
+			setTimeout(function () { callback(null, mockAiResponse(prompt, context)); }, 500);
+		},
+		requestAIStream: function (prompt, context, callbacks) {
+			var full = mockAiResponse(prompt, context);
+			setTimeout(function () {
+				if (callbacks && callbacks.onComplete) callbacks.onComplete(full);
+			}, 200);
+		},
+		requestUploadBinary: function (options, callback) {
+			var uploadName = (options && options.name) || 'image';
+			setTimeout(function () {
+				try {
+					var label = String(uploadName).replace(/[<>&"']/g, '').slice(0, 30);
+					var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#dcfce7"/><rect x="14" y="14" width="292" height="172" rx="10" fill="#ffffff" stroke="#86efac"/><text x="30" y="104" font-family="Arial" font-size="16" fill="#15803d">Uploaded: ' + label + '</text></svg>';
+					callback(null, { url: 'data:image/svg+xml;base64,' + btoa(svg), name: uploadName, sizeKb: 18 });
+				} catch (error) { callback(String((error && error.message) || error), null); }
+			}, 140);
+		},
+		requestUpload: function (accept, callback) {
+			setTimeout(function () {
+				try {
+					var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#fef3c7"/><rect x="14" y="14" width="292" height="172" rx="10" fill="#ffffff" stroke="#fcd34d"/><text x="30" y="104" font-family="Arial" font-size="16" fill="#b45309">Picked image</text></svg>';
+					callback(null, { name: 'picked-image.png', url: 'data:image/svg+xml;base64,' + btoa(svg), size: 48213, type: 'image/png' });
+				} catch (error) { callback(String((error && error.message) || error), null); }
+			}, 160);
+		},
+		_loadSample: function (value) { save(value); fire('valueChange', value); },
+		_clearData: function () { try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(OBJECTS_KEY); } catch (e) {} window.location.reload(); },
+		_dump: function () { console.log('TaskCompass DB:', JSON.parse(JSON.stringify(storedValue))); console.log('TaskCompass objects:', loadObjects()); },
+		_objects: function () { return loadObjects(); },
+		_saveRequests: function () { return saveRequests; }
+	};
+
+	/* ?ro=1 starts in read-only mode */
+	try {
+		if (new URLSearchParams(window.location.search).get('ro') === '1') readOnly = true;
+	} catch (e) {}
+})();
+</script>
+
+<script>
+/* Normal mode writes an external script tag (synchronous, like before).
+   ?inlinejs=1 fetches the JS and CSS and parses them inline in this document,
+   like the CMS does (needs http/https; file:// falls back to external). */
+(function () {
+  var inlineMode = /[?&]inlinejs=1/.test(window.location.search);
+  var inlineLink = document.getElementById('th-inline-link');
+  if (inlineMode && inlineLink) inlineLink.style.display = 'none';
+  function writeExternalScript() {
+    document.write('<scr' + 'ipt src="TaskCompass.js"></scr' + 'ipt>');
+  }
+  if (!inlineMode || window.location.protocol === 'file:') {
+    writeExternalScript();
+    return;
+  }
+  try {
+    var cssRequest = new XMLHttpRequest();
+    cssRequest.open('GET', 'TaskCompass.css', false);
+    cssRequest.send(null);
+    if ((cssRequest.status === 200 || cssRequest.status === 0) && cssRequest.responseText) {
+      var styleNode = document.createElement('style');
+      styleNode.textContent = cssRequest.responseText;
+      document.head.appendChild(styleNode);
+    }
+    var jsRequest = new XMLHttpRequest();
+    jsRequest.open('GET', 'TaskCompass.js', false);
+    jsRequest.send(null);
+    if (jsRequest.status !== 200 && jsRequest.status !== 0) throw new Error('JS HTTP ' + jsRequest.status);
+    var scriptNode = document.createElement('script');
+    scriptNode.textContent = jsRequest.responseText;
+    document.body.appendChild(scriptNode);
+  } catch (error) {
+    console.warn('[harness] inline JS mode failed, falling back to external script:', error && error.message);
+    writeExternalScript();
+  }
+})();
+</script>
+
+<script>
+/* ── Harness controls ── */
+
+function buildSampleData() {
+	var rawTasks = (typeof buildExampleTasks === 'function') ? buildExampleTasks() : [];
+	var appGroups = [{ id: 'grp_s1', name: 'My apps', areaId: 'apps' }, { id: 'grp_s2', name: 'Launch', areaId: 'marketing' }];
+	var projects = [];
+	var people = [];
+	var projectIds = {};
+	var personIds = {};
+
+	function projectIdFor(name, areaId) {
+		var area = areaId || 'apps';
+		var key = area + '|' + String(name || '').toLowerCase();
+		if (!name) return '';
+		if (!projectIds[key]) {
+			var id = 'prj_s' + (projects.length + 1);
+			projectIds[key] = id;
+			projects.push({ id: id, name: name, groupId: area === 'apps' ? 'grp_s1' : (area === 'marketing' ? 'grp_s2' : ''), areaId: area });
+		}
+		return projectIds[key];
+	}
+	function personIdFor(name) {
+		var key = String(name || '').toLowerCase();
+		if (!key) return '';
+		if (!personIds[key]) {
+			var id = 'per_s' + (people.length + 1);
+			personIds[key] = id;
+			people.push({ id: id, name: name });
+		}
+		return personIds[key];
+	}
+
+	var tasks = rawTasks.map(function (raw, index) {
+		return {
+			id: 'tsk_s' + (index + 1),
+			title: raw.title,
+			notes: raw.notes || '',
+			area: raw.area || 'quick',
+			projectId: raw.projectName ? projectIdFor(raw.projectName, raw.area || 'quick') : '',
+			personId: raw.personName ? personIdFor(raw.personName) : '',
+			status: raw.status || 'open',
+			priority: raw.priority || 'normal',
+			dueDate: raw.dueDate || '',
+			followUpDate: raw.followUpDate || '',
+			estimateMinutes: raw.estimateMinutes || 0,
+			lowEnergy: !!raw.lowEnergy,
+			deliverable: raw.deliverable || '',
+			delegateMessage: raw.delegateMessage || '',
+			steps: (raw.steps || []).map(function (stepText, stepIndex) {
+				return { id: 'stp_s' + index + '_' + stepIndex, text: stepText, done: false, minutes: 0 };
+			}),
+			createdAt: raw.createdAt || new Date().toISOString(),
+			updatedAt: new Date().toISOString(),
+			completedAt: '',
+			source: 'example'
+		};
+	});
+
+	tasks.push({
+		id: 'tsk_done',
+		title: 'Set up the new backup drive',
+		notes: '',
+		area: 'quick',
+		projectId: '',
+		personId: '',
+		status: 'done',
+		priority: 'normal',
+		dueDate: '',
+		followUpDate: '',
+		estimateMinutes: 30,
+		lowEnergy: false,
+		deliverable: '',
+		delegateMessage: '',
+		steps: [],
+		createdAt: new Date(Date.now() - 4 * 86400000).toISOString(),
+		updatedAt: new Date().toISOString(),
+		completedAt: new Date(Date.now() - 86400000).toISOString(),
+		source: 'example'
+	});
+
+	/* Two more completed tasks in other categories so the Done view shows groups + filter chips. */
+	tasks.push(
+		{
+			id: 'tsk_done2',
+			title: 'Send the March invoice bundle to Daniel',
+			notes: '',
+			area: 'requests',
+			projectId: '',
+			personId: personIdFor('Daniel'),
+			status: 'done',
+			priority: 'normal',
+			dueDate: '',
+			followUpDate: '',
+			estimateMinutes: 20,
+			lowEnergy: false,
+			deliverable: '',
+			delegateMessage: '',
+			steps: [],
+			createdAt: new Date(Date.now() - 6 * 86400000).toISOString(),
+			updatedAt: new Date().toISOString(),
+			completedAt: new Date(Date.now() - 2 * 86400000).toISOString(),
+			source: 'example'
+		},
+		{
+			id: 'tsk_done3',
+			title: 'Add the CSV export button to the toolbar',
+			notes: '',
+			area: 'apps',
+			projectId: projectIdFor('Invoice App', 'apps'),
+			personId: '',
+			status: 'done',
+			priority: 'normal',
+			dueDate: '',
+			followUpDate: '',
+			estimateMinutes: 45,
+			lowEnergy: false,
+			deliverable: '',
+			delegateMessage: '',
+			steps: [],
+			createdAt: new Date(Date.now() - 5 * 86400000).toISOString(),
+			updatedAt: new Date().toISOString(),
+			completedAt: new Date(Date.now() - 3 * 86400000).toISOString(),
+			source: 'example'
+		}
+	);
+
+	/* Two tiny demo images so the task editor shows the image gallery. */
+	function sampleImage(background, stroke, label) {
+		var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="' + background + '"/><rect x="14" y="14" width="292" height="172" rx="10" fill="#ffffff" stroke="' + stroke + '"/><text x="30" y="104" font-family="Arial" font-size="16" fill="' + stroke + '">' + label + '</text></svg>';
+		return 'data:image/svg+xml;base64,' + btoa(svg);
+	}
+	tasks.forEach(function (task) {
+		if (task.title.indexOf('CSV export') !== -1) {
+			task.images = [
+				{ id: 'img_s1', name: 'invoice-list-layout.svg', url: sampleImage('#eef2ff', '#4338ca', 'Invoice list layout'), size: 640, type: 'image/svg+xml', addedAt: new Date().toISOString() },
+				{ id: 'img_s2', name: 'csv-export-sample.svg', url: sampleImage('#dcfce7', '#15803d', 'CSV export sample'), size: 590, type: 'image/svg+xml', addedAt: new Date().toISOString() }
+			];
+		}
+	});
+
+	return {
+		schemaVersion: 1,
+		profile: { displayName: 'Alex' },
+		tasks: tasks,
+		appGroups: appGroups,
+		projects: projects,
+		people: people,
+		ui: { view: 'focus', timeBudget: 0, energy: 'normal', search: '', projectFilter: '', groupFilter: '', sort: 'smart', showDone: false },
+		guide: null,
+		updatedAt: new Date().toISOString()
+	};
+}
+
+function hasStoredSample() {
+	var record = null;
+	try { record = JSON.parse(localStorage.getItem('taskcompass_test_db') || 'null'); } catch (e) { record = null; }
+	if (record && Array.isArray(record.tasks) && record.tasks.length) return true;
+	try {
+		var objects = JSON.parse(localStorage.getItem('taskcompass_test_objects') || '[]');
+		return objects.some(function (object) {
+			var data = object.productData && object.productData.data_categoriesBased;
+			return data && data.kind === 'bucket' && Array.isArray(data.tasks) && data.tasks.length > 0;
+		});
+	} catch (e) { return false; }
+}
+
+function loadSampleMode() {
+	var sample = buildSampleData();
+	try { localStorage.setItem('taskcompass_test_db', JSON.stringify(sample)); } catch (e) {}
+	try { localStorage.removeItem('taskcompass_test_objects'); } catch (e) {}
+	window.location.reload();
+}
+
+document.getElementById('th-load-sample').addEventListener('click', loadSampleMode);
+document.getElementById('th-clear').addEventListener('click', function () { window.tool._clearData(); });
+document.getElementById('th-reload').addEventListener('click', function () { window.location.reload(); });
+document.addEventListener('keydown', function (event) {
+	if (event.ctrlKey && event.shiftKey && (event.key === 'R' || event.key === 'r')) { event.preventDefault(); window.tool._toggleReadOnly(); }
+	if (event.ctrlKey && event.shiftKey && (event.key === 'D' || event.key === 'd')) { event.preventDefault(); window.tool._dump(); }
+});
+
+/* QA params: ?sample=1, ?view=focus|all|quick|requests|apps|delegated|marketing|done|settings,
+   ?budget=5|15|30|60, ?drawer=1, ?duplicate=1 (clicks Duplicate after the drawer opens) (opens the first task), ?add=1 (opens the Add task panel), ?donearea=<areaId> (filters the Done view), ?allowAi=no, ?ro=1, ?bare=1, ?inlinejs=1, ?ssotpaste=1 (opens the Settings SSOT paste modal and previews a sample envelope), ?settingspaste=1 (opens the Settings paste-settings modal with a sample preview), ?hashsuggest=1 (opens Add task with "#Inv" in the title to show the app list), ?settingsTab=projects|people|data|help|general (clicks that Settings tab after ?view=settings), ?store=record */
+try {
+	var query = new URLSearchParams(window.location.search);
+	if (query.get('bare') === '1') document.body.classList.add('th-bare');
+	if (query.get('sample') === '1') {
+		if (!hasStoredSample()) loadSampleMode();
+	}
+	if (query.get('budget')) {
+		setTimeout(function () {
+			var chip = document.querySelector('[data-action="time-budget"][data-minutes="' + query.get('budget') + '"]');
+			if (chip) chip.click();
+		}, 300);
+	}
+	if (query.get('view')) {
+		setTimeout(function () {
+			var navButton = document.querySelector('[data-view="' + query.get('view') + '"]');
+			if (navButton) navButton.click();
+		}, 350);
+	}
+	if (query.get('drawer') === '1') {
+		setTimeout(function () {
+			var candidates = document.querySelectorAll('.tc-view [data-action="open-task"]');
+			for (var index = 0; index < candidates.length; index++) {
+				var view = candidates[index].closest('.tc-view');
+				if (view && !view.hidden) { candidates[index].click(); return; }
+			}
+		}, 550);
+	}
+	if (query.get('add') === '1') {
+		setTimeout(function () {
+			var addButton = document.getElementById('tc-add-open');
+			if (addButton) addButton.click();
+		}, 500);
+	}
+	if (query.get('duplicate') === '1') {
+		setTimeout(function () {
+			var duplicateButton = document.querySelector('.tc-drawer [data-action="duplicate-task"]');
+			if (duplicateButton) duplicateButton.click();
+		}, 850);
+	}
+	if (query.get('ssotpaste') === '1') {
+		setTimeout(function () {
+			var pasteButton = document.getElementById('tc-ssot-paste-btn');
+			if (pasteButton) pasteButton.click();
+			var ssotTextArea = document.getElementById('tc-ssot-text');
+			if (ssotTextArea) {
+				ssotTextArea.value = JSON.stringify({
+					kind: 'taskcompass-incoming', schemaVersion: 1, source: 'ssot',
+					toolName: 'Invoice App', toolPath: 'BUSINESS/VERTICAL/InvoiceApp',
+					generatedAt: new Date().toISOString(),
+					tasks: [
+						{ ssotTaskId: 'T-12', title: 'Add invoice numbering by year', group: 'Group: First ship', priority: 'Mandatory', status: 'not-started', details: 'Problem it solves: invoices repeat numbers every year.\nHow we will solve it: keep a next number per year.' },
+						{ ssotTaskId: 'T-15', title: 'Export invoices to PDF', group: 'Group: Next iteration', priority: 'Optional - needs decision', status: 'in-progress', details: 'Problem it solves: send invoices without screenshots.' }
+					]
+				});
+				var previewButton = document.querySelector('[data-action="ssot-preview"]');
+				if (previewButton) previewButton.click();
+			}
+		}, 650);
+	}
+	if (query.get('settingspaste') === '1') {
+		setTimeout(function () {
+			var pasteSettingsButton = document.getElementById('tc-paste-settings-btn');
+			if (pasteSettingsButton) pasteSettingsButton.click();
+			var settingsTextArea = document.getElementById('tc-settings-paste-text');
+			if (settingsTextArea) {
+				settingsTextArea.value = JSON.stringify({
+					kind: 'taskcompass-settings', schemaVersion: 2, source: 'taskcompass',
+					exportedAt: new Date().toISOString(),
+					profile: { displayName: 'Alex' },
+					areas: [
+						{ id: 'quick', label: 'Quick wins', icon: 'bolt', hint: 'Small personal tasks - knock them out while waiting or when a short gap opens.', placeholder: 'Quick win - e.g. Call the dentist !10', personLabel: 'Person (optional)', projectLabel: 'Project (optional)' },
+						{ id: 'requests', label: 'Requests', icon: 'inbox', hint: 'Work other people asked you for. Add who asked so you can follow up.', placeholder: 'Request - e.g. Fix the dropdown for Sarah @Sarah', personLabel: 'Who asked', projectLabel: 'Related app / project' },
+						{ id: 'apps', label: 'Apps', icon: 'code', hint: 'Software projects and apps you are building. Use #project to group tasks.', placeholder: 'App task - e.g. Add CSV export #InvoiceApp', personLabel: 'Person (optional)', projectLabel: 'App / project' },
+						{ id: 'delegated', label: 'Delegated', icon: 'users', hint: 'Tasks you gave to other people. Track the handoff and the follow-up.', placeholder: 'Delegated task - e.g. Prepare launch posts @Mina', personLabel: 'Assigned to', projectLabel: 'Related app / project' },
+						{ id: 'marketing', label: 'Marketing', icon: 'megaphone', hint: 'Websites, content and promoting what you build.', placeholder: 'Marketing task - e.g. Write the landing page headline', personLabel: 'Person (optional)', projectLabel: 'What to promote' },
+						{ id: 'area_clients', label: 'Client work', icon: 'flag', hint: '', placeholder: '', personLabel: 'Person (optional)', projectLabel: 'Project (optional)' }
+					],
+					appGroups: [{ name: 'Client apps', areaName: 'Apps' }],
+					projects: [{ name: 'Invoice App', groupName: 'Client apps', areaName: 'Apps' }, { name: 'Task Compass', groupName: '', areaName: 'Apps' }],
+					people: [{ name: 'Daniel' }],
+					ui: { timeBudget: 15, energy: 'normal', sort: 'due', showDone: true }
+				});
+				var previewSettingsButton = document.querySelector('[data-action="settings-preview"]');
+				if (previewSettingsButton) previewSettingsButton.click();
+			}
+		}, 650);
+	}
+	if (query.get('settingsTab')) {
+		setTimeout(function () {
+			var tabButton = document.querySelector('[data-action="settings-tab"][data-settings-tab="' + query.get('settingsTab') + '"]');
+			if (tabButton) tabButton.click();
+		}, 650);
+	}
+	if (query.get('hashsuggest') === '1') {
+		setTimeout(function () {
+			var addButtonForHash = document.getElementById('tc-add-open');
+			if (addButtonForHash) addButtonForHash.click();
+			var hashTitleInput = document.getElementById('tc-capture-input');
+			if (hashTitleInput) {
+				hashTitleInput.value = 'Fix the form for #Inv';
+				hashTitleInput.selectionStart = hashTitleInput.value.length;
+				hashTitleInput.selectionEnd = hashTitleInput.value.length;
+				hashTitleInput.dispatchEvent(new Event('input', { bubbles: true }));
+				hashTitleInput.focus();
+			}
+		}, 550);
+	}
+	if (query.get('donearea')) {
+		setTimeout(function () {
+			var doneChip = document.querySelector('[data-action="done-area"][data-area-id="' + query.get('donearea') + '"]');
+			if (doneChip) doneChip.click();
+		}, 650);
+	}
+	if (query.get('guide') === '1') {
+		setTimeout(function () {
+			var guideButton = document.getElementById('tc-guide-run');
+			if (guideButton) guideButton.click();
+		}, 450);
+	}
+} catch (e) {}
+</script>
+</body>
+</html>

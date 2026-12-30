@@ -305,6 +305,38 @@ td.status-adopted, td.status-rejected, td.status-implemented, td.status-proposal
 .task-board-view .task-details { display: block; }
 .task-board-view .task-item > details > summary { cursor: default; }
 
+/* ---------- TaskCompass handoff (Tasks tab) ---------- */
+.ssot-tc-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.ssot-tc-copy-btn {
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ssot-tc-copy-btn:hover { background: #4338ca; }
+.ssot-tc-status { font-size: 0.82rem; color: var(--text); }
+.ssot-tc-manual {
+  width: 100%;
+  font-family: ui-monospace, 'SF Mono', Consolas, monospace;
+  font-size: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  background: #ffffff;
+  color: var(--ink);
+}
+
 /* ---------- print ---------- */
 @media print {
   #sidebar, #sidebar-toggle, #sidebar-overlay, #task-panel, .task-panel-toggle, #tab-bar { display: none !important; }

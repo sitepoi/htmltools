@@ -20,7 +20,8 @@
     "ssot:check": "node scripts/check-ssot-assets.js",
     "tools:changed": "node scripts/list-changed-tools.js",
     "ai:test": "node scripts/ai-test.js",
-    "rel": "node scripts/release.js"
+    "rel": "node scripts/release.js",
+    "taskcompass:send": "node scripts/taskcompass-send.js"
   },
   "engines": {
     "node": ">=18"

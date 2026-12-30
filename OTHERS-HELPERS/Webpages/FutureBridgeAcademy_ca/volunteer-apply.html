@@ -17,6 +17,11 @@
     "Something went wrong" over this page's own confirmation; the submit event
     is taken in the CAPTURE phase with stopImmediatePropagation() as well.
     to the CMS form endpoint (PUBLICWEBSITE-GUIDE--form-submission.txt)
+  - Destination: apply-position-forms-uniconbaseapps, formTypeId
+    volunteer-application. The form declares the folder "volunteer-application"
+    (data-fba-form-folder) so the record is created inside that folder in the
+    destination app - visible in the app object list and in Form Submissions -
+    and sends objectName from the applicant name instead of a timestamp.
   - The selected position shows a link to that role's own description page,
     opened in a new tab
   =========================================================================
@@ -45,7 +50,10 @@
 	<!-- ============================== FORM ============================== -->
 	<section class="fba-apply-body">
 		<div class="fba-wrap fba-apply-grid">
-			<form class="fba-apply-form" data-fba-form data-fba-form-type="volunteer-application">
+			<form class="fba-apply-form" data-fba-form data-fba-form-type="volunteer-application"
+				data-fba-form-folder="volunteer-application"
+				data-fba-form-folder-id=""
+				data-fba-form-object-name-field="name">
 
 				<div class="fba-apply-fields">
 					<label class="fba-apply-field">
@@ -519,6 +527,8 @@
 			color: var(--fba-secondary);
 			min-height: 20px;
 		}
+		.fba-apply .fba-apply-status.is-ok { color: #067a5b; }
+		.fba-apply .fba-apply-status.is-error { color: #b42318; }
 		.fba-apply .fba-apply-consent {
 			margin-top: 16px;
 			font-size: 0.84rem;
@@ -805,6 +815,38 @@
 				return ownObjectType !== null ? ownObjectType : formDefaultCmsObjectType;
 			}
 
+			/* Folder target and object name, same contract as the CEMC trial
+			   pages (webpage-widget-flow-ssot.html section 8.10, D-PFI-26/27/30).
+			   Without a folder the CMS stores the record unfiled and the app's
+			   object list does not show it. */
+			function folderNameForForm() {
+				var rawFolderName = form.getAttribute('data-fba-form-folder');
+				var folderName = rawFolderName === null ? '' : String(rawFolderName).trim();
+				if (!folderName || folderName === 'default-one-folder') { return ''; }
+				return folderName.slice(0, 120);
+			}
+
+			function folderIdForForm() {
+				var rawFolderId = form.getAttribute('data-fba-form-folder-id');
+				var folderId = rawFolderId === null ? '' : String(rawFolderId).trim();
+				if (!folderId || folderId === 'default-one-folder') { return ''; }
+				if (folderId.indexOf('<') !== -1 || /\{\{/.test(folderId)) { return ''; }
+				return folderId.slice(0, 160);
+			}
+
+			function objectNameForForm() {
+				var rawObjectName = form.getAttribute('data-fba-form-object-name');
+				var objectName = rawObjectName === null ? '' : String(rawObjectName).trim();
+				if (!objectName) {
+					var objectNameFieldName = form.getAttribute('data-fba-form-object-name-field');
+					var objectNameField = objectNameFieldName ? form.elements[objectNameFieldName] : null;
+					if (objectNameField) {
+						objectName = String(objectNameField.value || '').trim();
+					}
+				}
+				return objectName.slice(0, 200);
+			}
+
 			function formErrorMessage(statusCode) {
 				if (statusCode === 400) {
 					return 'We could not accept this entry. Please check the fields and try again.';
@@ -822,12 +864,24 @@
 				var values = collectFormValues();
 				var honeypotValue = values.gw_hp || values.website || values.company || '';
 				var cmsObjectType = cmsObjectTypeForForm();
+				var targetFolderName = folderNameForForm();
+				var targetFolderId = folderIdForForm();
+				var targetObjectName = objectNameForForm();
 				var submitButton = form.querySelector('[type="submit"]');
 
 				/* the honeypot travels at the root of the payload, never inside values */
 				delete values.gw_hp;
 				delete values.website;
 				delete values.company;
+
+				/* A filled honeypot is either a bot or a browser autofill. The CMS
+				   answers 200 and stores NOTHING for it, so sending it would show the
+				   success message while the application is lost. Stop here instead. */
+				if (honeypotValue) {
+					window.console.warn('[FORM] The hidden verification field was filled; the application was not sent.');
+					setFormStatus(formErrorMessage(0), 'error');
+					return;
+				}
 
 				var payload = {
 					formTypeId: form.getAttribute('data-fba-form-type') || '',
@@ -838,6 +892,9 @@
 				};
 
 				if (cmsObjectType) { payload.cmsObjectType = cmsObjectType; }
+				if (targetFolderId) { payload.typeId = targetFolderId; }
+				if (targetFolderName) { payload.folder = { name: targetFolderName }; }
+				if (targetObjectName) { payload.objectName = targetObjectName; }
 
 				form.classList.add('gw-busy');
 				if (submitButton) { submitButton.disabled = true; }
@@ -855,8 +912,8 @@
 						return { status: response.status, body: body };
 					});
 				}).then(function (result) {
-					var accepted = result.status >= 200 && result.status < 300 &&
-						!(result.body && result.body.ok === false);
+					/* Only HTTP 200 {ok:true} means the CMS accepted the record. */
+					var accepted = result.status === 200 && result.body && result.body.ok === true;
 
 					if (!accepted) {
 						/* the administrator needs the reason the CMS gave; the visitor gets the friendly text */
@@ -865,6 +922,13 @@
 						setFormStatus(formErrorMessage(result.status), 'error');
 						return;
 					}
+
+					if (targetFolderName && !result.body.folderId) {
+						window.console.warn('[FORM] Stored without a folder: the response carried no folderId. ' +
+							'Check the folder declaration, the destination application and its formIntake settings.');
+					}
+					window.console.info('[FORM] Application accepted: id=' + (result.body.id || '') +
+						', folderId=' + (result.body.folderId || ''));
 
 					form.reset();
 					syncRoleLink();
