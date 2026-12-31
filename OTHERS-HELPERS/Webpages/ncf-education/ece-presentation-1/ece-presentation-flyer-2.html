@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Büyük Duygular, Sakin Yetişkinler — Aileler ve Öğretmenler Semineri (Sürüm 2)</title>
+<meta name="description" content="Aileler ve öğretmenler için seminer: Büyük Duygular, Sakin Yetişkinler. 16 Ocak 2027, Cumartesi · 8:00 PM · Zoom. Konuşmacı: Diler Bilgin, LMFT, LPCC." />
+<meta name="theme-color" content="#f4f2ec" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #f4f2ec;
+    --paper-2: #fbfaf5;
+    --ink: #2b3330;
+    --ink-2: #48514d;
+    --muted: #646e68;
+    --line: #e3ded4;
+    --line-strong: #cfc8ba;
+    --red: #a9645a;
+    --red-deep: #875246;
+    --red-soft: #f3e8e2;
+    --sage: #6d9484;
+    --sage-deep: #3f6257;
+    --sage-soft: #e8f0ea;
+    --amber-soft: #f3ecdf;
+    --amber-deep: #7e6841;
+    --navy: #3d5852;
+    --navy-deep: #2c433e;
+    --gold-light: #e6d5b2;
+    --font-head: "Manrope", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: "DM Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: #e6e2d9;
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* English words that keep a plain I under text-transform: uppercase */
+  .en-caps { text-transform: none; }
+
+  /* ---------- screen-only toolbar ---------- */
+  .toolbar {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    z-index: 50;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, .96);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 34px rgba(18, 19, 24, .22);
+  }
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 42px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 999px;
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tool-btn svg { width: 16px; height: 16px; flex: 0 0 16px; }
+  .tool-btn--primary { background: var(--ink); color: #fff; }
+  .tool-btn--wa { background: #3a867a; color: #fff; }
+
+  /* ---------- A4 pages ---------- */
+  .print-doc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 26px 12px 96px;
+  }
+
+  @page { size: A4 portrait; margin: 0; }
+
+  @media print {
+    html, body { width: 210mm; margin: 0; padding: 0; background: var(--paper) !important; }
+    *, *::before, *::after {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+    .toolbar { display: none !important; }
+    .print-doc { display: block; padding: 0; }
+    .v2-page { margin: 0; break-after: page; page-break-after: always; }
+    .v2-page:last-child { break-after: auto; page-break-after: auto; }
+  }
+
+  .v2-page {
+    position: relative;
+    width: 210mm;
+    height: 296.6mm;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 40px 44px 24px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    box-shadow: 0 18px 50px rgba(24, 26, 30, .22);
+  }
+  .v2-page::before {
+    content: "";
+    position: absolute;
+    top: -180px;
+    right: -150px;
+    width: 480px;
+    height: 480px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(180, 111, 95, .11) 0%, rgba(180, 111, 95, 0) 68%);
+    pointer-events: none;
+  }
+  .v2-page::after {
+    content: "";
+    position: absolute;
+    bottom: -220px;
+    left: -180px;
+    width: 540px;
+    height: 540px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(109, 148, 132, .13) 0%, rgba(109, 148, 132, 0) 68%);
+    pointer-events: none;
+  }
+  .v2-page > * { position: relative; z-index: 1; }
+
+  /* ---------- header ---------- */
+  .v2-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .v2-brand { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+  .v2-logo { display: block; width: 42px; height: 42px; object-fit: contain; }
+  .v2-brand-text {
+    font-family: var(--font-head);
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .v2-zoom-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--sage-soft);
+    border: 1px solid #cddcd5;
+    text-decoration: none;
+    color: var(--sage-deep);
+    font-family: var(--font-head);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .v2-zoom-pill svg { width: 15px; height: 15px; flex: 0 0 15px; }
+  .v2-zoom-pill .v2-zoom-pill-url {
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .v2-head-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 9px 15px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--line);
+    font-family: var(--font-head);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  /* ---------- page 1: top safe band (date ticket on the right) ---------- */
+  .v2-top {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 12px;
+  }
+  .v2-top-left { display: flex; flex-direction: column; justify-content: center; padding-left: 4px; min-width: 0; }
+  .v2-kicker {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--red-deep);
+  }
+  .v2-kicker::before { content: ""; width: 24px; height: 2px; border-radius: 2px; background: currentColor; flex: 0 0 24px; }
+  .v2-top-note { margin: 8px 0 0; font-size: 18px; line-height: 1.35; font-weight: 600; color: var(--muted); }
+
+  .v2-date {
+    position: relative;
+    flex: 0 0 356px;
+    width: 356px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 18px;
+    border-radius: 18px;
+    overflow: hidden;
+    color: #faf5ef;
+    background: linear-gradient(155deg, #935549 0%, var(--red-deep) 58%, #6a3d34 100%);
+  }
+  .v2-date::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border: 1px solid rgba(255, 255, 255, .24);
+    border-radius: 14px;
+    pointer-events: none;
+  }
+  .v2-date::after {
+    content: "";
+    position: absolute;
+    top: -60px;
+    right: -50px;
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, 0) 70%);
+    pointer-events: none;
+  }
+  .v2-date > * { position: relative; z-index: 1; }
+  .v2-date-day { font-family: var(--font-head); font-size: 84px; line-height: .86; font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+  .v2-date-side { display: flex; flex-direction: column; }
+  .v2-date-month { font-family: var(--font-head); font-size: 13px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #f6e9db; }
+  .v2-date-dow { margin-top: 1px; font-family: var(--font-head); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+  .v2-date-rule { width: 34px; height: 2px; margin: 8px 0 7px; border-radius: 2px; background: rgba(255, 255, 255, .42); }
+  .v2-date-time { font-family: var(--font-head); font-size: 25px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+
+  /* ---------- page 1: title block ---------- */
+  .v2-title {
+    margin: 36px 0 0;
+    font-family: var(--font-head);
+    font-size: 72px;
+    line-height: .98;
+    letter-spacing: -.04em;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .v2-hl {
+    margin-left: -5px;
+    padding: 0 5px 3px;
+    color: var(--red);
+    background: linear-gradient(180deg, rgba(222, 202, 168, 0) 72%, rgba(222, 202, 168, .58) 72%, rgba(222, 202, 168, .58) 95%, rgba(222, 202, 168, 0) 95%);
+  }
+  .v2-sub {
+    margin: 14px 0 0;
+    max-width: 660px;
+    font-size: 22px;
+    line-height: 1.42;
+    color: var(--ink-2);
+  }
+  .v2-byline {
+    margin: 13px 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 21px;
+    line-height: 1.3;
+    color: var(--ink-2);
+  }
+  .v2-byline-label {
+    font-family: var(--font-head);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--red-deep);
+    padding: 4px 11px;
+    border: 1px solid #e3d0c9;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, .75);
+  }
+  .v2-byline strong { font-weight: 700; color: var(--ink); }
+
+  /* ---------- page 1: photo ---------- */
+  .v2-photo {
+    margin: 14px 0 0;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    background: var(--sage-soft);
+  }
+  .v2-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 2.6;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+
+  /* ---------- page 1: audience + zoom strip ---------- */
+  .v2-aud { margin-top: 13px; }
+  .v2-aud-main {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: var(--ink);
+  }
+  .v2-aud-sub { margin: 2px 0 0; font-size: 17px; font-weight: 600; color: var(--muted); }
+
+  .v2-zoom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 13px;
+    padding: 14px 16px 14px 22px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 62%, #223531 100%);
+    color: #fff;
+  }
+  .v2-zoom-copy { min-width: 0; }
+  .v2-zoom-kicker {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 13.5px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+  }
+  .v2-zoom-url {
+    display: inline-block;
+    margin-top: 2px;
+    font-family: var(--font-head);
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -.01em;
+    color: #fff;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .v2-zoom-id { margin: 3px 0 0; font-size: 18px; line-height: 1.35; color: rgba(255, 255, 255, .85); }
+  .v2-zoom-id b { color: #fff; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+  .v2-qr { display: block; width: 104px; height: 104px; border-radius: 12px; background: #fff; padding: 5px; flex: 0 0 104px; }
+
+  /* ---------- footer ---------- */
+  .v2-foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--font-head);
+  }
+  .v2-foot-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .v2-foot-brand::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); flex: 0 0 8px; }
+  .v2-foot-meta { font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
+  .v2-page-no { margin-left: auto; font-size: 12.5px; font-weight: 800; letter-spacing: .08em; color: var(--muted); white-space: nowrap; }
+
+  /* ---------- page 2: speaker ---------- */
+  .v2-sp-head { padding-top: 16px; }
+  .v2-eyebrow {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-family: var(--font-head);
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--red-deep);
+  }
+  .v2-eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: currentColor; flex: 0 0 22px; }
+  .v2-sp-name {
+    margin: 8px 0 0;
+    font-family: var(--font-head);
+    font-size: 60px;
+    line-height: 1;
+    letter-spacing: -.035em;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .v2-sp-name span { color: var(--red); font-size: .56em; letter-spacing: -.01em; white-space: nowrap; }
+  .v2-sp-sub { margin: 8px 0 0; font-size: 19px; line-height: 1.4; font-weight: 600; color: var(--muted); }
+
+  .v2-sp-grid {
+    display: grid;
+    grid-template-columns: 222px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    margin-top: 16px;
+  }
+  .v2-id {
+    overflow: hidden;
+    padding: 12px 12px 14px;
+    border-radius: 20px;
+    border: 1px solid #d3e1d9;
+    background: linear-gradient(180deg, #f0f5f1 0%, var(--sage-soft) 100%);
+    text-align: center;
+  }
+  .v2-id-photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: center 15%;
+    border-radius: 14px;
+    border: 3px solid #fff;
+    background: #e4ede8;
+  }
+  .v2-id-loc { margin: 10px 0 0; font-size: 16px; font-weight: 700; color: var(--sage-deep); }
+
+  .v2-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .v2-facts li {
+    position: relative;
+    padding-left: 32px;
+    font-size: 21.5px;
+    line-height: 1.42;
+    font-weight: 500;
+    color: var(--ink-2);
+  }
+  .v2-facts li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--sage-soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233f6257' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 13px 13px no-repeat;
+    box-shadow: inset 0 0 0 1px #d2e0d8;
+  }
+
+  /* ---------- page 2: what you learn ---------- */
+  .v2-learn {
+    margin-top: 18px;
+    padding: 14px 18px 15px;
+    border-radius: 16px;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+  }
+  .v2-learn-label {
+    margin: 0;
+    font-family: var(--font-head);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--red-deep);
+  }
+  .v2-learn-list {
+    list-style: none;
+    margin: 7px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 26px;
+    font-family: var(--font-head);
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .v2-learn-list li { display: flex; align-items: center; gap: 9px; }
+  .v2-learn-list li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sage); flex: 0 0 9px; }
+
+  /* ---------- page 2: certificate ---------- */
+  .v2-cert {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 14px 18px 15px;
+    border-radius: 16px;
+    background: var(--amber-soft);
+    border: 1px solid #e4d6bd;
+  }
+  .v2-cert-ico {
+    flex: 0 0 42px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1px solid #e4d6bd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--amber-deep);
+  }
+  .v2-cert-ico svg { width: 23px; height: 23px; }
+  .v2-cert-title { margin: 0; font-family: var(--font-head); font-size: 22px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+  .v2-cert-rule { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+
+  /* ---------- page 2: closing zoom card ---------- */
+  .v2-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-top: 18px;
+    padding: 16px 20px;
+    border-radius: 18px;
+    background:
+      radial-gradient(240px 180px at 92% 10%, rgba(230, 213, 178, .14) 0%, rgba(230, 213, 178, 0) 70%),
+      linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 62%, #223531 100%);
+    color: #fff;
+  }
+  .v2-cta-kicker { margin: 0; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: var(--gold-light); }
+  .v2-cta-title { margin: 4px 0 0; font-family: var(--font-head); font-size: 27px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+  .v2-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 5px; }
+  .v2-cta-url { font-size: 19px; font-weight: 700; color: #fff; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .45); }
+  .v2-cta-id { font-size: 18px; color: rgba(255, 255, 255, .85); }
+  .v2-cta-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border-radius: 999px;
+    background: var(--gold-light);
+    color: var(--navy-deep);
+    font-family: var(--font-head);
+    font-size: 17px;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .v2-cta-btn svg { width: 16px; height: 16px; flex: 0 0 16px; }
+</style>
+</head>
+<body>
+
+<div class="toolbar" role="toolbar" aria-label="Flyer işlemleri">
+  <button class="tool-btn tool-btn--primary" type="button" id="printBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>
+    PDF olarak kaydet
+  </button>
+  <a class="tool-btn tool-btn--wa" id="waBtn" href="https://wa.me/" target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2.2a9.8 9.8 0 0 0-8.45 14.76L2.2 21.8l4.95-1.36a9.8 9.8 0 0 0 4.89 1.3h.01a9.8 9.8 0 0 0 .01-19.54Zm0 17.9h-.01a8.13 8.13 0 0 1-4.14-1.14l-.3-.18-2.94.81.8-2.87-.19-.31a8.13 8.13 0 1 1 6.78 3.69Zm4.46-6.09c-.24-.12-1.44-.71-1.66-.79-.22-.08-.38-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.52.06-.24-.12-1.03-.38-1.96-1.21-.72-.65-1.21-1.45-1.35-1.69-.14-.24-.02-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.32-.75-1.81-.2-.47-.4-.41-.55-.42h-.47c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.65.58.25 1.03.4 1.38.51.58.18 1.11.16 1.53.1.47-.07 1.44-.59 1.64-1.16.2-.57.2-1.06.14-1.16-.06-.1-.22-.16-.46-.28Z"/></svg>
+    WhatsApp'ta paylaş
+  </a>
+</div>
+
+<main class="print-doc">
+
+  <!-- ===== VERSION 2 · A4 page 1 ===== -->
+  <section class="v2-page v2-page-1">
+    <header class="v2-head">
+      <div class="v2-brand">
+        <img class="v2-logo" src="ncf-education-logo.png" alt="NCF Education logosu" />
+        <span class="v2-brand-text">NCF <span class="en-caps" lang="en">EDUCATION</span></span>
+      </div>
+      <a class="v2-zoom-pill" href="https://us06web.zoom.us/j/89656186791?pwd=R7LNd05zWfk8xOIzGLhEIwa6WZO5iR.1" target="_blank" rel="noopener" aria-label="Zoom toplantı linki">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2.4"/><path d="M15.5 10.5 20.5 7.5v9l-5-3z"/></svg>
+        Zoom · <span class="en-caps" lang="en">ONLINE</span>
+        <span class="v2-zoom-pill-url">us06web.zoom.us/j/89656186791</span>
+      </a>
+    </header>
+
+    <!-- top safe band: date ticket stays visible right of the WhatsApp overlay -->
+    <div class="v2-top">
+      <div class="v2-top-left">
+        <p class="v2-kicker">Aileler ve Öğretmenler için Seminer</p>
+        <p class="v2-top-note">Çocuk yoğun duygular yaşadığında<br />yetişkinin sakin kalması için.</p>
+      </div>
+      <aside class="v2-date" aria-label="Seminer tarihi: 16 Ocak 2027, Cumartesi, saat 8:00 PM">
+        <span class="v2-date-day">16</span>
+        <div class="v2-date-side">
+          <span class="v2-date-month">Ocak 2027</span>
+          <span class="v2-date-dow">Cumartesi</span>
+          <span class="v2-date-rule" aria-hidden="true"></span>
+          <span class="v2-date-time">8:00 PM</span>
+        </div>
+      </aside>
+    </div>
+
+    <h1 class="v2-title">Büyük Duygular,<br /><span class="v2-hl">Sakin Yetişkinler</span></h1>
+    <p class="v2-sub">Çocuğunuz ya da öğrenciniz yoğun duygular yaşadığında sakin kalmanın ve durumu yönetmenin pratik yolları.</p>
+    <p class="v2-byline"><span class="v2-byline-label">Konuşmacı</span> <strong>Diler Bilgin, LMFT, LPCC</strong></p>
+
+    <figure class="v2-photo">
+      <img src="father-angry-child.jpg" alt="Babasının karşısında sinirli görünen bir çocuk" />
+    </figure>
+
+    <div class="v2-aud">
+      <p class="v2-aud-main">Aileler · Öğretmenler · Mentorlar</p>
+      <p class="v2-aud-sub">Hafta sonu okulu · Okul öncesi · İlkokul · Ortaokul · Lise</p>
+    </div>
+
+    <section class="v2-zoom" aria-label="Zoom katılım bilgileri">
+      <div class="v2-zoom-copy">
+        <p class="v2-zoom-kicker">Zoom ile <span class="en-caps" lang="en">ONLINE</span></p>
+        <a class="v2-zoom-url" href="https://us06web.zoom.us/j/89656186791?pwd=R7LNd05zWfk8xOIzGLhEIwa6WZO5iR.1" target="_blank" rel="noopener">us06web.zoom.us/j/89656186791</a>
+        <p class="v2-zoom-id">Toplantı ID: <b>896 5618 6791</b></p>
+      </div>
+      <img class="v2-qr" src="zoom-qr.png" alt="Zoom toplantısına katılım için QR kodu" />
+    </section>
+
+    <footer class="v2-foot">
+      <span class="v2-foot-brand">NCF <span class="en-caps" lang="en">EDUCATION</span> · Aileler ve Öğretmenler Semineri</span>
+      <span class="v2-foot-meta">16 Ocak 2027 · 8:00 PM · Zoom</span>
+      <span class="v2-page-no">1 / 2</span>
+    </footer>
+  </section>
+
+  <!-- ===== VERSION 2 · A4 page 2 ===== -->
+  <section class="v2-page v2-page-2">
+    <header class="v2-head">
+      <div class="v2-brand">
+        <img class="v2-logo" src="ncf-education-logo.png" alt="NCF Education logosu" />
+        <span class="v2-brand-text">NCF <span class="en-caps" lang="en">EDUCATION</span></span>
+      </div>
+      <span class="v2-head-pill">16 Ocak 2027 · Cumartesi · 8:00 PM</span>
+    </header>
+
+    <div class="v2-sp-head">
+      <p class="v2-eyebrow">Konuşmacı</p>
+      <h2 class="v2-sp-name">Diler Bilgin, <span>LMFT, LPCC</span></h2>
+      <p class="v2-sp-sub">Lisanslı Evlilik ve Aile Terapisti · Lisanslı Profesyonel Klinik Danışman</p>
+    </div>
+
+    <div class="v2-sp-grid">
+      <aside class="v2-id">
+        <img class="v2-id-photo" src="diler-bilgin.jpg" alt="Diler Bilgin, LMFT, LPCC" />
+        <p class="v2-id-loc">Kaliforniya, ABD</p>
+      </aside>
+      <ul class="v2-facts">
+        <li>Kaliforniya'da kendi özel muayenehanesini yürütüyor.</li>
+        <li>Palo Alto Üniversitesi'nde Psikolojik Danışmanlık alanında yüksek lisans yaptı.</li>
+        <li>Çocuk, ergen, yetişkin ve ailelerle okullarda, toplum kuruluşlarında ve klinik ortamlarda çalışıyor.</li>
+        <li>14 yıldır ABD'de; evli ve iki erkek çocuk annesi.</li>
+      </ul>
+    </div>
+
+    <section class="v2-learn" aria-label="Seminerde öğrenecekleriniz">
+      <p class="v2-learn-label">Seminerde</p>
+      <ul class="v2-learn-list">
+        <li>Büyük duyguları anlamak</li>
+        <li>Zor anlarda sakin kalmak</li>
+        <li>Durumu yönetmek</li>
+      </ul>
+    </section>
+
+    <section class="v2-cert" aria-label="Katılım sertifikası">
+      <span class="v2-cert-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.2"/><path d="M8.6 13.5 7.5 21l4.5-2.6L16.5 21l-1.1-7.5"/></svg>
+      </span>
+      <div>
+        <p class="v2-cert-title">Katılım sertifikası verilecektir</p>
+        <p class="v2-cert-rule">Sertifika için kameranız program boyunca açık kalmalı; e-posta adresinizi Zoom sohbetinden (chat) bize göndermelisiniz.</p>
+      </div>
+    </section>
+
+    <section class="v2-cta" aria-label="Zoom katılım bilgileri">
+      <div>
+        <p class="v2-cta-kicker">16 Ocak 2027 · Cumartesi · 8:00 PM · Zoom</p>
+        <h2 class="v2-cta-title">Sizi de aramızda görmek isteriz.</h2>
+        <div class="v2-cta-row">
+          <a class="v2-cta-url" href="https://us06web.zoom.us/j/89656186791?pwd=R7LNd05zWfk8xOIzGLhEIwa6WZO5iR.1" target="_blank" rel="noopener">us06web.zoom.us/j/89656186791</a>
+          <span class="v2-cta-id">Toplantı ID: 896 5618 6791</span>
+        </div>
+      </div>
+      <a class="v2-cta-btn" href="https://us06web.zoom.us/j/89656186791?pwd=R7LNd05zWfk8xOIzGLhEIwa6WZO5iR.1" target="_blank" rel="noopener">
+        Zoom'da Katıl
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </a>
+    </section>
+
+    <footer class="v2-foot">
+      <span class="v2-foot-brand">NCF <span class="en-caps" lang="en">EDUCATION</span> · Aileler ve Öğretmenler Semineri</span>
+      <span class="v2-foot-meta">16 Ocak 2027 · 8:00 PM · Zoom</span>
+      <span class="v2-page-no">2 / 2</span>
+    </footer>
+  </section>
+
+</main>
+
+<script>
+  (function () {
+    var zoomUrl = 'https://us06web.zoom.us/j/89656186791?pwd=R7LNd05zWfk8xOIzGLhEIwa6WZO5iR.1';
+    var shareText = [
+      'Aileler ve Öğretmenler için Seminer: Büyük Duygular, Sakin Yetişkinler',
+      'Konuşmacı: Diler Bilgin, LMFT, LPCC',
+      '16 Ocak 2027, Cumartesi · 8:00 PM',
+      'Zoom: ' + zoomUrl
+    ].join('\n');
+
+    var wa = document.getElementById('waBtn');
+    if (wa) { wa.href = 'https://wa.me/?text=' + encodeURIComponent(shareText); }
+
+    var printBtn = document.getElementById('printBtn');
+    if (printBtn) {
+      printBtn.addEventListener('click', function () { window.print(); });
+    }
+  })();
+</script>
+
+</body>
+</html>
