@@ -1,10 +1,11 @@
 // ── TASKCOMPASS SENDER (npm run taskcompass:send -- <tool folder or name>) ──
 // Reads a tool's docs/ssot.html directly and copies the same
 // "taskcompass-incoming" envelope that the SSOT Tasks tab button
-// ("Copy open tasks for TaskCompass") writes to the clipboard, so the tool
+// ("Copy SSOT for TaskCompass") writes to the clipboard, so the tool
 // docs never have to be opened in a browser.
 //
-// Paste the result in TaskCompass: Settings - Paste tasks from a tool SSOT.
+// Paste the result in TaskCompass: Settings - Sync project SSOT (or Sync SSOT
+// on the project row).
 //
 // Usage:
 //   npm run taskcompass:send -- TaskCompass
@@ -16,7 +17,7 @@
 // ignored tasks are skipped. Checkboxes ticked only in the browser
 // (localStorage) are respected by the SSOT Tasks tab button, not by this script.
 // Keep the envelope shape in sync with _docs/assets/ssot.js and
-// app/TaskCompass.js (kind taskcompass-incoming, schemaVersion 1).
+// app/TaskCompass.js (kind taskcompass-incoming, schemaVersion 2).
 
 const { existsSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } = require('fs')
 const { spawnSync } = require('child_process')
@@ -26,7 +27,7 @@ const { tmpdir } = require('os')
 const ROOT = join(__dirname, '..')
 const SKIP_DIRECTORIES = new Set(['node_modules', '.git', 'ship-out', '.vscode', 'selftest-output'])
 const ENVELOPE_KIND = 'taskcompass-incoming'
-const ENVELOPE_VERSION = 1
+const ENVELOPE_VERSION = 2
 
 // ---------- HTML text helpers ----------
 function decodeEntities(text) {
@@ -65,6 +66,116 @@ function parseTaskDetails(detailsHtml) {
   }
   if (!paragraphs.length) { return stripTags(detailsHtml) }
   return paragraphs.filter(Boolean).join('\n')
+}
+
+function cleanSsotText(text) {
+  return String(text || '').replace(/\s+/g, ' ').trim()
+}
+function documentPlainText(html) {
+  return stripTags(String(html || '').replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' '))
+}
+function extractMetaValue(ssotHtml, label) {
+  const wanted = String(label || '').toLowerCase()
+  const rowPattern = /<tr[^>]*>\s*<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<\/tr>/gi
+  let match = rowPattern.exec(ssotHtml)
+  while (match) {
+    if (stripTags(match[1]).toLowerCase() === wanted) { return stripTags(match[2]) }
+    match = rowPattern.exec(ssotHtml)
+  }
+  return ''
+}
+function compareBuildLabels(left, right) {
+  const leftParts = String(left || '').split('-').map(Number)
+  const rightParts = String(right || '').split('-').map(Number)
+  const count = Math.max(leftParts.length, rightParts.length)
+  for (let i = 0; i < count; i++) {
+    const leftValue = leftParts[i] || 0
+    const rightValue = rightParts[i] || 0
+    if (leftValue !== rightValue) { return leftValue - rightValue }
+  }
+  return 0
+}
+function extractLatestBuild(text) {
+  const pattern = /build\s+(\d{4}-\d{2}-\d{2}-\d+)/gi
+  let latest = ''
+  let match = pattern.exec(String(text || ''))
+  while (match) {
+    if (!latest || compareBuildLabels(match[1], latest) > 0) { latest = match[1] }
+    match = pattern.exec(String(text || ''))
+  }
+  return latest
+}
+function findSectionHtmlById(ssotHtml, sectionId, fallbackNeedle) {
+  const idPattern = new RegExp('<h2[^>]*id="' + sectionId + '"[^>]*>[\\s\\S]*?<\\/h2>', 'i')
+  const idMatch = idPattern.exec(ssotHtml)
+  let start = idMatch ? idMatch.index + idMatch[0].length : -1
+  if (start === -1 && fallbackNeedle) {
+    const headingPattern = /<h2\b[^>]*>[\s\S]*?<\/h2>/gi
+    let headingMatch = headingPattern.exec(ssotHtml)
+    while (headingMatch) {
+      if (stripTags(headingMatch[0]).toLowerCase().indexOf(fallbackNeedle) !== -1) {
+        start = headingMatch.index + headingMatch[0].length
+        break
+      }
+      headingMatch = headingPattern.exec(ssotHtml)
+    }
+  }
+  if (start === -1) { return '' }
+  const rest = ssotHtml.slice(start)
+  const nextHeading = /<h2\b/i.exec(rest)
+  return nextHeading ? rest.slice(0, nextHeading.index) : rest
+}
+function extractPurpose(ssotHtml) {
+  const section = findSectionHtmlById(ssotHtml, 'sec-purpose', 'purpose')
+  if (!section) { return '' }
+  const paragraphMatch = /<p\b[^>]*>([\s\S]*?)<\/p>/i.exec(section)
+  return paragraphMatch ? stripTags(paragraphMatch[1]).slice(0, 500) : ''
+}
+function capabilityTitle(id, rawText) {
+  const text = cleanSsotText(rawText)
+  if (!text) { return id }
+  const colonIndex = text.indexOf(':')
+  if (colonIndex > 0 && colonIndex <= 100) { return text.slice(0, colonIndex).trim() || text.slice(0, 140) }
+  if (text.length <= 140) { return text }
+  const sentenceEnd = text.search(/[.!?](\s|$)/)
+  if (sentenceEnd > 0 && sentenceEnd <= 140) { return text.slice(0, sentenceEnd).trim() }
+  let cut = text.slice(0, 140)
+  const lastSpace = cut.lastIndexOf(' ')
+  if (lastSpace > 80) { cut = cut.slice(0, lastSpace) }
+  return cut.trim()
+}
+function extractCapabilities(ssotHtml) {
+  const section = findSectionHtmlById(ssotHtml, 'sec-capabilities', 'capabilities')
+  if (!section) { return [] }
+  let capabilities = []
+  const rowPattern = /<tr[^>]*>\s*<td[^>]*>([\s\S]*?)<\/td>\s*<td[^>]*>([\s\S]*?)<\/td>[\s\S]*?<\/tr>/gi
+  let match = rowPattern.exec(section)
+  while (match) {
+    const capabilityId = cleanSsotText(stripTags(match[1]))
+    if (/^C-[A-Za-z0-9_-]+$/.test(capabilityId)) {
+      const rawText = cleanSsotText(stripTags(match[2]))
+      if (rawText) {
+        capabilities.push({
+          id: capabilityId,
+          title: capabilityTitle(capabilityId, rawText),
+          summary: rawText.length > 360 ? rawText.slice(0, 359) + '…' : rawText,
+        })
+      }
+    }
+    match = rowPattern.exec(section)
+  }
+  if (capabilities.length > 60) { capabilities = capabilities.slice(capabilities.length - 60) }
+  return capabilities
+}
+function buildProjectContext(ssotHtml) {
+  const build = extractLatestBuild(documentPlainText(ssotHtml))
+  return {
+    version: extractMetaValue(ssotHtml, 'Document version').slice(0, 30),
+    build: build.slice(0, 40),
+    lastUpdated: extractMetaValue(ssotHtml, 'Last updated').slice(0, 40),
+    purpose: extractPurpose(ssotHtml),
+    capabilities: extractCapabilities(ssotHtml),
+  }
 }
 
 // ---------- SSOT task parsing ----------
@@ -142,6 +253,7 @@ function buildEnvelope(ssotHtml, toolDirectory) {
     toolName: extractToolName(ssotHtml, toolPath),
     toolPath,
     generatedAt: new Date().toISOString(),
+    projectContext: buildProjectContext(ssotHtml),
     tasks: collectOpenTasks(ssotHtml),
   }
 }
@@ -221,16 +333,17 @@ function copyToClipboard(text) {
 // ---------- CLI ----------
 function printHelp() {
   console.log([
-    'TaskCompass sender - copy open SSOT tasks for TaskCompass',
+    'TaskCompass sender - copy a tool SSOT snapshot and its open tasks for TaskCompass',
     '',
     'Usage:',
     '  npm run taskcompass:send -- <tool folder name or path>',
     '  node scripts/taskcompass-send.js <tool folder name or path> [--print]',
     '  node scripts/taskcompass-send.js --list',
     '',
-    'The open tasks of the tool SSOT (data-task-status not done/ignored) are put',
-    'on the clipboard as a taskcompass-incoming envelope. Paste it in TaskCompass:',
-    'Settings - Paste tasks from a tool SSOT.',
+    'The tool SSOT context (version, build, purpose, capabilities) and its open',
+    'tasks (data-task-status not done/ignored) are put on the clipboard as a',
+    'taskcompass-incoming envelope. Paste it in TaskCompass:',
+    'Settings - Sync project SSOT (or Sync SSOT on the project row).',
     '',
     '--print   print the JSON envelope instead of copying it',
     '--list    list every tool folder that has a docs/ssot.html',
@@ -270,16 +383,21 @@ function main() {
   }
   const ssotHtml = readFileSync(toolInfo.ssotPath, 'utf8')
   const envelope = buildEnvelope(ssotHtml, toolInfo.toolDirectory)
-  if (!envelope.tasks.length) {
-    console.log('No open tasks in ' + envelope.toolName + ' SSOT - every task is done or ignored.')
+  const context = envelope.projectContext || {}
+  const hasContext = !!(context.version || context.build || context.lastUpdated || context.purpose || (context.capabilities && context.capabilities.length))
+  if (!envelope.tasks.length && !hasContext) {
+    console.log('No project context or open tasks in ' + envelope.toolName + ' SSOT.')
     return
   }
   const envelopeJson = JSON.stringify(envelope)
   if (!printOnly) {
     const copied = copyToClipboard(envelopeJson)
     if (copied) {
-      console.log('Copied ' + envelope.tasks.length + ' open task' + (envelope.tasks.length === 1 ? '' : 's') + ' from ' + envelope.toolName + ' (' + envelope.toolPath + ') for TaskCompass.')
-      console.log('Paste them in TaskCompass: Settings - Paste tasks from a tool SSOT.')
+      const copiedParts = []
+      if (hasContext) { copiedParts.push('SSOT' + (context.version ? ' v' + context.version : '') + ' snapshot') }
+      if (envelope.tasks.length) { copiedParts.push(envelope.tasks.length + ' open task' + (envelope.tasks.length === 1 ? '' : 's')) }
+      console.log('Copied ' + envelope.toolName + ' ' + copiedParts.join(' and ') + ' (' + envelope.toolPath + ') for TaskCompass.')
+      console.log('Paste it in TaskCompass: Settings - Sync project SSOT (or Sync SSOT on the project row).')
       return
     }
     console.log('Clipboard copy failed on this machine - printing the JSON instead. Select it and copy it manually.')
@@ -291,4 +409,4 @@ if (require.main === module) {
   main()
 }
 
-module.exports = { buildEnvelope, collectOpenTasks, extractToolName, listSsotToolDirectories, resolveTool }
+module.exports = { buildEnvelope, buildProjectContext, collectOpenTasks, extractCapabilities, extractLatestBuild, extractMetaValue, extractPurpose, extractToolName, listSsotToolDirectories, resolveTool }

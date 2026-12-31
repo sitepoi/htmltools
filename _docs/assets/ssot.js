@@ -604,7 +604,120 @@
   // the docs never have to be opened in a browser. Any shape change here bumps
   // TASKCOMPASS_ENVELOPE_VERSION and is applied in both producers + TaskCompass.
   var TASKCOMPASS_ENVELOPE_KIND = 'taskcompass-incoming';
-  var TASKCOMPASS_ENVELOPE_VERSION = 1;
+  var TASKCOMPASS_ENVELOPE_VERSION = 2;
+
+  function cleanSsotText(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim();
+  }
+  function findSsotSectionHeading(sectionId, needle) {
+    var heading = byId(sectionId);
+    if (heading) { return heading; }
+    var headings = all('#view-document h2');
+    for (var i = 0; i < headings.length; i++) {
+      if (cleanSsotText(headings[i].textContent).toLowerCase().indexOf(needle) !== -1) { return headings[i]; }
+    }
+    return null;
+  }
+  function documentMetaValue(label) {
+    var view = byId('view-document') || document;
+    var rows = all('tr', view);
+    var wanted = String(label || '').toLowerCase();
+    for (var i = 0; i < rows.length; i++) {
+      var th = rows[i].querySelector('th');
+      var td = rows[i].querySelector('td');
+      if (th && td && cleanSsotText(th.textContent).toLowerCase() === wanted) { return cleanSsotText(td.textContent); }
+    }
+    return '';
+  }
+  function compareBuildLabels(left, right) {
+    var leftParts = String(left || '').split('-').map(Number);
+    var rightParts = String(right || '').split('-').map(Number);
+    var count = Math.max(leftParts.length, rightParts.length);
+    for (var i = 0; i < count; i++) {
+      var leftValue = leftParts[i] || 0;
+      var rightValue = rightParts[i] || 0;
+      if (leftValue !== rightValue) { return leftValue - rightValue; }
+    }
+    return 0;
+  }
+  function latestBuildFromText(text) {
+    var pattern = /build\s+(\d{4}-\d{2}-\d{2}-\d+)/gi;
+    var latest = '';
+    var match = pattern.exec(String(text || ''));
+    while (match) {
+      if (!latest || compareBuildLabels(match[1], latest) > 0) { latest = match[1]; }
+      match = pattern.exec(String(text || ''));
+    }
+    return latest;
+  }
+  function latestBuildForDocument() {
+    var view = byId('view-document') || document;
+    return latestBuildFromText(view.textContent || '');
+  }
+  function taskCompassSectionHtml(sectionId, needle) {
+    var heading = findSsotSectionHeading(sectionId, needle);
+    if (!heading) { return ''; }
+    var html = '';
+    var node = heading.nextElementSibling;
+    while (node && node.tagName && node.tagName.toLowerCase() !== 'h2') {
+      html += node.outerHTML || '';
+      node = node.nextElementSibling;
+    }
+    return html;
+  }
+  function extractTaskCompassPurpose() {
+    var heading = findSsotSectionHeading('sec-purpose', 'purpose');
+    if (!heading) { return ''; }
+    var node = heading.nextElementSibling;
+    while (node && node.tagName && node.tagName.toLowerCase() !== 'p' && node.tagName.toLowerCase() !== 'h2') {
+      node = node.nextElementSibling;
+    }
+    if (!node || !node.tagName || node.tagName.toLowerCase() !== 'p') { return ''; }
+    return cleanSsotText(node.textContent).slice(0, 500);
+  }
+  function taskCompassCapabilityTitle(id, rawText) {
+    var text = cleanSsotText(rawText);
+    if (!text) { return id; }
+    var colonIndex = text.indexOf(':');
+    if (colonIndex > 0 && colonIndex <= 100) { return text.slice(0, colonIndex).trim() || text.slice(0, 140); }
+    if (text.length <= 140) { return text; }
+    var sentenceEnd = text.search(/[.!?](\s|$)/);
+    if (sentenceEnd > 0 && sentenceEnd <= 140) { return text.slice(0, sentenceEnd).trim(); }
+    var cut = text.slice(0, 140);
+    var lastSpace = cut.lastIndexOf(' ');
+    if (lastSpace > 80) { cut = cut.slice(0, lastSpace); }
+    return cut.trim();
+  }
+  function collectTaskCompassCapabilities() {
+    var host = document.createElement('div');
+    host.innerHTML = taskCompassSectionHtml('sec-capabilities', 'capabilities');
+    var rows = all('tr', host);
+    var capabilities = [];
+    rows.forEach(function (row) {
+      var cells = all('td', row);
+      if (cells.length < 2) { return; }
+      var capabilityId = cleanSsotText(cells[0].textContent);
+      if (!/^C-[A-Za-z0-9_-]+$/.test(capabilityId)) { return; }
+      var rawText = cleanSsotText(cells[1].textContent);
+      if (!rawText) { return; }
+      capabilities.push({
+        id: capabilityId,
+        title: taskCompassCapabilityTitle(capabilityId, rawText),
+        summary: rawText.length > 360 ? rawText.slice(0, 359) + '…' : rawText,
+      });
+    });
+    if (capabilities.length > 60) { capabilities = capabilities.slice(capabilities.length - 60); }
+    return capabilities;
+  }
+  function collectTaskCompassProjectContext() {
+    return {
+      version: documentMetaValue('Document version').slice(0, 30),
+      build: latestBuildForDocument().slice(0, 40),
+      lastUpdated: documentMetaValue('Last updated').slice(0, 40),
+      purpose: extractTaskCompassPurpose(),
+      capabilities: collectTaskCompassCapabilities(),
+    };
+  }
 
   function currentToolPath() {
     var pathname = '';
@@ -680,6 +793,7 @@
       toolName: currentToolName(),
       toolPath: currentToolPath(),
       generatedAt: new Date().toISOString(),
+      projectContext: collectTaskCompassProjectContext(),
       tasks: collectOpenTasksForTaskCompass(groups),
     };
   }
@@ -711,9 +825,9 @@
     if (!tasksView || byId('ssot-tc-copy')) { return; }
     var copyBar = document.createElement('div');
     copyBar.className = 'ssot-tc-bar';
-    copyBar.innerHTML = '<button type="button" class="ssot-tc-copy-btn" id="ssot-tc-copy">Copy open tasks for TaskCompass</button>'
+    copyBar.innerHTML = '<button type="button" class="ssot-tc-copy-btn" id="ssot-tc-copy">Copy SSOT for TaskCompass</button>'
       + '<span class="ssot-tc-status" id="ssot-tc-status" role="status" aria-live="polite"></span>'
-      + '<textarea class="ssot-tc-manual" id="ssot-tc-manual" rows="5" readonly="readonly" hidden="hidden" aria-label="Open tasks JSON"></textarea>';
+      + '<textarea class="ssot-tc-manual" id="ssot-tc-manual" rows="5" readonly="readonly" hidden="hidden" aria-label="SSOT and open tasks JSON"></textarea>';
     var heading = tasksView.querySelector('h1');
     if (heading && heading.parentNode) { heading.parentNode.insertBefore(copyBar, heading.nextSibling); }
     else { tasksView.insertBefore(copyBar, tasksView.firstChild); }
@@ -722,8 +836,10 @@
     var manualArea = byId('ssot-tc-manual');
     copyButton.addEventListener('click', function () {
       var envelope = buildTaskCompassEnvelope(masterGroups);
-      if (!envelope.tasks.length) {
-        statusElement.textContent = 'No open tasks to copy - every task is done or ignored.';
+      var context = envelope.projectContext || {};
+      var hasContext = !!(context.version || context.build || context.lastUpdated || context.purpose || (context.capabilities && context.capabilities.length));
+      if (!envelope.tasks.length && !hasContext) {
+        statusElement.textContent = 'No project context or open tasks to copy.';
         manualArea.hidden = true;
         manualArea.value = '';
         return;
@@ -731,13 +847,15 @@
       var envelopeJson = JSON.stringify(envelope);
       copyTextForTaskCompass(envelopeJson, function (copied) {
         if (copied) {
-          statusElement.textContent = 'Copied ' + envelope.tasks.length + ' open task'
-            + (envelope.tasks.length === 1 ? '' : 's') + ' for ' + envelope.toolName
-            + '. Paste them in TaskCompass: Settings - Paste tasks from a tool SSOT.';
+          var copiedParts = [];
+          if (hasContext) { copiedParts.push('SSOT' + (context.version ? ' v' + context.version : '') + ' snapshot'); }
+          if (envelope.tasks.length) { copiedParts.push(envelope.tasks.length + ' open task' + (envelope.tasks.length === 1 ? '' : 's')); }
+          statusElement.textContent = 'Copied ' + envelope.toolName + ' ' + copiedParts.join(' and ')
+            + '. Paste it in TaskCompass: Settings - Sync project SSOT.';
           manualArea.hidden = true;
           manualArea.value = '';
         } else {
-          statusElement.textContent = 'Clipboard is blocked here - select the JSON below and copy it (Ctrl+C), then paste it in TaskCompass.';
+          statusElement.textContent = 'Clipboard is blocked here - select the JSON below and copy it (Ctrl+C), then paste it in TaskCompass (Settings - Sync project SSOT).';
           manualArea.hidden = false;
           manualArea.value = envelopeJson;
           manualArea.focus();

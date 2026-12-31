@@ -1,21 +1,23 @@
-<!-- html build 2026-12-30-5 -->
+<!-- html build 2026-12-31-1 -->
 <div id="app" class="tc-app">
-	<header class="tc-topbar" aria-label="Tool status">
-		<span class="tc-save-state" id="tc-save-state" title="Save state">Saved</span>
-		<span class="tc-build-badge" id="tc-build-badge">tool build</span>
-		<span class="tc-ai-pill" id="tc-ai-pill" title="AI relay status">AI: checking</span>
-		<span class="tc-user-chip" id="tc-user-chip"></span>
-	</header>
-
 	<div class="tc-readonly-banner" id="tc-readonly-banner" hidden>Read-only view - you can browse the tasks but not change them.</div>
 	<div class="tc-store-banner" id="tc-store-banner" role="status" hidden></div>
+	<div class="tc-habit-first-banner" id="tc-habit-first-banner" hidden></div>
 
-	<div class="tc-layout">
-		<aside class="tc-sidebar" aria-label="Views">
+	<nav class="tc-main-tabs" id="tc-main-tabs" role="tablist" aria-label="Main sections"></nav>
+
+	<div class="tc-layout" id="tc-layout">
+		<aside class="tc-sidebar" id="tc-sidebar" aria-label="Views">
 			<div class="tc-side-add">
 				<button type="button" class="tc-add-btn" id="tc-add-open" data-action="open-add" aria-haspopup="dialog" aria-controls="tc-add-panel" aria-expanded="false"><span class="tc-add-btn-plus" aria-hidden="true">+</span><span>Add task</span></button>
 			</div>
 			<nav class="tc-nav" id="tc-nav"></nav>
+			<div class="tc-side-status" id="tc-side-status" aria-label="Tool status">
+				<span class="tc-save-state" id="tc-save-state" title="Save state">Saved</span>
+				<span class="tc-build-badge" id="tc-build-badge">tool build</span>
+				<span class="tc-ai-pill" id="tc-ai-pill" title="AI relay status">AI: checking</span>
+				<span class="tc-user-chip" id="tc-user-chip"></span>
+			</div>
 		</aside>
 
 		<main class="tc-main">
@@ -25,6 +27,9 @@
 					<h1 id="tc-greeting">Good morning</h1>
 					<p class="tc-sub" id="tc-focus-sub"></p>
 				</div>
+
+				<div class="tc-focus-plan" id="tc-focus-plan"></div>
+				<div class="tc-today-habits" id="tc-today-habits" hidden></div>
 
 				<div class="tc-welcome" id="tc-welcome" hidden>
 					<h2>Your plate is empty - start with one thing</h2>
@@ -38,25 +43,14 @@
 				<div id="tc-focus-body">
 					<div class="tc-stats" id="tc-focus-stats"></div>
 
-					<section class="tc-card tc-guide-card">
+					<section class="tc-card tc-start-cta">
 						<div class="tc-card-head">
 							<div>
 								<h2 class="tc-card-title">Where do I start?</h2>
-								<p class="tc-card-sub">Let the AI look at everything on your plate and pick the best next actions.</p>
+								<p class="tc-card-sub">Open the start page for an ordered plan built around your time, energy and AI development waits.</p>
 							</div>
-							<button type="button" class="tc-btn tc-btn-primary" id="tc-guide-run">Guide me</button>
+							<button type="button" class="tc-btn tc-btn-primary" data-action="nav" data-view="start">Open start page</button>
 						</div>
-						<div class="tc-guide-controls">
-							<div class="tc-control">
-								<span class="tc-control-label">Time I have now</span>
-								<div class="tc-chip-row" id="tc-time-chips"></div>
-							</div>
-							<div class="tc-control">
-								<span class="tc-control-label">Energy</span>
-								<div class="tc-chip-row" id="tc-energy-chips"></div>
-							</div>
-						</div>
-						<div id="tc-guide-result"></div>
 					</section>
 
 					<div class="tc-focus-grid">
@@ -93,6 +87,50 @@
 				</div>
 			</section>
 
+			<!-- WHERE DO I START VIEW -->
+			<section class="tc-view" id="tc-view-start" hidden>
+				<div class="tc-view-head">
+					<h1>Where do I start?</h1>
+					<p class="tc-sub" id="tc-start-sub"></p>
+				</div>
+
+				<section class="tc-card tc-guide-card">
+					<div class="tc-card-head">
+						<div>
+							<h2 class="tc-card-title">What to do now</h2>
+							<p class="tc-card-sub">Ordered by priority, time, energy and subtasks - with batching mode and AI development waits.</p>
+						</div>
+						<button type="button" class="tc-btn tc-btn-primary" id="tc-guide-run">Guide me</button>
+					</div>
+					<div class="tc-guide-controls">
+						<div class="tc-control">
+							<span class="tc-control-label">Time I have now</span>
+							<div class="tc-chip-row" id="tc-time-chips"></div>
+						</div>
+						<div class="tc-control">
+							<span class="tc-control-label">Energy</span>
+							<div class="tc-chip-row" id="tc-energy-chips"></div>
+						</div>
+					</div>
+					<div class="tc-start-ai" id="tc-start-ai-dev">
+						<label class="tc-check-line tc-start-ai-toggle"><input type="checkbox" id="tc-start-ai-dev-mode"> <span>AI development mode - use 5-10 minute prompt waits and keep up to 3-4 tools moving</span></label>
+						<div class="tc-guide-controls tc-start-ai-controls" id="tc-start-ai-controls">
+							<div class="tc-control">
+								<span class="tc-control-label">An AI prompt usually takes</span>
+								<div class="tc-chip-row" id="tc-start-ai-wait-chips"></div>
+							</div>
+							<div class="tc-control">
+								<span class="tc-control-label">Tools in progress at the same time</span>
+								<div class="tc-chip-row" id="tc-start-ai-tools-chips"></div>
+							</div>
+						</div>
+					</div>
+					<div id="tc-guide-result"></div>
+				</section>
+
+				<div id="tc-start-now"></div>
+			</section>
+
 			<!-- TASK LIST VIEW (all tasks + one view per area) -->
 			<section class="tc-view" id="tc-view-tasks" hidden>
 				<div class="tc-view-head">
@@ -100,19 +138,9 @@
 					<p class="tc-sub" id="tc-list-sub"></p>
 				</div>
 
-				<section class="tc-card tc-apps-card" id="tc-apps-board" hidden>
-					<div class="tc-card-head">
-						<div>
-							<h2 class="tc-card-title" id="tc-apps-board-title">Apps</h2>
-							<p class="tc-card-sub" id="tc-apps-board-sub">Group your apps, then click one to see its tasks. Create groups and assign apps in Settings.</p>
-						</div>
-					</div>
-					<div class="tc-chip-row tc-apps-group-chips" id="tc-apps-group-chips"></div>
-					<div class="tc-apps-grid" id="tc-apps-grid"></div>
-				</section>
-
 				<div class="tc-toolbar" id="tc-list-toolbar">
 					<input type="search" class="tc-input tc-search" id="tc-search" placeholder="Search tasks" aria-label="Search tasks">
+					<select class="tc-input tc-select" id="tc-group-filter" aria-label="Filter by project group"></select>
 					<select class="tc-input tc-select" id="tc-project-filter" aria-label="Filter by project"></select>
 					<select class="tc-input tc-select" id="tc-sort" aria-label="Sort tasks">
 						<option value="smart">Smart order</option>
@@ -127,7 +155,6 @@
 					<div class="tc-card-head">
 						<div>
 							<h2 class="tc-card-title">Marketing ideas</h2>
-							<p class="tc-card-sub">Ask the AI for the next practical actions to sell what you build.</p>
 						</div>
 						<button type="button" class="tc-btn tc-btn-ai" id="tc-marketing-ai-btn">Suggest marketing actions</button>
 					</div>
@@ -135,6 +162,25 @@
 				</section>
 
 				<div id="tc-task-list"></div>
+			</section>
+
+			<!-- HABITS VIEW -->
+			<section class="tc-view tc-habits-view" id="tc-view-habits" hidden>
+				<div class="tc-view-head tc-view-head-row">
+					<div>
+						<h1>Habits</h1>
+						<p class="tc-sub" id="tc-habits-sub"></p>
+					</div>
+					<button type="button" class="tc-btn tc-btn-primary" id="tc-habit-new" data-action="habit-new">+ New habit</button>
+				</div>
+				<div class="tc-habits-toolbar">
+					<label class="tc-check-line tc-habit-first-toggle" id="tc-habit-first-toggle"><input type="checkbox" id="tc-habit-first-mode"> <span>Habit-first on open - show pending habits first and open this tab while they are waiting</span></label>
+				</div>
+				<div id="tc-habit-form-host"></div>
+				<div id="tc-habits-today"></div>
+				<div id="tc-habits-monitor"></div>
+				<div id="tc-habits-archived"></div>
+				<div id="tc-habit-starters"></div>
 			</section>
 
 			<!-- DONE VIEW -->
@@ -151,11 +197,52 @@
 				<div id="tc-done-history"></div>
 			</section>
 
+			<!-- PLAN VIEW -->
+			<section class="tc-view" id="tc-view-plan" hidden>
+				<div class="tc-view-head">
+					<h1>Plan</h1>
+				</div>
+				<div class="tc-plan-tabs" id="tc-plan-tabs" role="tablist" aria-label="Plan views"></div>
+				<div class="tc-plan-panel" id="tc-plan-year-panel" role="tabpanel"></div>
+				<div class="tc-plan-panel" id="tc-plan-month-panel" role="tabpanel" hidden></div>
+			</section>
+
+			<!-- IDEAS VIEW -->
+			<section class="tc-view tc-memo-view" id="tc-view-ideas" hidden>
+				<div class="tc-view-head">
+					<h1>Ideas</h1>
+				</div>
+				<section class="tc-card tc-memo-composer">
+					<textarea class="tc-input tc-memo-input" id="tc-idea-input" rows="3" maxlength="8000" placeholder="Write an idea..."></textarea>
+					<div class="tc-memo-composer-actions">
+						<button type="button" class="tc-btn tc-btn-sm tc-voice-btn" data-action="voice-toggle" data-voice-target="tc-idea-input" data-voice-status="tc-voice-status-idea" aria-pressed="false">Speak</button>
+						<button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-action="text-entry-add" data-entry-kind="ideas">Add idea</button>
+						<span class="tc-voice-status" id="tc-voice-status-idea" role="status" aria-live="polite"></span>
+					</div>
+				</section>
+				<div class="tc-memo-list" id="tc-ideas-list"></div>
+			</section>
+
+			<!-- NOTES VIEW -->
+			<section class="tc-view tc-memo-view" id="tc-view-notes" hidden>
+				<div class="tc-view-head">
+					<h1>Notes</h1>
+				</div>
+				<section class="tc-card tc-memo-composer">
+					<textarea class="tc-input tc-memo-input" id="tc-note-input" rows="3" maxlength="8000" placeholder="Write a note..."></textarea>
+					<div class="tc-memo-composer-actions">
+						<button type="button" class="tc-btn tc-btn-sm tc-voice-btn" data-action="voice-toggle" data-voice-target="tc-note-input" data-voice-status="tc-voice-status-note" aria-pressed="false">Speak</button>
+						<button type="button" class="tc-btn tc-btn-primary tc-btn-sm" data-action="text-entry-add" data-entry-kind="notes">Add note</button>
+						<span class="tc-voice-status" id="tc-voice-status-note" role="status" aria-live="polite"></span>
+					</div>
+				</section>
+				<div class="tc-memo-list" id="tc-notes-list"></div>
+			</section>
+
 			<!-- SETTINGS VIEW -->
 			<section class="tc-view" id="tc-view-settings" hidden>
 				<div class="tc-view-head">
 					<h1>Settings</h1>
-					<p class="tc-sub">Small adjustments for how TaskCompass works for you.</p>
 				</div>
 
 				<div class="tc-settings-tabs" id="tc-settings-tabs" role="tablist" aria-label="Settings sections"></div>
@@ -163,7 +250,7 @@
 			<div class="tc-settings-panel" id="tc-settings-panel-general" role="tabpanel">
 			<section class="tc-card">
 					<h2 class="tc-card-title">Your name</h2>
-					<p class="tc-card-sub">Used in the greeting on the Focus view. Leave it empty to use your CMS account name.</p>
+					<p class="tc-card-sub">Used in the greeting on the Dashboard. Leave it empty to use your CMS account name.</p>
 					<input type="text" class="tc-input tc-input-wide" id="tc-settings-name" maxlength="80" placeholder="Your first name">
 				</section>
 
@@ -181,8 +268,8 @@
 
 			<div class="tc-settings-panel" id="tc-settings-panel-projects" role="tabpanel" hidden>
 			<section class="tc-card">
-					<h2 class="tc-card-title">Projects and groups</h2>
-					<p class="tc-card-sub">Each category keeps its own tree - category &gt; app group &gt; app. Rename names in place, pick another group in the Group list to move an app to another group, add apps straight inside a group, reorder with the arrows, or click Sort A-Z to sort a category by name. Apps created with <code>#name</code> in a task land in that task's category.</p>
+					<h2 class="tc-card-title">Project groups and projects</h2>
+					<p class="tc-card-sub">Each category keeps its own tree - Category &gt; Project Group &gt; Project. Rename names in place, pick another project group in the Project group list to move a project to another group, add projects straight inside a project group, reorder with the arrows, or click Sort A-Z to sort a category by name. Projects created with <code>#name</code> in a task land in that task's category.</p>
 					<div class="tc-tree" id="tc-projects-tree"></div>
 				</section>
 
@@ -191,7 +278,7 @@
 			<div class="tc-settings-panel" id="tc-settings-panel-people" role="tabpanel" hidden>
 			<section class="tc-card">
 					<h2 class="tc-card-title">People</h2>
-					<p class="tc-card-sub">People who ask you for work and the people you delegate to. Used with <code>@name</code>.</p>
+					<p class="tc-card-sub">People who ask you for work and the people you delegate to. Used with <code>@name</code>. The person field in Add task and the task editor (Person, Requested by or Assigned to) appears only when at least two people are listed here; with one or none, TaskCompass stays a personal tool and hides that field.</p>
 					<div class="tc-manage-list" id="tc-people-list"></div>
 					<div class="tc-manage-add">
 						<input type="text" class="tc-input" id="tc-person-new" maxlength="80" placeholder="New person name">
@@ -204,16 +291,16 @@
 			<div class="tc-settings-panel" id="tc-settings-panel-data" role="tabpanel" hidden>
 			<section class="tc-card">
 					<h2 class="tc-card-title">Data</h2>
-					<p class="tc-card-sub">Tasks live in the shared <code>tasks-uniconbaseapps</code> bucket documents (one document per month, split into parts when large) and the record keeps only light state. Nothing leaves the platform except the AI requests you start yourself.</p>
+					<p class="tc-card-sub">Tasks live in the shared <code>tasks-uniconbaseapps</code> bucket documents (one document per month, split into parts when large) and the record keeps only light state, including Ideas and Notes. Nothing leaves the platform except the AI requests you start yourself.</p>
 					<div class="tc-store-status" id="tc-store-status"></div>
 					<div class="tc-manage-actions">
 						<button type="button" class="tc-btn" id="tc-export-btn">Export JSON</button>
 						<button type="button" class="tc-btn" id="tc-import-btn">Import JSON</button>
 						<button type="button" class="tc-btn" id="tc-copy-settings-btn">Copy settings</button>
 						<button type="button" class="tc-btn" id="tc-paste-settings-btn">Paste settings</button>
-						<button type="button" class="tc-btn" id="tc-ssot-paste-btn">Paste tasks from a tool SSOT</button>
+						<button type="button" class="tc-btn" id="tc-ssot-paste-btn">Sync project SSOT</button>
 						<button type="button" class="tc-btn" id="tc-store-retry" hidden>Retry sync</button>
-						<button type="button" class="tc-btn tc-btn-danger-ghost" id="tc-wipe-btn">Delete all tasks</button>
+						<button type="button" class="tc-btn tc-btn-danger-ghost" id="tc-wipe-btn">Delete all data</button>
 					</div>
 				</section>
 
@@ -222,18 +309,27 @@
 			<div class="tc-settings-panel" id="tc-settings-panel-help" role="tabpanel" hidden>
 			<section class="tc-card">
 					<h2 class="tc-card-title">How TaskCompass works</h2>
-					<ul class="tc-about-list">
-						<li><strong>Categories.</strong> The left menu, the Add task panel and the Done view follow the categories you set in Settings. Start with five: Quick wins (small personal tasks), Requests (work people ask you for), Apps (your software projects), Delegated (tasks you gave to other people - add who you gave it to and the app tracks the handoff and follow-up) and Marketing (websites, content, selling). Rename them, add your own or remove ones you do not use.</li>
-						<li><strong>Done view.</strong> Completed tasks are grouped by category; the chips at the top filter the list to one category.</li>
-						<li><strong>Projects, apps and groups.</strong> Every category has its own tree: category &gt; app group &gt; app. Marketing can keep its own projects (for example Website or Demo videos) while Apps keeps its own apps. The left menu lists the categories and their app groups only (apps stay on the category board, so the menu never grows with every app). Settings has tabs - open the Projects &amp; groups tab for the full tree: rename names in place, pick another group in the Group list to move an app to another group, add apps straight inside a group, reorder with the arrows or click Sort A-Z to sort a category by name.</li>
-						<li><strong>Focus view.</strong> Ranks the best next actions by due dates, follow-ups, priority and the time you have right now.</li>
-						<li><strong>Boring tasks.</strong> Break them into small steps and do only the next one - the task completes when the last step is ticked.</li>
-						<li><strong>Duplicate a task.</strong> The Duplicate button in the task editor creates a new open copy (new ids, all steps unticked, images and links kept, title ending in " (copy)") and opens it in the editor with the name selected so you can turn it into a new task.</li>
-						<li><strong>Tasks from a tool SSOT.</strong> Copy open tasks from a tool's SSOT document (its Tasks tab has a "Copy open tasks for TaskCompass" button, or run the VS Code task "TaskCompass: copy open SSOT tasks"), then click "Paste tasks from a tool SSOT" here. They are added to Apps under the tool's project, keep a link to the SSOT, and are skipped when the same SSOT task is pasted again.</li>
-						<li><strong>Rename and move settings.</strong> Categories, apps and app groups are renamed right in Settings - type the new name and leave the field. "Copy settings" copies your categories, app groups, apps (with their category and order), people, name and view preferences (no tasks); paste them in another TaskCompass with "Paste settings" to start a new month or a new record with the same setup.</li>
-						<li><strong>AI guide.</strong> "Guide me" reads your whole list and returns a short plan with reasons. Step breakdown, handoff plans and marketing ideas use the same AI relay.</li>
-						<li><strong>Add task panel.</strong> One click on Add task (left menu) slides the side panel in. Enter adds the task and keeps the panel open for the next one; Esc closes it. Type <code>#</code> in the title to pick an app from the list for the selected category (arrow keys, Enter or a click inserts its full name); <code>#InvoiceApp</code> or <code>#Invoice</code> also find Invoice App, and an unknown <code>#NewApp</code> becomes a new app in that category automatically. <code>@person</code> and <code>!15</code> minutes work the same way.</li>
-					</ul>
+				<ul class="tc-about-list">
+					<li><strong>Main tabs.</strong> Tasks, Habits, Plan, Ideas, Notes and Settings sit at the top. Tasks holds the Dashboard, Where do I start?, categories, project groups, All tasks and Done with the left menu; Habits holds the daily habit push, check-ins and consistency monitor; Plan holds the Year and Month plans; Ideas and Notes are quick text lists saved in the record so you can review them later; Settings holds the setup tabs. The left menu appears on the Tasks tab only. The app reopens the last main tab and menu you used when you refresh; a fresh record opens the Dashboard.</li>
+					<li><strong>Categories.</strong> The left menu, the Add task panel and the Done view follow the categories you set in Settings. Start with five: Quick wins (small personal tasks), Requests (work people ask you for), Apps (software projects), Delegated (tasks you gave to other people - add who you gave it to and the app tracks the handoff and follow-up) and Marketing (websites, content, selling). Rename them, add your own or remove ones you do not use.</li>
+					<li><strong>Done view.</strong> Completed tasks are grouped by category; the chips at the top filter the list to one category.</li>
+					<li><strong>Categories, project groups and projects.</strong> Every category keeps its own tree - Category &gt; Project Group &gt; Project. For example, the Apps category can keep the project group My apps with projects like Invoice App and Task Compass, while Marketing keeps its own project groups and projects. The left menu lists the categories and their project groups only (projects stay inside the category, and the two dropdowns on a category task list filter by Project group and Project). Settings has tabs - open the Project groups &amp; projects tab for the full tree: rename names in place, pick another project group in the Project group list to move a project to another group, add projects straight inside a project group, reorder with the arrows or click Sort A-Z to sort a category by name. Project group and Project are optional when adding a task: a task can stay in its category only, or in a project group without defining a project for small tools that do not need continuous development; a project always belongs to one group. Use the chevron beside a category (or Collapse all) to hide or show its project groups in the left menu; the collapsed state is remembered.</li>
+					<li><strong>Habits.</strong> A daily push that is separate from tasks: each habit has a title, optional why, minimum action, cue, category/project scope and days. Today's habits appear on the Dashboard above Do now, and the Habits tab shows the pending badge, a progress bar, 7-day and 30-day strips, streaks, a 30-day completion rate and a 7-day history you can correct with a status and a one-line note. Statuses are Done, Minimum only, Skipped and Rest day; rest days do not break a streak. Habit-first on open offers a dismissible banner and switches to this tab while habits are waiting - it never blocks the app. Archive keeps history; delete removes it. Starter habits add a 10-minute daily marketing minimum in one click.</li>
+					<li><strong>Dashboard.</strong> The default view: ranks the best next actions by due dates, follow-ups, priority and the time you have right now. Its Where do I start? card opens the separate start page.</li>
+					<li><strong>Where do I start? page.</strong> The separate Where do I start? page in the left menu builds an order for right now. Time and Energy controls filter open tasks by available minutes and low energy or boring work (small subtasks and low-energy tasks first). An instant ordered list shows priority, due date, estimates, the next subtask and why each task is there, and combines tasks from the same project or category into a Work in one stretch batch when that saves setup. Press Guide me for an AI plan that also suggests batches, small things to do while an AI prompt runs and parallel moves for the tools in progress. AI development mode (on by default) lets you set the usual prompt wait (5 or 10 minutes) and how many tools are in progress at the same time (2, 3 or 4); each AI request receives the active projects, open tasks and subtasks so it can suggest testing a ready tool, writing its next prompt or merging while another tool waits. Nothing runs until you press Guide me and AI results are drafts.</li>
+					<li><strong>Requests and who asked.</strong> In the Requests category the person field is called "Requested by" (Delegated calls it "Assigned to", other categories call it "Person"). The field only appears in Add task and the task editor when at least two people are listed in Settings &gt; People; with one or none the field stays hidden because TaskCompass is a personal tool. You can still type <code>@Name</code> in the task title. The list row, Dashboard card and Done row show a "Requested by &lt;name&gt;" chip so you can see who asked at a glance. Project groups in the left menu show the number of open tasks inside that group. The small status chips (save state, build, AI and user) sit at the bottom of the left menu on desktop and take no space above the page content.</li>
+					<li><strong>Year and month plan.</strong> The Plan tab holds a few targets for the year (up to 12 per year), each with up to 12 checkable milestones that carry a month. Every target belongs to a category and can also point to a project group and a project; each milestone keeps the target scope or can take its own category, project group and project (open the area row under a milestone to change it). That scope is sent to the AI so tasks created from a milestone - or suggested for a month - land in the right category area. The Year tab guides you: pick a category, project group or project you already work on, start from a plain template (Ship, Finish, Get first users, Fix) or ask the AI for suggested targets and milestones - drafts only save when you press Add. An optional focus note steers the AI. The Month tab shows this month's milestones, milestones still open from earlier months, a quick add and move picker, tasks due or completed this month, and an AI month plan you confirm before any tasks are created. Ticking every milestone never completes the target by itself - you decide when to mark it done. An empty new year can carry over the previous year's open milestones. The Dashboard shows a small This month plan strip (or a short invitation when the year has no targets yet).</li>
+					<li><strong>Boring tasks.</strong> Break them into small steps and do only the next one - the task completes when the last step is ticked.</li>
+					<li><strong>Estimates and subtasks.</strong> Estimate options run from 5 minutes to 10 workdays (1 day = 8 hours), so a task can be planned for days even with no subtasks. Steps are subtasks: set a time on each step (or use "Break into small steps (AI)" and adjust the times) and the task total adds the step times automatically. If steps have times, the sum of the step times is the total; otherwise the task estimate is the total. The task list, Dashboard cards and task editor show the total, and the editor also shows the task estimate when it differs from the subtask total.</li>
+					<li><strong>Duplicate a task.</strong> The Duplicate button in the task editor creates a new open copy (new ids, all steps unticked, images and links kept, title ending in " (copy)") and opens it in the editor with the name selected so you can turn it into a new task.</li>
+					<li><strong>Project SSOT sync.</strong> Open a tool's SSOT document, go to its Tasks tab and click "Copy SSOT for TaskCompass" (or run the VS Code task that runs scripts/taskcompass-send.js with the tool path), then click "Sync project SSOT" in Settings &gt; Data or "Sync SSOT" on a project row. TaskCompass matches the project by SSOT path first and then by tool name, creates the project in Apps when none exists, and stores the latest Document version, build, Last updated date, purpose and a capabilities snapshot on the project. Any new open SSOT tasks are added to that project and the same SSOT task is never added twice. The browser cannot read local files on its own - this copy/paste bridge is how a project stays connected to its SSOT; sync again whenever the SSOT changes.</li>
+					<li><strong>AI next steps for a project.</strong> Each project row in Settings &gt; Project groups &amp; projects has an SSOT status line and a "Next steps (AI)" button. AI reads the stored SSOT snapshot (version, build, purpose, capabilities) plus the project's open tasks and recently completed tasks, then shows up to five suggested tasks with a reason, details, priority and estimate. Tick the ones you want and click Add selected as tasks - nothing is created before you confirm. If no SSOT is synced yet, AI works from the project name and existing tasks and suggests syncing the SSOT for better results.</li>
+					<li><strong>Voice input.</strong> Tap Speak on Add task (task title or details), in the task editor (title or Description), or on the Ideas and Notes composers, then talk. Tap Stop when done; the transcribed text is inserted at your cursor (or appended at the end) and nothing is submitted automatically. Voice uses the browser's built-in speech recognition, so the microphone permission and availability depend on the browser/device; when it is unavailable the app says so and you can type instead. No audio is stored by TaskCompass.</li>
+					<li><strong>Rename and move settings.</strong> Categories, project groups and projects are renamed right in Settings - type the new name and leave the field. "Copy settings" copies your categories, project groups, projects (with their category, project group and order), people, name, view preferences, plan targets and milestones (no tasks); paste them in another TaskCompass with "Paste settings" to start a new month or a new record with the same setup. Plan links only reuse categories, project groups and projects that exist - pasting never creates categories, project groups or projects.</li>
+					<li><strong>AI guide, plan AI and smarter task ways.</strong> "Guide me" reads your whole list and returns a short plan with reasons. Plan suggestions (year targets, month tasks and milestone breakdown), step breakdown, handoff plans and marketing ideas use the same AI relay. In the task editor, "Suggest smarter ways (AI)" reads the task, its notes, steps, project SSOT snapshot and related tasks, then discusses alternative methods: simpler approaches, creative shortcuts, delegation/template ideas and concrete automation ideas with an automation potential, expected effort saved, first step and optional subtasks. Use the checkboxes and Add selected to task to turn selected suggestions into task steps and save their automation ideas in Description - nothing changes until you confirm. AI results are drafts. If the AI sends an empty reply, TaskCompass retries once and then tells you clearly that nothing changed. Plan prompts carry each target and milestone category, project group and project so generated tasks land in the right category area.</li>
+					<li><strong>Add task panel.</strong> One click on Add task (Tasks tab left menu) slides the side panel in. The compact form starts with an auto-growing name field; Category, Project group (optional) and Project (optional) are cascading selects in that order: Category filters the project group list, Project group filters the Project list, and the panel puts Category and Project group on the first row and Project on the full second row. Leaving Project empty keeps the task in the picked project group (or just the category) without forcing a project; picking a project syncs its group. The task name in the task editor wraps to a new line, grows with the text, and saves when you leave the field. Enter adds the task and keeps the panel open for the next one; Esc closes it. Type <code>#</code> in the title to pick a project from the selected category (arrow keys, Enter or a click inserts its full name); <code>#InvoiceApp</code> or <code>#Invoice</code> also find Invoice App, and an unknown <code>#NewApp</code> becomes a new project in that category (inside the selected project group when one is picked). <code>@person</code> and <code>!15</code> minutes work the same way; <code>!480</code> or <code>!4800</code> sets a multi-day estimate in minutes.</li>
+					<li><strong>AI chat task capture.</strong> In the Add task panel open the AI chat tab and describe one or more tasks in plain words. AI reads your existing categories, project groups, projects, people and open task examples, understands follow-ups from recent chat turns, and drafts tasks with a suggested category, project group, project, person, due date, estimate and priority. Review the preview cards, untick anything you do not want, then click Add selected tasks - nothing is created before you confirm. Chat history is kept in your record (last 24 messages), cleared with Clear chat, and included in export/import. AI never creates new categories, groups, projects or people; it only uses existing ones, and read-only mode disables chat sending.</li>
+				</ul>
 				</section>
 			</div>
 		</section>
@@ -251,40 +347,60 @@
 			<div class="tc-add-top">
 				<div>
 					<div class="tc-add-heading">Add task</div>
-					<div class="tc-add-sub">Start with one line - the details are optional.</div>
 				</div>
 				<button type="button" class="tc-drawer-close" data-action="close-add" aria-label="Close add task">&#10005;</button>
 			</div>
+			<div class="tc-add-mode-tabs" id="tc-add-mode-tabs" role="tablist" aria-label="Add task mode">
+				<button type="button" class="tc-add-mode-tab is-active" id="tc-add-mode-manual" data-action="add-mode" data-add-mode="manual" role="tab" aria-selected="true">Quick add</button>
+				<button type="button" class="tc-add-mode-tab" id="tc-add-mode-ai" data-action="add-mode" data-add-mode="ai" role="tab" aria-selected="false">AI chat</button>
+			</div>
+			<div id="tc-add-manual" class="tc-add-manual">
 			<div class="tc-add-title-wrap">
-				<input type="text" class="tc-add-title" id="tc-capture-input" maxlength="300" autocomplete="off" placeholder="What needs doing?" aria-label="Task title" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tc-capture-app-suggestions">
-				<div class="tc-suggest" id="tc-capture-app-suggestions" role="listbox" aria-label="App suggestions" hidden></div>
+				<textarea class="tc-add-title" id="tc-capture-input" rows="1" maxlength="300" autocomplete="off" placeholder="What needs doing?" aria-label="Task title" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tc-capture-app-suggestions"></textarea>
+				<div class="tc-suggest" id="tc-capture-app-suggestions" role="listbox" aria-label="Project suggestions" hidden></div>
 			</div>
-			<div class="tc-add-block">
-				<span class="tc-add-label">Category</span>
-				<div class="tc-area-pills" id="tc-capture-areas" role="group" aria-label="Category for the new task"></div>
-				<p class="tc-add-area-hint" id="tc-capture-area-hint"></p>
+			<div class="tc-voice-bar">
+				<button type="button" class="tc-btn tc-btn-sm tc-voice-btn" data-action="voice-toggle" data-voice-target="tc-capture-input" data-voice-status="tc-voice-status-capture" aria-pressed="false">Speak task</button>
+				<button type="button" class="tc-btn tc-btn-sm tc-voice-btn" data-action="voice-toggle" data-voice-target="tc-capture-desc" data-voice-status="tc-voice-status-capture" aria-pressed="false">Speak details</button>
+				<span class="tc-voice-status" id="tc-voice-status-capture" role="status" aria-live="polite"></span>
 			</div>
-			<div class="tc-add-block">
-				<span class="tc-add-label">Description</span>
-				<textarea class="tc-input tc-add-desc" id="tc-capture-desc" rows="4" maxlength="8000" placeholder="Optional context, links, or what done looks like"></textarea>
+			<div class="tc-add-scope">
+				<label class="tc-field"><span class="tc-field-label">Category</span><select class="tc-input tc-select" id="tc-capture-area" aria-label="Category for the new task"></select></label>
+				<label class="tc-field"><span class="tc-field-label">Project group (optional)</span><select class="tc-input tc-select" id="tc-capture-group" aria-label="Project group for the new task"></select></label>
+				<label class="tc-field tc-field-project"><span class="tc-field-label" id="tc-capture-project-label">Project (optional)</span><select class="tc-input tc-select" id="tc-capture-project" aria-label="Project for the new task"></select></label>
 			</div>
-			<div class="tc-add-block">
-				<span class="tc-add-label">Details</span>
+			<p class="tc-add-area-hint" id="tc-capture-area-hint"></p>
+			<textarea class="tc-input tc-add-desc" id="tc-capture-desc" rows="2" maxlength="8000" placeholder="Description (optional) - context, links, or what done looks like"></textarea>
+			<div class="tc-add-details">
 				<div class="tc-form-grid">
-					<label class="tc-field"><span class="tc-field-label" id="tc-capture-project-label">Project (optional)</span><input type="text" class="tc-input" id="tc-capture-project" list="tc-add-project-options" maxlength="80" placeholder="Type or pick" autocomplete="off"></label>
-					<label class="tc-field"><span class="tc-field-label" id="tc-capture-person-label">Person (optional)</span><input type="text" class="tc-input" id="tc-capture-person" list="tc-add-person-options" maxlength="80" placeholder="Name" autocomplete="off"></label>
+					<label class="tc-field" id="tc-capture-person-field" hidden><span class="tc-field-label" id="tc-capture-person-label">Person (optional)</span><input type="text" class="tc-input" id="tc-capture-person" list="tc-add-person-options" maxlength="80" placeholder="Name" autocomplete="off"></label>
 					<label class="tc-field"><span class="tc-field-label">Due date</span><input type="date" class="tc-input" id="tc-capture-due"></label>
 					<label class="tc-field"><span class="tc-field-label">Estimate</span><select class="tc-input" id="tc-capture-estimate"></select></label>
 					<label class="tc-field"><span class="tc-field-label">Priority</span><select class="tc-input" id="tc-capture-priority"></select></label>
 				</div>
 				<label class="tc-check-line"><input type="checkbox" id="tc-capture-low-energy"> <span>Boring or low-energy task - help me do it in small steps</span></label>
 			</div>
-			<p class="tc-add-hint">Shortcuts in the title fill the fields above: type <code>#</code> to pick one of your apps (a new name becomes a new app), <code>@person</code>, <code>!15</code> minutes.</p>
+			<p class="tc-add-hint">Shortcuts in the title: <code>#</code> picks a project (a new <code>#name</code> adds a project in this category), <code>@person</code>, <code>!15</code> minutes. Estimates go up to 10 workdays (1 day = 8 h), and step times add up to the task total.</p>
 			<div class="tc-add-actions">
 				<span class="tc-capture-status" id="tc-capture-status" role="status" aria-live="polite"></span>
 				<button type="button" class="tc-btn tc-btn-primary" id="tc-capture-add">Add task</button>
 			</div>
-			<datalist id="tc-add-project-options"></datalist>
+			</div>
+			<div id="tc-add-ai-chat" class="tc-ai-chat" hidden>
+				<p class="tc-ai-chat-intro">Describe one or more tasks in your own words. AI reads your categories, project groups, projects, people and priority patterns, proposes where each task belongs and suggests a priority - you review and pick what to add.</p>
+				<div class="tc-ai-chat-thread" id="tc-ai-chat-thread" aria-live="polite"></div>
+				<div class="tc-ai-chat-error" id="tc-ai-chat-error" role="alert" hidden></div>
+				<div class="tc-ai-chat-draft" id="tc-ai-chat-draft" hidden></div>
+				<div class="tc-ai-chat-composer">
+					<textarea class="tc-ai-chat-input" id="tc-ai-chat-input" rows="3" maxlength="1200" placeholder="e.g. Tomorrow call the dentist - urgent. Also fix the invoice export bug for Invoice App." aria-label="Describe tasks for AI"></textarea>
+					<div class="tc-ai-chat-composer-actions">
+						<button type="button" class="tc-btn tc-btn-sm tc-voice-btn" data-action="voice-toggle" data-voice-target="tc-ai-chat-input" data-voice-status="tc-ai-chat-voice-status" aria-pressed="false">Speak</button>
+						<button type="button" class="tc-btn tc-btn-sm" id="tc-ai-chat-clear" data-action="ai-chat-clear">Clear chat</button>
+						<button type="button" class="tc-btn tc-btn-primary tc-btn-sm" id="tc-ai-chat-send" data-action="ai-chat-send">Send</button>
+					</div>
+					<span class="tc-voice-status" id="tc-ai-chat-voice-status" role="status" aria-live="polite"></span>
+				</div>
+			</div>
 			<datalist id="tc-add-person-options"></datalist>
 		</div>
 	</aside>
